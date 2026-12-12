@@ -1,5 +1,5 @@
 import { PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold, useFonts } from '@expo-google-fonts/public-sans';
-import { SplashScreen, Stack, type ErrorBoundaryProps } from 'expo-router';
+import { router, SplashScreen, Stack, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Linking, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
@@ -23,6 +23,13 @@ export default function Layout() {
   }, []);
   useEffect(() => {
     if (ready) SplashScreen.hide();
+  }, [ready]);
+  // A build can be told to open on one screen, for looking at it on a simulator where nothing can tap.
+  useEffect(() => {
+    const start = process.env.EXPO_PUBLIC_START_AT;
+    if (!ready || !start) return;
+    const timer = setTimeout(() => router.push(start as Href), 600);
+    return () => clearTimeout(timer);
   }, [ready]);
 
   // On a wide browser window the app sits in a phone-sized frame. Everywhere else it fills the screen.

@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, TextInput, View } from 'react-native';
 
@@ -87,6 +88,16 @@ export default function Chip() {
     }
     setBusy(null);
   };
+
+  // Opened with ?read=sample, it reads the sample chip straight away.
+  const { read: auto } = useLocalSearchParams<{ read?: string }>();
+  useEffect(() => {
+    if (auto !== 'sample') return;
+    const timer = setTimeout(sample, 0);
+    return () => clearTimeout(timer);
+    // Runs once, when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const read = result?.read;
   const p = read?.passive;

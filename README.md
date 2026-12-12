@@ -21,7 +21,7 @@ npm install
 npx expo start
 ```
 
-Press `w` for the browser. On a phone or a simulator it needs a native build (`npx expo run:ios` or `run:android`), because the NFC library is not in Expo Go. So far it has only been run in a browser: the iOS and Android builds are untested. The round button at the top right of the wallet switches between three sample people and turns sound and haptics off.
+Press `w` for the browser. On a phone or a simulator it needs a native build (`npx expo run:ios` or `run:android`), because the NFC library is not in Expo Go. It has been run in a browser and in an iOS simulator. The Android build is untested. Set `EXPO_PUBLIC_START_AT` to a route such as `/chip?read=sample` when building, and the app opens on that screen. The round button at the top right of the wallet switches between three sample people and turns sound and haptics off.
 
 On a short screen, such as a phone browser with its bars showing, inner screens move their title into the top bar so the fullest ones still fit.
 
@@ -44,6 +44,7 @@ npx expo run:ios --device --configuration Release
 
 What has and has not been checked:
 
+- The native iOS build was run in a simulator, where the story's passport step and the reader screen both read the sample chip correctly. A simulator has no NFC.
 - The reader is checked against the standard's worked example, a sample chip, and security objects signed by OpenSSL with RSA (PKCS #1 v1.5), RSA-PSS and ECDSA over NIST and Brainpool curves.
 - It has not been run against a real passport. The radio code in `expo/src/chip/nfc.ts` is checked only through a stand-in for the radio.
 - It opens chips with Basic Access Control, not PACE. A passport that only allows PACE will refuse it.
