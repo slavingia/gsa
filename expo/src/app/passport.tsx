@@ -1,0 +1,56 @@
+import { DiscloseScreen, type Mode } from '../components/disclose';
+import { Heading, Row, Sheet, Status } from '../components/ui';
+
+const MODES: Mode[] = [
+  {
+    label: 'Citizenship',
+    what: 'U.S. citizen',
+    shown: 'Yes or no, photo',
+    lead: 'They learn you are a citizen, and nothing else.',
+    rows: [
+      { title: 'U.S. citizen', sub: 'Checked with the State Department today', says: 'Yes' },
+      { title: 'Your photo', sub: 'So they can match your face', says: 'Shown' },
+      { title: 'Passport number', sub: 'Stays in your wallet', says: 'Hidden' },
+    ],
+    facts: () => [['U.S. citizen', 'Yes']],
+    kept: 'passport number, birth date',
+  },
+  {
+    label: 'Identity',
+    what: 'Passport holder',
+    shown: 'Name, photo, birth date',
+    lead: 'Name, face and birth date. No passport number.',
+    rows: [
+      { title: 'Your name and photo', sub: 'As on the passport', says: 'Shown' },
+      { title: 'Date of birth', sub: 'As on the passport', says: 'Shown' },
+      { title: 'Passport number', sub: 'Stays in your wallet', says: 'Hidden' },
+    ],
+    facts: (p) => [['Name', p.name], ['Date of birth', p.born]],
+    kept: 'passport number',
+  },
+  {
+    label: 'Whole page',
+    what: 'U.S. passport',
+    shown: 'The whole photo page',
+    all: true,
+    lead: 'The whole photo page, for a border or an airline.',
+    rows: [
+      { title: 'Name, photo and birth date', sub: 'As on the passport', says: 'Shown' },
+      { title: 'Nationality', sub: 'United States of America', says: 'Shown' },
+      { title: 'Passport number and expiry', sub: 'As on the passport', says: 'Shown' },
+    ],
+    facts: (p) => [['Name', p.name], ['Date of birth', p.born], ['Nationality', 'United States of America'], ['Passport', '000000000'], ['Valid through', '03 / 2033']],
+  },
+];
+
+/** The passport. It can answer one question, such as whether you are a citizen, or hand over its whole photo page. */
+export default function Passport() {
+  return (
+    <DiscloseScreen id="passport" title="U.S. Passport" by="the Department of State" modes={MODES} ask="trip">
+      <Heading>On this passport</Heading>
+      <Sheet>
+        <Row first minHeight={58} title="Valid through March 2033" sub="You are told a year before it expires" right={<Status>Valid</Status>} />
+      </Sheet>
+    </DiscloseScreen>
+  );
+}

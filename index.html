@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A wallet for Login.gov: a design concept</title>
+<meta name="description" content="A design concept for holding verified credentials, relationships and statuses in Login.gov, and proving them to anyone. Not an official product.">
+<meta property="og:title" content="A wallet for Login.gov: a design concept">
+<meta property="og:description" content="One place to hold the facts government already knows about you, and to prove them to anyone you choose. A concept, not an official product.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://slavingia.github.io/gsa/">
+<meta property="og:image" content="https://slavingia.github.io/gsa/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A wallet for Login.gov, a design concept by Sahil Lavingia. Not an official Login.gov or GSA product.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://slavingia.github.io/gsa/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231B2A4E'/%3E%3Crect x='13' y='15' width='38' height='24' rx='5' fill='%23FDFDFB'/%3E%3Cpath d='M8 36h48v14a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z' fill='%232F477A'/%3E%3Cpath d='M12 42h40' stroke='%23D1AC6A' stroke-width='2' stroke-dasharray='4 3' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#1B2A4E">
+<style>@font-face{font-family:"Public Sans";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/public-sans-400.woff2) format("woff2")}
+@font-face{font-family:"Public Sans";font-style:normal;font-weight:500;font-display:swap;src:url(assets/fonts/public-sans-500.woff2) format("woff2")}
+@font-face{font-family:"Public Sans";font-style:normal;font-weight:600;font-display:swap;src:url(assets/fonts/public-sans-600.woff2) format("woff2")}
+@font-face{font-family:"Public Sans";font-style:normal;font-weight:700;font-display:swap;src:url(assets/fonts/public-sans-700.woff2) format("woff2")}
+@font-face{font-family:"Public Sans";font-style:normal;font-weight:800;font-display:swap;src:url(assets/fonts/public-sans-800.woff2) format("woff2")}
+
+:root{--ink:#14213D;--muted:#55607A;--paper:#F4F5F7;--line:rgba(20,33,61,.13);--blue:#0B63A8;--soft:#DCE5F6}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:17px;line-height:1.55;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+img{display:block;max-width:100%;height:auto}
+a{color:var(--blue);text-underline-offset:3px}
+a:focus-visible{outline:3px solid #2491FF;outline-offset:3px;border-radius:4px}
+h1,h2,p,figure,ul{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+.hero{position:relative;overflow:hidden;color:#FFFFFF;background:radial-gradient(110% 70% at 72% -12%,rgba(140,180,255,.17),rgba(140,180,255,0) 60%),linear-gradient(180deg,rgba(5,12,34,.44),rgba(5,12,34,.58)),#283D6C url(assets/denim.webp) 0 0/384px 192px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:64px;align-items:end;padding-top:76px}
+.hero-copy{padding-bottom:104px}
+.hero h1{font-size:clamp(44px,6.8vw,78px);line-height:1.01;letter-spacing:-.035em;font-weight:800;text-shadow:0 1px 2px rgba(3,10,30,.5)}
+.lede{margin-top:22px;max-width:24em;font-size:clamp(18px,2.1vw,22px);line-height:1.42;color:var(--soft);text-shadow:0 1px 1px rgba(3,10,30,.45)}
+.try{display:inline-flex;align-items:center;height:50px;margin-top:28px;padding:0 26px;border-radius:25px;font-size:17px;font-weight:600;color:#FFFFFF;text-decoration:none;background:linear-gradient(180deg,rgba(31,116,209,.96),rgba(10,88,170,.96));box-shadow:inset 0 1px 1px rgba(255,255,255,.36),0 8px 22px rgba(3,10,30,.30)}
+.hint{margin-top:14px;max-width:27em;font-size:14.5px;line-height:1.5;color:#B9C7E4}
+.try:hover{filter:brightness(1.08)}
+.try:focus-visible{outline:3px solid #FFFFFF;outline-offset:3px}
+.note{margin-top:22px;max-width:31em;padding:14px 18px;border-radius:16px;font-size:14.5px;line-height:1.5;color:#EAF0FA;background:linear-gradient(180deg,rgba(188,208,250,.24),rgba(150,174,226,.11));box-shadow:inset 0 1px 1px rgba(255,255,255,.32),inset 0 0 0 1px rgba(255,255,255,.10),0 8px 22px rgba(3,10,30,.26)}
+.hero-phone{margin-bottom:-30px}
+.hero-phone img{width:320px;border-radius:38px;box-shadow:0 0 0 1px rgba(190,212,255,.22),0 30px 60px rgba(3,10,30,.55)}
+.pocket{position:relative;z-index:2;height:86px;border-top:1px solid rgba(190,212,255,.26);box-shadow:0 -14px 18px -8px rgba(3,10,30,.52);background:linear-gradient(180deg,rgba(170,200,255,.07),rgba(170,200,255,0) 56px),linear-gradient(180deg,rgba(5,12,34,.14),rgba(5,12,34,.30)),#2C4274 url(assets/denim.webp) 151px 67px/384px 192px}
+.pocket svg{display:block;width:100%;height:20px}
+
+.sec{padding-top:104px}
+.sec:last-of-type{padding-bottom:112px}
+h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-weight:700;max-width:18em}
+.lead{margin-top:16px;max-width:35em;font-size:18.5px;line-height:1.5;color:#2A3550}
+.split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);column-gap:72px;align-items:start}
+.rules{list-style:none;padding:0;border-top:1px solid var(--line)}
+.rules li{padding:20px 0;border-bottom:1px solid var(--line)}
+.rules b{display:block;font-size:18.5px;line-height:1.35;font-weight:600}
+.rules span{display:block;margin-top:4px;font-size:16px;color:var(--muted)}
+
+.shots{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:36px;margin-top:44px}
+.shots.three{--n:3;max-width:900px}
+.shots.four{--n:4}
+.shots.two{--n:2;max-width:590px}
+.shot img{width:100%;border-radius:11.5% / 5.3%;box-shadow:0 1px 2px rgba(20,33,61,.28),0 22px 46px rgba(20,33,61,.24)}
+.shot.light img{box-shadow:0 0 0 1px rgba(20,33,61,.14),0 22px 46px rgba(20,33,61,.20)}
+.shot figcaption{margin-top:20px;font-size:15.5px;line-height:1.48;color:var(--muted)}
+.shot figcaption b{display:flex;align-items:flex-start;gap:9px;margin-bottom:4px;font-size:17px;line-height:1.4;font-weight:600;color:var(--ink)}
+.n{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#FFFFFF;font-size:13px;line-height:1;font-weight:700}
+.after{margin-top:44px;max-width:30em;font-size:clamp(20px,2.3vw,24px);line-height:1.38;letter-spacing:-.01em;font-weight:500;color:var(--ink)}
+
+.materials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:40px}
+.swatch{height:132px;border-radius:18px;box-shadow:0 1px 2px rgba(20,33,61,.25),0 14px 30px rgba(20,33,61,.18)}
+.sw-denim{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(5,12,34,.14),rgba(5,12,34,.30)),#2C4274 url(assets/denim.webp) 0 0/384px 192px}
+.sw-denim svg{position:absolute;left:0;right:0;top:18px;width:100%;height:20px}
+.sw-steel{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 44%,rgba(3,10,30,.20)),#424C63 url(assets/steel.webp) 0 0/352px 128px}
+.sw-glass{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(5,12,34,.36),rgba(5,12,34,.5)),#283D6C url(assets/denim.webp) 60px 20px/384px 192px}
+.sw-glass i{display:block;width:62%;height:50px;border-radius:25px;background:linear-gradient(180deg,rgba(188,208,250,.30),rgba(150,174,226,.15));box-shadow:inset 0 1px 1px rgba(255,255,255,.4),inset 0 10px 12px -10px rgba(255,255,255,.32),inset 0 -10px 14px -10px rgba(3,10,30,.30),inset 0 0 0 1px rgba(255,255,255,.14),0 8px 22px rgba(3,10,30,.30)}
+.materials p{margin-top:14px;font-size:15.5px;color:var(--muted)}
+.materials b{color:var(--ink);font-weight:600}
+.open{margin-top:28px;max-width:40em;padding-left:1.15em}
+.open li{margin-top:10px;padding-left:4px}
+
+.foot{color:#D5DDEC;font-size:14.5px;line-height:1.55;border-top:1px solid rgba(214,226,250,.30);background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 44%,rgba(3,10,30,.22)),#424C63 url(assets/steel.webp) 0 0/352px 128px}
+.foot .wrap{padding-top:36px;padding-bottom:44px}
+.foot p{max-width:46em;text-shadow:0 1px 1px rgba(3,10,30,.45)}
+.foot p + p{margin-top:8px}
+.foot a{color:#FFFFFF}
+
+@media (max-width:900px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);padding-top:56px}
+  .hero-copy{padding-bottom:44px}
+  .hero-phone{justify-self:center}
+  .hero-phone img{width:min(76vw,320px)}
+  .sec{padding-top:72px}
+  .sec:last-of-type{padding-bottom:80px}
+  .split{grid-template-columns:minmax(0,1fr);row-gap:28px}
+  .shots,.shots.three{display:flex;max-width:none;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;gap:22px;margin:32px -24px 0;padding:0 24px 34px}
+  .shot{flex:0 0 min(68vw,270px);scroll-snap-align:center}
+  .materials{grid-template-columns:minmax(0,1fr);gap:22px}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1>A wallet for Login.gov</h1>
+      <p class="lede">One place to hold the facts government already knows about you, and to prove them to anyone you choose.</p>
+      <p><a class="try" href="prototype/">Open the prototype</a></p>
+      <p class="hint">It moves and it makes sound. You can pick the cards up, and every one of them opens. The round button at its top right turns sound off and switches between two sample people.</p>
+      <p class="note">A design concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. Every name, record and code shown is a sample.</p>
+    </div>
+    <figure class="hero-phone"><img src="assets/screens/main.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="The wallet screen: a Verified person card for Jordan Rivera above five cards tucked into a denim pocket, with a glass tab bar below."></figure>
+  </div>
+  <div class="pocket"><svg aria-hidden="true" viewBox="0 0 1200 20" preserveAspectRatio="none"><g fill="none" stroke-linecap="round" stroke-dasharray="6 4.5"><path d="M0 10.9H1200" stroke="rgba(3,10,30,.40)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M0 10H1200" stroke="#D1AC6A" stroke-opacity=".7" stroke-width="1.7" vector-effect="non-scaling-stroke"/></g></svg></div>
+</header>
+
+<main>
+<section class="sec">
+  <div class="wrap split">
+    <div>
+      <h2>From proving who you are to proving what is true about you</h2>
+      <p class="lead">Login.gov answers one question today: is this person who they say they are? The same account could answer more. This is my child. I am a veteran. This was my income last year. In this concept each answer is an attribute, signed by the agency that owns the record and held in a wallet on your phone.</p>
+    </div>
+    <ul class="rules">
+      <li><b>Records stay where they are</b><span>The wallet asks the agency at the moment you need an answer. It keeps no copy.</span></li>
+      <li><b>Nothing moves without your yes</b><span>Each request names the fields, the reason and the day access ends.</span></li>
+      <li><b>You can see who asked</b><span>Every request and every showing lands in a log you control.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>Cards in a pocket, records on a sheet</h2>
+    <p class="lead">Three screens carry most of the app.</p>
+    <div class="shots three">
+      <figure class="shot"><img src="assets/screens/main.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Wallet screen with a Verified person card and five tucked cards: passport, driver’s license, Family with two children, Veteran and Federal employee."><figcaption><b>Wallet</b>Your verified identity sits on top. A passport, a license, one Family card and two statuses tuck into the pocket below. In the prototype you can pick one up, move it, or carry it out of the pocket to open it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/consent.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Share request screen: a tax preparer app asks for four records, each with its own switch. Three are on and an optional one is off, above Approve 3 items and Decline buttons."><figcaption><b>Share request</b>An app asks for named records. You switch each one on or off, see when access ends, then approve or decline. Here one record is optional and stays off.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/activity.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Activity screen listing two active shares, each with an End control, and three past ones, with who asked, what for and when it ends."><figcaption><b>Activity</b>What you shared, with whom and until when. End one share or all of them here, and undo it if your thumb slipped.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>One fact, not the whole card</h2>
+    <p class="lead">Most people who ask for your license want one thing from it: that you are old enough, or that you may drive. A plastic card can only show everything. In the wallet a license or a passport answers the question that was asked and keeps the rest.</p>
+    <div class="shots three">
+      <figure class="shot"><img src="assets/screens/license.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Driver’s license screen: a silver license card, a choice of Age, Driving or Whole card, and a list saying a checker will see Over 21 and a photo while the birth date and address stay hidden."><figcaption><b><span class="n">1</span><span>Choose how much to show</span></b>Age, driving, or the whole card. A bar gets a yes to over 21 and a photo to match.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/licensecode.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Show this code screen with a square code labelled Over 21, sharing a yes or no and a photo only."><figcaption><b><span class="n">2</span><span>Show the code</span></b>It renews about every minute, and each showing is logged.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/licensecheck.webp" width="780" height="1688" loading="lazy" decoding="async" alt="What they see screen: a sample credential check that reads Over 21 confirmed, verified by the State DMV, with a photo to match and a note that the birth date, address and license number were not sent."><figcaption><b><span class="n">3</span><span>What the other person sees</span></b>The answer, who stands behind it and a photo to match. It also says what was not sent.</figcaption></figure>
+    </div>
+    <div class="shots two">
+      <figure class="shot"><img src="assets/screens/passport.webp" width="780" height="1688" loading="lazy" decoding="async" alt="U.S. Passport screen: a navy passport card, a choice of Citizenship, Identity or Whole page, and a list saying a checker will see U.S. citizen and a photo while the passport number stays hidden."><figcaption><b>A passport works the same way</b>Citizenship as a yes or no, your identity without the passport number, or the whole photo page for a border.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/trip.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Check-in request screen: an airline app asks for passport number and expiry, name, date of birth and nationality, each with its own switch."><figcaption><b>An airline asks for the details</b>You approve, the State Department answers, and nobody copies numbers off the photo page.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>When your ID is out of date</h2>
+    <p class="lead">People move and change their names faster than they replace an ID. An identity check that only trusts the card can leave someone typing an old address to get through, because the true one does not match. In the wallet these are separate facts: what the ID says and what is true now, each with its source.</p>
+    <div class="shots three">
+      <figure class="shot"><img src="assets/screens/person.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Verified person details for Jordan Rivera: a current address in Brooklyn marked Current, and the Columbus address on the driver’s license marked On ID."><figcaption><b>An address for now, an address on the ID</b>The current address is added once and confirmed by mail. A service asks for the one it needs.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/personname.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Verified person details for Casey Morgan: the legal name Casey Morgan marked Current, and Casey Whitfield, still on the license, marked On ID."><figcaption><b>A new name before a new license</b>The legal name matches Social Security. The old one stays linked for anything that still checks the card.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/personpending.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Verified person details for Jordan Rivera with three addresses: the Brooklyn one marked Current, a Queens one marked Pending because its letter has not been confirmed, and the Columbus one marked On ID."><figcaption><b>A move waits for its letter</b>Name the new address and a letter goes there. It becomes current when the letter is confirmed, and the license keeps the old one.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>A parent adds a child</h2>
+    <p class="lead">Children cannot prove who they are with documents, so a verified parent vouches for them. However many children you add, the wallet keeps one Family card.</p>
+    <div class="shots four">
+      <figure class="shot"><img src="assets/screens/addrelationship.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Add to your wallet screen with four choices: a card from an agency, a child, someone to act for you, and someone you act for."><figcaption><b><span class="n">1</span><span>Choose what to add</span></b>A card an agency holds for you, a child, someone to act for you, or someone you act for.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/childdetails.webp" width="780" height="1688" loading="lazy" decoding="async" alt="About your child screen showing a sample child, Leo Rivera, with a date of birth and a Social Security number shown as four dots."><figcaption><b><span class="n">2</span><span>Say who they are</span></b>Their name, birth date and the last four digits of their Social Security number. The prototype shows a sample child and asks for nothing.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/checking.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Records check screen: Social Security and IRS match, the State Department has no record, and two of three sources agree."><figcaption><b><span class="n">3</span><span>Agencies answer yes or no</span></b>Social Security, IRS and the State Department each say whether their records agree. Two of three is enough.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/issued.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Leo is in your wallet screen: a red Family card for Jordan Rivera that now counts three children, with Leo’s Social Security card inside it."><figcaption><b><span class="n">4</span><span>The child joins Family</span></b>No new card for the child. Their own cards arrive instead, and move to their wallet at 18.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>A child’s own cards, held by you</h2>
+    <p class="lead">A child is not a card in your wallet. What you hold are their cards, such as a Social Security card and a Trump Account, grouped under each child. Claiming a Trump Account means proving who you are and that you may manage it for the child. Here the wallet answers both.</p>
+    <div class="shots two">
+      <figure class="shot"><img src="assets/screens/family.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Family screen listing Sam and Mia, each with a Social Security card and a Trump Account; Mia’s account shows Claim."><figcaption><b>One Family card, every child</b>Two children or five, the wallet shows one card. Open it to see each child’s cards.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/trumpclaim.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Claim Mia’s account screen: Trump Accounts asks for your identity, your authority for Mia and her Social Security number, each with a switch."><figcaption><b>Claim a Trump Account</b>Treasury asks, you approve, and each answer comes from the agency that holds the record.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>Prove a status to anyone</h2>
+    <p class="lead">Some facts are worth proving face to face, like being a veteran. Today that means handing over a card. Here you show a code and keep your phone in your hand.</p>
+    <div class="shots four">
+      <figure class="shot"><img src="assets/screens/veteran.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Veteran status screen: a green Veteran card and a list of what the other person will see, with photo on and name off."><figcaption><b><span class="n">1</span><span>Pick what they will see</span></b>The status is a yes or no, verified by VA. Your photo goes along so they can match your face. Your name stays off unless they need it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/present.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Show this code screen with a square code labelled Veteran status, sharing status and photo only."><figcaption><b><span class="n">2</span><span>Show the code</span></b>It works once and renews about every minute. Any phone camera can read it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/verifierapp.webp" width="780" height="1688" loading="lazy" decoding="async" alt="What they see screen, with the app chosen: a sample credential check that reads Veteran status confirmed, verified by VA, with a photo to match."><figcaption><b><span class="n">3</span><span>If they have the Login.gov app</span></b>The result opens in their own app.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/verifier.webp" width="780" height="1688" loading="lazy" decoding="async" alt="What they see screen, with a browser chosen: the same sample result under an address bar that reads login.gov."><figcaption><b><span class="n">3</span><span>If they do not</span></b>The same result opens on login.gov in their browser.</figcaption></figure>
+    </div>
+    <p class="after">Either way the answer appears inside Login.gov itself: in the app, or at the login.gov address. A screenshot or a look-alike page can do neither, and that is what makes the answer worth trusting.</p>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>A federal ID that stays in your hand</h2>
+    <p class="lead">Federal employees prove where they work with a PIV or CAC card. This is the same fact as a credential: yes, this person works for the IRS, checked with the agency at that moment. It proves employment. It does not open doors or sign you in to agency systems.</p>
+    <div class="shots two">
+      <figure class="shot"><img src="assets/screens/employee.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Federal employee screen: a teal card for Jordan Rivera at the IRS, and switches for agency, photo and name."><figcaption><b>Choose what they will see</b>The answer is a yes or no. Your agency and photo go along if you leave them on. Your name stays off unless they need it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/employeecode.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Show this code screen for Federal employee, sharing status, agency and photo only."><figcaption><b>Show the code</b>They scan it and see the answer inside the Login.gov app or on login.gov, the same way as any other status.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>A CAC at the airport</h2>
+    <p class="lead">The Defense Department’s ID is the Common Access Card. TSA accepts the physical card at its checkpoints, and service members use the DoD ID number printed on its back as their Known Traveler Number for TSA PreCheck. This concept carries both. You show the card at the checkpoint, and an airline asks for the number, so nobody copies it off a card.</p>
+    <div class="shots three">
+      <figure class="shot"><img src="assets/screens/caseywallet.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Wallet for Casey Morgan with three tucked cards: passport, driver’s license and Common Access Card."><figcaption><b><span class="n">1</span><span>A second sample person</span></b>Casey Morgan, an Army sergeant. The prototype switches between Casey and Jordan.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/cac.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Common Access Card screen: a khaki card for Casey Morgan, Army, and what a checkpoint will see."><figcaption><b><span class="n">2</span><span>Show it at a checkpoint</span></b>Name, photo and date of birth go along, as they do on the card. The DoD ID number stays off unless someone asks.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/ktn.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Airline request screen: an airline app asks for a Known Traveler Number, name and date of birth, each with a switch."><figcaption><b><span class="n">3</span><span>An airline asks for the number</span></b>You approve, DoD answers, and the booking has your Known Traveler Number. The request is logged.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>A card that finds you</h2>
+    <p class="lead">Some cards you should not have to apply for. The National Park Service gives veterans a free lifetime pass and people serving now a free annual one. Another agency already knows which you are. So the wallet asks each agency what it holds in your name, and the pass turns up.</p>
+    <div class="shots three">
+      <figure class="shot"><img src="assets/screens/sweep.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Check for cards screen: five agencies answer that their card is already in the wallet, the National Park Service answers New, and a Military Lifetime Pass is offered, free for life for veterans."><figcaption><b><span class="n">1</span><span>Ask the agencies</span></b>Each one answers for its own records. Most of what comes back is already in the wallet.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/parks.webp" width="780" height="1688" loading="lazy" decoding="async" alt="National parks pass screen: a rust-colored pass for Jordan Rivera, a choice of Valid pass or Whole pass, and a list saying a checker will see that the pass is valid and a photo while how you qualified stays hidden."><figcaption><b><span class="n">2</span><span>The pass arrives</span></b>VA confirms one fact, that you served. At a park gate the pass shows that it is valid, not how you earned it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/walletpass.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Wallet screen for Jordan Rivera with six tucked cards. The National parks pass is the newest, at the front of the pocket."><figcaption><b><span class="n">3</span><span>It tucks in with the rest</span></b>The new card comes up out of the pocket and catches the light once, so you can find it.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>Not locked to one wallet</h2>
+    <p class="lead">A card is more useful when it is not tied to one app. Any card here can also go into the wallet that came with your phone: Apple Wallet, Google Wallet or Samsung Wallet. The agency that issued the card issues the copy, so whoever checks it sees the same source. Each copy is listed in Activity, and ending it there takes it back.</p>
+    <div class="shots three">
+      <figure class="shot"><img src="assets/screens/phonewallet.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Add to phone wallet screen for a driver’s license. Apple Wallet shows Added, issued by the State DMV today. Google Wallet and Samsung Wallet each show Add."><figcaption><b>Choose a wallet</b>The State DMV issues the copy, not Login.gov. A real phone would list only the wallets it has.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/phonecards.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Your phone’s wallet screen listing every card and whether it has a copy elsewhere. The driver’s license is also in Apple Wallet, and the Family card stays here."><figcaption><b>Every card, one list</b>See which cards have a copy elsewhere. The Family card stays put, because it holds your children’s cards.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/phoneactivity.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Activity screen with Apple Wallet first among the active shares: a driver’s license, issued by the State DMV, with an End control beside it."><figcaption><b>Take it back</b>A copy is an active share like any other. End it in Activity and the agency withdraws it.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>Let someone act for you</h2>
+    <p class="lead">Plenty of people rely on a spouse, a grown child or a caregiver to deal with an agency. Too often that means sharing a password. Here you name the person, the agency and what they may do, and they sign in as themselves.</p>
+    <div class="shots three">
+      <figure class="shot"><img src="assets/screens/delegatenew.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Let someone act screen: Alex Rivera chosen, four VA permissions with switches, and a choice of 90 days, 1 year or no end."><figcaption><b><span class="n">1</span><span>Choose who, what and how long</span></b>Pick a person you are already linked to, switch on what they may do at VA, and set an end date.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/delegatedone.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Sent to Alex screen with a plum Delegate card that says Acts for Jordan Rivera, held by Alex Rivera, at VA."><figcaption><b><span class="n">2</span><span>They get a card of their own</span></b>The delegate card lands in their wallet once they accept. The agency sees who acted, and for whom.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/delegates.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Delegates screen listing Alex Rivera as acting for you with an End control, and the people you act for."><figcaption><b><span class="n">3</span><span>See it and end it</span></b>One list of who acts for you and who you act for. Ending access is one tap.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>Quiet materials</h2>
+    <p class="lead">The wallet is denim, with one row of stitching at the pocket. Brushed steel sits under the tab bar. Controls are clear glass, so the cards and records are the brightest things on every screen.</p>
+    <div class="materials">
+      <div><div class="swatch sw-denim"><svg aria-hidden="true" viewBox="0 0 1200 20" preserveAspectRatio="none"><g fill="none" stroke-linecap="round" stroke-dasharray="6 4.5"><path d="M0 10.9H1200" stroke="rgba(3,10,30,.40)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M0 10H1200" stroke="#D1AC6A" stroke-opacity=".7" stroke-width="1.7" vector-effect="non-scaling-stroke"/></g></svg></div><p><b>Denim.</b> The wallet itself.</p></div>
+      <div><div class="swatch sw-steel"></div><p><b>Brushed steel.</b> The base under the tabs.</p></div>
+      <div><div class="swatch sw-glass"><i></i></div><p><b>Glass.</b> Buttons and bars.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>What this concept leaves open</h2>
+    <ul class="open">
+      <li>The codes in these pictures do not scan.</li>
+      <li>The prototype never asks you to type anything personal. Where a real version would, it shows a sample child or a sample address instead.</li>
+      <li>Whether a state DMV or the State Department would put a license or a passport in a wallet like this, and answer one fact at a time, is theirs to decide.</li>
+      <li>The parks pass is an example of one agency issuing a card from a fact another agency holds. The Park Service has not adopted this.</li>
+      <li>Apple, Google and Samsung decide which cards their wallets accept, and each agency decides whether to issue into them. Today a phone’s wallet can hold a driver’s license from some states and an ID made from a passport. Nothing here says it would take the rest.</li>
+      <li>How often a code renews, how long a check stays valid and how many agencies must agree are placeholders for policy that does not exist.</li>
+      <li>Showing a photo assumes Login.gov may keep and display the one from your identity check.</li>
+      <li>The ages at which a child’s account changes are illustrative.</li>
+      <li>The federal employee card stands beside a PIV or CAC card, not in place of it. Which agencies would issue it is open.</li>
+      <li>Where the up-to-date facts come from is open. A new name could come from Social Security. A current address has no single source, so here you add it and a letter confirms it.</li>
+      <li>TSA accepts the physical CAC today. Whether it would accept one on a phone is TSA’s decision. Defense Department civilians opt in before their number works for PreCheck.</li>
+      <li>Delegate access is shown at VA as an example. Which actions an agency lets someone else take is its own policy to set.</li>
+      <li>Trump Accounts appear as an example of an agency asking. Treasury has not adopted this, and today the program has its own app and sign-in.</li>
+      <li>Whether each agency can answer these questions, and under what authority, is not settled here.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Concept by Sahil Lavingia, December 2026. Not an official Login.gov or GSA product, website or plan.</p>
+    <p>Set in Public Sans, used under the <a href="assets/fonts/LICENSE.txt">SIL Open Font License</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

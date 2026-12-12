@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "Wallet concept",
+    "slug": "login-gov-wallet-concept",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#1B2A4E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "walletconcept",
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1B2A4E",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 190
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/gsa/prototype"
+    },
+    "description": "A design concept for a Login.gov wallet. Not an official Login.gov or GSA product.",
+    "backgroundColor": "#1B2A4E"
+  }
+}

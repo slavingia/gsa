@@ -1,0 +1,57 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { Radio, Segmented, Toggle } from '../components/controls';
+import { Button } from '../components/glass';
+import { Screen } from '../components/screen';
+import { Heading, IconTile, Row, Sheet, Txt } from '../components/ui';
+import { addDelegate, usePersona } from '../store';
+import { C, type } from '../theme';
+
+const TERMS = [
+  { label: '90 days', until: 'until Mar 11, 2027' },
+  { label: '1 year', until: 'until Dec 11, 2027' },
+  { label: 'No end', until: 'until you end it' },
+];
+
+export default function DelegateNew() {
+  const { delegation } = usePersona();
+  const [who, setWho] = useState(0);
+  const [can, setCan] = useState(() => delegation.can.map((_, i) => i < 2));
+  const [term, setTerm] = useState(1);
+  const [nudge, setNudge] = useState(0);
+  const chosenPerson = delegation.people[who];
+  const first = chosenPerson.name.split(' ')[0];
+  const chosen = delegation.can.filter((_, i) => can[i]);
+  const send = () => {
+    addDelegate({ name: chosenPerson.name, relation: chosenPerson.relation, agency: delegation.agency, can: chosen, until: TERMS[term].until });
+    router.replace({ pathname: '/delegate-done', params: { name: chosenPerson.name, until: TERMS[term].until } });
+  };
+  return (
+    <Screen
+      title="Let someone act"
+      nav="close"
+      nudge={nudge}
+      lead={chosen.length ? `${first} signs in as ${first}. ${delegation.agency} sees who acted, and for whom.` : 'Choose at least one thing they can do.'}
+      actions={<Button primary label={`Ask ${first} to accept`} disabled={!chosen.length} onDisabledPress={() => setNudge((n) => n + 1)} onPress={send} sound="send" />}>
+      <Heading>Who</Heading>
+      <Sheet>
+        {delegation.people.map((p, i) => (
+          <Row key={p.name} first={i === 0} minHeight={60} left={<IconTile name={p.icon} />} title={p.name} sub={p.sub} right={<Radio on={who === i} />} onPress={() => setWho(i)} sound="select" hap="select" />
+        ))}
+      </Sheet>
+      <Heading>{`At ${delegation.agency}, they can`}</Heading>
+      <Sheet style={{ paddingHorizontal: 16 }}>
+        {delegation.can.map((c, i) => (
+          <View key={c} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, borderTopWidth: i ? 1 : 0, borderColor: C.hair }}>
+            <Txt style={[type(16, 21, 500), { flex: 1 }]}>{c}</Txt>
+            <Toggle label={c} value={can[i]} onChange={(v) => setCan(can.map((x, j) => (j === i ? v : x)))} />
+          </View>
+        ))}
+      </Sheet>
+      <Heading>For how long</Heading>
+      <Segmented label="For how long" options={TERMS.map((t) => t.label)} index={term} onChange={setTerm} />
+    </Screen>
+  );
+}

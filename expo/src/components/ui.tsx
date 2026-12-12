@@ -1,0 +1,161 @@
+// Still building blocks: text, icons, the seal, sheets and rows. Anything that moves lives in motion.tsx and friends.
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
+import Svg, { Path, SvgXml } from 'react-native-svg';
+
+import type { Haptic, Sfx } from '../feel';
+import { C, onDenim, type } from '../theme';
+import { Tap } from './motion';
+
+/** Text that follows the phone's text size setting, up to a point where the cards still hold together. */
+export function Txt(props: TextProps) {
+  return <Text maxFontSizeMultiplier={1.3} {...props} />;
+}
+
+// ---------------------------------------------------------------- icons
+const ICONS = {
+  wallet: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h4"/>',
+  share: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8"/>',
+  activity: '<path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2zM9.5 8.5h5M9.5 12.5h5"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  spouse: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6 1.6 0 3 .6 4 1.6 1-1 2.4-1.6 4-1.6 3.3 0 6 2.7 6 6"/>',
+  heart: '<path d="M12 20s-7-4.4-7-9.7A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.3c0 5.3-7 9.7-7 9.7z"/>',
+  doc: '<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>',
+  calc: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/>',
+  health: '<path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6zM12 8.5v6M9 11.5h6"/>',
+  bank: '<path d="M4 9.5l8-5 8 5M5.5 10v7M10 10v7M14 10v7M18.5 10v7M4 19.5h16"/>',
+  building: '<path d="M4 20h16M6 20V9l6-4 6 4v11M10 20v-6h4v6"/>',
+  person: '<circle cx="12" cy="8.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5"/>',
+  qr: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/>',
+  plane: '<path d="M12 3c.8 0 1.4.7 1.4 1.6V9l7 4.2v1.9l-7-2v4.2l2.1 1.6V20L12 19.2 8.5 20v-1.1l2.1-1.6v-4.2l-7 2v-1.9l7-4.2V4.6C10.6 3.7 11.2 3 12 3z"/>',
+  id: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16c.4-1.6 1.5-2.4 3-2.4s2.6.8 3 2.4M14.5 10h3.5M14.5 13.5h3.5"/>',
+  sound: '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  haptic: '<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 10.5v3M22 10.5v3"/>',
+  replay: '<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5v4h4"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  towallet: '<path d="M12.5 7H5.5A2.5 2.5 0 0 0 3 9.5v7A2.5 2.5 0 0 0 5.5 19h11a2.5 2.5 0 0 0 2.5-2.5V13"/><path d="M3 11.5h9.5M7 15.5h3"/><path d="M18.5 3.5v6M15.5 6.5h6"/>',
+} as const;
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name, size = 24, color = C.ink, sw = 1.9 }: { name: IconName; size?: number; color?: string; sw?: number }) {
+  const xml = `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+  return <SvgXml xml={xml} width={size} height={size} />;
+}
+
+const ROSETTE =
+  'M' +
+  Array.from({ length: 24 }, (_, i) => {
+    const r = i % 2 === 0 ? 10.8 : 9.5;
+    const a = ((i * 15 - 90) * Math.PI) / 180;
+    return `${(12 + r * Math.cos(a)).toFixed(2)} ${(12 + r * Math.sin(a)).toFixed(2)}`;
+  }).join('L') +
+  'Z';
+
+/** The printed seal that marks a verified credential. */
+export function Seal({ size = 50, fill = C.blue, check = '#FFFFFF' }: { size?: number; fill?: string; check?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel="Verified">
+      <Path d={ROSETTE} fill={fill} stroke={fill} strokeWidth={1.1} strokeLinejoin="round" />
+      <Path d="M7.7 12.4l3 3 5.7-6.2" fill="none" stroke={check} strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------- text on denim
+export function Intro({ children }: { children: ReactNode }) {
+  return <Txt style={[type(15.5, 21, 400, '#E4EBF8'), onDenim, { marginHorizontal: 24, marginTop: 8 }]}>{children}</Txt>;
+}
+
+export function Heading({ children, right, mt = 18 }: { children: string; right?: ReactNode; mt?: number }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 24, marginTop: mt, marginBottom: 7 }}>
+      <Txt accessibilityRole="header" style={[type(12, 16, 600, C.soft), onDenim, { letterSpacing: 1.1, textTransform: 'uppercase' }]}>
+        {children}
+      </Txt>
+      {right}
+    </View>
+  );
+}
+
+export function Note({ children }: { children: ReactNode }) {
+  return <Txt style={[type(13.5, 19, 400, C.soft), onDenim, { marginHorizontal: 24, marginTop: 12 }]}>{children}</Txt>;
+}
+
+// ---------------------------------------------------------------- sheets and rows
+/** White sheet that holds records and choices. The shadow sits on the outside so the inside can clip to the corners. */
+export function Sheet({ children, style, mt = 0 }: { children: ReactNode; style?: StyleProp<ViewStyle>; mt?: number }) {
+  return (
+    <View style={[styles.sheet, { marginTop: mt }]}>
+      <View style={[styles.sheetInner, style]}>{children}</View>
+    </View>
+  );
+}
+
+export function Tile({ children, size = 40 }: { children: ReactNode; size?: number }) {
+  return <View style={{ width: size, height: size, borderRadius: size / 4, backgroundColor: '#E8EDF5', borderWidth: 1, borderColor: 'rgba(20,33,61,0.07)', alignItems: 'center', justifyContent: 'center' }}>{children}</View>;
+}
+
+export function IconTile({ name, size = 40 }: { name: IconName; size?: number }) {
+  return (
+    <Tile size={size}>
+      <Icon name={name} size={size * 0.55} color="#1B3A6B" />
+    </Tile>
+  );
+}
+
+/** A small card shape, used to show a card that lives inside another. */
+export function MiniCard({ icon, bg, fg = '#FFFFFF' }: { icon: IconName; bg: string; fg?: string }) {
+  return (
+    <View style={{ width: 46, height: 31, borderRadius: 6, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.35)' }}>
+      <Icon name={icon} size={19} color={fg} />
+    </View>
+  );
+}
+
+type RowProps = {
+  left?: ReactNode;
+  title: string;
+  sub?: string;
+  right?: ReactNode;
+  first?: boolean;
+  onPress?: () => void;
+  minHeight?: number;
+  sound?: Sfx | null;
+  hap?: Haptic | null;
+};
+
+export function Row({ left, title, sub, right, first, onPress, minHeight = 64, sound, hap }: RowProps) {
+  const body = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }}>
+      {left}
+      <View style={{ flex: 1, minHeight, paddingVertical: 10, paddingRight: 16, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1, gap: 1 }}>
+          <Txt style={type(16, 21, 600)}>{title}</Txt>
+          {sub ? <Txt style={type(13.5, 18, 400, C.ink2)}>{sub}</Txt> : null}
+        </View>
+        {right}
+      </View>
+    </View>
+  );
+  if (!onPress) return body;
+  return (
+    <Tap accessibilityRole="button" accessibilityLabel={sub ? `${title}. ${sub}` : title} onPress={onPress} scale={1} highlight="rgba(20,33,61,0.07)" sound={sound} hap={hap}>
+      {body}
+    </Tap>
+  );
+}
+
+export function Status({ children, color = C.green }: { children: string; color?: string }) {
+  return <Txt style={type(13.5, 18, 600, color)}>{children}</Txt>;
+}
+
+export const chevron = <Icon name="next" size={18} sw={2.2} color="#A7AFBD" />;
+
+const styles = StyleSheet.create({
+  sheet: { borderRadius: 18, marginHorizontal: 20, backgroundColor: '#FFFFFF', shadowColor: '#030A1E', shadowOpacity: 0.4, shadowRadius: 13, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
+  sheetInner: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#FFFFFF' },
+});
