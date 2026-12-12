@@ -27,6 +27,12 @@ On a short screen, such as a phone browser with its bars showing, inner screens 
 
 After changing the app, run `npm run lint`, `npm run typecheck` and `npm run export:web` in `expo/` and commit the new `prototype/` with your change. `python3 scripts/check_web.py` taps and drags through the web build and reports errors.
 
+## The passport chip reader
+
+`expo/src/chip/` is a working reader for the chip in a passport, written to ICAO Doc 9303. It derives the access keys from the photo page, runs Basic Access Control, reads the files over secure messaging, and checks the country's signature on them (passive authentication). `npm test` in `expo/` checks it against the worked example in the standard and against a sample chip, including a changed file, a changed signature, an untrusted signer and a reply altered on the way.
+
+The prototype reads a sample chip in software, so the step works in a browser. No browser can reach a real passport's chip, and neither can a simulator: that takes a phone's NFC radio in a native build. The reader only needs a function that sends a command and returns the answer, so the radio can be handed to it without changing it. That part is not built or tested here. Two limits to know: it checks RSA signatures with PKCS #1 v1.5 padding, not RSA-PSS or ECDSA, and it opens chips with Basic Access Control, not PACE.
+
 The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there and run `npm run sfx` to regenerate them.
 
 ## A five-minute demo
