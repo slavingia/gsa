@@ -63,6 +63,12 @@ export default function Layout() {
               <Stack.Screen name="tax" options={{ title: 'Share request', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="rental" options={{ title: 'Rental request', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="trip" options={{ title: 'Check-in request', animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="taxid" options={{ title: 'Taxpayer ID' }} />
+              <Stack.Screen name="irs" options={{ title: 'Share request', animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="itin" options={{ title: 'Verify without an SSN', animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="itin-chip" options={{ title: 'Read your passport' }} />
+              <Stack.Screen name="itin-check" options={{ title: 'IRS record check' }} />
+              <Stack.Screen name="itin-done" options={{ title: 'You are verified', animation: 'fade' }} />
               <Stack.Screen name="add" options={{ title: 'Add to your wallet', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="sweep" options={{ title: 'Check for cards' }} />
               <Stack.Screen name="child" options={{ title: 'About your child' }} />

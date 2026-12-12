@@ -108,7 +108,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <h1>A wallet for Login.gov</h1>
       <p class="lede">One place to hold the facts government already knows about you, and to prove them to anyone you choose.</p>
       <p><a class="try" href="prototype/">Open the prototype</a></p>
-      <p class="hint">It moves and it makes sound. You can pick the cards up, and every one of them opens. The round button at its top right turns sound off and switches between two sample people.</p>
+      <p class="hint">It moves and it makes sound. You can pick the cards up, and every one of them opens. The round button at its top right turns sound off and switches between three sample people.</p>
       <p class="note">A design concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. Every name, record and code shown is a sample.</p>
     </div>
     <figure class="hero-phone"><img src="assets/screens/main.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="The wallet screen: a Verified person card for Jordan Rivera above five cards tucked into a denim pocket, with a glass tab bar below."></figure>
@@ -228,6 +228,23 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <figure class="shot"><img src="assets/screens/caseywallet.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Wallet for Casey Morgan with three tucked cards: passport, driver’s license and Common Access Card."><figcaption><b><span class="n">1</span><span>A second sample person</span></b>Casey Morgan, an Army sergeant. The prototype switches between Casey and Jordan.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/cac.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Common Access Card screen: a khaki card for Casey Morgan, Army, and what a checkpoint will see."><figcaption><b><span class="n">2</span><span>Show it at a checkpoint</span></b>Name, photo and date of birth go along, as they do on the card. The DoD ID number stays off unless someone asks.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/ktn.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Airline request screen: an airline app asks for a Known Traveler Number, name and date of birth, each with a switch."><figcaption><b><span class="n">3</span><span>An airline asks for the number</span></b>You approve, DoD answers, and the booking has your Known Traveler Number. The request is logged.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>Verified without a Social Security number</h2>
+    <p class="lead">An identity check usually looks a person up by Social Security number. Someone who files taxes with an ITIN has no such number, so they can sign in and still not be verified. They do have a record: the IRS looked at their passport before it issued the ITIN. What that record lacks is a photo, and the chip in a passport carries one that its country has signed. A phone app can read that chip, which a web page cannot. So this concept asks for three things: the chip, a face that matches it, and a yes from the IRS that the ITIN belongs to that person.</p>
+    <div class="shots three">
+      <figure class="shot"><img src="assets/screens/itinwallet.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Wallet for Ana Lima: a grey card reading Signed in, identity not verified, taxpayer ID ITIN, SSN none, and a button to verify without an SSN."><figcaption><b><span class="n">1</span><span>Signed in, not verified</span></b>Ana Lima files with an ITIN. Her card has no seal, and the IRS cannot open her account yet.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/itinchip.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Read your passport screen: a green passport card from Brazil for Ana Lima, and three checks: the chip is read, Brazil’s signature is genuine, and her face matches."><figcaption><b><span class="n">2</span><span>The passport’s chip</span></b>The phone reads the chip and checks the signature of the country that issued it. Her face is matched to the photo on it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/itincheck.webp" width="780" height="1688" loading="lazy" decoding="async" alt="IRS record check screen: the ITIN matches, the name, birth date and country match, and the passport number is marked Renewed."><figcaption><b><span class="n">3</span><span>The IRS answers</span></b>It holds the record, so it is the one asked. A passport renewed since the application does not hold her up.</figcaption></figure>
+    </div>
+    <div class="shots three">
+      <figure class="shot"><img src="assets/screens/itindone.webp" width="780" height="1688" loading="lazy" decoding="async" alt="You are verified screen: a Verified person card for Ana Lima with its seal, a Taxpayer ID card added, and the IRS Online Account waiting for an answer."><figcaption><b><span class="n">4</span><span>The same card as everyone</span></b>She holds a Verified person card and a Taxpayer ID card from the IRS.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/irs.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Share request screen: IRS Online Account asks for a verified person, a taxpayer ID and a name and date of birth, each with a switch."><figcaption><b><span class="n">5</span><span>The IRS account opens</span></b>The request that used to end at a missing number goes through. No Social Security number is asked for or sent.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/taxid.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Taxpayer ID screen: a slate card for Ana Lima, a choice of Valid ID or Number, and a list saying a checker will see that the ID is valid and a photo while the number stays hidden."><figcaption><b><span class="n">6</span><span>A taxpayer ID to show</span></b>A bank can learn that she has a valid ITIN without being handed the number.</figcaption></figure>
     </div>
   </div>
 </section>

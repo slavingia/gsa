@@ -21,7 +21,7 @@ npm install
 npx expo start
 ```
 
-Press `w` for the browser, or open it in Expo Go or a simulator. So far it has only been run in a browser: the iOS and Android builds are untested. The round button at the top right of the wallet switches between two sample people and turns sound and haptics off.
+Press `w` for the browser, or open it in Expo Go or a simulator. So far it has only been run in a browser: the iOS and Android builds are untested. The round button at the top right of the wallet switches between three sample people and turns sound and haptics off.
 
 On a short screen, such as a phone browser with its bars showing, inner screens move their title into the top bar so the fullest ones still fit.
 
@@ -41,6 +41,7 @@ The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there an
 8. Open Share. Answer the tax preparer's request and leave the optional record off. Then open Activity: everything you did is logged, and the tax preparer's access can be ended and brought back.
 9. Press "Add a credential or relationship", then "Someone to act for you". Choose what Alex may do and for how long, and send.
 10. Press the round button and switch to Casey Morgan. Tap the Common Access Card, show it at a checkpoint, then share the traveler number with an airline. Casey has no Family card until you add a child.
-11. "Start this wallet over" on the same screen puts a person's wallet back the way it began.
+11. Switch to Ana Lima, who files taxes with an ITIN and has no Social Security number. She is signed in and not verified. Press "Verify without an SSN": the passport's chip is read, her face is matched to the photo on it, and the IRS confirms the ITIN is hers. Then answer the IRS on the Share tab to open her online account.
+12. "Start this wallet over" on the same screen puts a person's wallet back the way it began.
 
 Nothing in the prototype asks you to type. Where a real version would ask for a child's details or a new address, it shows a sample.

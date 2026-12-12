@@ -65,6 +65,10 @@ type State = {
   tripShared: boolean;
   /** Jordan: the tax preparer's request has been answered. */
   taxShared: boolean;
+  /** The person has been verified. Someone with no Social Security number starts signed in and not verified. */
+  verified: boolean;
+  /** Ana: the IRS's request for a verified person has been answered. */
+  irsShared: boolean;
   /** Copies of cards in a phone's own wallet, each written as the card, a colon and the wallet. */
   copies: string[];
   sound: boolean;
@@ -92,6 +96,8 @@ function fresh(personaId: PersonaId, keep?: State): State {
     rentalShared: false,
     tripShared: false,
     taxShared: false,
+    verified: !PERSONAS[personaId].itin,
+    irsShared: false,
     copies: [],
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
@@ -143,6 +149,7 @@ export function useCard(id: CardId): CardDef {
   if (id === 'family') return { ...card, issuer: childCount(children.length), face: { ...card.face, fields: [['Children', String(children.length)], ...card.face.fields.slice(1)] } };
   if (id === 'parks') {
     const pass = PERSONAS[personaId].pass;
+    if (!pass) return card;
     return { ...card, face: { ...card.face, fields: [['Kind', pass.short], card.face.fields[1], ['Valid thru', pass.thru]] } };
   }
   return card;
@@ -251,6 +258,33 @@ export function shareTax(what: string[]) {
 }
 
 /**
+ * Verifies someone who has no Social Security number. Three things stood in for it: the chip in their passport,
+ * their face against the photo on that chip, and the IRS's own record of their taxpayer number. The taxpayer
+ * card joins the pocket.
+ */
+export function verifyItin() {
+  if (state.verified) return;
+  set({
+    ...state,
+    verified: true,
+    order: state.order.includes('itin') ? state.order : [...state.order, 'itin'],
+    fresh: 'itin',
+    log: [{ id: 'verify', icon: 'id', title: 'Identity check', what: 'Passport chip, face, taxpayer ID on record', meta: 'IRS · one time, today', status: 'Shared', active: false }, ...state.log],
+  });
+}
+
+/** Opens the IRS account. The IRS is told who this is once, and keeps nothing switched on. */
+export function shareIrs(what: string[]) {
+  if (state.irsShared) return;
+  const list = what.join(', ');
+  set({
+    ...state,
+    irsShared: true,
+    log: [{ id: 'irs', icon: 'calc', title: 'IRS Online Account', what: list.charAt(0).toUpperCase() + list.slice(1), meta: 'GSA, IRS · one time, today', status: 'Shared', active: false }, ...state.log],
+  });
+}
+
+/**
  * Puts a copy of a card in the phone's own wallet. The agency that issued the card issues the copy, so the log
  * names the agency. The copy stays until it is ended, like any other share that is still active.
  */
@@ -275,7 +309,7 @@ export function useCopies(card: Copyable): PhoneWallet[] {
 /** The requests still waiting for an answer. */
 export function useAsks(): Ask[] {
   const s = useWallet();
-  const answered = { claim: s.claimed, ktn: s.ktnShared, rental: s.rentalShared, trip: s.tripShared, tax: s.taxShared };
+  const answered = { claim: s.claimed, ktn: s.ktnShared, rental: s.rentalShared, trip: s.tripShared, tax: s.taxShared, irs: s.irsShared };
   return PERSONAS[s.personaId].asks.filter((a) => !answered[a.id]);
 }
 
@@ -300,6 +334,7 @@ export function useShowing() {
 export function addPass() {
   if (state.passAdded) return;
   const pass = PERSONAS[state.personaId].pass;
+  if (!pass) return;
   set({
     ...state,
     passAdded: true,

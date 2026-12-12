@@ -27,7 +27,7 @@ const MODES: Mode[] = [
       { title: 'Kind of pass', sub: 'Which says how you qualified', says: 'Shown' },
       { title: 'Valid through', sub: 'As on the pass', says: 'Shown' },
     ],
-    facts: (p) => [['Name', p.name], ['Pass', p.pass.kind], ['Valid through', p.pass.thru], ['Admits', 'Holder and one vehicle']],
+    facts: (p) => [['Name', p.name], ['Pass', p.pass?.kind ?? 'Annual'], ['Valid through', p.pass?.thru ?? '12 / 2027'], ['Admits', 'Holder and one vehicle']],
   },
 ];
 
@@ -41,8 +41,8 @@ export default function Parks() {
     <DiscloseScreen id="parks" title="National parks pass" by="the National Park Service" modes={MODES}>
       <Heading>On this pass</Heading>
       <Sheet>
-        <Row first minHeight={58} title={pass.kind} sub={`${pass.why} · ${pass.from} confirmed it`} right={<Status>Free</Status>} />
-        <Row minHeight={58} title="Covers entrance fees" sub="At national parks and other federal recreation sites" />
+        {pass ? <Row first minHeight={58} title={pass.kind} sub={`${pass.why} · ${pass.from} confirmed it`} right={<Status>Free</Status>} /> : null}
+        <Row first={!pass} minHeight={58} title="Covers entrance fees" sub="At national parks and other federal recreation sites" />
       </Sheet>
     </DiscloseScreen>
   );

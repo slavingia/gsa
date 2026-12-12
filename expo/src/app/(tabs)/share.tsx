@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
 import { Screen } from '../../components/screen';
-import { chevron, Heading, IconTile, Intro, Row, Sheet, type IconName } from '../../components/ui';
+import { chevron, Heading, IconTile, Intro, Note, Row, Sheet, type IconName } from '../../components/ui';
 import type { CardId } from '../../data';
 import { useAsks, useWallet } from '../../store';
 
@@ -13,10 +13,11 @@ const PROVE: { card: CardId; icon: IconName; title: string; sub: string; href: s
   { card: 'employee', icon: 'building', title: 'Show your federal ID', sub: 'Prove you work for an agency.', href: '/employee' },
   { card: 'cac', icon: 'id', title: 'Show your CAC', sub: 'At a checkpoint, or anywhere else.', href: '/cac' },
   { card: 'parks', icon: 'doc', title: 'Show your parks pass', sub: 'At a park gate.', href: '/parks' },
+  { card: 'itin', icon: 'calc', title: 'Prove your taxpayer ID', sub: 'Valid or not, without the number.', href: '/taxid' },
 ];
 
 export default function Share() {
-  const { order } = useWallet();
+  const { order, verified } = useWallet();
   const asks = useAsks();
   const prove = PROVE.filter((p) => order.includes(p.card));
   return (
@@ -29,7 +30,15 @@ export default function Share() {
           <Row key={a.id} first={i === 0} minHeight={68} left={<IconTile name={a.icon} />} title={a.title} sub={a.sub} right={chevron} onPress={() => router.push(a.href)} />
         ))}
       </Sheet>
-      <Heading>Face to face</Heading>
+      {verified ? <Rest prove={prove} /> : <Note>Once you are verified, you can prove things in person and let someone act for you.</Note>}
+    </Screen>
+  );
+}
+
+function Rest({ prove }: { prove: typeof PROVE }) {
+  return (
+    <>
+      {prove.length ? <Heading>Face to face</Heading> : null}
       <Sheet>
         {prove.map((p, i) => (
           <Row key={p.card} first={i === 0} minHeight={68} left={<IconTile name={p.icon} />} title={p.title} sub={p.sub} right={chevron} onPress={() => router.push(p.href as never)} />
@@ -43,6 +52,6 @@ export default function Share() {
       <Sheet>
         <Row first minHeight={68} left={<IconTile name="wallet" />} title="Your phone’s wallet" sub="Apple, Google or Samsung Wallet." right={chevron} onPress={() => router.push('/phone-wallet')} />
       </Sheet>
-    </Screen>
+    </>
   );
 }

@@ -16,6 +16,8 @@ export const C = {
   cardTeal: '#1F5560',
   cardKhaki: '#6A5B3C',
   cardRust: '#9C4F1C',
+  cardSlate: '#35506E',
+  cardForest: '#1F5A4A',
   ssa: '#DDE7F3',
   gold: '#8C6A22',
   denim: '#283D6C',

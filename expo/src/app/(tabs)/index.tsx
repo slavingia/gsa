@@ -18,7 +18,7 @@ const FIXED = 568;
 
 export default function Wallet() {
   const person = usePersona();
-  const { opening, delegates, order, children } = useWallet();
+  const { opening, delegates, order, children, verified } = useWallet();
   const frame = useFrame();
   const insets = useSafeAreaInsets();
   // The cards this person holds now. A card that has been added is in the store's order.
@@ -27,7 +27,7 @@ export default function Wallet() {
 
   // The opening plays again when the person changes, a card is added or a replay is asked for, but only once the
   // wallet is back in view. A new card comes up out of the pocket with the rest.
-  const want = `${person.id}-${opening}-${count}`;
+  const want = `${person.id}-${opening}-${count}-${verified}`;
   const [playing, setPlaying] = useState(want);
   useFocusEffect(useCallback(() => setPlaying(want), [want]));
 
@@ -39,8 +39,31 @@ export default function Wallet() {
 
   const room = frame.height - Math.max(insets.top, 10) - Math.max(insets.bottom, 14) - FIXED - 12;
   // On a short screen the full card loses its row of details and the count line goes, which frees 100 points.
-  const compact = room / count < 30;
-  const step = Math.round(Math.max(28, Math.min(48, (room + (compact ? 100 : 0)) / count)));
+  const slots = Math.max(1, count);
+  const compact = room / slots < 30;
+  const step = Math.round(Math.max(28, Math.min(48, (room + (compact ? 100 : 0)) / slots)));
+
+  // Someone with no Social Security number is signed in and nothing more. Their card has no seal, and the one
+  // thing to do is verify.
+  if (!verified) {
+    return (
+      <Screen
+        key={playing}
+        title="Wallet"
+        tabs
+        right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
+        card={<FullCard arrive="drop" delay={140} bare tilt="free" onPress={() => router.push('/itin')} pressLabel="Signed in, not verified. Verify without a Social Security number." bg={C.silver} ink title="Signed in" label="Name" value={person.name} labelColor="#4A5568" fields={[['Identity', 'Not verified'], ['Taxpayer ID', 'ITIN'], ['SSN', 'None']]} />}
+        actions={
+          <>
+            <Button primary label="Verify without an SSN" onPress={() => router.push('/itin')} />
+            <Txt style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center' }]}>
+              Signed in · agencies cannot rely on it yet
+            </Txt>
+          </>
+        }
+      />
+    );
+  }
 
   return (
     <Screen
