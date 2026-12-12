@@ -4,24 +4,15 @@
 import forge from 'node-forge';
 
 import { fromBinary, readLength, same, toBinary, type Bytes } from './bytes';
+import { bin, certificateFromPem, der, digest, issued, kids, oid, parse, readCertificate, schemeOf, verifySignature, type Node, type Scheme } from './sig';
 
-const { asn1, pki } = forge;
+const { asn1 } = forge;
 
 const OID = {
   signedData: '1.2.840.113549.1.7.2',
   ldsSecurityObject: '2.23.136.1.1.1',
   messageDigest: '1.2.840.113549.1.9.4',
 };
-
-const DIGESTS: Record<string, () => forge.md.MessageDigest> = {
-  '1.3.14.3.2.26': () => forge.md.sha1.create(),
-  '2.16.840.1.101.3.4.2.1': () => forge.md.sha256.create(),
-  '2.16.840.1.101.3.4.2.2': () => forge.md.sha384.create(),
-  '2.16.840.1.101.3.4.2.3': () => forge.md.sha512.create(),
-};
-
-/** Signature schemes this reader can check: RSA with PKCS #1 v1.5 padding. Many passports use RSA-PSS or ECDSA instead. */
-const RSA_PKCS1 = new Set(['1.2.840.113549.1.1.1', '1.2.840.113549.1.1.5', '1.2.840.113549.1.1.11', '1.2.840.113549.1.1.12', '1.2.840.113549.1.1.13']);
 
 export type PassiveResult = {
   /** Each file the security object lists, and whether the file read from the chip has that hash. Null if it was not read. */
@@ -30,60 +21,56 @@ export type PassiveResult = {
   hashesOk: boolean;
   /** The document signer's signature over the security object holds. Null if the scheme is not one this reader checks. */
   signatureOk: boolean | null;
-  signatureScheme: string;
+  scheme: Scheme;
   /** The document signer's certificate was issued by one of the trusted country signing certificates. */
   chainOk: boolean;
+  /** The document signer, and the country it says it signs for. */
   signer: string;
+  signerCountry: string;
   /** All of the above. */
   ok: boolean;
 };
 
-type Node = forge.asn1.Asn1;
-const kids = (n: Node) => n.value as Node[];
-const oid = (n: Node) => asn1.derToOid(n.value as string);
-const bin = (n: Node) => n.value as string;
-
-function hashOf(algorithm: string, data: string): Bytes {
-  const make = DIGESTS[algorithm];
-  if (!make) throw new Error(`Unsupported hash ${algorithm}`);
-  return fromBinary(make().update(data).digest().getBytes());
-}
-
 export function verifySod(sod: Bytes, files: Record<number, Bytes>, anchorsPem: string[]): PassiveResult {
   const { length, start } = readLength(sod, 1);
   if (sod[0] !== 0x77) throw new Error('Not a document security object');
-  const contentInfo = asn1.fromDer(toBinary(sod.subarray(start, start + length)));
+  const contentInfo = parse(toBinary(sod.subarray(start, start + length)));
   if (oid(kids(contentInfo)[0]) !== OID.signedData) throw new Error('The security object is not signed data');
   const signed = kids(kids(kids(contentInfo)[1])[0]);
   const encap = kids(signed[2]);
   if (oid(encap[0]) !== OID.ldsSecurityObject) throw new Error('The signed content is not a passport security object');
-  const eContent = bin(kids(encap[1])[0]);
+  const octets = kids(encap[1])[0];
+  const eContent = octets.constructed ? kids(octets).map(bin).join('') : bin(octets);
   const certs = signed.find((n) => n.tagClass === asn1.Class.CONTEXT_SPECIFIC && n.type === 0);
   if (!certs) throw new Error('The security object carries no document signer certificate');
-  const signerCert = pki.certificateFromAsn1(kids(certs)[0]);
+  const signerCert = readCertificate(kids(certs)[0]);
   const signerInfo = kids(kids(signed[signed.length - 1])[0]);
   const digestAlgorithm = oid(kids(signerInfo[2])[0]);
-  const attrs = signerInfo[3];
-  const signatureAlgorithm = oid(kids(signerInfo[4])[0]);
-  const signature = bin(signerInfo[5]);
+  const attrs: Node | undefined = signerInfo[3].tagClass === asn1.Class.CONTEXT_SPECIFIC ? signerInfo[3] : undefined;
+  const algorithm = signerInfo[attrs ? 4 : 3];
+  const signature = bin(signerInfo[attrs ? 5 : 4]);
 
-  const lds = kids(asn1.fromDer(eContent));
+  const lds = kids(parse(eContent));
   const fileHash = oid(kids(lds[1])[0]);
   const hashes = kids(lds[2]).map((entry) => {
     const dataGroup = bin(kids(entry)[0]).charCodeAt(0);
     const file = files[dataGroup];
-    return { dataGroup, ok: file ? same(hashOf(fileHash, toBinary(file)), fromBinary(bin(kids(entry)[1]))) : null };
+    return { dataGroup, ok: file ? same(fromBinary(digest(fileHash, toBinary(file))), fromBinary(bin(kids(entry)[1]))) : null };
   });
   const hashesOk = hashes.some((h) => h.ok) && hashes.every((h) => h.ok !== false);
 
-  const messageDigest = kids(attrs).find((a) => oid(kids(a)[0]) === OID.messageDigest);
-  const contentOk = !!messageDigest && same(fromBinary(bin(kids(kids(messageDigest)[1])[0])), hashOf(digestAlgorithm, eContent));
+  let signedBytes = eContent;
+  let contentOk = true;
+  if (attrs) {
+    const messageDigest = kids(attrs).find((a) => oid(kids(a)[0]) === OID.messageDigest);
+    contentOk = !!messageDigest && bin(kids(kids(messageDigest)[1])[0]) === digest(digestAlgorithm, eContent);
+    signedBytes = der(asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SET, true, kids(attrs)));
+  }
+  const scheme = schemeOf(oid(kids(algorithm)[0]));
   let signatureOk: boolean | null = null;
-  if (RSA_PKCS1.has(signatureAlgorithm)) {
-    const attrsDer = asn1.toDer(asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SET, true, kids(attrs))).getBytes();
-    const digest = DIGESTS[digestAlgorithm]().update(attrsDer).digest().getBytes();
+  if (scheme !== 'unsupported') {
     try {
-      signatureOk = contentOk && (signerCert.publicKey as forge.pki.rsa.PublicKey).verify(digest, signature);
+      signatureOk = contentOk && verifySignature(signerCert.spki, algorithm, signedBytes, signature, digestAlgorithm);
     } catch {
       signatureOk = false;
     }
@@ -91,11 +78,10 @@ export function verifySod(sod: Bytes, files: Record<number, Bytes>, anchorsPem: 
 
   const chainOk = anchorsPem.some((pem) => {
     try {
-      return pki.certificateFromPem(pem).verify(signerCert);
+      return issued(certificateFromPem(pem), signerCert);
     } catch {
       return false;
     }
   });
-  const signer = String(signerCert.subject.getField('CN')?.value ?? '');
-  return { hashes, hashesOk, signatureOk, signatureScheme: signatureAlgorithm, chainOk, signer, ok: hashesOk && signatureOk === true && chainOk };
+  return { hashes, hashesOk, signatureOk, scheme, chainOk, signer: signerCert.name('CN'), signerCountry: signerCert.name('C'), ok: hashesOk && signatureOk === true && chainOk };
 }

@@ -47,6 +47,8 @@
     "typecheck": "tsc --noEmit",
     "sfx": "python3 scripts/make_sfx.py",
     "chip": "tsx scripts/make_chip.ts",
+    "curves": "tsx scripts/make_curves.ts",
+    "fixtures": "tsx scripts/make_fixtures.ts",
     "test": "tsx --test src/chip/*.test.ts",
     "lint": "expo lint"
   },

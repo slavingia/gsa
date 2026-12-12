@@ -26,7 +26,8 @@ test('reads and verifies the sample passport', async () => {
   ]);
   assert.equal(read.passive.signatureOk, true);
   assert.equal(read.passive.chainOk, true);
-  assert.equal(read.passive.signer, 'Sample Document Signer');
+  assert.equal(read.passive.signer, "Sample Document Signer");
+  assert.equal(read.passive.scheme, "RSA");
   assert.equal(read.genuine, true);
   assert.equal(c.commands - c.protectedCommands, 3);
   assert.ok(c.protectedCommands > 10);
