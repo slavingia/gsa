@@ -297,6 +297,11 @@ def main():
             tap("Wallet")
             tap("Add a credential or relationship"); tap("A card from an agency"); see("Nothing new today"); step("Ana checks for cards", 400)
             tap("Done")
+
+            # The reader on its own. A browser has no NFC, so it reads the sample chip.
+            tap_label("Account and settings"); tap("Read a passport chip"); see("No NFC here, so the sample chip stands in."); step("chip reader", 500)
+            tap("Read the sample chip"); see("Sample Document Signer"); see("2 of 2 read match the signed list"); see("ANA LIMA"); step("sample chip read", 500)
+            tap_label("Close"); tap_label("Close")
             tap_label("Account and settings"); tap("Start this wallet over"); see("agencies cannot rely on it yet"); step("Ana started over", 2200)
             expect("Ana's cards after starting over", order(), [])
             browser.close()

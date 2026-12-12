@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Radio, Toggle } from '../components/controls';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
-import { Heading, IconTile, Note, Row, Sheet } from '../components/ui';
+import { chevron, Heading, IconTile, Note, Row, Sheet } from '../components/ui';
 import { PERSONAS, type PersonaId } from '../data';
 import { feel } from '../feel';
 import { replayOpening, setHaptics, setPersona, setSound, startOver, useWallet } from '../store';
@@ -45,6 +45,10 @@ export default function Account() {
         ))}
       </Sheet>
       <Note>These are sample people. Switching starts that person’s wallet fresh, and so does starting over.</Note>
+      <Heading>Passport chip</Heading>
+      <Sheet>
+        <Row first minHeight={64} left={<IconTile name="doc" />} title="Read a passport chip" sub="The reader behind the passport step" right={chevron} onPress={() => router.push('/chip')} />
+      </Sheet>
       <Heading>Sound and touch</Heading>
       <Sheet>
         <Row

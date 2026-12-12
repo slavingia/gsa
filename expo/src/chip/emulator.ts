@@ -82,6 +82,7 @@ export class SoftChip {
       const { length, start } = readLength(body, at + 1);
       const value = body.subarray(start, start + length);
       if (tag === 0x87) data = unpad(decrypt3des(session.ksEnc, value.subarray(1)));
+      else if (tag === 0x85) data = unpad(decrypt3des(session.ksEnc, value));
       else if (tag === 0x97) le = value[0];
       else if (tag === 0x8e) cc = value;
       if (tag !== 0x8e) macEnd = start + length;
@@ -101,10 +102,16 @@ export class SoftChip {
     } else if (ins === 0xb0) {
       const offset = (p1 << 8) | p2;
       if (!this.selected) status = 0x6986;
-      else if (offset >= this.selected.length) status = 0x6b00;
+      else if (offset >= 0x8000 || offset >= this.selected.length) status = 0x6b00;
       else out = this.selected.subarray(offset, offset + (le || 256));
+    } else if (ins === 0xb1) {
+      const offset = data.subarray(2).reduce((n, b) => (n << 8) | b, 0);
+      if (!this.selected || data[0] !== 0x54) status = 0x6986;
+      else if (offset >= this.selected.length) status = 0x6b00;
+      else out = tlv(0x53, this.selected.subarray(offset, offset + Math.max(1, (le || 256) - 4)));
     } else status = 0x6d00;
-    const do87 = out.length ? tlv(0x87, concat(Uint8Array.of(0x01), encrypt3des(session.ksEnc, pad(out)))) : new Uint8Array(0);
+    const sealed = out.length ? encrypt3des(session.ksEnc, pad(out)) : null;
+    const do87 = sealed ? (ins & 1 ? tlv(0x85, sealed) : tlv(0x87, concat(Uint8Array.of(0x01), sealed))) : new Uint8Array(0);
     const do99 = concat(Uint8Array.of(0x99, 0x02), sw(status));
     this.bump();
     return concat(do87, do99, tlv(0x8e, mac(session.ksMac, pad(concat(session.ssc, do87, do99)))), sw(0x9000));

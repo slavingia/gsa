@@ -68,7 +68,10 @@ export async function basicAccessControl(send: Transceive, mrzInformation: strin
 /** Wraps a plain command for secure messaging. `le` is the expected answer length, for a command that reads. */
 export function protect(session: Session, header: Bytes, data?: Bytes, le?: number): Bytes {
   const masked = Uint8Array.of(header[0] | 0x0c, header[1], header[2], header[3]);
-  const do87 = data?.length ? tlv(0x87, concat(Uint8Array.of(0x01), encrypt3des(session.ksEnc, pad(data)))) : new Uint8Array(0);
+  // A command with an odd instruction byte carries its data in object 85, with no padding marker in front.
+  const odd = (header[1] & 1) === 1;
+  const sealed = data?.length ? encrypt3des(session.ksEnc, pad(data)) : null;
+  const do87 = sealed ? (odd ? tlv(0x85, sealed) : tlv(0x87, concat(Uint8Array.of(0x01), sealed))) : new Uint8Array(0);
   const do97 = le === undefined ? new Uint8Array(0) : Uint8Array.of(0x97, 0x01, le);
   increment(session.ssc);
   const cc = mac(session.ksMac, pad(concat(session.ssc, pad(masked), do87, do97)));
@@ -90,7 +93,7 @@ export function unprotect(session: Session, response: Bytes): { data: Bytes; sta
     const tag = body[at];
     const { length, start } = readLength(body, at + 1);
     const whole = body.subarray(at, start + length);
-    if (tag === 0x87) do87 = whole;
+    if (tag === 0x87 || tag === 0x85) do87 = whole;
     else if (tag === 0x99) do99 = whole;
     else if (tag === 0x8e) cc = body.subarray(start, start + length);
     if (tag !== 0x8e) macEnd = start + length;
@@ -102,7 +105,7 @@ export function unprotect(session: Session, response: Bytes): { data: Bytes; sta
   let data: Bytes = new Uint8Array(0);
   if (do87) {
     const { length, start } = readLength(do87, 1);
-    data = unpad(decrypt3des(session.ksEnc, do87.subarray(start + 1, start + length)));
+    data = unpad(decrypt3des(session.ksEnc, do87.subarray(do87[0] === 0x87 ? start + 1 : start, start + length)));
   }
   return { data, status: (do99[2] << 8) | do99[3] };
 }
@@ -115,8 +118,20 @@ async function exchange(send: Transceive, session: Session, header: Bytes, data:
 
 const CHUNK = 0xa0;
 
+/** Past this offset a plain read cannot say where to start, so the read with an odd instruction byte is used. */
+const FAR = 0x8000;
+
+async function readAt(send: Transceive, session: Session, offset: number, want: number): Promise<Bytes> {
+  if (offset < FAR) return exchange(send, session, Uint8Array.of(0x00, 0xb0, offset >> 8, offset & 0xff), undefined, want, 'Reading a file');
+  const where = tlv(0x54, Uint8Array.of((offset >> 16) & 0xff, (offset >> 8) & 0xff, offset & 0xff));
+  const wrapped = await exchange(send, session, Uint8Array.of(0x00, 0xb1, 0x00, 0x00), where, Math.min(0xff, want + 4), 'Reading a file');
+  if (wrapped[0] !== 0x53) throw new ChipError('The chip’s answer to a far read is not wrapped as expected');
+  const { length, start } = readLength(wrapped, 1);
+  return wrapped.subarray(start, start + length);
+}
+
 /** Reads one whole file from the chip: its first bytes say how long it is, then the rest comes in pieces. */
-export async function readFile(send: Transceive, session: Session, fileId: number): Promise<Bytes> {
+export async function readFile(send: Transceive, session: Session, fileId: number, onProgress?: (have: number, total: number) => void): Promise<Bytes> {
   await exchange(send, session, Uint8Array.of(0x00, 0xa4, 0x02, 0x0c), Uint8Array.of(fileId >> 8, fileId & 0xff), undefined, 'Selecting a file');
   const head = await exchange(send, session, Uint8Array.of(0x00, 0xb0, 0x00, 0x00), undefined, 4, 'Reading a file');
   const { length, start } = readLength(head, 1);
@@ -125,10 +140,11 @@ export async function readFile(send: Transceive, session: Session, fileId: numbe
   let have = head.length;
   while (have < total) {
     const want = Math.min(CHUNK, total - have);
-    const part = await exchange(send, session, Uint8Array.of(0x00, 0xb0, have >> 8, have & 0xff), undefined, want, 'Reading a file');
+    const part = await readAt(send, session, have, want);
     if (!part.length) throw new ChipError('The chip stopped sending a file part way through');
     parts.push(part);
     have += part.length;
+    onProgress?.(Math.min(have, total), total);
   }
   return concat(...parts).subarray(0, total);
 }

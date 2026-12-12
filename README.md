@@ -21,7 +21,7 @@ npm install
 npx expo start
 ```
 
-Press `w` for the browser, or open it in Expo Go or a simulator. So far it has only been run in a browser: the iOS and Android builds are untested. The round button at the top right of the wallet switches between three sample people and turns sound and haptics off.
+Press `w` for the browser. On a phone or a simulator it needs a native build (`npx expo run:ios` or `run:android`), because the NFC library is not in Expo Go. So far it has only been run in a browser: the iOS and Android builds are untested. The round button at the top right of the wallet switches between three sample people and turns sound and haptics off.
 
 On a short screen, such as a phone browser with its bars showing, inner screens move their title into the top bar so the fullest ones still fit.
 
@@ -31,7 +31,24 @@ After changing the app, run `npm run lint`, `npm run typecheck` and `npm run exp
 
 `expo/src/chip/` is a working reader for the chip in a passport, written to ICAO Doc 9303. It derives the access keys from the photo page, runs Basic Access Control, reads the files over secure messaging, and checks the country's signature on them (passive authentication). `npm test` in `expo/` checks it against the worked example in the standard and against a sample chip, including a changed file, a changed signature, an untrusted signer and a reply altered on the way.
 
-The prototype reads a sample chip in software, so the step works in a browser. No browser can reach a real passport's chip, and neither can a simulator: that takes a phone's NFC radio in a native build. The reader only needs a function that sends a command and returns the answer, so the radio can be handed to it without changing it. That part is not built or tested here. Two limits to know: it checks RSA signatures with PKCS #1 v1.5 padding, not RSA-PSS or ECDSA, and it opens chips with Basic Access Control, not PACE.
+The prototype's story reads a sample chip in software, so the step works in a browser. No browser can reach a real passport's chip, and neither can a simulator: that takes a phone's NFC radio in a native build.
+
+"Read a passport chip" on the Account screen is the reader on its own. In a browser or a simulator it reads the sample chip. In a native build on a phone with NFC it reads a real passport: type the passport number, date of birth and date of expiry from the photo page, which are the key to the chip, and hold the phone to the passport. What it reads is shown on that screen and nowhere else. It is not saved or sent.
+
+To put it on an iPhone, connect the phone and run this in `expo/`. It needs an Apple developer team that has the NFC Tag Reading capability:
+
+```
+npx expo prebuild -p ios
+npx expo run:ios --device --configuration Release
+```
+
+What has and has not been checked:
+
+- The reader is checked against the standard's worked example, a sample chip, and security objects signed by OpenSSL with RSA (PKCS #1 v1.5), RSA-PSS and ECDSA over NIST and Brainpool curves.
+- It has not been run against a real passport. The radio code in `expo/src/chip/nfc.ts` is checked only through a stand-in for the radio.
+- It opens chips with Basic Access Control, not PACE. A passport that only allows PACE will refuse it.
+- It shows that a chip's files are intact and signed. It does not carry a list of countries' certificates, so for a real passport it cannot say the signer is one its country vouches for.
+- Reads past 32 KB in one file use a different command, which is checked only against the sample chip.
 
 The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there and run `npm run sfx` to regenerate them.
 
