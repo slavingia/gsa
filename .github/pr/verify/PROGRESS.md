@@ -50,3 +50,11 @@ Added browser cases for missing Web Crypto, clear simulation labeling and leavin
 The public app at `e3aaefe` loaded on rawgit.hack after its separate confirmation page. Matched its index and JavaScript to the commit and walked both starts, verification, IRS and both checkpoint methods over HTTPS. The confirmation page includes ad and measurement requests unrelated to the wallet, so look for a cleaner link before sending it.
 
 The rebuilt export passed lint, typecheck and all 14 browser cases, including the new keyboard, fallback and cancellation checks.
+
+## December 13, 2026 · A link to the actual branch build
+
+Tested [HTML Preview](https://htmlpreview.github.io/) as a second way to read the public files. It fetches the commit from GitHub, runs the JavaScript inline and sets the document base to the raw file. The first test lost the asset base and a second tried to write history under a different origin. The export now separates the asset path from the current page’s navigation root when the bundle is inline. A new loopback case loads the exported bundle into its own document with a second origin for assets, checks the signature, closes and verifies the exact original URL. The usual Pages path and direct commit prefix still use the same origin.
+
+With the local bundle substituted for the public test in the browser, Safari’s WebKit engine at phone size and Chromium at desktop size completed verification, IRS sign-in, both checkpoint methods, reset to unverified and return to the verified preset. Review of animation frames found the concept pill throughout and confirmed the verified card lands before the pocket fills. These are browser tests, not hardware or identity assurance tests. Check the exact published files before choosing the share address.
+
+Lint, typecheck, export and all 15 browser cases passed, including the inline preview and the original Pages mount.

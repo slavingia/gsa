@@ -1542,7 +1542,34 @@ def checkpoint(w: Wallet):
     at_checkpoint(w, "Jordan Rivera", "04/12/1988")
 
 
+def preview(w: Wallet):
+    page = w.page
+    root = w.url.split("/gsa/")[0] + "/?public-preview"
+    bundle, = (Path(BUILD) / "_expo/static/js/web").glob("entry-*.js")
+    with serve() as assets:
+        index = (Path(BUILD) / "index.html").read_text().split('<script src="./_expo/')[0] + "</body></html>"
+        index = index.replace("<head>", f'<head><base href="{assets}index.html">')
+        page.route(root, lambda route: route.fulfill(content_type="text/html", body=index))
+        page.route(assets + "assets/**", lambda route: route.fulfill(response=route.fetch(), headers={"Access-Control-Allow-Origin": "*"}))
+        try:
+            page.goto(root)
+            page.add_script_tag(content=bundle.read_text())
+            w.see("Verify your identity")
+            page.evaluate("document.fonts.ready")
+            w.tap("Use Utah mobile driver license")
+            w.tap("Share with Login.gov")
+            w.see("Test signature verified")
+            w.tap_label("Close")
+            w.see("Verify your identity")
+            w.expect("preview stays at its original link", page.url, root)
+            w.step("inline preview with separate assets")
+        finally:
+            page.unroute(root)
+            page.unroute(assets + "assets/**")
+
+
 CASES = {
+    "preview": preview,
     "checkpoint": checkpoint,
     "utah": utah,
     "demo": demo,
