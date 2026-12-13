@@ -71,6 +71,15 @@ export function Tap({ onPress, onDisabledPress, onPressIn, onPressOut, controls,
   );
 }
 
+export function useArrival(preset: 'rise' | 'card' | 'pop' | 'stamp', delay: number) {
+  const still = useReducedMotion();
+  const t = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (!still) t.set(withDelay(delay, withSpring(1, SPRING[preset])));
+  }, [t, delay, preset, still]);
+  return t;
+}
+
 type RiseProps = {
   /** Place in the sequence. Later items start a beat later. */
   index?: number;
@@ -83,10 +92,7 @@ type RiseProps = {
 
 /** Content that fades up into place when a screen opens. */
 export function Rise({ index = 0, delay = 0, from = 14, style, children }: RiseProps) {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.set(withDelay(delay + 30 + index * 55, withSpring(1, SPRING.rise)));
-  }, [t, delay, index]);
+  const t = useArrival('rise', delay + 30 + index * 55);
   const settle = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, t.value * 1.7)), transform: [{ translateY: (1 - t.value) * from }] }));
   return <Animated.View style={[style, settle]}>{children}</Animated.View>;
 }
@@ -125,10 +131,7 @@ export function Flash({ on, color = 'rgba(11,99,168,0.14)' }: { on: boolean; col
 
 /** Pops in once when it appears. Used when a value changes and the new one should catch the eye. */
 export function PopIn({ delay = 0, children }: { delay?: number; children: ReactNode }) {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.set(withDelay(delay, withSpring(1, SPRING.pop)));
-  }, [t, delay]);
+  const t = useArrival('pop', delay);
   const pop = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, t.value * 2)), transform: [{ scale: 0.5 + 0.5 * t.value }] }));
   return <Animated.View style={pop}>{children}</Animated.View>;
 }

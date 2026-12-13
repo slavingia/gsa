@@ -1,5 +1,5 @@
 // Switches, radio marks and the segmented choice, each with its own small motion.
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 
@@ -82,18 +82,16 @@ function SegmentLabel({ label, i, pos, selected, onPress }: { label: string; i: 
 }
 
 /** A row of choices where the selection slides from one to the next. */
-export function Segmented({ options, index, onChange, label }: { options: string[]; index: number; onChange: (i: number) => void; /** What is being chosen, for a screen reader. */ label?: string }) {
-  const [width, setWidth] = useState(0);
+export function Segmented({ options, index, onChange, label }: { options: string[]; index: number; onChange: (i: number) => void; label: string }) {
   const pos = useSharedValue(index);
   useEffect(() => {
     pos.set(withSpring(index, SPRING.slide));
   }, [pos, index]);
-  const seg = width / options.length;
-  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: pos.value * seg }] }));
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: `${pos.value * 100}%` as const }] }));
   return (
     <Sheet style={{ padding: 4 }}>
-      <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', height: 44 }}>
-        {width > 0 ? <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: seg, borderRadius: 14, backgroundColor: C.blue }, pill]} /> : null}
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', height: 44 }}>
+        <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${100 / options.length}%`, borderRadius: 14, backgroundColor: C.blue }, pill]} />
         {options.map((label, i) => (
           <SegmentLabel
             key={label}

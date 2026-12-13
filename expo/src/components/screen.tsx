@@ -2,18 +2,18 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Children, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, useReducedMotion, withDelay, withSpring } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { stackColors } from '../data';
-import { SPRING, type Sfx } from '../feel';
+import type { Sfx } from '../feel';
 import { useFrame, useShort } from '../frame';
 import { useWallet } from '../store';
 import { C, onDenim, type } from '../theme';
 import { FocusRegion } from './focus';
 import { NavButton } from './glass';
-import { Rise, useShake } from './motion';
+import { Rise, useArrival, useShake } from './motion';
 import { Texture } from './texture';
 import { Txt } from './ui';
 
@@ -30,10 +30,7 @@ function Stitch() {
 }
 
 function Edge({ color, i, pitch }: { color: string; i: number; pitch: number }) {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.set(withDelay(120 + i * 45, withSpring(1, SPRING.card)));
-  }, [t, i]);
+  const t = useArrival('card', 120 + i * 45);
   const settle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - t.value) * 16 }] }));
   return <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: i * pitch, height: 40, backgroundColor: color, borderTopLeftRadius: 14, borderTopRightRadius: 14, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }, settle]} />;
 }

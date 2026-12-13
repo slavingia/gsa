@@ -22,7 +22,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
-from playwright.sync_api import Locator, Page, sync_playwright
+from playwright.sync_api import Locator, Page, expect, sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.normpath(os.path.join(HERE, "..", "..", "prototype"))
@@ -124,22 +124,12 @@ class Wallet:
 
     def in_view(self, text, one_line=False):
         label = self.visible(self.page.get_by_text(text))
-        label.wait_for()
-        result = label.evaluate("""element => {
-            const box = element.getBoundingClientRect();
-            const lines = Math.round(box.height / parseFloat(getComputedStyle(element).lineHeight));
-            let fits = box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight;
-            for (let p = element.parentElement; p; p = p.parentElement) {
-                if (getComputedStyle(p).overflowY === "auto") {
-                    const view = p.getBoundingClientRect();
-                    fits &&= box.top >= view.top && box.bottom <= view.bottom;
-                }
-            }
-            return { lines, fits };
-        }""")
-        self.expect(f"{text} fits on screen", result["fits"], True)
+        expect(label, f"{text} fits on screen").to_be_in_viewport(ratio=1)
         if one_line:
-            self.expect(f"{text} on one line", result["lines"], 1)
+            lines = label.evaluate("""element => Math.round(
+                element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)
+            )""")
+            self.expect(f"{text} on one line", lines, 1)
 
     def step(self, name, settle=0):
         if settle and (self.shots or settle >= 700):
@@ -1262,7 +1252,20 @@ def reduced_motion(w: Wallet):
             w.expect("held without tilt or zoom", round(held[dim]), round(initial[dim]))
         page.mouse.up()
         page.wait_for_timeout(800)
+        page.evaluate("""() => {
+            const firstPaint = () => {
+                const bank = document.querySelector('[role="radio"][aria-label^="Chase"]');
+                if (bank?.offsetHeight) {
+                    window.__bankVisible = bank.checkVisibility({opacityProperty: true});
+                } else {
+                    requestAnimationFrame(firstPaint);
+                }
+            };
+            requestAnimationFrame(firstPaint);
+        }""")
         w.card("refund")
+        page.wait_for_function("typeof window.__bankVisible === 'boolean'")
+        w.expect("bank choice visible on first reduced-motion frame", page.evaluate("window.__bankVisible"), True)
         w.tap("Chase")
         page.get_by_role("button", name="Approve").click()
         w.see("Sending your refund")

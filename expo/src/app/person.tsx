@@ -46,7 +46,7 @@ export default function Person() {
       reveal={reveal}
       lead={pending ? 'A tap stands in for the code in the letter.' : 'Your ID and current address can differ.'}
       actions={pending ? <Button primary label="Confirm with the letter" onPress={confirmMove} sound="success" hap="success" /> : <Button label="Change your current address" onPress={() => router.push('/address')} />}
-      card={<FullCard arrive="rise" bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}>
+      card={<FullCard bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}>
       <Heading mt={16}>Name</Heading>
       <Sheet>
         <Row first minHeight={58} title={person.name} sub="Matches Social Security" right={<Status>Current</Status>} />

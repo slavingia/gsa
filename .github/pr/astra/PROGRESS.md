@@ -146,3 +146,11 @@
 ## December 13, 2026 · Part 2 · Following the demo
 
 - Checked the instructions against the tested routes. After adding Leo the demo now goes through See your family and back to Wallet. After the refund it opens the receipt and Activity. The switch to Casey calls out the second sample amount. Linked the browser check’s setup commands so a reviewer can run the walk-through from the committed build.
+
+## December 13, 2026 · Part 2 · First frames and resizing
+
+- Checked the first frame with reduced motion. The license started out invisible at 421 points and jumped to 401. A bank choice also had a blank first frame. Added `useArrival` for the entrances, stamps, card edges and answers. Reduced motion starts in the final position at full opacity. The browser test checks the bank choice on the first frame.
+- Stepping through the motion clip found Age written in white for one frame before the blue selection appeared. Sized the selection from the number of choices and required the group label. Checked the background and selection on the first frame at both heights, then switched to Driving, Whole card and back. The widths and left edges matched in each case.
+- The check for No instant deposits sometimes ran just as the viewport went from 844 to 664. Reproduced it by recording the label and its scroll area on each frame. For one frame the browser had the shorter viewport and the app still had the taller layout. Replaced the single measurement with Playwright’s check for the full label inside the viewport. Ten changes of height passed in a row. The short, touch and arrange cases passed too.
+- Free space dropped below 3 GB during an earlier check. Stopped, removed my temporary dependencies and resumed after space recovered. Kept the build tools and test browser on disk in turn. Used the versions and integrity hashes from the lockfile for the web build, leaving out platform files and source maps. Removed this temporary `node_modules` after export. No dependency or lockfile changes.
+- Ran lint, type checking, web export and the complete 12-case browser check on the final app. No console errors or failed requests. Also ran two negative tests in separate local browser sessions. An injected console error and a wallet card still marked Sending after the deposit each made the checker exit 1 with the right failure.

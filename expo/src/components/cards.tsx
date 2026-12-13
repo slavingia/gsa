@@ -10,7 +10,7 @@ import { CARDS, type CardId } from '../data';
 import { feel, SPRING, timeline } from '../feel';
 import { useShort } from '../frame';
 import { C, type } from '../theme';
-import { Tap } from './motion';
+import { Tap, useArrival } from './motion';
 import { MiniCard, Seal, Txt } from './ui';
 
 export function CardTile({ id }: { id: CardId }) {
@@ -24,20 +24,13 @@ type StampProps = { size?: number; fill: string; check: string; delay?: number; 
 
 /** The seal landing on a card: it drops in oversized, hits, and sends out a ring. */
 export function Stamp({ size = 50, fill, check, delay = 0, quiet }: StampProps) {
-  const hit = useSharedValue(0);
+  const still = useReducedMotion();
+  const hit = useArrival('stamp', delay);
   const ring = useSharedValue(0);
   useEffect(() => {
-    hit.set(withDelay(delay, withSpring(1, SPRING.stamp)));
-    ring.set(withDelay(delay + 90, withTiming(1, { duration: 560, easing: Easing.out(Easing.cubic) })));
-    return timeline([
-      [
-        delay + 100,
-        () => {
-          if (!quiet) feel('stamp', 'medium');
-        },
-      ],
-    ]);
-  }, [hit, ring, delay, quiet]);
+    if (!still) ring.set(withDelay(delay + 90, withTiming(1, { duration: 560, easing: Easing.out(Easing.cubic) })));
+    if (!quiet) return timeline([[delay + 100, () => feel('stamp', 'medium')]]);
+  }, [ring, delay, quiet, still]);
   const seal = useAnimatedStyle(() => ({
     opacity: interpolate(hit.value, [0, 0.1], [0, 1], Extrapolation.CLAMP),
     transform: [{ scale: interpolate(hit.value, [0, 1], [2.3, 1]) }, { rotate: `${interpolate(hit.value, [0, 1], [-22, 0])}deg` }],
@@ -80,8 +73,7 @@ type CardProps = {
   fields: [string, string][];
   labelColor: string;
   stripe?: boolean;
-  /** How it comes in: dropped from above, pulled up from the pocket, or already there. */
-  arrive?: 'drop' | 'rise' | 'none';
+  arrive?: 'drop' | 'rise';
   delay?: number;
   /** Stamp the seal once the card has landed. */
   stamp?: boolean;
@@ -107,7 +99,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
   const dense = short || (!compact && cardHeight < 176);
   const spacing = slim ? 0 : dense ? 10 : cardHeight < 220 ? 18 : 26;
   const still = useReducedMotion();
-  const here = useSharedValue(still || arrive === 'none' ? 1 : 0);
+  const here = useArrival('card', delay);
   const light = useSharedValue(0);
 
   // Under a finger the card gives a little and leans toward the touch, like a real card pressed at one corner.
@@ -164,9 +156,8 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
   }));
   useEffect(() => {
     if (still) return;
-    if (arrive !== 'none') here.set(withDelay(delay, withSpring(1, SPRING.card)));
     light.set(withDelay(delay + 380, withTiming(1, { duration: 950, easing: Easing.inOut(Easing.quad) })));
-  }, [here, light, arrive, delay, still]);
+  }, [light, delay, still]);
   const drop = arrive === 'drop';
   const land = useAnimatedStyle(() => ({
     opacity: interpolate(here.value, [0, 0.35], [0, 1], Extrapolation.CLAMP),

@@ -55,7 +55,7 @@ function Cards() {
 
 function Person() {
   const person = usePersona();
-  return <Add card="person" from="GSA" face={<FullCard compact arrive="rise" bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[]} />} />;
+  return <Add card="person" from="GSA" face={<FullCard compact bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[]} />} />;
 }
 
 function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNode }) {

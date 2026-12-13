@@ -16,7 +16,7 @@ import { useFrame } from '../frame';
 import { sawCard, setOrder, useCard, usePersona, useWallet } from '../store';
 import { C, type } from '../theme';
 import { Field } from './cards';
-import { Tap } from './motion';
+import { Tap, useArrival } from './motion';
 import { Seal, Txt } from './ui';
 
 /** A card's full height. Tucked, only its top strip shows. */
@@ -117,7 +117,8 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
   const [first] = useState(index);
   const still = useReducedMotion();
 
-  const up = useSharedValue(still ? 1 : 0); // the opening: 0 down in the pocket, 1 in place
+  const entrance = 300 + first * 85;
+  const up = useArrival('card', entrance);
   const rest = useSharedValue(first * step); // its slot's top
   const front = useSharedValue(0); // 1 while it is out of the stack and drawn over the others
   const free = useSharedValue(0); // 0 tucked, 1 in the hand
@@ -136,12 +137,9 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
   const away = useRef(false); // carried out and opened: it is on its own screen now
   const after = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    if (!still) up.set(withDelay(300 + first * 85, withSpring(1, SPRING.card)));
-    return () => {
-      if (after.current) clearTimeout(after.current);
-    };
-  }, [first, up, still]);
+  useEffect(() => () => {
+    if (after.current) clearTimeout(after.current);
+  }, []);
 
   // A card that has just been added catches the light once it has come up, so the eye finds it among the others.
   // It waits for the wallet to be in view: the card is added while another screen is on top.
@@ -154,14 +152,14 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
         sawCard(id);
         return;
       }
-      const landed = 300 + first * 85 + 460;
+      const landed = entrance + 460;
       gleam.set(0);
       gleam.set(withDelay(landed, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) })));
       return timeline([
         [landed + 140, () => feel('tick', 'success')],
         [landed + 1000, () => sawCard(id)],
       ]);
-    }, [first, gleam, id, isNew, still]),
+    }, [entrance, gleam, id, isNew, still]),
   );
 
   // When another card is carried past, this one slides to its new slot.
