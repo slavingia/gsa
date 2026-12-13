@@ -142,3 +142,7 @@
 - Moved the address link into the license details. A hidden address stays out of the preview until the person chooses Whole card. Compare addresses still opens the current address and letter flow. Condensed the parks pass details into a note. The payment explanation fits before approval on both sizes, even after adding the pass.
 - At 390 × 664, kept the Verified person title, name and seal. Strips grew from 41 to 44 points with six cards and from 35 to 40 with seven. Kept room between cards and controls at the densest size. At 390 × 844 all seven get 44. A swipe from a hard-coded distance now landed at the front of the pocket. Compared frames from a reorder and a carry, then tested release above the pocket and the actual route. Also tested vertical scrolling starting on the card at 390 × 568.
 - Repeated the short, touch and navigation checks individually, then lint, type checking, export and the full browser run. No failed requests or console errors.
+
+## December 13, 2026 · Part 2 · Following the demo
+
+- Checked the instructions against the tested routes. After adding Leo the demo now goes through See your family and back to Wallet. After the refund it opens the receipt and Activity. The switch to Casey calls out the second sample amount. Linked the browser check’s setup commands so a reviewer can run the walk-through from the committed build.
