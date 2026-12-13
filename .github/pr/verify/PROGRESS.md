@@ -130,3 +130,7 @@ Reviewed trial images. The first short layout pushed the park gate disclosure ou
 The new shapes case opens and copies documents at both phone heights and checks their ratios, corners, text bounds, selective previews, the employer switch and the seven-card pocket while IRS approval is still pending. The first complete run found one outdated expectation about keyboard focus. The correct card received focus and now reads its full terms aloud. Kept the exact assertion and updated it to include the new text.
 
 Lint, typecheck, export, the 18-case web suite and four signature tests passed. No browser errors or failed requests. Tested touch dragging, cancellation and scrolling. With motion enabled the card, code and settled pocket comparison regions showed zero pixel differences across two frames at each height. Observed lift, lean, return and the expected sounds. No device haptic test.
+
+## December 13, 2026 · Review before the IRS handoff
+
+The first phone copy capture matched “Added” inside “Not added” and took the picture early. Restored the two confirmed added views from the unchanged base branch’s audit and inspected both. The other captures stay as taken. Set the unfinished article and its screenshots aside to follow the owner’s new order. The IRS should now start the visit and take the person back after verification. The existing Utah-first milestone remains in history.
