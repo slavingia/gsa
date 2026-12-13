@@ -31,19 +31,23 @@ const HOLDER: Record<Exclude<CardId, 'refund'>, string> = {
 export default function Sweep() {
   const short = useShort();
   const person = usePersona();
-  const { order, passAdded } = useWallet();
+  const { order } = useWallet();
   // What was true when the screen opened, so the list does not change under the reader once the pass is added.
-  const [start] = useState(() => ({ held: ALL_CARDS.filter((c): c is keyof typeof HOLDER => c !== 'refund' && c !== 'parks' && order.includes(c)), had: passAdded }));
+  const [cards] = useState(order);
+  const hasPass = cards.includes('parks');
+  const held = ALL_CARDS.filter((c): c is keyof typeof HOLDER => c !== 'refund' && c !== 'parks' && cards.includes(c));
   const sources: Source[] = [
-    ...start.held.map((c): Source => ({ title: HOLDER[c], sub: CARDS[c].title, result: 'In wallet', tone: 'plain' })),
-    { title: HOLDER.parks, sub: CARDS.parks.title, icon: 'doc', result: start.had ? 'In wallet' : 'New', tone: start.had ? 'plain' : 'new' },
+    ...held.map((c): Source => ({ title: HOLDER[c], sub: CARDS[c].title, result: 'In wallet', tone: 'plain' })),
+    { title: HOLDER.parks, sub: CARDS.parks.title, icon: 'doc', result: hasPass ? 'In wallet' : 'New', tone: hasPass ? 'plain' : 'new' },
   ];
   const [done, setDone] = useState(false);
-  const step = useAnswers(sources.length, () => {
-    setDone(true);
-    feel(start.had ? 'tick' : 'success', start.had ? 'light' : 'success');
+  const step = useAnswers(sources.length, {
+    onDone() {
+      setDone(true);
+      feel(hasPass ? 'tick' : 'success', hasPass ? 'light' : 'success');
+    },
   });
-  const found = done && !start.had;
+  const found = done && !hasPass;
   const add = () => {
     addPass();
     router.replace({ pathname: '/parks', params: { added: '1' } });

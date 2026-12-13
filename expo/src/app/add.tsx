@@ -2,16 +2,15 @@ import { router } from 'expo-router';
 
 import { Screen } from '../components/screen';
 import { chevron, IconTile, Intro, Row, Sheet } from '../components/ui';
-import { useDelegates, usePersona, useWallet } from '../store';
+import { useDelegates, useFamily } from '../store';
 
 /**
  * Where "Add a credential or relationship" leads. Nothing here asks for a document to be uploaded: a card
  * comes from the agency that holds the record, and a relationship is checked against records too.
  */
 export default function Add() {
-  const person = usePersona();
+  const { person, childAdded } = useFamily();
   const allDelegated = useDelegates().length === person.delegation.people.length;
-  const { childAdded } = useWallet();
   // Each choice takes this screen's place, so finishing or closing a flow lands back on the wallet.
   return (
     <Screen title="Add to your wallet" nav="close" lead="Agencies supply the cards. Nothing to upload.">

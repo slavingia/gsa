@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Heading, IconTile, Intro, Note, Row, Sheet, Status, Txt } from '../components/ui';
-import { usePersona, useWallet } from '../store';
+import { useFamily } from '../store';
 import { C, type } from '../theme';
 
 /**
@@ -11,8 +11,7 @@ import { C, type } from '../theme';
  * digits of their Social Security number. This prototype asks for nothing: it shows a sample child instead.
  */
 export default function Child() {
-  const person = usePersona();
-  const { childAdded } = useWallet();
+  const { person, childAdded } = useFamily();
   const child = person.nextChild;
   const dots = <Txt style={[type(17, 22, 700, C.ink2), { letterSpacing: 2 }]}>••••</Txt>;
   return (

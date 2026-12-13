@@ -117,3 +117,9 @@
 
 - Gave the pressable Verified person card one name containing the fields it shows. Kept the illustrated face separate from the button in the pocket too. Separated adjacent words across lines, included the initials on Account and the state of a phone copy in its label, and gave the sample photo a role.
 - Checked the single main landmark, heading levels and control names in the browser. Repeated the keyboard and touch paths, then lint, type checking, export and the full web run. No errors or failed requests. Axe found no violations in the 18 prototype states sampled or in the desktop frame. The write-up still needs keyboard access to the pictures in a narrow window.
+
+## December 13, 2026 · Part 2 · One answer at a time
+
+- Found a brief mismatch between the bank saying Received and the screen still saying On its way. Commit the receipt on the last answer. Gave that event and the later, settled action separate names so a delay in the animation cannot delay the record.
+- Removed the second flags for a parks pass and an added child. The cards and the family list already answer those questions. Split request choices and terms into named components. The switches, the checks and Activity now use the same set of chosen items.
+- Added a test for the unknown route and its way back in the running app. The static 404 page still sends a fresh link under the prototype back to its start. Checked for unlabeled controls and fields that would accept personal data at each recorded step. Lint, type checking, export and the full check passed. No failed requests or console errors.

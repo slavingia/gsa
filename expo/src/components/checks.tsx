@@ -21,9 +21,14 @@ export type Source = {
 const STEP = 440;
 const TONE = { good: C.green, new: C.blue, plain: C.ink2 };
 
-export function useAnswers(count: number, done: () => void, onLast?: () => void) {
+type AnswerEvents = {
+  onLast?: () => void;
+  onDone?: () => void;
+};
+
+export function useAnswers(count: number, { onLast, onDone }: AnswerEvents) {
   const [step, setStep] = useState(0);
-  const finish = useEffectEvent(done);
+  const finish = useEffectEvent(() => onDone?.());
   const last = useEffectEvent(() => onLast?.());
   useEffect(() => {
     if (!count) return;
@@ -31,9 +36,9 @@ export function useAnswers(count: number, done: () => void, onLast?: () => void)
       ...Array.from({ length: count }, (_, i): [number, () => void] => [
         560 + i * STEP,
         () => {
+          setStep(i + 1);
           if (i + 1 === count) last();
           else feel('tick', 'light');
-          setStep(i + 1);
         },
       ]),
       [560 + (count - 1) * STEP + 280, () => finish()],

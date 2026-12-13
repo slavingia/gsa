@@ -7,7 +7,7 @@ import { Flash } from '../components/motion';
 import { Screen } from '../components/screen';
 import { Heading, IconTile, Intro, Row, Sheet, Txt } from '../components/ui';
 import { closeFlow } from '../navigation';
-import { sawChild, useAnswer, usePersona, useWallet } from '../store';
+import { sawChild, useAnswer, useFamily } from '../store';
 import { C, onDenim, type } from '../theme';
 
 const age = (n: number) => <Txt style={[type(13, 18, 400, C.soft), onDenim]}>Age {n}</Txt>;
@@ -17,10 +17,9 @@ const age = (n: number) => <Txt style={[type(13, 18, 400, C.soft), onDenim]}>Age
  * for some a Trump Account to claim or manage.
  */
 export default function Family() {
-  const person = usePersona();
+  const { person, children, childAdded, childNew } = useFamily();
   const answer = useAnswer('claim');
   const claimed = answer === 'Shared';
-  const { children, childAdded, childNew } = useWallet();
   // True only if the account was claimed while this screen was open, so the change can announce itself.
   const before = useRef(claimed);
   const [justClaimed, setJustClaimed] = useState(false);

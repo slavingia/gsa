@@ -34,12 +34,8 @@ type State = {
   order: CardId[];
   /** The children on the Family card. */
   children: Child[];
-  /** The sample child has been added. There is only one to add. */
-  childAdded: boolean;
   /** That child has not been seen on the Family card yet, so the card can point them out. */
   childNew: boolean;
-  /** The parks pass has been found and added. */
-  passAdded: boolean;
   /** A card that has been added and not yet seen in the pocket, so it can catch the light when it is. */
   fresh: CardId | null;
   /** What the code on screen is showing. */
@@ -59,9 +55,7 @@ function fresh(personaId: PersonaId, keep?: State): State {
     personaId,
     order: PERSONAS[personaId].cards,
     children: PERSONAS[personaId].children,
-    childAdded: false,
     childNew: false,
-    passAdded: false,
     fresh: null,
     showing: null,
     address: { current: PERSONAS[personaId].identity.currentAddress, pending: null },
@@ -90,6 +84,12 @@ const get = () => state;
 
 export function useWallet() {
   return useSyncExternalStore(subscribe, get, get);
+}
+
+export function useFamily() {
+  const { personaId, children, childNew } = useWallet();
+  const person = PERSONAS[personaId];
+  return { person, children, childNew, childAdded: children.includes(person.nextChild) };
 }
 
 export function usePersona() {
@@ -271,12 +271,11 @@ export function useShowing() {
 
 /** Adds the parks pass that "Check for cards" found. Getting it meant sharing one fact with the Park Service. */
 export function addPass() {
-  if (state.passAdded) return;
+  if (state.order.includes('parks')) return;
   const pass = PERSONAS[state.personaId].pass;
   set({
     ...state,
-    passAdded: true,
-    order: state.order.includes('parks') ? state.order : [...state.order, 'parks'],
+    order: [...state.order, 'parks'],
     fresh: 'parks',
     log: [{ id: 'parks', icon: 'doc', title: 'National Park Service', what: pass.proof, meta: `${pass.from} · one time, today`, status: 'Shared' }, ...state.log],
   });
@@ -284,11 +283,10 @@ export function addPass() {
 
 /** Adds the sample child to the Family card. The card itself is added if this is the first child. */
 export function addChild() {
-  if (state.childAdded) return;
   const child = PERSONAS[state.personaId].nextChild;
+  if (state.children.includes(child)) return;
   set({
     ...state,
-    childAdded: true,
     childNew: true,
     children: [...state.children, child],
     order: state.order.includes('family') ? state.order : [...state.order, 'family'],

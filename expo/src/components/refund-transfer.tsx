@@ -21,9 +21,11 @@ export function refundSources(account: BankAccount): Source[] {
 }
 
 function Transfer({ account }: { account: BankAccount }) {
-  const step = useAnswers(refundSources(account).length, () => {
-    recordDeposit(account, 'deposited');
-    feel('success', 'success');
+  const step = useAnswers(refundSources(account).length, {
+    onLast() {
+      recordDeposit(account, 'deposited');
+      feel('success', 'success');
+    },
   });
   useEffect(() => {
     recordDeposit(account, step);

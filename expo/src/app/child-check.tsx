@@ -25,9 +25,11 @@ const SOURCES: Source[] = [
 export default function ChildCheck() {
   const child = usePersona().nextChild;
   const [done, setDone] = useState(false);
-  const step = useAnswers(SOURCES.length, () => {
-    setDone(true);
-    feel('success', 'success');
+  const step = useAnswers(SOURCES.length, {
+    onDone() {
+      setDone(true);
+      feel('success', 'success');
+    },
   });
   const add = () => {
     addChild();

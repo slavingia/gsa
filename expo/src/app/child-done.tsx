@@ -6,12 +6,11 @@ import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Heading, Row, Sheet, Status } from '../components/ui';
 import { closeFlow } from '../navigation';
-import { usePersona, useWallet } from '../store';
+import { useFamily } from '../store';
 
 /** The child is on the Family card. Their own cards sit inside it until they turn 18. */
 export default function ChildDone() {
-  const person = usePersona();
-  const { children, childAdded } = useWallet();
+  const { person, children, childAdded } = useFamily();
   if (!childAdded) return <Redirect href="/child" />;
   const { first } = person.nextChild;
   return (

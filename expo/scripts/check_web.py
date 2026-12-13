@@ -145,6 +145,12 @@ class Wallet:
         if settle and (self.shots or settle >= 700):
             self.page.wait_for_timeout(settle)
         self.see("Concept, sample data")
+        fields = self.page.locator('input:visible, textarea:visible, [contenteditable="true"]:visible')
+        self.expect(f"{name} asks for no personal details", fields.count(), 0)
+        unnamed = self.page.locator('[role="button"], [role="radio"], [role="switch"], [role="tab"]').evaluate_all(
+            "items => items.filter(item => !item.ariaLabel?.trim() && !item.textContent.trim()).length"
+        )
+        self.expect(f"{name} has named controls", unnamed, 0)
         sounds = self.page.evaluate("window.__sfx.splice(0)")
         print(f"{name:34s} {', '.join(sounds) or '-'}", flush=True)
         if self.shots:
@@ -220,6 +226,7 @@ def refund(w: Wallet, name, amount, bank, kind, mask):
         w.see(answer)
         w.expect(f"{answer} before {following}", w.visible(page.get_by_text(following, exact=True)).count(), 0)
     w.see("Received")
+    w.expect("the bank’s answer completes the refund", w.visible(page.get_by_text("On its way")).count(), 0)
     w.see("Deposited")
     w.see(f"{amount} is available now in {kind} {mask}.")
     w.step(f"{name} gets the refund", 700)
@@ -1194,6 +1201,18 @@ def touch_cases(w: Wallet):
         session.detach()
 
 
+def recovery(w: Wallet):
+    path = w.url + "missing-screen"
+    w.page.route(path, lambda route: route.fulfill(path=Path(BUILD) / "index.html", content_type="text/html"), times=1)
+    w.page.goto(path)
+    w.see("Not here")
+    w.step("unknown screen")
+    w.tap("Back to the wallet")
+    w.see("Verified person")
+    w.expect("recovered at the wallet", w.at(""), True)
+    w.expect("fresh claim after recovery", w.held("Tax refund, IRS · $1,284 · Claim"), True)
+
+
 def reduced_motion(w: Wallet):
     page = w.page
     page.emulate_media(reduced_motion="reduce")
@@ -1341,6 +1360,7 @@ CASES = {
     "keyboard": keyboard_cases,
     "arrange": arrange_cases,
     "touch": touch_cases,
+    "recovery": recovery,
     "motion": reduced_motion,
     "proofs": proof_cases,
 }

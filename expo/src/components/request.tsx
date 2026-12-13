@@ -17,7 +17,7 @@ import { Button } from './glass';
 import { Screen } from './screen';
 import { IconTile, Sheet, Txt } from './ui';
 
-export type RequestItem = {
+type RequestItem = {
   title: string;
   sub: string;
   /** The request still goes through without it. */
@@ -43,6 +43,44 @@ type RequestProps = {
   doneLead: string;
 };
 
+type ChoiceProps = {
+  item: RequestItem;
+  position: number;
+  step: number | null;
+  onChange: (value: boolean) => void;
+};
+
+function RecordChoice({ item, position, step, onChange }: ChoiceProps) {
+  const short = useShort();
+  const selected = position >= 0;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: short ? 49 : 56, borderTopWidth: 1, borderColor: C.hair }}>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Txt style={type(16, 21, 600)}>{item.title}</Txt>
+        <Txt style={type(13, 17, 400, C.ink2)}>{item.sub}</Txt>
+      </View>
+      {step === null ? (
+        <Toggle label={`Share ${item.title}`} value={selected} onChange={onChange} />
+      ) : selected ? (
+        <View style={{ width: 54, alignItems: 'flex-end' }}>
+          <StepMark state={step > position ? 'done' : step === position ? 'busy' : 'idle'} />
+        </View>
+      ) : (
+        <Txt style={type(13, 17, 600, C.ink2)}>Not shared</Txt>
+      )}
+    </View>
+  );
+}
+
+function AccessTerm({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ flex: 1, gap: 3 }}>
+      <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{label}</Txt>
+      <Txt style={type(15, 19, 600)}>{value}</Txt>
+    </View>
+  );
+}
+
 export function RequestScreen({ id, title, ask, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
   const short = useShort();
   const request = usePersona().asks.find((a) => a.id === id);
@@ -50,15 +88,17 @@ export function RequestScreen({ id, title, ask, items, access, lead, leadMissing
   const [previous] = useState(answer);
   const focused = useIsFocused();
   const [on, setOn] = useState(() => items.map((item) => !item.off));
-  const [sent, setSent] = useState<number[]>([]);
+  const [started, setStarted] = useState(false);
   const [nudge, setNudge] = useState(0);
-  const chosen = items.map((_, i) => i).filter((i) => on[i]);
+  const chosen = items.filter((_, i) => on[i]);
   const all = chosen.length > 0 && items.every((item, i) => item.optional || on[i]);
-  const started = sent.length > 0;
-  const step = useAnswers(sent.length, () => feel('success', 'success'), () => {
-    if (focused) answerRequest(id, sent.map((i) => items[i].short ?? items[i].title));
+  const step = useAnswers(started ? chosen.length : 0, {
+    onLast() {
+      if (focused) answerRequest(id, chosen.map((item) => item.short ?? item.title));
+    },
+    onDone: () => feel('success', 'success'),
   });
-  const done = started && step === sent.length;
+  const done = started && step === chosen.length;
   useFocusEffect(useCallback(() => {
     if (done) return timeline([[1350, closeFlow]]);
   }, [done]));
@@ -84,7 +124,7 @@ export function RequestScreen({ id, title, ask, items, access, lead, leadMissing
             busy={started && !done}
             disabled={!all}
             onDisabledPress={() => setNudge((n) => n + 1)}
-            onPress={done ? closeFlow : () => setSent(chosen)}
+            onPress={done ? closeFlow : () => setStarted(true)}
             sound={done ? 'back' : 'send'}
           />
           {started ? null : <Button label="Decline" onPress={decline} sound="back" />}
@@ -99,31 +139,17 @@ export function RequestScreen({ id, title, ask, items, access, lead, leadMissing
           </View>
         </View>
         {items.map((item, i) => (
-          <View key={item.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: short ? 49 : 56, borderTopWidth: 1, borderColor: C.hair }}>
-            <View style={{ flex: 1, gap: 1 }}>
-              <Txt style={type(16, 21, 600)}>{item.title}</Txt>
-              <Txt style={type(13, 17, 400, C.ink2)}>{item.sub}</Txt>
-            </View>
-            {started ? (
-              sent.includes(i) ? (
-                <View style={{ width: 54, alignItems: 'flex-end' }}>
-                  <StepMark state={step > sent.indexOf(i) ? 'done' : step === sent.indexOf(i) ? 'busy' : 'idle'} />
-                </View>
-              ) : (
-                <Txt style={type(13, 17, 600, C.ink2)}>Not shared</Txt>
-              )
-            ) : (
-              <Toggle label={`Share ${item.title}`} value={on[i]} onChange={(v) => setOn(on.map((x, j) => (j === i ? v : x)))} />
-            )}
-          </View>
+          <RecordChoice
+            key={item.title}
+            item={item}
+            position={chosen.indexOf(item)}
+            step={started ? step : null}
+            onChange={(value) => setOn(on.map((x, j) => (j === i ? value : x)))}
+          />
         ))}
         <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: short ? 8 : 14, marginTop: 4 }}>
-          {[[id === 'tax' ? 'Access ends' : 'Access', access], ['Logged in', 'Activity']].map(([label, value]) => (
-            <View key={label} style={{ flex: 1, gap: 3 }}>
-              <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{label}</Txt>
-              <Txt style={type(15, 19, 600)}>{value}</Txt>
-            </View>
-          ))}
+          <AccessTerm label={id === 'tax' ? 'Access ends' : 'Access'} value={access} />
+          <AccessTerm label="Logged in" value="Activity" />
         </View>
       </Sheet>
     </Screen>
