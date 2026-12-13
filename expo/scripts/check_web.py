@@ -1395,6 +1395,50 @@ def keyboard_cases(w: Wallet):
     focus("Show a code")
     w.step("focus after a check")
 
+    w.start(664)
+
+    def tab_to(label):
+        for _ in range(5):
+            press("Tab", 80)
+            if (page.evaluate("document.activeElement.ariaLabel") or "").startswith(label):
+                return
+        focus(label)
+
+    tab_to("Wallet")
+    press("ArrowRight")
+    selected("Records")
+    tab_to("Social Security")
+    press("Enter")
+    tab_to("Pull a copy")
+    press("Enter")
+    w.see("Pulled into wallet")
+    tab_to("Choose where to send")
+    press("Enter")
+    tab_to("IRS.")
+    press("Enter")
+    tab_to("Share Family link")
+    press("Space")
+    w.expect("family selected with Space", page.get_by_role("switch", checked=True).count(), 3)
+    tab_to("Once")
+    press("ArrowRight")
+    focus("Ongoing")
+    tab_to("Approve ongoing sharing")
+    press("Enter")
+    w.see("Your receipt is in Activity.")
+    tab_to("Done")
+    press("Enter")
+    focus("Choose where to send")
+    w.in_view("No Social Security numbers or proof of custody.")
+    page.set_viewport_size({"width": 390, "height": 600})
+    page.wait_for_timeout(300)
+    press("Shift+Tab")
+    w.expect("scrolling document can take focus", page.evaluate("document.activeElement.tabIndex === 0 && document.activeElement.scrollHeight > document.activeElement.clientHeight"), True)
+    press("PageDown", 350)
+    w.expect("keyboard scrolls the document", page.evaluate("document.activeElement.scrollTop > 0"), True)
+    press("Tab")
+    focus("Choose where to send")
+    w.step("review, approve and read a record by keyboard")
+
 
 RECORDS = {
     "Income and work": [

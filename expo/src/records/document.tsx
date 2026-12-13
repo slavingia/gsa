@@ -28,7 +28,7 @@ function Earnings({ fields }: { fields: AgencyFile['fields'] }) {
   return (
     <View>
       <Heading>Social Security earnings</Heading>
-      <Sheet style={{ padding: short ? 12 : 16, gap: short ? 10 : 14 }}>
+      <Sheet style={{ padding: short ? 10 : 16, gap: short ? 8 : 14 }}>
         {years.map(([key, amount], i) => (
           <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <Txt style={type(15, 21, 500, C.ink2)}>{key.slice(0, 4)} </Txt>
@@ -47,7 +47,7 @@ function Earnings({ fields }: { fields: AgencyFile['fields'] }) {
           </Sheet>
         </View>
       ) : null}
-      <Note>{fields['Parent of'] ? 'This link doesn’t establish custody. No Social Security numbers are included.' : 'Only your name and these years are on this copy. Your Social Security number stays out.'}</Note>
+      <Note>{fields['Parent of'] ? 'No Social Security numbers or proof of custody.' : 'Only your name and these years are on this copy. Your Social Security number stays out.'}</Note>
     </View>
   );
 }
@@ -69,7 +69,7 @@ function DocumentHead({ file, fresh }: { file: AgencyFile; fresh: boolean }) {
   const short = useShort();
   const [label, holder] = Object.entries(file.fields)[0];
   return (
-    <Sheet mt={short ? 6 : 14} style={{ paddingVertical: short ? 12 : 16, paddingHorizontal: 16, borderTopWidth: 5, borderColor: C.blue }}>
+    <Sheet mt={short ? 6 : 14} style={{ paddingVertical: short ? 10 : 16, paddingHorizontal: 16, borderTopWidth: 5, borderColor: C.blue }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt style={type(13.5, 18, 600, C.blue)}>{file.agency}</Txt>
@@ -84,8 +84,9 @@ function DocumentHead({ file, fresh }: { file: AgencyFile; fresh: boolean }) {
 }
 
 function Dates({ file }: { file: AgencyFile }) {
+  const short = useShort();
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, borderTopWidth: 1, borderStyle: 'dashed', borderColor: '#BCC7D5', marginTop: 12, paddingTop: 10 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, borderTopWidth: 1, borderStyle: 'dashed', borderColor: '#BCC7D5', marginTop: short ? 8 : 12, paddingTop: short ? 7 : 10 }}>
       {[['Updated at source', file.updated], ['Pulled into wallet', TODAY]].map(([key, date]) => (
         <View key={key} style={{ gap: 1 }}>
           <Txt style={type(12.5, 17, 500, C.ink2)}>{key} </Txt>

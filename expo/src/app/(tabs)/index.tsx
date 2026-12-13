@@ -51,7 +51,7 @@ export default function Wallet() {
       title="Wallet"
       tabs
       besideTitle={mismatch ? (
-        <Tap accessibilityRole="button" accessibilityLabel={mismatch.label} hitSlop={4} onPress={() => router.push('/compare')}>
+        <Tap accessibilityRole="button" accessibilityLabel={mismatch.label} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={() => router.push('/compare')}>
           <Glass radius={18} style={{ height: 36, paddingLeft: 14, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>{mismatch.label}</Txt>
             <Icon name="next" size={16} color="#FFFFFF" />

@@ -1,6 +1,6 @@
 // The denim wallet interior every screen sits in: content above, the stitched pocket below.
 import { LinearGradient } from 'expo-linear-gradient';
-import { Children, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Children, useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { useWallet } from '../store';
 import { C, onDenim, type } from '../theme';
 import { FocusRegion } from './focus';
 import { NavButton } from './glass';
+import { useScrollKeys } from './keys';
 import { Rise, useArrival, useShake } from './motion';
 import { Texture } from './texture';
 import { Txt } from './ui';
@@ -110,7 +111,7 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
   const still = useReducedMotion();
   // A long title on a narrow screen drops a size rather than wrap onto a second line.
   const narrow = !tabs && frame.width < 390;
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scroller = useScrollKeys();
   const y = useSharedValue(0);
   const seen = useSharedValue(0);
   const all = useSharedValue(0);
@@ -120,14 +121,14 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
   // The hint line explains a disabled button. If it has scrolled out of sight, bring it back before it shakes.
   useEffect(() => {
     if (nudge > 0 && short) scroller.current?.scrollToEnd({ animated: !still });
-  }, [nudge, short, still]);
+  }, [nudge, short, still, scroller]);
   useEffect(() => {
     if (!reveal) return;
     const id = requestAnimationFrame(() => {
       if (all.value - seen.value > END) scroller.current?.scrollToEnd({ animated: !still });
     });
     return () => cancelAnimationFrame(id);
-  }, [reveal, all, seen, still]);
+  }, [reveal, all, seen, still, scroller]);
 
   // The small title in the bar: always there on a short screen, otherwise it appears once the large one has scrolled away.
   const small = useAnimatedStyle(() => ({ opacity: short ? 1 : interpolate(y.value, [26, 44], [0, 1], Extrapolation.CLAMP) }));

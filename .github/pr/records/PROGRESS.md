@@ -54,3 +54,9 @@
 ## December 13, 2026 · Walkthrough
 
 - Put the SSA pull, IRS approval, ending it and checking both people’s differences first in the README demo. Kept the earlier card and refund examples available after it. Added steps for the two-recipient address example and the limits. Recorded the rules for snapshots, authority, per-recipient receipts, later moves and independent test data in CLAUDE.md.
+
+## December 13, 2026 · Reading a long document
+
+- Chromium already let Page Down scroll the long SSA copy. The scrolling region had no explicit tab stop, which an accessibility scan flagged. Added one on the web only when the content overflows and has no focusable control. Made the comparison a 44-point button without changing its glass or the stack height.
+- Looked at the shared SSA copy at 664. One line about custody was cut off. Tightened the date block and chart on short screens and shortened the note. It now fits before scrolling. Tested reading it again at 600, where it still needs scrolling. The keyboard walk uses Space for the family link, arrow keys for the term, Enter for approval, checks focus after Done and uses Page Down. The first test tried to leave while the answer was pending. It now waits for the receipt before pressing Done.
+- Reviewed the 48 comparison and SSA views at the two heights. No axe findings or undersized controls there. The contrast sample picked up text under other tucked cards. Confirmed from screenshots that the text is covered. Updated the temporary check to hide a suspect text run on its own and retest whether any of its pixels were visible. Fixed two hook dependency warnings. Lint, typecheck, web export, focused keyboard, short and touch checks and the full suite passed.
