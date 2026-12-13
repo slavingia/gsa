@@ -1,8 +1,7 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Rect } from 'react-native-svg';
 
 import { Button } from '../components/glass';
@@ -54,7 +53,6 @@ export default function Present() {
   const still = useReducedMotion();
   const life = useSharedValue(1);
   const fresh = useSharedValue(1);
-  const light = useSharedValue(0);
   const swap = useRef<ReturnType<typeof setTimeout> | null>(null);
   const checkpoint = showing?.checkpoint;
   const tap = checkpoint === 'Tap';
@@ -76,16 +74,12 @@ export default function Present() {
     life.set(duration / (CODE_SECONDS * 1000));
     life.set(withTiming(0, { duration, easing: Easing.linear }));
   }, [expiresAt, life, still]);
-  useEffect(() => {
-    if (!still) light.set(withRepeat(withSequence(withDelay(2400, withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) })), withTiming(0, { duration: 0 })), -1));
-    return () => {
-      if (swap.current) clearTimeout(swap.current);
-    };
-  }, [light, still]);
+  useEffect(() => () => {
+    if (swap.current) clearTimeout(swap.current);
+  }, []);
 
   const code = useAnimatedStyle(() => ({ opacity: 0.2 + 0.8 * fresh.value, transform: [{ scale: 0.96 + 0.04 * fresh.value }] }));
   const bar = useAnimatedStyle(() => ({ width: `${(still ? left / CODE_SECONDS : life.value) * 100}%` }));
-  const sheen = useAnimatedStyle(() => ({ opacity: light.value === 0 ? 0 : 1, transform: [{ translateX: -160 + light.value * 640 }, { rotate: '20deg' }] }));
 
   if (!showing) return <Redirect href="/" />;
   const { what, shown, all } = showing;
@@ -119,9 +113,6 @@ export default function Present() {
         <Txt style={[type(13, 18, 600, C.blue), { marginTop: 4, fontVariant: ['tabular-nums'] }]}>
           {tap ? (left ? `Check expires in ${left}s` : 'Check expired') : `New code in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
         </Txt>
-        <Animated.View style={[{ position: 'absolute', top: -60, left: 0, width: 70, height: 460, pointerEvents: 'none' }, sheen]}>
-          <LinearGradient colors={['rgba(120,170,255,0)', 'rgba(120,170,255,0.16)', 'rgba(120,170,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
-        </Animated.View>
       </Sheet>
     </Screen>
   );

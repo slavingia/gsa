@@ -7,7 +7,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { Easing, Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cardholder, moved, type CardDef, type CardId } from '../data';
@@ -60,13 +60,11 @@ type PrintProps = {
   holder: string;
   document?: ReturnType<typeof geometry>;
   step: number;
-  gleam: SharedValue<number>;
   zone: SharedValue<number>;
 };
 
-function PocketFace({ card, holder, document, step, gleam, zone }: PrintProps) {
+function PocketFace({ card, holder, document, step, zone }: PrintProps) {
   const ink = card.face.ink;
-  const sheen = useAnimatedStyle(() => ({ opacity: interpolate(gleam.value, [0, 0.12, 0.88, 1], [0, 1, 1, 0]), transform: [{ translateX: -150 + gleam.value * 620 }, { rotate: '20deg' }] }));
   const issuer = useAnimatedStyle(() => ({ opacity: 1 - zone.value }));
   const hint = useAnimatedStyle(() => ({ opacity: zone.value }));
   if (document) {
@@ -82,9 +80,6 @@ function PocketFace({ card, holder, document, step, gleam, zone }: PrintProps) {
   return (
     <View aria-hidden style={[styles.body, { backgroundColor: card.bg, pointerEvents: 'none' }]}>
       <LinearGradient colors={['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
-      <Animated.View style={[{ position: 'absolute', top: -70, left: 0, width: 90, height: 360, pointerEvents: 'none' }, sheen]}>
-        <LinearGradient colors={ink ? ['rgba(22,46,81,0)', 'rgba(22,46,81,0.10)', 'rgba(22,46,81,0)'] : ['rgba(255,255,255,0)', 'rgba(255,255,255,0.34)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
-      </Animated.View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingVertical: Math.min(13, (step - 20) / 2), paddingHorizontal: 18 }}>
         <Txt numberOfLines={1} style={type(15, 20, 600, card.titleColor)}>
           {card.title}
@@ -143,7 +138,6 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
   const tuck = useSharedValue(0); // 1 shows only what the card in front leaves uncovered, 0 the whole face
   const edge = useSharedValue(NONE); // the top of that card in front
   const zone = useSharedValue(0); // 1 while held high enough to open
-  const gleam = useSharedValue(0); // a band of light that crosses a card the first time it is seen in the pocket
 
   // What is read outside animated styles, on the JS thread, as a gesture runs.
   const dragging = useRef(false);
@@ -157,25 +151,17 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
     if (after.current) clearTimeout(after.current);
   }, []);
 
-  // A card that has just been added catches the light once it has come up, so the eye finds it among the others.
-  // It waits for the wallet to be in view: the card is added while another screen is on top.
   const isNew = useWallet().fresh === id;
   useFocusEffect(
     useCallback(() => {
       if (!isNew) return;
-      if (still) {
+      const landed = () => {
         feel('tick', 'success');
         sawCard(id);
-        return;
-      }
-      const landed = entrance + 460;
-      gleam.set(0);
-      gleam.set(withDelay(landed, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) })));
-      return timeline([
-        [landed + 140, () => feel('tick', 'success')],
-        [landed + 1000, () => sawCard(id)],
-      ]);
-    }, [entrance, gleam, id, isNew, still]),
+      };
+      if (still) landed();
+      else return timeline([[entrance + 600, landed]]);
+    }, [entrance, id, isNew, still]),
   );
 
   // When another card is carried past, this one slides to its new slot.
@@ -323,7 +309,7 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
         <Animated.View style={[styles.far, { borderRadius: radius }, face, far]} />
         <Animated.View style={[styles.near, { borderRadius: radius }, face, near]} />
         <Animated.View style={[styles.window, { borderTopLeftRadius: radius, borderTopRightRadius: radius }, face]}>
-          <PocketFace document={document} card={card} holder={holder} step={step} gleam={gleam} zone={zone} />
+          <PocketFace document={document} card={card} holder={holder} step={step} zone={zone} />
           <Tap
             sound={null}
             hap={null}

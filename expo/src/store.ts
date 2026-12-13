@@ -40,7 +40,6 @@ type State = {
   children: Child[];
   /** That child has not been seen on the Family card yet, so the card can point them out. */
   childNew: boolean;
-  /** A card that has been added and not yet seen in the pocket, so it can catch the light when it is. */
   fresh: CardId | null;
   /** What the code on screen is showing. */
   showing: (Showing & { expiresAt: number }) | null;

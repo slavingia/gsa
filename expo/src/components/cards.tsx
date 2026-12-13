@@ -1,5 +1,3 @@
-// Credential cards at full size: the card that arrives and catches the light, leans toward your finger,
-// and the seal that stamps down on it. The cards tucked in the pocket are in stack.tsx.
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -93,7 +91,6 @@ type CardProps = {
   onPress?: () => void;
 };
 
-/** A credential shown at full size. It arrives on a spring and a band of light crosses it once. */
 export function FullCard({ design, details, bg, ink, title, label, value, fields, labelColor, stripe, arrive = 'rise', delay = 0, stamp, quietStamp, compact, height, tilt = 'side', onPress }: CardProps) {
   const text = ink ? C.ink : '#FFFFFF';
   const short = useShort();
@@ -106,7 +103,6 @@ export function FullCard({ design, details, bg, ink, title, label, value, fields
   const spacing = slim ? 0 : dense ? 10 : cardHeight < 220 ? 18 : 26;
   const still = useReducedMotion();
   const here = useArrival('card', delay);
-  const light = useSharedValue(0);
 
   // Under a finger the card gives a little and leans toward the touch, like a real card pressed at one corner.
   const rx = useSharedValue(0);
@@ -151,27 +147,10 @@ export function FullCard({ design, details, bg, ink, title, label, value, fields
   const tilted = useAnimatedStyle(() => ({
     transform: [{ perspective: 900 }, { rotateX: `${rx.value}deg` }, { rotateY: `${ry.value}deg` }, { scale: 1 - 0.018 * down.value }],
   }));
-  // Light slides across the face as it leans, and its shadow slides the other way.
-  const glare = useAnimatedStyle(() => ({
-    opacity: Math.min(1, (Math.abs(rx.value) + Math.abs(ry.value)) / 7),
-    transform: [{ translateX: interpolate(ry.value, [-6.5, 6.5], [250, -90], Extrapolation.CLAMP) }, { translateY: rx.value * 3 }, { rotate: '20deg' }],
-  }));
-  const cast = useAnimatedStyle(() => ({
-    opacity: Math.min(1, (Math.abs(rx.value) + Math.abs(ry.value)) / 7),
-    transform: [{ translateX: -ry.value * 1.3 }, { translateY: rx.value * 1.1 }],
-  }));
-  useEffect(() => {
-    if (still) return;
-    light.set(withDelay(delay + 380, withTiming(1, { duration: 950, easing: Easing.inOut(Easing.quad) })));
-  }, [light, delay, still]);
   const drop = arrive === 'drop';
   const land = useAnimatedStyle(() => ({
     opacity: interpolate(here.value, [0, 0.35], [0, 1], Extrapolation.CLAMP),
     transform: [{ translateY: (1 - here.value) * (drop ? -46 : 64) }, { scale: 0.95 + 0.05 * here.value }, { rotate: `${(1 - here.value) * (drop ? -2.5 : 0)}deg` }],
-  }));
-  const sheen = useAnimatedStyle(() => ({
-    opacity: interpolate(light.value, [0, 0.15, 0.85, 1], [0, 1, 1, 0]),
-    transform: [{ translateX: -170 + light.value * 640 }, { rotate: '20deg' }],
   }));
   const sealFill = ink ? C.blue : '#FFFFFF';
   const sealCheck = ink ? '#FFFFFF' : bg;
@@ -180,22 +159,6 @@ export function FullCard({ design, details, bg, ink, title, label, value, fields
     <View aria-hidden={!!onPress} style={{ flex: 1, borderRadius: radius, overflow: 'hidden', borderTopWidth: design ? 0 : 1, borderColor: ink ? '#FFFFFF' : 'rgba(255,255,255,0.3)' }}>
       {frame ? <DocumentPrint width={frame.width} details={details} /> : null}
       <LinearGradient colors={ink ? ['rgba(255,255,255,0)', 'rgba(22,46,81,0.05)'] : ['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
-      <Animated.View style={[{ position: 'absolute', top: -60, left: 0, width: 80, height: 340, pointerEvents: 'none' }, sheen]}>
-        <LinearGradient
-          colors={ink ? ['rgba(22,46,81,0)', 'rgba(22,46,81,0.07)', 'rgba(22,46,81,0)'] : ['rgba(255,255,255,0)', 'rgba(255,255,255,0.26)', 'rgba(255,255,255,0)']}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
-      <Animated.View style={[{ position: 'absolute', top: -70, left: 0, width: 190, height: 360, pointerEvents: 'none' }, glare]}>
-        <LinearGradient
-          colors={ink ? ['rgba(22,46,81,0)', 'rgba(22,46,81,0.06)', 'rgba(22,46,81,0)'] : ['rgba(255,255,255,0)', 'rgba(255,255,255,0.20)', 'rgba(255,255,255,0)']}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
       {design ? null : <View style={[{ flex: 1, paddingHorizontal: 18 }, slim ? { justifyContent: 'center', paddingBottom: 9 } : { paddingTop: dense ? 12 : 15, paddingBottom: stripe ? 22 : dense ? 12 : 16 }]}>
         {slim ? null : heading}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing }}>
@@ -232,7 +195,6 @@ export function FullCard({ design, details, bg, ink, title, label, value, fields
             size.current = { w: e.nativeEvent.layout.width || 350, h: e.nativeEvent.layout.height || 220 };
           }}
           style={[{ flex: 1 }, tilted]}>
-          <Animated.View style={[styles.cast, { borderRadius: radius }, cast]} />
           <View style={[styles.shadow, { flex: 1, borderRadius: radius, backgroundColor: bg }]}>
             {face}
             {onPress ? (
@@ -261,5 +223,4 @@ export function FullCard({ design, details, bg, ink, title, label, value, fields
 
 const styles = StyleSheet.create({
   shadow: { shadowColor: '#030A1E', shadowOpacity: 0.42, shadowRadius: 11, shadowOffset: { width: 0, height: 8 }, elevation: 5 },
-  cast: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, boxShadow: '0px 18px 28px rgba(3,10,30,0.5)' },
 });

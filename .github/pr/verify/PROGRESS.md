@@ -80,3 +80,11 @@ Use the full link above. HTML Preview reads this public repository’s committed
 Start with the Utah button, review what the sample app would disclose, use the illustrated selfie, open the wallet and approve the IRS online account request. Share → TSA checkpoint shows the QR or tap, followed by the officer’s reader. The round JR control also opens the already verified example.
 
 Verified the public link in WebKit with touch at 390 × 664 and desktop Chromium at 1440 × 910. Viewed the screenshots and checked all five font weights, the test signature, the IRS success state, QR, tap, both reader views, return to unverified and the verified preset. No failed requests or browser errors. This link stays fixed as the rest of the branch changes.
+
+## December 13, 2026 · Still surfaces
+
+The owner asked to remove the shine throughout the project. Found a new-card sweep in the stack, an entrance sweep and finger-following glare on full cards, and a repeating band over codes and contactless presentations. Removed all three layers, their animation state and timers, the extra tilt-driven cast shadow and unused imports. There is no replacement effect. Kept the card springs, static depth, drag feedback, stamp and code renewal. The pending new card still triggers one tick and haptic at the same moment. It now clears as soon as they fire.
+
+Updated the motion guidance, demo wording and pass caption. With motion enabled, retook and inspected the lift, lean, release, code and new-pass frames at both heights. Compared pixels from the license, QR face and pass strip at two instants in each former sweep. All six pairs matched exactly. Pickup, return and the single new-card tick still appeared in the browser sound log. Hardware vibration was not tested. Retake the full set and published images on the final card designs. The earlier Utah link stays pinned to the requested milestone. The owner is arranging a separate preview and draft PR.
+
+Lint, typecheck, web export and the full browser suite passed with no errors or failed requests.
