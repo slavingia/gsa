@@ -1,5 +1,5 @@
 // A list of sources that answer one after another: a spinner while one is asked, then what it said.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { feel, timeline } from '../feel';
 import { C } from '../theme';
@@ -11,6 +11,7 @@ export type Source = {
   title: string;
   sub: string;
   icon?: IconName;
+  left?: ReactNode;
   /** What it answered. Green for a match, blue for something new, grey for anything else. */
   result: string;
   tone?: 'good' | 'new' | 'plain';
@@ -52,7 +53,7 @@ export function Answers({ sources, step }: { sources: Source[]; step: number }) 
           key={s.title}
           first={i === 0}
           minHeight={60}
-          left={<IconTile name={s.icon ?? 'building'} />}
+          left={s.left ?? <IconTile name={s.icon ?? 'building'} />}
           title={s.title}
           sub={s.sub}
           right={

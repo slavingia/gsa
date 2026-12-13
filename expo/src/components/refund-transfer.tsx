@@ -1,15 +1,22 @@
 import { useEffect } from 'react';
+import { Image } from 'react-native';
 
-import { accountLabel, type BankAccount } from '../data';
+import { accountLabel, type Bank, type BankAccount } from '../data';
 import { feel } from '../feel';
 import { recordDeposit, useWallet } from '../store';
 import { useAnswers, type Source } from './checks';
+import { IconTile } from './ui';
+
+export function BankMark({ bank }: { bank: Bank }) {
+  if (!bank.mark) return <IconTile name="bank" />;
+  return <Image source={bank.mark} accessible={false} aria-hidden style={{ width: 40, height: 40, borderRadius: 10 }} />;
+}
 
 export function refundSources(account: BankAccount): Source[] {
   return [
     { title: 'IRS', sub: '2025 tax refund in your name', result: 'Approved', icon: 'calc' },
     { title: 'Treasury’s Fiscal Service', sub: 'Via the Federal Reserve’s FedNow Service', result: 'Sent' },
-    { title: account.bank, sub: accountLabel(account), result: 'Received', icon: 'bank' },
+    { title: account.bank.name, sub: accountLabel(account), result: 'Received', left: <BankMark bank={account.bank} /> },
   ];
 }
 

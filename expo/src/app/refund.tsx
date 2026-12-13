@@ -6,7 +6,7 @@ import { FullCard } from '../components/cards';
 import { Answers } from '../components/checks';
 import { Radio } from '../components/controls';
 import { Button } from '../components/glass';
-import { refundSources } from '../components/refund-transfer';
+import { BankMark, refundSources } from '../components/refund-transfer';
 import { Screen } from '../components/screen';
 import { Heading, Intro, Note, Row, Sheet } from '../components/ui';
 import { accountLabel, CARDS, type BankAccount } from '../data';
@@ -26,13 +26,15 @@ function Accounts({ selected, choose }: { selected: BankAccount | null; choose: 
     <Sheet>
       <View accessibilityRole="radiogroup" accessibilityLabel="Deposit account">
         {refund.accounts.map((account, i) => {
-          const { bank, instant } = account;
+          const { bank } = account;
+          const { instant } = bank;
           return (
             <Row
               key={account.mask}
               first={i === 0}
               minHeight={60}
-              title={bank}
+              left={<BankMark bank={bank} />}
+              title={bank.name}
               sub={`${accountLabel(account)} · ${instant ? 'Instant' : 'No instant deposits'}`}
               checked={instant ? selected === account : undefined}
               right={instant ? <Radio on={selected === account} /> : null}

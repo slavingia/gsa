@@ -37,10 +37,13 @@ The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there an
 4. Press the round button at the top right of the license and add it to Apple Wallet. The State DMV issues the copy, a green dot marks the button, and the copy is listed in Activity, where you can take it back.
 5. Press the big card and move your finger: it leans toward the touch. Tap it to see a current address kept apart from the one on the ID. Press "Change your current address", send the letter, then confirm it.
 6. Back in the wallet, tap Family. One card holds both children. Press Claim on Mia's Trump Account and approve: each agency answers in turn, the seal lands, and the account turns Active. Then press "Add a child": three agencies are asked, two agree, and Leo joins the card.
-7. Press "Add a credential or relationship", then "A card from an agency". Each agency answers, and the Park Service has a free pass for a veteran. Add it, go back, and watch it come up in the pocket and catch the light.
-8. Open Share. Answer the tax preparer's request and leave the optional record off. Then open Activity: everything you did is logged, and the tax preparer's access can be ended and brought back.
-9. Press "Add a credential or relationship", then "Someone to act for you". Choose what Alex may do and for how long, and send.
-10. Press the round button and switch to Casey Morgan. Tap the Common Access Card, show it at a checkpoint, then share the traveler number with an airline. Casey has no Family card until you add a child.
-11. "Start this wallet over" on the same screen puts a person's wallet back the way it began.
+7. Tap Tax refund. The IRS owes Jordan $1,284. Look at the Verified payee card, choose savings at Wells Fargo and approve. Watch the IRS, Treasury’s Fiscal Service and the bank answer in turn. Tap Done, then open the card again for the receipt. The deposit is in Activity too. Casey has a different refund to try.
+8. Press "Add a credential or relationship", then "A card from an agency". Each agency answers, and the Park Service has a free pass for a veteran. Add it, go back, and watch it come up in the pocket and catch the light.
+9. Open Share. Answer the tax preparer's request and leave the optional record off. Then open Activity: everything you did is logged, and the tax preparer's access can be ended and brought back.
+10. Press "Add a credential or relationship", then "Someone to act for you". Choose what Alex may do and for how long, and send.
+11. Press the round button and switch to Casey Morgan. Tap the Common Access Card, show it at a checkpoint, then share the traveler number with an airline. Casey has no Family card until you add a child.
+12. "Start this wallet over" on the same screen puts a person's wallet back the way it began.
 
-Nothing in the prototype asks you to type. Where a real version would ask for a child's details or a new address, it shows a sample.
+Nothing in the prototype asks you to type. Where a real version would ask for a child’s details, an address or a bank account, it shows samples. The accounts and their eligibility are made up. No money moves.
+
+The two bank icons are local copies of the [Chase icon](https://www.chase.com/etc/designs/chase-ux/favicon-120.png) and [Wells Fargo icon](https://www17.wellsfargomedia.com/assets/images/icons/icon-normal_128x128.png) from their websites. Their use here does not imply endorsement. Larkspur Row Bank is invented.

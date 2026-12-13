@@ -128,11 +128,16 @@ export type LogEntry = {
 
 export type PersonaId = 'jordan' | 'casey';
 
+export type Bank = { name: string; instant: boolean; mark?: number };
+
+const chase: Bank = { name: 'Chase', instant: true, mark: require('../assets/banks/chase.png') };
+const wellsFargo: Bank = { name: 'Wells Fargo', instant: true, mark: require('../assets/banks/wells-fargo.png') };
+const larkspur: Bank = { name: 'Larkspur Row Bank', instant: false };
+
 export type BankAccount = {
-  bank: string;
+  bank: Bank;
   kind: 'Checking' | 'Savings';
   mask: `•••• ${string}`;
-  instant: boolean;
 };
 
 export const accountLabel = (account: BankAccount) => `${account.kind} ${account.mask}`;
@@ -191,9 +196,9 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     refund: {
       amount: '$1,284',
       accounts: [
-        { bank: 'Pinefold Bank', kind: 'Checking', mask: '•••• 0148', instant: true },
-        { bank: 'Hearthleaf Credit Union', kind: 'Savings', mask: '•••• 0726', instant: true },
-        { bank: 'Larkspur Row Bank', kind: 'Checking', mask: '•••• 0392', instant: false },
+        { bank: chase, kind: 'Checking', mask: '•••• 0148' },
+        { bank: wellsFargo, kind: 'Savings', mask: '•••• 0726' },
+        { bank: larkspur, kind: 'Checking', mask: '•••• 0392' },
       ],
     },
     children: [
@@ -235,9 +240,9 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     refund: {
       amount: '$640',
       accounts: [
-        { bank: 'Hearthleaf Credit Union', kind: 'Checking', mask: '•••• 0613', instant: true },
-        { bank: 'Pinefold Bank', kind: 'Savings', mask: '•••• 0284', instant: true },
-        { bank: 'Larkspur Row Bank', kind: 'Savings', mask: '•••• 0951', instant: false },
+        { bank: wellsFargo, kind: 'Checking', mask: '•••• 0613' },
+        { bank: chase, kind: 'Savings', mask: '•••• 0284' },
+        { bank: larkspur, kind: 'Savings', mask: '•••• 0951' },
       ],
     },
     children: [],

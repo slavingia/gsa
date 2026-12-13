@@ -209,7 +209,7 @@ export function clearToast(id?: number) {
 }
 
 export function approveRefund(account: BankAccount) {
-  if (state.deposit || !account.instant || !PERSONAS[state.personaId].refund.accounts.includes(account)) return;
+  if (state.deposit || !account.bank.instant || !PERSONAS[state.personaId].refund.accounts.includes(account)) return;
   set({ ...state, deposit: { account, step: 0 } });
 }
 
@@ -229,7 +229,7 @@ export function recordDeposit(account: BankAccount, step: Deposit['step']) {
       id: 'refund',
       icon: 'bank',
       title: 'IRS tax refund',
-      what: `${refund.amount} to ${account.bank} · ${accountLabel(account)}`,
+      what: `${refund.amount} to ${account.bank.name} · ${accountLabel(account)}`,
       meta: 'Treasury · FedNow · today',
       status: 'Deposited',
       active: false,

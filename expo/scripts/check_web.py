@@ -226,7 +226,7 @@ def main():
         # The cards can be picked up and moved.
         start = order()
         expect("Jordan's cards", start, ["passport", "license", "family", "veteran", "employee", "refund"])
-        refund("Jordan Rivera", "$1,284", "Hearthleaf Credit Union", "Savings", "•••• 0726")
+        refund("Jordan Rivera", "$1,284", "Wells Fargo", "Savings", "•••• 0726")
         drag(CARDS["family"], 12, 66); step("Family carried down")
         expect("after carrying Family down", order(), ["passport", "license", "veteran", "family", "employee", "refund"])
         drag(CARDS["family"], -8, -34); step("Family carried back")
@@ -342,7 +342,7 @@ def main():
         tap_label("Account and settings"); see("Viewing as"); tap("Casey Morgan"); step("account, Casey chosen", 400)
         tap_label("Close"); see("Verified person"); step("Casey's wallet", 2200)
         expect("Casey's cards", order(), ["passport", "license", "cac", "refund"])
-        refund("Casey Morgan", "$640", "Hearthleaf Credit Union", "Checking", "•••• 0613")
+        refund("Casey Morgan", "$640", "Chase", "Savings", "•••• 0284")
         tap_label(CARDS["cac"], card=True); see("At a checkpoint they will see"); step("CAC", 900)
         tap("Show at a checkpoint"); see("Any phone camera"); step("CAC code", 500)
         tap("Done")
