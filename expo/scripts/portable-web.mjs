@@ -1,0 +1,20 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+
+const root = new URL('../../prototype/', import.meta.url);
+const html = new URL('index.html', root);
+const page = readFileSync(html, 'utf8');
+const entry = page.match(/src="\/gsa\/prototype\/(_expo\/static\/js\/web\/entry-[a-f0-9]+\.js)"/)?.[1];
+if (!entry) throw new Error('Expected one Expo web bundle under /gsa/prototype/');
+const bundle = new URL(entry, root);
+const code = readFileSync(bundle, 'utf8');
+const paths = /"\/gsa\/prototype(\/assets\/[^"]*)?"/g;
+const replace = (literal, asset) => asset ? `(__walletRoot+${JSON.stringify(asset)})` : '__walletRoot';
+const rebased = code.replace(paths, replace);
+if (rebased === code || rebased.includes('/gsa/prototype/assets/')) throw new Error('Check Expo web paths');
+const source = 'const __walletRoot=new URL("../../../../",document.currentScript.src).pathname.slice(0,-1);\n' + rebased;
+const hash = createHash('sha256').update(source).digest('hex').slice(0, 32);
+const output = entry.replace(/entry-.*\.js/, `entry-${hash}.js`);
+writeFileSync(new URL(output, root), source);
+writeFileSync(html, page.replace(entry, output).replaceAll('="/gsa/prototype/', '="./'));
+if (entry !== output) unlinkSync(bundle);

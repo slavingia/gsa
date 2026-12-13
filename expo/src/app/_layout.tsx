@@ -101,6 +101,7 @@ function Routes() {
         <Stack.Screen name="license" options={{ title: 'Driver’s license' }} />
         <Stack.Screen name="parks" options={{ title: 'National parks pass' }} />
         <Stack.Screen name="present" options={{ title: 'Show this code' }} />
+        <Stack.Screen name="checkpoint" options={{ title: 'TSA checkpoint' }} />
         <Stack.Screen name="check" options={{ title: 'What they see' }} />
         <Stack.Screen name="phone-wallet" options={{ title: 'Your phone’s wallet' }} />
         <Stack.Screen name="delegates" options={{ title: 'Delegates' }} />

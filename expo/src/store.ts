@@ -10,6 +10,7 @@ export type Deposit = { account: BankAccount; step: number | 'deposited' };
 
 /** What a code is showing: the claim, what goes with it, and what the person checking it reads. */
 export type Showing = {
+  checkpoint?: 'QR' | 'Tap';
   /** The claim, as it reads before "confirmed". */
   what: string;
   /** A short list of what goes along with it. */
@@ -266,11 +267,14 @@ export function useAsks(): Ask[] {
 
 /** Puts a code on screen. Showing one to someone is logged like any other share. */
 export function show(showing: Showing) {
+  if (!state.proof) return;
   const what = `${showing.what} · ${showing.shown}`;
+  const title = showing.checkpoint ? 'TSA checkpoint' : 'Shown in person';
+  const meta = showing.checkpoint ? `${showing.checkpoint} · one check, today` : 'A code · today';
   set({
     ...state,
     showing: { ...showing, expiresAt: Date.now() + CODE_SECONDS * 1000 },
-    log: [{ id: `shown-${++sequence}`, icon: 'qr', title: 'Shown in person', what, meta: 'A code · today', status: 'Shared' }, ...state.log],
+    log: [{ id: `shown-${++sequence}`, icon: 'qr', title, what, meta, status: 'Shared' }, ...state.log],
   });
 }
 

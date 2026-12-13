@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { Stamp } from '../components/cards';
 import { Segmented } from '../components/controls';
 import { Button } from '../components/glass';
+import { Officer } from '../components/officer';
 import { Portrait } from '../components/marks';
 import { Screen } from '../components/screen';
 import { Icon, Intro, Note, Seal, Sheet, Txt } from '../components/ui';
@@ -54,6 +55,7 @@ export default function Check() {
   const { showing, left } = useShowing();
   const [where, setWhere] = useState(0);
   if (!showing) return <Redirect href="/" />;
+  if (showing.checkpoint) return <Officer showing={showing} left={left} />;
   const { what, by, photo, facts, kept } = showing;
   const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   const lines = facts.filter(([label]) => label !== what);

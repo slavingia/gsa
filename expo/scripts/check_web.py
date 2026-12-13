@@ -1467,7 +1467,63 @@ def utah(w: Wallet):
     w.step("signature failure returns to choices")
 
 
+def at_checkpoint(w: Wallet, name, born):
+    page = w.page
+    w.tap("Share")
+    w.tap("TSA checkpoint")
+    w.in_view("TSA accepts some states")
+    w.in_view("Always carry an acceptable physical ID.")
+    w.expect("QR starts selected", page.get_by_role("radio", name="QR code", checked=True).count(), 1)
+    w.step("review checkpoint disclosure", 500)
+    for method in ["QR", "Tap"]:
+        if method == "Tap":
+            w.tap("Tap")
+            w.in_view("A tap here stands in")
+            w.tap("Tap to share")
+            w.see("No NFC signal was sent")
+            w.expect("tap has no QR", w.held("Sample code."), False)
+        else:
+            w.tap("Show QR code")
+            w.see("This sample code doesn’t scan")
+            w.tap_label("Sample code.")
+        w.see("Name, birth date and photo only")
+        w.step(f"{method} at the checkpoint", 600)
+        w.tap("See the officer’s reader")
+        reader = page.get_by_role("region", name="Officer’s reader")
+        w.see("Identity confirmed")
+        w.see("Login.gov attestation")
+        w.in_view("This reader keeps no data or photo")
+        for value in (name, born):
+            expect(reader.get_by_text(value, exact=True)).to_be_visible()
+            w.expect("no identity in the reader URL", value in page.url, False)
+        for omitted in ("UT-0X4-7Q2", "Sample St", "Whitfield", "0000000000", "Sample Rd"):
+            w.expect(f"withheld {omitted}", reader.get_by_text(omitted).count(), 0)
+        w.step(f"officer checks {method}", 700)
+        page.evaluate("() => { const now = Date.now; Date.now = () => now() + 61000; }")
+        w.see("Check expired")
+        for value in ("Identity confirmed", name, born):
+            w.expect("expired reader hides details", reader.get_by_text(value).count(), 0)
+        w.expect("no retained portrait", reader.get_by_role("img").count(), 0)
+        w.tap("Done")
+        w.expect("reader Done returns to checkpoint", w.at("/checkpoint"), True)
+    w.tap_label("Back")
+    w.expect("checkpoint returns to Share", w.at("/share"), True)
+    w.tap("Activity")
+    for method in ["QR", "Tap"]:
+        expect(page.get_by_text(f"{method} · one check, today", exact=True)).to_have_count(1)
+    w.expect("two presentations in personal history", page.get_by_role("tabpanel", name="Activity").get_by_text("TSA checkpoint", exact=True).count(), 2)
+    w.expect("no ongoing checkpoint access", w.held("End sharing with TSA checkpoint"), False)
+    w.step("no retained checkpoint access")
+    w.tap("Wallet")
+
+
+def checkpoint(w: Wallet):
+    w.start(664)
+    at_checkpoint(w, "Jordan Rivera", "04/12/1988")
+
+
 CASES = {
+    "checkpoint": checkpoint,
     "utah": utah,
     "demo": demo,
     "access": access_cases,

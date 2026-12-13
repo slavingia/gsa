@@ -32,8 +32,9 @@ export default function Share() {
       </Sheet>
       <Heading>Face to face</Heading>
       <Sheet>
-        {prove.map((p, i) => (
-          <Row key={p.card} first={i === 0} minHeight={68} left={<IconTile name={p.icon} />} title={p.title} sub={p.sub} right={chevron} onPress={() => router.push(CARDS[p.card].href)} />
+        <Row first minHeight={68} left={<Mark name="tsa" />} title="TSA checkpoint" sub="Show your verified identity by QR or tap." right={chevron} onPress={() => router.push('/checkpoint')} />
+        {prove.map((p) => (
+          <Row key={p.card} minHeight={68} left={<IconTile name={p.icon} />} title={p.title} sub={p.sub} right={chevron} onPress={() => router.push(CARDS[p.card].href)} />
         ))}
       </Sheet>
       <Heading>Other people</Heading>

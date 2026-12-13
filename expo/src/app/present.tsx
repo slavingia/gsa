@@ -6,6 +6,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import Svg, { Rect } from 'react-native-svg';
 
 import { Button } from '../components/glass';
+import { Contactless } from '../components/officer';
 import { Tap } from '../components/motion';
 import { Screen } from '../components/screen';
 import { Intro, Seal, Sheet, Txt } from '../components/ui';
@@ -55,6 +56,8 @@ export default function Present() {
   const fresh = useSharedValue(1);
   const light = useSharedValue(0);
   const swap = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkpoint = showing?.checkpoint;
+  const tap = checkpoint === 'Tap';
   const expiresAt = showing?.expiresAt;
   const renew = useCallback(() => {
     if (swap.current) clearTimeout(swap.current);
@@ -65,8 +68,8 @@ export default function Present() {
   }, [fresh, still]);
 
   useEffect(() => {
-    if (expiresAt && !left) renew();
-  }, [expiresAt, left, renew]);
+    if (expiresAt && !left && !tap) renew();
+  }, [expiresAt, left, renew, tap]);
   useEffect(() => {
     if (!expiresAt || still) return;
     const duration = Math.max(0, expiresAt - Date.now());
@@ -88,22 +91,23 @@ export default function Present() {
   const { what, shown, all } = showing;
   return (
     <Screen
-      title="Show this code"
+      title={tap ? 'Tap complete' : checkpoint ? 'Show at TSA' : 'Show this code'}
       nav="back"
-      lead="Each showing is logged in Activity."
+      lead={checkpoint ? 'Only your wallet logs this sample check.' : 'Each showing is logged in Activity.'}
       actions={
         <>
-          <Button primary label="Done" onPress={closeFlow} sound="back" />
-          <Button label="See what they see" onPress={() => router.replace('/check')} />
+          {checkpoint ? <Button primary label="See the officer’s reader" onPress={() => router.replace('/check')} /> : null}
+          <Button primary={!checkpoint} label="Done" onPress={closeFlow} sound="back" />
+          {checkpoint ? null : <Button label="See what they see" onPress={() => router.replace('/check')} />}
         </>
       }>
-      <Intro>This sample code doesn’t scan. Tap to renew it.</Intro>
+      <Intro>{tap ? 'Sample tap. No NFC signal was sent.' : 'This sample code doesn’t scan. Tap to renew it.'}</Intro>
       <Sheet mt={short ? 10 : 16} style={{ alignItems: 'center', paddingTop: short ? 14 : 20, paddingBottom: short ? 12 : 18, paddingHorizontal: 14 }}>
-        <Tap sound={null} hap={null} accessibilityRole="button" accessibilityLabel="Sample code. It does not scan. Press for a new one." onPress={renew}>
+        {tap ? <Contactless size={size} /> : <Tap sound={null} hap={null} accessibilityRole="button" accessibilityLabel="Sample code. It does not scan. Press for a new one." onPress={renew}>
           <Animated.View style={code}>
             <Placeholder seed={seed} size={size} />
           </Animated.View>
-        </Tap>
+        </Tap>}
         <View style={{ width: size, height: 3, borderRadius: 1.5, backgroundColor: '#E3E8F0', marginTop: 12, overflow: 'hidden' }}>
           <Animated.View style={[{ height: 3, borderRadius: 1.5, backgroundColor: C.blue }, bar]} />
         </View>
@@ -113,7 +117,7 @@ export default function Present() {
         </View>
         <Txt style={[type(14, 19, 400, C.ink2), { marginTop: 2, textAlign: 'center' }]}>{shown}{all ? '' : ' only'}</Txt>
         <Txt style={[type(13, 18, 600, C.blue), { marginTop: 4, fontVariant: ['tabular-nums'] }]}>
-          New code in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+          {tap ? (left ? `Check expires in ${left}s` : 'Check expired') : `New code in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
         </Txt>
         <Animated.View style={[{ position: 'absolute', top: -60, left: 0, width: 70, height: 460, pointerEvents: 'none' }, sheen]}>
           <LinearGradient colors={['rgba(120,170,255,0)', 'rgba(120,170,255,0.16)', 'rgba(120,170,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
