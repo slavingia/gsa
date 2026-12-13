@@ -17,15 +17,12 @@ export default function Tax() {
         { title: 'Dependents', sub: 'From your wallet · Family', short: 'dependents' },
         { title: 'Wage statements, 2026', sub: 'From IRS and SSA · optional', short: 'wage statements', optional: true, off: true },
       ]}
-      foot={[
-        ['Access ends', 'Apr 15, 2027'],
-        ['Logged as', 'REQ-20261211-07'],
-      ]}
-      lead="Records come straight from each agency. End access any time in Activity."
-      leadMissing="The preparer needs the first three to file your return."
+      access="Apr 15, 2027"
+      lead="You can end access early in Activity."
+      leadMissing="The preparer needs the first three items."
       approve={(count) => `Approve ${count} items`}
       busyLabel="Asking the agencies"
-      doneLead="Shared until April 15. You can end it sooner in Activity."
+      doneLead="Shared until April 15. End early in Activity."
     />
   );
 }

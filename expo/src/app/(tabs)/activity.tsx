@@ -66,7 +66,7 @@ function Log() {
         right={
           active.length > 1 ? (
             <Tap accessibilityRole="button" accessibilityLabel="End all sharing" sound="end" hap="warning" onPress={all}
-              style={{ minHeight: 44, marginTop: -12, marginBottom: -7, marginRight: -8, paddingHorizontal: 8, justifyContent: 'center' }}>
+              style={{ minHeight: 44, marginTop: -10, marginBottom: -5, marginRight: -8, paddingHorizontal: 8, justifyContent: 'center' }}>
               <Txt style={[type(13.5, 18, 600, '#FFB4AB'), onDenim]}>End all</Txt>
             </Tap>
           ) : undefined

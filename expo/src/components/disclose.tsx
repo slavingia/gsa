@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { cardholder, type Ask, type Copyable, type Persona } from '../data';
+import { useShort } from '../frame';
 import { show, useAnswer, useCard, usePersona } from '../store';
 import { C } from '../theme';
 import { FullCard } from './cards';
@@ -44,6 +45,7 @@ type Props = {
 };
 
 export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
+  const short = useShort();
   const person = usePersona();
   const card = useCard(id);
   // Carried here out of the pocket, the card is set down from the hand. Tapped, it rises out of the pocket.
@@ -64,12 +66,12 @@ export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
       backSound="cardIn"
       right={<ToPhone card={id} />}
       lead={mode.lead}
-      card={<FullCard arrive={carried || added ? 'drop' : 'rise'} stamp={!!added} delay={added ? 120 : 0} bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={cardholder(id, person)} labelColor={card.face.labelColor} fields={card.face.fields} />}
+      card={<FullCard height={short ? undefined : 176} arrive={carried || added ? 'drop' : 'rise'} stamp={!!added} delay={added ? 120 : 0} bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={cardholder(id, person)} labelColor={card.face.labelColor} fields={card.face.fields} />}
       actions={<Button primary label="Show a code" onPress={code} />}>
-      <View style={{ marginTop: 18 }}>
+      <View style={{ marginTop: short ? 10 : 12 }}>
         <Segmented label="How much to show" options={modes.map((m) => m.label)} index={at} onChange={setAt} />
       </View>
-      <Heading>They will see</Heading>
+      <Heading mt={12}>They will see</Heading>
       <Rise key={mode.label} from={6}>
         <Sheet>
           {mode.rows.map((r, i) => (
@@ -78,16 +80,13 @@ export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
         </Sheet>
       </Rise>
       {request ? (
-        <>
-          <Heading>Asking for it</Heading>
-          <Sheet>
-            {!answer ? (
-              <Row first minHeight={62} left={<IconTile name={request.icon} />} title={request.title} sub={request.sub} right={chevron} onPress={() => router.push(`/${request.id}`)} />
-            ) : (
-              <Row first minHeight={62} left={<IconTile name={request.icon} />} title={request.title} sub={answer === 'Declined' ? 'Nothing shared.' : 'You answered today.'} right={<Status color={answer === 'Declined' ? C.ink2 : C.green}>{answer}</Status>} />
-            )}
-          </Sheet>
-        </>
+        <Sheet mt={10}>
+          {!answer ? (
+            <Row first minHeight={62} left={<IconTile name={request.icon} />} title={request.title} sub={request.sub} right={chevron} onPress={() => router.push(`/${request.id}`)} />
+          ) : (
+            <Row first minHeight={62} left={<IconTile name={request.icon} />} title={request.title} sub={answer === 'Declined' ? 'Nothing shared.' : 'You answered today.'} right={<Status color={answer === 'Declined' ? C.ink2 : C.green}>{answer}</Status>} />
+          )}
+        </Sheet>
       ) : null}
       {children}
     </Screen>

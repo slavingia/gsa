@@ -44,12 +44,12 @@ export default function Person() {
       nav="back"
       right={<ToPhone card="person" />}
       reveal={reveal}
-      lead={pending ? 'A real letter carries a code. Here a tap stands in.' : 'No more typing an old address to pass a check.'}
+      lead={pending ? 'A tap stands in for the code in the letter.' : 'Your ID and current address can differ.'}
       actions={pending ? <Button primary label="Confirm with the letter" onPress={confirmMove} sound="success" hap="success" /> : <Button label="Change your current address" onPress={() => router.push('/address')} />}
       card={<FullCard arrive="rise" bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}>
       <Heading mt={16}>Name</Heading>
       <Sheet>
-        <Row first minHeight={58} title={person.name} sub="Legal name · matches Social Security" right={<Status>Current</Status>} />
+        <Row first minHeight={58} title={person.name} sub="Matches Social Security" right={<Status>Current</Status>} />
         {oldName ? <Row minHeight={58} title={oldName.name} sub={oldName.where} right={<Status color={C.ink2}>On ID</Status>} /> : null}
       </Sheet>
       <Heading mt={14}>Address</Heading>
@@ -61,7 +61,7 @@ export default function Person() {
         {pending ? (
           <View>
             <Flash key={pending} on={fresh === 'pending'} />
-            <Row minHeight={58} title={pending} sub="Letter sent today · not confirmed yet" right={<Status color={C.blue}>Pending</Status>} />
+            <Row minHeight={58} title={pending} sub="Letter sent today · awaiting code" right={<Status color={C.blue}>Pending</Status>} />
           </View>
         ) : null}
         <Row minHeight={58} title={idAddress} sub="On your driver’s license" right={<Status color={C.ink2}>On ID</Status>} />

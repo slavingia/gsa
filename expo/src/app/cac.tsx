@@ -34,7 +34,7 @@ export default function Cac() {
       nav="back"
       backSound="cardIn"
       right={<ToPhone card="cac" />}
-      lead="TSA accepts a CAC as ID today. Whether it would accept this one is up to TSA."
+      lead="This sample can’t be used at a TSA checkpoint."
       actions={
         <>
           <Button primary label="Show at a checkpoint" onPress={code} />

@@ -89,10 +89,10 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
     <Screen
       title="Add to phone wallet"
       nav="back"
-      lead={copies.length ? 'Take a copy back any time in Activity.' : 'Each copy is issued by the agency itself.'}
+      lead={copies.length ? 'Take a copy back any time in Activity.' : 'Choose where to keep a copy.'}
       card={face}
       actions={<Button primary busy={!!asking} label={asking ? 'Adding the copy' : 'Done'} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} sound="back" />}>
-      <Intro>{`Keep this card in your phone’s own wallet too. It says the same thing there, because ${from} issues the copy.`}</Intro>
+      <Intro>{`It’s the same card on your phone because ${from} issues the copy.`}</Intro>
       <Heading>Wallets</Heading>
       <Sheet>
         {PHONE_WALLETS.map((w, i) => {
@@ -130,7 +130,7 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
           );
         })}
       </Sheet>
-      <Note>A phone would list only the wallets it has. Apple, Google and Samsung decide which cards theirs accept.</Note>
+      <Note>Your phone would list its own wallets. Each decides which cards it accepts.</Note>
     </Screen>
   );
 }

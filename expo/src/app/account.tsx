@@ -18,7 +18,7 @@ export default function Account() {
     <Screen
       title="Account"
       nav="close"
-      lead="A design concept. Nothing you do here is saved or sent."
+      lead="Sample data only. Nothing is saved or sent."
       actions={
         <>
           <Button
@@ -44,7 +44,7 @@ export default function Account() {
           <Row key={id} first={i === 0} minHeight={64} left={<IconTile name="person" />} title={PERSONAS[id].name} sub={PERSONAS[id].about} right={<Radio on={personaId === id} />} onPress={() => setPersona(id)} sound="select" hap="select" />
         ))}
       </Sheet>
-      <Note>These are sample people. Switching starts that person’s wallet fresh, and so does starting over.</Note>
+      <Note>Switching people starts a fresh sample wallet.</Note>
       <Heading>Sound and touch</Heading>
       <Sheet>
         <Row
@@ -52,7 +52,7 @@ export default function Account() {
           minHeight={58}
           left={<IconTile name="sound" />}
           title="Sound effects"
-          sub="Quiet when your phone is on silent"
+          sub="Play sounds as you tap"
           right={
             <Toggle
               label="Sound effects"

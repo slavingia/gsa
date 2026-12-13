@@ -37,7 +37,7 @@ export default function ChildCheck() {
     <Screen
       title="Records check"
       nav="close"
-      lead={done ? `${child.first} has no passport, so State has no record.` : 'Each agency answers yes or no. None sends the record itself.'}
+      lead={done ? `${child.first} has no passport, so State has no record.` : 'Agencies send answers and keep the records.'}
       actions={<Button primary label={done ? `Add ${child.first} to Family` : 'Checking records'} busy={!done} onPress={add} sound="send" />}>
       <Intro>{`Asking who has you on record as ${child.first}’s parent.`}</Intro>
       <View style={{ marginTop: 16 }}>

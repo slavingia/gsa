@@ -28,7 +28,7 @@ export default function Child() {
         <Row minHeight={60} left={<IconTile name="doc" />} title={child.born} sub="Date of birth" />
         <Row minHeight={60} left={<IconTile name="id" />} title="Social Security number" sub="Last four digits only" right={dots} />
       </Sheet>
-      <Note>A real version would ask you for these. This prototype has nothing to type.</Note>
+      <Note>These are samples. There’s nothing to type.</Note>
       <Heading>Your part</Heading>
       <Sheet>
         <Row first minHeight={60} title={person.name} sub="Verified person · asked as the parent" right={<Status>You</Status>} />

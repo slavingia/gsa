@@ -6,6 +6,7 @@ import { View } from 'react-native';
 
 import type { AskId } from '../data';
 import { feel, timeline } from '../feel';
+import { useShort } from '../frame';
 import { answerRequest, useAnswer, usePersona } from '../store';
 import { C, type } from '../theme';
 import { Stamp } from './cards';
@@ -31,7 +32,7 @@ type RequestProps = {
   id: AskId;
   ask: string;
   items: RequestItem[];
-  foot: [label: string, value: string][];
+  access: string;
   lead: string;
   /** Shown when something that is needed is switched off, to say why Approve will not go. */
   leadMissing: string;
@@ -43,7 +44,8 @@ type RequestProps = {
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-export function RequestScreen({ id, title, ask, items, foot, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
+export function RequestScreen({ id, title, ask, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
+  const short = useShort();
   const request = usePersona().asks.find((a) => a.id === id);
   const answer = useAnswer(id);
   const [previous] = useState(answer);
@@ -74,7 +76,7 @@ export function RequestScreen({ id, title, ask, items, foot, lead, leadMissing, 
       title={title}
       nav="close"
       nudge={nudge}
-      lead={done ? doneLead : started ? 'Checking with the agencies that hold the records.' : all ? lead : leadMissing}
+      lead={done ? doneLead : started ? 'Checking the items you chose.' : all ? lead : leadMissing}
       actions={
         <>
           <Button
@@ -89,8 +91,8 @@ export function RequestScreen({ id, title, ask, items, foot, lead, leadMissing, 
           {started ? null : <Button label="Decline" onPress={decline} sound="back" />}
         </>
       }>
-      <Sheet mt={16} style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 16 }}>
+      <Sheet mt={short ? 6 : 16} style={{ paddingHorizontal: 18, paddingTop: short ? 12 : 18, paddingBottom: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: short ? 10 : 16 }}>
           <View style={{ width: 48, height: 48 }}>{done ? <Stamp size={48} fill={C.green} check="#FFFFFF" /> : <IconTile name={request.icon} size={48} />}</View>
           <View style={{ flex: 1, gap: 2 }}>
             <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{request.title}</Txt>
@@ -98,7 +100,7 @@ export function RequestScreen({ id, title, ask, items, foot, lead, leadMissing, 
           </View>
         </View>
         {items.map((item, i) => (
-          <View key={item.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderTopWidth: 1, borderColor: C.hair }}>
+          <View key={item.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: short ? 49 : 56, borderTopWidth: 1, borderColor: C.hair }}>
             <View style={{ flex: 1, gap: 1 }}>
               <Txt style={type(16, 21, 600)}>{item.title}</Txt>
               <Txt style={type(13, 17, 400, C.ink2)}>{item.sub}</Txt>
@@ -116,8 +118,8 @@ export function RequestScreen({ id, title, ask, items, foot, lead, leadMissing, 
             )}
           </View>
         ))}
-        <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: 14, marginTop: 4 }}>
-          {foot.map(([label, value]) => (
+        <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: short ? 8 : 14, marginTop: 4 }}>
+          {[[id === 'tax' ? 'Access ends' : 'Access', access], ['Logged in', 'Activity']].map(([label, value]) => (
             <View key={label} style={{ flex: 1, gap: 3 }}>
               <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{label}</Txt>
               <Txt style={type(15, 19, 600)}>{value}</Txt>

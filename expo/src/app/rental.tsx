@@ -12,12 +12,9 @@ export default function Rental() {
         { title: 'Over 25', sub: 'Yes or no, not your birth date', short: 'over 25' },
         { title: 'Name, as on your license', sub: 'From State DMV', short: 'name' },
       ]}
-      foot={[
-        ['Access', 'This rental'],
-        ['Logged as', 'REQ-20261211-08'],
-      ]}
-      lead="No picture of your license. Each answer comes straight from the DMV."
-      leadMissing="The rental desk needs all three to hand over the keys."
+      access="This rental"
+      lead="The rental desk gets no image of your license."
+      leadMissing="The rental desk needs all three answers."
       approve="Approve and share"
       busyLabel="Checking with the DMV"
       doneLead="Shared. The rental desk has what it needs."

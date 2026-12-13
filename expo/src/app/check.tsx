@@ -7,6 +7,7 @@ import { Segmented } from '../components/controls';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Icon, Intro, Note, Seal, Sheet, Txt } from '../components/ui';
+import { useShort } from '../frame';
 import { useShowing } from '../store';
 import { C, type } from '../theme';
 
@@ -21,27 +22,31 @@ const SAMPLE = (
  * in a browser if they do not. They get the answer, a photo to match, and nothing the holder left switched off.
  */
 export default function Check() {
+  const short = useShort();
   const { showing, left } = useShowing();
   const [where, setWhere] = useState(0);
   if (!showing) return <Redirect href="/" />;
   const { what, by, photo, facts, kept } = showing;
-  // A line that only repeats the headline is left out.
+  const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   const lines = facts.filter(([label]) => label !== what);
+  const dense = short || lines.length >= 3 || (where === 1 && lines.length > 1);
+  const timer = dense && left ? <Txt style={[type(13.5, 18, 600), { fontVariant: ['tabular-nums'] }]}>{time} left</Txt> : null;
   return (
     <Screen
       title="What they see"
       nav="back"
-      lead={left ? (where === 0 ? 'A preview of a check in the app.' : 'Look for login.gov in the address bar.') : 'The checker would need a new code.'}
+      lead={left ? (where === 0 ? 'A preview of a check in the app.' : 'A preview in the checker’s browser.') : 'The checker would need a new code.'}
       actions={<Button primary label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} sound="back" />}>
-      <Intro>Here’s what a checker would see on their phone.</Intro>
-      <View style={{ marginTop: 14 }}>
+      {dense ? null : <Intro>A preview on the checker’s phone.</Intro>}
+      <View style={{ marginTop: short ? 8 : 14 }}>
         <Segmented label="Where it opens" options={['With the app', 'In a browser']} index={where} onChange={setWhere} />
       </View>
-      <Sheet mt={14}>
+      <Sheet mt={short ? 10 : 14}>
         {where === 0 ? (
-          <View style={{ height: 46, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EEF2F8', borderBottomWidth: 1, borderColor: C.hair }}>
+          <View style={{ height: short ? 38 : 46, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EEF2F8', borderBottomWidth: 1, borderColor: C.hair }}>
             <Seal size={20} />
             <Txt style={[type(14.5, 19, 700), { flex: 1 }]}>Credential check</Txt>
+            {timer}
             {SAMPLE}
           </View>
         ) : (
@@ -54,13 +59,14 @@ export default function Check() {
             </View>
             <View style={{ height: 40, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF' }}>
               <Txt style={[type(14.5, 19, 800), { flex: 1 }]}>Credential check</Txt>
+              {timer}
               {SAMPLE}
             </View>
           </View>
         )}
         {left ? (
-          <View style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 4 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 16 }}>
+          <View style={{ paddingHorizontal: 18, paddingTop: short ? 10 : 18, paddingBottom: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: short ? 10 : 16 }}>
               <Stamp size={48} fill={C.green} check="#FFFFFF" delay={260} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{what} confirmed</Txt>
@@ -68,9 +74,9 @@ export default function Check() {
               </View>
             </View>
             {photo ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, paddingVertical: 10, borderTopWidth: 1, borderColor: C.hair }}>
-                <View accessibilityLabel="Where the holder’s photo goes" style={{ width: 52, height: 64, borderRadius: 8, backgroundColor: '#E8EDF5', borderWidth: 1, borderColor: 'rgba(20,33,61,0.07)', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' }}>
-                  <Icon name="person" size={46} color="#9AA6BC" sw={1.6} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: short ? 62 : 84, paddingVertical: short ? 6 : 10, borderTopWidth: 1, borderColor: C.hair }}>
+                <View accessibilityLabel="Where the holder’s photo goes" style={{ width: short ? 42 : 52, height: short ? 50 : 64, borderRadius: 8, backgroundColor: '#E8EDF5', borderWidth: 1, borderColor: 'rgba(20,33,61,0.07)', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' }}>
+                  <Icon name="person" size={short ? 38 : 46} color="#697994" sw={1.6} />
                 </View>
                 <View style={{ flex: 1, gap: 1 }}>
                   <Txt style={type(16, 21, 600)}>Match the photo</Txt>
@@ -79,21 +85,23 @@ export default function Check() {
               </View>
             ) : null}
             {lines.map(([label, value]) => (
-              <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingVertical: 8, borderTopWidth: 1, borderColor: C.hair }}>
+              <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: short ? 32 : dense ? 42 : 46, paddingVertical: short ? 5 : 8, borderTopWidth: 1, borderColor: C.hair }}>
                 <Txt style={type(14, 19, 400, C.ink2)}>{label}</Txt>
                 <Txt style={[type(15.5, 20, 600), { flex: 1, textAlign: 'right' }]}>{value}</Txt>
               </View>
             ))}
-            <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: 14 }}>
-              <View style={{ flex: 1, gap: 3 }}>
-                <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>Checked</Txt>
-                <Txt style={type(15, 19, 600)}>Just now</Txt>
+            {dense ? null : (
+              <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: 14 }}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>Checked</Txt>
+                  <Txt style={type(15, 19, 600)}>Just now</Txt>
+                </View>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>Good for</Txt>
+                  <Txt style={[type(15, 19, 600, C.ink), { fontVariant: ['tabular-nums'] }]}>{time}</Txt>
+                </View>
               </View>
-              <View style={{ flex: 1, gap: 3 }}>
-                <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>Good for</Txt>
-                <Txt style={[type(15, 19, 600, C.ink), { fontVariant: ['tabular-nums'] }]}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</Txt>
-              </View>
-            </View>
+            )}
           </View>
         ) : (
           <View accessibilityLiveRegion="polite" style={{ padding: 18, gap: 6 }}>

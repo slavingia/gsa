@@ -34,7 +34,7 @@ export default function Employee() {
       nav="back"
       backSound="cardIn"
       right={<ToPhone card="employee" />}
-      lead="It proves you work there. It does not open doors or sign you in to agency systems."
+      lead="Proof of employment. It won’t unlock a door."
       actions={<Button primary label="Show a code" onPress={code} />}>
       <Heading mt={20}>They will see</Heading>
       <Sheet>

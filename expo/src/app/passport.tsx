@@ -33,7 +33,7 @@ const MODES: Mode[] = [
     what: 'U.S. passport',
     shown: 'The whole photo page',
     all: true,
-    lead: 'The whole photo page, for a border or an airline.',
+    lead: 'They see the whole photo page.',
     rows: [
       { title: 'Name, photo and birth date', sub: 'As on the passport', says: 'Shown' },
       { title: 'Nationality', sub: 'United States of America', says: 'Shown' },

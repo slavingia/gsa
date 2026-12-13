@@ -46,7 +46,7 @@ export const CARDS: Record<CardId, CardDef> = {
     titleColor: '#FFFFFF',
     issuerColor: '#FFE7E9',
     href: '/family',
-    face: { label: 'Parent', fields: [['Children', '2'], ['Records from', 'SSA'], ['Checked', 'Dec 2026']], labelColor: '#FFE7E9' },
+    face: { label: 'Parent', fields: [['Children', '2'], ['Source', 'SSA'], ['Checked', 'Dec 2026']], labelColor: '#FFE7E9' },
   },
   veteran: {
     title: 'Veteran',
@@ -305,4 +305,4 @@ export const isCopyable = (id: unknown): id is Copyable => id === 'person' || (t
 export const childCount = (n: number) => (n === 1 ? '1 child' : `${n} children`);
 
 /** How many cards a parent holds for their children. */
-export const heldFor = (children: Child[]) => children.reduce((n, c) => n + 1 + (c.trump ? 1 : 0), 0);
+export const heldFor = (children: Child[], claimed: boolean) => children.reduce((n, child) => n + 1 + Number(child.trump === 'active' || (child.trump === 'claim' && claimed)), 0);

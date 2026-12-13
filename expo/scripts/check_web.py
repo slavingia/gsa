@@ -122,6 +122,25 @@ class Wallet:
     def see(self, text):
         self.visible(self.page.get_by_text(text, exact=False)).wait_for()
 
+    def in_view(self, text, one_line=False):
+        label = self.visible(self.page.get_by_text(text))
+        label.wait_for()
+        result = label.evaluate("""element => {
+            const box = element.getBoundingClientRect();
+            const lines = Math.round(box.height / parseFloat(getComputedStyle(element).lineHeight));
+            let fits = box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight;
+            for (let p = element.parentElement; p; p = p.parentElement) {
+                if (getComputedStyle(p).overflowY === "auto") {
+                    const view = p.getBoundingClientRect();
+                    fits &&= box.top >= view.top && box.bottom <= view.bottom;
+                }
+            }
+            return { lines, fits };
+        }""")
+        self.expect(f"{text} fits on screen", result["fits"], True)
+        if one_line:
+            self.expect(f"{text} on one line", result["lines"], 1)
+
     def step(self, name, settle=0):
         if settle and (self.shots or settle >= 700):
             self.page.wait_for_timeout(settle)
@@ -189,17 +208,7 @@ def refund(w: Wallet, name, amount, bank, kind, mask):
     page.set_viewport_size({"width": 390, "height": 664})
     w.see("Login.gov verifies your name")
     for detail in ("No instant deposits", "Instant deposits are final"):
-        inside = w.visible(page.get_by_text(detail)).evaluate("""element => {
-            const bounds = element.getBoundingClientRect();
-            for (let p = element.parentElement; p; p = p.parentElement) {
-                if (getComputedStyle(p).overflowY === "auto") {
-                    const view = p.getBoundingClientRect();
-                    return bounds.top >= view.top && bounds.bottom <= view.bottom;
-                }
-            }
-            return false;
-        }""")
-        w.expect(f"{detail} fits before approval", inside, True)
+        w.in_view(detail)
     page.set_viewport_size({"width": 390, "height": 844})
     w.see("Federal Reserve’s FedNow Service")
     w.step(f"{name} chooses a bank", 600)
@@ -581,6 +590,7 @@ def reset_refund(w: Wallet, amount):
 def demo(w: Wallet):
     w.start()
     w.step("wallet opens")
+    w.see("10 cards · 3 held for your children")
     order = w.order()
     w.expect("Jordan's cards", order, ["passport", "license", "family", "veteran", "employee", "refund"])
     refund(w, "Jordan Rivera", "$1,284", "Wells Fargo", "Savings", "•••• 0726")
@@ -653,7 +663,8 @@ def disclosures(w: Wallet):
     w.see("Not sent: birth date")
     w.step("what the checker sees", 900)
     w.tap("In a browser")
-    w.see("Look for login.gov")
+    w.see("A preview in the checker’s browser")
+    w.see("login.gov")
     w.step("the same in a browser", 400)
     w.tap("Done")
     w.expect("Done returns to the license", w.at("/license"), True)
@@ -681,7 +692,8 @@ def disclosures(w: Wallet):
     w.tap("Whole page")
     w.see("Passport number and expiry")
     w.tap("Show a code")
-    w.see("The whole photo page ·")
+    w.see("The whole photo page")
+    w.see("New code in")
     w.step("passport, whole page code", 500)
     w.tap("Done")
     w.tap_label("Back")
@@ -690,7 +702,7 @@ def disclosures(w: Wallet):
 def address_and_family(w: Wallet):
     page = w.page
     w.tap_label("Verified person. Open the details")
-    w.see("matches Social Security")
+    w.see("Matches Social Security")
     w.step("verified person", 900)
     w.tap("Change your current address")
     w.see("Sample addresses")
@@ -731,7 +743,7 @@ def address_and_family(w: Wallet):
     w.step("family, with Leo", 900)
     w.expect("back on the Family card", w.at("/family"), True)
     w.tap_label("Back")
-    w.see("12 cards")
+    w.see("12 cards · 5 held for your children")
     w.step("wallet counts the new cards", 600)
     w.expect("the Family card counts three", w.held("Family, 3 children"), True)
 
@@ -1016,12 +1028,42 @@ def navigation_cases(w: Wallet):
     w.step("quiet opening, person switch and TRICARE")
 
 
+def short_cases(w: Wallet):
+    w.start(664)
+    w.tap("Share")
+    w.tap("Tax preparer app", wait=550)
+    w.in_view("Apr 15, 2027")
+    w.in_view("You can end access early", one_line=True)
+    w.tap_label("Share Dependents")
+    w.in_view("The preparer needs", one_line=True)
+    w.tap_label("Close")
+    w.tap("Wallet")
+    w.tap("Add a credential or relationship")
+    w.tap("Someone to act for you", wait=600)
+    w.in_view("No end")
+    w.in_view("VA sees Alex", one_line=True)
+    w.tap_label("Close")
+    w.tap("Add a credential or relationship")
+    w.tap("A card from an agency")
+    w.see("Add the pass")
+    w.page.wait_for_timeout(700)
+    w.in_view("Military Lifetime Pass")
+    w.tap("Add the pass", wait=400)
+    w.tap_label("Back", wait=1900)
+    w.expect("the densest pocket has seven cards", len(w.order()), 7)
+    tops = [w.box(CARDS[key])["y"] for key in w.order()]
+    w.expect("card strips have a touch target", min(b - a for a, b in zip(tops, tops[1:])) >= 32, True)
+    w.in_view("Verified person")
+    w.step("terms and seven cards at 664")
+
+
 CASES = {
     "demo": demo,
     "access": access_cases,
     "requests": request_cases,
     "family": family_cases,
     "navigation": navigation_cases,
+    "short": short_cases,
     "proofs": proof_cases,
 }
 

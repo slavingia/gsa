@@ -2,7 +2,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Children, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, useReducedMotion, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -28,22 +28,23 @@ function Stitch() {
   );
 }
 
-function Edge({ color, i }: { color: string; i: number }) {
+function Edge({ color, i, pitch }: { color: string; i: number; pitch: number }) {
   const t = useSharedValue(0);
   useEffect(() => {
     t.set(withDelay(120 + i * 45, withSpring(1, SPRING.card)));
   }, [t, i]);
   const settle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - t.value) * 16 }] }));
-  return <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: i * 6, height: 40, backgroundColor: color, borderTopLeftRadius: 14, borderTopRightRadius: 14, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }, settle]} />;
+  return <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: i * pitch, height: 40, backgroundColor: color, borderTopLeftRadius: 14, borderTopRightRadius: 14, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }, settle]} />;
 }
 
 /** The top edges of the person's cards, peeking above the pocket. They settle as each screen opens. */
 function CardEdges() {
+  const pitch = useShort() ? 4 : 6;
   const colors = stackColors(useWallet().order);
   return (
-    <View style={{ height: colors.length * 6 + 8, marginHorizontal: 20, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={{ height: colors.length * pitch + 8, marginHorizontal: 20, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {colors.map((c, i) => (
-        <Edge key={`${c}-${i}`} color={c} i={i} />
+        <Edge key={`${c}-${i}`} color={c} i={i} pitch={pitch} />
       ))}
     </View>
   );
@@ -57,7 +58,7 @@ function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boole
   return (
     <Animated.View style={shakeStyle}>
       <Rise delay={160} from={6}>
-        <Txt accessibilityLiveRegion="polite" style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center', marginHorizontal: 36 }, flow ? { marginTop: 20 } : { marginBottom: 12 }]}>
+        <Txt accessibilityLiveRegion="polite" style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center', marginHorizontal: 24 }, flow ? { marginTop: 8 } : { marginBottom: 12 }]}>
           {text}
         </Txt>
       </Rise>
@@ -106,8 +107,8 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
   const bottom = Math.max(insets.bottom, 14);
-  // On a short screen an inner screen puts its title in the top bar and lets the hint line scroll with the content.
-  const short = useShort() && !tabs;
+  const short = useShort();
+  const still = useReducedMotion();
   // A long title on a narrow screen drops a size rather than wrap onto a second line.
   const narrow = !tabs && frame.width < 390;
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -119,11 +120,15 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge
 
   // The hint line explains a disabled button. If it has scrolled out of sight, bring it back before it shakes.
   useEffect(() => {
-    if (nudge > 0 && short) scroller.current?.scrollToEnd({ animated: true });
-  }, [nudge, short]);
+    if (nudge > 0 && short) scroller.current?.scrollToEnd({ animated: !still });
+  }, [nudge, short, still]);
   useEffect(() => {
-    if (reveal > 0) scroller.current?.scrollToEnd({ animated: true });
-  }, [reveal]);
+    if (!reveal) return;
+    const id = requestAnimationFrame(() => {
+      if (all.value - seen.value > END) scroller.current?.scrollToEnd({ animated: !still });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [reveal, all, seen, still]);
 
   // The small title in the bar: always there on a short screen, otherwise it appears once the large one has scrolled away.
   const small = useAnimatedStyle(() => ({ opacity: short ? 1 : interpolate(y.value, [26, 44], [0, 1], Extrapolation.CLAMP) }));
@@ -144,7 +149,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge
       <View style={styles.bar}>
         {nav ? <NavButton kind={nav} sound={backSound} /> : <View style={styles.barSide} />}
         <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, small]}>
-          <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} style={[type(17, 22, 700, '#FFFFFF'), onDenim, { letterSpacing: -0.2 }]}>
+          <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} style={[type(tabs ? 20 : 18, 24, 700, '#FFFFFF'), onDenim, { letterSpacing: -0.2 }]}>
             {title}
           </Txt>
         </Animated.View>

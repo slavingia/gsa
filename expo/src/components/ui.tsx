@@ -4,6 +4,7 @@ import { StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle 
 import Svg, { Path, SvgXml } from 'react-native-svg';
 
 import type { Haptic, Sfx } from '../feel';
+import { useShort } from '../frame';
 import { C, onDenim, type } from '../theme';
 import { Tap } from './motion';
 
@@ -71,8 +72,9 @@ export function Intro({ children }: { children: ReactNode }) {
 }
 
 export function Heading({ children, right, mt = 18 }: { children: string; right?: ReactNode; mt?: number }) {
+  const short = useShort();
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 24, marginTop: mt, marginBottom: 7 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 24, marginTop: short ? Math.min(mt, 8) : mt, marginBottom: short ? 5 : 7 }}>
       <Txt accessibilityRole="header" style={[type(12, 16, 600, C.soft), onDenim, { letterSpacing: 1.1, textTransform: 'uppercase' }]}>
         {children}
       </Txt>
@@ -131,10 +133,11 @@ type RowProps = {
 };
 
 export function Row({ label, left, title, sub, right, first, onPress, checked, minHeight = 64, sound, hap }: RowProps) {
+  const short = useShort();
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }}>
       {left}
-      <View style={{ flex: 1, minHeight, paddingVertical: 8, paddingRight: 16, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flex: 1, minHeight: short ? Math.max(48, minHeight - 10) : minHeight, paddingVertical: short ? 4 : 8, paddingRight: 16, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1, gap: 1 }}>
           <Txt style={type(16, 21, 600)}>{title}</Txt>
           {sub ? <Txt style={type(13.5, 18, 400, C.ink2)}>{sub}</Txt> : null}

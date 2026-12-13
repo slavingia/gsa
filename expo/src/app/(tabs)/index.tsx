@@ -8,13 +8,9 @@ import { Screen } from '../../components/screen';
 import { PeekStack } from '../../components/stack';
 import { Txt } from '../../components/ui';
 import { ALL_CARDS, heldFor } from '../../data';
-import { useFrame } from '../../frame';
-import { useDelegates, usePersona, useWallet } from '../../store';
+import { useFrame, useShort } from '../../frame';
+import { useAnswer, useDelegates, usePersona, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
-
-// Everything on the wallet that is not the stack of tucked cards, in points: the top bar, title, the full card,
-// the pocket and the tab bar. What is left decides how much of each tucked card can show.
-const FIXED = 568;
 
 export default function Wallet() {
   const person = usePersona();
@@ -33,15 +29,21 @@ export default function Wallet() {
   useFocusEffect(useCallback(() => setPlaying(want), [want]));
 
   // Every card counts: the one on top, the tucked ones, and the ones held for a child.
-  const held = heldFor(children);
+  const held = heldFor(children, useAnswer('claim') === 'Shared');
   const kids = children.length === 1 ? 'child' : 'children';
   // The line has to fit on one row, so it says less about each thing when there is more to say.
   const summary = [`${1 + count + held} cards`, held ? `${held} ${delegates.length ? 'for' : 'held for'} your ${kids}` : null, delegates.length ? `${delegates.length} acting for you` : null, held || delegates.length ? null : 'last checked today'].filter(Boolean).join(' · ');
 
-  const room = frame.height - Math.max(insets.top, 10) - Math.max(insets.bottom, 14) - FIXED - 12;
-  // On a short screen the full card loses its row of details and the count line goes, which frees 100 points.
-  const compact = room / count < 30;
-  const step = Math.round(Math.max(28, Math.min(48, (room + (compact ? 100 : 0)) / count)));
+  const short = useShort();
+  const usable = frame.height - Math.max(insets.top, 10) - Math.max(insets.bottom, 14);
+  const header = 78 + (short ? 8 : 54);
+  const pocket = 91;
+  const tabs = 79;
+  const space = usable - header - pocket - tabs - 18;
+  const showCount = !short || space >= 148 + 28 + count * 40;
+  const room = space - (showCount ? 28 : 0);
+  const height = Math.max(short ? 120 : 184, Math.min(220, room - count * 44));
+  const step = Math.max(28, Math.min(48, Math.floor((room - height) / count)));
 
   return (
     <Screen
@@ -50,11 +52,11 @@ export default function Wallet() {
       tabs
       right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
       stack={<PeekStack key={ids.join()} ids={ids} step={step} />}
-      card={<FullCard arrive="drop" delay={140} stamp quietStamp compact={compact} tilt="free" onPress={() => router.push('/person')} pressLabel="Verified person. Open the details." bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}
+      card={<FullCard arrive="drop" delay={140} stamp quietStamp compact={height < 156} height={height} tilt="free" onPress={() => router.push('/person')} pressLabel="Verified person. Open the details." bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}
       actions={
         <>
           <Button label="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />
-          {compact ? null : (
+          {!showCount ? null : (
             <Txt style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center' }]}>
               {summary}
             </Txt>

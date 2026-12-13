@@ -10,6 +10,7 @@ import { Tap } from '../components/motion';
 import { Screen } from '../components/screen';
 import { Intro, Seal, Sheet, Txt } from '../components/ui';
 import { feel } from '../feel';
+import { useShort } from '../frame';
 import { CODE_SECONDS, renewCode, useShowing } from '../store';
 import { C, type } from '../theme';
 
@@ -44,6 +45,8 @@ function Placeholder({ seed, size = 216 }: { seed: number; size?: number }) {
 }
 
 export default function Present() {
+  const short = useShort();
+  const size = short ? 174 : 216;
   const { showing, left } = useShowing();
   const [seed, setSeed] = useState(20261211);
   const still = useReducedMotion();
@@ -94,22 +97,22 @@ export default function Present() {
         </>
       }>
       <Intro>This sample code doesn’t scan. Tap to renew it.</Intro>
-      <Sheet mt={16} style={{ alignItems: 'center', paddingTop: 20, paddingBottom: 18 }}>
+      <Sheet mt={short ? 10 : 16} style={{ alignItems: 'center', paddingTop: short ? 14 : 20, paddingBottom: short ? 12 : 18, paddingHorizontal: 14 }}>
         <Tap sound={null} hap={null} accessibilityRole="button" accessibilityLabel="Sample code. It does not scan. Press for a new one." onPress={renew}>
           <Animated.View style={code}>
-            <Placeholder seed={seed} />
+            <Placeholder seed={seed} size={size} />
           </Animated.View>
         </Tap>
-        <View style={{ width: 216, height: 3, borderRadius: 1.5, backgroundColor: '#E3E8F0', marginTop: 12, overflow: 'hidden' }}>
+        <View style={{ width: size, height: 3, borderRadius: 1.5, backgroundColor: '#E3E8F0', marginTop: 12, overflow: 'hidden' }}>
           <Animated.View style={[{ height: 3, borderRadius: 1.5, backgroundColor: C.blue }, bar]} />
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
           <Seal size={22} fill={C.green} />
           <Txt style={type(17, 22, 600)}>{what}</Txt>
         </View>
-        <Txt style={[type(13.5, 18, 400, C.ink2), { marginTop: 2, fontVariant: ['tabular-nums'] }]}>
-          {shown}
-          {all ? '' : ' only'} · new code in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+        <Txt style={[type(14, 19, 400, C.ink2), { marginTop: 2, textAlign: 'center' }]}>{shown}{all ? '' : ' only'}</Txt>
+        <Txt style={[type(13, 18, 600, C.blue), { marginTop: 4, fontVariant: ['tabular-nums'] }]}>
+          New code in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
         </Txt>
         <Animated.View style={[{ position: 'absolute', top: -60, left: 0, width: 70, height: 460, pointerEvents: 'none' }, sheen]}>
           <LinearGradient colors={['rgba(120,170,255,0)', 'rgba(120,170,255,0.16)', 'rgba(120,170,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />

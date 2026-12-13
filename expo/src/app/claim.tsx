@@ -5,21 +5,18 @@ export default function Claim() {
     <RequestScreen
       title="Claim Mia’s account"
       id="claim"
-      ask="Treasury asks who you are and whether you can manage Mia’s account"
+      ask="Treasury asks who you are and if you can act for Mia"
       items={[
         { title: 'Your identity', sub: 'From your wallet · Verified person', short: 'Identity' },
         { title: 'Your authority for Mia', sub: 'From your wallet · Family', short: 'authority for Mia' },
         { title: 'Mia’s Social Security number', sub: 'From SSA', short: 'SSN' },
       ]}
-      foot={[
-        ['Access', 'One time'],
-        ['Logged as', 'REQ-20261211-02'],
-      ]}
-      lead="Nothing to upload or retype. Each answer comes from the agency that holds the record."
-      leadMissing="Treasury needs all three answers to hand over the account."
+      access="One time"
+      lead="The agencies confirm the records for you."
+      leadMissing="Treasury needs all three to verify your claim."
       approve="Approve and claim"
       busyLabel="Asking the agencies"
-      doneLead="Claimed. Mia’s account is yours to manage."
+      doneLead="Claimed. You can manage Mia’s account."
     />
   );
 }

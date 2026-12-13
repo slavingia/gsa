@@ -23,7 +23,7 @@ const MODES: Mode[] = [
     label: 'Driving',
     what: 'Licensed to drive',
     shown: 'Class, name, photo',
-    lead: 'The rental desk never learns where you live.',
+    lead: 'Your home address stays in your wallet.',
     rows: [
       { title: 'Licensed to drive', sub: 'Class D · checked with the DMV today', says: 'Yes' },
       { title: 'Your name and photo', sub: 'As on the card', says: 'Shown' },

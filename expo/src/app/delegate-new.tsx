@@ -6,6 +6,7 @@ import { Radio, Segmented, Toggle } from '../components/controls';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Heading, IconTile, Row, Sheet, Status, Txt } from '../components/ui';
+import { useShort } from '../frame';
 import { addDelegate, useDelegates, usePersona } from '../store';
 import { C, type } from '../theme';
 
@@ -16,6 +17,7 @@ const TERMS = [
 ];
 
 export default function DelegateNew() {
+  const short = useShort();
   const { delegation } = usePersona();
   const delegates = useDelegates();
   const active = (name: string) => delegates.some((d) => d.name === name);
@@ -36,10 +38,10 @@ export default function DelegateNew() {
       title="Let someone act"
       nav="close"
       nudge={nudge}
-      lead={chosen.length ? `${first} signs in as ${first}. ${delegation.agency} sees who acted, and for whom.` : 'Choose at least one thing they can do.'}
+      lead={chosen.length ? `${delegation.agency} sees ${first} is acting for you.` : 'Choose at least one thing they can do.'}
       actions={<Button primary label={`Ask ${first} to accept`} disabled={!chosen.length} onDisabledPress={() => setNudge((n) => n + 1)} onPress={send} sound="send" />}>
-      <Heading>Who</Heading>
-      <Sheet>
+      {short ? null : <Heading>Who</Heading>}
+      <Sheet mt={short ? 6 : 0}>
         {delegation.people.map((p, i) => active(p.name) ? (
           <Row key={p.name} first={i === 0} minHeight={60} left={<IconTile name={p.icon} />} title={p.name} sub={`Already acts for you at ${delegation.agency}`} right={<Status>Active</Status>} />
         ) : (
@@ -49,7 +51,7 @@ export default function DelegateNew() {
       <Heading>{`At ${delegation.agency}, they can`}</Heading>
       <Sheet style={{ paddingHorizontal: 16 }}>
         {delegation.can.map((c, i) => (
-          <View key={c} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, borderTopWidth: i ? 1 : 0, borderColor: C.hair }}>
+          <View key={c} style={{ flexDirection: 'row', alignItems: 'center', minHeight: short ? 44 : 52, borderTopWidth: i ? 1 : 0, borderColor: C.hair }}>
             <Txt style={[type(16, 21, 500), { flex: 1 }]}>{c}</Txt>
             <Toggle label={c} value={can[i]} onChange={(v) => setCan(can.map((x, j) => (j === i ? v : x)))} />
           </View>

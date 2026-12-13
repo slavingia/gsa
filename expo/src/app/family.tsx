@@ -43,11 +43,11 @@ export default function Family() {
       nav="back"
       backSound="cardIn"
       reveal={fresh ? 1 : 0}
-      lead={childAdded ? 'That is every child in this sample family.' : 'At 18, each child’s cards move to their own wallet.'}
+      lead={childAdded ? 'That is every child in this sample family.' : 'At 18, they get their own wallet.'}
       actions={childAdded
         ? <Button primary label="Done" sound="cardIn" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
         : <Button label="Add a child" icon="plus" onPress={() => router.push('/child')} />}>
-      <Intro>One card for all your children. Each child’s own cards sit inside it.</Intro>
+      <Intro>One card for all your children.</Intro>
       {children.length === 0 ? (
         <Sheet mt={16}>
           <Row first left={<IconTile name="heart" />} title="No children yet" sub="Add a child and their cards appear here." />

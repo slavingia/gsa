@@ -28,7 +28,7 @@ export default function Veteran() {
       nav="back"
       backSound="cardIn"
       right={<ToPhone card="veteran" />}
-      lead="Prove it to anyone without handing over a card."
+      lead="Prove you served without giving up your card."
       actions={
         <>
           <Button primary label="Show a code" onPress={code} />

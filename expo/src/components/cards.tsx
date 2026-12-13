@@ -80,6 +80,7 @@ type CardProps = {
   quietStamp?: boolean;
   /** A shorter card without the row of details. The wallet sets this itself; left out, the card only tightens a little on a short screen. */
   compact?: boolean;
+  height?: number;
   /**
    * How it leans under a finger. `side` follows sideways movement and leaves up and down to the page, for a card
    * in content that scrolls. `free` follows the finger anywhere, for the wallet's own card.
@@ -94,11 +95,11 @@ type CardProps = {
 const FOLLOW = { duration: 130, dampingRatio: 1 };
 
 /** A credential shown at full size. It arrives on a spring and a band of light crosses it once. */
-export function FullCard({ bg, ink, title, label, value, fields, labelColor, stripe, arrive = 'rise', delay = 0, stamp, quietStamp, compact, tilt = 'side', onPress, pressLabel }: CardProps) {
+export function FullCard({ bg, ink, title, label, value, fields, labelColor, stripe, arrive = 'rise', delay = 0, stamp, quietStamp, compact, height, tilt = 'side', onPress, pressLabel }: CardProps) {
   const text = ink ? C.ink : '#FFFFFF';
   const short = useShort();
-  const tight = short && compact === undefined;
-  const small = short && compact && tilt === 'side';
+  const tight = short || (height !== undefined && height < 220);
+  const small = short && compact;
   const still = useReducedMotion();
   const here = useSharedValue(arrive === 'none' ? 1 : 0);
   const light = useSharedValue(0);
@@ -189,9 +190,9 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
           style={StyleSheet.absoluteFill}
         />
       </Animated.View>
-      <View style={{ flex: 1, paddingHorizontal: 18, paddingTop: small ? 12 : 15, paddingBottom: stripe ? 22 : 16 }}>
+      <View style={{ flex: 1, paddingHorizontal: 18, paddingTop: short ? 12 : 15, paddingBottom: stripe ? 22 : short ? 12 : 16 }}>
         <Txt style={type(15, 20, 600, text)}>{title}</Txt>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: small ? 12 : compact ? 18 : tight ? 20 : 26 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: short ? 10 : compact || tight ? 18 : 26 }}>
           <View style={{ gap: 3, flex: 1 }}>
             <Txt style={[type(11, 14, 700, labelColor), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{label}</Txt>
             <Txt numberOfLines={1} adjustsFontSizeToFit style={[type(27, 32, 700, ink ? '#162E51' : '#FFFFFF'), { letterSpacing: -0.5 }]}>
@@ -218,7 +219,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
     </View>
   );
   return (
-    <Animated.View style={[{ height: small ? 112 : compact ? 148 : tight ? 184 : 220, marginHorizontal: 20, marginTop: small ? 8 : 14 }, land]}>
+    <Animated.View style={[{ height: height ?? (small ? 112 : compact ? 148 : short ? 156 : 220), marginHorizontal: 20, marginTop: short ? 8 : 14 }, land]}>
       <GestureDetector gesture={pan} touchAction={tilt === 'free' ? 'none' : 'pan-y'}>
         <Animated.View
           onLayout={(e) => {

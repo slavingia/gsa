@@ -22,7 +22,7 @@ export default function Address() {
     else router.replace('/person');
   };
   return (
-    <Screen title="New address" nav="close" lead="Your license keeps its old address. A check asks for the one it needs." actions={<Button primary label="Send the letter" onPress={send} sound="send" />}>
+    <Screen title="New address" nav="close" lead="Your license keeps its printed address." actions={<Button primary label="Send the letter" onPress={send} sound="send" />}>
       <Intro>Choose where you live now. A letter goes there to confirm it.</Intro>
       <Heading>Sample addresses</Heading>
       <Sheet>
