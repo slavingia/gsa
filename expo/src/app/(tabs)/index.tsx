@@ -11,14 +11,20 @@ import { Icon, Txt } from '../../components/ui';
 import { heldFor } from '../../data';
 import { useFrame, useShort } from '../../frame';
 import { difference } from '../../records/compare';
+import { openRecord } from '../../records/directory';
+import { dateInReview } from '../../records/routes';
 import { useAnswer, useDelegates, usePersona, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
 export default function Wallet() {
   const person = usePersona();
   const delegates = useDelegates();
-  const { opening, order, children, files } = useWallet();
+  const { opening, order, children, files, copies, log } = useWallet();
   const mismatch = difference(files);
+  const birthDate = copies.dmv?.fields['Date of birth'];
+  const datesDiffer = birthDate && birthDate !== files.state?.fields['Date of birth'];
+  const dateStatus = dateInReview(log) ? 'Date in review' : 'Dates differ';
+  const comparison = mismatch?.label ?? (datesDiffer ? dateStatus : undefined);
   const frame = useFrame();
   const insets = useSafeAreaInsets();
   const count = order.length;
@@ -50,10 +56,10 @@ export default function Wallet() {
     <Screen
       title="Wallet"
       tabs
-      besideTitle={mismatch ? (
-        <Tap accessibilityRole="button" accessibilityLabel={mismatch.label} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={() => router.push('/compare')}>
+      besideTitle={comparison ? (
+        <Tap accessibilityRole="button" accessibilityLabel={comparison} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={() => mismatch ? router.push('/compare') : openRecord('dmv')}>
           <Glass radius={18} style={{ height: 36, paddingLeft: 14, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>{mismatch.label}</Txt>
+            <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>{comparison}</Txt>
             <Icon name="next" size={16} color="#FFFFFF" />
           </Glass>
         </Tap>

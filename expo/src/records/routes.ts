@@ -143,12 +143,16 @@ export const correction: Plan = {
   note: 'Only the DMV can change its file. It may ask you for more proof.',
 };
 
+export function dateInReview(log: LogEntry[]) {
+  return log.some(({ receipt }) => receipt?.correction);
+}
+
 export function activeShare(plan: Plan, log: LogEntry[]) {
   return log.some(({ status, receipt }) => status === 'Active' && receipt?.from === plan.from && plan.to.includes(receipt.to));
 }
 
 export function sharingOptions(id: RecordId, files: Files, log: LogEntry[]) {
-  if (id === 'dmv') return log.some((e) => e.receipt?.correction) ? 'Correction in review. Only the DMV can change this record.' : 'The birth date differs from your passport. Ask the DMV to check it first.';
+  if (id === 'dmv') return dateInReview(log) ? 'Correction in review. Only the DMV can change this record.' : 'The birth date differs from your passport. Ask the DMV to check it first.';
   if (id === 'state') return 'Use your name and birth date to ask for a DMV correction, or show your passport in person.';
   if (id === 'census') return 'The IRS can’t inspect confidential household answers. This personal transcript is separate.';
   const targets = new Set(choices(id, files).filter((p) => !p.refusal).flatMap((p) => p.to));

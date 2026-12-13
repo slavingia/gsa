@@ -2,7 +2,7 @@
 // Nothing is saved or sent anywhere.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { activeShare, mailShares, origin, type Delivery, type Plan } from './records/routes';
+import { activeShare, dateInReview, mailShares, origin, type Delivery, type Plan } from './records/routes';
 import { familyFields, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 
@@ -182,7 +182,7 @@ export function approveDelivery(plan: Plan, chosen: string[], ongoing: boolean) 
   const file = origin(plan.from, state.files, state.address.current);
   if (state.sending || !file || plan.to.some((id) => !state.files[id])) return;
   if (plan.requested && state.log.some((e) => e.request === 'record-request')) return;
-  if (plan.correction && state.log.some((e) => e.receipt?.correction)) return;
+  if (plan.correction && dateInReview(state.log)) return;
   if (plan.from === 'verified') {
     if (state.address.pending || state.address.current === state.files.usps?.fields['Mailing address']) return;
   } else if (!plan.requested && !plan.correction && file !== state.copies[plan.from]) return;

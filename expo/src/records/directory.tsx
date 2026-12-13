@@ -5,7 +5,7 @@ import { chevron, Heading, MiniCard, Row, Sheet, Status } from '../components/ui
 import { useShort } from '../frame';
 import { useWallet } from '../store';
 import { C } from '../theme';
-import { sharedWith } from './routes';
+import { dateInReview, sharedWith } from './routes';
 import { type Files, type RecordGroup, type RecordId } from './files';
 
 export const colors = [C.navy, C.cardTeal, C.cardRust, C.cardPlum, C.cardKhaki, C.cardGreen];
@@ -28,7 +28,7 @@ export function AgencyRow({ id, first, saved }: { id: RecordId; first: boolean; 
   const who = saved ? file.agency : file.title;
   const updated = saved && copy ? copy.updated : file.updated;
   const history = sharedWith(id, log, files);
-  const dateCheck = log.some((e) => e.receipt?.correction) ? 'Correction in review' : 'Check birth date';
+  const dateCheck = dateInReview(log) ? 'Correction in review' : 'Check birth date';
   const limit = id === 'census' ? 'Household answers protected' : id === 'dmv' ? dateCheck : file.private ? 'For you only' : '';
   const sub = [`${who} · ${updated}`, history || limit].filter(Boolean).join(' · ');
   return (

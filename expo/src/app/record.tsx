@@ -8,7 +8,7 @@ import { Screen } from '../components/screen';
 import { chevron, Heading, Icon, IconTile, Intro, Note, Row, Sheet, Txt } from '../components/ui';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
-import { choices, sharedWith, sharingOptions } from '../records/routes';
+import { choices, dateInReview, sharedWith, sharingOptions } from '../records/routes';
 import { Document } from '../records/document';
 import { isRecordId, type AgencyFile, type RecordId } from '../records/files';
 import { Pull } from '../records/pull';
@@ -32,7 +32,7 @@ function RecordView({ id, file, about }: { id: RecordId; file: AgencyFile; about
   const [fresh, setFresh] = useState(false);
   const pull = () => setPulling(true);
   if (pulling) return <Pull id={id} file={file} done={() => { setFresh(true); setPulling(false); }} />;
-  if (!copy || about) return <Source id={id} file={file} pull={pull} />;
+  if (!copy || (about && !fresh)) return <Source id={id} file={file} pull={pull} />;
   const stale = copy !== file;
   return (
     <Screen title="Your copy" nav="back" backSound="cardIn" right={<AboutRecord id={id} file={file} />}
@@ -84,7 +84,7 @@ function Source({ id, file, pull }: { id: RecordId; file: AgencyFile; pull: () =
 function DocumentActions({ id, file, pull }: { id: RecordId; file: AgencyFile; pull: () => void }) {
   const { copies, files, log, sending } = useWallet();
   if (file !== copies[id]) return <Button primary label="Pull a new copy" icon="down" onPress={pull} sound="send" />;
-  if (id === 'dmv' && !log.some((e) => e.receipt?.correction) && !sending?.delivery.plan.correction) {
+  if (id === 'dmv' && !dateInReview(log) && !sending?.delivery.plan.correction) {
     return <Button primary label="Ask the DMV to fix it" onPress={() => router.push('/correct-record')} />;
   }
   if (id === 'census') return <Button primary icon="lock" label="IRS address check · Blocked" onPress={() => router.push('/census-limit')} />;
@@ -95,7 +95,7 @@ function DocumentActions({ id, file, pull }: { id: RecordId; file: AgencyFile; p
 function RecordDetail({ id }: { id: RecordId }) {
   const { files, log, sending } = useWallet();
   if (id === 'dmv') {
-    const requested = log.some((e) => e.receipt?.correction);
+    const requested = dateInReview(log);
     return (
       <View>
         <Heading>Dates differ</Heading>
