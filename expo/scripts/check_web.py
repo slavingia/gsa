@@ -1299,6 +1299,9 @@ def keyboard_cases(w: Wallet):
     press("Tab")
     focus("Wallet")
     press("ArrowRight")
+    focus("Records")
+    selected("Records")
+    press("ArrowRight")
     focus("Share")
     selected("Share")
     w.expect("no wallet behind Share", page.get_by_role("button", name="Account and settings").count(), 0)
@@ -1379,6 +1382,132 @@ def keyboard_cases(w: Wallet):
     w.step("focus after a check")
 
 
+RECORDS = {
+    "Income and work": [
+        ("Social Security", "$74,820", "$46,250"),
+        ("Internal Revenue Service", "$72,410", "$45,050"),
+        ("Department of Labor", "Claim accepted", None),
+        ("OPM and agency HR", "Since Feb 2023", None),
+        ("Railroad Retirement Board", "$25,650", None),
+        ("State unemployment office", "$8,290", None),
+    ],
+    "Money and education": [
+        ("Department of Education", "$8,430", "$3,125"),
+        ("Treasury’s Fiscal Service", "Series I", "Series EE"),
+        ("Small Business Administration", "$2,460", None),
+    ],
+    "Identity and addresses": [
+        ("U.S. Postal Service", "34 Example Ave, Brooklyn", "78 Example Ct, Fayetteville"),
+        ("State birth records office", "Apr 25, 1988", None),
+        ("Census Bureau", "31", "23"),
+        ("Marriage records office", "Ohio", "Texas"),
+        ("State DMV", "04/21/1988", "09/13/1996"),
+    ],
+    "Travel and citizenship": [
+        ("State Department", "Mar 2033", "Mar 2033"),
+        ("Customs and Border Protection", "Global Entry member", "No membership"),
+        ("Transportation Security Administration", "Expired", None),
+        ("Citizenship and Immigration Services", "Form I-130", "May 4, 2018"),
+    ],
+    "Military service": [
+        ("Department of Defense", "Navy", "Sergeant"),
+        ("National Archives", "DD 214", None),
+        ("Selective Service System", "Registered", "Registered"),
+        ("Veterans Affairs", "40% combined", None),
+    ],
+    "Health and support": [
+        ("Medicare · CMS", "Jul 1, 2022", None),
+        ("FEMA", "Home repair", None),
+        ("HealthCare.gov", "Form 1095-A", None),
+        ("HUD and local housing", "Housing Choice Voucher", None),
+        ("State Medicaid office", "Dec 2020", None),
+        ("State SNAP office", "Nov 2020", None),
+    ],
+}
+
+
+def choose_casey(w: Wallet):
+    w.tap_label("Account and settings")
+    w.tap("Casey Morgan")
+    w.tap_label("Close", wait=1800)
+
+
+def record_tab(w: Wallet, name):
+    w.page.get_by_role("tab", name=name, exact=True).click()
+    w.page.wait_for_timeout(100)
+
+
+def pulls(w: Wallet):
+    page = w.page
+    page.clock.install()
+    page.emulate_media(reduced_motion="reduce")
+    try:
+        w.start(664)
+        for person, total in (("Jordan", 28), ("Casey", 13)):
+            if person == "Casey":
+                record_tab(w, "Wallet")
+                choose_casey(w)
+            record_tab(w, "Records")
+            w.see(f"Agencies · {total}")
+            w.tap_label("Documents · 0")
+            w.tap("No copies yet")
+            w.tap("Social Security")
+            w.tap("Pull a copy", wait=45)
+            w.tap_label("Close")
+            page.clock.fast_forward(1600)
+            w.see("Documents · 0")
+            count = 0
+            for group, items in RECORDS.items():
+                available = [(agency, j if person == "Jordan" else c) for agency, j, c in items]
+                available = [(agency, value) for agency, value in available if value]
+                if not available:
+                    w.expect(f"{group} absent for {person}", w.held(group), False)
+                    continue
+                w.tap(group, wait=35)
+                w.expect(f"{person} agencies in {group}", page.get_by_role("button", name="Not pulled").count(), len(available))
+                for agency, value in available:
+                    w.tap(agency, wait=35)
+                    w.see("How to get it today")
+                    w.tap("Pull a copy", wait=45)
+                    w.see("Getting your record")
+                    if not count:
+                        page.clock.fast_forward(590)
+                        w.see("Verified")
+                        w.expect("identity is checked before the record arrives", w.held("Done"), False)
+                    page.clock.fast_forward(1400)
+                    w.see("Your copy")
+                    w.see("Pulled into wallet")
+                    w.visible(page.get_by_text(value, exact=True)).wait_for()
+                    if agency == "Social Security":
+                        w.expect("only Jordan has family here", page.get_by_text("Sam Rivera and Mia Rivera").count(), int(person == "Jordan"))
+                        w.in_view("2023")
+                    w.step(f"{person} pulls {agency}")
+                    w.tap_label("Back", wait=35)
+                    w.expect("Back returns to the agency list", w.at("/record-list"), True)
+                    count += 1
+                w.expect(f"all of {group} saved", page.get_by_role("button", name="In wallet").count(), len(available))
+                w.tap_label("Back", wait=35)
+            w.expect(f"{person} pulled all available files", count, total)
+            w.tap_label(f"Documents · {total}")
+            w.expect("one copy per source", page.get_by_role("button", name="In wallet").count(), total)
+            w.tap("Earnings and family" if person == "Jordan" else "Name and earnings")
+            w.see("$74,820" if person == "Jordan" else "$46,250")
+            w.expect("opening a copy does not pull again", w.held("Pull a copy"), False)
+            w.tap_label("Back")
+            record_tab(w, "Activity")
+            w.expect("all pulls recorded once", page.get_by_text("Pulled", exact=True).count(), total)
+            w.expect("no new sharing", page.get_by_role("button", name="End sharing with").count(), 1)
+            record_tab(w, "Wallet")
+            w.tap_label("Account and settings")
+            w.tap("Start this wallet over")
+            record_tab(w, "Records")
+            w.see("Documents · 0")
+            record_tab(w, "Activity")
+            w.expect("reset clears pull history", page.get_by_text("Pulled", exact=True).count(), 0)
+    finally:
+        page.emulate_media(reduced_motion="no-preference")
+
+
 CASES = {
     "demo": demo,
     "access": access_cases,
@@ -1392,6 +1521,7 @@ CASES = {
     "recovery": recovery,
     "motion": reduced_motion,
     "proofs": proof_cases,
+    "pulls": pulls,
 }
 
 

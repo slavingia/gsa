@@ -10,7 +10,7 @@ import type { LogEntry } from '../../data';
 import { useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
-const COLOR: Record<LogEntry['status'], string> = { Active: C.green, Shared: C.ink2, Declined: C.red, Expired: C.ink2, Ended: C.ink2, Deposited: C.green };
+const COLOR: Record<LogEntry['status'], string> = { Active: C.green, Shared: C.ink2, Declined: C.red, Expired: C.ink2, Ended: C.ink2, Deposited: C.green, Pulled: C.ink2 };
 
 function Entry({ e, first, fresh, onEnd }: { e: LogEntry; first: boolean; fresh: boolean; onEnd?: () => void }) {
   return (

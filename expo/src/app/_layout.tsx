@@ -83,6 +83,8 @@ function Routes() {
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
       <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
+      <Stack.Screen name="record-list" options={{ title: 'Agencies' }} />
+      <Stack.Screen name="record" options={{ title: 'Agency record' }} />
       <Stack.Screen name="person" options={{ title: 'Verified person' }} />
       <Stack.Screen name="family" options={{ title: 'Family' }} />
       <Stack.Screen name="family-record" options={{ title: 'Child’s card' }} />

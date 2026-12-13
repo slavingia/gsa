@@ -73,7 +73,7 @@ type ScreenProps = {
   /** Right control in the top bar. */
   right?: ReactNode;
   /** This screen sits above the tab bar, which carries the bottom safe area for it. */
-  tabs?: boolean;
+  tabs?: boolean | string;
   /** Small line above the pocket. */
   lead?: string;
   notice?: ReactNode;
@@ -136,7 +136,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge
   const below = useAnimatedStyle(() => ({ opacity: interpolate(all.value - seen.value - y.value - END, [0, 14], [0, 1], Extrapolation.CLAMP) }));
 
   return (
-    <FocusRegion title={title} tabs={tabs}>
+    <FocusRegion title={typeof tabs === 'string' ? tabs : title} tabs={!!tabs}>
       <Texture source={DENIM} style={styles.interior}>
         <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
         {/* The mark sits above everything on the screen, a carried card included. */}

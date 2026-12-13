@@ -13,7 +13,7 @@ import { STEEL } from './screen';
 import { Texture } from './texture';
 import { Icon, Txt, type IconName } from './ui';
 
-const ICON: Record<string, IconName> = { index: 'wallet', share: 'share', activity: 'activity' };
+const ICON: Record<string, IconName> = { index: 'wallet', records: 'folder', share: 'share', activity: 'activity' };
 
 function Item({ label, icon, focused, onPress }: { label: string; icon: IconName; focused: boolean; onPress: () => void }) {
   const bounce = useSharedValue(1);

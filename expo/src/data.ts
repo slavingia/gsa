@@ -1,4 +1,5 @@
 // The sample people and cards the prototype can show. Every name and record here is made up.
+import type { RecordId } from './records/files';
 import { C } from './theme';
 
 export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund';
@@ -132,7 +133,8 @@ export type LogEntry = {
   title: string;
   what: string;
   meta: string;
-  status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended' | 'Deposited';
+  status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Pulled';
+  pull?: RecordId;
   copy?: Copyable;
   delegate?: Delegate;
   request?: AskId;

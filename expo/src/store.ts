@@ -2,6 +2,7 @@
 // Nothing is saved or sent anywhere.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
+import { familyFields, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 
 export type Ended = { text: string; undo: () => void };
@@ -42,6 +43,8 @@ type State = {
   showing: (Showing & { expiresAt: number }) | null;
   /** Where the person lives now, and an address that is waiting for its letter to be confirmed. */
   address: { current: string; pending: string | null };
+  files: Files;
+  copies: Files;
   log: LogEntry[];
   deposit: Deposit | null;
   sound: boolean;
@@ -59,6 +62,8 @@ function fresh(personaId: PersonaId, keep?: State): State {
     fresh: null,
     showing: null,
     address: { current: PERSONAS[personaId].identity.currentAddress, pending: null },
+    files: sampleFiles(PERSONAS[personaId]),
+    copies: {},
     log: PERSONAS[personaId].log,
     deposit: null,
     sound: keep?.sound ?? true,
@@ -154,6 +159,18 @@ export function addDelegate(delegate: Delegate) {
     log: [{
       id: `delegate-${++sequence}`, icon: 'person', title: `${name} acts for you`, what: can.join(', '),
       meta: `${agency} · ${until}`, status: 'Active', delegate,
+    }, ...state.log],
+  });
+}
+
+export function pullRecord(id: RecordId, file: AgencyFile) {
+  if (state.files[id] !== file || state.copies[id] === file) return;
+  set({
+    ...state,
+    copies: { ...state.copies, [id]: file },
+    log: [{
+      id: `pull-${++sequence}`, icon: 'doc', title: file.agency, what: file.title,
+      meta: `Your wallet only · ${TODAY}`, status: 'Pulled', pull: id,
     }, ...state.log],
   });
 }
@@ -285,10 +302,13 @@ export function addPass() {
 export function addChild() {
   const child = PERSONAS[state.personaId].nextChild;
   if (state.children.includes(child)) return;
+  const children = [...state.children, child];
+  const ssa = state.files.ssa;
   set({
     ...state,
     childNew: true,
-    children: [...state.children, child],
+    children,
+    files: ssa ? { ...state.files, ssa: { ...ssa, title: 'Earnings and family', updated: TODAY, fields: { ...ssa.fields, ...familyFields(children) } } } : state.files,
     order: state.order.includes('family') ? state.order : [...state.order, 'family'],
     fresh: state.order.includes('family') ? state.fresh : 'family',
     log: [{ id: 'child', icon: 'person', title: 'Records check', what: `Parent of ${child.name}: two sources agree`, meta: 'SSA, IRS, State · today', status: 'Shared' }, ...state.log],
