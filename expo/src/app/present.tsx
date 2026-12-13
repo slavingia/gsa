@@ -1,21 +1,19 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Rect } from 'react-native-svg';
 
 import { Button } from '../components/glass';
+import { Tap } from '../components/motion';
 import { Screen } from '../components/screen';
 import { Intro, Seal, Sheet, Txt } from '../components/ui';
 import { feel } from '../feel';
-import { useShowing } from '../store';
+import { CODE_SECONDS, renewCode, useShowing } from '../store';
 import { C, type } from '../theme';
 
 const N = 29;
-/** Seconds a code lasts. */
-const LIFE = 60;
-
 /** A code-shaped placeholder. It is drawn from random squares and does not scan. */
 function Placeholder({ seed, size = 216 }: { seed: number; size?: number }) {
   const cells = useMemo(() => {
@@ -46,54 +44,44 @@ function Placeholder({ seed, size = 216 }: { seed: number; size?: number }) {
 }
 
 export default function Present() {
-  const { what, shown, all } = useShowing();
+  const { showing, left } = useShowing();
   const [seed, setSeed] = useState(20261211);
-  const [left, setLeft] = useState(LIFE - 2);
-  const life = useSharedValue((LIFE - 2) / LIFE);
+  const still = useReducedMotion();
+  const life = useSharedValue(1);
   const fresh = useSharedValue(1);
   const light = useSharedValue(0);
   const swap = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const remaining = useRef(LIFE - 2);
-
-  // The bar is information, not decoration, so it keeps moving for people who have asked for less motion.
-  const drain = useCallback(
-    (from: number) => {
-      life.set(from);
-      life.set(withTiming(0, { duration: from * LIFE * 1000, easing: Easing.linear, reduceMotion: ReduceMotion.Never }));
-    },
-    [life],
-  );
-
-  /** Swaps in a new code: the old one dips out, the new one comes up. */
+  const expiresAt = showing?.expiresAt;
   const renew = useCallback(() => {
-    fresh.set(withSequence(withTiming(0, { duration: 140 }), withTiming(1, { duration: 280, easing: Easing.out(Easing.cubic) })));
-    swap.current = setTimeout(() => setSeed((s) => s + 7919), 140);
-    remaining.current = LIFE;
-    setLeft(LIFE);
-    drain(1);
+    if (swap.current) clearTimeout(swap.current);
+    if (!still) fresh.set(withSequence(withTiming(0, { duration: 140 }), withTiming(1, { duration: 280, easing: Easing.out(Easing.cubic) })));
+    swap.current = setTimeout(() => setSeed((s) => s + 7919), still ? 0 : 140);
+    renewCode();
     feel('tick', 'light');
-  }, [fresh, drain]);
+  }, [fresh, still]);
 
   useEffect(() => {
-    drain((LIFE - 2) / LIFE);
-    // A band of light crosses the code every few seconds: a live code moves, a screenshot of one cannot.
-    light.set(withRepeat(withSequence(withDelay(2400, withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) })), withTiming(0, { duration: 0 })), -1));
-    // Once a second the count goes down, and at zero the code renews itself.
-    const tick = setInterval(() => {
-      remaining.current -= 1;
-      if (remaining.current <= 0) renew();
-      else setLeft(remaining.current);
-    }, 1000);
+    if (expiresAt && !left) renew();
+  }, [expiresAt, left, renew]);
+  useEffect(() => {
+    if (!expiresAt || still) return;
+    const duration = Math.max(0, expiresAt - Date.now());
+    life.set(duration / (CODE_SECONDS * 1000));
+    life.set(withTiming(0, { duration, easing: Easing.linear }));
+  }, [expiresAt, life, still]);
+  useEffect(() => {
+    if (!still) light.set(withRepeat(withSequence(withDelay(2400, withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) })), withTiming(0, { duration: 0 })), -1));
     return () => {
-      clearInterval(tick);
       if (swap.current) clearTimeout(swap.current);
     };
-  }, [drain, light, renew]);
+  }, [light, still]);
 
   const code = useAnimatedStyle(() => ({ opacity: 0.2 + 0.8 * fresh.value, transform: [{ scale: 0.96 + 0.04 * fresh.value }] }));
-  const bar = useAnimatedStyle(() => ({ width: `${life.value * 100}%` }));
+  const bar = useAnimatedStyle(() => ({ width: `${(still ? left / CODE_SECONDS : life.value) * 100}%` }));
   const sheen = useAnimatedStyle(() => ({ opacity: light.value === 0 ? 0 : 1, transform: [{ translateX: -160 + light.value * 640 }, { rotate: '20deg' }] }));
 
+  if (!showing) return <Redirect href="/" />;
+  const { what, shown, all } = showing;
   return (
     <Screen
       title="Show this code"
@@ -102,16 +90,16 @@ export default function Present() {
       actions={
         <>
           <Button primary label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} sound="back" />
-          <Button label="See what they see" onPress={() => router.push('/check')} />
+          <Button label="See what they see" onPress={() => router.replace('/check')} />
         </>
       }>
-      <Intro>Any phone camera can scan it.</Intro>
+      <Intro>This sample code doesn’t scan. Tap to renew it.</Intro>
       <Sheet mt={16} style={{ alignItems: 'center', paddingTop: 20, paddingBottom: 18 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Sample code. It does not scan. Press for a new one." onPress={renew}>
+        <Tap sound={null} hap={null} accessibilityRole="button" accessibilityLabel="Sample code. It does not scan. Press for a new one." onPress={renew}>
           <Animated.View style={code}>
             <Placeholder seed={seed} />
           </Animated.View>
-        </Pressable>
+        </Tap>
         <View style={{ width: 216, height: 3, borderRadius: 1.5, backgroundColor: '#E3E8F0', marginTop: 12, overflow: 'hidden' }}>
           <Animated.View style={[{ height: 3, borderRadius: 1.5, backgroundColor: C.blue }, bar]} />
         </View>
@@ -121,7 +109,7 @@ export default function Present() {
         </View>
         <Txt style={[type(13.5, 18, 400, C.ink2), { marginTop: 2, fontVariant: ['tabular-nums'] }]}>
           {shown}
-          {all ? '' : ' only'} · new code in {Math.floor(Math.max(0, left) / 60)}:{String(Math.max(0, left) % 60).padStart(2, '0')}
+          {all ? '' : ' only'} · new code in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
         </Txt>
         <Animated.View style={[{ position: 'absolute', top: -60, left: 0, width: 70, height: 460, pointerEvents: 'none' }, sheen]}>
           <LinearGradient colors={['rgba(120,170,255,0)', 'rgba(120,170,255,0.16)', 'rgba(120,170,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />

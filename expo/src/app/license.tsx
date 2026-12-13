@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 
 import { DiscloseScreen, type Mode } from '../components/disclose';
 import { chevron, Heading, Row, Sheet } from '../components/ui';
+import { cardholder } from '../data';
 import { usePersona, useWallet } from '../store';
 
 const MODES: Mode[] = [
@@ -9,7 +10,7 @@ const MODES: Mode[] = [
     label: 'Age',
     what: 'Over 21',
     shown: 'Yes or no, photo',
-    lead: 'A bar learns you are over 21, and nothing else.',
+    lead: 'They see your age check and photo only.',
     rows: [
       { title: 'Over 21', sub: 'Worked out from your birth date', says: 'Yes' },
       { title: 'Your photo', sub: 'So they can match your face', says: 'Shown' },
@@ -28,7 +29,7 @@ const MODES: Mode[] = [
       { title: 'Your name and photo', sub: 'As on the card', says: 'Shown' },
       { title: 'Your address', sub: 'Stays in your wallet', says: 'Hidden' },
     ],
-    facts: (p) => [['Licensed to drive', 'Yes'], ['Class', 'D'], ['Name', p.name]],
+    facts: (p) => [['Licensed to drive', 'Yes'], ['Class', 'D'], ['Name', cardholder('license', p)]],
     kept: 'address, birth date, license number',
   },
   {
@@ -42,7 +43,7 @@ const MODES: Mode[] = [
       { title: 'Address', sub: 'As on the card, even if you have moved', says: 'Shown' },
       { title: 'License number and class', sub: 'As on the card', says: 'Shown' },
     ],
-    facts: (p) => [['Name', p.name], ['Date of birth', p.born], ['Address', p.identity.idAddress], ['License', 'Class D · 000 000 000'], ['Valid through', '06 / 2030']],
+    facts: (p) => [['Name', cardholder('license', p)], ['Date of birth', p.born], ['Address', p.identity.idAddress], ['License', 'Class D · 000 000 000'], ['Valid through', '06 / 2030']],
   },
 ];
 

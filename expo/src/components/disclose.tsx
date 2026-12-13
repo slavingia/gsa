@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import type { Ask, Copyable, Persona } from '../data';
+import { cardholder, type Ask, type Copyable, type Persona } from '../data';
 import { show, useAnswer, useCard, usePersona } from '../store';
 import { C } from '../theme';
 import { FullCard } from './cards';
@@ -64,7 +64,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
       backSound="cardIn"
       right={<ToPhone card={id} />}
       lead={mode.lead}
-      card={<FullCard arrive={carried || added ? 'drop' : 'rise'} stamp={!!added} delay={added ? 120 : 0} bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={person.name} labelColor={card.face.labelColor} fields={card.face.fields} />}
+      card={<FullCard arrive={carried || added ? 'drop' : 'rise'} stamp={!!added} delay={added ? 120 : 0} bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={cardholder(id, person)} labelColor={card.face.labelColor} fields={card.face.fields} />}
       actions={<Button primary label="Show a code" onPress={code} />}>
       <View style={{ marginTop: 18 }}>
         <Segmented label="How much to show" options={modes.map((m) => m.label)} index={at} onChange={setAt} />

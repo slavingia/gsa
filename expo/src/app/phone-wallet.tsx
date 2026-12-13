@@ -8,7 +8,7 @@ import { Button } from '../components/glass';
 import { Flash, PopIn } from '../components/motion';
 import { Screen } from '../components/screen';
 import { chevron, Heading, IconTile, Intro, MiniCard, Note, Row, Sheet, Status } from '../components/ui';
-import { CARDS, isCopyable, listNames, PHONE_WALLETS, type Copyable, type PhoneWallet } from '../data';
+import { cardholder, CARDS, isCopyable, listNames, PHONE_WALLETS, type Copyable, type PhoneWallet } from '../data';
 import { feel, timeline } from '../feel';
 import { addCopy, useCard, useCopies, usePersona, useWallet } from '../store';
 import { C } from '../theme';
@@ -54,7 +54,7 @@ function Cards() {
 function Tucked({ id }: { id: Exclude<Copyable, 'person'> }) {
   const person = usePersona();
   const card = useCard(id);
-  return <Add card={id} from={card.from} face={<FullCard compact arrive="rise" bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={person.name} labelColor={card.face.labelColor} fields={card.face.fields} />} />;
+  return <Add card={id} from={card.from} face={<FullCard compact arrive="rise" bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={cardholder(id, person)} labelColor={card.face.labelColor} fields={card.face.fields} />} />;
 }
 
 function Person() {

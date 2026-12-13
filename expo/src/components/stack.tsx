@@ -10,7 +10,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { CardId } from '../data';
+import { cardholder, type CardId } from '../data';
 import { feel, SPRING, timeline } from '../feel';
 import { useFrame } from '../frame';
 import { sawCard, setOrder, useCard, usePersona, useWallet } from '../store';
@@ -62,7 +62,7 @@ const FACE = 82;
 
 function PeekCard({ id, count, step, height, shared, onOpen }: PeekProps) {
   const card = useCard(id);
-  const holder = usePersona().name;
+  const holder = cardholder(id, usePersona());
   const { order, pressed, press, reach } = shared;
   const { width } = useFrame();
   const ink = card.face.ink;

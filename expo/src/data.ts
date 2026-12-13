@@ -189,6 +189,10 @@ export type Persona = {
   log: LogEntry[];
 };
 
+export function cardholder(id: CardId, person: Persona) {
+  return id === 'license' ? person.identity.oldName?.name ?? person.name : person.name;
+}
+
 export const PERSONAS: Record<PersonaId, Persona> = {
   jordan: {
     id: 'jordan',

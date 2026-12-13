@@ -24,7 +24,7 @@ export default function Employee() {
     if (agency) facts.push(['Agency', 'Internal Revenue Service']);
     if (name) facts.push(['Name', person.name]);
     // With the agency switched off, the checker is not told which agency vouched either.
-    show({ what: 'Federal employee', shown, by: agency ? 'the Internal Revenue Service' : 'a federal agency', photo, facts, kept: [agency ? null : 'agency', name ? null : 'name', 'job title'].filter(Boolean).join(', ') });
+    show({ what: 'Federal employee', shown, by: agency ? 'the Internal Revenue Service' : 'a federal agency', photo, facts, kept: [agency ? null : 'agency', name ? null : 'name', photo ? null : 'photo', 'job title'].filter(Boolean).join(', ') });
     router.push('/present');
   };
   return (

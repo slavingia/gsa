@@ -18,7 +18,7 @@ export default function Veteran() {
   const [name, setName] = useState(false);
   const shown = ['Status', photo ? 'photo' : null, name ? 'name' : null].filter(Boolean).join(', ');
   const code = () => {
-    show({ what: 'Veteran status', shown, by: 'VA', photo, facts: [['Veteran status', 'Yes'], ...(name ? [['Name', person.name] as [string, string]] : [])], kept: name ? 'service record' : 'name, service record' });
+    show({ what: 'Veteran status', shown, by: 'VA', photo, facts: [['Veteran status', 'Yes'], ...(name ? [['Name', person.name] as [string, string]] : [])], kept: [name ? null : 'name', photo ? null : 'photo', 'service record'].filter(Boolean).join(', ') });
     router.push('/present');
   };
   return (

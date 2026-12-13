@@ -1,6 +1,6 @@
 // A tiny in-memory store so the prototype remembers what you do while it is open.
 // Nothing is saved or sent anywhere.
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 
@@ -26,7 +26,7 @@ export type Showing = {
   kept?: string;
 };
 
-const SAMPLE_SHOWING: Showing = { what: 'Veteran status', shown: 'Status, photo', by: 'VA', photo: true, facts: [['Veteran status', 'Yes']], kept: 'name, service record' };
+export const CODE_SECONDS = 60;
 
 type State = {
   personaId: PersonaId;
@@ -43,7 +43,7 @@ type State = {
   /** A card that has been added and not yet seen in the pocket, so it can catch the light when it is. */
   fresh: CardId | null;
   /** What the code on screen is showing. */
-  showing: Showing | null;
+  showing: (Showing & { expiresAt: number }) | null;
   /** Where the person lives now, and an address that is waiting for its letter to be confirmed. */
   address: { current: string; pending: string | null };
   log: LogEntry[];
@@ -244,17 +244,37 @@ export function useAsks(): Ask[] {
 
 /** Puts a code on screen. Showing one to someone is logged like any other share. */
 export function show(showing: Showing) {
-  const what = showing.all ? showing.shown : `${showing.what} · ${showing.shown.toLowerCase()}`;
+  const what = `${showing.what} · ${showing.shown}`;
   set({
     ...state,
-    showing,
+    showing: { ...showing, expiresAt: Date.now() + CODE_SECONDS * 1000 },
     log: [{ id: `shown-${++sequence}`, icon: 'qr', title: 'Shown in person', what, meta: 'A code · today', status: 'Shared' }, ...state.log],
   });
 }
 
-/** The code on screen. Opened cold, the code screen shows a sample. */
+export function clearShowing() {
+  if (state.showing) set({ ...state, showing: null });
+}
+
+export function renewCode() {
+  if (state.showing) set({ ...state, showing: { ...state.showing, expiresAt: Date.now() + CODE_SECONDS * 1000 } });
+}
+
 export function useShowing() {
-  return useWallet().showing ?? SAMPLE_SHOWING;
+  const { showing } = useWallet();
+  const expiresAt = showing?.expiresAt ?? 0;
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!expiresAt) return;
+    const timer = setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      if (time >= expiresAt) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [expiresAt]);
+  const left = Math.min(CODE_SECONDS, Math.max(0, Math.ceil((expiresAt - now) / 1000)));
+  return { showing, left };
 }
 
 /** Adds the parks pass that "Check for cards" found. Getting it meant sharing one fact with the Park Service. */

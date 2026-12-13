@@ -7,13 +7,13 @@ const MODES: Mode[] = [
     label: 'Valid pass',
     what: 'Parks pass',
     shown: 'Valid or not, photo',
-    lead: 'The gate learns your pass is good. Nothing else.',
+    lead: 'The gate sees a valid pass and your photo.',
     rows: [
       { title: 'Parks pass', sub: 'Checked with the Park Service today', says: 'Valid' },
       { title: 'Your photo', sub: 'So they can match your face', says: 'Shown' },
       { title: 'How you qualified', sub: 'Stays in your wallet', says: 'Hidden' },
     ],
-    facts: () => [['Admits', 'Holder and one vehicle']],
+    facts: () => [],
     kept: 'name, how you qualified',
   },
   {

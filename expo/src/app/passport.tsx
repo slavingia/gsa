@@ -6,7 +6,7 @@ const MODES: Mode[] = [
     label: 'Citizenship',
     what: 'U.S. citizen',
     shown: 'Yes or no, photo',
-    lead: 'They learn you are a citizen, and nothing else.',
+    lead: 'They see your citizenship and photo only.',
     rows: [
       { title: 'U.S. citizen', sub: 'Checked with the State Department today', says: 'Yes' },
       { title: 'Your photo', sub: 'So they can match your face', says: 'Shown' },

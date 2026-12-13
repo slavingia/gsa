@@ -47,3 +47,10 @@
 - Replaced five separate answered flags with the outcome in Activity. Close leaves a request waiting, Decline records “Nothing shared” and takes it off Share. A parent can still start a new claim from Family. The license, passport and CAC read the same outcomes. Removed a disabled traveler-number button in favor of the booking result.
 - Requests use the same answer sequence as the other checks. The last answer records success before the stamp appears. A working Done lets a person leave then, and the original automatic return still works if they wait.
 - The browser exercised every decline, a later claim and immediate Close, three and four tax items, immediate Done and reset for both people. Inspected the claim in progress, stamped, and on Family and the decline log at both heights. Casey’s completed booking needs to come into view at 664.
+
+## December 13, 2026 · Part 2 · What a checker sees
+
+- The license, including a card picked up by hand, the phone copy and the driving and whole-license proofs now read the printed name. Casey is still Casey Morgan on the passport, military ID, verified identity and refund. An address change also leaves the license address alone.
+- Made the code explicitly unscannable in the prototype. The two sides use one expiration time. A displayed code renews, a completed check expires, and leaving clears the showing. One Done returns to the card that started it. A direct visit without a showing no longer invents a veteran proof.
+- Corrected age, citizenship and parks hints to account for the photo. The minimal parks proof no longer adds a vehicle fact. A photo switched off in the employment or veteran proof is listed among the things kept private.
+- Drove the proofs from Share, both CAC number choices, both pass modes, passport modes, Casey’s license and its copy. Used the browser clock to advance past expiration and checked the absence of a green confirmation and photo. Reviewed both heights. The long optional CAC line and a short checker’s last row need layout work.

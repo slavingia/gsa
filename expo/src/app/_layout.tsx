@@ -1,5 +1,5 @@
 import { PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold, useFonts } from '@expo-google-fonts/public-sans';
-import { SplashScreen, Stack, type ErrorBoundaryProps } from 'expo-router';
+import { SplashScreen, Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Linking, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
@@ -10,6 +10,7 @@ import { RefundTransfer } from '../components/refund-transfer';
 import { ToastHost } from '../components/screen';
 import { loadSounds } from '../feel';
 import { FrameContext } from '../frame';
+import { clearShowing } from '../store';
 import { C } from '../theme';
 
 // Keep the splash up until the typeface is ready, so the first frame is the real one.
@@ -18,6 +19,10 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function Layout() {
   const [ready] = useFonts({ PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold });
   const window = useWindowDimensions();
+  const pathname = usePathname();
+  useEffect(() => {
+    if (pathname !== '/present' && pathname !== '/check') clearShowing();
+  }, [pathname]);
 
   useEffect(() => {
     loadSounds();
