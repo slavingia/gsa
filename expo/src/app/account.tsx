@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Radio, Toggle } from '../components/controls';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
-import { Heading, IconTile, Note, Row, Sheet } from '../components/ui';
+import { chevron, Heading, IconTile, Note, Row, Sheet } from '../components/ui';
 import { PERSONAS, type PersonaId } from '../data';
 import { feel } from '../feel';
 import { replayOpening, setHaptics, setPersona, setSound, startOver, useWallet } from '../store';
@@ -69,6 +69,9 @@ export default function Account() {
           }
         />
         <Row minHeight={58} left={<IconTile name="haptic" />} title="Haptics" sub="Small taps you can feel" right={<Toggle label="Haptics" value={haptics} onChange={setHaptics} />} />
+      </Sheet>
+      <Sheet mt={12}>
+        <Row first minHeight={58} left={<IconTile name="wallet" />} title="Arrange cards" sub="Change their order in the pocket" right={chevron} onPress={() => router.push('/arrange')} />
       </Sheet>
     </Screen>
   );

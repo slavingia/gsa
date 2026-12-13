@@ -10,7 +10,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { cardholder, type CardDef, type CardId } from '../data';
+import { cardholder, moved, type CardDef, type CardId } from '../data';
 import { feel, SPRING, timeline } from '../feel';
 import { useFrame } from '../frame';
 import { sawCard, setOrder, useCard, usePersona, useWallet } from '../store';
@@ -36,13 +36,6 @@ export const stackHeight = (count: number, step: number) => count * step + 12;
 /** Past a limit, movement carries on at a fraction of the finger's, as if on a spring. */
 function give(v: number, min: number, max: number) {
   return v < min ? min - (min - v) * 0.22 : v > max ? max + (v - max) * 0.22 : v;
-}
-
-function moved<T>(list: T[], from: number, to: number) {
-  const next = list.slice();
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
 }
 
 type Shared = {
@@ -171,7 +164,7 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
       const wasOut = front.value > 0;
       const top = wasOut ? y.value : rest.value + (pressed.value === slot ? -18 * Math.min(1, press.value) : 0);
       start.current = { x: wasOut ? x.value : 0, top };
-      if (!wasOut) home.current = slot;
+      home.current = slot;
       // It comes forward showing exactly what already showed, then opens up to its whole face.
       if (!wasOut) {
         edge.set(slot === count - 1 ? NONE : (slot + 1) * step);
@@ -217,6 +210,7 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
         onOpen(card.href, true);
         return;
       }
+      if (e.canceled) order.set(moved(order.value, order.value.indexOf(id), home.current));
       tuckIn(true);
     },
   });
@@ -264,7 +258,7 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
             scale={1}
             accessibilityRole="button"
             accessibilityLabel={`${card.title}, ${card.issuer}`}
-            accessibilityHint="Opens this card. Drag to move it."
+            accessibilityHint="Opens this card. To move it, choose Arrange cards in Account."
             onPressIn={() => {
               dragging.current = false;
               if (front.value) return;

@@ -3,6 +3,13 @@ import { C } from './theme';
 
 export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund';
 
+export function moved(list: CardId[], from: number, to: number) {
+  const next = list.slice();
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
+
 export type CardDef = {
   title: string;
   issuer: string;

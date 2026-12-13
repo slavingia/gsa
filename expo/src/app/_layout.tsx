@@ -83,6 +83,7 @@ export default function Layout() {
               <Stack.Screen name="address" options={{ title: 'New address', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: 'fade' }} />
+              <Stack.Screen name="arrange" options={{ title: 'Arrange cards' }} />
               <Stack.Screen name="account" options={{ title: 'Account', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
             </Stack>

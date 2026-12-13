@@ -6,11 +6,18 @@ import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 
+import { CARDS, type CardId } from '../data';
 import { feel, SPRING, timeline } from '../feel';
 import { useShort } from '../frame';
 import { C, type } from '../theme';
 import { Tap } from './motion';
-import { Seal, Txt } from './ui';
+import { MiniCard, Seal, Txt } from './ui';
+
+export function CardTile({ id }: { id: CardId }) {
+  const card = CARDS[id];
+  const icon = id === 'family' ? 'heart' : id === 'refund' ? 'bank' : 'id';
+  return <MiniCard icon={icon} bg={card.bg} fg={card.face.ink ? C.ink : '#FFFFFF'} />;
+}
 
 // ---------------------------------------------------------------- the seal, stamped
 type StampProps = { size?: number; fill: string; check: string; delay?: number; /** No sound or haptic, for moments nobody asked for. */ quiet?: boolean };

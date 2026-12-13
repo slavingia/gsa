@@ -1089,6 +1089,102 @@ def short_cases(w: Wallet):
     w.step("terms and seven cards at 664")
 
 
+def arrange_cases(w: Wallet):
+    page = w.page
+    w.start(664)
+    initial = ["passport", "license", "family", "veteran", "employee", "refund"]
+    w.tap_label("Account and settings", wait=600)
+    w.in_view("Arrange cards")
+    w.tap("Arrange cards")
+    w.see("Use the arrows")
+    w.expect("first card cannot go higher", page.get_by_role("button", name="Move U.S. Passport up", disabled=True).count(), 1)
+    w.expect("last card cannot go lower", page.get_by_role("button", name="Move Tax refund down", disabled=True).count(), 1)
+
+    def move(label):
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(100)
+        w.expect("focus follows the card", page.evaluate("document.activeElement.ariaLabel"), label)
+
+    up = "Move Tax refund up"
+    page.get_by_role("button", name=up).focus()
+    for _ in range(len(initial) - 1):
+        move(up)
+    w.see("Tax refund is now 1 of 6")
+    w.expect("top reached", page.get_by_role("button", name=up, disabled=True).count(), 1)
+    page.keyboard.press("Tab")
+    move("Move Tax refund down")
+    w.see("Tax refund is now 2 of 6")
+    w.tap("Done")
+    w.expect("arranging ends in Account", w.at("/account"), True)
+    w.tap_label("Close", wait=650)
+    w.expect("order in the pocket", w.order(), ["passport", "refund", "license", "family", "veteran", "employee"])
+    w.tap_label("Account and settings")
+    w.tap_label("Close")
+    for _ in range(3):
+        page.keyboard.press("Tab")
+    w.expect("Tab follows the new order", page.evaluate("document.activeElement.ariaLabel").startswith(CARDS["refund"]), True)
+    page.keyboard.press("Enter")
+    w.see("Verified payee")
+    w.tap_label("Back")
+    w.step("moved without dragging")
+    reset_refund(w, "$1,284")
+    w.expect("reset restores Jordan’s order", w.order(), initial)
+
+    w.tap_label("Account and settings")
+    w.tap("Casey Morgan")
+    w.tap("Arrange cards")
+    w.expect("only Casey’s cards can move", page.get_by_role("button", name="Move ").count(), 8)
+    w.tap_label("Move Common Access Card down")
+    w.see("Common Access Card is now 4 of 4")
+    w.tap_label("Back")
+    w.tap_label("Close", wait=1650)
+    w.expect("Casey’s changed order", w.order(), ["passport", "license", "refund", "cac"])
+    reset_refund(w, "$640")
+    w.expect("reset restores Casey’s order", w.order(), ["passport", "license", "cac", "refund"])
+    w.step("Casey’s order restored")
+
+
+def touch_cases(w: Wallet):
+    page = w.page
+    w.start(664)
+    session = page.context.new_cdp_session(page)
+    session.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+
+    def swipe(y, distance, cancel=False):
+        def send(kind, offset=None):
+            points = [] if offset is None else [{"x": 195, "y": round(y + offset)}]
+            session.send("Input.dispatchTouchEvent", {"type": "touch" + kind, "touchPoints": points})
+
+        send("Start", 0)
+        page.wait_for_timeout(110)
+        for step in range(1, 11):
+            send("Move", distance * step / 10)
+            page.wait_for_timeout(24)
+        page.wait_for_timeout(140)
+        send("Cancel" if cancel else "End")
+        page.wait_for_timeout(800)
+
+    try:
+        initial = w.order()
+        swipe(w.box(CARDS["family"])["y"] + 16, 59, cancel=True)
+        w.expect("canceled drag keeps the order", w.order(), initial)
+        swipe(w.box(CARDS["family"])["y"] + 16, 59)
+        reordered = ["passport", "license", "veteran", "family", "employee", "refund"]
+        w.expect("finger moves Family", w.order(), reordered)
+        swipe(w.box(CARDS["refund"])["y"] + 16, -285)
+        w.see("Verified payee")
+        w.tap_label("Back", wait=800)
+        w.expect("a carried card returns to its own slot", w.order(), reordered)
+        w.card("license")
+        w.tap("Whole card", wait=650)
+        swipe(175, -108)
+        w.in_view("12 Sample St, Columbus")
+        w.step("touch drag, cancel, carry and scroll")
+    finally:
+        session.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+        session.detach()
+
+
 def keyboard_cases(w: Wallet):
     page = w.page
     w.start(664)
@@ -1198,6 +1294,8 @@ CASES = {
     "navigation": navigation_cases,
     "short": short_cases,
     "keyboard": keyboard_cases,
+    "arrange": arrange_cases,
+    "touch": touch_cases,
     "proofs": proof_cases,
 }
 

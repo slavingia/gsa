@@ -32,7 +32,7 @@ The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there an
 ## A five-minute demo
 
 1. Open the prototype. The verified card drops in, the seal lands, and the cards rise out of the pocket. To see it again, press the round button and choose "Replay the opening".
-2. Drag a tucked card. It comes out of the pocket with its face showing, follows your finger and throws a wider shadow, and the others make room. Let go over the pocket to tuck it in somewhere else. Carry it up out of the pocket and let go to open it. Every card opens.
+2. Drag a tucked card. It comes out of the pocket with its face showing, follows your finger and throws a wider shadow, and the others make room. Let go over the pocket to tuck it in somewhere else. Carry it up out of the pocket and let go to open it. Every card opens. To reorder without dragging, press your initials, choose "Arrange cards" and use the arrows.
 3. Tap the driver's license. Switch between Age, Driving and Whole card and watch what a checker would see change. Press "Show a code", then "See what they see" for the other side of it. The passport works the same way.
 4. Press the round button at the top right of the license and add it to Apple Wallet. The State DMV issues the copy, a green dot marks the button, and the copy is listed in Activity, where you can take it back.
 5. Press the big card and move your finger: it leans toward the touch. Tap it to see a current address kept apart from the one on the ID. Press "Change your current address", send the letter, then confirm it.

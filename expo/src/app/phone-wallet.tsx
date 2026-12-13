@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { FullCard } from '../components/cards';
+import { CardTile, FullCard } from '../components/cards';
 import { StepMark } from '../components/controls';
 import { Button } from '../components/glass';
 import { Flash, PopIn } from '../components/motion';
@@ -32,7 +32,7 @@ const where = (wallets: PhoneWallet[]) => (wallets.length ? `Also in ${listNames
 
 function CardRow({ id, first }: { id: Copyable; first?: boolean }) {
   const copies = useCopies(id);
-  const tile = id === 'person' ? <MiniCard icon="check" bg={C.cardWhite} fg={C.blue} /> : <MiniCard icon="id" bg={CARDS[id].bg} fg={CARDS[id].face.ink ? C.ink : '#FFFFFF'} />;
+  const tile = id === 'person' ? <MiniCard icon="check" bg={C.cardWhite} fg={C.blue} /> : <CardTile id={id} />;
   return <Row first={first} minHeight={62} left={tile} title={id === 'person' ? 'Verified person' : CARDS[id].title} sub={where(copies)} right={chevron} onPress={() => router.push({ pathname: '/phone-wallet', params: { card: id } })} />;
 }
 
@@ -45,7 +45,7 @@ function Cards() {
       <Heading>Your cards</Heading>
       <Sheet>
         <CardRow id="person" first />
-        {tucked.map((c) => (c === 'family' ? <Row key={c} minHeight={62} left={<MiniCard icon="heart" bg={CARDS.family.bg} />} title="Family" sub="Stays here. It holds your children’s cards." /> : <CardRow key={c} id={c} />))}
+        {tucked.map((c) => (c === 'family' ? <Row key={c} minHeight={62} left={<CardTile id={c} />} title="Family" sub="Stays here. It holds your children’s cards." /> : <CardRow key={c} id={c} />))}
       </Sheet>
     </Screen>
   );
