@@ -40,7 +40,7 @@ export default function Wallet() {
   const space = usable - header - pocket - tabs - 18;
   const showCount = !short || space >= 148 + 28 + count * 40;
   const room = space - (showCount ? 28 : 0);
-  const height = Math.max(short ? 120 : 184, Math.min(220, room - count * 44));
+  const height = Math.max(short ? 86 : 164, Math.min(220, room - count * 44));
   const step = Math.max(28, Math.min(48, Math.floor((room - height) / count)));
 
   return (

@@ -102,8 +102,10 @@ type CardProps = {
 export function FullCard({ bg, ink, title, label, value, fields, labelColor, stripe, arrive = 'rise', delay = 0, stamp, quietStamp, compact, height, tilt = 'side', onPress }: CardProps) {
   const text = ink ? C.ink : '#FFFFFF';
   const short = useShort();
-  const tight = short || (height !== undefined && height < 220);
-  const small = short && compact;
+  const cardHeight = height ?? (compact ? (short ? 112 : 148) : short ? 156 : 220);
+  const slim = compact && cardHeight < 112;
+  const dense = short || (!compact && cardHeight < 176);
+  const spacing = slim ? 0 : dense ? 10 : cardHeight < 220 ? 18 : 26;
   const still = useReducedMotion();
   const here = useSharedValue(still || arrive === 'none' ? 1 : 0);
   const light = useSharedValue(0);
@@ -176,6 +178,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
   }));
   const sealFill = ink ? C.blue : '#FFFFFF';
   const sealCheck = ink ? '#FFFFFF' : bg;
+  const heading = <Txt style={type(15, 20, 600, text)}>{title}</Txt>;
   const face = (
     <View aria-hidden={!!onPress} style={{ flex: 1, borderRadius: 16, overflow: 'hidden', borderTopWidth: 1, borderColor: ink ? '#FFFFFF' : 'rgba(255,255,255,0.3)' }}>
       <LinearGradient colors={ink ? ['rgba(255,255,255,0)', 'rgba(22,46,81,0.05)'] : ['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
@@ -195,11 +198,11 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
           style={StyleSheet.absoluteFill}
         />
       </Animated.View>
-      <View style={{ flex: 1, paddingHorizontal: 18, paddingTop: short ? 12 : 15, paddingBottom: stripe ? 22 : short ? 12 : 16 }}>
-        <Txt style={type(15, 20, 600, text)}>{title}</Txt>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: short ? 10 : compact || tight ? 18 : 26 }}>
+      <View style={[{ flex: 1, paddingHorizontal: 18 }, slim ? { justifyContent: 'center', paddingBottom: 9 } : { paddingTop: dense ? 12 : 15, paddingBottom: stripe ? 22 : dense ? 12 : 16 }]}>
+        {slim ? null : heading}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing }}>
           <View style={{ gap: 3, flex: 1 }}>
-            <Txt style={[type(11, 14, 700, labelColor), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{label}</Txt>
+            {slim ? heading : <Txt style={[type(11, 14, 700, labelColor), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{label}</Txt>}
             <Txt numberOfLines={1} adjustsFontSizeToFit style={[type(27, 32, 700, ink ? '#162E51' : '#FFFFFF'), { letterSpacing: -0.5 }]}>
               {value}
             </Txt>
@@ -224,7 +227,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
     </View>
   );
   return (
-    <Animated.View style={[{ height: height ?? (small ? 112 : compact ? 148 : short ? 156 : 220), marginHorizontal: 20, marginTop: short ? 8 : 14 }, land]}>
+    <Animated.View style={[{ height: cardHeight, marginHorizontal: 20, marginTop: short ? 8 : 14 }, land]}>
       <GestureDetector gesture={pan} touchAction={tilt === 'free' ? 'none' : 'pan-y'}>
         <Animated.View
           onLayout={(e) => {

@@ -1,5 +1,5 @@
 import { DiscloseScreen, type Mode } from '../components/disclose';
-import { Heading, Row, Sheet, Status } from '../components/ui';
+import { Note } from '../components/ui';
 import { usePersona } from '../store';
 
 const MODES: Mode[] = [
@@ -39,11 +39,7 @@ export default function Parks() {
   const { pass } = usePersona();
   return (
     <DiscloseScreen id="parks" title="National parks pass" by="the National Park Service" modes={MODES}>
-      <Heading>On this pass</Heading>
-      <Sheet>
-        <Row first minHeight={58} title={pass.kind} sub={`${pass.why} · ${pass.from} confirmed it`} right={<Status>Free</Status>} />
-        <Row minHeight={58} title="Covers entrance fees" sub="At national parks and other federal recreation sites" />
-      </Sheet>
+      <Note>{`${pass.kind} · ${pass.why}. Covers park entrance fees.`}</Note>
     </DiscloseScreen>
   );
 }

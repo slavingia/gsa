@@ -167,6 +167,12 @@ class Wallet:
         tops = {name: self.box(label)["y"] for name, label in CARDS.items() if self.held(label)}
         return sorted(tops, key=tops.get)
 
+    def check_strips(self, minimum):
+        boxes = [self.box(CARDS[key]) for key in self.order()]
+        height = min(box["height"] for box in boxes)
+        separation = min(b["y"] - a["y"] for a, b in zip(boxes, boxes[1:]))
+        self.expect(f"{len(boxes)} strips at least {minimum} high", min(height, separation) >= minimum, True)
+
     def drag(self, label, dx, dy, steps=14):
         page = self.page
         b = self.box(label)
@@ -212,8 +218,8 @@ def refund(w: Wallet, name, amount, bank, kind, mask):
     w.tap(bank)
     w.expect("selected deposit account", page.get_by_role("radio", name=bank, checked=True).count(), 1)
     page.set_viewport_size({"width": 390, "height": 664})
-    w.see("Login.gov verifies your name")
-    for detail in ("No instant deposits", "Instant deposits are final"):
+    w.see("Your 2025 refund is in your name")
+    for detail in ("No instant deposits", "Login.gov never holds or moves it", "Instant deposits are final"):
         w.in_view(detail)
     page.set_viewport_size({"width": 390, "height": 844})
     w.see("Federal Reserve’s FedNow Service")
@@ -928,7 +934,8 @@ def navigation_cases(w: Wallet):
     page = w.page
     w.start()
     w.card("license")
-    w.tap("12 Sample St, Columbus")
+    w.expect("the age choice hides the printed address", page.get_by_text("12 Sample St, Columbus").count(), 0)
+    w.tap("Compare addresses")
     w.tap("Change your current address")
     w.tap("21 Example Ln, Jersey City")
     w.tap_label("Close")
@@ -940,6 +947,7 @@ def navigation_cases(w: Wallet):
     w.see("Letter sent today")
     w.tap_label("Back")
     w.expect("person returns to license", w.at("/license"), True)
+    w.tap("Whole card")
     w.tap("12 Sample St, Columbus")
     w.see("21 Example Ln, Jersey City")
     w.tap("Confirm with the letter")
@@ -1055,9 +1063,11 @@ def navigation_cases(w: Wallet):
 
 def short_cases(w: Wallet):
     w.start(664)
+    w.check_strips(44)
     w.card("license")
     w.page.wait_for_timeout(600)
     w.in_view("Car rental app")
+    w.in_view("They see your age check", one_line=True)
     w.tap_label("Back")
     w.card("passport")
     w.tap("Whole page")
@@ -1087,13 +1097,20 @@ def short_cases(w: Wallet):
     w.see("Add the pass")
     w.page.wait_for_timeout(700)
     w.in_view("Military Lifetime Pass")
-    w.tap("Add the pass", wait=400)
+    w.tap("Add the pass", wait=700)
+    w.in_view("Covers park entrance fees")
+    w.in_view("The gate sees a valid pass", one_line=True)
     w.tap_label("Back", wait=1900)
     w.expect("the densest pocket has seven cards", len(w.order()), 7)
-    tops = [w.box(CARDS[key])["y"] for key in w.order()]
-    w.expect("card strips have a touch target", min(b - a for a, b in zip(tops, tops[1:])) >= 32, True)
+    w.check_strips(40)
     w.in_view("Verified person")
     w.step("terms and seven cards at 664")
+    w.page.set_viewport_size({"width": 390, "height": 844})
+    w.page.wait_for_timeout(500)
+    w.check_strips(44)
+    w.in_view("Verified person")
+    w.page.set_viewport_size({"width": 390, "height": 664})
+    w.page.wait_for_timeout(500)
     w.tap_label("Account and settings", wait=600)
     w.in_view("Sample data only. Nothing is saved or sent.", one_line=True)
     w.tap("Arrange cards", wait=600)
@@ -1187,14 +1204,23 @@ def touch_cases(w: Wallet):
         swipe(w.box(CARDS["family"])["y"] + 16, 59)
         reordered = ["passport", "license", "veteran", "family", "employee", "refund"]
         w.expect("finger moves Family", w.order(), reordered)
-        swipe(w.box(CARDS["refund"])["y"] + 16, -285)
-        w.see("Verified payee")
+        start = w.box(CARDS["refund"])["y"] + 16
+        pocket = w.box(CARDS[initial[0]])["y"]
+        swipe(start, pocket - 112 - start)
+        w.expect("carried to the refund screen", w.at("/refund"), True)
+        w.see("Where should it go?")
         w.tap_label("Back", wait=800)
         w.expect("a carried card returns to its own slot", w.order(), reordered)
         w.card("license")
         w.tap("Whole card", wait=650)
-        swipe(175, -108)
         w.in_view("12 Sample St, Columbus")
+        page.set_viewport_size({"width": 390, "height": 568})
+        page.wait_for_timeout(250)
+        before = w.box("Car rental app")["y"]
+        swipe(175, -108)
+        w.expect("vertical touch on a card scrolls its screen", w.box("Car rental app")["y"] < before - 50, True)
+        w.in_view("Car rental app")
+        page.set_viewport_size({"width": 390, "height": 664})
         w.step("touch drag, cancel, carry and scroll")
     finally:
         session.send("Emulation.setTouchEmulationEnabled", {"enabled": False})

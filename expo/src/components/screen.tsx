@@ -59,7 +59,7 @@ function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boole
   return (
     <Animated.View style={shakeStyle}>
       <Rise delay={160} from={6}>
-        <Txt accessibilityLiveRegion="polite" style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center', marginHorizontal: 24 }, flow ? { marginTop: 8 } : { marginBottom: 12 }]}>
+        <Txt accessibilityLiveRegion="polite" style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center', marginHorizontal: 24 }, flow ? { marginTop: 8 } : { marginVertical: 6 }]}>
           {text}
         </Txt>
       </Rise>
@@ -193,11 +193,11 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge
             ))}
             {short && lead ? <Lead flow text={lead} nudge={nudge} /> : null}
           </ScrollView>
-          <Animated.View style={[styles.fade, { top: 0, height: 20 }, above]}>
-            <LinearGradient colors={[denimAt(span[0], 0.92), denimAt(span[0], 0.3), denimAt(span[0], 0)]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+          <Animated.View style={[styles.fade, { top: 0, height: 8 }, above]}>
+            <LinearGradient colors={[denimAt(span[0], 0.68), denimAt(span[0], 0.16), denimAt(span[0], 0)]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
           </Animated.View>
-          <Animated.View style={[styles.fade, { bottom: 0, height: 16 }, below]}>
-            <LinearGradient colors={[denimAt(span[1], 0), denimAt(span[1], 0.3), denimAt(span[1], 0.92)]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+          <Animated.View style={[styles.fade, { bottom: 0, height: 8 }, below]}>
+            <LinearGradient colors={[denimAt(span[1], 0), denimAt(span[1], 0.16), denimAt(span[1], 0.68)]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
           </Animated.View>
         </View>
         {notice ?? (!short && lead ? <Lead text={lead} nudge={nudge} /> : null)}

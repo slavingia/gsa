@@ -16,6 +16,30 @@ import { Rise } from './motion';
 import { Screen } from './screen';
 import { chevron, Heading, IconTile, Row, Sheet, Status } from './ui';
 
+type Detail = {
+  title: string;
+  sub: string | ((person: Persona) => string);
+  says: 'Yes' | 'Valid' | 'Shown' | 'Hidden';
+  onPress?: () => void;
+};
+
+function DisclosureRow({ detail, person, first }: { detail: Detail; person: Persona; first: boolean }) {
+  const { title, sub, says, onPress } = detail;
+  const text = typeof sub === 'string' ? sub : sub(person);
+  const status = <Status color={says === 'Hidden' ? C.ink2 : C.green}>{says}</Status>;
+  return (
+    <Row
+      first={first}
+      minHeight={58}
+      title={title}
+      sub={text}
+      label={`${title}. ${text}. ${says}`}
+      onPress={onPress}
+      right={onPress ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{status}{chevron}</View> : status}
+    />
+  );
+}
+
 export type Mode = {
   /** The name on the switch. */
   label: string;
@@ -25,7 +49,7 @@ export type Mode = {
   /** The whole card is shown, so the code does not say "only". */
   all?: boolean;
   lead: string;
-  rows: { title: string; sub: string; says: 'Yes' | 'Valid' | 'Shown' | 'Hidden' }[];
+  rows: Detail[];
   /** Each line the checker reads, worked out for the person holding the card. */
   facts: (person: Persona) => [string, string][];
   /** What stays in the wallet. */
@@ -70,9 +94,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
       <Heading mt={12}>They will see</Heading>
       <Rise key={mode.label} from={6}>
         <Sheet>
-          {mode.rows.map((r, i) => (
-            <Row key={r.title} first={i === 0} minHeight={58} title={r.title} sub={r.sub} right={<Status color={r.says === 'Hidden' ? C.ink2 : C.green}>{r.says}</Status>} />
-          ))}
+          {mode.rows.map((detail, i) => <DisclosureRow key={detail.title} first={i === 0} detail={detail} person={person} />)}
         </Sheet>
       </Rise>
       {request ? (

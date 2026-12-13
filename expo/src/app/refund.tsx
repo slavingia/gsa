@@ -23,6 +23,7 @@ function Payee() {
 
 function Accounts({ selected, choose }: { selected: BankAccount | null; choose: (account: BankAccount) => void }) {
   const { refund } = usePersona();
+  const short = useShort();
   return (
     <Sheet>
       <View accessibilityRole="radiogroup" accessibilityLabel="Deposit account">
@@ -33,7 +34,7 @@ function Accounts({ selected, choose }: { selected: BankAccount | null; choose: 
             <Row
               key={account.mask}
               first={i === 0}
-              minHeight={60}
+              minHeight={short ? 58 : 60}
               left={<BankMark bank={bank} />}
               title={bank.name}
               sub={`${accountLabel(account)} · ${instant ? 'Instant' : 'No instant deposits'}`}
@@ -97,10 +98,10 @@ export default function Refund() {
           sound="send"
         />
       }>
-      {short ? <Note>Login.gov verifies your name. Banks move the money and keep your account number private.</Note> : <Intro>Your 2025 refund is in your name. Your bank keeps your account number private.</Intro>}
+      <Intro>Your 2025 refund is in your name. Your bank keeps your account number private.</Intro>
       <Heading mt={short ? 10 : 18}>Where should it go?</Heading>
       <Accounts selected={selected} choose={choose} />
-      {short ? null : <Note>Treasury’s Fiscal Service sends the refund over the Federal Reserve’s FedNow Service. Banks move the money. Login.gov never holds or moves it.</Note>}
+      <Note>Treasury’s Fiscal Service sends the refund over the Federal Reserve’s FedNow Service. Banks move the money. Login.gov never holds or moves it.</Note>
     </Screen>
   );
 }

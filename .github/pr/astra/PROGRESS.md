@@ -135,3 +135,10 @@
 
 - Added five states of existing screens at both heights using a temporary export of the original committed prototype from `8d55141`. The 59 initial screen captures at each height are unchanged. These extra frames show a claim in progress and on approval, and Casey’s checkpoint code with the optional number, the result and its expiry.
 - Checked all ten images. The old short-screen check still showed a confirmed credential after expiry, with the word Expired below the fold. The claim also kept a disabled Decline beside a button marked Approved that did nothing. The corresponding screens now hide expired facts and let the person leave with Done.
+
+## December 13, 2026 · Part 2 · A second pass at both heights
+
+- Reviewed 77 states at both heights. Sampled text over the actual gradients and denim. Found Casey’s address too close to the edge and two low contrast labels under the fade. Reduced the fade to 8 points and left space on both sides of the fixed hint.
+- Moved the address link into the license details. A hidden address stays out of the preview until the person chooses Whole card. Compare addresses still opens the current address and letter flow. Condensed the parks pass details into a note. The payment explanation fits before approval on both sizes, even after adding the pass.
+- At 390 × 664, kept the Verified person title, name and seal. Strips grew from 41 to 44 points with six cards and from 35 to 40 with seven. Kept room between cards and controls at the densest size. At 390 × 844 all seven get 44. A swipe from a hard-coded distance now landed at the front of the pocket. Compared frames from a reorder and a carry, then tested release above the pocket and the actual route. Also tested vertical scrolling starting on the card at 390 × 568.
+- Repeated the short, touch and navigation checks individually, then lint, type checking, export and the full browser run. No failed requests or console errors.
