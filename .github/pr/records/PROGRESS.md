@@ -1,0 +1,9 @@
+# Your records
+
+## December 13, 2026 · Starting point
+
+- Started on `astra-my-records` at `a598e98bc905f7e352d24a52d7fcf891038f1b17`, the head of [open pull request 3](https://github.com/slavingia/gsa/pull/3). This change stacks on `astra-instant-refund`. The public page stays as it is until its owner decides otherwise.
+- Read the repository instructions, the demo, the full refund log, the sample people and store, requests, Family and its checks, Verified person, address, license, refund and Activity. Also read the Expo guidance, SDK 58 and Router references, web checker, tab, navigation and focus code, and the page. Casey has a changed legal name and a different printed name, not a separate name-editing screen. Keep printed IDs independent of agency files.
+- The seven-card pocket has room for 40 points per strip at 390 × 664. Keep agency documents together outside that stack. Preserve the two people’s existing cards, the earlier refund and the ways out of each flow. A completed change at a receiver must survive ending future updates.
+- The Mac had 4.5 GiB free and this checkout used 83 MiB. Installed a temporary test browser in a temporary directory, with isolated home and cache paths. Use loopback servers on high ports only, remove temporary files after review, and check space as work proceeds.
+- Two important limits already show up in the sources. [SSA and IRS already exchange employment tax data](https://www.irs.gov/businesses/small-businesses-self-employed/combined-annual-wage-reporting-missing-form-w-2-inquiries). A person would be choosing what to send for a specific review here. [Census offers individual transcripts](https://www.census.gov/topics/population/genealogy/agesearch.html) and even lets a person direct the result to another agency. Keep that separate from the prohibited administrative use of confidential household returns under [Title 13 § 9](https://uscode.house.gov/us/usc/t13/s9/).
