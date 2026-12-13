@@ -11,7 +11,7 @@ import { Screen } from '../components/screen';
 import { Icon, Intro, Note, Seal, Sheet, Txt } from '../components/ui';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
-import { usePersona, useShowing } from '../store';
+import { useShowing } from '../store';
 import { C, type } from '../theme';
 
 const SAMPLE = (
@@ -51,7 +51,6 @@ function CheckHeading({ app, countdown }: { app: boolean; countdown?: string }) 
  */
 export default function Check() {
   const short = useShort();
-  const person = usePersona();
   const { showing, left } = useShowing();
   const [where, setWhere] = useState(0);
   if (!showing) return <Redirect href="/" />;
@@ -83,9 +82,7 @@ export default function Check() {
             </View>
             {photo ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: short ? 62 : 84, paddingVertical: short ? 6 : 10, borderTopWidth: 1, borderColor: C.hair }}>
-                {person.id === 'jordan' ? <Portrait size={short ? 48 : 60} /> : <View accessible accessibilityRole="image" accessibilityLabel="Where the holder’s photo goes" style={{ width: short ? 42 : 52, height: short ? 50 : 64, borderRadius: 8, backgroundColor: '#E8EDF5', borderWidth: 1, borderColor: 'rgba(20,33,61,0.07)', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' }}>
-                  <Icon name="person" size={short ? 38 : 46} color="#697994" sw={1.6} />
-                </View>}
+                <Portrait size={short ? 48 : 60} />
                 <View style={{ flex: 1, gap: 1 }}>
                   <Txt style={type(16, 21, 600)}>Match the photo</Txt>
                   <Txt style={type(13.5, 18, 400, C.ink2)}>to the person in front of you.</Txt>

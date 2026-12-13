@@ -449,7 +449,7 @@ def proof_cases(w: Wallet):
     w.tap("Whole card")
     check("Driver’s license")
     w.see("Casey Whitfield")
-    w.see("56 Sample Rd, Killeen")
+    w.see("56 Sample Rd, Cary, NC")
     leave("/license")
     w.tap_label("Add to your phone’s wallet")
     w.see("Casey Whitfield")
@@ -591,7 +591,8 @@ def reset_refund(w: Wallet, amount):
 
 
 def demo(w: Wallet):
-    w.start()
+    prove_utah(w)
+    irs(w)
     w.step("wallet opens")
     w.see("10 cards · 3 held for your children")
     order = w.order()
@@ -876,8 +877,9 @@ def second_wallet(w: Wallet, start):
     w.see("Viewing as")
     w.tap("Casey Morgan")
     w.step("account, Casey chosen", 400)
-    w.tap_label("Close")
-    w.see("Verified person")
+    w.tap("Start unverified")
+    prove_casey(w)
+    irs(w)
     w.step("Casey's wallet", 2200)
     w.expect("Casey's cards", w.order(), ["passport", "license", "cac", "refund"])
     refund(w, "Casey Morgan", "$640", "Chase", "Savings", "•••• 0284")
@@ -1487,6 +1489,103 @@ def utah(w: Wallet):
     w.step("simulation marked, cancellation held")
 
 
+def sample_result(w: Wallet, name, button):
+    page = w.page
+    w.see(name)
+    w.tap(button)
+    w.see("Identity verified")
+    expect(page.get_by_text("IAL2", exact=True).last).to_be_visible()
+    w.step(f"{name} · {button}", 350)
+    w.tap("Open my wallet")
+    w.see("Verified person")
+    w.see("IRS online account")
+    w.expect("return to Wallet", w.at(""), True)
+    cards = ["passport", "license", "cac", "refund"] if name == "Casey Morgan" else ["passport", "license", "family", "veteran", "employee", "refund"]
+    w.expect("right wallet unlocked", w.order(), cards)
+    w.see(name)
+
+
+def prove_casey(w: Wallet):
+    w.see("Casey lives in North Carolina")
+    w.expect("no Utah license for Casey", w.held("Use Utah mobile driver license"), False)
+    w.expect("Casey is unverified", w.order(), [])
+    w.step("passport first in North Carolina", 700)
+    w.tap("Use passport chip")
+    w.see("Your phone won’t scan anything")
+    sample_result(w, "Casey Morgan", "Try the sample passport")
+
+
+def alternatives(w: Wallet):
+    page = w.page
+    page.set_viewport_size({"width": 390, "height": 664})
+    page.goto(w.url)
+    w.see("Verify your identity")
+    w.tap_label("Account and settings")
+    w.tap("Casey Morgan")
+    w.tap_label("Close")
+    w.tap("Where mobile IDs are available")
+    w.see("52.3%")
+    states = ("Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "Georgia",
+              "Hawaii", "Illinois", "Iowa", "Kentucky", "Louisiana", "Maryland", "Mississippi", "Montana", "New Mexico",
+              "New York", "North Dakota", "Ohio", "Oklahoma", "Utah", "Virginia", "West Virginia")
+    programs = page.get_by_role("region", name="Mobile IDs by state")
+    for state in states:
+        expect(programs.get_by_text(state, exact=True)).to_be_in_viewport(ratio=1)
+    w.expect("plans do not count as issuance", programs.get_by_text("North Carolina", exact=True).count(), 0)
+    page.keyboard.press("Tab")
+    page.keyboard.press("Tab")
+    w.expect("state list reachable by keyboard", page.evaluate("document.activeElement.ariaLabel"), "State programs and population")
+    page.keyboard.press("End")
+    w.in_view("July 2025 Census")
+    w.see("January 1, 2027")
+    w.step("mobile ID states and their limits")
+    w.tap("Done")
+    w.tap("Other ways to verify")
+    w.tap("State ID card")
+    w.tap("Try the sample ID")
+    w.tap_label("Close")
+    page.wait_for_timeout(1700)
+    w.expect("canceled alternative stays unverified", w.order(), [])
+    w.tap_label("Back")
+    w.see("Use passport chip")
+    for start, name in [("utah", "Jordan Rivera"), ("casey", "Casey Morgan")]:
+        for title, button, context in [
+            ("Passport chip", "Try the sample passport", "chip read"),
+            ("State ID card", "Try the sample ID", "current ID"),
+            ("At a Post Office", "Try the sample visit", "enrollment barcode"),
+            ("Without an SSN", "Try a sample agency review", "ITIN"),
+        ]:
+            page.goto(w.url + "?start=" + start)
+            w.see("Verify your identity")
+            w.tap("Other ways to verify")
+            w.step(name + " · choices")
+            w.tap(title)
+            w.see(context)
+            w.in_view("Every step is simulated")
+            w.expect("no real scan", page.locator('video, input[type="file"]').count(), 0)
+            sample_result(w, name, button)
+            w.tap("Activity")
+            activity = page.get_by_role("tabpanel", name="Activity")
+            expect(activity.get_by_text("Identity verified", exact=True)).to_have_count(1)
+            expect(activity.get_by_text(title, exact=True)).to_have_count(1)
+            w.tap("Wallet")
+            if title == "Without an SSN":
+                w.tap_label(f"Verified person. Name {name}")
+                w.see("Confirmed in agency review")
+                w.expect("no SSN match implied", page.get_by_text("Matches Social Security").count(), 0)
+                w.tap_label("Back")
+                w.tap("IRS online account")
+                w.tap_label("Close")
+                w.tap("IRS online account")
+                w.tap("Decline")
+                w.see("Verified person")
+                w.expect("declined IRS prompt dismissed", w.held("IRS online account"), False)
+                w.tap("Activity")
+                w.see("Nothing shared")
+                w.expect("no declined sign-in", page.get_by_text("Name and IAL2 confirmation, IRS account link").count(), 0)
+                w.step("IRS request closed then declined")
+
+
 def at_checkpoint(w: Wallet, name, born):
     page = w.page
     w.tap("Share")
@@ -1511,6 +1610,7 @@ def at_checkpoint(w: Wallet, name, born):
         w.tap("See the officer’s reader")
         reader = page.get_by_role("region", name="Officer’s reader")
         w.see("Identity confirmed")
+        expect(reader.get_by_role("img", name=name.split()[0] + "’s sample portrait")).to_have_count(1)
         w.see("Login.gov attestation")
         w.in_view("This reader keeps no data or photo")
         for value in (name, born):
@@ -1538,8 +1638,11 @@ def at_checkpoint(w: Wallet, name, born):
 
 
 def checkpoint(w: Wallet):
-    w.start(664)
+    prove_utah(w, 664)
     at_checkpoint(w, "Jordan Rivera", "04/12/1988")
+    w.page.goto(w.url + "?start=casey")
+    prove_casey(w)
+    at_checkpoint(w, "Casey Morgan", "09/03/1996")
 
 
 def preview(w: Wallet):
@@ -1572,6 +1675,7 @@ CASES = {
     "preview": preview,
     "checkpoint": checkpoint,
     "utah": utah,
+    "alternatives": alternatives,
     "demo": demo,
     "access": access_cases,
     "requests": request_cases,

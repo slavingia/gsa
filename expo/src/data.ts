@@ -158,7 +158,7 @@ export const accountLabel = (account: BankAccount) => `${account.kind} ${account
 export const displayDate = (iso: string) => [iso.slice(5, 7), iso.slice(8, 10), iso.slice(0, 4)].join('/');
 
 export type Persona = {
-  license: { agency: string; issuer: string; number: string; expires: string };
+  license: { category: string; agency: string; issuer: string; number: string; expires: string };
   id: PersonaId;
   name: string;
   first: string;
@@ -210,7 +210,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
   jordan: {
     id: 'jordan',
     name: `${sample.fields.given_name} ${sample.fields.family_name}`,
-    license: { agency: 'Utah Driver License Division', issuer: 'Utah DLD', number: sample.fields.document_number, expires: displayDate(sample.fields.expiry_date) },
+    license: { category: 'D', agency: 'Utah Driver License Division', issuer: 'Utah DLD', number: sample.fields.document_number, expires: displayDate(sample.fields.expiry_date) },
     first: 'Jordan',
     initials: 'JR',
     about: 'Parent, veteran, IRS employee',
@@ -256,7 +256,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
   casey: {
     id: 'casey',
     name: 'Casey Morgan',
-    license: { agency: 'State DMV', issuer: 'State DMV', number: '000 000 000', expires: '06/30/2030' },
+    license: { category: 'C', agency: 'North Carolina Division of Motor Vehicles', issuer: 'NCDMV', number: 'NC-0X2-8Q6', expires: '06/30/2030' },
     first: 'Casey',
     initials: 'CM',
     about: 'Army sergeant who flies with a CAC',
@@ -280,8 +280,8 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     pass: { kind: 'Military Annual Pass', short: 'Annual', thru: '12 / 2027', why: 'Free each year for service members', proof: 'Active duty, yes or no', from: 'DoD' },
     identity: {
       oldName: { name: 'Casey Whitfield', where: 'On your license · changed in 2024' },
-      idAddress: '56 Sample Rd, Killeen',
-      currentAddress: '78 Example Ct, Fayetteville',
+      idAddress: '56 Sample Rd, Cary, NC',
+      currentAddress: '78 Example Ct, Fayetteville, NC',
       moves: ['15 Sample Way, Tacoma', '40 Example Dr, El Paso'],
     },
     delegation: {
@@ -295,7 +295,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     },
     log: [
       { id: 'dts', icon: 'plane', title: 'Defense Travel System', what: 'Known Traveler Number', meta: 'DoD · saved to your profile', status: 'Active' },
-      { id: 'dmv', icon: 'building', title: 'State DMV', what: 'Verified person, address', meta: 'GSA · one-time, Nov 3', status: 'Shared' },
+      { id: 'dmv', icon: 'building', title: 'NCDMV', what: 'Verified person, address', meta: 'GSA · one-time, Nov 3', status: 'Shared' },
       { id: 'lease', icon: 'bank', title: 'Apartment application', what: 'Proof of service, income', meta: 'DoD · Oct 12', status: 'Declined' },
     ],
   },

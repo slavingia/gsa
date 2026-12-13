@@ -21,7 +21,7 @@ import { C } from '../theme';
  */
 export default function Person() {
   const person = usePersona();
-  const { current: home, pending } = useWallet().address;
+  const { address: { current: home, pending }, proof } = useWallet();
   const { oldName, idAddress } = person.identity;
   // An address row that changed while another screen was on top glows when this one comes back.
   const seen = useRef(`${home}|${pending}`);
@@ -49,7 +49,7 @@ export default function Person() {
       card={<FullCard bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}>
       <Heading mt={16}>Name</Heading>
       <Sheet>
-        <Row first minHeight={58} title={person.name} sub="Matches Social Security" right={<Status>Current</Status>} />
+        <Row first minHeight={58} title={person.name} sub={proof === 'agency' ? 'Confirmed in agency review' : 'Matches Social Security'} right={<Status>Current</Status>} />
         {oldName ? <Row minHeight={58} title={oldName.name} sub={oldName.where} right={<Status color={C.ink2}>On ID</Status>} /> : null}
       </Sheet>
       <Heading mt={14}>Address</Heading>

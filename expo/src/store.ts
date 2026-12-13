@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type LogEntry, type PersonaId, type PhoneWallet } from './data';
+import { options, type Method } from './proof/options';
 
 export type Ended = { text: string; undo: () => void };
 
@@ -29,7 +30,7 @@ export type Showing = {
 
 export const CODE_SECONDS = 60;
 
-export type Proof = 'utah';
+export type Proof = 'utah' | Method;
 
 type State = {
   proof: Proof | 'preset' | null;
@@ -72,7 +73,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
 }
 
 const start = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('start');
-let state: State = fresh('jordan', undefined, start === 'verified' ? 'preset' : null);
+let state: State = fresh(start === 'casey' ? 'casey' : 'jordan', undefined, start === 'verified' ? 'preset' : null);
 
 const listeners = new Set<() => void>();
 function set(next: State) {
@@ -103,7 +104,7 @@ export function usePersona() {
 
 /** Switches to another sample person. Their wallet starts fresh. */
 export function setPersona(id: PersonaId) {
-  if (id !== state.personaId) set(fresh(id, state));
+  if (id !== state.personaId) set(fresh(id, state, state.proof ? 'preset' : null));
 }
 
 /** Puts this person's wallet back the way it started. */
@@ -112,7 +113,7 @@ export function startOver() {
 }
 
 export function startUnverified() {
-  set(fresh('jordan', state, null));
+  set(fresh(state.personaId, state, null));
 }
 
 export function openPreset() {
@@ -120,13 +121,13 @@ export function openPreset() {
 }
 
 export function finishVerification(proof: Proof) {
-  if (state.proof || state.personaId !== 'jordan') return;
+  if (state.proof || (proof === 'utah' && state.personaId !== 'jordan')) return;
   const wallet = fresh(state.personaId, state, proof);
   set({
     ...wallet,
     log: [{
       id: 'proof', icon: 'id', title: 'Identity verified', status: 'Verified',
-      what: 'Utah mobile driver license · selfie match', meta: 'Login.gov · sample IAL2 · today',
+      what: proof === 'utah' ? 'Utah mobile driver license · selfie match' : options[proof].title, meta: 'Login.gov · sample IAL2 · today',
     }, ...wallet.log],
   });
 }
@@ -135,8 +136,8 @@ export function useCard(id: CardId): CardDef {
   const { children, personaId, deposit } = useWallet();
   const card = CARDS[id];
   if (id === 'license') {
-    const { issuer, expires } = PERSONAS[personaId].license;
-    return { ...card, issuer, face: { ...card.face, fields: [['Issued by', issuer], ['Class', 'D'], ['Valid until', expires]] } };
+    const { issuer, expires, category } = PERSONAS[personaId].license;
+    return { ...card, issuer, face: { ...card.face, fields: [['Issued by', issuer], ['Class', category], ['Valid until', expires]] } };
   }
   if (id === 'refund') {
     const { amount } = PERSONAS[personaId].refund;

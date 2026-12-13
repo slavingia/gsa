@@ -74,7 +74,7 @@ function WalletFrame() {
 
 function Routes() {
   const pathname = usePathname();
-  const { proof } = useWallet();
+  const { proof, personaId } = useWallet();
   const still = useReducedMotion();
   const sheet = still ? 'none' : 'slide_from_bottom';
   const result = still ? 'none' : 'fade';
@@ -84,9 +84,16 @@ function Routes() {
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
       <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
-      <Stack.Screen name="verify" options={{ title: 'Verify your identity' }} />
+      <Stack.Screen name="alternative" options={{ title: 'Sample verification' }} />
+      <Stack.Protected guard={personaId === 'jordan'}>
+        <Stack.Screen name="verify" options={{ title: 'Verify your identity' }} />
+        <Stack.Protected guard={!proof}>
+          <Stack.Screen name="fields" options={{ title: 'Data fields' }} />
+        </Stack.Protected>
+      </Stack.Protected>
       <Stack.Protected guard={!proof}>
-        <Stack.Screen name="fields" options={{ title: 'Data fields' }} />
+        <Stack.Screen name="ways" options={{ title: 'Other ways to verify' }} />
+        <Stack.Screen name="coverage" options={{ title: 'Mobile IDs by state' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!proof}>
         <Stack.Screen name="irs" options={{ title: 'IRS online account', animation: sheet }} />

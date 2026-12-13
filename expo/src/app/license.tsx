@@ -26,11 +26,11 @@ const MODES: Mode[] = [
     shown: 'Class, name, photo',
     lead: 'Your home address stays in your wallet.',
     rows: [
-      { title: 'Licensed to drive', sub: (p) => `Class D · checked with ${p.license.issuer}`, says: 'Yes' },
+      { title: 'Licensed to drive', sub: (p) => `Class ${p.license.category} · checked with ${p.license.issuer}`, says: 'Yes' },
       { title: 'Your name and photo', sub: 'As on the card', says: 'Shown' },
       { title: 'Address on license', sub: 'Compare addresses', says: 'Hidden', onPress: compare },
     ],
-    facts: (p) => [['Licensed to drive', 'Yes'], ['Class', 'D'], ['Name', cardholder('license', p)]],
+    facts: (p) => [['Licensed to drive', 'Yes'], ['Class', p.license.category], ['Name', cardholder('license', p)]],
     kept: 'address, birth date, license number',
   },
   {
@@ -44,7 +44,7 @@ const MODES: Mode[] = [
       { title: 'Address on license', sub: (p) => p.identity.idAddress, says: 'Shown', onPress: compare },
       { title: 'License number and class', sub: 'As on the card', says: 'Shown' },
     ],
-    facts: (p) => [['Name', cardholder('license', p)], ['Date of birth', p.born], ['Address', p.identity.idAddress], ['License', `Class D · ${p.license.number}`], ['Valid through', p.license.expires]],
+    facts: (p) => [['Name', cardholder('license', p)], ['Date of birth', p.born], ['Address', p.identity.idAddress], ['License', `Class ${p.license.category} · ${p.license.number}`], ['Valid through', p.license.expires]],
   },
 ];
 
