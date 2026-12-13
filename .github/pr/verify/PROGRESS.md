@@ -1,0 +1,16 @@
+# A wallet for Login.gov · State mobile ID
+
+## December 13, 2026 · Before
+
+Started on `astra-utah-verify` at `a598e98bc905f7e352d24a52d7fcf891038f1b17`, the head of `astra-instant-refund`. Read the guidance, earlier log and demo, data, store, opening and pocket, requests, license, presentation, checker and phone copies. Checked the Expo 58 reference. Initial space was 4.8 GiB free. The working tree including dependencies was 263 MiB. Browser tools and caches live in a temporary directory.
+
+Captured the unchanged committed build on a high loopback port. `before/` has 131 views each at 390 × 844 and 390 × 664, including all 77 states from the earlier audit, both people, every route, phone copies, cards held up from the pocket, transient decisions and expiry. Used Chromium with reduced motion for settled frames. Compared the concept pill with Wallet across all 262 captures. No missing marks, console errors or failed requests. Also captured the desktop frame and the article by section at 390 and 1440. Left earlier work untouched.
+
+The generic license says State DMV, and the app compresses its face to 350 × 112 on a short screen. The previous request and checker patterns already have terms, consent, an expiring view and a single return. Keep those, the opening and the drag mechanics. The static site sends fresh deep links back to the beginning, so use a query on the root of the exported app. The default branch serves Pages and will not change here.
+
+## December 13, 2026 · What to show Utah
+
+- The [Utah Driver License Division](https://dld.utah.gov/utah-mdl/) says its mobile driver license program ends January 1, 2027. [State-Endorsed Digital Identity](https://sedi.utah.gov/residents/) is a separate effort. Model an existing holder in December 2026. No sign-up pitch or claim of integration with either program.
+- [GET Group North America's Utah listing](https://play.google.com/store/apps/details?id=com.getgroupna.mdl.app.utah) shows GET Mobile ID, a circular portrait on ice blue, a DLD seal, a navy share bar and selective views. [Utah](https://dld.utah.gov/mdl-usage/) identifies ISO 18013-5. The proposed online handoff is distinct. Use [ISO/IEC TS 18013-7:2025](https://www.iso.org/standard/91154.html) for remote context and [OpenID4VP 1.0](https://openid.net/specs/openid-4-verifiable-presentations-1_0-final.html) for an example query. Do not assert that GET implements this profile.
+- [NIST SP 800-63A-4](https://pages.nist.gov/800-63-4/sp800-63a.html) §§2.2, 4.2 and table 6 list an mDL as a possible example of SUPERIOR evidence. One qualifying piece can satisfy the evidence count. IAL2 requires more, including trust chain, attribute and holder checks. A license number can be the government identifier. Assume a validated account contact. Never infer certification from a test signature.
+- [Login.gov](https://www.login.gov/help/verify-your-identity/accepted-id-type/) lists selected mobile IDs and wallets. [IRS](https://www.irs.gov/help/creating-an-account-for-irsgov) lists Login.gov as a sign-in provider. The proposed one-tap request and required level are sample service choices. [TSA](https://www.tsa.gov/digital-id) describes QR and tap for eligible digital IDs at participating checkpoints and still tells travelers to carry compliant physical ID. The proposed Login.gov attestation would need separate acceptance.
