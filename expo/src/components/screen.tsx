@@ -66,6 +66,7 @@ function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boole
 
 type ScreenProps = {
   title: string;
+  besideTitle?: ReactNode;
   /** Left control in the top bar. Tab screens have none. */
   nav?: 'back' | 'close';
   /** Sound for going back, when the default does not fit (a card sliding back into the pocket, say). */
@@ -100,7 +101,7 @@ function denimAt(at: number, alpha: number) {
   return `rgba(${mix(43, 5)},${mix(65, 12)},${mix(108, 34)},${alpha})`;
 }
 
-export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge = 0, reveal = 0, actions, stack, card, children }: ScreenProps) {
+export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, notice, nudge = 0, reveal = 0, actions, stack, card, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
@@ -146,12 +147,13 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge
           </View>
         </View>
         <View style={styles.bar}>
-          {nav ? <NavButton kind={nav} sound={backSound} /> : <View style={styles.barSide} />}
-          <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, small]}>
+          {nav ? <NavButton kind={nav} sound={backSound} /> : short && besideTitle ? null : <View style={styles.barSide} />}
+          <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, short && besideTitle ? { paddingHorizontal: 0, alignItems: 'flex-start' } : null, small]}>
             <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} aria-level={short ? 1 : undefined} style={[type(tabs ? 20 : 18, 24, 700, '#FFFFFF'), onDenim, { letterSpacing: -0.2 }]}>
               {title}
             </Txt>
           </Animated.View>
+          {short && besideTitle ? <View style={{ marginRight: 12 }}>{besideTitle}</View> : null}
           {right ?? <View style={styles.barSide} />}
         </View>
         <View
@@ -176,10 +178,11 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge
               all.set(height);
             }}>
             {short ? null : (
-              <Rise>
+              <Rise style={besideTitle ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 20 } : undefined}>
                 <Txt accessibilityRole="header" aria-level={1} style={[narrow ? type(30, 36, 800, '#FFFFFF') : type(34, 40, 800, '#FFFFFF'), onDenim, { letterSpacing: -0.8, marginHorizontal: 20 }]}>
                   {title}
                 </Txt>
+                {besideTitle}
               </Rise>
             )}
             {card}

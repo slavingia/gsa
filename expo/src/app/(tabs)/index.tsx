@@ -3,19 +3,22 @@ import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FullCard } from '../../components/cards';
-import { Avatar, Button } from '../../components/glass';
+import { Avatar, Button, Glass } from '../../components/glass';
+import { Tap } from '../../components/motion';
 import { Screen } from '../../components/screen';
 import { PeekStack } from '../../components/stack';
-import { Txt } from '../../components/ui';
+import { Icon, Txt } from '../../components/ui';
 import { heldFor } from '../../data';
 import { useFrame, useShort } from '../../frame';
+import { difference } from '../../records/compare';
 import { useAnswer, useDelegates, usePersona, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
 export default function Wallet() {
   const person = usePersona();
   const delegates = useDelegates();
-  const { opening, order, children } = useWallet();
+  const { opening, order, children, files } = useWallet();
+  const mismatch = difference(files);
   const frame = useFrame();
   const insets = useSafeAreaInsets();
   const count = order.length;
@@ -47,6 +50,14 @@ export default function Wallet() {
     <Screen
       title="Wallet"
       tabs
+      besideTitle={mismatch ? (
+        <Tap accessibilityRole="button" accessibilityLabel={mismatch.label} hitSlop={4} onPress={() => router.push('/compare')}>
+          <Glass radius={18} style={{ height: 36, paddingLeft: 14, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>{mismatch.label}</Txt>
+            <Icon name="next" size={16} color="#FFFFFF" />
+          </Glass>
+        </Tap>
+      ) : null}
       right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
       stack={<PeekStack key={playing} ids={order} step={step} />}
       card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp compact={height < 156} height={height} tilt="free" onPress={() => router.push('/person')} bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}

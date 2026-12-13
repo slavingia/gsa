@@ -1341,6 +1341,14 @@ def keyboard_cases(w: Wallet):
 
     initial = w.box(CARDS["refund"])["y"]
     press("Tab")
+    focus("Addresses differ")
+    press("Enter")
+    w.see("Mailing addresses")
+    press("Tab")
+    focus("Back")
+    press("Enter")
+    focus("Addresses differ")
+    press("Tab")
     focus("Account and settings, JR")
     press("Enter")
     w.expect("current sample person", page.get_by_role("radio", name="Jordan Rivera", checked=True).count(), 1)
@@ -1714,6 +1722,100 @@ def exceptions(w: Wallet):
         page.emulate_media(reduced_motion="no-preference")
 
 
+def pull_again(w: Wallet):
+    w.tap("Pull a new copy", wait=55)
+    w.page.clock.fast_forward(1500)
+    w.see("Pulled into wallet")
+    w.expect("copy caught up", w.held("Pull a new copy"), False)
+
+
+def mismatch_cases(w: Wallet):
+    page = w.page
+    page.clock.install()
+    page.emulate_media(reduced_motion="reduce")
+    try:
+        w.start(664)
+        for person in ("Jordan", "Casey"):
+            jordan = person == "Jordan"
+            if not jordan:
+                choose_casey(w)
+            label = "Addresses differ" if jordan else "Names differ"
+            source = "USPS" if jordan else "SSA"
+            old = "12 Sample St, Columbus" if jordan else "Casey Whitfield"
+            current = "34 Example Ave, Brooklyn" if jordan else "Casey Morgan"
+            other = "VA" if jordan else "Education"
+            w.in_view(label, one_line=True)
+            record_tab(w, "Records")
+            open_file(w, "Internal Revenue Service")
+            w.see(old)
+            leave_file(w)
+            record_tab(w, "Wallet")
+            w.tap(label)
+            w.see(current)
+            w.see(old)
+            w.tap(f"Pull a copy from {source}", wait=50)
+            page.clock.fast_forward(1500)
+            w.see("Choose who to update")
+            w.expect("two old files", page.get_by_role("switch", checked=True).count(), 2)
+            w.tap_label(f"Update {other}")
+            w.tap_label("Update IRS")
+            w.expect("no recipients", page.get_by_role("button", name="Review update", disabled=True).count(), 1)
+            w.tap_label("Update IRS")
+            w.tap("Review update")
+            w.see(f"{source} to IRS")
+            w.expect("sends just the mismatch", page.get_by_role("switch").count(), 1)
+            w.tap_label("Close")
+            w.see(old)
+            w.expect("an unapproved change matches no files", page.get_by_text("Matches", exact=True).count(), 0)
+            w.tap("Review update")
+            deliver(w, "Approve once")
+            w.tap("Done")
+            w.expect("only IRS matches", page.get_by_text("Matches", exact=True).count(), 1)
+            w.see(old)
+            w.tap_label("Back")
+            w.tap(label)
+            w.tap("Review update")
+            w.tap_label("Ongoing", exact=True)
+            deliver(w, "Approve ongoing sharing")
+            w.tap("Done")
+            w.see("Updated records")
+            w.expect("all files agree", page.get_by_text("Matches", exact=True).count(), 2)
+            w.tap("Done")
+            w.expect("wallet clears the difference", w.held(label), False)
+            record_tab(w, "Activity")
+            w.tap_label(f"End sharing {source} to {other}", wait=440)
+            w.see("Updates ended today")
+            record_tab(w, "Records")
+            w.tap("Income and work")
+            w.expect("prior copy marked as old", w.held("New version"), True)
+            w.tap("Internal Revenue Service")
+            w.see(old)
+            w.expect("stale evidence cannot be sent", w.held("Choose where to send"), False)
+            pull_again(w)
+            copy = page.get_by_role("region", name="Your copy", exact=True)
+            w.expect("new version shows the current value", copy.get_by_text(current, exact=True).count(), 1)
+            w.expect("new version has replaced the old", copy.get_by_text(old, exact=True).count(), 0)
+            leave_file(w)
+            w.see("Documents · 2")
+            open_file(w, "Veterans Affairs" if jordan else "Department of Education")
+            w.see(current)
+            leave_file(w)
+            record_tab(w, "Wallet")
+            w.expect("ending future updates keeps the correction", w.held(label), False)
+            w.tap_label("Verified person. Name")
+            w.see(old)
+            w.tap_label("Back")
+            w.tap_label("Account and settings")
+            w.tap("Start this wallet over")
+            w.see(label)
+            record_tab(w, "Records")
+            w.see("Documents · 0")
+            record_tab(w, "Wallet")
+            w.step(f"{person} compares and fixes two files")
+    finally:
+        page.emulate_media(reduced_motion="no-preference")
+
+
 CASES = {
     "demo": demo,
     "access": access_cases,
@@ -1730,6 +1832,7 @@ CASES = {
     "pulls": pulls,
     "push": push_cases,
     "exceptions": exceptions,
+    "mismatch": mismatch_cases,
 }
 
 

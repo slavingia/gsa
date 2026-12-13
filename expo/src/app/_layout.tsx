@@ -87,6 +87,7 @@ function Routes() {
       <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
       <Stack.Screen name="record-list" options={{ title: 'Agencies' }} />
       <Stack.Screen name="record" options={{ title: 'Agency record' }} />
+      <Stack.Screen name="compare" options={{ title: 'Compare records' }} />
       <Stack.Screen name="send-record" options={{ title: 'Choose a recipient' }} />
       <Stack.Screen name="review-record" options={{ title: 'Review and send', animation: sheet }} />
       <Stack.Screen name="record-request" options={{ title: 'Record request', animation: sheet }} />
