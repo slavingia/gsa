@@ -88,3 +88,9 @@ The owner asked to remove the shine throughout the project. Found a new-card swe
 Updated the motion guidance, demo wording and pass caption. With motion enabled, retook and inspected the lift, lean, release, code and new-pass frames at both heights. Compared pixels from the license, QR face and pass strip at two instants in each former sweep. All six pairs matched exactly. Pickup, return and the single new-card tick still appeared in the browser sound log. Hardware vibration was not tested. Retake the full set and published images on the final card designs. The earlier Utah link stays pinned to the requested milestone. The owner is arranging a separate preview and draft PR.
 
 Lint, typecheck, web export and the full browser suite passed with no errors or failed requests.
+
+## December 13, 2026 · Who could use this
+
+Checked each of the 24 states with an implemented mobile license on AAMVA’s map against program pages. Recorded links, the population for each and the calculation in [SOURCES.md](SOURCES.md). The 52.3% outside is a geographic estimate for the 50 states and DC, including children. Actual enrollment, wallet support for online presentation and access to devices are unknown. Puerto Rico has a program too, outside that denominator. Did not count a waiver or pending legislation as public issuance.
+
+North Carolina plans a spring 2027 launch, so keep Casey in Fayetteville and offer a passport in Casey’s current name. The other routes will be short simulations. Login.gov currently asks for an SSN and advises people without one to contact the agency. The IRS limits ITINs to tax use. Do not assign one to either sample person or treat one as proof of identity. Confirmed the owner’s draft is [PR 5](https://github.com/slavingia/gsa/pull/5), stacked on `astra-instant-refund`.
