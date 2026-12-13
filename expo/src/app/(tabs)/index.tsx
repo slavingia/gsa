@@ -49,7 +49,7 @@ export default function Wallet() {
       tabs
       right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
       stack={<PeekStack key={playing} ids={order} step={step} />}
-      card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp compact={height < 156} height={height} tilt="free" onPress={() => router.push('/person')} pressLabel="Verified person. Open the details." bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}
+      card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp compact={height < 156} height={height} tilt="free" onPress={() => router.push('/person')} bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}
       actions={
         <>
           <Button label="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />

@@ -96,11 +96,10 @@ type CardProps = {
   tilt?: 'side' | 'free';
   /** Makes the card pressable, with a label that says where it leads. */
   onPress?: () => void;
-  pressLabel?: string;
 };
 
 /** A credential shown at full size. It arrives on a spring and a band of light crosses it once. */
-export function FullCard({ bg, ink, title, label, value, fields, labelColor, stripe, arrive = 'rise', delay = 0, stamp, quietStamp, compact, height, tilt = 'side', onPress, pressLabel }: CardProps) {
+export function FullCard({ bg, ink, title, label, value, fields, labelColor, stripe, arrive = 'rise', delay = 0, stamp, quietStamp, compact, height, tilt = 'side', onPress }: CardProps) {
   const text = ink ? C.ink : '#FFFFFF';
   const short = useShort();
   const tight = short || (height !== undefined && height < 220);
@@ -178,7 +177,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
   const sealFill = ink ? C.blue : '#FFFFFF';
   const sealCheck = ink ? '#FFFFFF' : bg;
   const face = (
-    <View style={{ flex: 1, borderRadius: 16, overflow: 'hidden', borderTopWidth: 1, borderColor: ink ? '#FFFFFF' : 'rgba(255,255,255,0.3)' }}>
+    <View aria-hidden={!!onPress} style={{ flex: 1, borderRadius: 16, overflow: 'hidden', borderTopWidth: 1, borderColor: ink ? '#FFFFFF' : 'rgba(255,255,255,0.3)' }}>
       <LinearGradient colors={ink ? ['rgba(255,255,255,0)', 'rgba(22,46,81,0.05)'] : ['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
       <Animated.View style={[{ position: 'absolute', top: -60, left: 0, width: 80, height: 340, pointerEvents: 'none' }, sheen]}>
         <LinearGradient
@@ -234,25 +233,24 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
           style={[{ flex: 1 }, tilted]}>
           <Animated.View style={[styles.cast, cast]} />
           <View style={[styles.shadow, { flex: 1, borderRadius: 16, backgroundColor: bg }]}>
+            {face}
             {onPress ? (
               <Tap
                 sound={null}
                 hap={null}
                 scale={1}
                 accessibilityRole="button"
-                accessibilityLabel={pressLabel ?? title}
+                accessibilityLabel={`${title}. ${label} ${value}.${compact ? '' : fields.map(([l, v]) => ` ${l} ${v}.`).join('')}`}
+                accessibilityHint="Open the details."
                 onPress={() => {
                   // Leaning the card about is not a press.
                   if (travelled.current > 10) return;
                   feel('tap', 'light');
                   onPress();
                 }}
-                style={{ flex: 1 }}>
-                {face}
-              </Tap>
-            ) : (
-              face
-            )}
+                style={StyleSheet.absoluteFill}
+              />
+            ) : null}
           </View>
         </Animated.View>
       </GestureDetector>

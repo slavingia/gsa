@@ -54,12 +54,66 @@ type PeekProps = { id: CardId; index: number; count: number; step: number; heigh
 /** Where the face begins, below the strip. Far enough down that a pressed card, lifted a little, does not show a sliver of it. */
 const FACE = 82;
 
+type PrintProps = {
+  card: CardDef;
+  holder: string;
+  step: number;
+  gleam: SharedValue<number>;
+  zone: SharedValue<number>;
+};
+
+function PocketFace({ card, holder, step, gleam, zone }: PrintProps) {
+  const ink = card.face.ink;
+  const sheen = useAnimatedStyle(() => ({ opacity: interpolate(gleam.value, [0, 0.12, 0.88, 1], [0, 1, 1, 0]), transform: [{ translateX: -150 + gleam.value * 620 }, { rotate: '20deg' }] }));
+  const issuer = useAnimatedStyle(() => ({ opacity: 1 - zone.value }));
+  const hint = useAnimatedStyle(() => ({ opacity: zone.value }));
+  return (
+    <View aria-hidden style={[styles.body, { backgroundColor: card.bg, pointerEvents: 'none' }]}>
+      <LinearGradient colors={['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
+      <Animated.View style={[{ position: 'absolute', top: -70, left: 0, width: 90, height: 360, pointerEvents: 'none' }, sheen]}>
+        <LinearGradient colors={ink ? ['rgba(22,46,81,0)', 'rgba(22,46,81,0.10)', 'rgba(22,46,81,0)'] : ['rgba(255,255,255,0)', 'rgba(255,255,255,0.34)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+      </Animated.View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingVertical: Math.min(13, (step - 20) / 2), paddingHorizontal: 18 }}>
+        <Txt numberOfLines={1} style={type(15, 20, 600, card.titleColor)}>
+          {card.title}
+        </Txt>
+        <View>
+          <Animated.View style={issuer}>
+            <Txt numberOfLines={1} style={type(12, 20, 500, card.issuerColor)}>
+              {card.issuer}
+            </Txt>
+          </Animated.View>
+          <Animated.View aria-hidden style={[{ position: 'absolute', right: 0, top: 0 }, hint]}>
+            <Txt numberOfLines={1} style={type(12, 20, 700, card.titleColor)}>
+              Let go to open
+            </Txt>
+          </Animated.View>
+        </View>
+      </View>
+      {/* The face. Tucked, the cards in front cover it. It shows as the card comes out. */}
+      <View style={{ position: 'absolute', left: 18, right: 18, top: FACE, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ gap: 3, flex: 1 }}>
+          <Txt style={[type(11, 14, 700, card.face.labelColor), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{card.face.label}</Txt>
+          <Txt numberOfLines={1} style={[type(25, 30, 700, ink ? '#162E51' : '#FFFFFF'), { letterSpacing: -0.5 }]}>
+            {holder}
+          </Txt>
+        </View>
+        <Seal size={46} fill={ink ? C.ink : '#FFFFFF'} check={card.bg} />
+      </View>
+      <View style={{ position: 'absolute', left: 18, right: 18, bottom: 16, flexDirection: 'row', gap: 10 }}>
+        {card.face.fields.map(([l, v]) => (
+          <Field key={l} label={l} value={v} labelColor={card.face.labelColor} valueColor={ink ? C.ink : '#FFFFFF'} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps) {
   const card = useCard(id);
   const holder = cardholder(id, usePersona());
   const { order, pressed, press, reach } = shared;
   const { width } = useFrame();
-  const ink = card.face.ink;
   const [first] = useState(index);
   const still = useReducedMotion();
 
@@ -248,9 +302,6 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
   // Two shadows: a tight one for a card lying on the others, and a wide soft one for a card held above them.
   const near = useAnimatedStyle(() => ({ opacity: 1 - 0.6 * free.value }));
   const far = useAnimatedStyle(() => ({ opacity: Math.min(1, free.value), transform: [{ translateX: -x.value * 0.04 }, { translateY: 4 * free.value + 6 * zone.value }] }));
-  const sheen = useAnimatedStyle(() => ({ opacity: interpolate(gleam.value, [0, 0.12, 0.88, 1], [0, 1, 1, 0]), transform: [{ translateX: -150 + gleam.value * 620 }, { rotate: '20deg' }] }));
-  const issuer = useAnimatedStyle(() => ({ opacity: 1 - zone.value }));
-  const hint = useAnimatedStyle(() => ({ opacity: zone.value }));
 
   return (
     <GestureDetector gesture={pan}>
@@ -258,6 +309,7 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
         <Animated.View style={[styles.far, face, far]} />
         <Animated.View style={[styles.near, face, near]} />
         <Animated.View style={[styles.window, face]}>
+          <PocketFace card={card} holder={holder} step={step} gleam={gleam} zone={zone} />
           <Tap
             sound={null}
             hap={null}
@@ -286,46 +338,9 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
               if (!still) press.set(withSpring(2.6, SPRING.open));
               onOpen(card.href);
             }}
-            style={{ height: step }}>
-            <View aria-hidden style={[styles.body, { backgroundColor: card.bg }]}>
-              <LinearGradient colors={['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
-              <Animated.View style={[{ position: 'absolute', top: -70, left: 0, width: 90, height: 360, pointerEvents: 'none' }, sheen]}>
-                <LinearGradient colors={ink ? ['rgba(22,46,81,0)', 'rgba(22,46,81,0.10)', 'rgba(22,46,81,0)'] : ['rgba(255,255,255,0)', 'rgba(255,255,255,0.34)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
-              </Animated.View>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingVertical: Math.min(13, (step - 20) / 2), paddingHorizontal: 18 }}>
-                <Txt numberOfLines={1} style={type(15, 20, 600, card.titleColor)}>
-                  {card.title}
-                </Txt>
-                <View>
-                  <Animated.View style={issuer}>
-                    <Txt numberOfLines={1} style={type(12, 20, 500, card.issuerColor)}>
-                      {card.issuer}
-                    </Txt>
-                  </Animated.View>
-                  <Animated.View aria-hidden style={[{ position: 'absolute', right: 0, top: 0 }, hint]}>
-                    <Txt numberOfLines={1} style={type(12, 20, 700, card.titleColor)}>
-                      Let go to open
-                    </Txt>
-                  </Animated.View>
-                </View>
-              </View>
-              {/* The face. Tucked, the cards in front cover it. It shows as the card comes out. */}
-              <View style={{ position: 'absolute', left: 18, right: 18, top: FACE, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View style={{ gap: 3, flex: 1 }}>
-                  <Txt style={[type(11, 14, 700, card.face.labelColor), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{card.face.label}</Txt>
-                  <Txt numberOfLines={1} style={[type(25, 30, 700, ink ? '#162E51' : '#FFFFFF'), { letterSpacing: -0.5 }]}>
-                    {holder}
-                  </Txt>
-                </View>
-                <Seal size={46} fill={ink ? C.ink : '#FFFFFF'} check={card.bg} />
-              </View>
-              <View style={{ position: 'absolute', left: 18, right: 18, bottom: 16, flexDirection: 'row', gap: 10 }}>
-                {card.face.fields.map(([l, v]) => (
-                  <Field key={l} label={l} value={v} labelColor={card.face.labelColor} valueColor={ink ? C.ink : '#FFFFFF'} />
-                ))}
-              </View>
-            </View>
-          </Tap>
+            style={{ position: 'absolute', left: 0, right: 0, top: 0, height: step }}
+          />
+
         </Animated.View>
       </Animated.View>
     </GestureDetector>

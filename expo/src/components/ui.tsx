@@ -143,8 +143,8 @@ export function Row({ label, left, title, sub, right, first, onPress, checked, t
       {left}
       <View style={{ flex: 1, minHeight: short ? Math.max(48, minHeight - 10) : minHeight, paddingVertical: short ? 4 : 8, paddingRight: 16, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1, gap: 1 }}>
-          <Txt style={type(16, 21, 600)}>{title}</Txt>
-          {sub ? <Txt style={type(13.5, 18, 400, C.ink2)}>{sub}</Txt> : null}
+          <Txt style={type(16, 21, 600)}>{title}{sub ? ' ' : null}</Txt>
+          {sub ? <Txt style={type(13.5, 18, 400, C.ink2)}>{sub}{right ? ' ' : null}</Txt> : null}
         </View>
         {right}
       </View>

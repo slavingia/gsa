@@ -77,7 +77,7 @@ export function NavButton({ kind, sound = 'back' }: { kind: 'back' | 'close'; so
 /** The account circle on the wallet, showing the sample person's initials. */
 export function Avatar({ initials, onPress }: { initials: string; onPress: () => void }) {
   return (
-    <Tap accessibilityRole="button" accessibilityLabel="Account and settings" onPress={onPress} hitSlop={8} scale={0.9}>
+    <Tap accessibilityRole="button" accessibilityLabel={`Account and settings, ${initials}`} onPress={onPress} hitSlop={8} scale={0.9}>
       <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
         <Txt style={[type(14, 18, 700, '#FFFFFF'), onDenim]}>{initials}</Txt>
       </Glass>

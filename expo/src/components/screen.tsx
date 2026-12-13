@@ -151,7 +151,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge
         <View style={styles.bar}>
           {nav ? <NavButton kind={nav} sound={backSound} /> : <View style={styles.barSide} />}
           <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, small]}>
-            <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} style={[type(tabs ? 20 : 18, 24, 700, '#FFFFFF'), onDenim, { letterSpacing: -0.2 }]}>
+            <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} aria-level={short ? 1 : undefined} style={[type(tabs ? 20 : 18, 24, 700, '#FFFFFF'), onDenim, { letterSpacing: -0.2 }]}>
               {title}
             </Txt>
           </Animated.View>
@@ -180,7 +180,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge
             }}>
             {short ? null : (
               <Rise>
-                <Txt accessibilityRole="header" style={[narrow ? type(30, 36, 800, '#FFFFFF') : type(34, 40, 800, '#FFFFFF'), onDenim, { letterSpacing: -0.8, marginHorizontal: 20 }]}>
+                <Txt accessibilityRole="header" aria-level={1} style={[narrow ? type(30, 36, 800, '#FFFFFF') : type(34, 40, 800, '#FFFFFF'), onDenim, { letterSpacing: -0.8, marginHorizontal: 20 }]}>
                   {title}
                 </Txt>
               </Rise>

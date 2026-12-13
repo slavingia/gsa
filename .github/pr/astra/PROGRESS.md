@@ -112,3 +112,8 @@
 - Reused `CredentialCard` across the in-person proofs, disclosure screens, family confirmation and phone copies. It reads the printed name and fields from the same definitions as the pocket. Split the browser frame and route list out of the startup component. A font error can now fall back instead of leaving the startup screen indefinitely.
 - Imported the five Public Sans cuts used by the prototype. The prior import exported 18. The build folder went from 4,108 to 3,288 KiB. Compared the wallet, passport, license, veteran, federal ID, military ID, Casey’s license and its phone copy before and after. The static clock now sits above the blue gradient.
 - Used axe-core 4.14.1 from a temporary folder as a second opinion. It found missing labels or landmarks, a generic photo placeholder with a label, several button names and galleries that a keyboard could not scroll. Also inspected the visible text because the scanner ran text from two rows together. It cannot measure many textured backgrounds.
+
+## December 13, 2026 · Part 2 · Names on controls
+
+- Gave the pressable Verified person card one name containing the fields it shows. Kept the illustrated face separate from the button in the pocket too. Separated adjacent words across lines, included the initials on Account and the state of a phone copy in its label, and gave the sample photo a role.
+- Checked the single main landmark, heading levels and control names in the browser. Repeated the keyboard and touch paths, then lint, type checking, export and the full web run. No errors or failed requests. Axe found no violations in the 18 prototype states sampled or in the desktop frame. The write-up still needs keyboard access to the pictures in a narrow window.

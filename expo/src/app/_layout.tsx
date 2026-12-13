@@ -55,7 +55,7 @@ function WalletFrame() {
   const height = framed ? Math.min(window.height - 48, 880) : window.height;
   const width = framed ? 410 : window.width;
   return (
-    <View style={{ flex: 1, backgroundColor: C.stage, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 64 }}>
+    <View role="main" style={{ flex: 1, backgroundColor: C.stage, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 64 }}>
       {framed && window.width >= 980 ? <About /> : null}
       <View
         style={
@@ -121,7 +121,7 @@ function Routes() {
 function About() {
   return (
     <View style={{ width: 300, gap: 14 }}>
-      <Text accessibilityRole="header" style={{ fontFamily: 'PublicSans_800ExtraBold', fontSize: 34, lineHeight: 38, letterSpacing: -0.8, color: '#FFFFFF' }}>
+      <Text accessibilityRole="header" aria-level={1} style={{ fontFamily: 'PublicSans_800ExtraBold', fontSize: 34, lineHeight: 38, letterSpacing: -0.8, color: '#FFFFFF' }}>
         A wallet for Login.gov
       </Text>
       <Text style={{ fontFamily: 'PublicSans_400Regular', fontSize: 16, lineHeight: 24, color: C.soft }}>

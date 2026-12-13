@@ -79,7 +79,7 @@ export default function Check() {
             </View>
             {photo ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: short ? 62 : 84, paddingVertical: short ? 6 : 10, borderTopWidth: 1, borderColor: C.hair }}>
-                <View accessibilityLabel="Where the holder’s photo goes" style={{ width: short ? 42 : 52, height: short ? 50 : 64, borderRadius: 8, backgroundColor: '#E8EDF5', borderWidth: 1, borderColor: 'rgba(20,33,61,0.07)', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' }}>
+                <View accessible accessibilityRole="image" accessibilityLabel="Where the holder’s photo goes" style={{ width: short ? 42 : 52, height: short ? 50 : 64, borderRadius: 8, backgroundColor: '#E8EDF5', borderWidth: 1, borderColor: 'rgba(20,33,61,0.07)', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' }}>
                   <Icon name="person" size={short ? 38 : 46} color="#697994" sw={1.6} />
                 </View>
                 <View style={{ flex: 1, gap: 1 }}>

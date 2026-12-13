@@ -631,7 +631,7 @@ def move_cards(w: Wallet, start):
     w.step("back, and it goes home", 700)
     w.expect("after carrying the license out and coming back", w.order(), start)
 
-    c = w.box("Verified person. Open the details")
+    c = w.box("Verified person. Name Jordan Rivera")
     page.mouse.move(c["x"] + c["width"] * 0.8, c["y"] + c["height"] * 0.3)
     page.mouse.down()
     for i in range(1, 9):
@@ -701,7 +701,7 @@ def disclosures(w: Wallet):
 
 def address_and_family(w: Wallet):
     page = w.page
-    w.tap_label("Verified person. Open the details")
+    w.tap_label("Verified person. Name Jordan Rivera")
     w.see("Matches Social Security")
     w.step("verified person", 900)
     w.tap("Change your current address")
@@ -948,7 +948,7 @@ def navigation_cases(w: Wallet):
     w.tap_label("Back")
     w.step("a moved person keeps the printed address")
 
-    w.tap_label("Verified person. Open the details")
+    w.tap_label("Verified person. Name Jordan Rivera")
     w.tap_label("Add to your phone’s wallet")
     for wallet in ("Samsung Wallet", "Apple Wallet"):
         w.tap(wallet)
@@ -966,7 +966,7 @@ def navigation_cases(w: Wallet):
     w.see("Also in Apple, Google and Samsung Wallet")
     w.tap_label("Back")
     w.tap("Wallet")
-    w.tap_label("Verified person. Open the details")
+    w.tap_label("Verified person. Name Jordan Rivera")
     w.tap_label("View your phone wallet copies")
     w.expect("all three copies present", page.get_by_text("Added", exact=True).count(), 3)
     w.expect("no fourth copy offered", page.get_by_role("button", name="Add this card").count(), 0)
@@ -986,7 +986,7 @@ def navigation_cases(w: Wallet):
     w.tap("End all")
     w.see("Nothing is shared right now")
     w.tap("Wallet")
-    w.tap_label("Verified person. Open the details")
+    w.tap_label("Verified person. Name Jordan Rivera")
     w.expect("taking back all copies clears the issuer button", w.held("Add to your phone’s wallet"), True)
     w.tap_label("Back")
     w.card("veteran")
@@ -1284,15 +1284,15 @@ def keyboard_cases(w: Wallet):
 
     initial = w.box(CARDS["refund"])["y"]
     press("Tab")
-    focus("Account and settings")
+    focus("Account and settings, JR")
     press("Enter")
     w.expect("current sample person", page.get_by_role("radio", name="Jordan Rivera", checked=True).count(), 1)
     press("Tab")
     focus("Close")
     press("Enter")
-    focus("Account and settings")
+    focus("Account and settings, JR")
     press("Tab")
-    focus("Verified person. Open the details.")
+    focus("Verified person. Name Jordan Rivera.")
     for name in ["passport", "license", "family", "veteran", "employee", "refund"]:
         press("Tab")
         w.expect(f"focus on {name}", page.evaluate("document.activeElement.ariaLabel").startswith(CARDS[name]), True)
