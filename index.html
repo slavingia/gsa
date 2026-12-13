@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A wallet for Login.gov: a design concept</title>
-<meta name="description" content="A design concept for holding verified credentials, relationships and statuses in Login.gov, and proving them to anyone. Not an official product.">
+<meta name="description" content="A concept for reviewing government records and sharing verified facts from your wallet. Not an official product.">
 <meta property="og:title" content="A wallet for Login.gov: a design concept">
-<meta property="og:description" content="One place to hold the facts government already knows about you, and to prove them to anyone you choose. A concept, not an official product.">
+<meta property="og:description" content="See which agencies hold your records. Pull a copy into your wallet and choose what to share. A concept, not an official product.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://slavingia.github.io/gsa/">
 <meta property="og:image" content="https://slavingia.github.io/gsa/assets/og.jpg">
@@ -72,6 +72,32 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 .n{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#FFFFFF;font-size:13px;line-height:1;font-weight:700}
 .after{margin-top:44px;max-width:30em;font-size:clamp(20px,2.3vw,24px);line-height:1.38;letter-spacing:-.01em;font-weight:500;color:var(--ink)}
 
+.guide,.records-limits{margin-top:64px}
+.guide h3,.records-heading{font-size:clamp(24px,3vw,32px);line-height:1.16;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.guide-links{margin-top:20px;font-size:16px}
+.agencies{width:100%;border-collapse:collapse;margin-top:28px;font-size:15.5px;line-height:1.48;text-align:left}
+.agencies caption{text-align:left;color:var(--muted);margin-bottom:14px}
+.agencies th,.agencies td{vertical-align:top;border-bottom:1px solid var(--line);padding:16px 16px 16px 0;text-align:left;text-wrap:pretty}
+.agencies th{font-weight:600}
+.agencies thead th{position:sticky;top:0;color:#fff;background:var(--ink);font-size:16px}
+.agencies th:first-child{padding-left:16px;width:19%}
+.agencies td:nth-child(2){width:25%}
+.agencies td:nth-child(3){width:30%}
+.agencies .category{scroll-margin-top:90px}
+.agencies .category th{background:#E5EAF4;font-size:17px;padding:12px 16px;font-weight:700;width:auto}
+.agencies .cell-label{display:none}
+@media(max-width:800px){
+  .guide,.records-limits{margin-top:44px}
+  .agencies,.agencies tbody,.agencies caption{display:block}
+  .agencies thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+  .agencies tr{display:grid;gap:9px;border-bottom:1px solid var(--line);padding:18px 0}
+  .agencies tr th,.agencies tr td:nth-child(n){display:block;border:none;padding:0;width:auto}
+  .agencies th:first-child{padding:0;width:auto;font-size:17px;line-height:1.32}
+  .agencies .category{padding:0;margin-top:20px;border:none}
+  .agencies .category th:first-child{padding:12px 16px}
+  .agencies .cell-label{display:inline;font-weight:600}
+}
+
 .materials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:40px}
 .swatch{height:132px;border-radius:18px;box-shadow:0 1px 2px rgba(20,33,61,.25),0 14px 30px rgba(20,33,61,.18)}
 .sw-denim{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(5,12,34,.14),rgba(5,12,34,.30)),#2C4274 url(assets/denim.webp) 0 0/384px 192px}
@@ -112,7 +138,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <h1>A wallet for Login.gov</h1>
-      <p class="lede">One place to hold the facts government already knows about you, and to prove them to anyone you choose.</p>
+      <p class="lede">See which agencies hold your records. Pull a copy into your wallet and choose what to share.</p>
       <p><a class="try" href="prototype/">Open the prototype</a></p>
       <p class="hint">Tap a card to open it. Drag it to move it. Press your initials to turn off sound, arrange the cards or try the other sample person.</p>
       <p class="note">A design concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples.</p>
@@ -149,10 +175,228 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
+<section class="sec" id="records">
+  <div class="wrap">
+    <div class="records-intro">
+      <h2>Which agencies have records about me?</h2>
+      <p class="lead">I can get a copy of my earnings from Social Security. I can get a wage transcript from the IRS. If I see something different on the two, why can’t I put them side by side on my phone, then send the part I want someone to check?</p>
+      <p class="lead">In this concept, I ask an agency for a signed copy. I can stop there. If I choose to send anything, I pick the recipient and see the exact fields first. The other agency never gets to look through my records. Login.gov would vouch for my identity and move what I approve without keeping a copy.</p>
+    </div>
+    <div class="records-limits">
+      <h3 class="records-heading">What your approval can change</h3>
+      <ul class="rules open">
+        <li><b>Some records already move</b><span><a href="https://www.irs.gov/businesses/small-businesses-self-employed/combined-annual-wage-reporting-missing-form-w-2-inquiries">SSA shares W-2 data with the IRS</a>. I’d still like to see what each has and send my own evidence if something looks wrong. I couldn’t verify a ready-made family record at SSA.</span></li>
+        <li><b>Some uses need their own permission</b><span><a href="https://uscode.house.gov/us/usc/t26/s6103/">Section 6103</a> protects tax returns and return information. There are specific exceptions. Today, <a href="https://studentaid.gov/articles/fafsa-student-steps/">FAFSA has its own consent and approval process</a> for an IRS transfer. A tap here wouldn’t replace it.</span></li>
+        <li><b>Some answers are off limits</b><span>Under Title 13, <a href="https://uscode.house.gov/us/usc/t13/s8/">a transcript for you</a> is different from <a href="https://uscode.house.gov/us/usc/t13/s9/">access to individual census reports</a>. The IRS can’t use the Census Bureau’s confidential household responses to check your address.</span></li>
+        <li><b>Most of these connections would have to be built</b><span>Records come in different formats. Each use needs a way to confirm the source, authority to release and accept the facts, and a way to correct mistakes. Some would need an agreement or a change in law.</span></li>
+      </ul>
+    </div>
+    <div class="guide" id="agency-guide">
+      <h3>What can I get today?</h3>
+      <p class="lead">Start with the office that holds the record. Which ones know you depends on where you’ve lived, worked, served or received help. Some records arrive as a letter. Others take a signed request, proof of identity or a fee. Parts may be withheld.</p>
+      <p class="lead">The <a href="https://www.justice.gov/opcl/privacy-act-1974">Privacy Act</a> provides a way to seek access and corrections for many federal records. <a href="https://www.justice.gov/opcl/overview-privacy-act-1974-2020-edition/access">Exceptions apply</a>. Getting your own copy doesn’t give an agency permission to release it to someone else.</p>
+      <p class="guide-links">Jump to <a href="#work">work</a>, <a href="#money">money</a>, <a href="#identity">identity</a>, <a href="#travel">travel</a>, <a href="#service">service</a> or <a href="#health">health and support</a>. <a href="#refund">Skip the table</a></p>
+      <table class="agencies" role="table">
+        <caption>Federal records and state examples. All wallet features are proposals.</caption>
+        <thead role="rowgroup">
+          <tr role="row"><th scope="col" role="columnheader">Agency</th><th scope="col" role="columnheader">What it holds</th><th scope="col" role="columnheader">Can I get it today?</th><th scope="col" role="columnheader">What a wallet would add</th></tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr id="work" class="category" role="row"><th colspan="4" scope="rowgroup" role="rowheader">Income and work</th></tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Social Security Administration (SSA)</th>
+            <td role="cell">Social Security number record, name, yearly earnings and benefits. <a href="https://www.ssa.gov/forms/ss-5.pdf">Card applications</a> can name parents.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Review <a href="https://www.ssa.gov/prepare/review-record-earnings">earnings</a> or get a <a href="https://www.ssa.gov/manage-benefits/get-benefit-letter">benefit letter</a> online. Request your <a href="https://www.ssa.gov/privacy/submit_privacy_act_request.html">original application or extract</a> for a fee.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Send a year of earnings and, separately, a confirmed family link. A parent entry alone can’t prove custody.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Internal Revenue Service (IRS)</th>
+            <td role="cell">Return and account details, W-2 and 1099 data, payments.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Download <a href="https://www.irs.gov/individuals/transcript-types-for-individuals-and-ways-to-order-them">transcripts</a>, request certain ones by mail or review <a href="https://www.irs.gov/payments/online-account-for-individuals">payments online</a>.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Keep a transcript. Use just one income figure for an authorized purpose.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Office of Personnel Management (OPM) and your agency</th>
+            <td role="cell">Federal civilian <a href="https://data.opm.gov/resources/data-sources">workforce data</a> and retirement payments. The employer keeps the current personnel folder.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Ask <a href="https://www.opm.gov/frequently-asked-questions/personnel-documentation-faq/personnel-documentation/how-can-i-get-a-copy-of-my-official-personnel-folder-sf-50/">agency HR for your SF-50</a>. Retirees can download an <a href="https://www.opm.gov/support/retirement/how-to/get-your-monthly-annuity-payment-statement/">annuity statement</a>.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Carry a dated employment record without salary or payroll details.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Department of Labor</th>
+            <td role="cell">Federal workers’ compensation claims and decisions.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Verified claimants can <a href="https://www.dol.gov/agencies/owcp/FECA/fec-faq">view and save their case in ECOMP</a>.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Save a case decision apart from medical reports.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Railroad Retirement Board</th>
+            <td role="cell">Credited railroad service months and compensation.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Print a <a href="https://www.rrb.gov/Benefits/myRRB/ServiceCompHistory">service statement</a> in myRRB or request one by mail.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Check the months credited for a particular year.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">State unemployment office</th>
+            <td role="cell">Reported wages used for unemployment insurance and benefit decisions.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>In New York, check the <a href="https://dol.ny.gov/node/67571">monetary determination</a> or <a href="https://dol.ny.gov/node/67566">request your own records</a>.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Spot a missing quarter and ask the state to check it.</td>
+          </tr>
+        </tbody>
+        <tbody role="rowgroup">
+          <tr id="money" class="category" role="row"><th colspan="4" scope="rowgroup" role="rowheader">Money and education</th></tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Treasury’s Bureau of the Fiscal Service</th>
+            <td role="cell">Federal <a href="https://fiscal.treasury.gov/payments-from-government/treasury-check-information-system-tcis">payment data</a>, savings bonds and debts referred for offset.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>View bonds in <a href="https://www.treasurydirect.gov/savings-bonds/manage-bonds/treasurydirect/td-tour-individuals/manage-account/">TreasuryDirect</a>. Ask about an <a href="https://fiscal.treasury.gov/debt-management/treasury-offset-program-top/faqs-for-the-public">offset notice</a>. The creditor agency handles the debt.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Hold a dated bond statement. No single list of all government payments is assumed.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Department of Education</th>
+            <td role="cell">Federal student grants, loan balances and repayment plans.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>See <a href="https://studentaid.gov/articles/key-facts-accounts/">loans and grants on StudentAid.gov</a>. Your <a href="https://studentaid.gov/articles/prepare-for-payments/">loan servicer</a> sends billing statements.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Separate principal from interest and show the date of the balance.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Small Business Administration (SBA)</th>
+            <td role="cell">SBA-serviced loans, including disaster loans to individuals.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>For <a href="https://www.sba.gov/loans/make-payment-sba/">supported loans</a>, see the balance and statements in the SBA Loan Portal.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Keep the loan notice apart from disaster grants.</td>
+          </tr>
+        </tbody>
+        <tbody role="rowgroup">
+          <tr id="identity" class="category" role="row"><th colspan="4" scope="rowgroup" role="rowheader">Identity and addresses</th></tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">U.S. Postal Service (USPS)</th>
+            <td role="cell">A mail forwarding order, including old and new addresses.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Check the confirmation and <a href="https://faq.usps.com/s/article/Change-of-Address-The-Basics">manage the order</a> with its code and the new ZIP Code.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Offer a mailing address to offices still using the old one. Forwarding alone doesn’t establish residence.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">State DMV</th>
+            <td role="cell">Driver’s license, class, status and driving history.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Rules vary. <a href="https://dmv.ny.gov/records/get-my-own-driving-record-abstract">New York</a> sells downloadable driving records.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Compare the name on a license with the current one on file.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Birth records office</th>
+            <td role="cell">The birth registered in that state or territory.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Ask the <a href="https://www.usa.gov/birth-certificate">office where you were born</a> for a certified copy.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Keep a birth extract, with other people’s information left out.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Marriage records office</th>
+            <td role="cell">A recorded marriage and its date and place.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Start with the <a href="https://www.usa.gov/marriage-certificate">state where you married</a>. The issuing office and rules vary.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Carry a record of that event, separate from current marital status.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Census Bureau</th>
+            <td role="cell">Confidential census responses.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>A paid <a href="https://www.census.gov/topics/population/genealogy/agesearch.html">age search</a> can produce a personal transcript. You can direct that result to an agency.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Keep that limited result. Block an IRS request to inspect confidential household answers for an address check.</td>
+          </tr>
+        </tbody>
+        <tbody role="rowgroup">
+          <tr id="travel" class="category" role="row"><th colspan="4" scope="rowgroup" role="rowheader">Travel and citizenship</th></tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">State Department</th>
+            <td role="cell">Passport applications and related records. Travel stamps aren’t part of this file.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Send a <a href="https://travel.state.gov/en/passports/after-you-apply/passport-record-copies.html">written request for copies</a> with identification.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>See the name and expiration date beside the passport card.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">U.S. Citizenship and Immigration Services (DHS)</th>
+            <td role="cell">Immigration petitions, applications and naturalization records.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span><a href="https://www.uscis.gov/foia">Request your file</a> under FOIA or the Privacy Act. A <a href="https://www.uscis.gov/n-565">replacement certificate</a> takes a separate application.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Save one notice without bringing the entire file onto the phone.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Customs and Border Protection (DHS)</th>
+            <td role="cell">International trips and trusted traveler membership.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Request <a href="https://www.help.cbp.gov/s/article/Article-1341?language=en_US">your travel records</a> through FOIA. Check your <a href="https://www.help.cbp.gov/s/article/Article-1309?language=en_US">Trusted Traveler account</a> separately.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Review a trip without displaying a membership number.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Transportation Security Administration (DHS)</th>
+            <td role="cell">TSA PreCheck enrollment and eligibility.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span><a href="https://www.tsa.gov/sites/default/files/tsa_precheck_callcenter-onesheet.pdf">Ask TSA or the enrollment provider</a> about status, number or expiry. That’s a lookup.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Keep a dated enrollment result separate from travel history.</td>
+          </tr>
+        </tbody>
+        <tbody role="rowgroup">
+          <tr id="service" class="category" role="row"><th colspan="4" scope="rowgroup" role="rowheader">Military service</th></tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Department of Defense</th>
+            <td role="cell">Service personnel files, orders and separation documents.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Eligible service members and veterans can <a href="https://milconnect.dmdc.osd.mil/milconnect/help/topics/dpris-overview.htm">request available documents in milConnect</a>.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Send VA just a branch and service dates with your name.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">National Archives</th>
+            <td role="cell">Military files including DD 214 discharge papers. <a href="https://www.archives.gov/veterans/military-service-records/locations">Custody depends on service and date</a>.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span><a href="https://www.archives.gov/veterans/military-service-records">Request copies</a> online or send Standard Form 180 to the right office.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Keep the discharge document with the office that supplied it and the date.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Department of Veterans Affairs (VA)</th>
+            <td role="cell">Service details, disability ratings, benefits and health records.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Check <a href="https://www.va.gov/disability/view-disability-rating/">ratings</a>. Download <a href="https://www.va.gov/records/download-va-letters/">benefit letters</a> or <a href="https://www.va.gov/health-care/review-medical-records/">medical records</a>.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Prove a combined rating without sending diagnoses.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Selective Service System</th>
+            <td role="cell">Registration date and number, if registered.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span><a href="https://www.sss.gov/verify/about/">Verify online</a> and print a letter.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Keep confirmation without displaying the number.</td>
+          </tr>
+        </tbody>
+        <tbody role="rowgroup">
+          <tr id="health" class="category" role="row"><th colspan="4" scope="rowgroup" role="rowheader">Health and support</th></tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Centers for Medicare &amp; Medicaid Services (CMS)</th>
+            <td role="cell">Medicare enrollment and claims.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Print a <a href="https://www.medicare.gov/basics/get-started-with-medicare/using-medicare/your-medicare-card">Medicare card</a>. Download <a href="https://www.medicare.gov/providers-services/claims-appeals-complaints/claims/share-your-medicare-claims">claims or share them with an app</a>.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Take just the coverage dates, leaving claims out.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Federal Health Insurance Marketplace</th>
+            <td role="cell">Marketplace coverage and premiums.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Eligible households can download <a href="https://www.healthcare.gov/tax-form-1095/">Form 1095-A</a> from their Marketplace account.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Keep the months covered under a former plan.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">State Medicaid agency</th>
+            <td role="cell">Medicaid coverage and payment records.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>In New York, <a href="https://www.health.ny.gov/health_care/medicaid/members/claims/">request payment records</a>. New York City also offers <a href="https://www.nyc.gov/site/hra/help/access-hra-frequently-asked-questions.page">coverage letters</a> for supported cases.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Keep a dated summary for one period of coverage.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">State or local SNAP office</th>
+            <td role="cell">Food assistance decisions and benefit amounts.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>In New York, ask a caseworker for an <a href="https://otda.ny.gov/policy/gis/2025/25DC002-Attachment-1.pdf">approval notice or budget</a>.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Hold proof of participation apart from the family budget.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Housing and Urban Development (HUD) and local housing authorities</th>
+            <td role="cell"><a href="https://www.hud.gov/program_offices/public_indian_housing/systems/pic/50058">Household reports</a> for public housing and vouchers.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Request <a href="https://www.hud.gov/stat/oa/privacy-act">your HUD records</a> with proof of identity. The local authority has its own file.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Keep the period of assistance without other household members’ details.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Federal Emergency Management Agency (DHS)</th>
+            <td role="cell">Disaster assistance applications, decisions and letters.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Sign in at DisasterAssistance.gov to see <a href="https://www.fema.gov/ht/print/pdf/node/692164">status and correspondence</a>.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Keep a decision letter handy after a move.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="guide-links"><a href="#records">Back to your records</a></p>
+    </div>
+  </div>
+</section>
+
 <section class="sec" id="refund">
   <div class="wrap">
     <h2>A tax refund made out to you</h2>
-    <p class="lead">I’d start with a refund. In this example the IRS owes Jordan Rivera $1,284. It knows who to pay. Why should Jordan have to find a routing number, copy an account number and hope they got every digit right?</p>
+    <p class="lead">In this example the IRS owes Jordan Rivera $1,284. It knows who to pay. Why should Jordan have to find a routing number, copy an account number and hope they got every digit right?</p>
     <div class="shots three" role="group" aria-label="Claiming a tax refund">
       <figure class="shot"><img src="assets/screens/refund.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan Rivera’s Verified payee card above a choice of two accounts for a $1,284 IRS refund. A third bank cannot receive instant deposits."><figcaption><b><span class="n">1</span><span>Choose where it goes</span></b>Jordan holds a Verified payee card. Login.gov vouches for Jordan’s identity. Each bank matches Jordan to an account. Only two can take an instant deposit.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/deposited.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The IRS approved the refund, Treasury’s Fiscal Service sent it over FedNow and Wells Fargo received it in Jordan’s savings account."><figcaption><b><span class="n">2</span><span>Approve the deposit</span></b>Jordan picks savings at Wells Fargo. The IRS confirms the refund. Treasury’s Fiscal Service sends it over the Federal Reserve’s FedNow Service. Jordan’s bank makes the money available.</figcaption></figure>
