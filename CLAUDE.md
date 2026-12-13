@@ -8,7 +8,7 @@ This repo is a static page (`index.html`) with its images, textures and fonts un
 - After changing anything in `expo/`, run `npm run lint`, `npm run typecheck` and `npm run export:web` there, and commit the new `prototype/` with it. Then run `python3 scripts/check_web.py`: it taps and drags through the web build as both sample people, and fails on a console error, a failed request, or a card that ends up in the wrong place. For a focused run, use `python3 scripts/check_web.py --case navigation` or see `--help` for the other cases. Still run the whole check before committing.
 - The app keeps the "Concept, sample data" mark on every screen. Do not add fields that ask for real personal details such as a Social Security number, a password or a sign-in code. Nothing in the app is typed: where a real version would ask for something, show a sample and say so, as the screens for adding a child and changing an address do.
 - There are no dead ends. Every card opens, and every button and every row with a chevron leads somewhere. If a step cannot be built yet, leave its button out instead of having it say so.
-- Use only sample names and records. The sample people, their cards and their records are in `expo/src/data.ts`.
+- Use only sample names and records. The sample people and cards are in `expo/src/data.ts`. The agency files are in `expo/src/records/files.ts`.
 
 ### How the app is put together
 
@@ -40,6 +40,16 @@ This repo is a static page (`index.html`) with its images, textures and fonts un
 - The sounds are synthesized by `expo/scripts/make_sfx.py` (`npm run sfx`). Change a recipe there instead of editing a WAV by hand.
 - `asyncRoutes` is off in `app.json`. With it on, the web build fetches each screen's code on the first visit and shows a blank frame in the middle of the move.
 - Textures go through `Texture` (`texture.tsx`, `texture.web.tsx`). On the web, an image background set to repeat draws its tile once and stops.
+
+### Agency records
+
+- The four tabs are Wallet, Records, Share and Activity. Records uses `tabs="Records"` so its panel can have the heading “Your records.” Keep the six topics in `records/files.ts` and the person’s available files in `sampleFiles`. Every office has an agency date, a description of what it holds, a way to seek a copy today and a sample document. Keep the agency guide in `index.html` in step with it. Distinguish an existing right or access channel from a proposed exchange.
+- A file at the source and a copy in `copies` share the same object until the source changes. Replace the file on an update. Never mutate a saved copy. Use `Pull` and `pullRecord` to replace a copy only after the agency answers. Put rich layouts in `records/document.tsx`. The first field identifies the holder. A copy belongs in Documents without taking a strip in the pocket.
+- `choices` in `records/routes.ts` lists the destinations, purpose, allowed fields and term for each document. Use field names from the source. A one-time approval is the default. Family links require an explicit choice. Give a copy with no destination a reason. The Census limit applies to household reports, separate from a person’s own age search. The DMV can refuse a type of evidence before any address is sent.
+- Use `RequestScreen` with a plan for a send or an incoming agency request. Keep the record and recipient IDs in the route and the values in the wallet. Approval snapshots the chosen fields. `RecordTransfer` beside the router runs the answers if the person leaves. Each recipient gets an independent Activity entry. A refusal carries no field values. Only an accepted name or mailing address can change a receiving profile. A correction request stays in review with the original date on file.
+- Read the comparison from the agency files. Use `besideTitle` to show a difference on Wallet without shrinking the pocket. Keep a confirmed home address separate from a mailing address and both separate from the printed license. Confirming a move sends nothing. A separate `mailOrder` shows who will get the next address. Capture those grants at approval and check each grant again before delivering an update. Reset copies, pending decisions and Activity together with the wallet.
+- Add independent expected values and outcomes to `scripts/check_web.py`. Use the `pulls`, `push`, `exceptions`, `mismatch` and `updates` cases for focused checks, then run the whole file. When checking that a field was withheld, scope the assertion to the active screen. Expo can keep the previous document mounted behind the review.
+
 
 ## Pull requests
 

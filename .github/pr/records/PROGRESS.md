@@ -50,3 +50,7 @@
 - Added a way to try a later change. Confirming a home address by letter makes a separate forwarding order available. Approval names the offices with current grants. The wallet sends the new address to USPS, then passes it only to offices with an approval that is still active. Each delivery has its own receipt. A forwarding order in this sample has no effect on real mail.
 - Tried two moves for each person. Ended the IRS grant for Jordan before the first move and saw only VA receive the next address. Ended the remaining grant before the next move. Pulled both receiving files again and checked the addresses. Confirming alone sent nothing. Leaving an approved order let it finish. Starting over mid-send cleared it.
 - The additional row was pushing part of the identity card out of view at 664. Shortened the row and used the compact identity card with Casey’s earlier name. Looked at the new screens at both heights. Checked the 32 mailing views for accessibility, contrast, target sizes and text overflow. Lint, typecheck, export and all browser cases passed without console errors or failed requests.
+
+## December 13, 2026 · Walkthrough
+
+- Put the SSA pull, IRS approval, ending it and checking both people’s differences first in the README demo. Kept the earlier card and refund examples available after it. Added steps for the two-recipient address example and the limits. Recorded the rules for snapshots, authority, per-recipient receipts, later moves and independent test data in CLAUDE.md.
