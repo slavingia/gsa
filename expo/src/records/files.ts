@@ -149,11 +149,10 @@ export function sampleFiles(person: Persona): Files {
       holds: 'Your license class, driving status, birth date and the address on the license.',
       today: 'Order a driving record from your state DMV. Ask that office to fix a mistake.',
       updated: 'Oct 16, 2026',
-      fields: { 'Name on license': cardholder('license', person), 'Date of birth': jordan ? '04/21/1988' : '09/13/1996', 'Printed address': idAddress, Class: 'D', Status: 'Valid' },
-      private: 'Check this date before sharing. A mistake here could spread to another office.',
+      fields: { 'Name on license': cardholder('license', person), 'Date of birth': jordan ? '04/21/1988' : '09/13/1996', 'Printed address': idAddress, License: 'Class D · Valid' },
     },
     state: {
-      agency: 'State Department', short: 'State', title: 'Passport record',
+      agency: 'State Department', short: 'State Dept.', title: 'Passport record',
       holds: 'Your passport application and issuance record. Entry and exit history is separate.',
       today: 'Request a copy of your passport records in writing from the State Department.',
       updated: jordan ? 'Mar 16, 2023' : 'Jun 11, 2024',

@@ -6,7 +6,7 @@ import { useShort } from '../frame';
 import { C, type } from '../theme';
 import { TODAY, type AgencyFile, type RecordId } from './files';
 
-function Facts({ fields, omit = [] }: { fields: AgencyFile['fields']; omit?: string[] }) {
+export function Facts({ fields, omit = [] }: { fields: AgencyFile['fields']; omit?: string[] }) {
   const short = useShort();
   return (
     <View style={{ paddingHorizontal: 16 }}>

@@ -5,6 +5,7 @@ import { chevron, Heading, MiniCard, Row, Sheet, Status } from '../components/ui
 import { useShort } from '../frame';
 import { useWallet } from '../store';
 import { C } from '../theme';
+import { sharedWith } from './routes';
 import { type Files, type RecordGroup, type RecordId } from './files';
 
 export const colors = [C.navy, C.cardTeal, C.cardRust, C.cardPlum, C.cardKhaki, C.cardGreen];
@@ -18,7 +19,7 @@ export function openRecord(id: RecordId) {
 }
 
 export function AgencyRow({ id, first, saved }: { id: RecordId; first: boolean; saved?: boolean }) {
-  const { files, copies } = useWallet();
+  const { files, copies, log } = useWallet();
   const file = files[id];
   const copy = copies[id];
   if (!file) return null;
@@ -26,10 +27,12 @@ export function AgencyRow({ id, first, saved }: { id: RecordId; first: boolean; 
   const title = saved && copy ? copy.title : file.agency;
   const who = saved ? file.agency : file.title;
   const updated = saved && copy ? copy.updated : file.updated;
-  const sub = `${who} · ${updated}`;
+  const history = sharedWith(id, log, files);
+  const limit = id === 'census' ? 'Household answers protected' : id === 'dmv' ? 'Check birth date' : file.private ? 'For you only' : '';
+  const sub = [`${who} · ${updated}`, history || limit].filter(Boolean).join(' · ');
   return (
     <Row first={first} title={title} sub={sub} minHeight={74}
-      label={`${title}. ${who}. Updated ${updated}. ${state}`}
+      label={`${title}. ${sub}. ${state}`}
       right={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
           <Status color={!copy ? C.ink2 : copy !== file ? C.blue : C.green}>{state}</Status>

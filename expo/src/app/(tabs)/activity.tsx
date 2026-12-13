@@ -10,9 +10,11 @@ import type { LogEntry } from '../../data';
 import { useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
-const COLOR: Record<LogEntry['status'], string> = { Active: C.green, Shared: C.ink2, Declined: C.red, Expired: C.ink2, Ended: C.ink2, Deposited: C.green, Pulled: C.ink2 };
+const COLOR: Record<LogEntry['status'], string> = { Active: C.green, Shared: C.ink2, Declined: C.red, Expired: C.ink2, Ended: C.ink2, Deposited: C.green, Pulled: C.ink2, Refused: C.ink2, 'In review': C.blue };
 
 function Entry({ e, first, fresh, onEnd }: { e: LogEntry; first: boolean; fresh: boolean; onEnd?: () => void }) {
+  const [details, setDetails] = useState(false);
+  const receipt = e.receipt;
   return (
     <View>
       <Flash on={fresh} />
@@ -29,9 +31,27 @@ function Entry({ e, first, fresh, onEnd }: { e: LogEntry; first: boolean; fresh:
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <Txt style={[type(12.5, 17, 400, C.ink2), { flex: 1 }]}>{e.meta}</Txt>
             {onEnd ? (
-              <EndShare label={e.delegate ? `End access for ${e.delegate.name}` : `End sharing with ${e.title}${e.copy ? ` for ${e.what}` : ''}`} onPress={onEnd} />
+              <EndShare label={receipt ? `End sharing ${e.title}` : e.delegate ? `End access for ${e.delegate.name}` : `End sharing with ${e.title}${e.copy ? ` for ${e.what}` : ''}`} onPress={onEnd} />
             ) : null}
           </View>
+          {receipt ? (
+            <View>
+              <Tap accessibilityRole="button" accessibilityLabel={`${details ? 'Hide details' : 'See details'} · ${e.title}`}
+                accessibilityState={{ expanded: details }} onPress={() => setDetails(!details)}
+                style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingRight: 14 }}>
+                <Txt style={type(14, 18, 600, C.blue)}>{details ? 'Hide details' : 'See details'}</Txt>
+              </Tap>
+              {details ? (
+                <View style={{ paddingBottom: 6, gap: 5 }}>
+                  <Txt style={type(14, 19, 500)}>{receipt.refusal ?? receipt.purpose}</Txt>
+                  {receipt.facts.map(([label, value]) => (
+                    <Txt key={label} style={type(14, 19, 400, C.ink2)}>{`${label} · ${value}`}</Txt>
+                  ))}
+                  {e.status === 'Active' ? <Txt style={type(14, 19, 400, C.ink2)}>Ending access stops updates. The agency keeps earlier copies.</Txt> : null}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       </View>
     </View>

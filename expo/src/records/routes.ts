@@ -1,0 +1,134 @@
+import { listNames, type LogEntry } from '../data';
+import { type Files, type RecordId } from './files';
+
+export type Plan = {
+  from: RecordId;
+  to: RecordId[];
+  purpose: string;
+  fields: string[];
+  optional?: string[];
+  update?: 'Name' | 'Mailing address';
+  ongoing?: boolean;
+  note: string;
+  refusal?: string;
+  correction?: boolean;
+  requested?: boolean;
+};
+
+export type Delivery = {
+  id: string;
+  plan: Plan;
+  facts: [string, string][];
+  ongoing: boolean;
+};
+
+export type Receipt = {
+  from: RecordId;
+  to: RecordId;
+  facts: [string, string][];
+  purpose: string;
+  correction?: boolean;
+  refusal?: string;
+};
+
+export function names(ids: RecordId[], files: Files) {
+  return listNames(ids.map((id) => files[id]?.short ?? ''));
+}
+
+export function choices(from: RecordId, files: Files): Plan[] {
+  const source = files[from];
+  if (!source) return [];
+  switch (from) {
+    case 'ssa': {
+      const family = !!source.fields['Parent of'];
+      const name = (to: RecordId[]): Plan => ({
+        from, to, fields: ['Name'], update: 'Name', ongoing: true,
+        purpose: to.length > 1 ? 'Update the name on both accounts.' : 'Update the name on your student loan.',
+        note: 'Your earnings stay here. A printed ID keeps the name it had when issued.',
+      });
+      return [
+        {
+          from, to: ['irs'], fields: ['Name', '2025 earnings', ...(family ? ['Parent of'] : [])],
+          optional: ['2025 earnings', 'Parent of'], update: 'Name', ongoing: true,
+          purpose: family ? 'Match your name and check any earnings or family links against IRS records.' : 'Match your name and check any earnings against employer reports.',
+          note: 'SSA already sends wage data to the IRS. You can send your own evidence for review.',
+        },
+        name(['education']),
+        name(['irs', 'education']),
+      ];
+    }
+    case 'irs':
+      return [{
+        from, to: ['education'], fields: ['Tax year', 'Adjusted gross income'],
+        purpose: 'Check your income for a student aid review.',
+        note: 'Only your own figures, once. Federal law limits IRS disclosures. FAFSA has its own consent process.',
+      }];
+    case 'usps': {
+      const mail = (to: RecordId[]): Plan => ({
+        from, to, fields: ['Mailing address'], update: 'Mailing address', ongoing: true,
+        purpose: to.length > 1 ? 'Update both offices so their letters reach you.' : to[0] === 'irs' ? 'Update where the IRS sends account notices.' : 'Update where VA sends benefit letters.',
+        note: 'Only your mailing address changes. Your home address and license stay as they are.',
+      });
+      return [
+        mail(['irs']),
+        ...(files.va ? [mail(['va']), mail(['irs', 'va'])] : []),
+        {
+          from, to: ['dmv'], fields: ['Mailing address'],
+          purpose: 'Check whether this address can be used as proof of residence.',
+          note: 'Your wallet checks the type of proof first. An agency may need a different document.',
+          refusal: 'This DMV needs proof of where you live. A forwarding order only tells it where to send mail.',
+        },
+      ];
+    }
+    case 'defense':
+      return [files.va ? {
+        from, to: ['va'], fields: ['Name', 'Branch', 'Service began', 'Service ended'],
+        purpose: 'Confirm your period of service for a VA benefits review.',
+        note: 'Your discharge details and medical history stay out.',
+      } : {
+        from, to: ['education'], fields: ['Name', 'Status', 'Service began'], ongoing: true,
+        purpose: 'Check your active duty dates for student loan benefits.',
+        note: 'Your rank and assignment stay out.',
+      }];
+    case 'va':
+      return [{
+        from, to: ['dmv'], fields: ['Combined rating', 'Effective date'], ongoing: true,
+        purpose: 'Check the rating for a state vehicle fee waiver.',
+        note: 'This sample program asks for your rating. No diagnosis or treatment details go with it.',
+      }];
+    case 'medicare':
+      return [{
+        from, to: ['va'], fields: ['Part A · hospital', 'Part B · medical', 'Coverage'], ongoing: true,
+        purpose: 'Check when your other health coverage began and whether it is active.',
+        note: 'Only enrollment goes to VA. Claims stay with Medicare.',
+      }];
+    default:
+      return [];
+  }
+}
+
+export function serviceRequest(files: Files): Plan {
+  return { ...choices('defense', files)[0], requested: true, ongoing: false };
+}
+
+export const correction: Plan = {
+  from: 'state', to: ['dmv'], fields: ['Name', 'Date of birth'], correction: true,
+  purpose: 'Ask the DMV to check the birth date against your passport.',
+  note: 'Only the DMV can change its file. It may ask you for more proof.',
+};
+
+export function activeShare(plan: Plan, log: LogEntry[]) {
+  return log.some(({ status, receipt }) => status === 'Active' && receipt?.from === plan.from && plan.to.includes(receipt.to));
+}
+
+export function sharedWith(id: RecordId, log: LogEntry[], files: Files) {
+  const recipients = new Set<RecordId>();
+  for (const { receipt } of log) {
+    if (receipt?.from === id && !receipt.refusal) recipients.add(receipt.to);
+  }
+  if (!recipients.size) return '';
+  const active = log.some((e) => e.receipt?.from === id && e.status === 'Active');
+  const ended = log.some((e) => e.receipt?.from === id && e.status === 'Ended');
+  const term = active ? 'Updates on' : ended ? 'Updates ended' : 'Once';
+  return `Shared with ${names([...recipients], files)} · ${term}`;
+}

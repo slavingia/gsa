@@ -1,21 +1,23 @@
 // A share request: an agency or app asks for named facts, you switch each one on or off, then approve.
 // Approving runs the checks one by one, stamps the seal, and takes you back.
 import { Redirect, useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import type { AskId } from '../data';
 import { feel, timeline } from '../feel';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
-import { answerRequest, useAnswer, usePersona } from '../store';
+import { activeShare, names, type Plan, type Delivery } from '../records/routes';
+import { DeliveryProgress } from '../records/transfer';
+import { answerRequest, approveDelivery, useAnswer, usePersona, useWallet } from '../store';
 import { C, type } from '../theme';
 import { Stamp } from './cards';
 import { useAnswers } from './checks';
-import { StepMark, Toggle } from './controls';
+import { Segmented, StepMark, Toggle } from './controls';
 import { Button } from './glass';
 import { Screen } from './screen';
-import { IconTile, Sheet, Txt } from './ui';
+import { IconTile, Note, Sheet, Txt, type IconName } from './ui';
 
 type RequestItem = {
   title: string;
@@ -81,8 +83,37 @@ function AccessTerm({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function RequestScreen({ id, title, ask, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
+type SheetProps = {
+  title: string;
+  icon: IconName;
+  ask: string;
+  done?: boolean;
+  access: string;
+  accessLabel: string;
+  children: ReactNode;
+};
+
+function RequestSheet({ title, icon, ask, done, access, accessLabel, children }: SheetProps) {
   const short = useShort();
+  return (
+    <Sheet mt={short ? 6 : 16} style={{ paddingHorizontal: 18, paddingTop: short ? 12 : 18, paddingBottom: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: short ? 10 : 16 }}>
+        <View style={{ width: 48, height: 48 }}>{done ? <Stamp size={48} fill={C.green} check="#FFFFFF" /> : <IconTile name={icon} size={48} />}</View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{title}</Txt>
+          <Txt style={type(14, 19, 400, C.ink2)}>{ask}</Txt>
+        </View>
+      </View>
+      {children}
+      <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: short ? 8 : 14, marginTop: 4 }}>
+        <AccessTerm label={accessLabel} value={access} />
+        <AccessTerm label="Logged in" value="Activity" />
+      </View>
+    </Sheet>
+  );
+}
+
+function CardRequest({ id, title, ask, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
   const request = usePersona().asks.find((a) => a.id === id);
   const answer = useAnswer(id);
   const [previous] = useState(answer);
@@ -130,14 +161,7 @@ export function RequestScreen({ id, title, ask, items, access, lead, leadMissing
           {started ? null : <Button label="Decline" onPress={decline} sound="back" />}
         </>
       }>
-      <Sheet mt={short ? 6 : 16} style={{ paddingHorizontal: 18, paddingTop: short ? 12 : 18, paddingBottom: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: short ? 10 : 16 }}>
-          <View style={{ width: 48, height: 48 }}>{done ? <Stamp size={48} fill={C.green} check="#FFFFFF" /> : <IconTile name={request.icon} size={48} />}</View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{request.title}</Txt>
-            <Txt style={type(14, 19, 400, C.ink2)}>{ask}</Txt>
-          </View>
-        </View>
+      <RequestSheet title={request.title} icon={request.icon} ask={ask} done={done} access={access} accessLabel={id === 'tax' ? 'Access ends' : 'Access'}>
         {items.map((item, i) => (
           <RecordChoice
             key={item.title}
@@ -147,11 +171,67 @@ export function RequestScreen({ id, title, ask, items, access, lead, leadMissing
             onChange={(value) => setOn(on.map((x, j) => (j === i ? value : x)))}
           />
         ))}
-        <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: short ? 8 : 14, marginTop: 4 }}>
-          <AccessTerm label={id === 'tax' ? 'Access ends' : 'Access'} value={access} />
-          <AccessTerm label="Logged in" value="Activity" />
-        </View>
-      </Sheet>
+      </RequestSheet>
     </Screen>
   );
+}
+
+function AgencyReview({ plan }: { plan: Plan }) {
+  const { files, log, sending } = useWallet();
+  const { from, to, purpose, optional, requested, correction, refusal } = plan;
+  const receiver = names(to, files);
+  const short = useShort();
+  const active = activeShare(plan, log);
+  const [selected, setSelected] = useState(() => plan.fields.filter((field) => field !== 'Parent of'));
+  const [term, setTerm] = useState(0);
+  const [nudge, setNudge] = useState(0);
+  const [delivery, setDelivery] = useState<Delivery>();
+  if (delivery) return <DeliveryProgress delivery={delivery} />;
+  const file = files[from];
+  if (!file) return <Redirect href="/records" />;
+  const chooseTerm = plan.ongoing && !active;
+  const ongoing = !!chooseTerm && term === 1;
+  const missing = plan.fields.find((key) => !optional?.includes(key) && !selected.includes(key));
+  const items = plan.fields.map((key) => ({
+    title: key === 'Parent of' ? 'Family link · optional' : optional?.includes(key) ? `${key} · optional` : key,
+    sub: key === 'Parent of' ? `Parent of ${file.fields[key]}` : file.fields[key],
+  }));
+  const approve = () => setDelivery(approveDelivery(plan, selected, ongoing));
+  const decline = () => {
+    answerRequest('record-request');
+    closeFlow();
+  };
+  const action = correction ? 'Ask for a correction' : refusal ? 'Check and send if accepted' : ongoing ? 'Approve ongoing sharing' : 'Approve once';
+  const title = requested ? 'Record request' : correction ? 'Check the date' : 'Review and send';
+  const lead = missing ? `${missing} is needed for this request.` : short ? undefined : 'Only the fields you choose can go.';
+  const warning = selected.includes('Parent of') ? 'No new children or years.' : 'Mistakes can spread too.';
+  return (
+    <Screen title={title} nav="close" nudge={nudge} lead={lead} actions={
+      <>
+        <Button primary label={sending ? 'Finishing another share' : action} busy={!!sending} disabled={!!missing}
+          onDisabledPress={() => setNudge((n) => n + 1)} onPress={approve} sound="send" />
+        {requested ? <Button label="Decline" onPress={decline} sound="back" /> : null}
+      </>
+    }>
+      <RequestSheet title={`${file.short} to ${receiver}`} icon="building" ask={purpose} access={ongoing ? 'Ongoing' : 'Once'} accessLabel="Access">
+        {items.map((item, i) => {
+          const key = plan.fields[i];
+          return (
+            <RecordChoice key={key} item={item} position={selected.indexOf(key)} step={null}
+              onChange={(on) => setSelected(on ? [...selected, key] : selected.filter((f) => f !== key))} />
+          );
+        })}
+      </RequestSheet>
+      {chooseTerm ? (
+        <View style={{ marginTop: short ? 10 : 14 }}>
+          <Segmented label="How often to send" options={['Once', 'Ongoing']} index={term} onChange={setTerm} />
+        </View>
+      ) : null}
+      <Note>{ongoing ? `Updates go automatically. ${warning} End in Activity. Agencies keep past copies.` : active && plan.ongoing ? 'Updates are already on for a recipient. Review or end each share in Activity.' : plan.note}</Note>
+    </Screen>
+  );
+}
+
+export function RequestScreen(props: RequestProps | { plan: Plan }) {
+  return 'plan' in props ? <AgencyReview plan={props.plan} /> : <CardRequest {...props} />;
 }

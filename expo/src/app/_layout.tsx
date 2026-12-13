@@ -14,6 +14,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Tap } from '../components/motion';
 import { RefundTransfer } from '../components/refund-transfer';
+import { RecordTransfer } from '../records/transfer';
 import { loadSounds } from '../feel';
 import { FrameContext } from '../frame';
 import { clearShowing } from '../store';
@@ -66,6 +67,7 @@ function WalletFrame() {
         <FrameContext.Provider value={{ width, height, framed }}>
           <Routes />
           <RefundTransfer />
+          <RecordTransfer />
         </FrameContext.Provider>
       </View>
     </View>
@@ -85,6 +87,11 @@ function Routes() {
       <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
       <Stack.Screen name="record-list" options={{ title: 'Agencies' }} />
       <Stack.Screen name="record" options={{ title: 'Agency record' }} />
+      <Stack.Screen name="send-record" options={{ title: 'Choose a recipient' }} />
+      <Stack.Screen name="review-record" options={{ title: 'Review and send', animation: sheet }} />
+      <Stack.Screen name="record-request" options={{ title: 'Record request', animation: sheet }} />
+      <Stack.Screen name="census-limit" options={{ title: 'Confidential answers' }} />
+      <Stack.Screen name="correct-record" options={{ title: 'Request a correction', animation: sheet }} />
       <Stack.Screen name="person" options={{ title: 'Verified person' }} />
       <Stack.Screen name="family" options={{ title: 'Family' }} />
       <Stack.Screen name="family-record" options={{ title: 'Child’s card' }} />
