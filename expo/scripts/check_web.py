@@ -1606,6 +1606,23 @@ def deliver(w: Wallet, button, recipients=1, result="Record sent"):
     w.expect("no personal values in the route", any(s in page.url for s in ("Jordan", "Casey", "Rivera", "Morgan", "1988", "1996", "74%2C820")), False)
 
 
+def check_one_time_receipt(w: Wallet, source, jordan):
+    person = "Jordan Rivera" if jordan else "Casey Morgan"
+    service = ["Branch", "Navy", "Service began", "Sep 1, 2008", "Service ended", "Aug 31, 2014"] if jordan else ["Status", "Active duty", "Service began", "Jul 10, 2017"]
+    expected = {
+        "SSA": ["Name", person],
+        "USPS": ["Mailing address", "34 Example Ave, Brooklyn" if jordan else "78 Example Ct, Fayetteville"],
+        "IRS": ["Tax year", "2025", "Adjusted gross income", "$72,410" if jordan else "$45,050"],
+        "Defense": ["Name", person] + service,
+        "Medicare": ["Part A · hospital", "Jul 1, 2022", "Part B · medical", "Jul 1, 2022", "Coverage", "Active"],
+        "VA": ["Combined rating", "40%", "Effective date", "Aug 1, 2025"],
+    }
+    receipt = w.page.get_by_role("region", name="Record sent", exact=True)
+    lines = [s.strip() for s in receipt.inner_text().splitlines()]
+    facts = lines[lines.index("ONE TIME") + 1:lines.index("Your receipt is in Activity.")]
+    w.expect(f"exact fields sent by {source}", facts, expected[source])
+
+
 def push_cases(w: Wallet):
     page = w.page
     page.clock.install()
@@ -1662,7 +1679,7 @@ def push_cases(w: Wallet):
             w.tap("IRS")
             w.tap_label("Share 2025 earnings")
             deliver(w, "Approve once")
-            w.expect("only the name went", page.get_by_text("2025 earnings", exact=True).count(), 0)
+            check_one_time_receipt(w, "SSA", jordan)
             w.expect("no family link without consent", page.get_by_text("Parent of", exact=True).count(), 0)
             w.tap("Done")
             w.tap_label("Back")
@@ -1692,6 +1709,7 @@ def push_cases(w: Wallet):
                     w.expect("no wages sent with income", page.locator('[role="region"]:not([inert])').get_by_text("W-2 wages").count(), 0)
                 deliver(w, "Approve once", len(receiver.split(" and ")))
                 w.see(value)
+                check_one_time_receipt(w, source, jordan)
                 w.step(f"{person} sends {source} to {receiver}")
                 w.tap("Done", wait=60)
                 w.see("Shared with")
@@ -1722,7 +1740,11 @@ def exceptions(w: Wallet):
             w.see("Not allowed")
             w.see("Title 13, section 9")
             w.expect("no way to grant access", w.held("Approve"), False)
-            w.tap("Done")
+            w.tap("Use a mailing address instead")
+            w.see("Mail forwarding")
+            w.expect("the alternative requires a separate pull", w.held("Pull a copy"), True)
+            w.tap_label("Back")
+            w.see("Age search transcript")
             leave_file(w)
             open_file(w, "U.S. Postal Service")
             w.tap("Choose where to send")
@@ -1992,6 +2014,72 @@ def update_cases(w: Wallet):
         page.emulate_media(reduced_motion="no-preference")
 
 
+def family_scope(w: Wallet):
+    page = w.page
+    page.clock.install()
+    page.emulate_media(reduced_motion="reduce")
+    try:
+        w.start(664)
+        for person in ("Jordan", "Casey"):
+            jordan = person == "Jordan"
+            if not jordan:
+                choose_casey(w)
+            child = "Leo" if jordan else "Avery"
+            family = "Sam Rivera, Mia Rivera and Leo Rivera" if jordan else "Avery Morgan"
+            record_tab(w, "Records")
+            open_file(w, "Social Security")
+            w.tap("Choose where to send")
+            w.tap("IRS")
+            if jordan:
+                w.tap_label("Share Family link")
+            w.tap_label("Ongoing", exact=True)
+            deliver(w, "Approve ongoing sharing")
+            w.tap("Done")
+            leave_file(w)
+            record_tab(w, "Wallet")
+            w.tap("Add a credential or relationship")
+            w.tap("A child")
+            w.tap("Agree and check records", wait=55)
+            page.clock.fast_forward(2300)
+            w.tap(f"Add {child} to Family")
+            w.tap("See your family")
+            w.tap("Done")
+            record_tab(w, "Activity")
+            w.expect("no later delivery", page.get_by_role("button", name="See details · SSA").count(), 1)
+            w.tap_label("See details · SSA to IRS")
+            w.expect("a new child has no grant", page.get_by_text("Parent of · " + family, exact=True).count(), 0)
+            w.expect("original approval unchanged", page.get_by_text("Parent of · Sam Rivera and Mia Rivera", exact=True).count(), int(jordan))
+            w.tap_label("End sharing SSA to IRS", wait=440)
+            record_tab(w, "Records")
+            w.tap("New version available")
+            w.expect("only the original copy", page.get_by_role("region", name="Your copy").get_by_text(family, exact=True).count(), 0)
+            w.expect("older copy is locked", w.held("Choose where to send"), False)
+            pull_again(w)
+            w.see(family)
+            w.tap("Choose where to send")
+            w.tap("IRS")
+            w.expect("family is still opt-in", page.get_by_role("switch", name="Share Family link", checked=False).count(), 1)
+            w.tap_label("Share Family link")
+            w.tap_label("Ongoing", exact=True)
+            w.in_view("No new children or years")
+            deliver(w, "Approve ongoing sharing")
+            page.get_by_role("region", name="Record sent").get_by_text(family, exact=True).wait_for()
+            w.tap("Done")
+            w.tap_label("Back")
+            record_tab(w, "Activity")
+            w.expect("two approvals", page.get_by_role("button", name="See details · SSA to IRS").count(), 2)
+            w.expect("one grant", page.get_by_role("button", name="End sharing SSA to IRS").count(), 1)
+            w.tap_label("End all sharing")
+            w.see("Nothing is shared right now.")
+            w.tap("Undo")
+            w.expect("only the new scope is active", page.get_by_role("button", name="End sharing SSA to IRS").count(), 1)
+            w.tap_label("End sharing SSA to IRS", wait=420)
+            record_tab(w, "Wallet")
+            w.step(f"{person} chooses a new family link")
+    finally:
+        page.emulate_media(reduced_motion="no-preference")
+
+
 CASES = {
     "demo": demo,
     "access": access_cases,
@@ -2010,6 +2098,7 @@ CASES = {
     "exceptions": exceptions,
     "mismatch": mismatch_cases,
     "updates": update_cases,
+    "scope": family_scope,
 }
 
 
