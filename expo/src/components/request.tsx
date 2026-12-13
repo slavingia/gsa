@@ -1,7 +1,7 @@
 // A share request: an agency or app asks for named facts, you switch each one on or off, then approve.
 // Approving runs the checks one by one, stamps the seal, and takes you back.
 import { Redirect, useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import type { AskId } from '../data';
@@ -32,6 +32,8 @@ type RequestProps = {
   title: string;
   id: AskId;
   ask: string;
+  mark?: ReactNode;
+  confirmation?: string;
   items: RequestItem[];
   access: string;
   lead: string;
@@ -81,7 +83,7 @@ function AccessTerm({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function RequestScreen({ id, title, ask, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
+export function RequestScreen({ id, title, ask, mark, confirmation, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
   const short = useShort();
   const request = usePersona().asks.find((a) => a.id === id);
   const answer = useAnswer(id);
@@ -100,8 +102,8 @@ export function RequestScreen({ id, title, ask, items, access, lead, leadMissing
   });
   const done = started && step === chosen.length;
   useFocusEffect(useCallback(() => {
-    if (done) return timeline([[1350, closeFlow]]);
-  }, [done]));
+    if (done && !confirmation) return timeline([[1350, closeFlow]]);
+  }, [confirmation, done]));
   if (!request || (previous && previous !== 'Declined')) return <Redirect href="/share" />;
 
   const label = typeof approve === 'function' ? approve(chosen.length) : approve;
@@ -132,10 +134,10 @@ export function RequestScreen({ id, title, ask, items, access, lead, leadMissing
       }>
       <Sheet mt={short ? 6 : 16} style={{ paddingHorizontal: 18, paddingTop: short ? 12 : 18, paddingBottom: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: short ? 10 : 16 }}>
-          <View style={{ width: 48, height: 48 }}>{done ? <Stamp size={48} fill={C.green} check="#FFFFFF" /> : <IconTile name={request.icon} size={48} />}</View>
+          <View style={{ width: 48, height: 48 }}>{done ? <Stamp size={48} fill={C.green} check="#FFFFFF" /> : mark ?? <IconTile name={request.icon} size={48} />}</View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{request.title}</Txt>
-            <Txt style={type(14, 19, 400, C.ink2)}>{ask}</Txt>
+            <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{done && confirmation ? confirmation : request.title}</Txt>
+            <Txt style={type(14, 19, 400, C.ink2)}>{done && confirmation ? request.title : ask}</Txt>
           </View>
         </View>
         {items.map((item, i) => (

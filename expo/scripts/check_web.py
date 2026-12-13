@@ -71,7 +71,7 @@ SOUND_SPY = r"""
 
 CARDS = {
     "passport": "U.S. Passport, Department of State",
-    "license": "Driver’s license, State DMV",
+    "license": "Driver’s license, ",
     "family": "Family, ",
     "veteran": "Veteran, Department of Veterans Affairs",
     "employee": "Federal employee, Internal Revenue Service",
@@ -98,7 +98,7 @@ class Wallet:
 
     def start(self, height=844):
         self.page.set_viewport_size({"width": 390, "height": height})
-        self.page.goto(self.url)
+        self.page.goto(self.url + "?start=verified")
         self.see("Verified person")
         self.page.evaluate("document.fonts.ready")
         self.page.wait_for_timeout(1800)
@@ -302,7 +302,7 @@ def access_cases(w: Wallet):
         w.tap_label("Add to your phone’s wallet")
         w.tap("Apple Wallet", wait=60)
         w.see("Adding the copy")
-        w.see("The State DMV issued it today")
+        w.see("Utah DLD issued it today")
         w.tap("Done")
         w.tap_label("Back")
         w.tap("Activity")
@@ -310,7 +310,7 @@ def access_cases(w: Wallet):
         w.expect("one active phone copy", page.get_by_label(end).count(), 1)
         w.tap_label(end, wait=400)
         w.expect("the active copy is gone", w.held(end), False)
-        w.expect("each returned copy keeps its own history", page.get_by_text("Issued by the State DMV · ended today", exact=True).count(), i + 1)
+        w.expect("each returned copy keeps its own history", page.get_by_text("Issued by Utah DLD · ended today", exact=True).count(), i + 1)
         w.tap("Wallet")
     w.step("copy reissued and ended again")
 
@@ -627,7 +627,7 @@ def move_cards(w: Wallet, start):
     w.step("back, and it goes home", 700)
     w.expect("after carrying Veteran out and coming back", w.order(), start)
     w.drag(CARDS["license"], 10, -300, steps=20)
-    w.see("They will see")
+    w.see("Worked out from your birth date")
     w.step("license carried out of the pocket", 600)
     w.expect("a card carried out of the pocket opens", w.at("/license"), True)
     w.tap_label("Back")
@@ -676,10 +676,10 @@ def disclosures(w: Wallet):
     w.see("Not added")
     w.step("phone wallets", 600)
     w.tap("Apple Wallet", wait=1500)
-    w.see("The State DMV issued it today")
+    w.see("Utah DLD issued it today")
     w.step("a copy in Apple Wallet", 500)
     w.tap("Done")
-    w.see("They will see")
+    w.see("Worked out from your birth date")
     w.expect("the button says the card has a copy", w.visible(page.get_by_label("In your phone’s wallet. Add to another")).count(), 1)
     w.tap("Car rental app")
     w.see("Wants to know that you may drive")
@@ -716,7 +716,7 @@ def address_and_family(w: Wallet):
     w.tap("Confirm with the letter")
     w.see("Change your current address")
     w.step("address confirmed", 600)
-    w.expect("the new address is the current one", w.visible(page.get_by_text("34 Example Ave, Brooklyn", exact=True)).count(), 0)
+    w.expect("the new address is the current one", w.visible(page.get_by_text("34 Example Ave, Ogden, UT", exact=True)).count(), 0)
     w.tap_label("Back")
 
     w.card("family")
@@ -837,7 +837,7 @@ def sharing(w: Wallet):
     w.see("Stays here. It holds your children’s cards.")
     w.step("cards and their copies", 500)
     w.tap("Veteran")
-    w.see("because VA issues the copy")
+    w.see("VA would issue a separate copy")
     w.tap("Google Wallet", wait=1500)
     w.see("VA issued it today")
     w.step("a copy in Google Wallet", 500)
@@ -847,13 +847,13 @@ def sharing(w: Wallet):
     w.tap("Activity")
     w.see("AGI, IP PIN, dependents")
     w.see("Shown in person")
-    w.see("Issued by the State DMV")
+    w.see("Issued by Utah DLD")
     w.step("activity tab", 500)
     w.tap_label("End sharing with Apple Wallet")
     w.see("Removed from Apple Wallet")
     w.step("copy taken back", 300)
     w.tap("Undo")
-    w.see("Issued by the State DMV")
+    w.see("Issued by Utah DLD")
     w.step("undone", 600)
     w.tap_label("End sharing with Tax preparer app")
     w.see("Ended: Tax preparer app")
@@ -924,31 +924,31 @@ def navigation_cases(w: Wallet):
     page = w.page
     w.start()
     w.card("license")
-    w.expect("the age choice hides the printed address", page.get_by_text("12 Sample St, Columbus").count(), 0)
+    w.expect("the age choice hides the printed address", page.get_by_role("region", name="Driver’s license").get_by_text("12 Sample St, Provo, UT").count(), 0)
     w.tap("Compare addresses")
     w.tap("Change your current address")
-    w.tap("21 Example Ln, Jersey City")
+    w.tap("21 Example Ln, Sandy, UT")
     w.tap_label("Close")
     w.expect("an unsent letter changes nothing", w.held("Confirm with the letter"), False)
     w.tap("Change your current address")
-    w.tap("21 Example Ln, Jersey City")
+    w.tap("21 Example Ln, Sandy, UT")
     w.tap("Send the letter")
-    w.see("34 Example Ave, Brooklyn")
+    w.see("34 Example Ave, Ogden, UT")
     w.see("Letter sent today")
     w.tap_label("Back")
     w.expect("person returns to license", w.at("/license"), True)
     w.tap("Whole card")
-    w.tap("12 Sample St, Columbus")
-    w.see("21 Example Ln, Jersey City")
+    w.tap("12 Sample St, Provo, UT")
+    w.see("21 Example Ln, Sandy, UT")
     w.tap("Confirm with the letter")
-    w.see("21 Example Ln, Jersey City")
-    w.expect("the old current address is gone", page.get_by_text("34 Example Ave, Brooklyn").count(), 0)
+    w.see("21 Example Ln, Sandy, UT")
+    w.expect("the old current address is gone", page.get_by_text("34 Example Ave, Ogden, UT").count(), 0)
     w.tap_label("Back")
     w.tap("Whole card")
     w.tap("Show a code")
     w.tap("See what they see")
-    w.see("12 Sample St, Columbus")
-    w.expect("the printed address stays on the ID", page.get_by_text("21 Example Ln, Jersey City").count(), 0)
+    w.see("12 Sample St, Provo, UT")
+    w.expect("the printed address stays on the ID", page.get_by_text("21 Example Ln, Sandy, UT").count(), 0)
     w.tap("Done")
     w.tap_label("Back")
     w.step("a moved person keeps the printed address")
@@ -1203,7 +1203,7 @@ def touch_cases(w: Wallet):
         w.expect("a carried card returns to its own slot", w.order(), reordered)
         w.card("license")
         w.tap("Whole card", wait=650)
-        w.in_view("12 Sample St, Columbus")
+        w.in_view("12 Sample St, Provo, UT")
         page.set_viewport_size({"width": 390, "height": 568})
         page.wait_for_timeout(250)
         before = w.box("Car rental app")["y"]
@@ -1218,7 +1218,7 @@ def touch_cases(w: Wallet):
 
 
 def recovery(w: Wallet):
-    path = w.url + "missing-screen"
+    path = w.url + "missing-screen?start=verified"
     w.page.route(path, lambda route: route.fulfill(path=Path(BUILD) / "index.html", content_type="text/html"), times=1)
     w.page.goto(path)
     w.see("Not here")
@@ -1233,7 +1233,7 @@ def reduced_motion(w: Wallet):
     page = w.page
     page.emulate_media(reduced_motion="reduce")
     try:
-        page.goto(w.url)
+        page.goto(w.url + "?start=verified")
         w.see("Verified person")
         page.evaluate("document.fonts.ready")
         page.wait_for_timeout(140)
@@ -1379,7 +1379,96 @@ def keyboard_cases(w: Wallet):
     w.step("focus after a check")
 
 
+def prove_utah(w: Wallet, height=844, review=False):
+    page = w.page
+    page.set_viewport_size({"width": 390, "height": height})
+    page.goto(w.url + "?start=utah")
+    w.see("Verify your identity")
+    w.expect("no cards before proof", w.order(), [])
+    w.expect("no sharing before proof", page.get_by_role("tab").count(), 0)
+    w.step("unverified in Utah", 1100)
+    w.tap("Use Utah mobile driver license")
+    w.see("Sample of a proposed request")
+    if review:
+        w.tap("See the data fields")
+        w.see("OpenID4VP 1.0")
+        w.see("org.iso.18013.5.1.mDL")
+        w.see("ISO/IEC TS 18013-7:2025")
+        for field in ("given_name", "family_name", "birth_date", "document_number", "expiry_date", "portrait",
+                      "resident_address", "driving_privileges", "sex", "height", "eye_colour", "age_over_21"):
+            expect(page.get_by_text(field, exact=True)).to_have_count(1)
+        w.tap("Done")
+        w.tap("Don’t share")
+        w.see("Verify your identity")
+        w.expect("no proof on refusal", w.order(), [])
+        w.tap("Use Utah mobile driver license")
+    w.step("proposed GET Mobile ID request", 500)
+    w.in_view("One check. Login.gov")
+    w.tap("Share with Login.gov")
+    w.see("Test signature verified")
+    w.expect("no live camera", page.locator('video, input[type="file"]').count(), 0)
+    w.step("test signature checked", 500)
+    w.tap("Use sample selfie")
+    for answer in ("Shared", "Valid", "Match", "IAL2"):
+        expect(page.get_by_text(answer, exact=True).last).to_be_visible()
+    w.see("Identity verified")
+    w.step("sample verification finished", 450)
+    w.tap("Open my wallet")
+    w.see("Verified person")
+    w.see("IRS online account")
+    w.step("wallet after verification", 1900)
+    w.expect("Jordan’s verified cards", w.order(), ["passport", "license", "family", "veteran", "employee", "refund"])
+
+
+def irs(w: Wallet):
+    page = w.page
+    w.tap("IRS online account")
+    w.see("Sign in to the IRS")
+    w.tap_label("Share Account identifier")
+    w.expect("missing link blocks sign-in", page.get_by_role("button", name="Approve sign-in", disabled=True).count(), 1)
+    w.tap_label("Share Account identifier")
+    w.in_view("One sign-in")
+    w.step("one use at the IRS", 400)
+    w.tap("Approve sign-in")
+    w.see("You’re signed in")
+    w.tap("Done")
+    w.tap("Activity")
+    w.see("Name and IAL2 confirmation, IRS account link")
+    w.expect("only one IRS sign-in", page.get_by_text("IRS online account", exact=True).count(), 1)
+    w.expect("no ongoing sign-in", w.held("End sharing with IRS online account"), False)
+    w.tap("Share")
+    w.expect("no pending IRS request", w.held("IRS online account. Asks"), False)
+    w.tap("Wallet")
+    w.step("IRS request answered")
+
+
+def utah(w: Wallet):
+    prove_utah(w, 664, review=True)
+    irs(w)
+    w.tap_label("Account and settings")
+    w.tap("Start unverified")
+    w.see("Verify your identity")
+    w.tap_label("Account and settings")
+    w.tap("Open an already verified wallet")
+    w.see("Verified person")
+    w.expect("preset has no proof prompt", w.held("IRS online account"), False)
+    w.step("return to a verified start")
+    page = w.page
+    page.goto(w.url)
+    w.see("Verify your identity")
+    page.evaluate("SubtleCrypto.prototype.verify = async () => false")
+    w.tap("Use Utah mobile driver license")
+    w.tap("Share with Login.gov")
+    w.see("Check failed")
+    w.expect("bad signature cannot unlock", w.held("Use sample selfie"), False)
+    w.tap("Choose another way")
+    w.see("Verify your identity")
+    w.expect("failed proof stays empty", w.order(), [])
+    w.step("signature failure returns to choices")
+
+
 CASES = {
+    "utah": utah,
     "demo": demo,
     "access": access_cases,
     "requests": request_cases,

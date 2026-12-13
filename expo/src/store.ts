@@ -28,7 +28,10 @@ export type Showing = {
 
 export const CODE_SECONDS = 60;
 
+export type Proof = 'utah';
+
 type State = {
+  proof: Proof | 'preset' | null;
   personaId: PersonaId;
   /** The tucked cards, back to front. It starts as the person's own order and changes when a card is moved. */
   order: CardId[];
@@ -50,16 +53,17 @@ type State = {
   opening: number;
 };
 
-function fresh(personaId: PersonaId, keep?: State): State {
+function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'preset'): State {
   return {
+    proof,
     personaId,
-    order: PERSONAS[personaId].cards,
-    children: PERSONAS[personaId].children,
+    order: proof ? PERSONAS[personaId].cards : [],
+    children: proof ? PERSONAS[personaId].children : [],
     childNew: false,
     fresh: null,
     showing: null,
     address: { current: PERSONAS[personaId].identity.currentAddress, pending: null },
-    log: PERSONAS[personaId].log,
+    log: proof ? PERSONAS[personaId].log : [],
     deposit: null,
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
@@ -67,7 +71,8 @@ function fresh(personaId: PersonaId, keep?: State): State {
   };
 }
 
-let state: State = fresh('jordan');
+const start = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('start');
+let state: State = fresh('jordan', undefined, start === 'verified' ? 'preset' : null);
 
 const listeners = new Set<() => void>();
 function set(next: State) {
@@ -106,9 +111,33 @@ export function startOver() {
   set(fresh(state.personaId, state));
 }
 
+export function startUnverified() {
+  set(fresh('jordan', state, null));
+}
+
+export function openPreset() {
+  set(fresh(state.personaId, state));
+}
+
+export function finishVerification(proof: Proof) {
+  if (state.proof || state.personaId !== 'jordan') return;
+  const wallet = fresh(state.personaId, state, proof);
+  set({
+    ...wallet,
+    log: [{
+      id: 'proof', icon: 'id', title: 'Identity verified', status: 'Verified',
+      what: 'Utah mobile driver license · selfie match', meta: 'Login.gov · sample IAL2 · today',
+    }, ...wallet.log],
+  });
+}
+
 export function useCard(id: CardId): CardDef {
   const { children, personaId, deposit } = useWallet();
   const card = CARDS[id];
+  if (id === 'license') {
+    const { issuer, expires } = PERSONAS[personaId].license;
+    return { ...card, issuer, face: { ...card.face, fields: [['Issued by', issuer], ['Class', 'D'], ['Valid until', expires]] } };
+  }
   if (id === 'refund') {
     const { amount } = PERSONAS[personaId].refund;
     const status = !deposit ? 'Claim' : deposit.step === 'deposited' ? 'Deposited' : 'Sending';
@@ -187,6 +216,7 @@ export function recordDeposit(account: BankAccount, step: Deposit['step']) {
 }
 
 export function answerRequest(id: AskId, shared?: string[]) {
+  if (!state.proof) return;
   const ask = PERSONAS[state.personaId].asks.find((a) => a.id === id);
   const last = state.log.find((e) => e.request === id);
   if (!ask || (last && (last.status !== 'Declined' || !shared))) return;
@@ -215,7 +245,7 @@ export function addCopy(card: Copyable, wallet: PhoneWallet) {
   if (card !== 'person' && !state.order.includes(card)) return;
   if (state.log.some((e) => e.status === 'Active' && e.copy === card && e.title === wallet)) return;
   const title = card === 'person' ? 'Verified person' : CARDS[card].title;
-  const from = card === 'person' ? 'GSA' : CARDS[card].from;
+  const from = card === 'person' ? 'GSA' : card === 'license' ? PERSONAS[state.personaId].license.issuer : CARDS[card].from;
   set({
     ...state,
     log: [{ id: `copy-${++sequence}`, copy: card, icon: 'wallet', title: wallet, what: title, meta: `Issued by ${from}`, status: 'Active' }, ...state.log],
@@ -230,8 +260,8 @@ export function useCopies(card: Copyable): PhoneWallet[] {
 
 /** The requests still waiting for an answer. */
 export function useAsks(): Ask[] {
-  const { log, personaId } = useWallet();
-  return PERSONAS[personaId].asks.filter((ask) => !log.some((e) => e.request === ask.id));
+  const { log, personaId, proof } = useWallet();
+  return PERSONAS[personaId].asks.filter((ask) => (ask.id !== 'irs' || proof !== 'preset') && !log.some((e) => e.request === ask.id));
 }
 
 /** Puts a code on screen. Showing one to someone is logged like any other share. */

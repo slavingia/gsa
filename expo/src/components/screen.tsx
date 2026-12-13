@@ -38,7 +38,8 @@ function Edge({ color, i, pitch }: { color: string; i: number; pitch: number }) 
 /** The top edges of the person's cards, peeking above the pocket. They settle as each screen opens. */
 function CardEdges() {
   const pitch = useShort() ? 4 : 6;
-  const colors = stackColors(useWallet().order);
+  const { order, proof } = useWallet();
+  const colors = proof ? stackColors(order) : [];
   return (
     <View style={{ height: colors.length * pitch + 8, marginHorizontal: 20, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {colors.map((c, i) => (

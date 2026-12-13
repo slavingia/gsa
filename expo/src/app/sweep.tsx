@@ -37,7 +37,7 @@ export default function Sweep() {
   const hasPass = cards.includes('parks');
   const held = ALL_CARDS.filter((c): c is keyof typeof HOLDER => c !== 'refund' && c !== 'parks' && cards.includes(c));
   const sources: Source[] = [
-    ...held.map((c): Source => ({ title: HOLDER[c], sub: CARDS[c].title, result: 'In wallet', tone: 'plain' })),
+    ...held.map((c): Source => ({ title: c === 'license' ? person.license.issuer : HOLDER[c], sub: CARDS[c].title, result: 'In wallet', tone: 'plain' })),
     { title: HOLDER.parks, sub: CARDS.parks.title, icon: 'doc', result: hasPass ? 'In wallet' : 'New', tone: hasPass ? 'plain' : 'new' },
   ];
   const [done, setDone] = useState(false);

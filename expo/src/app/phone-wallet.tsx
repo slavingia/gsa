@@ -25,8 +25,9 @@ import { C } from '../theme';
 export default function PhoneWalletScreen() {
   const { card } = useLocalSearchParams<{ card?: string }>();
   const { order } = useWallet();
+  const { license } = usePersona();
   if (!isCopyable(card) || (card !== 'person' && !order.includes(card))) return <Cards />;
-  return card === 'person' ? <Person /> : <Add card={card} from={CARDS[card].from} face={<CredentialCard compact id={card} />} />;
+  return card === 'person' ? <Person /> : <Add card={card} from={card === 'license' ? license.issuer : CARDS[card].from} face={<CredentialCard compact id={card} />} />;
 }
 
 /** "Also in Apple and Google Wallet". */
@@ -42,7 +43,7 @@ function Cards() {
   const { order } = useWallet();
   const tucked = order.filter((c) => c !== 'refund');
   return (
-    <Screen title="Your phone’s wallet" nav="back" lead="Each copy is issued by the agency itself.">
+    <Screen title="Your phone’s wallet" nav="back" lead="Each agency would issue its own copy.">
       <Intro>Choose a credential to copy to Apple Wallet, Google Wallet or Samsung Wallet.</Intro>
       <Heading>Your cards</Heading>
       <Sheet>
@@ -88,7 +89,7 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
       lead={copies.length ? 'Take a copy back any time in Activity.' : 'Choose where to keep a copy.'}
       card={face}
       actions={<Button primary busy={!!asking} label={asking ? 'Adding the copy' : 'Done'} onPress={closeFlow} sound="back" />}>
-      <Intro>{`It’s the same card on your phone because ${from} issues the copy.`}</Intro>
+      <Intro>{`${From} would issue a separate copy.`}</Intro>
       <Heading>Wallets</Heading>
       <Sheet>
         {PHONE_WALLETS.map((w, i) => {
@@ -127,7 +128,7 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
           );
         })}
       </Sheet>
-      <Note>Your phone would list its own wallets. Each decides which cards it accepts.</Note>
+      <Note>Each wallet and issuer would have to agree.</Note>
     </Screen>
   );
 }

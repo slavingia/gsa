@@ -8,8 +8,9 @@ import Animated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useRedu
 
 import { CARDS, type CardId } from '../data';
 import { feel, SPRING, timeline } from '../feel';
-import { useShort } from '../frame';
+import { useFrame, useShort } from '../frame';
 import { C, type } from '../theme';
+import { DocumentPrint, geometry, type Details, type DocumentFace } from './document';
 import { Tap, useArrival } from './motion';
 import { MiniCard, Seal, Txt } from './ui';
 
@@ -64,6 +65,8 @@ export function Field({ label, value, labelColor, valueColor }: { label: string;
 }
 
 type CardProps = {
+  design?: DocumentFace;
+  details?: Details;
   bg: string;
   /** Dark text on a light card. */
   ink?: boolean;
@@ -91,10 +94,13 @@ type CardProps = {
 };
 
 /** A credential shown at full size. It arrives on a spring and a band of light crosses it once. */
-export function FullCard({ bg, ink, title, label, value, fields, labelColor, stripe, arrive = 'rise', delay = 0, stamp, quietStamp, compact, height, tilt = 'side', onPress }: CardProps) {
+export function FullCard({ design, details, bg, ink, title, label, value, fields, labelColor, stripe, arrive = 'rise', delay = 0, stamp, quietStamp, compact, height, tilt = 'side', onPress }: CardProps) {
   const text = ink ? C.ink : '#FFFFFF';
   const short = useShort();
-  const cardHeight = height ?? (compact ? (short ? 112 : 148) : short ? 156 : 220);
+  const available = useFrame().width - 40;
+  const frame = design && geometry(design, available, height);
+  const radius = frame?.radius ?? 16;
+  const cardHeight = frame?.height ?? height ?? (compact ? (short ? 112 : 148) : short ? 156 : 220);
   const slim = compact && cardHeight < 112;
   const dense = short || (!compact && cardHeight < 176);
   const spacing = slim ? 0 : dense ? 10 : cardHeight < 220 ? 18 : 26;
@@ -171,7 +177,8 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
   const sealCheck = ink ? '#FFFFFF' : bg;
   const heading = <Txt style={type(15, 20, 600, text)}>{title}</Txt>;
   const face = (
-    <View aria-hidden={!!onPress} style={{ flex: 1, borderRadius: 16, overflow: 'hidden', borderTopWidth: 1, borderColor: ink ? '#FFFFFF' : 'rgba(255,255,255,0.3)' }}>
+    <View aria-hidden={!!onPress} style={{ flex: 1, borderRadius: radius, overflow: 'hidden', borderTopWidth: design ? 0 : 1, borderColor: ink ? '#FFFFFF' : 'rgba(255,255,255,0.3)' }}>
+      {frame ? <DocumentPrint width={frame.width} details={details} /> : null}
       <LinearGradient colors={ink ? ['rgba(255,255,255,0)', 'rgba(22,46,81,0.05)'] : ['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
       <Animated.View style={[{ position: 'absolute', top: -60, left: 0, width: 80, height: 340, pointerEvents: 'none' }, sheen]}>
         <LinearGradient
@@ -189,7 +196,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
           style={StyleSheet.absoluteFill}
         />
       </Animated.View>
-      <View style={[{ flex: 1, paddingHorizontal: 18 }, slim ? { justifyContent: 'center', paddingBottom: 9 } : { paddingTop: dense ? 12 : 15, paddingBottom: stripe ? 22 : dense ? 12 : 16 }]}>
+      {design ? null : <View style={[{ flex: 1, paddingHorizontal: 18 }, slim ? { justifyContent: 'center', paddingBottom: 9 } : { paddingTop: dense ? 12 : 15, paddingBottom: stripe ? 22 : dense ? 12 : 16 }]}>
         {slim ? null : heading}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing }}>
           <View style={{ gap: 3, flex: 1 }}>
@@ -207,7 +214,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
             ))}
           </View>
         )}
-      </View>
+      </View>}
       {stripe ? (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 9 }}>
           <View style={{ height: 2, backgroundColor: '#D83933' }} />
@@ -218,15 +225,15 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
     </View>
   );
   return (
-    <Animated.View style={[{ height: cardHeight, marginHorizontal: 20, marginTop: short ? 8 : 14 }, land]}>
+    <Animated.View style={[{ height: cardHeight, width: frame?.width ?? available, alignSelf: 'center', marginTop: short ? 8 : 14 }, land]}>
       <GestureDetector gesture={pan} touchAction={tilt === 'free' ? 'none' : 'pan-y'}>
         <Animated.View
           onLayout={(e) => {
             size.current = { w: e.nativeEvent.layout.width || 350, h: e.nativeEvent.layout.height || 220 };
           }}
           style={[{ flex: 1 }, tilted]}>
-          <Animated.View style={[styles.cast, cast]} />
-          <View style={[styles.shadow, { flex: 1, borderRadius: 16, backgroundColor: bg }]}>
+          <Animated.View style={[styles.cast, { borderRadius: radius }, cast]} />
+          <View style={[styles.shadow, { flex: 1, borderRadius: radius, backgroundColor: bg }]}>
             {face}
             {onPress ? (
               <Tap

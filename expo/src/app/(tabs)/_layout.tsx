@@ -2,14 +2,18 @@ import { Tabs } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { WalletTabBar } from '../../components/tabbar';
+import { useWallet } from '../../store';
 import { C } from '../../theme';
 
 export default function TabsLayout() {
+  const { proof } = useWallet();
   return (
-    <Tabs tabBar={(props) => <WalletTabBar {...props} />} screenOptions={{ headerShown: false, tabBarPosition: Platform.OS === 'web' ? 'top' : 'bottom', sceneStyle: { backgroundColor: C.denim } }}>
+    <Tabs tabBar={(props) => proof ? <WalletTabBar {...props} /> : null} screenOptions={{ headerShown: false, tabBarPosition: Platform.OS === 'web' ? 'top' : 'bottom', sceneStyle: { backgroundColor: C.denim } }}>
       <Tabs.Screen name="index" options={{ title: 'Wallet' }} />
-      <Tabs.Screen name="share" options={{ title: 'Share' }} />
-      <Tabs.Screen name="activity" options={{ title: 'Activity' }} />
+      <Tabs.Protected guard={!!proof}>
+        <Tabs.Screen name="share" options={{ title: 'Share' }} />
+        <Tabs.Screen name="activity" options={{ title: 'Activity' }} />
+      </Tabs.Protected>
     </Tabs>
   );
 }

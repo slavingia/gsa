@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 
 import { DiscloseScreen, type Mode } from '../components/disclose';
 import { cardholder } from '../data';
+import { usePersona } from '../store';
 
 const compare = () => router.push('/person');
 
@@ -25,7 +26,7 @@ const MODES: Mode[] = [
     shown: 'Class, name, photo',
     lead: 'Your home address stays in your wallet.',
     rows: [
-      { title: 'Licensed to drive', sub: 'Class D · checked with the DMV today', says: 'Yes' },
+      { title: 'Licensed to drive', sub: (p) => `Class D · checked with ${p.license.issuer}`, says: 'Yes' },
       { title: 'Your name and photo', sub: 'As on the card', says: 'Shown' },
       { title: 'Address on license', sub: 'Compare addresses', says: 'Hidden', onPress: compare },
     ],
@@ -43,7 +44,7 @@ const MODES: Mode[] = [
       { title: 'Address on license', sub: (p) => p.identity.idAddress, says: 'Shown', onPress: compare },
       { title: 'License number and class', sub: 'As on the card', says: 'Shown' },
     ],
-    facts: (p) => [['Name', cardholder('license', p)], ['Date of birth', p.born], ['Address', p.identity.idAddress], ['License', 'Class D · 000 000 000'], ['Valid through', '06 / 2030']],
+    facts: (p) => [['Name', cardholder('license', p)], ['Date of birth', p.born], ['Address', p.identity.idAddress], ['License', `Class D · ${p.license.number}`], ['Valid through', p.license.expires]],
   },
 ];
 
@@ -52,5 +53,6 @@ const MODES: Mode[] = [
  * or that you may drive. The wallet can answer just that.
  */
 export default function License() {
-  return <DiscloseScreen id="license" title="Driver’s license" by="the State DMV" modes={MODES} ask="rental" />;
+  const person = usePersona();
+  return <DiscloseScreen id="license" title="Driver’s license" by={person.license.agency} modes={MODES} ask="rental" />;
 }

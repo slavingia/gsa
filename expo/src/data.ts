@@ -1,4 +1,5 @@
 // The sample people and cards the prototype can show. Every name and record here is made up.
+import { sample } from './proof/utah.json';
 import { C } from './theme';
 
 export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund';
@@ -118,7 +119,7 @@ export type LogIcon = 'calc' | 'heart' | 'health' | 'bank' | 'building' | 'perso
 export type Child = { name: string; first: string; age: number; born: string; trump?: 'active' | 'claim' };
 
 /** Something an agency or app is asking this person for. Each has its own screen. */
-export type AskId = 'claim' | 'ktn' | 'rental' | 'trip' | 'tax';
+export type AskId = 'irs' | 'claim' | 'ktn' | 'rental' | 'trip' | 'tax';
 export type Ask = { id: AskId; icon: LogIcon; title: string; sub: string; meta: string };
 
 /** The free parks pass this person can be given, and the fact that earns it. */
@@ -132,7 +133,7 @@ export type LogEntry = {
   title: string;
   what: string;
   meta: string;
-  status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended' | 'Deposited';
+  status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Verified';
   copy?: Copyable;
   delegate?: Delegate;
   request?: AskId;
@@ -154,7 +155,10 @@ export type BankAccount = {
 
 export const accountLabel = (account: BankAccount) => `${account.kind} ${account.mask}`;
 
+export const displayDate = (iso: string) => [iso.slice(5, 7), iso.slice(8, 10), iso.slice(0, 4)].join('/');
+
 export type Persona = {
+  license: { agency: string; issuer: string; number: string; expires: string };
   id: PersonaId;
   name: string;
   first: string;
@@ -200,14 +204,17 @@ export function cardholder(id: CardId, person: Persona) {
   return id === 'license' ? person.identity.oldName?.name ?? person.name : person.name;
 }
 
+const irs: Ask = { id: 'irs', icon: 'building', title: 'IRS online account', sub: 'Asks to confirm your identity for sign-in.', meta: 'Login.gov · one sign-in, today' };
+
 export const PERSONAS: Record<PersonaId, Persona> = {
   jordan: {
     id: 'jordan',
-    name: 'Jordan Rivera',
+    name: `${sample.fields.given_name} ${sample.fields.family_name}`,
+    license: { agency: 'Utah Driver License Division', issuer: 'Utah DLD', number: sample.fields.document_number, expires: displayDate(sample.fields.expiry_date) },
     first: 'Jordan',
     initials: 'JR',
     about: 'Parent, veteran, IRS employee',
-    born: '04/12/1988',
+    born: displayDate(sample.fields.birth_date),
     cards: ['passport', 'license', 'family', 'veteran', 'employee', 'refund'],
     refund: {
       amount: '$1,284',
@@ -223,12 +230,13 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     ],
     nextChild: { name: 'Leo Rivera', first: 'Leo', age: 6, born: '03/09/2020' },
     asks: [
+      irs,
       { id: 'claim', icon: 'bank', title: 'Trump Accounts', sub: 'Asks who can manage Mia’s account.', meta: 'Treasury · one time, today' },
       { id: 'tax', icon: 'calc', title: 'Tax preparer app', sub: 'Asks for records to file your return.', meta: 'IRS · ends Apr 15, 2027' },
-      { id: 'rental', icon: 'id', title: 'Car rental app', sub: 'Asks if you may drive.', meta: 'State DMV · this rental, today' },
+      { id: 'rental', icon: 'id', title: 'Car rental app', sub: 'Asks if you may drive.', meta: 'Utah DLD · this rental, today' },
     ],
     pass: { kind: 'Military Lifetime Pass', short: 'Lifetime', thru: 'No end', why: 'Free for life for veterans', proof: 'Veteran status, yes or no', from: 'VA' },
-    identity: { idAddress: '12 Sample St, Columbus', currentAddress: '34 Example Ave, Brooklyn', moves: ['90 Sample Blvd, Queens', '21 Example Ln, Jersey City'] },
+    identity: { idAddress: '12 Sample St, Provo, UT', currentAddress: '34 Example Ave, Ogden, UT', moves: ['90 Sample Blvd, Logan, UT', '21 Example Ln, Sandy, UT'] },
     delegation: {
       agency: 'VA',
       can: ['Appointments and messages', 'Prescription refills', 'Claims and benefits', 'Health records'],
@@ -248,6 +256,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
   casey: {
     id: 'casey',
     name: 'Casey Morgan',
+    license: { agency: 'State DMV', issuer: 'State DMV', number: '000 000 000', expires: '06/30/2030' },
     first: 'Casey',
     initials: 'CM',
     about: 'Army sergeant who flies with a CAC',
@@ -264,6 +273,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     children: [],
     nextChild: { name: 'Avery Morgan', first: 'Avery', age: 3, born: '07/21/2023' },
     asks: [
+      irs,
       { id: 'ktn', icon: 'plane', title: 'Airline app', sub: 'Asks for your traveler number.', meta: 'DoD · this booking, today' },
       { id: 'trip', icon: 'doc', title: 'Airline check-in', sub: 'Asks for your passport details.', meta: 'State · this flight, today' },
     ],

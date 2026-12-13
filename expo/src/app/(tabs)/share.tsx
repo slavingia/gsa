@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 
+import { Mark } from '../../components/marks';
 import { Screen } from '../../components/screen';
 import { chevron, Heading, IconTile, Intro, Row, Sheet, type IconName } from '../../components/ui';
 import { CARDS, type Copyable } from '../../data';
@@ -26,7 +27,7 @@ export default function Share() {
       <Sheet>
         {asks.length === 0 ? <Row first minHeight={68} left={<IconTile name="check" />} title="No open requests" sub="Agencies and apps that ask will appear here." /> : null}
         {asks.map((a, i) => (
-          <Row key={a.id} first={i === 0} minHeight={68} left={<IconTile name={a.icon} />} title={a.title} sub={a.sub} right={chevron} onPress={() => router.push(`/${a.id}`)} />
+          <Row key={a.id} first={i === 0} minHeight={68} left={a.id === 'irs' ? <Mark name="irs" /> : <IconTile name={a.icon} />} title={a.title} sub={a.sub} right={chevron} onPress={() => router.push(`/${a.id}`)} />
         ))}
       </Sheet>
       <Heading>Face to face</Heading>

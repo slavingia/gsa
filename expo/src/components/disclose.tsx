@@ -73,6 +73,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
   const person = usePersona();
   const [at, setAt] = useState(0);
   const mode = modes[at];
+  const utah = id === 'license' && person.id === 'jordan';
   const request = person.asks.find((a) => a.id === ask);
   const answer = useAnswer(ask);
   const code = () => {
@@ -86,23 +87,23 @@ export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
       backSound="cardIn"
       right={<ToPhone card={id} />}
       lead={mode.lead}
-      card={<CredentialCard id={id} height={short ? 112 : 176} compact={short} />}
+      card={<CredentialCard id={id} details={at === 0 ? 'age' : at === 1 ? 'driving' : 'full'} height={utah ? (short ? 143 : 191) : short ? 112 : 176} compact={short} />}
       actions={<Button primary label="Show a code" onPress={code} />}>
-      <View style={{ marginTop: short ? 10 : 12 }}>
+      <View style={{ marginTop: short ? 8 : 12 }}>
         <Segmented label="How much to show" options={modes.map((m) => m.label)} index={at} onChange={setAt} />
       </View>
-      <Heading mt={12}>They will see</Heading>
+      {utah ? <View style={{ height: short ? 5 : 10 }} /> : <Heading mt={12}>They will see</Heading>}
       <Rise key={mode.label} from={6}>
         <Sheet>
           {mode.rows.map((detail, i) => <DisclosureRow key={detail.title} first={i === 0} detail={detail} person={person} />)}
         </Sheet>
       </Rise>
       {request ? (
-        <Sheet mt={10}>
+        <Sheet mt={utah && short ? 5 : 10}>
           {!answer ? (
-            <Row first minHeight={62} left={<IconTile name={request.icon} />} title={request.title} sub={request.sub} right={chevron} onPress={() => router.push(`/${request.id}`)} />
+            <Row first minHeight={utah && short ? 58 : 62} left={<IconTile name={request.icon} />} title={request.title} sub={request.sub} right={chevron} onPress={() => router.push(`/${request.id}`)} />
           ) : (
-            <Row first minHeight={62} left={<IconTile name={request.icon} />} title={request.title} sub={answer === 'Declined' ? 'Nothing shared.' : 'You answered today.'} right={<Status color={answer === 'Declined' ? C.ink2 : C.green}>{answer}</Status>} />
+            <Row first minHeight={utah && short ? 58 : 62} left={<IconTile name={request.icon} />} title={request.title} sub={answer === 'Declined' ? 'Nothing shared.' : 'You answered today.'} right={<Status color={answer === 'Declined' ? C.ink2 : C.green}>{answer}</Status>} />
           )}
         </Sheet>
       ) : null}

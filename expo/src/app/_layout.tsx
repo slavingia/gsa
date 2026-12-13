@@ -16,7 +16,7 @@ import { Tap } from '../components/motion';
 import { RefundTransfer } from '../components/refund-transfer';
 import { loadSounds } from '../feel';
 import { FrameContext } from '../frame';
-import { clearShowing } from '../store';
+import { clearShowing, useWallet } from '../store';
 import { C } from '../theme';
 
 // Keep the splash up until the typeface is ready, so the first frame is the real one.
@@ -74,6 +74,7 @@ function WalletFrame() {
 
 function Routes() {
   const pathname = usePathname();
+  const { proof } = useWallet();
   const still = useReducedMotion();
   const sheet = still ? 'none' : 'slide_from_bottom';
   const result = still ? 'none' : 'fade';
@@ -83,34 +84,41 @@ function Routes() {
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
       <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
-      <Stack.Screen name="person" options={{ title: 'Verified person' }} />
-      <Stack.Screen name="family" options={{ title: 'Family' }} />
-      <Stack.Screen name="family-record" options={{ title: 'Child’s card' }} />
-      <Stack.Screen name="refund" options={{ title: 'Tax refund' }} />
-      <Stack.Screen name="veteran" options={{ title: 'Veteran status' }} />
-      <Stack.Screen name="employee" options={{ title: 'Federal employee' }} />
-      <Stack.Screen name="cac" options={{ title: 'Common Access Card' }} />
-      <Stack.Screen name="passport" options={{ title: 'U.S. Passport' }} />
-      <Stack.Screen name="license" options={{ title: 'Driver’s license' }} />
-      <Stack.Screen name="parks" options={{ title: 'National parks pass' }} />
-      <Stack.Screen name="present" options={{ title: 'Show this code' }} />
-      <Stack.Screen name="check" options={{ title: 'What they see' }} />
-      <Stack.Screen name="phone-wallet" options={{ title: 'Your phone’s wallet' }} />
-      <Stack.Screen name="delegates" options={{ title: 'Delegates' }} />
-      <Stack.Screen name="claim" options={{ title: 'Claim a Trump Account', animation: sheet }} />
-      <Stack.Screen name="ktn" options={{ title: 'Airline request', animation: sheet }} />
-      <Stack.Screen name="tax" options={{ title: 'Share request', animation: sheet }} />
-      <Stack.Screen name="rental" options={{ title: 'Rental request', animation: sheet }} />
-      <Stack.Screen name="trip" options={{ title: 'Check-in request', animation: sheet }} />
-      <Stack.Screen name="add" options={{ title: 'Add to your wallet', animation: sheet }} />
-      <Stack.Screen name="sweep" options={{ title: 'Check for cards' }} />
-      <Stack.Screen name="child" options={{ title: 'About your child' }} />
-      <Stack.Screen name="child-check" options={{ title: 'Records check' }} />
-      <Stack.Screen name="child-done" options={{ title: 'Added to Family', animation: result }} />
-      <Stack.Screen name="address" options={{ title: 'New address', animation: sheet }} />
-      <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: sheet }} />
-      <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: result }} />
-      <Stack.Screen name="arrange" options={{ title: 'Arrange cards' }} />
+      <Stack.Screen name="verify" options={{ title: 'Verify your identity' }} />
+      <Stack.Protected guard={!proof}>
+        <Stack.Screen name="fields" options={{ title: 'Data fields' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!!proof}>
+        <Stack.Screen name="irs" options={{ title: 'IRS online account', animation: sheet }} />
+        <Stack.Screen name="person" options={{ title: 'Verified person' }} />
+        <Stack.Screen name="family" options={{ title: 'Family' }} />
+        <Stack.Screen name="family-record" options={{ title: 'Child’s card' }} />
+        <Stack.Screen name="refund" options={{ title: 'Tax refund' }} />
+        <Stack.Screen name="veteran" options={{ title: 'Veteran status' }} />
+        <Stack.Screen name="employee" options={{ title: 'Federal employee' }} />
+        <Stack.Screen name="cac" options={{ title: 'Common Access Card' }} />
+        <Stack.Screen name="passport" options={{ title: 'U.S. Passport' }} />
+        <Stack.Screen name="license" options={{ title: 'Driver’s license' }} />
+        <Stack.Screen name="parks" options={{ title: 'National parks pass' }} />
+        <Stack.Screen name="present" options={{ title: 'Show this code' }} />
+        <Stack.Screen name="check" options={{ title: 'What they see' }} />
+        <Stack.Screen name="phone-wallet" options={{ title: 'Your phone’s wallet' }} />
+        <Stack.Screen name="delegates" options={{ title: 'Delegates' }} />
+        <Stack.Screen name="claim" options={{ title: 'Claim a Trump Account', animation: sheet }} />
+        <Stack.Screen name="ktn" options={{ title: 'Airline request', animation: sheet }} />
+        <Stack.Screen name="tax" options={{ title: 'Share request', animation: sheet }} />
+        <Stack.Screen name="rental" options={{ title: 'Rental request', animation: sheet }} />
+        <Stack.Screen name="trip" options={{ title: 'Check-in request', animation: sheet }} />
+        <Stack.Screen name="add" options={{ title: 'Add to your wallet', animation: sheet }} />
+        <Stack.Screen name="sweep" options={{ title: 'Check for cards' }} />
+        <Stack.Screen name="child" options={{ title: 'About your child' }} />
+        <Stack.Screen name="child-check" options={{ title: 'Records check' }} />
+        <Stack.Screen name="child-done" options={{ title: 'Added to Family', animation: result }} />
+        <Stack.Screen name="address" options={{ title: 'New address', animation: sheet }} />
+        <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: sheet }} />
+        <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: result }} />
+        <Stack.Screen name="arrange" options={{ title: 'Arrange cards' }} />
+      </Stack.Protected>
       <Stack.Screen name="account" options={{ title: 'Account', animation: sheet }} />
       <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
     </Stack>

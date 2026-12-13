@@ -16,6 +16,7 @@ import { useFrame } from '../frame';
 import { sawCard, setOrder, useCard, usePersona, useWallet } from '../store';
 import { C, type } from '../theme';
 import { Field } from './cards';
+import { DocumentPrint, geometry } from './document';
 import { Tap, useArrival } from './motion';
 import { Seal, Txt } from './ui';
 
@@ -57,16 +58,27 @@ const FACE = 82;
 type PrintProps = {
   card: CardDef;
   holder: string;
+  document?: ReturnType<typeof geometry>;
   step: number;
   gleam: SharedValue<number>;
   zone: SharedValue<number>;
 };
 
-function PocketFace({ card, holder, step, gleam, zone }: PrintProps) {
+function PocketFace({ card, holder, document, step, gleam, zone }: PrintProps) {
   const ink = card.face.ink;
   const sheen = useAnimatedStyle(() => ({ opacity: interpolate(gleam.value, [0, 0.12, 0.88, 1], [0, 1, 1, 0]), transform: [{ translateX: -150 + gleam.value * 620 }, { rotate: '20deg' }] }));
   const issuer = useAnimatedStyle(() => ({ opacity: 1 - zone.value }));
   const hint = useAnimatedStyle(() => ({ opacity: zone.value }));
+  if (document) {
+    return (
+      <View aria-hidden style={[styles.body, { height: document.height, borderRadius: document.radius, borderTopWidth: 0, pointerEvents: 'none' }]}>
+        <DocumentPrint width={document.width} pocket={step} />
+        <Animated.View style={[{ position: 'absolute', right: 10, top: (step - 26) / 2, borderRadius: 14, backgroundColor: C.navy, paddingVertical: 4, paddingHorizontal: 10 }, hint]}>
+          <Txt style={type(12, 18, 600, '#FFFFFF')}>Let go to open</Txt>
+        </Animated.View>
+      </View>
+    );
+  }
   return (
     <View aria-hidden style={[styles.body, { backgroundColor: card.bg, pointerEvents: 'none' }]}>
       <LinearGradient colors={['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
@@ -111,9 +123,13 @@ function PocketFace({ card, holder, step, gleam, zone }: PrintProps) {
 
 function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps) {
   const card = useCard(id);
-  const holder = cardholder(id, usePersona());
+  const person = usePersona();
+  const holder = cardholder(id, person);
   const { order, pressed, press, reach } = shared;
   const { width } = useFrame();
+  const document = id === 'license' && person.id === 'jordan' ? geometry('utah', width - 40) : undefined;
+  const cardHeight = document?.height ?? CARD;
+  const radius = document?.radius ?? 16;
   const [first] = useState(index);
   const still = useReducedMotion();
 
@@ -293,9 +309,9 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
   });
   // How much of the face shows. Carried, all of it. Sliding back in, only what the card in front leaves uncovered.
   const face = useAnimatedStyle(() => {
-    if (front.value === 0) return { height: CARD };
-    const showing = Math.max(0, Math.min(CARD, edge.value - y.value));
-    return { height: CARD + (showing - CARD) * tuck.value };
+    if (front.value === 0) return { height: cardHeight };
+    const showing = Math.max(0, Math.min(cardHeight, edge.value - y.value));
+    return { height: cardHeight + (showing - cardHeight) * tuck.value };
   });
   // Two shadows: a tight one for a card lying on the others, and a wide soft one for a card held above them.
   const near = useAnimatedStyle(() => ({ opacity: 1 - 0.6 * free.value }));
@@ -303,11 +319,11 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
 
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View style={[styles.card, place]}>
-        <Animated.View style={[styles.far, face, far]} />
-        <Animated.View style={[styles.near, face, near]} />
-        <Animated.View style={[styles.window, face]}>
-          <PocketFace card={card} holder={holder} step={step} gleam={gleam} zone={zone} />
+      <Animated.View style={[styles.card, { height: cardHeight }, place]}>
+        <Animated.View style={[styles.far, { borderRadius: radius }, face, far]} />
+        <Animated.View style={[styles.near, { borderRadius: radius }, face, near]} />
+        <Animated.View style={[styles.window, { borderTopLeftRadius: radius, borderTopRightRadius: radius }, face]}>
+          <PocketFace document={document} card={card} holder={holder} step={step} gleam={gleam} zone={zone} />
           <Tap
             sound={null}
             hap={null}
