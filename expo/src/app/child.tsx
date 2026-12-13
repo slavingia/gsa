@@ -20,7 +20,7 @@ export default function Child() {
       title="About your child"
       nav="close"
       lead="Three agencies are asked. Two must agree."
-      actions={childAdded ? <Button label={`${child.first} is already added`} icon="check" disabled /> : <Button primary label="Agree and check records" onPress={() => router.replace('/child-check')} sound="send" />}>
+      actions={childAdded ? <Button label="See your family" onPress={() => router.replace('/family')} /> : <Button primary label="Agree and check records" onPress={() => router.replace('/child-check')} sound="send" />}>
       <Intro>The wallet checks agency records to confirm you are this child’s parent.</Intro>
       <Heading>Sample child</Heading>
       <Sheet>

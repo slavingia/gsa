@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
 import { Screen } from '../components/screen';
-import { chevron, IconTile, Intro, Row, Sheet, Status } from '../components/ui';
+import { chevron, IconTile, Intro, Row, Sheet } from '../components/ui';
 import { useDelegates, usePersona, useWallet } from '../store';
 
 /**
@@ -19,7 +19,7 @@ export default function Add() {
       <Sheet mt={16}>
         <Row first minHeight={72} left={<IconTile name="building" />} title="A card from an agency" sub="Ask agencies what they hold." right={chevron} onPress={() => router.replace('/sweep')} />
         {childAdded ? (
-          <Row minHeight={72} left={<IconTile name="heart" />} title="A child" sub={`${person.nextChild.first} is on your Family card.`} right={<Status>Added</Status>} />
+          <Row minHeight={72} left={<IconTile name="heart" />} title="A child" sub={`${person.nextChild.first} is on your Family card.`} right={chevron} onPress={() => router.replace('/family')} />
         ) : (
           <Row minHeight={72} left={<IconTile name="heart" />} title="A child" sub="Records confirm you are the parent." right={chevron} onPress={() => router.replace('/child')} />
         )}

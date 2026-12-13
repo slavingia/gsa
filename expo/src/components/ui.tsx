@@ -117,6 +117,7 @@ export function MiniCard({ icon, bg, fg = '#FFFFFF' }: { icon: IconName; bg: str
 }
 
 type RowProps = {
+  label?: string;
   left?: ReactNode;
   title: string;
   sub?: string;
@@ -129,7 +130,7 @@ type RowProps = {
   hap?: Haptic | null;
 };
 
-export function Row({ left, title, sub, right, first, onPress, checked, minHeight = 64, sound, hap }: RowProps) {
+export function Row({ label, left, title, sub, right, first, onPress, checked, minHeight = 64, sound, hap }: RowProps) {
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }}>
       {left}
@@ -144,7 +145,7 @@ export function Row({ left, title, sub, right, first, onPress, checked, minHeigh
   );
   if (!onPress) return body;
   return (
-    <Tap accessibilityRole={checked === undefined ? 'button' : 'radio'} aria-checked={checked} accessibilityLabel={sub ? `${title}. ${sub}` : title} onPress={onPress} scale={1} highlight="rgba(20,33,61,0.07)" sound={sound} hap={hap}>
+    <Tap accessibilityRole={checked === undefined ? 'button' : 'radio'} aria-checked={checked} accessibilityLabel={label ?? (sub ? `${title}. ${sub}` : title)} onPress={onPress} scale={1} highlight="rgba(20,33,61,0.07)" sound={sound} hap={hap}>
       {body}
     </Tap>
   );

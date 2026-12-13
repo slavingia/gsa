@@ -54,3 +54,9 @@
 - Made the code explicitly unscannable in the prototype. The two sides use one expiration time. A displayed code renews, a completed check expires, and leaving clears the showing. One Done returns to the card that started it. A direct visit without a showing no longer invents a veteran proof.
 - Corrected age, citizenship and parks hints to account for the photo. The minimal parks proof no longer adds a vehicle fact. A photo switched off in the employment or veteran proof is listed among the things kept private.
 - Drove the proofs from Share, both CAC number choices, both pass modes, passport modes, Casey’s license and its copy. Used the browser clock to advance past expiration and checked the absence of a green confirmation and photo. Reviewed both heights. The long optional CAC line and a short checker’s last row need layout work.
+
+## December 13, 2026 · Part 2 · Family
+
+- The Social Security cards and active Trump Accounts inside Family looked like credentials but could not open. Added a small read-only view for each showing the child, the verified parent and their authority. No balances, Social Security numbers or financial account details are exposed. Opening these views does not create a share.
+- The same row opens from the new-child confirmation. After the last sample child is added, Add goes to Family and a working Done replaces a permanently disabled offer.
+- Checked Sam, Mia, Leo and Avery, including the route from Delegates, an unclaimed account, canceling a records check, opening a card from the confirmation, and both paths back to Wallet. Inspected the results at both heights. The tall screen still scrolls too far when Leo is added and the gold needs stronger contrast.
