@@ -70,3 +70,13 @@ Used ZXing-C++ on 66 walkthrough images and 25 live QR frames at double device s
 Also observed the actual local Web Crypto calls in Chromium and WebKit. Each computed six distinct SHA-256 digests and verified the same signature input as the independent CBOR check (input SHA-256 `6654831b2c9e60e605c5c4baa4a79bb9ed9aa2c03c2bb1f47fe35faa71801db9`). Both returned true. This verifies only the fixture.
 
 The final color adjustment passed lint, typecheck, web export and all 15 browser cases with no console errors, wrong outcomes or failed requests. The exported JS matched the build used in the visual check.
+
+## December 13, 2026 · Milestone for Utah
+
+**[Open the unverified Utah sample](https://htmlpreview.github.io/?https://github.com/slavingia/gsa/blob/9914cecc8dad4a66334a03f5b7ea6950cbf3a806/prototype/index.html)**
+
+Use the full link above. HTML Preview reads this public repository’s committed web build at `9914cecc8dad4a66334a03f5b7ea6950cbf3a806`. It is a third-party viewer. Share the entry URL, since refreshing a nested route requires a static host with a fallback. Both the published index and JS matched the commit byte for byte. At the root of a normal static mount, use `prototype/?start=utah` or `prototype/?start=verified`. Pages still serves main. We did not change it.
+
+Start with the Utah button, review what the sample app would disclose, use the illustrated selfie, open the wallet and approve the IRS online account request. Share → TSA checkpoint shows the QR or tap, followed by the officer’s reader. The round JR control also opens the already verified example.
+
+Verified the public link in WebKit with touch at 390 × 664 and desktop Chromium at 1440 × 910. Viewed the screenshots and checked all five font weights, the test signature, the IRS success state, QR, tap, both reader views, return to unverified and the verified preset. No failed requests or browser errors. This link stays fixed as the rest of the branch changes.
