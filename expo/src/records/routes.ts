@@ -22,7 +22,7 @@ export function mailOrder(before: string, files: Files, log: LogEntry[]): Plan {
     purpose: `Forward mail from ${before} to your confirmed home.`,
     note: targets.length
       ? `Your wallet will also send this address to ${names(targets, files)} automatically. End any unwanted shares in Activity first.`
-      : 'Only USPS gets the new address. This sample order doesn’t forward real mail.',
+      : 'Only USPS gets the new address. No offices are set to receive updates.',
   };
 }
 
@@ -147,14 +147,29 @@ export function activeShare(plan: Plan, log: LogEntry[]) {
   return log.some(({ status, receipt }) => status === 'Active' && receipt?.from === plan.from && plan.to.includes(receipt.to));
 }
 
+export function sharingOptions(id: RecordId, files: Files, log: LogEntry[]) {
+  if (id === 'dmv') return log.some((e) => e.receipt?.correction) ? 'Correction in review. Only the DMV can change this record.' : 'The birth date differs from your passport. Ask the DMV to check it first.';
+  if (id === 'state') return 'Use your name and birth date to ask for a DMV correction, or show your passport in person.';
+  if (id === 'census') return 'The IRS can’t inspect confidential household answers. This personal transcript is separate.';
+  const targets = new Set(choices(id, files).filter((p) => !p.refusal).flatMap((p) => p.to));
+  if (!targets.size) return 'For you only. No other office accepts this copy in the sample.';
+  const offices = [...targets].map((to) => to === 'irs' ? 'the IRS' : files[to]?.short);
+  return `Send selected details to ${offices.join(' or ')}${targets.size > 1 ? ', or both' : ''}.`;
+}
+
 export function sharedWith(id: RecordId, log: LogEntry[], files: Files) {
   const recipients = new Set<RecordId>();
-  for (const { receipt } of log) {
-    if (receipt?.from === id && !receipt.refusal) recipients.add(receipt.to);
+  const active = new Set<RecordId>();
+  let ended = false;
+  for (const { receipt, status } of log) {
+    if (receipt?.from !== id || receipt.refusal) continue;
+    recipients.add(receipt.to);
+    if (status === 'Active') active.add(receipt.to);
+    if (status === 'Ended') ended = true;
   }
   if (!recipients.size) return '';
-  const active = log.some((e) => e.receipt?.from === id && e.status === 'Active');
-  const ended = log.some((e) => e.receipt?.from === id && e.status === 'Ended');
-  const term = active ? 'Updates on' : ended ? 'Updates ended' : 'Once';
+  const term = active.size === recipients.size ? 'Updates on'
+    : active.size ? `Updates only to ${names([...active], files)}`
+      : ended ? 'Updates ended' : 'Once';
   return `Shared with ${names([...recipients], files)} · ${term}`;
 }

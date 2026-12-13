@@ -18,16 +18,17 @@ function Directory() {
   const { copies, files } = useWallet();
   const [tab, setTab] = useState(0);
   const count = Object.keys(copies).length;
+  const preview = !copies.ssa ? `Pull a copy · ${files.ssa?.title}` : copies.ssa === files.ssa ? 'Open your copy' : 'New version available';
   const short = useShort();
   return (
     <Screen title="Your records" tabs="Records">
-      <View style={{ marginTop: short ? 4 : 12 }}>
+      <View style={{ marginTop: short ? 4 : 8 }}>
         <Segmented label="Browse your records" options={[`Agencies · ${Object.keys(files).length}`, `Documents · ${count}`]} index={tab} onChange={setTab} />
       </View>
       {tab === 0 ? (
         <View>
           <Sheet mt={short ? 8 : 12}>
-            <Row first minHeight={62} left={<IconTile name="doc" />} title="Social Security" sub={copies.ssa ? 'Open your copy' : `Pull a copy · ${files.ssa?.title}`}
+            <Row first minHeight={62} left={<IconTile name="doc" />} title="Social Security" sub={preview}
               right={chevron} onPress={() => openRecord('ssa')} />
           </Sheet>
           {short ? null : <Heading mt={12}>Browse by topic</Heading>}

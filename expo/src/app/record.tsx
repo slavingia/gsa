@@ -2,12 +2,13 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button } from '../components/glass';
+import { Button, Glass } from '../components/glass';
+import { Tap } from '../components/motion';
 import { Screen } from '../components/screen';
-import { chevron, Heading, IconTile, Intro, Note, Row, Sheet, Txt } from '../components/ui';
+import { chevron, Heading, Icon, IconTile, Intro, Note, Row, Sheet, Txt } from '../components/ui';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
-import { choices, sharedWith } from '../records/routes';
+import { choices, sharedWith, sharingOptions } from '../records/routes';
 import { Document } from '../records/document';
 import { isRecordId, type AgencyFile, type RecordId } from '../records/files';
 import { Pull } from '../records/pull';
@@ -15,14 +16,14 @@ import { useWallet } from '../store';
 import { type } from '../theme';
 
 export default function RecordScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, about } = useLocalSearchParams<{ id?: string; about?: string }>();
   const { files } = useWallet();
   const file = isRecordId(id) && files[id];
   if (!file) return <Redirect href="/records" />;
-  return <RecordView id={id} file={file} />;
+  return <RecordView id={id} file={file} about={about === 'yes'} />;
 }
 
-function RecordView({ id, file }: { id: RecordId; file: AgencyFile }) {
+function RecordView({ id, file, about }: { id: RecordId; file: AgencyFile; about: boolean }) {
   const { copies, log, files } = useWallet();
   const shared = sharedWith(id, log, files);
   const copy = copies[id];
@@ -30,31 +31,52 @@ function RecordView({ id, file }: { id: RecordId; file: AgencyFile }) {
   const [pulling, setPulling] = useState(false);
   const [fresh, setFresh] = useState(false);
   const pull = () => setPulling(true);
-  const title = file.agency.length > 20 ? file.short : file.agency;
   if (pulling) return <Pull id={id} file={file} done={() => { setFresh(true); setPulling(false); }} />;
-  if (!copy) {
-    return (
-      <Screen title={title} nav="back" lead="Pulling a copy shares nothing with others."
-        actions={<Button primary label="Pull a copy" icon="down" onPress={pull} sound="send" />}>
-        {shared || file.agency !== title ? <Intro>{shared || file.agency}</Intro> : null}
-        <Heading>Available to pull</Heading>
-        <Sheet>
-          <Row first left={<IconTile name="doc" />} title={file.title} sub={`Updated ${file.updated} · Not pulled`} />
-          <Row title="What’s on file" sub={file.holds} />
-        </Sheet>
-        <Heading>How to get it today</Heading>
-        <Sheet><Txt style={[type(15, 21), { padding: 16 }]}>{file.today}</Txt></Sheet>
-        <Note>Most agencies can’t send a copy this way today. Login.gov would verify you without keeping the record.</Note>
-      </Screen>
-    );
-  }
+  if (!copy || about) return <Source id={id} file={file} pull={pull} />;
   const stale = copy !== file;
   return (
-    <Screen title="Your copy" nav="back" backSound="cardIn" lead={stale ? 'The source has a newer version.' : short ? undefined : 'You can find this copy in Records.'}
+    <Screen title="Your copy" nav="back" backSound="cardIn" right={<AboutRecord id={id} file={file} />}
+      lead={stale ? 'The source has a newer version.' : short ? undefined : 'You can find this copy in Records.'}
       actions={<DocumentActions id={id} file={file} pull={pull} />}>
       {shared ? <Intro>{shared}</Intro> : null}
       <Document id={id} file={copy} fresh={fresh} />
       <RecordDetail id={id} />
+    </Screen>
+  );
+}
+
+function AboutRecord({ id, file }: { id: RecordId; file: AgencyFile }) {
+  return (
+    <Tap accessibilityRole="button" accessibilityLabel={`About this record from ${file.agency}`} scale={0.9}
+      onPress={() => router.push({ pathname: '/record', params: { id, about: 'yes' } })}>
+      <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="info" size={23} color="#FFFFFF" />
+      </Glass>
+    </Tap>
+  );
+}
+
+function Source({ id, file, pull }: { id: RecordId; file: AgencyFile; pull: () => void }) {
+  const { files, copies, log } = useWallet();
+  const copy = copies[id];
+  const title = file.agency.length > 20 ? file.short : file.agency;
+  const state = !copy ? 'Not pulled' : file === copy ? 'In wallet' : 'New version';
+  const shared = sharedWith(id, log, files);
+  const status = shared || sharingOptions(id, files, log);
+  return (
+    <Screen title={title} nav={copy ? 'close' : 'back'}
+      lead={copy ? 'Your copy stays as it was when you pulled it.' : 'Pulling a copy shares nothing with others.'}
+      actions={copy ? <Button primary label="Back to your copy" onPress={closeFlow} sound="back" /> : <Button primary label="Pull a copy" icon="down" onPress={pull} sound="send" />}>
+      {file.agency !== title ? <Intro>{file.agency}</Intro> : null}
+      <Heading>{copy ? 'At the agency' : 'Available to pull'}</Heading>
+      <Sheet>
+        <Row first left={<IconTile name="doc" />} title={file.title} sub={`Updated ${file.updated} · ${state}`} />
+        <Row title="What’s on file" sub={file.holds} />
+        <Row title="Sharing" sub={status} />
+      </Sheet>
+      <Heading>How to get it today</Heading>
+      <Sheet><Txt style={[type(15, 21), { padding: 16 }]}>{file.today}</Txt></Sheet>
+      <Note>Most agencies can’t send a copy this way today. Login.gov would verify you without keeping the record.</Note>
     </Screen>
   );
 }

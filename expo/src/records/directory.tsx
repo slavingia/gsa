@@ -28,7 +28,8 @@ export function AgencyRow({ id, first, saved }: { id: RecordId; first: boolean; 
   const who = saved ? file.agency : file.title;
   const updated = saved && copy ? copy.updated : file.updated;
   const history = sharedWith(id, log, files);
-  const limit = id === 'census' ? 'Household answers protected' : id === 'dmv' ? 'Check birth date' : file.private ? 'For you only' : '';
+  const dateCheck = log.some((e) => e.receipt?.correction) ? 'Correction in review' : 'Check birth date';
+  const limit = id === 'census' ? 'Household answers protected' : id === 'dmv' ? dateCheck : file.private ? 'For you only' : '';
   const sub = [`${who} · ${updated}`, history || limit].filter(Boolean).join(' · ');
   return (
     <Row first={first} title={title} sub={sub} minHeight={74}
@@ -66,9 +67,10 @@ export function GroupRow({ group, index }: { group: RecordGroup; index: number }
   const sample = ids.slice(0, 2).map((id) => files[id]?.short).join(', ');
   const preview = ids.length > 2 ? `${sample} + ${ids.length - 2}` : sample;
   const total = `${count} of ${ids.length}`;
+  const label = short ? `${group.title}. ${total} in wallet. ${sub}` : `${group.title}. ${preview}. ${total} in wallet`;
   return (
     <Row first={!index} left={<MiniCard bg={colors[index]} icon={group.icon} />} title={group.title}
-      label={`${group.title}. ${short ? sub : preview}. ${total} in wallet`} sub={short ? undefined : preview} minHeight={58}
+      label={label} sub={short ? undefined : preview} minHeight={56}
       right={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Status color={count ? C.green : C.ink2}>{total}</Status>{chevron}

@@ -95,7 +95,7 @@ export function sampleFiles(person: Persona): Files {
       today: 'Check My Loans on StudentAid.gov. Your servicer sends the bill.',
       updated: 'Dec 6, 2026',
       fields: { Name: prior, Balance: jordan ? '$8,430' : '$3,125', Principal: jordan ? '$8,315' : '$3,100', Interest: jordan ? '$115' : '$25', Loan: 'Direct Subsidized', Plan: jordan ? 'Standard' : 'Graduated' },
-      private: 'Ask your servicer for a current payoff amount.',
+      private: 'Ask your servicer for a payoff quote.',
     },
     fiscal: {
       agency: 'Treasury’s Fiscal Service', short: 'Fiscal Service', title: 'Savings bond',

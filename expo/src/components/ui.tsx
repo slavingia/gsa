@@ -20,6 +20,7 @@ const ICONS = {
   share: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8"/>',
   activity: '<path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2zM9.5 8.5h5M9.5 12.5h5"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
+  info: '<circle cx="12" cy="12" r="9.3"/><path d="M12 7v.1M10.5 11h1.5v6m-1.7 0h3.4"/>',
   close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   up: '<path d="M12 20V4m-7 7 7-7 7 7"/>',
   down: '<path d="M12 4v16m-7-7 7 7 7-7"/>',

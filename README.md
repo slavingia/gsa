@@ -45,7 +45,7 @@ Start with Jordan Rivera. Use Back to return to the previous screen. All the nam
 
 Use Jordan for these examples. Start over between them.
 
-- **Records → Documents** holds your copies. Pull an IRS copy first, update the address from USPS and return to the saved IRS document. The previous copy stays as it was until you pull a new one.
+- **Records → Documents** holds your copies. Press the round information button on a copy to see the source, who can receive it and how you’d get it today. Pull an IRS copy first, update the address from USPS and return to the saved IRS document. The previous copy stays as it was until you pull a new one.
 - Open **Addresses differ** and pull the USPS copy. Press **Review both updates**, choose **Ongoing** and approve. End only **USPS to IRS** in Activity. Open **Verified person** in Wallet and press **Change your current address**. Choose Queens, send the letter, then confirm with the letter. Press **Update mail forwarding**. Before you approve, see who still gets an update. Afterward, check that Activity has an automatic receipt for VA alone.
 - **Income and work** has IRS income evidence for a one-time student aid review. **Health and support** has Medicare coverage without the claims. **Military service** has Jordan’s VA rating without any diagnoses.
 - **Identity and addresses** has three limits to try. Pull the DMV record and ask the office to check the wrong birth date. Try sending a Postal Service forwarding order to the DMV as proof of residence. Pull a Census age search and see why the IRS can’t inspect confidential household answers.
