@@ -2,7 +2,7 @@
 
 A design concept for holding verified credentials, relationships and statuses in Login.gov, and proving them to anyone you choose.
 
-This is a personal concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. Every name, record and code shown is a sample, and the codes do not scan.
+This is a personal concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples, and the codes do not scan.
 
 - The write-up: https://slavingia.github.io/gsa/
 - The clickable prototype: https://slavingia.github.io/gsa/prototype/
@@ -33,16 +33,16 @@ The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there an
 
 1. Open the prototype. The verified card drops in, the seal lands, and the cards rise out of the pocket. To see it again, press the round button and choose "Replay the opening".
 2. Drag a tucked card. It comes out of the pocket with its face showing, follows your finger and throws a wider shadow, and the others make room. Let go over the pocket to tuck it in somewhere else. Carry it up out of the pocket and let go to open it. Every card opens. To reorder without dragging, press your initials, choose "Arrange cards" and use the arrows.
-3. Tap the driver's license. Switch between Age, Driving and Whole card and watch what a checker would see change. Press "Show a code", then "See what they see" for the other side of it. The passport works the same way.
-4. Press the round button at the top right of the license and add it to Apple Wallet. The State DMV issues the copy, a green dot marks the button, and the copy is listed in Activity, where you can take it back.
-5. Press the big card and move your finger: it leans toward the touch. Tap it to see a current address kept apart from the one on the ID. Press "Change your current address", send the letter, then confirm it.
-6. Back in the wallet, tap Family. One card holds both children. Press Claim on Mia's Trump Account and approve: each agency answers in turn, the seal lands, and the account turns Active. Then press "Add a child": three agencies are asked, two agree, and Leo joins the card.
-7. Tap Tax refund. The IRS owes Jordan $1,284. Look at the Verified payee card, choose savings at Wells Fargo and approve. Watch the IRS, Treasury’s Fiscal Service and the bank answer in turn. Tap Done, then open the card again for the receipt. The deposit is in Activity too. Casey has a different refund to try.
-8. Press "Add a credential or relationship", then "A card from an agency". Each agency answers, and the Park Service has a free pass for a veteran. Add it, go back, and watch it come up in the pocket and catch the light.
-9. Open Share. Answer the tax preparer's request and leave the optional record off. Then open Activity: everything you did is logged, and the tax preparer's access can be ended and brought back.
-10. Press "Add a credential or relationship", then "Someone to act for you". Choose what Alex may do and for how long, and send.
-11. Press the round button and switch to Casey Morgan. Tap the Common Access Card, show it at a checkpoint, then share the traveler number with an airline. Casey has no Family card until you add a child.
-12. "Start this wallet over" on the same screen puts a person's wallet back the way it began.
+3. Tap the driver's license. Switch between Age, Driving and Whole card and watch what a checker would see change. Press "Show a code", then "See what they see" for the other side of it. Press Done to return to the license. The passport works the same way.
+4. Press the round button at the top right of the license and add it to Apple Wallet. Press Done. A green dot marks the button. The state DMV issued the copy. You can take it back in Activity.
+5. Back in Wallet, press the big card and move your finger. It leans toward the touch. Tap it to see a current address kept apart from the one on the ID. Press "Change your current address", send the letter, then confirm it.
+6. Go back and tap Family. Press Claim on Mia's Trump Account and approve. Each agency answers in turn, the seal lands, and the account turns Active. Press "Add a child" and agree to check the records. Three agencies answer and two agree. Add Leo to Family, then press Done.
+7. Back in Wallet, tap Tax refund. The IRS owes Jordan $1,284. Look at the Verified payee card, choose savings at Wells Fargo and approve. Watch the IRS, Treasury’s Fiscal Service and the bank answer in turn. Tap Done, then open the card again for the receipt. Activity lists the deposit too. Casey has a different refund to try.
+8. From Wallet, press "Add a credential or relationship", then "A card from an agency". The Park Service has a free pass for a veteran. Add it, go back, and watch it come up in the pocket and catch the light.
+9. Open Share. Answer the tax preparer's request and leave the optional record off. In Activity, check what you shared, end the tax preparer's access and try Undo.
+10. From Wallet, press "Add a credential or relationship", then "Someone to act for you". Choose what Alex may do and for how long. Ask Alex to accept. In this example Alex accepts right away. Press Done.
+11. Press your initials in Wallet and switch to Casey Morgan. Close Account. Tap the Common Access Card, show it at a checkpoint, then share the traveler number with an airline. Casey has no Family card until you add a child.
+12. Return to Wallet and press your initials. “Start this wallet over” restores the current person’s cards, requests and activity, including the unclaimed refund. Sound and haptic settings stay as you set them.
 
 Nothing in the prototype asks you to type. Where a real version would ask for a child’s details, an address or a bank account, it shows samples. The accounts and their eligibility are made up. No money moves.
 
