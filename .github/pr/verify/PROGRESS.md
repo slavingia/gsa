@@ -58,3 +58,15 @@ Tested [HTML Preview](https://htmlpreview.github.io/) as a second way to read th
 With the local bundle substituted for the public test in the browser, Safari’s WebKit engine at phone size and Chromium at desktop size completed verification, IRS sign-in, both checkpoint methods, reset to unverified and return to the verified preset. Review of animation frames found the concept pill throughout and confirmed the verified card lands before the pocket fills. These are browser tests, not hardware or identity assurance tests. Check the exact published files before choosing the share address.
 
 Lint, typecheck, export and all 15 browser cases passed, including the inline preview and the original Pages mount.
+
+## December 13, 2026 · Utah contrast and code review
+
+The public HTML Preview of `6f124c5` passed the full Utah walkthrough in touch WebKit and desktop Chromium. Compared the HTML and bundle from GitHub with the local commit. All five weights of Public Sans loaded. Both browsers opened the app directly, with no confirmation or ad page.
+
+For a pixel check, measured the declared text color against the rendered background with the glyphs hidden. The small Class label over the license ghost portrait fell to about 4.0 to 1 in places. Darkened the blue labels and reviewed the opening, full license and phone copy again at both heights. The lowest sampled contrast for Class was 5.42 to 1 across those six views. Kept the portrait and pattern.
+
+Used ZXing-C++ on 66 walkthrough images and 25 live QR frames at double device scale, including automatic and manual renewal. None decoded. The checker expired and the session recorded just one disclosure. This is an illustration, with no encoded personal record or hardware transfer.
+
+Also observed the actual local Web Crypto calls in Chromium and WebKit. Each computed six distinct SHA-256 digests and verified the same signature input as the independent CBOR check (input SHA-256 `6654831b2c9e60e605c5c4baa4a79bb9ed9aa2c03c2bb1f47fe35faa71801db9`). Both returned true. This verifies only the fixture.
+
+The final color adjustment passed lint, typecheck, web export and all 15 browser cases with no console errors, wrong outcomes or failed requests. The exported JS matched the build used in the visual check.

@@ -39,7 +39,7 @@ function UtahStock() {
   );
 }
 
-const blue = '#104C77';
+const blue = '#0D375E';
 const navy = '#122C4C';
 
 export function DocumentPrint({ width, details = 'full', pocket }: { width: number; details?: Details; pocket?: number }) {
