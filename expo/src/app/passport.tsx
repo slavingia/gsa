@@ -41,7 +41,7 @@ const MODES: Mode[] = [
       { title: 'Nationality', sub: 'United States of America', says: 'Shown' },
       { title: 'Passport number and expiry', sub: 'As on the passport', says: 'Shown' },
     ],
-    facts: (p) => [['Name', p.name], ['Date of birth', p.born], ['Nationality', 'United States of America'], ['Passport', '000000000'], ['Valid through', '03 / 2033']],
+    facts: (p) => [['Name', p.name], ['Date of birth', p.born], ['Nationality', 'United States of America'], ['Passport', p.passport.number], ['Valid through', p.passport.expires]],
   },
 ];
 
@@ -49,8 +49,8 @@ const MODES: Mode[] = [
 export default function Passport() {
   return (
     <DiscloseScreen id="passport" title="U.S. Passport" by="the Department of State" modes={MODES} ask="trip">
-      <Sheet mt={10}>
-        <Row first left={<IconTile name="plane" />} title="Coming home" sub="A sample declaration before arrival" right={chevron} onPress={() => router.push('/arrival')} />
+      <Sheet mt={6}>
+        <Row first minHeight={58} left={<IconTile name="plane" />} title="Coming home" sub="A sample declaration before arrival" right={chevron} onPress={() => router.push('/arrival')} />
       </Sheet>
       <Note>Valid through March 2033. The wallet would remind you a year before it expires.</Note>
     </DiscloseScreen>

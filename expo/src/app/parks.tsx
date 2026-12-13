@@ -23,7 +23,7 @@ const MODES: Mode[] = [
     all: true,
     lead: 'The whole pass, as it reads at a park gate.',
     rows: [
-      { title: 'Your name and photo', sub: 'As on the pass', says: 'Shown' },
+      { title: 'Your name and photo', sub: 'With your wallet photo', says: 'Shown' },
       { title: 'Kind of pass', sub: 'Which says how you qualified', says: 'Shown' },
       { title: 'Valid through', sub: 'As on the pass', says: 'Shown' },
     ],
@@ -39,7 +39,7 @@ export default function Parks() {
   const { pass } = usePersona();
   return (
     <DiscloseScreen id="parks" title="National parks pass" by="the National Park Service" modes={MODES}>
-      <Note>{`${pass.kind} · ${pass.why}. Covers park entrance fees.`}</Note>
+      <Note>{`${pass.why}. Covers park entrance fees. Bring photo ID.`}</Note>
     </DiscloseScreen>
   );
 }

@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { CardTile } from '../components/cards';
 import { Answers, useAnswers, type Source } from '../components/checks';
 import { Button } from '../components/glass';
 import { Rise } from '../components/motion';
 import { Screen } from '../components/screen';
-import { Heading, Intro, MiniCard, Row, Sheet, Status } from '../components/ui';
+import { Heading, Intro, Row, Sheet, Status } from '../components/ui';
 import { ALL_CARDS, CARDS, type CardId } from '../data';
 import { feel } from '../feel';
 import { useShort } from '../frame';
@@ -37,8 +38,8 @@ export default function Sweep() {
   const hasPass = cards.includes('parks');
   const held = ALL_CARDS.filter((c): c is keyof typeof HOLDER => c !== 'refund' && c !== 'parks' && cards.includes(c));
   const sources: Source[] = [
-    ...held.map((c): Source => ({ title: c === 'license' ? person.license.issuer : HOLDER[c], sub: CARDS[c].title, result: 'In wallet', tone: 'plain' })),
-    { title: HOLDER.parks, sub: CARDS.parks.title, icon: 'doc', result: hasPass ? 'In wallet' : 'New', tone: hasPass ? 'plain' : 'new' },
+    ...held.map((c): Source => ({ left: <CardTile id={c} />, title: c === 'license' ? person.license.issuer : HOLDER[c], sub: CARDS[c].title, result: 'In wallet', tone: 'plain' })),
+    { title: HOLDER.parks, sub: CARDS.parks.title, left: <CardTile id="parks" />, result: hasPass ? 'In wallet' : 'New', tone: hasPass ? 'plain' : 'new' },
   ];
   const [done, setDone] = useState(false);
   const step = useAnswers(sources.length, {
@@ -67,7 +68,7 @@ export default function Sweep() {
         <Rise from={10}>
           <Heading>New for you</Heading>
           <Sheet>
-            <Row first minHeight={68} left={<MiniCard icon="doc" bg={CARDS.parks.bg} />} title={person.pass.kind} sub={short ? person.pass.why : `${person.pass.why} · ${person.pass.from} confirms it`} right={<Status>Free</Status>} />
+            <Row first minHeight={68} left={<CardTile id="parks" />} title={person.pass.kind} sub={short ? person.pass.why : `${person.pass.why} · ${person.pass.from} confirms it`} right={<Status>Free</Status>} />
           </Sheet>
         </Rise>
       ) : null}

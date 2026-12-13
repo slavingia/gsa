@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { FullCard } from '../components/cards';
+import { CredentialCard } from '../components/credential';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Heading, Note, Row, Sheet, Status } from '../components/ui';
@@ -18,24 +18,12 @@ export default function FamilyRecord() {
   if (!holder || (!account && record !== 'card')) return <Redirect href="/family" />;
   const managed = holder.trump === 'active' || (holder.trump === 'claim' && claimed);
   if (account && !managed) return <Redirect href="/family" />;
-  const title = account ? 'Trump Account' : 'Social Security card';
   return (
     <Screen
       title={`${holder.first}’s ${account ? 'account' : 'card'}`}
       nav="back"
       backSound="cardIn"
-      card={
-        <FullCard
-          title={title}
-          bg={account ? C.gold : C.ssa}
-          ink={!account}
-          labelColor={account ? '#FFF4D6' : C.ink2}
-          label={account ? 'Account for' : 'Issued to'}
-          value={holder.name}
-          fields={[]}
-          compact
-        />
-      }
+      card={<CredentialCard id={account ? 'account' : 'ssn'} child={holder.name} />}
       lead="Opening this card shares nothing."
       actions={<Button primary label="Done" sound="cardIn" onPress={() => closeFlow('/family')} />}>
       <Heading>{account ? 'Who can manage it' : 'Who holds it'}</Heading>

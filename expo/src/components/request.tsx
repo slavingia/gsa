@@ -33,6 +33,7 @@ type RequestProps = {
   id: AskId;
   ask: string;
   mark?: ReactNode;
+  card?: ReactNode;
   confirmation?: string;
   items: RequestItem[];
   access: string;
@@ -48,15 +49,16 @@ type RequestProps = {
 type ChoiceProps = {
   item: RequestItem;
   position: number;
+  compact: boolean;
   step: number | null;
   onChange: (value: boolean) => void;
 };
 
-function RecordChoice({ item, position, step, onChange }: ChoiceProps) {
+function RecordChoice({ item, position, compact, step, onChange }: ChoiceProps) {
   const short = useShort();
   const selected = position >= 0;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: short ? 49 : 56, borderTopWidth: 1, borderColor: C.hair }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: compact ? 45 : short ? 49 : 56, borderTopWidth: 1, borderColor: C.hair }}>
       <View style={{ flex: 1, gap: 1 }}>
         <Txt style={type(16, 21, 600)}>{item.title}</Txt>
         <Txt style={type(13, 17, 400, C.ink2)}>{item.sub}</Txt>
@@ -83,7 +85,7 @@ function AccessTerm({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function RequestScreen({ id, title, ask, mark, confirmation, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
+export function RequestScreen({ id, title, ask, mark, card, confirmation, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
   const short = useShort();
   const request = usePersona().asks.find((a) => a.id === id);
   const answer = useAnswer(id);
@@ -106,6 +108,7 @@ export function RequestScreen({ id, title, ask, mark, confirmation, items, acces
   }, [confirmation, done]));
   if (!request || (previous && previous !== 'Declined')) return <Redirect href="/share" />;
 
+  const compact = short && !!card;
   const label = typeof approve === 'function' ? approve(chosen.length) : approve;
   const decline = () => {
     answerRequest(id);
@@ -115,6 +118,7 @@ export function RequestScreen({ id, title, ask, mark, confirmation, items, acces
   return (
     <Screen
       title={title}
+      card={card}
       nav="close"
       nudge={nudge}
       lead={done ? doneLead : started ? 'Checking the items you chose.' : all ? lead : leadMissing}
@@ -132,8 +136,8 @@ export function RequestScreen({ id, title, ask, mark, confirmation, items, acces
           {started ? null : <Button label="Decline" onPress={decline} sound="back" />}
         </>
       }>
-      <Sheet mt={short ? 6 : 16} style={{ paddingHorizontal: 18, paddingTop: short ? 12 : 18, paddingBottom: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: short ? 10 : 16 }}>
+      <Sheet mt={short ? 6 : 16} style={{ paddingHorizontal: 18, paddingTop: compact ? 8 : short ? 12 : 18, paddingBottom: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: compact ? 6 : short ? 10 : 16 }}>
           <View style={{ width: 48, height: 48 }}>{done ? <Stamp size={48} fill={C.green} check="#FFFFFF" /> : mark ?? <IconTile name={request.icon} size={48} />}</View>
           <View style={{ flex: 1, gap: 2 }}>
             <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{done && confirmation ? confirmation : request.title}</Txt>
@@ -144,12 +148,13 @@ export function RequestScreen({ id, title, ask, mark, confirmation, items, acces
           <RecordChoice
             key={item.title}
             item={item}
+            compact={compact}
             position={chosen.indexOf(item)}
             step={started ? step : null}
             onChange={(value) => setOn(on.map((x, j) => (j === i ? value : x)))}
           />
         ))}
-        <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: short ? 8 : 14, marginTop: 4 }}>
+        <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: compact ? 5 : short ? 8 : 14, marginTop: card ? 0 : 4 }}>
           <AccessTerm label={id === 'tax' ? 'Access ends' : 'Access'} value={access} />
           <AccessTerm label="Logged in" value="Activity" />
         </View>

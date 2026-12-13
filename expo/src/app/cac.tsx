@@ -38,7 +38,7 @@ export default function Cac() {
           {answer ? null : <Button label="Share your traveler number" onPress={() => router.push('/ktn')} />}
         </>
       }>
-      <Heading mt={20}>At a checkpoint they will see</Heading>
+      <Heading mt={3}>At a checkpoint they will see</Heading>
       <Sheet>
         <Row first minHeight={58} title="Your name and photo" sub="As on your ID" right={<Status>Shown</Status>} />
         <Row minHeight={58} title="Date of birth" sub="To match your boarding pass" right={<Status>Shown</Status>} />

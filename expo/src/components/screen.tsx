@@ -6,11 +6,12 @@ import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { stackColors } from '../data';
 import type { Sfx } from '../feel';
 import { useFrame, useShort } from '../frame';
 import { useWallet } from '../store';
 import { C, onDenim, type } from '../theme';
+import { geometry, type Design } from './faces/geometry';
+import { stock } from './faces/stock';
 import { FocusRegion } from './focus';
 import { NavButton } from './glass';
 import { Rise, useArrival, useShake } from './motion';
@@ -29,21 +30,22 @@ function Stitch() {
   );
 }
 
-function Edge({ color, i, pitch }: { color: string; i: number; pitch: number }) {
+function Edge({ id, i, pitch }: { id: Design; i: number; pitch: number }) {
+  const { corners, height } = geometry(id, useFrame().width - 40, undefined, true);
   const t = useArrival('card', 120 + i * 45);
   const settle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - t.value) * 16 }] }));
-  return <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: i * pitch, height: 40, backgroundColor: color, borderTopLeftRadius: 14, borderTopRightRadius: 14, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }, settle]} />;
+  return <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: i * pitch, height, backgroundColor: stock[id].base, ...corners, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }, settle]} />;
 }
 
 /** The top edges of the person's cards, peeking above the pocket. They settle as each screen opens. */
 function CardEdges() {
   const pitch = useShort() ? 4 : 6;
   const { order, proof } = useWallet();
-  const colors = proof ? stackColors(order) : [];
+  const cards: Design[] = proof ? [...order, 'person'] : [];
   return (
-    <View style={{ height: colors.length * pitch + 8, marginHorizontal: 20, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {colors.map((c, i) => (
-        <Edge key={`${c}-${i}`} color={c} i={i} pitch={pitch} />
+    <View style={{ height: cards.length * pitch + 8, marginHorizontal: 20, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {cards.map((id, i) => (
+        <Edge key={id} id={id} i={i} pitch={pitch} />
       ))}
     </View>
   );
@@ -166,7 +168,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, scrol
             ref={scroller}
             {...(Platform.OS === 'web' && scrollLabel ? { role: 'group' as const, tabIndex: 0 as const, accessibilityLabel: scrollLabel } : {})}
             style={{ flex: 1 }}
-            contentContainerStyle={{ paddingBottom: END }}
+            contentContainerStyle={{ paddingBottom: stack ? 8 : END }}
             showsVerticalScrollIndicator={false}
             scrollEventThrottle={16}
             onScroll={(e) => {

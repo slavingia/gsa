@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FullCard } from '../../components/cards';
+import { geometry } from '../../components/faces/geometry';
 import { Avatar, Button } from '../../components/glass';
 import { Screen } from '../../components/screen';
 import { Start } from '../../components/start';
@@ -19,11 +20,10 @@ export default function Wallet() {
 }
 
 function VerifiedWallet() {
-  const { proof } = useWallet();
+  const { proof, opening, order, children } = useWallet();
   const pending = !useAnswer('irs') && proof !== 'preset';
   const person = usePersona();
   const delegates = useDelegates();
-  const { opening, order, children } = useWallet();
   const frame = useFrame();
   const insets = useSafeAreaInsets();
   const count = order.length;
@@ -46,11 +46,12 @@ function VerifiedWallet() {
   const header = 78 + (short ? 8 : 54);
   const pocket = pending ? 95 : 91;
   const tabs = 79;
-  const space = usable - header - pocket - tabs - 18;
-  const showCount = !short || space >= 148 + 28 + count * 40;
+  const space = usable - header - pocket - tabs - 8;
+  const full = geometry('person', frame.width - 40).height;
+  const showCount = space >= full + 28 + count * 40;
   const room = space - (showCount ? 28 : 0);
-  const height = Math.max(short ? 86 : 164, Math.min(220, room - count * 44));
-  const step = Math.max(28, Math.min(48, Math.floor((room - height) / count)));
+  const height = Math.max(86, Math.min(full, room - count * (count === 7 ? 40 : 44)));
+  const step = Math.max(28, Math.min(count < 6 ? 66 : 54, Math.floor((room - height) / count)));
 
   if (!playing) return null;
   return (
@@ -59,7 +60,7 @@ function VerifiedWallet() {
       tabs
       right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
       stack={<PeekStack key={playing} ids={order} step={step} />}
-      card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp compact={height < 156} height={height} tilt="free" onPress={() => router.push('/person')} bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}
+      card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp height={height} tilt="free" onPress={() => router.push('/person')} design="person" />}
       actions={
         <>
           {pending ? (

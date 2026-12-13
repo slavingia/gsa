@@ -2,7 +2,6 @@
 // like cards. Press one and it lifts. Tap it and it slides out into its own screen. Drag it and it comes free in
 // your hand: it follows your finger, leans as it moves, and throws a wider shadow. The others make room where it
 // would go. Let go over the pocket and it tucks back in there. Carry it up out of the pocket and it opens.
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -10,18 +9,16 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { cardholder, moved, type CardDef, type CardId } from '../data';
+import { moved, type CardDef, type CardId } from '../data';
 import { feel, SPRING, timeline } from '../feel';
 import { useFrame } from '../frame';
-import { sawCard, setOrder, useCard, usePersona, useWallet } from '../store';
+import { sawCard, setOrder, useCard, useWallet } from '../store';
 import { C, type } from '../theme';
-import { Field } from './cards';
-import { DocumentPrint, geometry } from './document';
+import { CardFace } from './document';
+import { geometry } from './faces/geometry';
 import { Tap, useArrival } from './motion';
-import { Seal, Txt } from './ui';
+import { Txt } from './ui';
 
-/** A card's full height. Tucked, only its top strip shows. */
-const CARD = 220;
 /** Room above the stack in which a carried card is still drawn. */
 const ABOVE = 720;
 /** Carried this far above the first slot, a card opens when you let go. */
@@ -52,79 +49,12 @@ type Shared = {
 
 type PeekProps = { id: CardId; index: number; count: number; step: number; height: number; shared: Shared; onOpen: (href: CardDef['href'], carried?: boolean) => void };
 
-/** Where the face begins, below the strip. Far enough down that a pressed card, lifted a little, does not show a sliver of it. */
-const FACE = 82;
-
-type PrintProps = {
-  card: CardDef;
-  holder: string;
-  document?: ReturnType<typeof geometry>;
-  step: number;
-  zone: SharedValue<number>;
-};
-
-function PocketFace({ card, holder, document, step, zone }: PrintProps) {
-  const ink = card.face.ink;
-  const issuer = useAnimatedStyle(() => ({ opacity: 1 - zone.value }));
-  const hint = useAnimatedStyle(() => ({ opacity: zone.value }));
-  if (document) {
-    return (
-      <View aria-hidden style={[styles.body, { height: document.height, borderRadius: document.radius, borderTopWidth: 0, pointerEvents: 'none' }]}>
-        <DocumentPrint width={document.width} pocket={step} />
-        <Animated.View style={[{ position: 'absolute', right: 10, top: (step - 26) / 2, borderRadius: 14, backgroundColor: C.navy, paddingVertical: 4, paddingHorizontal: 10 }, hint]}>
-          <Txt style={type(12, 18, 600, '#FFFFFF')}>Let go to open</Txt>
-        </Animated.View>
-      </View>
-    );
-  }
-  return (
-    <View aria-hidden style={[styles.body, { backgroundColor: card.bg, pointerEvents: 'none' }]}>
-      <LinearGradient colors={['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingVertical: Math.min(13, (step - 20) / 2), paddingHorizontal: 18 }}>
-        <Txt numberOfLines={1} style={type(15, 20, 600, card.titleColor)}>
-          {card.title}
-        </Txt>
-        <View>
-          <Animated.View style={issuer}>
-            <Txt numberOfLines={1} style={type(12, 20, 500, card.issuerColor)}>
-              {card.issuer}
-            </Txt>
-          </Animated.View>
-          <Animated.View aria-hidden style={[{ position: 'absolute', right: 0, top: 0 }, hint]}>
-            <Txt numberOfLines={1} style={type(12, 20, 700, card.titleColor)}>
-              Let go to open
-            </Txt>
-          </Animated.View>
-        </View>
-      </View>
-      {/* The face. Tucked, the cards in front cover it. It shows as the card comes out. */}
-      <View style={{ position: 'absolute', left: 18, right: 18, top: FACE, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ gap: 3, flex: 1 }}>
-          <Txt style={[type(11, 14, 700, card.face.labelColor), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{card.face.label}</Txt>
-          <Txt numberOfLines={1} style={[type(25, 30, 700, ink ? '#162E51' : '#FFFFFF'), { letterSpacing: -0.5 }]}>
-            {holder}
-          </Txt>
-        </View>
-        <Seal size={46} fill={ink ? C.ink : '#FFFFFF'} check={card.bg} />
-      </View>
-      <View style={{ position: 'absolute', left: 18, right: 18, bottom: 16, flexDirection: 'row', gap: 10 }}>
-        {card.face.fields.map(([l, v]) => (
-          <Field key={l} label={l} value={v} labelColor={card.face.labelColor} valueColor={ink ? C.ink : '#FFFFFF'} />
-        ))}
-      </View>
-    </View>
-  );
-}
-
 function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps) {
   const card = useCard(id);
-  const person = usePersona();
-  const holder = cardholder(id, person);
   const { order, pressed, press, reach } = shared;
   const { width } = useFrame();
-  const document = id === 'license' && person.id === 'jordan' ? geometry('utah', width - 40) : undefined;
-  const cardHeight = document?.height ?? CARD;
-  const radius = document?.radius ?? 16;
+  const frame = geometry(id, width - 40, undefined, true);
+  const cardHeight = frame.height;
   const [first] = useState(index);
   const still = useReducedMotion();
 
@@ -300,16 +230,19 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
     return { height: cardHeight + (showing - cardHeight) * tuck.value };
   });
   // Two shadows: a tight one for a card lying on the others, and a wide soft one for a card held above them.
+  const hint = useAnimatedStyle(() => ({ opacity: zone.value }));
   const near = useAnimatedStyle(() => ({ opacity: 1 - 0.6 * free.value }));
   const far = useAnimatedStyle(() => ({ opacity: Math.min(1, free.value), transform: [{ translateX: -x.value * 0.04 }, { translateY: 4 * free.value + 6 * zone.value }] }));
 
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.card, { height: cardHeight }, place]}>
-        <Animated.View style={[styles.far, { borderRadius: radius }, face, far]} />
-        <Animated.View style={[styles.near, { borderRadius: radius }, face, near]} />
-        <Animated.View style={[styles.window, { borderTopLeftRadius: radius, borderTopRightRadius: radius }, face]}>
-          <PocketFace document={document} card={card} holder={holder} step={step} zone={zone} />
+        <Animated.View style={[styles.far, frame.corners, face, far]} />
+        <Animated.View style={[styles.near, frame.corners, face, near]} />
+        <Animated.View style={[styles.window, frame.corners, face]}>
+          <View testID={`pocket-${id}`} aria-hidden style={[{ overflow: 'hidden', height: frame.height, pointerEvents: 'none' }, frame.corners]}>
+            <CardFace design={id} frame={frame} pocket={step} />
+          </View>
           <Tap
             sound={null}
             hap={null}
@@ -340,7 +273,9 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
             }}
             style={{ position: 'absolute', left: 0, right: 0, top: 0, height: step }}
           />
-
+        </Animated.View>
+        <Animated.View aria-hidden style={[styles.hint, hint]}>
+          <Txt style={type(12, 18, 600, '#FFFFFF')}>Let go to open</Txt>
         </Animated.View>
       </Animated.View>
     </GestureDetector>
@@ -396,9 +331,9 @@ export function PeekStack({ ids, step }: { ids: CardId[]; step: number }) {
 
 const styles = StyleSheet.create({
   room: { position: 'absolute', left: 0, right: 0, bottom: 0, top: -ABOVE, overflow: 'hidden', pointerEvents: 'box-none' },
-  card: { position: 'absolute', left: 20, right: 20, top: ABOVE, height: CARD },
-  near: { position: 'absolute', left: 0, right: 0, top: 0, borderRadius: 16, boxShadow: '0px 8px 11px rgba(3,10,30,0.42)' },
-  far: { position: 'absolute', left: 0, right: 0, top: 0, borderRadius: 16, boxShadow: '0px 26px 34px rgba(3,10,30,0.62)' },
-  window: { overflow: 'hidden', borderTopLeftRadius: 16, borderTopRightRadius: 16 },
-  body: { height: CARD, borderRadius: 16, overflow: 'hidden', borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  card: { position: 'absolute', left: 20, right: 20, top: ABOVE },
+  near: { position: 'absolute', left: 0, right: 0, top: 0, boxShadow: '0px 8px 11px rgba(3,10,30,0.42)' },
+  far: { position: 'absolute', left: 0, right: 0, top: 0, boxShadow: '0px 26px 34px rgba(3,10,30,0.62)' },
+  window: { overflow: 'hidden' },
+  hint: { position: 'absolute', top: -31, right: 5, borderRadius: 14, backgroundColor: C.navy, paddingVertical: 4, paddingHorizontal: 10, pointerEvents: 'none' },
 });

@@ -1,6 +1,5 @@
 // The sample people and cards the prototype can show. Every name and record here is made up.
 import { sample } from './proof/utah.json';
-import { C } from './theme';
 
 export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund';
 
@@ -16,13 +15,8 @@ export type CardDef = {
   issuer: string;
   /** Who issues it, as it reads after "from" or "asking". */
   from: string;
-  bg: string;
-  titleColor: string;
-  issuerColor: string;
   /** Screen that opens when the card is tapped or carried out of the pocket. */
   href: `/${CardId}`;
-  /** The face of the card, seen when it is out of the pocket: who holds it and a row of details. */
-  face: { label: string; fields: [string, string][]; labelColor: string; ink?: boolean };
 };
 
 export const CARDS: Record<CardId, CardDef> = {
@@ -30,71 +24,43 @@ export const CARDS: Record<CardId, CardDef> = {
     title: 'U.S. Passport',
     issuer: 'Department of State',
     from: 'the State Department',
-    bg: C.navy,
-    titleColor: '#EBD9A7',
-    issuerColor: '#B9C4DA',
     href: '/passport',
-    face: { label: 'Held by', fields: [['Issued by', 'State'], ['Type', 'Book'], ['Valid thru', '03 / 2033']], labelColor: '#B9C4DA' },
   },
   license: {
     title: 'Driver’s license',
     issuer: 'State DMV',
     from: 'the State DMV',
-    bg: C.silver,
-    titleColor: C.ink,
-    issuerColor: '#4A5568',
     href: '/license',
-    face: { label: 'Held by', fields: [['Issued by', 'State DMV'], ['Class', 'D'], ['Valid thru', '06 / 2030']], labelColor: '#4A5568', ink: true },
   },
   family: {
     title: 'Family',
     issuer: '2 children',
     from: 'Social Security',
-    bg: C.cardRed,
-    titleColor: '#FFFFFF',
-    issuerColor: '#FFE7E9',
     href: '/family',
-    face: { label: 'Parent', fields: [['Children', '2'], ['Source', 'SSA'], ['Checked', 'Dec 2026']], labelColor: '#FFE7E9' },
   },
   veteran: {
     title: 'Veteran',
     issuer: 'Department of Veterans Affairs',
     from: 'VA',
-    bg: C.cardGreen,
-    titleColor: '#FFFFFF',
-    issuerColor: '#E5F5EB',
     href: '/veteran',
-    face: { label: 'Held by', fields: [['Verified by', 'VA'], ['Checked', 'Dec 2026'], ['Shown as', 'Yes or no']], labelColor: '#E5F5EB' },
   },
   employee: {
     title: 'Federal employee',
     issuer: 'Internal Revenue Service',
     from: 'the IRS',
-    bg: C.cardTeal,
-    titleColor: '#FFFFFF',
-    issuerColor: '#E0F4F6',
     href: '/employee',
-    face: { label: 'Held by', fields: [['Agency', 'IRS'], ['Verified by', 'Treasury'], ['Valid thru', '09 / 2029']], labelColor: '#E0F4F6' },
   },
   cac: {
     title: 'Common Access Card',
     issuer: 'Department of Defense',
     from: 'DoD',
-    bg: C.cardKhaki,
-    titleColor: '#FFFFFF',
-    issuerColor: '#FFF5DF',
     href: '/cac',
-    face: { label: 'Held by', fields: [['Branch', 'Army'], ['Verified by', 'DoD'], ['Valid thru', '08 / 2028']], labelColor: '#FFF5DF' },
   },
   refund: {
     title: 'Tax refund',
     issuer: 'IRS',
     from: 'the IRS',
-    bg: C.cardPlum,
-    titleColor: '#FFFFFF',
-    issuerColor: '#F3E9FF',
     href: '/refund',
-    face: { label: 'Verified payee', fields: [['Verified by', 'Login.gov'], ['Assurance', 'IAL2']], labelColor: '#F3E9FF' },
   },
   // A card the wallet finds for you: the Park Service gives veterans and service members a free pass.
   // What kind it is depends on the person, so the store fills in the row of details.
@@ -102,11 +68,7 @@ export const CARDS: Record<CardId, CardDef> = {
     title: 'National parks pass',
     issuer: 'National Park Service',
     from: 'the Park Service',
-    bg: C.cardRust,
-    titleColor: '#FFFFFF',
-    issuerColor: '#FFF0E2',
     href: '/parks',
-    face: { label: 'Held by', fields: [['Kind', 'Military'], ['Admits', 'One car'], ['Valid thru', 'No end']], labelColor: '#FFF0E2' },
   },
 };
 
@@ -158,6 +120,7 @@ export const accountLabel = (account: BankAccount) => `${account.kind} ${account
 export const displayDate = (iso: string) => [iso.slice(5, 7), iso.slice(8, 10), iso.slice(0, 4)].join('/');
 
 export type Persona = {
+  passport: { number: string; expires: string };
   arrival: { code: string; city: string; goods: string };
   license: { category: string; agency: string; issuer: string; number: string; expires: string };
   id: PersonaId;
@@ -210,6 +173,7 @@ const irs: Ask = { id: 'irs', icon: 'building', title: 'IRS online account', sub
 export const PERSONAS: Record<PersonaId, Persona> = {
   jordan: {
     id: 'jordan',
+    passport: { number: 'X00-U0T-00', expires: '03 / 2033' },
     arrival: { code: 'SLC', city: 'Salt Lake City', goods: 'One book for $18 · personal use' },
     name: `${sample.fields.given_name} ${sample.fields.family_name}`,
     license: { category: 'D', agency: 'Utah Driver License Division', issuer: 'Utah DLD', number: sample.fields.document_number, expires: displayDate(sample.fields.expiry_date) },
@@ -257,6 +221,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
   },
   casey: {
     id: 'casey',
+    passport: { number: 'X00-N0C-00', expires: '03 / 2033' },
     arrival: { code: 'CLT', city: 'Charlotte', goods: 'One scarf for $32 · a gift' },
     name: 'Casey Morgan',
     license: { category: 'C', agency: 'North Carolina Division of Motor Vehicles', issuer: 'NCDMV', number: 'NC-0X2-8Q6', expires: '06/30/2030' },
@@ -303,11 +268,6 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     ],
   },
 };
-
-/** Colours of the card edges that peek above the pocket on inner screens. */
-export function stackColors(order: CardId[]) {
-  return [...order.map((c) => CARDS[c].bg), C.cardWhite];
-}
 
 /** "Sam, Mia and Leo": first names read as a list. */
 export function listNames(names: string[]) {

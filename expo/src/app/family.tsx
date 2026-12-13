@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { Fragment, useCallback, useRef, useState } from 'react';
 
+import { CredentialCard } from '../components/credential';
 import { FamilyRow } from '../components/family-row';
 import { Button } from '../components/glass';
 import { Flash } from '../components/motion';
@@ -42,6 +43,7 @@ export default function Family() {
       title="Family"
       nav="back"
       backSound="cardIn"
+      card={<CredentialCard id="family" compact />}
       reveal={fresh ? 1 : 0}
       lead={childAdded ? 'That is every child in this sample family.' : 'At 18, they get their own wallet.'}
       actions={childAdded

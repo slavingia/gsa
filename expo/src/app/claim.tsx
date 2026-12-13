@@ -1,3 +1,4 @@
+import { Mark } from '../components/marks';
 import { RequestScreen } from '../components/request';
 
 export default function Claim() {
@@ -5,6 +6,7 @@ export default function Claim() {
     <RequestScreen
       title="Claim Mia’s account"
       id="claim"
+      mark={<Mark name="accounts" size={48} />}
       ask="Treasury asks who you are and if you can act for Mia"
       items={[
         { title: 'Your identity', sub: 'From your wallet · Verified person', short: 'Identity' },

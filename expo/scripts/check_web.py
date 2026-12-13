@@ -1342,7 +1342,7 @@ def keyboard_cases(w: Wallet):
     press("Enter")
     focus("Account and settings, JR")
     press("Tab")
-    focus("Verified person. Name Jordan Rivera.")
+    focus("Verified person. Name Jordan Rivera. Assurance IAL2. Issued by GSA. Valid through December 2031.")
     for name in ["passport", "license", "family", "veteran", "employee", "refund"]:
         press("Tab")
         w.expect(f"focus on {name}", page.evaluate("document.activeElement.ariaLabel").startswith(CARDS[name]), True)
@@ -1717,6 +1717,145 @@ def border(w: Wallet):
         w.step(f"{code} reset clears the arrival")
 
 
+def shapes(w: Wallet):
+    page = w.page
+    id_card = (85.60, 53.98, 3.18)
+    paper = (3.5625, 2.1875, 0)
+    book = (125, 88, 3.18)
+    native = (350, 148, 21)
+    forms = {"license": id_card, "passport": book, "ssn": paper, "veteran": id_card,
+             "employee": id_card, "cac": id_card, "parks": (3.375, 2.125, 0.125)}
+
+    def check(name, location="face"):
+        width, height, corner = forms.get(name, native)
+        if name in ("employee", "cac") and location == "face":
+            width, height = height, width
+        face = w.visible(page.get_by_test_id(f"{location}-{name}"))
+        expect(face).to_be_visible()
+        a, b, top, bottom, overflow = face.evaluate("""node => {
+          const style = getComputedStyle(node)
+          const box = node.getBoundingClientRect()
+          const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+          const overflow = []
+          while (text.nextNode()) {
+            const range = document.createRange()
+            range.selectNodeContents(text.currentNode)
+            const rect = range.getBoundingClientRect()
+            if (range.getClientRects().length > 1 || rect.width && (rect.left < box.left - 1 || rect.right > box.right + 1 ||
+                 rect.top < box.top - 1 || rect.bottom > box.bottom + 1)) overflow.push(text.currentNode.data)
+          }
+          return [style.width, style.height, style.borderTopLeftRadius, style.borderBottomRightRadius]
+            .map(parseFloat).concat([overflow])
+        }""")
+        where = f"{location} {name} at {page.viewport_size['height']}"
+        w.expect(f"{where} proportion ({a} × {b})", abs(a * height / width - b) < 1, True)
+        w.expect(f"{where} corner", abs(bottom - a * corner / width) < 0.1, True)
+        w.expect(f"{where} binding", top, 0 if name == "passport" else bottom)
+        w.expect(f"{where} clipped text", overflow, [])
+        if location == "face":
+            expect(face).to_be_in_viewport(ratio=1)
+        return face.inner_text()
+
+    def both(name, location="face"):
+        for h in (844, 664):
+            page.set_viewport_size({"width": 390, "height": h})
+            page.wait_for_timeout(100)
+            check(name, location)
+
+    def pocket():
+        for h in (844, 664):
+            page.set_viewport_size({"width": 390, "height": h})
+            page.wait_for_timeout(150)
+            check("person")
+            order = w.order()
+            for name in order:
+                check(name, "pocket")
+            w.check_strips(40 if h == 664 and len(order) == 7 else 44)
+            expect(page.get_by_text("Concept, sample data", exact=True).last).to_be_in_viewport(ratio=1)
+            w.in_view("IRS online account")
+
+    def copy(name):
+        w.tap_label("Add to your phone’s wallet")
+        both(name)
+        w.in_view("Samsung Wallet")
+        w.in_view("Each wallet and issuer would have to agree.")
+        w.tap("Done")
+
+    def documents(casey):
+        pocket()
+        w.tap_label("Verified person. Name")
+        both("person")
+        copy("person")
+        w.tap_label("Back")
+        for name in w.order():
+            w.card(name)
+            both("payee" if name == "refund" else name)
+            if name == "passport":
+                partial = check(name)
+                w.expect("no passport number in citizenship view", "X00-" in partial, False)
+                w.tap("Whole page")
+                both(name)
+                w.expect("passport number appears on whole page", "X00-" in check(name), True)
+                w.tap("Show a code")
+                w.tap("See what they see")
+                both(name, "tile")
+                w.tap("Done")
+            if name == "license":
+                w.tap("Whole card")
+                both(name)
+                w.in_view("56 Sample Rd, Cary, NC" if casey else "12 Sample St, Provo, UT")
+            if name == "employee":
+                w.in_view("Your name")
+                w.tap_label("Show my agency")
+                w.tap("Show a code")
+                w.tap("See what they see")
+                w.see("Verified by a federal agency")
+                w.expect("no issuer icon with agency hidden", page.get_by_test_id("tile-employee").count(), 0)
+                w.tap("Done")
+            if name == "family":
+                for kid, key in (("Social Security card", "ssn"), ("Trump Account", "account")):
+                    check(key, "tile")
+                    w.tap_label(f"Sam Rivera, {kid}")
+                    both(key)
+                    w.tap("Done")
+            if name == "cac":
+                w.tap("Share your traveler number")
+                both("traveler")
+                expect(page.get_by_text("This booking", exact=True).last).to_be_in_viewport(ratio=1)
+                w.in_view("DoD supplies the number")
+                w.tap_label("Close")
+            if name not in ("family", "refund"):
+                copy(name)
+            w.tap_label("Back")
+        w.tap("Add")
+        w.tap("A card from an agency")
+        w.tap("Add the pass")
+        both("parks")
+        w.in_view("The gate sees a valid pass")
+        copy("parks")
+        w.tap_label("Back")
+        pocket()
+        w.tap("Add")
+        w.tap("Someone to act for you")
+        w.tap("90 days")
+        w.tap("Ask Riley to accept" if casey else "Ask Alex to accept")
+        w.see("What happens next")
+        both("delegate")
+        w.tap("Done")
+        pocket()
+        w.step("document sizes with IRS still open")
+
+    page.emulate_media(reduced_motion="reduce")
+    try:
+        prove_utah(w, height=664)
+        documents(False)
+        page.goto(w.url + "?start=casey")
+        prove_casey(w)
+        documents(True)
+    finally:
+        page.emulate_media(reduced_motion="no-preference")
+
+
 def preview(w: Wallet):
     page = w.page
     root = w.url.split("/gsa/")[0] + "/?public-preview"
@@ -1745,6 +1884,7 @@ def preview(w: Wallet):
 
 CASES = {
     "preview": preview,
+    "shapes": shapes,
     "checkpoint": checkpoint,
     "border": border,
     "utah": utah,

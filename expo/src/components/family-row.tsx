@@ -4,8 +4,9 @@ import { View } from 'react-native';
 import type { Child } from '../data';
 import { useAnswer } from '../store';
 import { C } from '../theme';
+import { CardTile } from './cards';
 import { Flash, PopIn } from './motion';
-import { chevron, MiniCard, Row, Status } from './ui';
+import { chevron, Row, Status } from './ui';
 
 type Props = { child: Child; index: number; account?: boolean; fresh?: boolean };
 
@@ -25,7 +26,7 @@ export function FamilyRow({ child, index, account, fresh }: Props) {
       <Flash on={!!fresh} color="rgba(26,127,71,0.16)" />
       <Row
         first={!account}
-        left={account ? <MiniCard icon="bank" bg={C.gold} /> : <MiniCard icon="doc" bg={C.ssa} fg="#1B3A6B" />}
+        left={<CardTile id={account ? 'account' : 'ssn'} />}
         title={title}
         label={`${child.name}, ${title}. ${sub}. ${status}`}
         sub={sub}

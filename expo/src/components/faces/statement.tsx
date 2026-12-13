@@ -1,0 +1,86 @@
+import { StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+
+import { childCount } from '../../data';
+import { usePersona, useWallet } from '../../store';
+import { C, type } from '../../theme';
+import { Mark, PrintedMark } from '../marks';
+import { Stamp } from '../stamp';
+import { Seal, Txt } from '../ui';
+import type { Print } from './geometry';
+import { statements } from './stock';
+import { Surface } from './surface';
+
+const wave = Array.from({ length: 23 }, (_, i) => `M167 ${156 + i}Q${258 + i} ${92 - i * 5} 293 ${75 - 2 * i}T372 ${35 + i}`).join('');
+
+type Statement = keyof typeof statements;
+
+function useRecord({ design, child, delegate }: Print) {
+  const { children, deposit } = useWallet();
+  const person = usePersona();
+  const amount = person.refund.amount;
+  switch (design) {
+    case 'family':
+      return { subject: person.name, detail: 'Parent · Social Security', tag: childCount(children.length) };
+    case 'refund': {
+      const status = !deposit ? 'Claim' : deposit.step === 'deposited' ? 'Deposited' : 'Sending';
+      return { subject: person.name, detail: 'Verified payee · 2025 tax year', tag: `${amount} · ${status}` };
+    }
+    case 'payee':
+      return { subject: person.name, detail: 'Verified by Login.gov · IAL2', tag: amount };
+    case 'account':
+      return { subject: child, detail: `Managed by ${person.name}`, tag: 'Treasury' };
+    case 'delegate':
+      return { subject: person.name, detail: `Held by ${delegate?.holder} · ${person.delegation.agency}`, tag: delegate?.ends };
+    case 'traveler':
+      return { subject: person.name, detail: 'DoD ID number · hidden', tag: 'CAC' };
+    default:
+      return { subject: person.name, detail: 'GSA · Valid through Dec 2031', tag: 'IAL2' };
+  }
+}
+
+export function StatementFace(props: Print & { design: Statement }) {
+  const { design, frame, pocket, stamp, quiet, delay = 0 } = props;
+  const { title, base, depth, accent, mark } = statements[design];
+  const { subject, detail, tag } = useRecord(props);
+  const verified = design === 'person';
+  const { width, height } = frame;
+  const small = width < 300;
+  const slim = width < 244;
+  const text = verified ? C.ink : '#FFFFFF';
+  const size = Math.round(width * 0.143);
+  const rail = Math.round(width * 0.225);
+  const gap = Math.round(width * 0.046);
+  const badge = { size, fill: verified ? C.blue : '#FFFFFF', check: verified ? '#FFFFFF' : depth };
+  return (
+    <View style={{ flex: 1 }}>
+      <Surface colors={[base, depth]}>
+        <Svg width="100%" height="100%" viewBox="0 0 350 148" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+          <Path d={wave} fill="none" stroke={accent} strokeWidth={0.8} opacity={verified ? 0.13 : 0.09} />
+          <Path d={pocket ? "M271 54V134" : "M271 8V134"} stroke={accent} opacity={0.55} strokeDasharray="3 4" />
+          <Path d="M0 141H350" stroke={verified ? '#B32338' : accent} strokeWidth={2} />
+          <Path d="M0 146H350" stroke={verified ? C.navy : accent} opacity={verified ? 1 : 0.4} strokeWidth={4} />
+        </Svg>
+      </Surface>
+      <View style={{ height: pocket ?? height * 0.36, paddingHorizontal: gap, flexDirection: 'row', gap: small ? 6 : 9, alignItems: 'center' }}>
+        <Mark name={mark} size={Math.round(Math.min(30, height * 0.218))} />
+        <Txt style={type(design === 'traveler' ? (small ? 12 : 14) : small ? 14 : 16, 20, 700, text)}>{title}</Txt>
+        {pocket ? <Txt style={[type(13, 18, 600, accent), { flex: 1, textAlign: 'right' }]}>{tag}</Txt> : null}
+      </View>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingBottom: height * 0.09 }}>
+        <View style={{ flex: 1, paddingLeft: gap, paddingRight: rail + 4, gap: height * 0.031 }}>
+          <Txt numberOfLines={1} adjustsFontSizeToFit style={[type(slim ? 18 : small ? 21 : 25, slim ? 22 : small ? 26 : 31, 700, text), { letterSpacing: -0.6 }]}>{subject}</Txt>
+          {width < 209 ? null : <Txt style={type(slim ? 11 : small ? 11.5 : 13.5, small ? 15 : 18, 500, verified ? '#3F5672' : accent)}>{slim && verified ? 'Valid through Dec 2031' : detail}</Txt>}
+        </View>
+      </View>
+      <View style={{ position: 'absolute', right: 0, width: rail, top: pocket || 0, bottom: 4, justifyContent: 'center', alignItems: 'center', gap: 5 }}>
+        {stamp
+          ? <Stamp {...badge} quiet={quiet} delay={delay + 430} />
+          : design === 'family' || design === 'payee'
+            ? <Seal {...badge} />
+            : <PrintedMark name={design === 'account' || design === 'refund' ? 'treasury' : design === 'traveler' ? 'army' : 'gsa'} width={size} />}
+        {!pocket ? <Txt style={[type(design === 'delegate' ? 12 : small ? 11.5 : 13, 17, 700, text), { textAlign: 'center' }]}>{tag}</Txt> : null}
+      </View>
+    </View>
+  );
+}

@@ -1,3 +1,4 @@
+import { FullCard } from '../components/cards';
 import { RequestScreen } from '../components/request';
 
 /** An airline asks for a Known Traveler Number. For service members that is the DoD ID number on the back of the CAC. */
@@ -6,7 +7,8 @@ export default function Ktn() {
     <RequestScreen
       title="Airline request"
       id="ktn"
-      ask="Wants your Known Traveler Number for TSA PreCheck"
+      ask="For TSA PreCheck on this booking"
+      card={<FullCard design="traveler" compact />}
       items={[
         { title: 'Known Traveler Number', sub: 'From your CAC · your DoD ID number' },
         { title: 'Name, as on your ID', sub: 'From your wallet · Verified person', short: 'name' },

@@ -2,25 +2,20 @@ import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Stamp } from '../components/cards';
+import { CardTile, Stamp } from '../components/cards';
 import { Segmented } from '../components/controls';
 import { Button } from '../components/glass';
 import { Officer } from '../components/officer';
 import { Portrait } from '../components/marks';
 import { Screen } from '../components/screen';
 import { Icon, Intro, Note, Seal, Sheet, Txt } from '../components/ui';
+import type { Copyable } from '../data';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
 import { useShowing } from '../store';
 import { C, type } from '../theme';
 
-const SAMPLE = (
-  <View style={{ borderWidth: 1.5, borderColor: C.red, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1, transform: [{ rotate: '-4deg' }] }}>
-    <Txt style={[type(11, 15, 800, C.red), { letterSpacing: 1.2 }]}>SAMPLE</Txt>
-  </View>
-);
-
-function CheckHeading({ app, countdown }: { app: boolean; countdown?: string }) {
+function CheckHeading({ app, source, countdown }: { app: boolean; source?: Copyable; countdown?: string }) {
   const short = useShort();
   const compact = !app && !!countdown;
   const address = (
@@ -39,7 +34,7 @@ function CheckHeading({ app, countdown }: { app: boolean; countdown?: string }) 
         {app ? <Seal size={20} /> : null}
         {compact ? address : <Txt style={[type(14.5, 19, 700), { flex: 1 }]}>Credential check</Txt>}
         {countdown ? <Txt style={[type(13.5, 18, 600), { fontVariant: ['tabular-nums'] }]}>{countdown} left</Txt> : null}
-        {SAMPLE}
+        {source ? <CardTile id={source} width={42} /> : null}
       </View>
     </View>
   );
@@ -70,7 +65,7 @@ export default function Check() {
         <Segmented label="Where it opens" options={['With the app', 'In a browser']} index={where} onChange={setWhere} />
       </View>
       <Sheet mt={short ? 10 : 14}>
-        <CheckHeading app={where === 0} countdown={dense && left ? time : undefined} />
+        <CheckHeading app={where === 0} source={left ? showing.source : undefined} countdown={dense && left ? time : undefined} />
         {left ? (
           <View style={{ paddingHorizontal: 18, paddingTop: short ? 10 : 18, paddingBottom: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: short ? 10 : 16 }}>

@@ -1,85 +1,24 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { CARDS, type CardId } from '../data';
-import { feel, SPRING, timeline } from '../feel';
+import { feel, SPRING } from '../feel';
 import { useFrame, useShort } from '../frame';
-import { C, type } from '../theme';
-import { DocumentPrint, geometry, type Details, type DocumentFace } from './document';
+import { usePersona } from '../store';
+import { CardFace } from './document';
+import { geometry, heightLimit, type Face } from './faces/geometry';
 import { Tap, useArrival } from './motion';
-import { MiniCard, Seal, Txt } from './ui';
 
-export function CardTile({ id }: { id: CardId }) {
-  const card = CARDS[id];
-  const icon = id === 'family' ? 'heart' : id === 'refund' ? 'bank' : 'id';
-  return <MiniCard icon={icon} bg={card.bg} fg={card.face.ink ? C.ink : '#FFFFFF'} />;
-}
+export { CardTile } from './faces/tile';
+export { Stamp } from './stamp';
 
-// ---------------------------------------------------------------- the seal, stamped
-type StampProps = { size?: number; fill: string; check: string; delay?: number; /** No sound or haptic, for moments nobody asked for. */ quiet?: boolean };
-
-/** The seal landing on a card: it drops in oversized, hits, and sends out a ring. */
-export function Stamp({ size = 50, fill, check, delay = 0, quiet }: StampProps) {
-  const still = useReducedMotion();
-  const hit = useArrival('stamp', delay);
-  const ring = useSharedValue(0);
-  useEffect(() => {
-    if (!still) ring.set(withDelay(delay + 90, withTiming(1, { duration: 560, easing: Easing.out(Easing.cubic) })));
-    if (!quiet) return timeline([[delay + 100, () => feel('stamp', 'medium')]]);
-  }, [ring, delay, quiet, still]);
-  const seal = useAnimatedStyle(() => ({
-    opacity: interpolate(hit.value, [0, 0.1], [0, 1], Extrapolation.CLAMP),
-    transform: [{ scale: interpolate(hit.value, [0, 1], [2.3, 1]) }, { rotate: `${interpolate(hit.value, [0, 1], [-22, 0])}deg` }],
-  }));
-  const wave = useAnimatedStyle(() => ({
-    opacity: ring.value === 0 ? 0 : (1 - ring.value) * 0.6,
-    transform: [{ scale: 0.7 + ring.value * 1.25 }],
-  }));
-  return (
-    <View style={{ width: size, height: size }}>
-      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: fill }, wave]} />
-      <Animated.View style={seal}>
-        <Seal size={size} fill={fill} check={check} />
-      </Animated.View>
-    </View>
-  );
-}
-
-// ---------------------------------------------------------------- the full card
-export function Field({ label, value, labelColor, valueColor }: { label: string; value: string; labelColor: string; valueColor: string }) {
-  return (
-    <View style={{ flex: 1, gap: 3 }}>
-      <Txt numberOfLines={1} style={[type(11, 14, 700, labelColor), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>
-        {label}
-      </Txt>
-      <Txt numberOfLines={1} style={type(15, 19, 600, valueColor)}>
-        {value}
-      </Txt>
-    </View>
-  );
-}
-
-type CardProps = {
-  design?: DocumentFace;
-  details?: Details;
-  bg: string;
-  /** Dark text on a light card. */
-  ink?: boolean;
-  title: string;
-  label: string;
-  value: string;
-  fields: [string, string][];
-  labelColor: string;
-  stripe?: boolean;
+type CardProps = Face & {
   arrive?: 'drop' | 'rise';
   delay?: number;
   /** Stamp the seal once the card has landed. */
   stamp?: boolean;
   quietStamp?: boolean;
-  /** A shorter card without the row of details. The wallet sets this itself; left out, the card only tightens a little on a short screen. */
   compact?: boolean;
   height?: number;
   /**
@@ -91,16 +30,11 @@ type CardProps = {
   onPress?: () => void;
 };
 
-export function FullCard({ design, details, bg, ink, title, label, value, fields, labelColor, stripe, arrive = 'rise', delay = 0, stamp, quietStamp, compact, height, tilt = 'side', onPress }: CardProps) {
-  const text = ink ? C.ink : '#FFFFFF';
+export function FullCard({ design, details, child, delegate, arrive = 'rise', delay = 0, stamp, quietStamp, compact, height, tilt = 'side', onPress }: CardProps) {
   const short = useShort();
+  const person = usePersona();
   const available = useFrame().width - 40;
-  const frame = design && geometry(design, available, height);
-  const radius = frame?.radius ?? 16;
-  const cardHeight = frame?.height ?? height ?? (compact ? (short ? 112 : 148) : short ? 156 : 220);
-  const slim = compact && cardHeight < 112;
-  const dense = short || (!compact && cardHeight < 176);
-  const spacing = slim ? 0 : dense ? 10 : cardHeight < 220 ? 18 : 26;
+  const frame = geometry(design, available, height ?? heightLimit(design, short, compact));
   const still = useReducedMotion();
   const here = useArrival('card', delay);
 
@@ -152,58 +86,25 @@ export function FullCard({ design, details, bg, ink, title, label, value, fields
     opacity: interpolate(here.value, [0, 0.35], [0, 1], Extrapolation.CLAMP),
     transform: [{ translateY: (1 - here.value) * (drop ? -46 : 64) }, { scale: 0.95 + 0.05 * here.value }, { rotate: `${(1 - here.value) * (drop ? -2.5 : 0)}deg` }],
   }));
-  const sealFill = ink ? C.blue : '#FFFFFF';
-  const sealCheck = ink ? '#FFFFFF' : bg;
-  const heading = <Txt style={type(15, 20, 600, text)}>{title}</Txt>;
-  const face = (
-    <View aria-hidden={!!onPress} style={{ flex: 1, borderRadius: radius, overflow: 'hidden', borderTopWidth: design ? 0 : 1, borderColor: ink ? '#FFFFFF' : 'rgba(255,255,255,0.3)' }}>
-      {frame ? <DocumentPrint width={frame.width} details={details} /> : null}
-      <LinearGradient colors={ink ? ['rgba(255,255,255,0)', 'rgba(22,46,81,0.05)'] : ['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
-      {design ? null : <View style={[{ flex: 1, paddingHorizontal: 18 }, slim ? { justifyContent: 'center', paddingBottom: 9 } : { paddingTop: dense ? 12 : 15, paddingBottom: stripe ? 22 : dense ? 12 : 16 }]}>
-        {slim ? null : heading}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing }}>
-          <View style={{ gap: 3, flex: 1 }}>
-            {slim ? heading : <Txt style={[type(11, 14, 700, labelColor), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{label}</Txt>}
-            <Txt numberOfLines={1} adjustsFontSizeToFit style={[type(27, 32, 700, ink ? '#162E51' : '#FFFFFF'), { letterSpacing: -0.5 }]}>
-              {value}
-            </Txt>
-          </View>
-          {stamp ? <Stamp fill={sealFill} check={sealCheck} delay={delay + 430} quiet={quietStamp} /> : <Seal fill={sealFill} check={sealCheck} />}
-        </View>
-        {compact ? null : (
-          <View style={{ marginTop: 'auto', flexDirection: 'row', gap: 10 }}>
-            {fields.map(([l, v]) => (
-              <Field key={l} label={l} value={v} labelColor={labelColor} valueColor={text} />
-            ))}
-          </View>
-        )}
-      </View>}
-      {stripe ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 9 }}>
-          <View style={{ height: 2, backgroundColor: '#D83933' }} />
-          <View style={{ height: 2, backgroundColor: '#FDFDFB' }} />
-          <View style={{ height: 5, backgroundColor: '#162E51' }} />
-        </View>
-      ) : null}
-    </View>
-  );
   return (
-    <Animated.View style={[{ height: cardHeight, width: frame?.width ?? available, alignSelf: 'center', marginTop: short ? 8 : 14 }, land]}>
+    <Animated.View style={[{ height: frame.height, width: frame.width, alignSelf: 'center', marginTop: short ? 8 : 14 }, land]}>
       <GestureDetector gesture={pan} touchAction={tilt === 'free' ? 'none' : 'pan-y'}>
         <Animated.View
           onLayout={(e) => {
             size.current = { w: e.nativeEvent.layout.width || 350, h: e.nativeEvent.layout.height || 220 };
           }}
           style={[{ flex: 1 }, tilted]}>
-          <View style={[styles.shadow, { flex: 1, borderRadius: radius, backgroundColor: bg }]}>
-            {face}
+          <View style={[styles.shadow, { flex: 1 }, frame.corners]}>
+            <View testID={`face-${design}`} aria-hidden={!!onPress} style={[{ flex: 1, overflow: 'hidden' }, frame.corners]}>
+              <CardFace design={design} frame={frame} details={details} child={child} delegate={delegate} stamp={stamp} quiet={quietStamp} delay={delay} />
+            </View>
             {onPress ? (
               <Tap
                 sound={null}
                 hap={null}
                 scale={1}
                 accessibilityRole="button"
-                accessibilityLabel={`${title}. ${label} ${value}.${compact ? '' : fields.map(([l, v]) => ` ${l} ${v}.`).join('')}`}
+                accessibilityLabel={`Verified person. Name ${person.name}. Assurance IAL2. Issued by GSA. Valid through December 2031.`}
                 accessibilityHint="Open the details."
                 onPress={() => {
                   // Leaning the card about is not a press.

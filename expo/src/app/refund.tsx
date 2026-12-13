@@ -1,25 +1,17 @@
-import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { FullCard } from '../components/cards';
 import { Answers } from '../components/checks';
 import { Radio } from '../components/controls';
+import { CredentialCard } from '../components/credential';
 import { Button } from '../components/glass';
 import { BankMark, refundSources } from '../components/refund-transfer';
 import { Screen } from '../components/screen';
 import { Heading, Intro, Note, Row, Sheet } from '../components/ui';
-import { accountLabel, CARDS, type BankAccount } from '../data';
+import { accountLabel, type BankAccount } from '../data';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
 import { approveRefund, usePersona, useWallet } from '../store';
-
-function Payee() {
-  const { carried } = useLocalSearchParams<{ carried?: string }>();
-  const { name } = usePersona();
-  const { bg, face } = CARDS.refund;
-  return <FullCard compact arrive={carried ? 'drop' : 'rise'} bg={bg} title={face.label} label="Verified by Login.gov · IAL2" value={name} labelColor={face.labelColor} fields={[]} />;
-}
 
 function Accounts({ selected, choose }: { selected: BankAccount | null; choose: (account: BankAccount) => void }) {
   const { refund } = usePersona();
@@ -69,7 +61,7 @@ export default function Refund() {
         title={title}
         nav="back"
         backSound="cardIn"
-        card={<Payee />}
+        card={<CredentialCard id="payee" compact />}
         lead={short ? undefined : done ? 'Your receipt is here and in Activity.' : 'You can go back while the banks finish.'}
         actions={done ? <Button primary label="Done" onPress={closeFlow} sound="cardIn" /> : <Button primary label="Sending your refund" busy />}>
         <Heading mt={short ? 10 : 18}>{done ? 'Deposited' : 'On its way'}</Heading>
@@ -85,7 +77,7 @@ export default function Refund() {
       title={title}
       nav="back"
       backSound="cardIn"
-      card={<Payee />}
+      card={<CredentialCard id="payee" compact />}
       nudge={nudge}
       lead={selected ? 'Check the account. Instant deposits are final.' : 'Choose an account in your name.'}
       actions={

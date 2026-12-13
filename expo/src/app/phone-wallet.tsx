@@ -2,13 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { CardTile, FullCard } from '../components/cards';
+import { CardTile } from '../components/cards';
 import { StepMark } from '../components/controls';
 import { CredentialCard } from '../components/credential';
 import { Button } from '../components/glass';
 import { Flash, PopIn } from '../components/motion';
 import { Screen } from '../components/screen';
-import { chevron, Heading, IconTile, Intro, MiniCard, Note, Row, Sheet, Status } from '../components/ui';
+import { chevron, Heading, IconTile, Intro, Row, Sheet, Status } from '../components/ui';
 import { CARDS, isCopyable, listNames, PHONE_WALLETS, type Copyable, type PhoneWallet } from '../data';
 import { feel, timeline } from '../feel';
 import { closeFlow } from '../navigation';
@@ -35,7 +35,7 @@ const where = (wallets: PhoneWallet[]) => (wallets.length ? `Also in ${listNames
 
 function CardRow({ id, first }: { id: Copyable; first?: boolean }) {
   const copies = useCopies(id);
-  const tile = id === 'person' ? <MiniCard icon="check" bg={C.cardWhite} fg={C.blue} /> : <CardTile id={id} />;
+  const tile = <CardTile id={id} />;
   return <Row first={first} minHeight={62} left={tile} title={id === 'person' ? 'Verified person' : CARDS[id].title} sub={where(copies)} right={chevron} onPress={() => router.push({ pathname: '/phone-wallet', params: { card: id } })} />;
 }
 
@@ -55,8 +55,7 @@ function Cards() {
 }
 
 function Person() {
-  const person = usePersona();
-  return <Add card="person" from="GSA" face={<FullCard compact bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[]} />} />;
+  return <Add card="person" from="GSA" face={<CredentialCard compact id="person" />} />;
 }
 
 function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNode }) {
@@ -86,12 +85,11 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
     <Screen
       title="Add to phone wallet"
       nav="back"
-      lead={copies.length ? 'Take a copy back any time in Activity.' : 'Choose where to keep a copy.'}
+      lead={copies.length ? 'Take a copy back any time in Activity.' : 'Each wallet and issuer would have to agree.'}
       card={face}
       actions={<Button primary busy={!!asking} label={asking ? 'Adding the copy' : 'Done'} onPress={closeFlow} sound="back" />}>
       <Intro>{`${From} would issue a separate copy.`}</Intro>
-      <Heading>Wallets</Heading>
-      <Sheet>
+      <Sheet mt={12}>
         {PHONE_WALLETS.map((w, i) => {
           const added = copies.includes(w);
           const busy = asking === w;
@@ -100,7 +98,7 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
               <Flash on={arrived === w} color="rgba(26,127,71,0.16)" />
               <Row
                 first={i === 0}
-                minHeight={64}
+                minHeight={60}
                 left={<IconTile name="wallet" />}
                 title={w}
                 label={`${w}. Not added. Add a copy.`}
@@ -128,7 +126,6 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
           );
         })}
       </Sheet>
-      <Note>Each wallet and issuer would have to agree.</Note>
     </Screen>
   );
 }

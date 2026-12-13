@@ -11,6 +11,7 @@ export type Deposit = { account: BankAccount; step: number | 'deposited' };
 
 /** What a code is showing: the claim, what goes with it, and what the person checking it reads. */
 export type Showing = {
+  source?: Copyable;
   checkpoint?: 'QR' | 'Tap';
   /** The claim, as it reads before "confirmed". */
   what: string;
@@ -135,20 +136,13 @@ export function finishVerification(proof: Proof) {
 export function useCard(id: CardId): CardDef {
   const { children, personaId, deposit } = useWallet();
   const card = CARDS[id];
-  if (id === 'license') {
-    const { issuer, expires, category } = PERSONAS[personaId].license;
-    return { ...card, issuer, face: { ...card.face, fields: [['Issued by', issuer], ['Class', category], ['Valid until', expires]] } };
-  }
+  if (id === 'license') return { ...card, issuer: PERSONAS[personaId].license.issuer };
   if (id === 'refund') {
     const { amount } = PERSONAS[personaId].refund;
     const status = !deposit ? 'Claim' : deposit.step === 'deposited' ? 'Deposited' : 'Sending';
-    return { ...card, issuer: `IRS · ${amount} · ${status}`, face: { ...card.face, fields: [...card.face.fields, ['Refund', amount]] } };
+    return { ...card, issuer: `IRS · ${amount} · ${status}` };
   }
-  if (id === 'family') return { ...card, issuer: childCount(children.length), face: { ...card.face, fields: [['Children', String(children.length)], ...card.face.fields.slice(1)] } };
-  if (id === 'parks') {
-    const pass = PERSONAS[personaId].pass;
-    return { ...card, face: { ...card.face, fields: [['Kind', pass.short], card.face.fields[1], ['Valid thru', pass.thru]] } };
-  }
+  if (id === 'family') return { ...card, issuer: childCount(children.length) };
   return card;
 }
 

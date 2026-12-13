@@ -112,15 +112,6 @@ export function IconTile({ name, size = 40 }: { name: IconName; size?: number })
   );
 }
 
-/** A small card shape, used to show a card that lives inside another. */
-export function MiniCard({ icon, bg, fg = '#FFFFFF' }: { icon: IconName; bg: string; fg?: string }) {
-  return (
-    <View style={{ width: 46, height: 31, borderRadius: 6, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.35)' }}>
-      <Icon name={icon} size={19} color={fg} />
-    </View>
-  );
-}
-
 type RowProps = {
   label?: string;
   left?: ReactNode;
