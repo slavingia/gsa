@@ -1816,6 +1816,114 @@ def mismatch_cases(w: Wallet):
         page.emulate_media(reduced_motion="no-preference")
 
 
+def confirm_home(w: Wallet, new):
+    w.tap_label("Verified person. Name")
+    w.tap("Change your current address")
+    w.tap(new)
+    w.tap("Send the letter")
+    w.expect("unconfirmed address cannot be forwarded", w.held("Update mail forwarding"), False)
+    w.tap("Confirm with the letter")
+    w.tap("Update mail forwarding")
+    w.see("Wallet to USPS")
+    w.see(new)
+
+
+def update_cases(w: Wallet):
+    page = w.page
+    page.clock.install()
+    page.emulate_media(reduced_motion="reduce")
+    try:
+        w.start(664)
+        for person in ("Jordan", "Casey"):
+            jordan = person == "Jordan"
+            if not jordan:
+                choose_casey(w)
+            recipient = "VA" if jordan else "IRS"
+            first = "90 Sample Blvd, Queens" if jordan else "15 Sample Way, Tacoma"
+            second = "21 Example Ln, Jersey City" if jordan else "40 Example Dr, El Paso"
+            record_tab(w, "Records")
+            open_file(w, "U.S. Postal Service")
+            w.tap("Choose where to send")
+            w.tap("IRS and VA" if jordan else "IRS")
+            w.tap_label("Ongoing", exact=True)
+            deliver(w, "Approve ongoing sharing", 2 if jordan else 1)
+            w.tap("Done")
+            leave_file(w)
+            record_tab(w, "Activity")
+            if jordan:
+                w.tap_label("End sharing USPS to IRS", wait=440)
+                w.see("Updates ended today")
+            w.expect("only this recipient remains", w.held(f"End sharing USPS to {recipient}"), True)
+            record_tab(w, "Wallet")
+            confirm_home(w, first)
+            w.see(f"also send this address to {recipient} automatically")
+            w.tap_label("Close")
+            w.tap_label("Back")
+            record_tab(w, "Activity")
+            w.expect("confirming a move alone sends nothing", page.get_by_text("Automatic update ·").count(), 0)
+            record_tab(w, "Wallet")
+            w.tap_label("Verified person. Name")
+            w.tap("Update mail forwarding")
+            deliver(w, "Send address to USPS", 2)
+            w.see("Automatic update from your wallet")
+            w.tap("Done")
+            w.expect("order matches", w.held("Update mail forwarding"), False)
+            w.tap_label("Back")
+            record_tab(w, "Activity")
+            w.expect("one automatic receipt", page.get_by_text("Automatic update ·").count(), 1)
+            w.tap_label(f"See details · USPS update to {recipient}")
+            w.see(f"Mailing address · {first}")
+            if jordan:
+                w.expect("no update to the IRS", page.get_by_text("USPS update to IRS").count(), 0)
+            w.tap_label(f"End sharing USPS to {recipient}", wait=420)
+            record_tab(w, "Wallet")
+            confirm_home(w, second)
+            w.see("Only USPS gets the new address")
+            w.tap("Send address to USPS", wait=70)
+            w.tap_label("Close", wait=45)
+            w.tap_label("Back", wait=45)
+            page.clock.fast_forward(2100)
+            record_tab(w, "Activity")
+            w.expect("closing keeps approval", page.get_by_text("Wallet to USPS", exact=True).count(), 2)
+            w.expect("ending prevents a second update", page.get_by_text("Automatic update ·").count(), 1)
+            record_tab(w, "Records")
+            open_file(w, "U.S. Postal Service")
+            pull_again(w)
+            w.see(second)
+            leave_file(w)
+            open_file(w, "Veterans Affairs" if jordan else "Internal Revenue Service")
+            w.see(first)
+            w.expect("no second address at the receiver", page.get_by_role("region", name="Your copy").get_by_text(second).count(), 0)
+            leave_file(w)
+            if jordan:
+                open_file(w, "Internal Revenue Service")
+                w.see("34 Example Ave, Brooklyn")
+                leave_file(w)
+            record_tab(w, "Wallet")
+            w.step(f"{person} updates and stops forwarding")
+            w.tap_label("Account and settings")
+            w.tap("Start this wallet over")
+            record_tab(w, "Records")
+            open_file(w, "Social Security")
+            w.tap("Choose where to send")
+            w.tap("IRS")
+            w.tap_label("Ongoing", exact=True)
+            w.tap("Approve ongoing sharing", wait=55)
+            w.tap_label("Close", wait=45)
+            leave_file(w)
+            record_tab(w, "Wallet")
+            w.tap_label("Account and settings", wait=45)
+            w.tap("Start this wallet over", wait=45)
+            page.clock.fast_forward(2500)
+            record_tab(w, "Activity")
+            w.expect("no grant after reset", w.held("End sharing SSA to IRS"), False)
+            w.expect("no receipt after reset", w.held("See details ·"), False)
+            record_tab(w, "Wallet")
+            w.step(f"{person} resets during an approval")
+    finally:
+        page.emulate_media(reduced_motion="no-preference")
+
+
 CASES = {
     "demo": demo,
     "access": access_cases,
@@ -1833,6 +1941,7 @@ CASES = {
     "push": push_cases,
     "exceptions": exceptions,
     "mismatch": mismatch_cases,
+    "updates": update_cases,
 }
 
 

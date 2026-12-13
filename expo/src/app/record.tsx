@@ -87,6 +87,13 @@ function RecordDetail({ id }: { id: RecordId }) {
       </View>
     );
   }
+  if (id === 'usps') {
+    return (
+      <Sheet mt={12}>
+        <Row first title="Review your home address" sub="Confirm a move before forwarding mail there." right={chevron} onPress={() => router.push('/person')} />
+      </Sheet>
+    );
+  }
   if (id === 'state') {
     return (
       <Sheet mt={12}>

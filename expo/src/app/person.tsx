@@ -7,7 +7,8 @@ import { Button } from '../components/glass';
 import { Flash } from '../components/motion';
 import { ToPhone } from '../components/phone';
 import { Screen } from '../components/screen';
-import { Heading, Row, Sheet, Status } from '../components/ui';
+import { chevron, Heading, Row, Sheet, Status } from '../components/ui';
+import { useShort } from '../frame';
 import { confirmMove, usePersona, useWallet } from '../store';
 import { C } from '../theme';
 
@@ -21,8 +22,12 @@ import { C } from '../theme';
  */
 export default function Person() {
   const person = usePersona();
-  const { current: home, pending } = useWallet().address;
+  const { files, address } = useWallet();
+  const { current: home, pending } = address;
   const { oldName, idAddress } = person.identity;
+  const short = useShort();
+  const offer = !pending && files.usps && home !== files.usps.fields['Mailing address'];
+  const full = !!oldName && !!(pending || offer);
   // An address row that changed while another screen was on top glows when this one comes back.
   const seen = useRef(`${home}|${pending}`);
   const [fresh, setFresh] = useState<'current' | 'pending' | null>(null);
@@ -46,7 +51,7 @@ export default function Person() {
       reveal={reveal}
       lead={pending ? 'A tap stands in for the code in the letter.' : 'Your ID and current address can differ.'}
       actions={pending ? <Button primary label="Confirm with the letter" onPress={confirmMove} sound="success" hap="success" /> : <Button label="Change your current address" onPress={() => router.push('/address')} />}
-      card={<FullCard bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}>
+      card={<FullCard compact={full && short} height={full ? (short ? 104 : 156) : undefined} bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}>
       <Heading mt={16}>Name</Heading>
       <Sheet>
         <Row first minHeight={58} title={person.name} sub="Matches Social Security" right={<Status>Current</Status>} />
@@ -63,6 +68,10 @@ export default function Person() {
             <Flash key={pending} on={fresh === 'pending'} />
             <Row minHeight={58} title={pending} sub="Letter sent today · awaiting code" right={<Status color={C.blue}>Pending</Status>} />
           </View>
+        ) : null}
+        {offer ? (
+          <Row minHeight={58} title="Update mail forwarding" sub="Review what goes to USPS." right={chevron}
+            onPress={() => router.push('/forward-mail')} />
         ) : null}
         <Row minHeight={58} title={idAddress} sub="On your driver’s license" right={<Status color={C.ink2}>On ID</Status>} />
       </Sheet>

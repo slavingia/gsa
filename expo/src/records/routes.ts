@@ -1,8 +1,33 @@
 import { listNames, type LogEntry } from '../data';
-import { type Files, type RecordId } from './files';
+import { type AgencyFile, type Files, type RecordId } from './files';
+
+type Origin = RecordId | 'verified';
+
+export function origin(from: Origin, files: Files, home: string): Pick<AgencyFile, 'agency' | 'short' | 'title' | 'fields'> | undefined {
+  if (from !== 'verified') return files[from];
+  return { agency: 'Verified person', short: 'Wallet', title: 'Home confirmed by letter', fields: { 'Mailing address': home } };
+}
+
+export function mailShares(log: LogEntry[]) {
+  return log.flatMap(({ id, status, receipt }) => {
+    if (status !== 'Active' || receipt?.from !== 'usps' || !receipt.facts.some(([key]) => key === 'Mailing address')) return [];
+    return [{ id, to: receipt.to, purpose: receipt.purpose }];
+  });
+}
+
+export function mailOrder(before: string, files: Files, log: LogEntry[]): Plan {
+  const targets = mailShares(log).map((share) => share.to);
+  return {
+    from: 'verified', to: ['usps'], fields: ['Mailing address'], update: 'Mailing address',
+    purpose: `Forward mail from ${before} to your confirmed home.`,
+    note: targets.length
+      ? `Your wallet will also send this address to ${names(targets, files)} automatically. End any unwanted shares in Activity first.`
+      : 'Only USPS gets the new address. This sample order doesn’t forward real mail.',
+  };
+}
 
 export type Plan = {
-  from: RecordId;
+  from: Origin;
   to: RecordId[];
   purpose: string;
   fields: string[];
@@ -20,10 +45,11 @@ export type Delivery = {
   plan: Plan;
   facts: [string, string][];
   ongoing: boolean;
+  updates: ReturnType<typeof mailShares>;
 };
 
 export type Receipt = {
-  from: RecordId;
+  from: Origin;
   to: RecordId;
   facts: [string, string][];
   purpose: string;

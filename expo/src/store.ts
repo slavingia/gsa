@@ -2,7 +2,7 @@
 // Nothing is saved or sent anywhere.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { activeShare, type Delivery, type Plan } from './records/routes';
+import { activeShare, mailShares, origin, type Delivery, type Plan } from './records/routes';
 import { familyFields, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 
@@ -179,38 +179,46 @@ export function pullRecord(id: RecordId, file: AgencyFile) {
 }
 
 export function approveDelivery(plan: Plan, chosen: string[], ongoing: boolean) {
-  const file = state.files[plan.from];
+  const file = origin(plan.from, state.files, state.address.current);
   if (state.sending || !file || plan.to.some((id) => !state.files[id])) return;
   if (plan.requested && state.log.some((e) => e.request === 'record-request')) return;
   if (plan.correction && state.log.some((e) => e.receipt?.correction)) return;
-  if (!plan.requested && !plan.correction && file !== state.copies[plan.from]) return;
+  if (plan.from === 'verified') {
+    if (state.address.pending || state.address.current === state.files.usps?.fields['Mailing address']) return;
+  } else if (!plan.requested && !plan.correction && file !== state.copies[plan.from]) return;
   if (ongoing && (!plan.ongoing || activeShare(plan, state.log))) return;
   if (plan.fields.some((key) => !plan.optional?.includes(key) && !chosen.includes(key))) return;
   const facts: Delivery['facts'] = plan.fields.filter((key) => chosen.includes(key)).map((key) => [key, file.fields[key]]);
   if (!facts.length || facts.some(([, value]) => !value)) return;
-  const delivery = { id: `send-${++sequence}`, plan, facts, ongoing };
+  const updates = plan.from === 'verified' ? mailShares(state.log) : [];
+  const delivery = { id: `send-${++sequence}`, plan, facts, ongoing, updates };
   set({ ...state, sending: { delivery, step: 0 } });
   return delivery;
 }
 
 export function advanceDelivery(delivery: Delivery, step: number) {
   if (state.sending?.delivery !== delivery || state.sending.step >= step) return;
-  const { plan, ongoing, facts } = delivery;
-  if (step < plan.to.length + 2) {
+  const { plan, ongoing, facts, updates } = delivery;
+  if (step < plan.to.length + updates.length + 2) {
     set({ ...state, sending: { delivery, step } });
     return;
   }
-  const { from, purpose, refusal, correction, update } = plan;
+  const { refusal, correction, update } = plan;
   const files = { ...state.files };
-  const entries = plan.to.map((to): LogEntry => {
-    const agency = files[to];
+  const direct = plan.to.map((to) => ({ to, purpose: plan.purpose, from: plan.from, automatic: false }));
+  const later = updates.filter((share) => state.log.some((e) => e.id === share.id && e.status === 'Active'))
+    .map((share) => ({ ...share, from: 'usps' as const, automatic: true }));
+  const entries = [...direct, ...later].map(({ to, purpose, from, automatic }): LogEntry => {
+    const agency = files[to]!;
     const value = facts.find(([key]) => key === update)?.[1];
-    if (agency && !refusal && update && value && value !== agency.fields[update]) {
-      files[to] = { ...agency, fields: { ...agency.fields, [update]: value }, updated: TODAY };
+    if (!refusal && update && value && value !== agency.fields[update]) {
+      const forwarding: AgencyFile['fields'] = to === 'usps' ? { From: agency.fields[update], 'Start date': TODAY } : {};
+      files[to] = { ...agency, fields: { ...agency.fields, ...forwarding, [update]: value }, updated: TODAY };
     }
-    const access = refusal ? 'No access' : correction ? 'Correction requested' : ongoing ? 'Ongoing' : 'Once';
+    const access = refusal ? 'No access' : correction ? 'Correction requested' : ongoing ? 'Ongoing' : automatic ? 'Automatic update' : 'Once';
+    const sender = origin(from, files, state.address.current)!.short;
     return {
-      id: `${delivery.id}-${to}`, title: `${files[from]?.short} to ${agency?.short}`, icon: 'doc',
+      id: `${delivery.id}-${to}`, title: `${sender}${automatic ? ' update' : ''} to ${agency.short}`, icon: 'doc',
       what: refusal ? 'Nothing shared' : facts.map(([key]) => key === 'Parent of' ? 'Family link' : key).join(', '),
       meta: `${access} · ${TODAY}`,
       status: refusal ? 'Refused' : correction ? 'In review' : ongoing ? 'Active' : 'Shared',

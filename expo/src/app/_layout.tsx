@@ -117,6 +117,7 @@ function Routes() {
       <Stack.Screen name="child" options={{ title: 'About your child' }} />
       <Stack.Screen name="child-check" options={{ title: 'Records check' }} />
       <Stack.Screen name="child-done" options={{ title: 'Added to Family', animation: result }} />
+      <Stack.Screen name="forward-mail" options={{ title: 'Forward your mail', animation: sheet }} />
       <Stack.Screen name="address" options={{ title: 'New address', animation: sheet }} />
       <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: sheet }} />
       <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: result }} />

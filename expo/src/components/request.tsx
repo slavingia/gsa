@@ -8,7 +8,7 @@ import type { AskId } from '../data';
 import { feel, timeline } from '../feel';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
-import { activeShare, names, type Plan, type Delivery } from '../records/routes';
+import { activeShare, names, origin, type Plan, type Delivery } from '../records/routes';
 import { DeliveryProgress } from '../records/transfer';
 import { answerRequest, approveDelivery, useAnswer, usePersona, useWallet } from '../store';
 import { C, type } from '../theme';
@@ -177,7 +177,7 @@ function CardRequest({ id, title, ask, items, access, lead, leadMissing, approve
 }
 
 function AgencyReview({ plan }: { plan: Plan }) {
-  const { files, log, sending } = useWallet();
+  const { files, log, sending, address } = useWallet();
   const { from, to, purpose, optional, requested, correction, refusal } = plan;
   const receiver = names(to, files);
   const short = useShort();
@@ -187,7 +187,7 @@ function AgencyReview({ plan }: { plan: Plan }) {
   const [nudge, setNudge] = useState(0);
   const [delivery, setDelivery] = useState<Delivery>();
   if (delivery) return <DeliveryProgress delivery={delivery} />;
-  const file = files[from];
+  const file = origin(from, files, address.current);
   if (!file) return <Redirect href="/records" />;
   const chooseTerm = plan.ongoing && !active;
   const ongoing = !!chooseTerm && term === 1;
@@ -201,9 +201,9 @@ function AgencyReview({ plan }: { plan: Plan }) {
     answerRequest('record-request');
     closeFlow();
   };
-  const action = correction ? 'Ask for a correction' : refusal ? 'Check and send if accepted' : ongoing ? 'Approve ongoing sharing' : 'Approve once';
-  const title = requested ? 'Record request' : correction ? 'Check the date' : 'Review and send';
-  const lead = missing ? `${missing} is needed for this request.` : short ? undefined : 'Only the fields you choose can go.';
+  const action = from === 'verified' ? 'Send address to USPS' : correction ? 'Ask for a correction' : refusal ? 'Check and send if accepted' : ongoing ? 'Approve ongoing sharing' : 'Approve once';
+  const title = from === 'verified' ? 'Forward your mail' : requested ? 'Record request' : correction ? 'Check the date' : 'Review and send';
+  const lead = missing ? `${missing} is needed for this request.` : from === 'verified' ? 'This is a sample forwarding order.' : short ? undefined : 'Only the fields you choose can go.';
   const warning = selected.includes('Parent of') ? 'No new children or years.' : 'Mistakes can spread too.';
   return (
     <Screen title={title} nav="close" nudge={nudge} lead={lead} actions={
