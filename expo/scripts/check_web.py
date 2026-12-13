@@ -1394,6 +1394,11 @@ def prove_utah(w: Wallet, height=844, review=False):
         w.see("OpenID4VP 1.0")
         w.see("org.iso.18013.5.1.mDL")
         w.see("ISO/IEC TS 18013-7:2025")
+        page.keyboard.press("Tab")
+        page.keyboard.press("Tab")
+        w.expect("field list reachable by keyboard", page.evaluate("document.activeElement.ariaLabel"), "Mobile license field list")
+        page.keyboard.press("End")
+        w.in_view("ISO/IEC TS 18013-7:2025")
         for field in ("given_name", "family_name", "birth_date", "document_number", "expiry_date", "portrait",
                       "resident_address", "driving_privileges", "sex", "height", "eye_colour", "age_over_21"):
             expect(page.get_by_text(field, exact=True)).to_have_count(1)
@@ -1465,6 +1470,21 @@ def utah(w: Wallet):
     w.see("Verify your identity")
     w.expect("failed proof stays empty", w.order(), [])
     w.step("signature failure returns to choices")
+    page.goto(w.url + "?start=utah")
+    w.see("Verify your identity")
+    page.evaluate("Object.defineProperty(crypto, 'subtle', {value: undefined})")
+    w.tap("Use Utah mobile driver license")
+    w.tap("Share with Login.gov")
+    w.see("Signature check simulated")
+    w.expect("no cryptographic success claim", page.get_by_text("Test signature verified").count(), 0)
+    w.tap("Use sample selfie")
+    w.see("Checking your ID")
+    w.tap_label("Close")
+    page.wait_for_timeout(1950)
+    w.see("Verify your identity")
+    w.expect("cancelled check leaves no cards", w.order(), [])
+    w.expect("cancelled check leaves no tabs", page.get_by_role("tab").count(), 0)
+    w.step("simulation marked, cancellation held")
 
 
 def at_checkpoint(w: Wallet, name, born):

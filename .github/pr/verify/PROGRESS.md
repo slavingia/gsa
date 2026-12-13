@@ -40,3 +40,13 @@ On 390 × 664 the first version pushed the reminder below the fold. Removed a re
 A Pages build hardcoded to `/gsa/prototype/` could not show a branch preview. The post-export step derives the prefix from the browser’s own bundle URL, keeps the index relative, re-hashes the entry and fails if Expo’s expected paths change. Tested navigation and Web Crypto under a long commit-style prefix. No change to Pages, repository settings, hosting secrets or default branch. Use the root URL with its query, since this is a static single-page export.
 
 Lint, typecheck, export and all 14 browser cases passed with no console errors or failed requests. All four signature tests passed again.
+
+## December 13, 2026 · Keyboard and cancellation
+
+An axe-core 4.14.1 scan at 390 × 664 found one keyboard problem in the field list. A long panel with no tappable children needed a tab stop. Added an optional named scroll group for the web and a test that uses End to reach the standards. A second scan across 16 verification, IRS, checkpoint and license views found no automated WCAG A/AA violations in those views. Walked the full path by keyboard, tried touch at 375 × 667 with motion and 390 × 664 with reduced motion, and checked the scrolling layout at 320 × 568.
+
+Added browser cases for missing Web Crypto, clear simulation labeling and leaving before the last reply. Cancellation kept the wallet empty after the timers elapsed. A separate loopback check of the full flow in WebKit and Chromium saw only local static GETs, no camera calls, POSTs, cookies, web storage or IndexedDB entries. Hosting services can have their own data practices.
+
+The public app at `e3aaefe` loaded on rawgit.hack after its separate confirmation page. Matched its index and JavaScript to the commit and walked both starts, verification, IRS and both checkpoint methods over HTTPS. The confirmation page includes ad and measurement requests unrelated to the wallet, so look for a cleaner link before sending it.
+
+The rebuilt export passed lint, typecheck and all 14 browser cases, including the new keyboard, fallback and cancellation checks.

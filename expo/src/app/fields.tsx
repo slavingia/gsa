@@ -23,7 +23,7 @@ function List({ items }: { items: [string, string][] }) {
 export default function Fields() {
   const query = dcql.credentials[0];
   return (
-    <Screen title="Data fields" nav="back" actions={<Button label="Done" onPress={closeFlow} />}>
+    <Screen title="Data fields" scrollLabel="Mobile license field list" nav="back" actions={<Button label="Done" onPress={closeFlow} />}>
       <Intro>In this proposal Login.gov sends an OpenID4VP 1.0 request on the same phone. GET Mobile ID would return only the approved fields in a signed mobile document.</Intro>
       <Heading>Requested by Login.gov</Heading>
       <List items={query.claims.map(({ path }) => [path[1], requested[path[1] as keyof typeof requested]])} />

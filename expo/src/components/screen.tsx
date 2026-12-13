@@ -1,7 +1,7 @@
 // The denim wallet interior every screen sits in: content above, the stitched pocket below.
 import { LinearGradient } from 'expo-linear-gradient';
 import { Children, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -78,6 +78,7 @@ type ScreenProps = {
   /** Small line above the pocket. */
   lead?: string;
   notice?: ReactNode;
+  scrollLabel?: string;
   /** Change this number to shake the lead, when a disabled button is pressed. */
   nudge?: number;
   /** Change this number to scroll to the end of the content, when something has been added there. */
@@ -101,7 +102,7 @@ function denimAt(at: number, alpha: number) {
   return `rgba(${mix(43, 5)},${mix(65, 12)},${mix(108, 34)},${alpha})`;
 }
 
-export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge = 0, reveal = 0, actions, stack, card, children }: ScreenProps) {
+export function Screen({ title, nav, backSound, right, tabs, lead, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
@@ -163,6 +164,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge
           }}>
           <ScrollView
             ref={scroller}
+            {...(Platform.OS === 'web' && scrollLabel ? { role: 'group' as const, tabIndex: 0 as const, accessibilityLabel: scrollLabel } : {})}
             style={{ flex: 1 }}
             contentContainerStyle={{ paddingBottom: END }}
             showsVerticalScrollIndicator={false}
