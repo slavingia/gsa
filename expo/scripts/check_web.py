@@ -241,6 +241,10 @@ def access_cases(w: Wallet):
     w.tap_label("End sharing with Medicare.gov", wait=300)
     w.see("Nothing is shared right now")
     w.see("$1,284 to Chase · Checking •••• 0148")
+    page.wait_for_timeout(4600)
+    undo = page.get_by_role("button", name="Undo")
+    w.expect("Undo stays reachable", undo.count(), 1)
+    w.expect("Undo target", undo.bounding_box()["height"] >= 44, True)
     w.tap("Undo")
     w.see("$1,284 to Chase · Checking •••• 0148")
     w.expect("Undo restores only the ended share", w.held("End sharing with Medicare.gov"), True)
@@ -248,6 +252,7 @@ def access_cases(w: Wallet):
     w.tap_label("End sharing with Medicare.gov", wait=20)
     w.tap("Share")
     w.tap("Let someone act for you")
+    w.expect("Undo ends on leaving Activity", w.held("Undo"), False)
     w.expect("ending a caregiver link removes it", page.get_by_text("Elena Rivera", exact=True).count(), 0)
     w.tap("Let someone act for you")
     w.tap("Ask Alex to accept")
@@ -272,6 +277,13 @@ def access_cases(w: Wallet):
     w.tap("Wallet")
     w.see("2 acting for you")
     w.step("two distinct delegates restored")
+    w.tap("Activity")
+    grant = "End sharing with Alex Rivera acts for you"
+    w.tap_label(grant, wait=0)
+    w.tap("Undo", wait=400)
+    w.expect("a fast Undo leaves the grant intact", w.held(grant), True)
+    w.expect("ending and restoring does not collapse the row", w.box(grant)["height"], 44)
+    w.tap("Wallet")
 
     for i in range(2):
         w.card("license")

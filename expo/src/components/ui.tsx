@@ -134,7 +134,7 @@ export function Row({ label, left, title, sub, right, first, onPress, checked, m
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }}>
       {left}
-      <View style={{ flex: 1, minHeight, paddingVertical: 10, paddingRight: 16, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flex: 1, minHeight, paddingVertical: 8, paddingRight: 16, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1, gap: 1 }}>
           <Txt style={type(16, 21, 600)}>{title}</Txt>
           {sub ? <Txt style={type(13.5, 18, 400, C.ink2)}>{sub}</Txt> : null}
@@ -155,7 +155,7 @@ export function Status({ children, color = C.green }: { children: string; color?
   return <Txt style={type(13.5, 18, 600, color)}>{children}</Txt>;
 }
 
-export const chevron = <Icon name="next" size={18} sw={2.2} color="#A7AFBD" />;
+export const chevron = <Icon name="next" size={18} sw={2.2} color="#718096" />;
 
 const styles = StyleSheet.create({
   sheet: { borderRadius: 18, marginHorizontal: 20, backgroundColor: '#FFFFFF', shadowColor: '#030A1E', shadowOpacity: 0.4, shadowRadius: 13, shadowOffset: { width: 0, height: 10 }, elevation: 6 },

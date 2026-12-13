@@ -43,7 +43,7 @@ type ButtonProps = {
   hap?: Haptic | null;
 };
 
-export function Button({ label, onPress, primary, icon, disabled, onDisabledPress, busy, sound = 'tap', hap }: ButtonProps) {
+export function Button({ label, onPress, primary, icon, disabled, onDisabledPress, busy, sound = 'tap', hap = primary ? 'medium' : 'light' }: ButtonProps) {
   return (
     <Tap
       accessibilityRole="button"
@@ -53,10 +53,9 @@ export function Button({ label, onPress, primary, icon, disabled, onDisabledPres
       disabled={disabled}
       onDisabledPress={onDisabledPress}
       sound={busy ? null : sound}
-      hap={busy ? null : (hap ?? (primary ? 'medium' : 'light'))}
-      style={disabled ? { opacity: 0.5 } : undefined}>
-      <Glass radius={primary ? 27 : 25} tint={primary} style={{ height: primary ? 54 : 50, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-        {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : icon ? <Icon name={icon} size={18} sw={2.4} color="#FFFFFF" /> : null}
+      hap={busy ? null : hap}>
+      <Glass radius={primary ? 27 : 25} tint={primary && !disabled} style={{ height: primary ? 54 : 50, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+        {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : disabled ? <Icon name="lock" size={18} color="#FFFFFF" /> : icon ? <Icon name={icon} size={18} sw={2.4} color="#FFFFFF" /> : null}
         <Txt style={[type(primary ? 17 : 16, 22, 600, '#FFFFFF'), onDenim]}>{label}</Txt>
       </Glass>
     </Tap>

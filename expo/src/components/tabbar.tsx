@@ -25,7 +25,7 @@ function Item({ label, icon, focused, onPress }: { label: string; icon: IconName
       <Animated.View style={pop}>
         <Icon name={icon} color={focused ? '#FFFFFF' : 'rgba(255,255,255,0.9)'} />
       </Animated.View>
-      <Txt style={[type(11, 14, focused ? 600 : 500, focused ? '#FFFFFF' : 'rgba(255,255,255,0.9)'), onDenim]}>{label}</Txt>
+      <Txt style={[type(12, 15, focused ? 600 : 500, focused ? '#FFFFFF' : 'rgba(255,255,255,0.9)'), onDenim]}>{label}</Txt>
     </Pressable>
   );
 }
@@ -40,7 +40,7 @@ export function WalletTabBar({ state, descriptors, emitter, navigateToTab, inset
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: pos.value * seg }] }));
   return (
     <Texture source={STEEL} style={[styles.steel, { paddingBottom: Math.max(insets.bottom, 14) }]}>
-      <LinearGradient colors={['rgba(255,255,255,0.10)', 'rgba(3,10,30,0.20)']} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(3,10,30,0.22)', 'rgba(3,10,30,0.38)']} style={StyleSheet.absoluteFill} />
       <Glass radius={31} style={{ height: 62, padding: 4 }}>
         <View accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flex: 1, flexDirection: 'row' }}>
           {width > 0 ? <Animated.View style={[styles.pill, { width: seg }, pill]} /> : null}
@@ -70,5 +70,5 @@ export function WalletTabBar({ state, descriptors, emitter, navigateToTab, inset
 
 const styles = StyleSheet.create({
   steel: { backgroundColor: '#424C63', paddingTop: 16, paddingHorizontal: 20, borderTopWidth: 1, borderColor: 'rgba(214,226,250,0.30)' },
-  pill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
+  pill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.72)' },
 });

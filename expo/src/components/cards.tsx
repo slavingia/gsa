@@ -52,7 +52,7 @@ export function Stamp({ size = 50, fill, check, delay = 0, quiet }: StampProps) 
 export function Field({ label, value, labelColor, valueColor }: { label: string; value: string; labelColor: string; valueColor: string }) {
   return (
     <View style={{ flex: 1, gap: 3 }}>
-      <Txt numberOfLines={1} style={[type(10, 13, 700, labelColor), { letterSpacing: 1.1, textTransform: 'uppercase' }]}>
+      <Txt numberOfLines={1} style={[type(11, 14, 700, labelColor), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>
         {label}
       </Txt>
       <Txt numberOfLines={1} style={type(15, 19, 600, valueColor)}>
@@ -172,7 +172,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
   const sealCheck = ink ? '#FFFFFF' : bg;
   const face = (
     <View style={{ flex: 1, borderRadius: 16, overflow: 'hidden', borderTopWidth: 1, borderColor: ink ? '#FFFFFF' : 'rgba(255,255,255,0.3)' }}>
-      <LinearGradient colors={ink ? ['rgba(255,255,255,0)', 'rgba(22,46,81,0.05)'] : ['rgba(255,255,255,0.15)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={ink ? ['rgba(255,255,255,0)', 'rgba(22,46,81,0.05)'] : ['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
       <Animated.View style={[{ position: 'absolute', top: -60, left: 0, width: 80, height: 340, pointerEvents: 'none' }, sheen]}>
         <LinearGradient
           colors={ink ? ['rgba(22,46,81,0)', 'rgba(22,46,81,0.07)', 'rgba(22,46,81,0)'] : ['rgba(255,255,255,0)', 'rgba(255,255,255,0.26)', 'rgba(255,255,255,0)']}
@@ -193,7 +193,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
         <Txt style={type(15, 20, 600, text)}>{title}</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: small ? 12 : compact ? 18 : tight ? 20 : 26 }}>
           <View style={{ gap: 3, flex: 1 }}>
-            <Txt style={[type(10, 13, 700, labelColor), { letterSpacing: 1.1, textTransform: 'uppercase' }]}>{label}</Txt>
+            <Txt style={[type(11, 14, 700, labelColor), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{label}</Txt>
             <Txt numberOfLines={1} adjustsFontSizeToFit style={[type(27, 32, 700, ink ? '#162E51' : '#FFFFFF'), { letterSpacing: -0.5 }]}>
               {value}
             </Txt>

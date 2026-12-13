@@ -119,7 +119,7 @@ export function RequestScreen({ id, title, ask, items, foot, lead, leadMissing, 
         <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: 14, marginTop: 4 }}>
           {foot.map(([label, value]) => (
             <View key={label} style={{ flex: 1, gap: 3 }}>
-              <Txt style={[type(10, 13, 700, C.ink2), { letterSpacing: 1.1, textTransform: 'uppercase' }]}>{label}</Txt>
+              <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{label}</Txt>
               <Txt style={type(15, 19, 600)}>{value}</Txt>
             </View>
           ))}

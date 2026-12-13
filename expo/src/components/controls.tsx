@@ -20,7 +20,7 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
   useEffect(() => {
     on.set(withSpring(value ? 1 : 0, SPRING.toggle));
   }, [on, value]);
-  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(clamp01(on.value), [0, 1], ['#C9CED8', C.blue]) }));
+  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(clamp01(on.value), [0, 1], ['#737F93', C.blue]) }));
   const thumb = useAnimatedStyle(() => {
     const stretch = clamp01(pressed.value) * 6;
     return { width: 32 + stretch, transform: [{ translateX: on.value * (18 - stretch) }] };
@@ -30,7 +30,7 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: value, disabled: !!disabled }}
-      hitSlop={8}
+      style={{ minHeight: 44, justifyContent: 'center' }}
       onPressIn={() => {
         if (!disabled) pressed.set(withSpring(1, SPRING.press));
       }}
@@ -53,7 +53,7 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
 export function Radio({ on }: { on: boolean }) {
   return (
     <View style={{ width: 24, height: 24 }}>
-      <View style={{ position: 'absolute', left: 0, top: 0, width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: '#C3C9D4' }} />
+      <View style={{ position: 'absolute', left: 0, top: 0, width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#758197' }} />
       <Pop show={on} style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="check" size={15} sw={3} color="#FFFFFF" />
       </Pop>

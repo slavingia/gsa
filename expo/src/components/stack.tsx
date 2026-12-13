@@ -280,7 +280,7 @@ function PeekCard({ id, count, step, height, shared, onOpen }: PeekProps) {
               onOpen(card.href);
             }}
             style={[styles.body, { backgroundColor: card.bg }]}>
-            <LinearGradient colors={['rgba(255,255,255,0.15)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.9 }} style={StyleSheet.absoluteFill} />
             <Animated.View style={[{ position: 'absolute', top: -70, left: 0, width: 90, height: 360, pointerEvents: 'none' }, sheen]}>
               <LinearGradient colors={ink ? ['rgba(22,46,81,0)', 'rgba(22,46,81,0.10)', 'rgba(22,46,81,0)'] : ['rgba(255,255,255,0)', 'rgba(255,255,255,0.34)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
             </Animated.View>
@@ -304,7 +304,7 @@ function PeekCard({ id, count, step, height, shared, onOpen }: PeekProps) {
             {/* The face. Tucked, the cards in front cover it. It shows as the card comes out. */}
             <View style={{ position: 'absolute', left: 18, right: 18, top: FACE, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ gap: 3, flex: 1 }}>
-                <Txt style={[type(10, 13, 700, card.face.labelColor), { letterSpacing: 1.1, textTransform: 'uppercase' }]}>{card.face.label}</Txt>
+                <Txt style={[type(11, 14, 700, card.face.labelColor), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{card.face.label}</Txt>
                 <Txt numberOfLines={1} style={[type(25, 30, 700, ink ? '#162E51' : '#FFFFFF'), { letterSpacing: -0.5 }]}>
                   {holder}
                 </Txt>

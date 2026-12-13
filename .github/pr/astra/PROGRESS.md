@@ -66,3 +66,10 @@
 - Walked the second address from the printed license through cancel, pending mail and confirmation. Checked each copyable card in the phone list, two copies of Verified person, ending all, opening Delegates from VA, canceling a grant, the TRICARE grant and undoing access.
 - Muted sound, replayed the opening, approved a refund and switched people while the bank was answering. Checked for a late deposit in the other wallet, then turned sound back on. The browser logged no sounds during mute and the next toggle played.
 - Split the original long, nested test into named walkthroughs with shared browser actions and a repeatable `--case` option. Kept the original tap, drag, sound and screenshot coverage. The default still runs the entire suite.
+
+## December 13, 2026 · Part 2 · Contrast and small controls
+
+- Sampled the actual backgrounds under rendered text on the web build. The selected tabs were about 4.3 to 1. Small labels on the green, teal, khaki, rust and gold cards fell below 4.5 to 1. Darkened the lightest card colors and the steel behind the tabs, softened the printed highlight and raised small labels from 10 to 11 points. Kept the materials and card colors recognizable.
+- Strengthened radio outlines, switch tracks and chevrons, enlarged tab labels, and changed disabled approval to a neutral button with a lock instead of fading its text. An explicit null haptic now stays off. Across 18 follow-up views, the lowest sampled small text measured about 5.2 to 1. These are screen samples against textured backgrounds, not a conformance certification.
+- The End all and Undo controls had text-sized targets. The switch target was the height of the track. Gave each at least 44 points. Gave Undo its own space above the pocket, so the message cannot cover the next row. The original timeout was 4.5 seconds. Now it stays until leaving or ending something else.
+- Looked at both phone heights with an active and a returned phone copy, before and after Undo. The check exercises a quick Undo while a row is folding, a delay longer than the old timeout, a refund arriving mid-change and leaving without undoing.

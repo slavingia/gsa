@@ -86,11 +86,11 @@ export default function Check() {
             ))}
             <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: 14 }}>
               <View style={{ flex: 1, gap: 3 }}>
-                <Txt style={[type(10, 13, 700, C.ink2), { letterSpacing: 1.1, textTransform: 'uppercase' }]}>Checked</Txt>
+                <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>Checked</Txt>
                 <Txt style={type(15, 19, 600)}>Just now</Txt>
               </View>
               <View style={{ flex: 1, gap: 3 }}>
-                <Txt style={[type(10, 13, 700, C.ink2), { letterSpacing: 1.1, textTransform: 'uppercase' }]}>Good for</Txt>
+                <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>Good for</Txt>
                 <Txt style={[type(15, 19, 600, C.ink), { fontVariant: ['tabular-nums'] }]}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</Txt>
               </View>
             </View>

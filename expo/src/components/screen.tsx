@@ -2,17 +2,17 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Children, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { stackColors } from '../data';
-import { feel, SPRING, type Sfx } from '../feel';
+import { SPRING, type Sfx } from '../feel';
 import { useFrame, useShort } from '../frame';
-import { clearToast, useWallet, type Toast } from '../store';
+import { useWallet } from '../store';
 import { C, onDenim, type } from '../theme';
 import { NavButton } from './glass';
-import { Rise, Tap, useShake } from './motion';
+import { Rise, useShake } from './motion';
 import { Texture } from './texture';
 import { Txt } from './ui';
 
@@ -49,23 +49,13 @@ function CardEdges() {
   );
 }
 
-/**
- * The small hint line. It sits above the pocket, or at the end of the content on a short screen (`flow`).
- * It shakes when a disabled button is pressed, and steps aside while a toast is up.
- */
 function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boolean }) {
-  const { toast } = useWallet();
   const [shakeStyle, shake] = useShake();
-  const show = useSharedValue(1);
   useEffect(() => {
     if (nudge > 0) shake();
   }, [nudge, shake]);
-  useEffect(() => {
-    show.set(withTiming(toast ? 0 : 1, { duration: toast ? 120 : 240 }));
-  }, [toast, show]);
-  const fade = useAnimatedStyle(() => ({ opacity: show.value }));
   return (
-    <Animated.View style={[shakeStyle, fade]}>
+    <Animated.View style={shakeStyle}>
       <Rise delay={160} from={6}>
         <Txt accessibilityLiveRegion="polite" style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center', marginHorizontal: 36 }, flow ? { marginTop: 20 } : { marginBottom: 12 }]}>
           {text}
@@ -87,6 +77,7 @@ type ScreenProps = {
   tabs?: boolean;
   /** Small line above the pocket. */
   lead?: string;
+  notice?: ReactNode;
   /** Change this number to shake the lead, when a disabled button is pressed. */
   nudge?: number;
   /** Change this number to scroll to the end of the content, when something has been added there. */
@@ -110,7 +101,7 @@ function denimAt(at: number, alpha: number) {
   return `rgba(${mix(43, 5)},${mix(65, 12)},${mix(108, 34)},${alpha})`;
 }
 
-export function Screen({ title, nav, backSound, right, tabs, lead, nudge = 0, reveal = 0, actions, stack, card, children }: ScreenProps) {
+export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge = 0, reveal = 0, actions, stack, card, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
@@ -202,7 +193,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, nudge = 0, re
           <LinearGradient colors={[denimAt(span[1], 0), denimAt(span[1], 0.3), denimAt(span[1], 0.92)]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
         </Animated.View>
       </View>
-      {!short && lead ? <Lead text={lead} nudge={nudge} /> : null}
+      {notice ?? (!short && lead ? <Lead text={lead} nudge={nudge} /> : null)}
       {stack ?? <CardEdges />}
       <Texture source={DENIM} style={[styles.pocket, { marginTop: stack ? 0 : -10, paddingBottom: tabs ? 12 : bottom + 6 }]}>
         <LinearGradient colors={['rgba(120,160,240,0.16)', 'rgba(5,12,34,0.20)']} style={StyleSheet.absoluteFill} />
@@ -217,46 +208,6 @@ export function Screen({ title, nav, backSound, right, tabs, lead, nudge = 0, re
   );
 }
 
-/** A short message that slides up over the pocket, with an optional way back. */
-export function ToastHost() {
-  const { toast } = useWallet();
-  const insets = useSafeAreaInsets();
-  // The message being drawn. It outlives the toast itself by a moment, so it can slide away.
-  const [shown, setShown] = useState<Toast | null>(null);
-  if (toast && toast !== shown) setShown(toast);
-  const t = useSharedValue(0);
-  useEffect(() => {
-    if (toast) {
-      t.set(withSpring(1, SPRING.card));
-      const timer = setTimeout(() => clearToast(toast.id), 4500);
-      return () => clearTimeout(timer);
-    }
-    t.set(withTiming(0, { duration: 180 }));
-    const timer = setTimeout(() => setShown(null), 200);
-    return () => clearTimeout(timer);
-  }, [toast, t]);
-  const slide = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, t.value * 1.5)), transform: [{ translateY: (1 - t.value) * 40 }] }));
-  if (!shown) return null;
-  return (
-    <Animated.View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.toast, { bottom: Math.max(insets.bottom, 14) + 152 }, slide]}>
-      <Txt style={[type(15, 20, 500, '#FFFFFF'), { flex: 1 }]}>{shown.text}</Txt>
-      {shown.action ? (
-        <Tap
-          accessibilityRole="button"
-          accessibilityLabel={shown.action.label}
-          hitSlop={12}
-          sound="select"
-          onPress={() => {
-            shown.action?.run();
-            feel(null, 'success');
-          }}>
-          <Txt style={type(15, 20, 700, '#9CC7FF')}>{shown.action.label}</Txt>
-        </Tap>
-      ) : null}
-    </Animated.View>
-  );
-}
-
 const styles = StyleSheet.create({
   interior: { flex: 1, backgroundColor: C.denim, overflow: 'hidden' },
   pill: { height: 26, paddingHorizontal: 13, borderRadius: 13, backgroundColor: 'rgba(6,11,26,0.78)', justifyContent: 'center' },
@@ -264,24 +215,4 @@ const styles = StyleSheet.create({
   barSide: { width: 44, height: 44 },
   fade: { position: 'absolute', left: 0, right: 0, pointerEvents: 'none' },
   pocket: { backgroundColor: C.pocket, borderTopWidth: 1, borderColor: 'rgba(190,212,255,0.26)' },
-  toast: {
-    position: 'absolute',
-    left: 20,
-    right: 20,
-    minHeight: 52,
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: '#0B1328',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-    shadowColor: '#030A1E',
-    shadowOpacity: 0.5,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 10,
-  },
 });

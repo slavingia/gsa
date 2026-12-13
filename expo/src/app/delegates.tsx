@@ -12,7 +12,7 @@ import { useDelegates, usePersona, useWallet } from '../store';
 
 export default function Delegates() {
   const person = usePersona();
-  const { rows: delegates, leaving, end, onGone } = useEnding(useDelegates());
+  const { rows: delegates, leaving, end, onGone, notice } = useEnding(useDelegates());
   const { children, log } = useWallet();
   const actFor = person.delegation.actFor.filter((a) => log.some((e) => e.id === a.shareId && e.status === 'Active'));
   const more = delegates.length < person.delegation.people.length;
@@ -27,7 +27,7 @@ export default function Delegates() {
     }, [delegates]),
   );
   return (
-    <Screen title="Delegates" nav="back" lead="Nobody shares a password. Each person signs in as themselves." actions={more ? <Button primary label="Let someone act for you" onPress={() => router.push('/delegate-new')} /> : undefined}>
+    <Screen title="Delegates" nav="back" notice={notice} lead="Each person signs in with their own account." actions={more ? <Button primary label="Let someone act for you" onPress={() => router.push('/delegate-new')} /> : undefined}>
       <Intro>Who acts for you, and who you act for.</Intro>
       <Heading>Acting for you</Heading>
       <Sheet>

@@ -21,7 +21,7 @@ export default function DelegateDone() {
   const first = name.split(' ')[0];
   const ends = until.replace('until ', '').replace('you end it', 'You decide').replace(/, 2027$/, ' 2027');
   return (
-    <Screen title={`${first} accepted`} card={<FullCard stamp delay={120} bg={C.cardPlum} title="Delegate" label="Acts for" value={person.name} labelColor="#DCD3EC" fields={[['Held by', name], ['At', person.delegation.agency], ['Ends', ends]]} />} nav="close" lead="This is logged in Activity. You can end it any time." actions={<Button primary label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/delegates'))} />}>
+    <Screen title={`${first} accepted`} card={<FullCard stamp delay={120} bg={C.cardPlum} title="Delegate" label="Acts for" value={person.name} labelColor="#EEE5FF" fields={[['Held by', name], ['At', person.delegation.agency], ['Ends', ends]]} />} nav="close" lead="This is logged in Activity. You can end it any time." actions={<Button primary label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/delegates'))} />}>
       <Heading mt={20}>What happens next</Heading>
       <Sheet>
         <Row first minHeight={60} title={`${first} accepted your invitation`} sub="In this sample, the card is now in their wallet." />

@@ -120,13 +120,14 @@ export function Leaving({ gone, onGone, children }: { gone: boolean; onGone: () 
   const natural = useSharedValue(0);
   const t = useSharedValue(1);
   useEffect(() => {
-    if (!gone) return;
+    if (!gone) {
+      t.set(1);
+      return;
+    }
     t.set(withTiming(0, { duration: 240, easing: Easing.out(Easing.cubic) }));
     const timer = setTimeout(onGone, 250);
     return () => clearTimeout(timer);
-    // onGone is left out on purpose: it changes every render and must not restart the fold.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gone, t]);
+  }, [gone, t, onGone]);
   const fold = useAnimatedStyle(() => (t.value < 1 && natural.value > 0 ? { height: natural.value * t.value, opacity: t.value } : { opacity: 1 }));
   return (
     <Animated.View

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 
-export type Toast = { id: number; text: string; action?: { label: string; run: () => void } };
+export type Ended = { text: string; undo: () => void };
 
 export type Deposit = { account: BankAccount; step: number | 'deposited' };
 
@@ -52,7 +52,6 @@ type State = {
   haptics: boolean;
   /** Goes up by one to replay the wallet's opening. */
   opening: number;
-  toast: Toast | null;
 };
 
 function fresh(personaId: PersonaId, keep?: State): State {
@@ -71,7 +70,6 @@ function fresh(personaId: PersonaId, keep?: State): State {
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
     opening: (keep?.opening ?? 0) + (keep ? 1 : 0),
-    toast: null,
   };
 }
 
@@ -153,16 +151,11 @@ export function addDelegate(delegate: Delegate) {
   if (!can.length || state.log.some((e) => e.status === 'Active' && e.delegate?.name === name)) return;
   set({
     ...state,
-    toast: null,
     log: [{
       id: `delegate-${++sequence}`, icon: 'person', title: `${name} acts for you`, what: can.join(', '),
       meta: `${agency} · ${until}`, status: 'Active', delegate,
     }, ...state.log],
   });
-}
-
-export function clearToast(id?: number) {
-  if (state.toast && (id === undefined || state.toast.id === id)) set({ ...state, toast: null });
 }
 
 export function approveRefund(account: BankAccount) {
@@ -225,7 +218,6 @@ export function addCopy(card: Copyable, wallet: PhoneWallet) {
   const from = card === 'person' ? 'GSA' : CARDS[card].from;
   set({
     ...state,
-    toast: null,
     log: [{ id: `copy-${++sequence}`, copy: card, icon: 'wallet', title: wallet, what: title, meta: `Issued by ${from}`, status: 'Active' }, ...state.log],
   });
 }
@@ -326,19 +318,11 @@ export function confirmMove() {
   set({ ...state, address: { current: pending, pending: null } });
 }
 
-function end(entries: LogEntry[], text: string) {
-  const id = ++sequence;
-  const original = new Map(entries.map((e) => [e.id, e]));
+function end(entries: LogEntry[], text: string): Ended {
   const ended = entries.map((e): LogEntry => ({ ...e, status: 'Ended', meta: `${e.meta.split(' · ')[0]} · ended today` }));
-  const undo = () => {
-    if (state.toast?.id !== id) return;
-    set({ ...state, toast: null, log: state.log.map((e) => original.get(e.id) ?? e) });
-  };
-  set({
-    ...state,
-    log: [...ended, ...state.log.filter((e) => !original.has(e.id))],
-    toast: { id, text, action: { label: 'Undo', run: undo } },
-  });
+  const originals = new Map(ended.map((e, i) => [e, entries[i]]));
+  set({ ...state, log: [...ended, ...state.log.filter((e) => !entries.includes(e))] });
+  return { text, undo: () => set({ ...state, log: state.log.map((e) => originals.get(e) ?? e) }) };
 }
 
 export function endShare(id: string) {
@@ -346,12 +330,12 @@ export function endShare(id: string) {
   if (!entry) return;
   const text = entry.delegate ? `Access ended for ${entry.delegate.name.split(' ')[0]}`
     : entry.copy ? `Removed from ${entry.title}` : `Ended: ${entry.title}`;
-  end([entry], text);
+  return end([entry], text);
 }
 
 export function endAll() {
   const active = state.log.filter((e) => e.status === 'Active');
-  if (active.length) end(active, active.length === 1 ? 'Ended 1 share' : `Ended all ${active.length} shares`);
+  if (active.length) return end(active, active.length === 1 ? 'Ended 1 share' : `Ended all ${active.length} shares`);
 }
 
 /** Read outside React, for the sound and haptics helpers. */

@@ -7,7 +7,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { RefundTransfer } from '../components/refund-transfer';
-import { ToastHost } from '../components/screen';
 import { loadSounds } from '../feel';
 import { FrameContext } from '../frame';
 import { clearShowing } from '../store';
@@ -83,7 +82,6 @@ export default function Layout() {
               <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
             </Stack>
             <RefundTransfer />
-            <ToastHost />
           </FrameContext.Provider>
         </View>
       </View>

@@ -7,7 +7,7 @@ import { Flash, Leaving, Tap } from '../../components/motion';
 import { Screen } from '../../components/screen';
 import { Heading, IconTile, Sheet, Txt } from '../../components/ui';
 import type { LogEntry } from '../../data';
-import { endAll, useWallet } from '../../store';
+import { useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
 const COLOR: Record<LogEntry['status'], string> = { Active: C.green, Shared: C.ink2, Declined: C.red, Expired: C.ink2, Ended: C.ink2, Deposited: C.green };
@@ -45,7 +45,7 @@ export default function Activity() {
 }
 
 function Log() {
-  const { rows: log, leaving, end, onGone } = useEnding(useWallet().log);
+  const { rows: log, leaving, end, all, onGone, notice } = useEnding(useWallet().log);
   // Entries added since you last looked glow briefly, so you can see what your last action logged.
   const seen = useRef(new Set(log.map((e) => `${e.id}-${e.status}`)));
   const [fresh, setFresh] = useState<string[]>([]);
@@ -60,12 +60,13 @@ function Log() {
   const past = log.filter((e) => e.status !== 'Active');
   const key = (e: LogEntry) => `${e.id}-${e.status}`;
   return (
-    <Screen title="Activity" tabs>
+    <Screen title="Activity" tabs notice={notice}>
       <Heading
         mt={14}
         right={
           active.length > 1 ? (
-            <Tap accessibilityRole="button" accessibilityLabel="End all sharing" hitSlop={12} sound="end" hap="warning" onPress={endAll}>
+            <Tap accessibilityRole="button" accessibilityLabel="End all sharing" sound="end" hap="warning" onPress={all}
+              style={{ minHeight: 44, marginTop: -12, marginBottom: -7, marginRight: -8, paddingHorizontal: 8, justifyContent: 'center' }}>
               <Txt style={[type(13.5, 18, 600, '#FFB4AB'), onDenim]}>End all</Txt>
             </Tap>
           ) : undefined
