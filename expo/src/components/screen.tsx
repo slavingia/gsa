@@ -11,6 +11,7 @@ import { SPRING, type Sfx } from '../feel';
 import { useFrame, useShort } from '../frame';
 import { useWallet } from '../store';
 import { C, onDenim, type } from '../theme';
+import { FocusRegion } from './focus';
 import { NavButton } from './glass';
 import { Rise, useShake } from './motion';
 import { Texture } from './texture';
@@ -21,7 +22,7 @@ export const STEEL = require('../../assets/tex/steel.jpg');
 
 function Stitch() {
   return (
-    <Svg width="100%" height={20} accessibilityElementsHidden>
+    <Svg width="100%" height={20} aria-hidden accessibilityElementsHidden>
       <Path d="M0 10.9H2000" stroke="rgba(3,10,30,0.40)" strokeWidth={2} strokeDasharray="6 4.5" strokeLinecap="round" />
       <Path d="M0 10H2000" stroke="#D1AC6A" strokeOpacity={0.7} strokeWidth={1.7} strokeDasharray="6 4.5" strokeLinecap="round" />
     </Svg>
@@ -138,78 +139,80 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge
   const below = useAnimatedStyle(() => ({ opacity: interpolate(all.value - seen.value - y.value - END, [0, 14], [0, 1], Extrapolation.CLAMP) }));
 
   return (
-    <Texture source={DENIM} style={styles.interior}>
-      <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
-      {/* The mark sits above everything on the screen, a carried card included. */}
-      <View style={{ paddingTop: top, alignItems: 'center', zIndex: 20, pointerEvents: 'none' }}>
-        <View style={styles.pill}>
-          <Txt style={type(11.5, 16, 600, '#FFFFFF')}>Concept, sample data</Txt>
+    <FocusRegion title={title} tabs={tabs}>
+      <Texture source={DENIM} style={styles.interior}>
+        <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
+        {/* The mark sits above everything on the screen, a carried card included. */}
+        <View style={{ paddingTop: top, alignItems: 'center', zIndex: 20, pointerEvents: 'none' }}>
+          <View style={styles.pill}>
+            <Txt style={type(11.5, 16, 600, '#FFFFFF')}>Concept, sample data</Txt>
+          </View>
         </View>
-      </View>
-      <View style={styles.bar}>
-        {nav ? <NavButton kind={nav} sound={backSound} /> : <View style={styles.barSide} />}
-        <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, small]}>
-          <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} style={[type(tabs ? 20 : 18, 24, 700, '#FFFFFF'), onDenim, { letterSpacing: -0.2 }]}>
-            {title}
-          </Txt>
-        </Animated.View>
-        {right ?? <View style={styles.barSide} />}
-      </View>
-      <View
-        style={{ flex: 1 }}
-        onLayout={(e) => {
-          const { y: from, height } = e.nativeEvent.layout;
-          if (height > 0) setSpan([from / frame.height, (from + height) / frame.height]);
-        }}>
-        <ScrollView
-          ref={scroller}
+        <View style={styles.bar}>
+          {nav ? <NavButton kind={nav} sound={backSound} /> : <View style={styles.barSide} />}
+          <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, small]}>
+            <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} style={[type(tabs ? 20 : 18, 24, 700, '#FFFFFF'), onDenim, { letterSpacing: -0.2 }]}>
+              {title}
+            </Txt>
+          </Animated.View>
+          {right ?? <View style={styles.barSide} />}
+        </View>
+        <View
           style={{ flex: 1 }}
-          contentContainerStyle={{ paddingBottom: END }}
-          showsVerticalScrollIndicator={false}
-          scrollEventThrottle={16}
-          onScroll={(e) => {
-            y.set(e.nativeEvent.contentOffset.y);
-          }}
           onLayout={(e) => {
-            seen.set(e.nativeEvent.layout.height);
-          }}
-          onContentSizeChange={(_, height) => {
-            all.set(height);
+            const { y: from, height } = e.nativeEvent.layout;
+            if (height > 0) setSpan([from / frame.height, (from + height) / frame.height]);
           }}>
-          {short ? null : (
-            <Rise>
-              <Txt accessibilityRole="header" style={[narrow ? type(30, 36, 800, '#FFFFFF') : type(34, 40, 800, '#FFFFFF'), onDenim, { letterSpacing: -0.8, marginHorizontal: 20 }]}>
-                {title}
-              </Txt>
+          <ScrollView
+            ref={scroller}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ paddingBottom: END }}
+            showsVerticalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onScroll={(e) => {
+              y.set(e.nativeEvent.contentOffset.y);
+            }}
+            onLayout={(e) => {
+              seen.set(e.nativeEvent.layout.height);
+            }}
+            onContentSizeChange={(_, height) => {
+              all.set(height);
+            }}>
+            {short ? null : (
+              <Rise>
+                <Txt accessibilityRole="header" style={[narrow ? type(30, 36, 800, '#FFFFFF') : type(34, 40, 800, '#FFFFFF'), onDenim, { letterSpacing: -0.8, marginHorizontal: 20 }]}>
+                  {title}
+                </Txt>
+              </Rise>
+            )}
+            {card}
+            {Children.toArray(children).map((child, i) => (
+              <Rise key={i} index={i + (card ? 2 : 1)}>
+                {child}
+              </Rise>
+            ))}
+            {short && lead ? <Lead flow text={lead} nudge={nudge} /> : null}
+          </ScrollView>
+          <Animated.View style={[styles.fade, { top: 0, height: 20 }, above]}>
+            <LinearGradient colors={[denimAt(span[0], 0.92), denimAt(span[0], 0.3), denimAt(span[0], 0)]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+          </Animated.View>
+          <Animated.View style={[styles.fade, { bottom: 0, height: 16 }, below]}>
+            <LinearGradient colors={[denimAt(span[1], 0), denimAt(span[1], 0.3), denimAt(span[1], 0.92)]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+          </Animated.View>
+        </View>
+        {notice ?? (!short && lead ? <Lead text={lead} nudge={nudge} /> : null)}
+        {stack ?? <CardEdges />}
+        <Texture source={DENIM} style={[styles.pocket, { marginTop: stack ? 0 : -10, paddingBottom: tabs ? 12 : bottom + 6 }]}>
+          <LinearGradient colors={['rgba(120,160,240,0.16)', 'rgba(5,12,34,0.20)']} style={StyleSheet.absoluteFill} />
+          <Stitch />
+          {actions ? (
+            <Rise delay={200} from={8} style={{ paddingHorizontal: 20, paddingTop: 8, gap: 10 }}>
+              {actions}
             </Rise>
-          )}
-          {card}
-          {Children.toArray(children).map((child, i) => (
-            <Rise key={i} index={i + (card ? 2 : 1)}>
-              {child}
-            </Rise>
-          ))}
-          {short && lead ? <Lead flow text={lead} nudge={nudge} /> : null}
-        </ScrollView>
-        <Animated.View style={[styles.fade, { top: 0, height: 20 }, above]}>
-          <LinearGradient colors={[denimAt(span[0], 0.92), denimAt(span[0], 0.3), denimAt(span[0], 0)]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
-        </Animated.View>
-        <Animated.View style={[styles.fade, { bottom: 0, height: 16 }, below]}>
-          <LinearGradient colors={[denimAt(span[1], 0), denimAt(span[1], 0.3), denimAt(span[1], 0.92)]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
-        </Animated.View>
-      </View>
-      {notice ?? (!short && lead ? <Lead text={lead} nudge={nudge} /> : null)}
-      {stack ?? <CardEdges />}
-      <Texture source={DENIM} style={[styles.pocket, { marginTop: stack ? 0 : -10, paddingBottom: tabs ? 12 : bottom + 6 }]}>
-        <LinearGradient colors={['rgba(120,160,240,0.16)', 'rgba(5,12,34,0.20)']} style={StyleSheet.absoluteFill} />
-        <Stitch />
-        {actions ? (
-          <Rise delay={200} from={8} style={{ paddingHorizontal: 20, paddingTop: 8, gap: 10 }}>
-            {actions}
-          </Rise>
-        ) : null}
+          ) : null}
+        </Texture>
       </Texture>
-    </Texture>
+    </FocusRegion>
   );
 }
 

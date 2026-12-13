@@ -37,6 +37,7 @@ function Accounts({ selected, choose }: { selected: BankAccount | null; choose: 
               title={bank.name}
               sub={`${accountLabel(account)} · ${instant ? 'Instant' : 'No instant deposits'}`}
               checked={instant ? selected === account : undefined}
+              tabStop={selected ? selected === account : i === 0}
               right={instant ? <Radio on={selected === account} /> : null}
               onPress={instant ? () => choose(account) : undefined}
               sound="select"
@@ -71,9 +72,7 @@ export default function Refund() {
         lead={short ? undefined : done ? 'Your receipt is here and in Activity.' : 'You can go back while the banks finish.'}
         actions={done ? <Button primary label="Done" onPress={close} sound="cardIn" /> : <Button primary label="Sending your refund" busy />}>
         <Heading mt={short ? 10 : 18}>{done ? 'Deposited' : 'On its way'}</Heading>
-        <View accessibilityLiveRegion="polite">
-          <Answers sources={sources} step={step === 'deposited' ? sources.length : step} />
-        </View>
+        <Answers sources={sources} step={step === 'deposited' ? sources.length : step} />
         {done ? <Intro>{`${refund.amount} is available now in ${accountLabel(account)}.`}</Intro> : null}
         <Note>{short ? 'Login.gov never holds or moves the money.' : 'The banks move the money. Login.gov verifies your identity and never holds or moves your refund.'}</Note>
       </Screen>

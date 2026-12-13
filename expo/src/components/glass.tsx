@@ -55,7 +55,7 @@ export function Button({ label, onPress, primary, icon, disabled, onDisabledPres
       sound={busy ? null : sound}
       hap={busy ? null : hap}>
       <Glass radius={primary ? 27 : 25} tint={primary && !disabled} style={{ height: primary ? 54 : 50, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-        {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : disabled ? <Icon name="lock" size={18} color="#FFFFFF" /> : icon ? <Icon name={icon} size={18} sw={2.4} color="#FFFFFF" /> : null}
+        {busy ? <ActivityIndicator aria-hidden accessible={false} size="small" color="#FFFFFF" /> : disabled ? <Icon name="lock" size={18} color="#FFFFFF" /> : icon ? <Icon name={icon} size={18} sw={2.4} color="#FFFFFF" /> : null}
         <Txt style={[type(primary ? 17 : 16, 22, 600, '#FFFFFF'), onDenim]}>{label}</Txt>
       </Glass>
     </Tap>

@@ -29,7 +29,7 @@ function Entry({ e, first, fresh, onEnd }: { e: LogEntry; first: boolean; fresh:
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <Txt style={[type(12.5, 17, 400, C.ink2), { flex: 1 }]}>{e.meta}</Txt>
             {onEnd ? (
-              <EndShare label={`End sharing with ${e.title}${e.copy ? ` for ${e.what}` : ''}`} onPress={onEnd} />
+              <EndShare label={e.delegate ? `End access for ${e.delegate.name}` : `End sharing with ${e.title}${e.copy ? ` for ${e.what}` : ''}`} onPress={onEnd} />
             ) : null}
           </View>
         </View>

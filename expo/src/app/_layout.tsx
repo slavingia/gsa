@@ -2,10 +2,11 @@ import { PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, Pu
 import { SplashScreen, Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Linking, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Tap } from '../components/motion';
 import { RefundTransfer } from '../components/refund-transfer';
 import { loadSounds } from '../feel';
 import { FrameContext } from '../frame';
@@ -35,7 +36,11 @@ export default function Layout() {
   const height = framed ? Math.min(window.height - 48, 880) : window.height;
   const width = framed ? 410 : window.width;
 
-  if (!ready) return <View style={{ flex: 1, backgroundColor: C.navy }} />;
+  if (!ready) return (
+    <View style={{ flex: 1, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: '#FFFFFF' }}>Concept, sample data</Text>
+    </View>
+  );
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
@@ -101,12 +106,14 @@ function About() {
         A design concept by Sahil Lavingia that you can click through. It is not an official Login.gov or GSA product, and everything shown is sample data.
       </Text>
       <Text style={{ fontFamily: 'PublicSans_400Regular', fontSize: 14.5, lineHeight: 21, color: '#93A3C4' }}>You can pick the cards up, move them and open every one. The round button at the top right switches the sample person, turns sound off and starts the wallet over.</Text>
-      <Pressable
+      <Tap
         accessibilityRole="link"
+        accessibilityLabel="Read about the concept"
+        highlight="rgba(190,212,255,0.12)"
         onPress={() => Linking.openURL('https://slavingia.github.io/gsa/')}
-        style={({ pressed }) => ({ alignSelf: 'flex-start', height: 44, paddingHorizontal: 20, borderRadius: 22, justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(190,212,255,0.35)', backgroundColor: pressed ? 'rgba(190,212,255,0.16)' : 'rgba(190,212,255,0.08)', marginTop: 4 })}>
+        style={{ alignSelf: 'flex-start', height: 44, paddingHorizontal: 20, borderRadius: 22, justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(190,212,255,0.35)', backgroundColor: 'rgba(190,212,255,0.08)', overflow: 'hidden', marginTop: 4 }}>
         <Text style={{ fontFamily: 'PublicSans_600SemiBold', fontSize: 15, color: '#FFFFFF' }}>Read about the concept</Text>
-      </Pressable>
+      </Tap>
     </View>
   );
 }
@@ -115,13 +122,14 @@ function About() {
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
     <View style={{ flex: 1, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
+      <Text style={{ color: '#FFFFFF' }}>Concept, sample data</Text>
       <Text accessibilityRole="header" style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700', textAlign: 'center' }}>
         Something went wrong
       </Text>
-      <Text style={{ color: C.soft, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>The wallet could not draw this screen. Nothing was lost: this prototype keeps no data.</Text>
-      <Pressable accessibilityRole="button" onPress={retry} style={{ height: 50, paddingHorizontal: 28, borderRadius: 25, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: C.soft, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>The wallet could not draw this screen. This prototype uses only sample data.</Text>
+      <Tap accessibilityRole="button" accessibilityLabel="Try again" onPress={retry} style={{ height: 50, paddingHorizontal: 28, borderRadius: 25, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '600' }}>Try again</Text>
-      </Pressable>
+      </Tap>
     </View>
   );
 }

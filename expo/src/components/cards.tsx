@@ -2,13 +2,14 @@
 // and the seal that stamps down on it. The cards tucked in the pocket are in stack.tsx.
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 
 import { feel, SPRING, timeline } from '../feel';
 import { useShort } from '../frame';
 import { C, type } from '../theme';
+import { Tap } from './motion';
 import { Seal, Txt } from './ui';
 
 // ---------------------------------------------------------------- the seal, stamped
@@ -229,7 +230,10 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
           <Animated.View style={[styles.cast, cast]} />
           <View style={[styles.shadow, { flex: 1, borderRadius: 16, backgroundColor: bg }]}>
             {onPress ? (
-              <Pressable
+              <Tap
+                sound={null}
+                hap={null}
+                scale={1}
                 accessibilityRole="button"
                 accessibilityLabel={pressLabel ?? title}
                 onPress={() => {
@@ -240,7 +244,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
                 }}
                 style={{ flex: 1 }}>
                 {face}
-              </Pressable>
+              </Tap>
             ) : (
               face
             )}

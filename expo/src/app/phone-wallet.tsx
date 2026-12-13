@@ -106,6 +106,7 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
                 minHeight={64}
                 left={<IconTile name="wallet" />}
                 title={w}
+                label={`Add this card to ${w}`}
                 sub={added ? `${From} issued it today` : busy ? `Asking ${from}` : 'Not added'}
                 right={
                   added ? (

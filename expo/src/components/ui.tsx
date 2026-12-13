@@ -44,7 +44,7 @@ export type IconName = keyof typeof ICONS;
 
 export function Icon({ name, size = 24, color = C.ink, sw = 1.9 }: { name: IconName; size?: number; color?: string; sw?: number }) {
   const xml = `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
-  return <SvgXml xml={xml} width={size} height={size} />;
+  return <SvgXml aria-hidden accessible={false} xml={xml} width={size} height={size} />;
 }
 
 const ROSETTE =
@@ -75,7 +75,7 @@ export function Heading({ children, right, mt = 18 }: { children: string; right?
   const short = useShort();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 24, marginTop: short ? Math.min(mt, 8) : mt, marginBottom: short ? 5 : 7 }}>
-      <Txt accessibilityRole="header" style={[type(12, 16, 600, C.soft), onDenim, { letterSpacing: 1.1, textTransform: 'uppercase' }]}>
+      <Txt accessibilityRole="header" aria-level={2} style={[type(12, 16, 600, C.soft), onDenim, { letterSpacing: 1.1, textTransform: 'uppercase' }]}>
         {children}
       </Txt>
       {right}
@@ -127,12 +127,13 @@ type RowProps = {
   first?: boolean;
   onPress?: () => void;
   checked?: boolean;
+  tabStop?: boolean;
   minHeight?: number;
   sound?: Sfx | null;
   hap?: Haptic | null;
 };
 
-export function Row({ label, left, title, sub, right, first, onPress, checked, minHeight = 64, sound, hap }: RowProps) {
+export function Row({ label, left, title, sub, right, first, onPress, checked, tabStop = checked, minHeight = 64, sound, hap }: RowProps) {
   const short = useShort();
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }}>
@@ -148,7 +149,16 @@ export function Row({ label, left, title, sub, right, first, onPress, checked, m
   );
   if (!onPress) return body;
   return (
-    <Tap accessibilityRole={checked === undefined ? 'button' : 'radio'} aria-checked={checked} accessibilityLabel={label ?? (sub ? `${title}. ${sub}` : title)} onPress={onPress} scale={1} highlight="rgba(20,33,61,0.07)" sound={sound} hap={hap}>
+    <Tap
+      accessibilityRole={checked === undefined ? 'button' : 'radio'}
+      accessibilityState={checked === undefined ? undefined : { checked }}
+      tabIndex={tabStop === false ? -1 : 0}
+      accessibilityLabel={label ?? (sub ? `${title}. ${sub}` : title)}
+      onPress={onPress}
+      scale={1}
+      highlight="rgba(20,33,61,0.07)"
+      sound={sound}
+      hap={hap}>
       {body}
     </Tap>
   );

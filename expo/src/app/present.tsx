@@ -33,7 +33,7 @@ function Placeholder({ seed, size = 216 }: { seed: number; size?: number }) {
     </>
   );
   return (
-    <Svg width={size} height={size} viewBox={`0 0 ${N} ${N}`}>
+    <Svg aria-hidden width={size} height={size} viewBox={`0 0 ${N} ${N}`}>
       {cells.map(([x, y]) => (
         <Rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill={C.ink} />
       ))}

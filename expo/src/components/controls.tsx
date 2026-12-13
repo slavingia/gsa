@@ -1,11 +1,11 @@
 // Switches, radio marks and the segmented choice, each with its own small motion.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 
-import { feel, SPRING } from '../feel';
+import { SPRING } from '../feel';
 import { C, type } from '../theme';
-import { Pop } from './motion';
+import { Pop, Tap } from './motion';
 import { Icon, Sheet } from './ui';
 
 const clamp01 = (v: number) => {
@@ -26,26 +26,26 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
     return { width: 32 + stretch, transform: [{ translateX: on.value * (18 - stretch) }] };
   });
   return (
-    <Pressable
+    <Tap
       accessibilityRole="switch"
+      sound={value ? 'toggleOff' : 'toggleOn'}
+      hap={value ? 'soft' : 'light'}
+      scale={1}
+      disabled={disabled}
       accessibilityLabel={label}
-      accessibilityState={{ checked: value, disabled: !!disabled }}
+      accessibilityState={{ checked: value }}
       style={{ minHeight: 44, justifyContent: 'center' }}
       onPressIn={() => {
-        if (!disabled) pressed.set(withSpring(1, SPRING.press));
+        pressed.set(withSpring(1, SPRING.press));
       }}
       onPressOut={() => {
         pressed.set(withSpring(0, SPRING.release));
       }}
-      onPress={() => {
-        if (disabled) return;
-        feel(value ? 'toggleOff' : 'toggleOn', value ? 'soft' : 'light');
-        onChange(!value);
-      }}>
+      onPress={() => onChange(!value)}>
       <Animated.View style={[{ width: 54, height: 30, borderRadius: 15, padding: 2, opacity: disabled ? 0.5 : 1 }, track]}>
         <Animated.View style={[{ height: 26, borderRadius: 13, backgroundColor: '#FFFFFF', shadowColor: '#030A1E', shadowOpacity: 0.28, shadowRadius: 2.5, shadowOffset: { width: 0, height: 2 }, elevation: 2 }, thumb]} />
       </Animated.View>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -64,11 +64,19 @@ export function Radio({ on }: { on: boolean }) {
 function SegmentLabel({ label, i, pos, selected, onPress }: { label: string; i: number; pos: SharedValue<number>; selected: boolean; onPress: () => void }) {
   const ink = useAnimatedStyle(() => ({ color: interpolateColor(clamp01(Math.abs(pos.value - i)), [0, 1], ['#FFFFFF', C.ink]) }));
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+    <Tap
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: selected }}
+      tabIndex={selected ? 0 : -1}
+      sound={selected ? null : 'select'}
+      hap={selected ? null : 'select'}
+      onPress={onPress}
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.Text maxFontSizeMultiplier={1.3} style={[type(15, 20, 600), ink]}>
         {label}
       </Animated.Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -94,7 +102,6 @@ export function Segmented({ options, index, onChange, label }: { options: string
             selected={i === index}
             onPress={() => {
               if (i === index) return;
-              feel('select', 'select');
               onChange(i);
             }}
           />
@@ -107,8 +114,8 @@ export function Segmented({ options, index, onChange, label }: { options: string
 /** One step of a records check: waiting, working, then a green check that pops in. */
 export function StepMark({ state }: { state: 'idle' | 'busy' | 'done' }) {
   return (
-    <View style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center' }}>
-      {state === 'busy' ? <ActivityIndicator size="small" color={C.blue} /> : null}
+    <View accessible accessibilityRole="image" accessibilityLabel={state === 'done' ? 'Confirmed' : state === 'busy' ? 'Checking' : 'Waiting'} style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center' }}>
+      {state === 'busy' ? <ActivityIndicator aria-hidden accessible={false} size="small" color={C.blue} /> : null}
       <Pop show={state === 'done'} style={{ position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="check" size={15} sw={3} color="#FFFFFF" />
       </Pop>

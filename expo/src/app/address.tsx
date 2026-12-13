@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { Radio } from '../components/controls';
 import { Button } from '../components/glass';
@@ -26,9 +27,11 @@ export default function Address() {
       <Intro>Choose where you live now. A letter goes there to confirm it.</Intro>
       <Heading>Sample addresses</Heading>
       <Sheet>
-        {options.map((a, i) => (
-          <Row key={a} first={i === 0} minHeight={60} left={<IconTile name="building" />} title={a} sub={a === address.pending ? 'A letter is already on its way here' : 'Sample address'} right={<Radio on={at === i} />} onPress={() => setAt(i)} sound="select" hap="select" />
-        ))}
+        <View accessibilityRole="radiogroup" accessibilityLabel="Sample address">
+          {options.map((a, i) => (
+            <Row key={a} first={i === 0} minHeight={60} left={<IconTile name="building" />} title={a} sub={a === address.pending ? 'A letter is already on its way here' : 'Sample address'} checked={at === i} right={<Radio on={at === i} />} onPress={() => setAt(i)} sound="select" hap="select" />
+          ))}
+        </View>
       </Sheet>
       <Note>A real version would let you type an address. This prototype has nothing to type.</Note>
     </Screen>

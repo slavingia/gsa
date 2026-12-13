@@ -1,5 +1,6 @@
 // A list of sources that answer one after another: a spinner while one is asked, then what it said.
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 
 import { feel, timeline } from '../feel';
 import { C } from '../theme';
@@ -43,26 +44,28 @@ export function useAnswers(count: number, done: () => void, onLast?: () => void)
 
 export function Answers({ sources, step }: { sources: Source[]; step: number }) {
   return (
-    <Sheet>
-      {sources.map((s, i) => (
-        <Row
-          key={s.title}
-          first={i === 0}
-          minHeight={60}
-          left={s.left ?? <IconTile name={s.icon ?? 'building'} />}
-          title={s.title}
-          sub={s.sub}
-          right={
-            step > i ? (
-              <PopIn>
-                <Status color={TONE[s.tone ?? 'good']}>{s.result}</Status>
-              </PopIn>
-            ) : (
-              <StepMark state={step === i ? 'busy' : 'idle'} />
-            )
-          }
-        />
-      ))}
-    </Sheet>
+    <View accessibilityLiveRegion="polite">
+      <Sheet>
+        {sources.map((s, i) => (
+          <Row
+            key={s.title}
+            first={i === 0}
+            minHeight={60}
+            left={s.left ?? <IconTile name={s.icon ?? 'building'} />}
+            title={s.title}
+            sub={s.sub}
+            right={
+              step > i ? (
+                <PopIn>
+                  <Status color={TONE[s.tone ?? 'good']}>{s.result}</Status>
+                </PopIn>
+              ) : (
+                <StepMark state={step === i ? 'busy' : 'idle'} />
+              )
+            }
+          />
+        ))}
+      </Sheet>
+    </View>
   );
 }

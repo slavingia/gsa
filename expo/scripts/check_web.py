@@ -276,7 +276,7 @@ def access_cases(w: Wallet):
     w.see("Morgan accepted")
     w.tap_label("Close")
     w.see("VA · until you end it")
-    w.expect("both grants are active", page.get_by_label("End access for").count(), 2)
+    w.expect("both grants are active", page.get_by_role("button", name="End access for").count(), 2)
     w.tap_label("Back")
     w.tap("Activity")
     w.tap("End all")
@@ -287,7 +287,7 @@ def access_cases(w: Wallet):
     w.see("2 acting for you")
     w.step("two distinct delegates restored")
     w.tap("Activity")
-    grant = "End sharing with Alex Rivera acts for you"
+    grant = "End access for Alex Rivera"
     w.tap_label(grant, wait=0)
     w.tap("Undo", wait=400)
     w.expect("a fast Undo leaves the grant intact", w.held(grant), True)
@@ -723,7 +723,10 @@ def address_and_family(w: Wallet):
     w.see("Treasury asks who you are")
     w.step("claim request", 600)
     w.tap_label("Share Your identity")
-    w.tap("Approve and claim")
+    blocked = page.get_by_role("button", name="Approve and claim", disabled=True)
+    blocked.click(force=True)
+    page.wait_for_function("window.__sfx.includes('nope')", timeout=1500)
+    w.expect("no claim with a missing item", w.at("/claim"), True)
     w.step("approve while blocked")
     w.tap_label("Share Your identity")
     w.tap("Approve and claim", wait=3200)
@@ -956,6 +959,21 @@ def navigation_cases(w: Wallet):
     w.tap("Share")
     w.tap("Your phone’s wallet")
     w.see("Also in Apple and Samsung Wallet")
+    w.tap_label("Verified person. Also in Apple and Samsung Wallet")
+    w.tap("Google Wallet")
+    w.see("Done")
+    w.tap("Done")
+    w.see("Also in Apple, Google and Samsung Wallet")
+    w.tap_label("Back")
+    w.tap("Wallet")
+    w.tap_label("Verified person. Open the details")
+    w.tap_label("View your phone wallet copies")
+    w.expect("all three copies present", page.get_by_text("Added", exact=True).count(), 3)
+    w.expect("no fourth copy offered", page.get_by_role("button", name="Add this card").count(), 0)
+    w.tap("Done")
+    w.tap_label("Back")
+    w.tap("Share")
+    w.tap("Your phone’s wallet")
     w.expect("refund is absent from the copy list", w.held("Tax refund. Only"), False)
     for name in ("U.S. Passport", "Driver’s license", "Veteran", "Federal employee"):
         w.tap_label(f"{name}. Only in this wallet")
@@ -1018,7 +1036,7 @@ def navigation_cases(w: Wallet):
     w.see("TRICARE · until")
     w.tap_label("Back")
     w.tap("Activity")
-    w.tap_label("End sharing with Pat Morgan acts for you")
+    w.tap_label("End access for Pat Morgan")
     w.see("Access ended for Pat")
     w.tap("Wallet")
     w.tap("Add a credential or relationship")
@@ -1071,6 +1089,107 @@ def short_cases(w: Wallet):
     w.step("terms and seven cards at 664")
 
 
+def keyboard_cases(w: Wallet):
+    page = w.page
+    w.start(664)
+
+    def press(key, wait=150):
+        page.keyboard.press(key)
+        page.wait_for_timeout(wait)
+
+    def focus(label):
+        w.expect("keyboard focus", page.evaluate("document.activeElement.getAttribute('aria-label')"), label)
+
+    def selected(name):
+        w.expect(f"{name} is the only active tab", page.get_by_role("tab", selected=True).count(), 1)
+        w.expect(f"{name} is selected", page.get_by_role("tab", name=name, selected=True).count(), 1)
+        w.expect("one exposed tab panel", page.get_by_role("tabpanel").count(), 1)
+        w.expect("one exposed screen", page.get_by_text("Concept, sample data", exact=True).locator("visible=true").count(), 1)
+
+    selected("Wallet")
+    press("Tab")
+    focus("Wallet")
+    press("ArrowRight")
+    focus("Share")
+    selected("Share")
+    w.expect("no wallet behind Share", page.get_by_role("button", name="Account and settings").count(), 0)
+    press("Tab")
+    press("Tab")
+    request = "Tax preparer app. Asks for records to file your return."
+    focus(request)
+    press("Enter")
+    w.see("Wants records to prepare")
+    w.expect("default records", page.get_by_role("switch", checked=True).count(), 3)
+    press("Tab")
+    focus("Close")
+    press("Tab")
+    focus("Share Adjusted gross income, 2025")
+    press("Space")
+    w.expect("turning a record off", page.get_by_role("switch", checked=True).count(), 2)
+    w.expect("required record blocks approval", page.get_by_role("button", name="Approve 2 items", disabled=True).count(), 1)
+    press("Enter")
+    w.expect("approval restored", page.get_by_role("button", name="Approve 3 items", disabled=False).count(), 1)
+    press("Shift+Tab")
+    press("Enter")
+    focus(request)
+    press("Shift+Tab")
+    press("Shift+Tab")
+    focus("Share")
+    press("End")
+    selected("Activity")
+    press("Home")
+    selected("Wallet")
+    w.step("keyboard tabs, switches and Close")
+
+    initial = w.box(CARDS["refund"])["y"]
+    press("Tab")
+    focus("Account and settings")
+    press("Enter")
+    w.expect("current sample person", page.get_by_role("radio", name="Jordan Rivera", checked=True).count(), 1)
+    press("Tab")
+    focus("Close")
+    press("Enter")
+    focus("Account and settings")
+    press("Tab")
+    focus("Verified person. Open the details.")
+    for name in ["passport", "license", "family", "veteran", "employee", "refund"]:
+        press("Tab")
+        w.expect(f"focus on {name}", page.evaluate("document.activeElement.ariaLabel").startswith(CARDS[name]), True)
+    w.expect("Tab keeps the cards in the pocket", w.box(CARDS["refund"])["y"], initial)
+    press("Enter", 450)
+    w.see("Verified payee")
+    w.expect("unselected deposit disabled", page.get_by_role("button", name="Approve deposit", disabled=True).count(), 1)
+    press("Tab")
+    focus("Back")
+    press("Tab")
+    press("ArrowDown")
+    w.expect("savings radio selected", page.get_by_role("radio", name="Wells Fargo", checked=True).count(), 1)
+    press("Tab")
+    focus("Approve $1,284 to •••• 0726")
+    press("Enter", 100)
+    w.expect("busy refund", page.get_by_role("button", name="Sending your refund").get_attribute("aria-busy"), "true")
+    focus("Sending your refund")
+    press("Enter")
+    w.see("Deposited")
+    focus("Done")
+    press("Enter")
+    focus("Tax refund, IRS · $1,284 · Deposited")
+    w.step("keyboard focus after the deposit")
+
+    w.card("license")
+    w.expect("initial proof", page.get_by_role("radio", name="Age", checked=True).count(), 1)
+    for _ in range(3):
+        press("Tab")
+    focus("Age")
+    press("ArrowRight")
+    w.expect("driving proof", page.get_by_role("radio", name="Driving", checked=True).count(), 1)
+    w.tap("Show a code")
+    w.tap("See what they see")
+    w.tap("Done")
+    focus("Show a code")
+    w.step("focus after a check")
+
+
 CASES = {
     "demo": demo,
     "access": access_cases,
@@ -1078,6 +1197,7 @@ CASES = {
     "family": family_cases,
     "navigation": navigation_cases,
     "short": short_cases,
+    "keyboard": keyboard_cases,
     "proofs": proof_cases,
 }
 

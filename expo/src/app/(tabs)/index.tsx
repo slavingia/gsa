@@ -7,7 +7,7 @@ import { Avatar, Button } from '../../components/glass';
 import { Screen } from '../../components/screen';
 import { PeekStack } from '../../components/stack';
 import { Txt } from '../../components/ui';
-import { ALL_CARDS, heldFor } from '../../data';
+import { heldFor } from '../../data';
 import { useFrame, useShort } from '../../frame';
 import { useAnswer, useDelegates, usePersona, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
@@ -18,9 +18,7 @@ export default function Wallet() {
   const { opening, order, children } = useWallet();
   const frame = useFrame();
   const insets = useSafeAreaInsets();
-  // The cards this person holds now. A card that has been added is in the store's order.
-  const ids = ALL_CARDS.filter((c) => order.includes(c));
-  const count = ids.length;
+  const count = order.length;
 
   // The opening plays again when the person changes, a card is added or a replay is asked for, but only once the
   // wallet is back in view. A new card comes up out of the pocket with the rest.
@@ -47,12 +45,11 @@ export default function Wallet() {
 
   return (
     <Screen
-      key={playing}
       title="Wallet"
       tabs
       right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
-      stack={<PeekStack key={ids.join()} ids={ids} step={step} />}
-      card={<FullCard arrive="drop" delay={140} stamp quietStamp compact={height < 156} height={height} tilt="free" onPress={() => router.push('/person')} pressLabel="Verified person. Open the details." bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}
+      stack={<PeekStack key={playing} ids={order} step={step} />}
+      card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp compact={height < 156} height={height} tilt="free" onPress={() => router.push('/person')} pressLabel="Verified person. Open the details." bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}
       actions={
         <>
           <Button label="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />

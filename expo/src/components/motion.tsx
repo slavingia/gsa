@@ -1,14 +1,18 @@
 // The moving parts every screen shares: press feedback, content that settles in, a shake for "not yet".
 import { useCallback, useEffect, type ReactNode } from 'react';
-import { Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { feel, SPRING, type Haptic, type Sfx } from '../feel';
+import { useWebInput } from './keys';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type TapProps = Omit<PressableProps, 'style' | 'children' | 'onPress' | 'disabled'> & {
   onPress?: () => void;
+  accessibilityLabel: string;
+  accessibilityRole: NonNullable<PressableProps['accessibilityRole']>;
+  controls?: string;
   /** Called when it is pressed while disabled, so the screen can say why. */
   onDisabledPress?: () => void;
   disabled?: boolean;
@@ -24,21 +28,33 @@ type TapProps = Omit<PressableProps, 'style' | 'children' | 'onPress' | 'disable
 };
 
 /** Anything you can press. It gives under the finger, springs back, and answers with a sound and a tick. */
-export function Tap({ onPress, onDisabledPress, disabled, sound = 'tap', hap = 'light', scale = 0.97, highlight, style, children, ...rest }: TapProps) {
+export function Tap({ onPress, onDisabledPress, onPressIn, onPressOut, controls, disabled, sound = 'tap', hap = 'light', scale = 0.97, highlight, style, children, ...rest }: TapProps) {
+  const busy = !!rest.accessibilityState?.busy;
+  const unavailable = !!disabled || busy;
+  const input = useWebInput(unavailable, controls);
   const pressed = useSharedValue(0);
   const squish = useAnimatedStyle(() => ({ transform: [{ scale: 1 - (1 - scale) * pressed.value }] }));
   const wash = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, pressed.value)) }));
   return (
     <AnimatedPressable
       {...rest}
-      accessibilityState={{ ...rest.accessibilityState, disabled: !!disabled }}
-      onPressIn={() => {
-        if (!disabled) pressed.set(withSpring(1, SPRING.press));
+      {...input}
+      disabled={(busy && Platform.OS !== 'web') || (!!disabled && !onDisabledPress)}
+      accessibilityState={{ ...rest.accessibilityState, disabled: unavailable }}
+      aria-checked={rest.accessibilityState?.checked}
+      aria-selected={rest.accessibilityState?.selected}
+      aria-busy={rest.accessibilityState?.busy}
+      onPressIn={(event) => {
+        if (unavailable) return;
+        pressed.set(withSpring(1, SPRING.press));
+        onPressIn?.(event);
       }}
-      onPressOut={() => {
+      onPressOut={(event) => {
         pressed.set(withSpring(0, SPRING.release));
+        onPressOut?.(event);
       }}
       onPress={() => {
+        if (busy) return;
         if (disabled) {
           feel('nope', 'warning');
           onDisabledPress?.();

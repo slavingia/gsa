@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { View } from 'react-native';
 
 import { Radio, Toggle } from '../components/controls';
 import { Button } from '../components/glass';
@@ -40,9 +41,11 @@ export default function Account() {
       }>
       <Heading>Viewing as</Heading>
       <Sheet>
-        {PEOPLE.map((id, i) => (
-          <Row key={id} first={i === 0} minHeight={64} left={<IconTile name="person" />} title={PERSONAS[id].name} sub={PERSONAS[id].about} right={<Radio on={personaId === id} />} onPress={() => setPersona(id)} sound="select" hap="select" />
-        ))}
+        <View accessibilityRole="radiogroup" accessibilityLabel="Sample person">
+          {PEOPLE.map((id, i) => (
+            <Row key={id} first={i === 0} minHeight={64} left={<IconTile name="person" />} title={PERSONAS[id].name} sub={PERSONAS[id].about} checked={personaId === id} right={<Radio on={personaId === id} />} onPress={() => setPersona(id)} sound="select" hap="select" />
+          ))}
+        </View>
       </Sheet>
       <Note>Switching people starts a fresh sample wallet.</Note>
       <Heading>Sound and touch</Heading>

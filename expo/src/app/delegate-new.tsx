@@ -42,11 +42,13 @@ export default function DelegateNew() {
       actions={<Button primary label={`Ask ${first} to accept`} disabled={!chosen.length} onDisabledPress={() => setNudge((n) => n + 1)} onPress={send} sound="send" />}>
       {short ? null : <Heading>Who</Heading>}
       <Sheet mt={short ? 6 : 0}>
-        {delegation.people.map((p, i) => active(p.name) ? (
-          <Row key={p.name} first={i === 0} minHeight={60} left={<IconTile name={p.icon} />} title={p.name} sub={`Already acts for you at ${delegation.agency}`} right={<Status>Active</Status>} />
-        ) : (
-          <Row key={p.name} first={i === 0} minHeight={60} left={<IconTile name={p.icon} />} title={p.name} sub={p.sub} checked={who === i} right={<Radio on={who === i} />} onPress={() => setWho(i)} sound="select" hap="select" />
-        ))}
+        <View accessibilityRole="radiogroup" accessibilityLabel="Who can act for you">
+          {delegation.people.map((p, i) => active(p.name) ? (
+            <Row key={p.name} first={i === 0} minHeight={60} left={<IconTile name={p.icon} />} title={p.name} sub={`Already acts for you at ${delegation.agency}`} right={<Status>Active</Status>} />
+          ) : (
+            <Row key={p.name} first={i === 0} minHeight={60} left={<IconTile name={p.icon} />} title={p.name} sub={p.sub} checked={who === i} right={<Radio on={who === i} />} onPress={() => setWho(i)} sound="select" hap="select" />
+          ))}
+        </View>
       </Sheet>
       <Heading>{`At ${delegation.agency}, they can`}</Heading>
       <Sheet style={{ paddingHorizontal: 16 }}>
