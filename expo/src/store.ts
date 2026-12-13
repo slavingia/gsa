@@ -2,7 +2,7 @@
 // Nothing is saved or sent anywhere.
 import { useMemo, useSyncExternalStore } from 'react';
 
-import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type LogEntry, type PersonaId, type PhoneWallet } from './data';
+import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 
 export type Toast = { id: number; text: string; action?: { label: string; run: () => void } };
 
@@ -48,16 +48,6 @@ type State = {
   address: { current: string; pending: string | null };
   log: LogEntry[];
   deposit: Deposit | null;
-  /** Jordan: Mia's Trump Account has been claimed. */
-  claimed: boolean;
-  /** Casey: the airline's request for a Known Traveler Number has been answered. */
-  ktnShared: boolean;
-  /** Jordan: the car rental app's request has been answered. */
-  rentalShared: boolean;
-  /** Casey: the airline's request for passport details has been answered. */
-  tripShared: boolean;
-  /** Jordan: the tax preparer's request has been answered. */
-  taxShared: boolean;
   sound: boolean;
   haptics: boolean;
   /** Goes up by one to replay the wallet's opening. */
@@ -78,11 +68,6 @@ function fresh(personaId: PersonaId, keep?: State): State {
     address: { current: PERSONAS[personaId].identity.currentAddress, pending: null },
     log: PERSONAS[personaId].log,
     deposit: null,
-    claimed: false,
-    ktnShared: false,
-    rentalShared: false,
-    tripShared: false,
-    taxShared: false,
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
     opening: (keep?.opening ?? 0) + (keep ? 1 : 0),
@@ -208,51 +193,25 @@ export function recordDeposit(account: BankAccount, step: Deposit['step']) {
   });
 }
 
-export function claimAccount() {
-  if (state.claimed) return;
-  set({
-    ...state,
-    claimed: true,
-    log: [{ id: 'claim', icon: 'bank', title: 'Trump Accounts', what: 'Identity, authority for Mia, SSN', meta: 'Treasury · one time, today', status: 'Shared' }, ...state.log],
-  });
+export function answerRequest(id: AskId, shared?: string[]) {
+  const ask = PERSONAS[state.personaId].asks.find((a) => a.id === id);
+  const last = state.log.find((e) => e.request === id);
+  if (!ask || (last && (last.status !== 'Declined' || !shared))) return;
+  const entry: LogEntry = {
+    id: `request-${++sequence}`,
+    request: id,
+    icon: ask.icon,
+    title: ask.title,
+    what: shared ? shared.join(', ') : 'Nothing shared',
+    meta: shared ? ask.meta : 'Today',
+    status: !shared ? 'Declined' : id === 'tax' ? 'Active' : 'Shared',
+  };
+  set({ ...state, log: [entry, ...state.log] });
 }
 
-export function shareKtn() {
-  if (state.ktnShared) return;
-  set({
-    ...state,
-    ktnShared: true,
-    log: [{ id: 'ktn', icon: 'plane', title: 'Airline app', what: 'Known Traveler Number, name, birth date', meta: 'DoD · this booking, today', status: 'Shared' }, ...state.log],
-  });
-}
-
-export function shareRental() {
-  if (state.rentalShared) return;
-  set({
-    ...state,
-    rentalShared: true,
-    log: [{ id: 'rental', icon: 'id', title: 'Car rental app', what: 'Licensed to drive, over 25, name', meta: 'State DMV · this rental, today', status: 'Shared' }, ...state.log],
-  });
-}
-
-export function shareTrip() {
-  if (state.tripShared) return;
-  set({
-    ...state,
-    tripShared: true,
-    log: [{ id: 'trip', icon: 'plane', title: 'Airline app', what: 'Passport number and expiry, name, birth date, nationality', meta: 'State · this flight, today', status: 'Shared' }, ...state.log],
-  });
-}
-
-/** Shares records with the tax preparer until the filing deadline. Unlike a one-time answer, this stays active. */
-export function shareTax(what: string[]) {
-  if (state.taxShared) return;
-  const list = what.join(', ');
-  set({
-    ...state,
-    taxShared: true,
-    log: [{ id: 'tax', icon: 'calc', title: 'Tax preparer app', what: list.charAt(0).toUpperCase() + list.slice(1), meta: 'IRS · ends Apr 15, 2027', status: 'Active' }, ...state.log],
-  });
+export function useAnswer(id?: AskId) {
+  const { log } = useWallet();
+  return id && log.find((e) => e.request === id)?.status;
 }
 
 /**
@@ -279,9 +238,8 @@ export function useCopies(card: Copyable): PhoneWallet[] {
 
 /** The requests still waiting for an answer. */
 export function useAsks(): Ask[] {
-  const s = useWallet();
-  const answered = { claim: s.claimed, ktn: s.ktnShared, rental: s.rentalShared, trip: s.tripShared, tax: s.taxShared };
-  return PERSONAS[s.personaId].asks.filter((a) => !answered[a.id]);
+  const { log, personaId } = useWallet();
+  return PERSONAS[personaId].asks.filter((ask) => !log.some((e) => e.request === ask.id));
 }
 
 /** Puts a code on screen. Showing one to someone is logged like any other share. */

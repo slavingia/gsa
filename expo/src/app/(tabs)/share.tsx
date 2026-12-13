@@ -26,7 +26,7 @@ export default function Share() {
       <Sheet>
         {asks.length === 0 ? <Row first minHeight={68} left={<IconTile name="check" />} title="No open requests" sub="Agencies and apps that ask will appear here." /> : null}
         {asks.map((a, i) => (
-          <Row key={a.id} first={i === 0} minHeight={68} left={<IconTile name={a.icon} />} title={a.title} sub={a.sub} right={chevron} onPress={() => router.push(a.href)} />
+          <Row key={a.id} first={i === 0} minHeight={68} left={<IconTile name={a.icon} />} title={a.title} sub={a.sub} right={chevron} onPress={() => router.push(`/${a.id}`)} />
         ))}
       </Sheet>
       <Heading>Face to face</Heading>

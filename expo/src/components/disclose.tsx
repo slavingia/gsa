@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import type { Ask, Copyable, Persona } from '../data';
-import { show, useAsks, useCard, usePersona } from '../store';
+import { show, useAnswer, useCard, usePersona } from '../store';
 import { C } from '../theme';
 import { FullCard } from './cards';
 import { Segmented } from './controls';
@@ -52,7 +52,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
   const [at, setAt] = useState(0);
   const mode = modes[at];
   const request = person.asks.find((a) => a.id === ask);
-  const open = useAsks().some((a) => a.id === ask);
+  const answer = useAnswer(ask);
   const code = () => {
     show({ what: mode.what, shown: mode.shown, all: mode.all, by, photo: true, facts: mode.facts(person), kept: mode.kept });
     router.push('/present');
@@ -81,10 +81,10 @@ export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
         <>
           <Heading>Asking for it</Heading>
           <Sheet>
-            {open ? (
-              <Row first minHeight={62} left={<IconTile name={request.icon} />} title={request.title} sub={request.sub} right={chevron} onPress={() => router.push(request.href)} />
+            {!answer ? (
+              <Row first minHeight={62} left={<IconTile name={request.icon} />} title={request.title} sub={request.sub} right={chevron} onPress={() => router.push(`/${request.id}`)} />
             ) : (
-              <Row first minHeight={62} left={<IconTile name={request.icon} />} title={request.title} sub="You answered today." right={<Status>Answered</Status>} />
+              <Row first minHeight={62} left={<IconTile name={request.icon} />} title={request.title} sub={answer === 'Declined' ? 'Nothing shared.' : 'You answered today.'} right={<Status color={answer === 'Declined' ? C.ink2 : C.green}>{answer}</Status>} />
             )}
           </Sheet>
         </>

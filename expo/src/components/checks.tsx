@@ -1,5 +1,5 @@
 // A list of sources that answer one after another: a spinner while one is asked, then what it said.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 
 import { feel, timeline } from '../feel';
 import { C } from '../theme';
@@ -20,28 +20,24 @@ export type Source = {
 const STEP = 440;
 const TONE = { good: C.green, new: C.blue, plain: C.ink2 };
 
-/**
- * Asks a number of sources one at a time and returns how many have answered. `done` runs once, shortly after
- * the last answer.
- */
-export function useAnswers(count: number, done: () => void) {
+export function useAnswers(count: number, done: () => void, onLast?: () => void) {
   const [step, setStep] = useState(0);
-  useEffect(
-    () =>
-      timeline([
-        ...Array.from({ length: count }, (_, i): [number, () => void] => [
-          560 + i * STEP,
-          () => {
-            setStep(i + 1);
-            if (i + 1 < count) feel('tick', 'light');
-          },
-        ]),
-        [560 + (count - 1) * STEP + 280, done],
+  const finish = useEffectEvent(done);
+  const last = useEffectEvent(() => onLast?.());
+  useEffect(() => {
+    if (!count) return;
+    return timeline([
+      ...Array.from({ length: count }, (_, i): [number, () => void] => [
+        560 + i * STEP,
+        () => {
+          if (i + 1 === count) last();
+          else feel('tick', 'light');
+          setStep(i + 1);
+        },
       ]),
-    // Runs once: the asking starts when the screen opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+      [560 + (count - 1) * STEP + 280, () => finish()],
+    ]);
+  }, [count]);
   return step;
 }
 

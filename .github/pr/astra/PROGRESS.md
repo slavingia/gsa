@@ -41,3 +41,9 @@
 - A delegate who already has access is marked Active. The remaining person can still be invited. The sample now shows the acceptance that makes the grant active and reads it from the wallet, without names or terms in the URL. Kept the existing instant simulation. A real invitation and sign-in are outside this prototype.
 - Gave each End control the person or card name and a 44-point area. A phone copy now waits for the issue step before offering Done. I checked the delegation and phone screens at 844 and 664. The term still needs to be brought into view in the layout pass.
 - Exercised the timing of a deposit and Undo, ending a caregiver link and switching tabs immediately, both grants, ending all and restoring access, and two cycles issuing and ending the same copy. All targeted checks passed.
+
+## December 13, 2026 · Part 2 · Requests
+
+- Replaced five separate answered flags with the outcome in Activity. Close leaves a request waiting, Decline records “Nothing shared” and takes it off Share. A parent can still start a new claim from Family. The license, passport and CAC read the same outcomes. Removed a disabled traveler-number button in favor of the booking result.
+- Requests use the same answer sequence as the other checks. The last answer records success before the stamp appears. A working Done lets a person leave then, and the original automatic return still works if they wait.
+- The browser exercised every decline, a later claim and immediate Close, three and four tax items, immediate Done and reset for both people. Inspected the claim in progress, stamped, and on Family and the decline log at both heights. Casey’s completed booking needs to come into view at 664.

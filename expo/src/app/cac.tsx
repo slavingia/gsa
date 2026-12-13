@@ -8,7 +8,7 @@ import { ToPhone } from '../components/phone';
 import { Screen } from '../components/screen';
 import { Heading, Row, Sheet, Status } from '../components/ui';
 import { CARDS } from '../data';
-import { show, usePersona, useWallet } from '../store';
+import { show, useAnswer, usePersona } from '../store';
 
 /**
  * The Common Access Card, the Defense Department's ID. A physical CAC is accepted as ID at TSA checkpoints,
@@ -18,7 +18,7 @@ export default function Cac() {
   const person = usePersona();
   // Carried here out of the pocket, the card is set down from the hand. Tapped, it rises out of the pocket.
   const { carried } = useLocalSearchParams<{ carried?: string }>();
-  const { ktnShared } = useWallet();
+  const answer = useAnswer('ktn');
   const [number, setNumber] = useState(false);
   const shown = ['Name', 'photo', 'birth date', number ? 'DoD ID number' : null].filter(Boolean).join(', ');
   const code = () => {
@@ -38,7 +38,7 @@ export default function Cac() {
       actions={
         <>
           <Button primary label="Show at a checkpoint" onPress={code} />
-          {ktnShared ? <Button label="Traveler number shared" icon="check" disabled /> : <Button label="Share your traveler number" onPress={() => router.push('/ktn')} />}
+          {answer ? null : <Button label="Share your traveler number" onPress={() => router.push('/ktn')} />}
         </>
       }>
       <Heading mt={20}>At a checkpoint they will see</Heading>
@@ -46,6 +46,7 @@ export default function Cac() {
         <Row first minHeight={58} title="Your name and photo" sub="As on your ID" right={<Status>Shown</Status>} />
         <Row minHeight={58} title="Date of birth" sub="To match your boarding pass" right={<Status>Shown</Status>} />
         <Row minHeight={58} title="DoD ID number" sub="Off unless they ask" right={<Toggle label="Show my DoD ID number" value={number} onChange={setNumber} />} />
+        {answer ? <Row title="Airline request" sub={answer === 'Declined' ? 'Nothing shared.' : 'Traveler number shared for this booking.'} right={<Status>{answer}</Status>} /> : null}
       </Sheet>
     </Screen>
   );

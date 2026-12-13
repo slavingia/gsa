@@ -1,16 +1,19 @@
 // A share request: an agency or app asks for named facts, you switch each one on or off, then approve.
 // Approving runs the checks one by one, stamps the seal, and takes you back.
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { Redirect, router, useFocusEffect, useIsFocused } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
+import type { AskId } from '../data';
 import { feel, timeline } from '../feel';
+import { answerRequest, useAnswer, usePersona } from '../store';
 import { C, type } from '../theme';
 import { Stamp } from './cards';
+import { useAnswers } from './checks';
 import { StepMark, Toggle } from './controls';
 import { Button } from './glass';
 import { Screen } from './screen';
-import { IconTile, Sheet, Txt, type IconName } from './ui';
+import { IconTile, Sheet, Txt } from './ui';
 
 export type RequestItem = {
   title: string;
@@ -25,9 +28,7 @@ export type RequestItem = {
 
 type RequestProps = {
   title: string;
-  icon: IconName;
-  /** Who is asking, and for what. */
-  who: string;
+  id: AskId;
   ask: string;
   items: RequestItem[];
   foot: [label: string, value: string][];
@@ -38,72 +39,61 @@ type RequestProps = {
   approve: string | ((count: number) => string);
   busyLabel: string;
   doneLead: string;
-  /** Runs once the checks have passed, just before the screen closes. It is given what was shared. */
-  onApproved: (shared: RequestItem[]) => void;
 };
 
-const STEP = 400;
+const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-export function RequestScreen({ title, icon, who, ask, items, foot, lead, leadMissing, approve, busyLabel, doneLead, onApproved }: RequestProps) {
+export function RequestScreen({ id, title, ask, items, foot, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
+  const request = usePersona().asks.find((a) => a.id === id);
+  const answer = useAnswer(id);
+  const [previous] = useState(answer);
+  const focused = useIsFocused();
   const [on, setOn] = useState(() => items.map((item) => !item.off));
-  // The items that were switched on when Approve was pressed, by their place in the list. Each is checked in turn.
   const [sent, setSent] = useState<number[]>([]);
-  // -1 before approving; then how many of those checks have passed.
-  const [step, setStep] = useState(-1);
   const [nudge, setNudge] = useState(0);
-  const cancel = useRef<(() => void) | null>(null);
-  useEffect(() => () => cancel.current?.(), []);
-
   const chosen = items.map((_, i) => i).filter((i) => on[i]);
-  // Ready when everything that is needed is on. An optional item may stay off.
   const all = chosen.length > 0 && items.every((item, i) => item.optional || on[i]);
-  const started = step >= 0;
-  const count = sent.length;
-  const done = started && step >= count;
+  const started = sent.length > 0;
+  const step = useAnswers(sent.length, () => feel('success', 'success'), () => {
+    if (focused) answerRequest(id, sent.map((i) => items[i].short ?? items[i].title));
+  });
+  const done = started && step === sent.length;
+  useFocusEffect(useCallback(() => {
+    if (done) return timeline([[1350, close]]);
+  }, [done]));
+  if (!request || (previous && previous !== 'Declined')) return <Redirect href="/share" />;
 
-  const run = () => {
-    const going = chosen;
-    setSent(going);
-    setStep(0);
-    const last = 420 + (going.length - 1) * STEP;
-    cancel.current = timeline([
-      ...going.map((_, k): [number, () => void] => [
-        420 + k * STEP,
-        () => {
-          setStep(k + 1);
-          if (k + 1 < going.length) feel('tick', 'light');
-        },
-      ]),
-      [last + 330, () => feel('success', 'success')],
-      [
-        last + 1350,
-        () => {
-          onApproved(going.map((i) => items[i]));
-          if (router.canGoBack()) router.back();
-          else router.replace('/');
-        },
-      ],
-    ]);
-  };
   const label = typeof approve === 'function' ? approve(chosen.length) : approve;
+  const decline = () => {
+    answerRequest(id);
+    close();
+  };
 
   return (
     <Screen
       title={title}
       nav="close"
       nudge={nudge}
-      lead={done ? doneLead : started ? 'Each answer comes from the agency that holds the record.' : all ? lead : leadMissing}
+      lead={done ? doneLead : started ? 'Checking with the agencies that hold the records.' : all ? lead : leadMissing}
       actions={
         <>
-          <Button primary label={done ? 'Approved' : started ? busyLabel : label} busy={started && !done} disabled={!started && !all} onDisabledPress={() => setNudge((n) => n + 1)} onPress={started ? undefined : run} sound={started ? null : 'send'} />
-          <Button label="Decline" disabled={started} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} sound="back" />
+          <Button
+            primary
+            label={done ? 'Done' : started ? busyLabel : label}
+            busy={started && !done}
+            disabled={!all}
+            onDisabledPress={() => setNudge((n) => n + 1)}
+            onPress={done ? close : () => setSent(chosen)}
+            sound={done ? 'back' : 'send'}
+          />
+          {started ? null : <Button label="Decline" onPress={decline} sound="back" />}
         </>
       }>
       <Sheet mt={16} style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 16 }}>
-          <View style={{ width: 48, height: 48 }}>{done ? <Stamp size={48} fill={C.green} check="#FFFFFF" /> : <IconTile name={icon} size={48} />}</View>
+          <View style={{ width: 48, height: 48 }}>{done ? <Stamp size={48} fill={C.green} check="#FFFFFF" /> : <IconTile name={request.icon} size={48} />}</View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{who}</Txt>
+            <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{request.title}</Txt>
             <Txt style={type(14, 19, 400, C.ink2)}>{ask}</Txt>
           </View>
         </View>

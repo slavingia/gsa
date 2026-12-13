@@ -1,5 +1,4 @@
 import { RequestScreen } from '../components/request';
-import { shareTax } from '../store';
 
 /**
  * A tax preparer app asks for the records it needs to file a return. Three it cannot work without. The fourth is
@@ -10,8 +9,7 @@ export default function Tax() {
   return (
     <RequestScreen
       title="Share request"
-      icon="calc"
-      who="Tax preparer app"
+      id="tax"
       ask="Wants records to prepare your 2026 federal return"
       items={[
         { title: 'Adjusted gross income, 2025', sub: 'From IRS', short: 'AGI' },
@@ -28,7 +26,6 @@ export default function Tax() {
       approve={(count) => `Approve ${count} items`}
       busyLabel="Asking the agencies"
       doneLead="Shared until April 15. You can end it sooner in Activity."
-      onApproved={(shared) => shareTax(shared.map((item) => item.short ?? item.title))}
     />
   );
 }

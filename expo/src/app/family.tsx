@@ -7,7 +7,7 @@ import { Flash, PopIn } from '../components/motion';
 import { Screen } from '../components/screen';
 import { Heading, IconTile, Intro, MiniCard, Row, Sheet, Status, Txt } from '../components/ui';
 import type { Child } from '../data';
-import { sawChild, usePersona, useWallet } from '../store';
+import { sawChild, useAnswer, usePersona, useWallet } from '../store';
 import { C, onDenim, type } from '../theme';
 
 const age = (n: number) => <Txt style={[type(13, 18, 400, C.soft), onDenim]}>Age {n}</Txt>;
@@ -18,7 +18,9 @@ const age = (n: number) => <Txt style={[type(13, 18, 400, C.soft), onDenim]}>Age
  */
 export default function Family() {
   const person = usePersona();
-  const { claimed, children, childAdded, childNew } = useWallet();
+  const answer = useAnswer('claim');
+  const claimed = answer === 'Shared';
+  const { children, childAdded, childNew } = useWallet();
   // True only if the account was claimed while this screen was open, so the change can announce itself.
   const [before] = useState(claimed);
   const justClaimed = claimed && !before;
@@ -36,7 +38,7 @@ export default function Family() {
   const trump = (c: Child) => {
     if (c.trump === 'active') return <Row left={<MiniCard icon="bank" bg={C.gold} />} title="Trump Account" sub="Treasury · you manage it" right={<Status>Active</Status>} />;
     if (c.trump !== 'claim') return null;
-    if (!claimed) return <Row left={<MiniCard icon="bank" bg={C.gold} />} title="Trump Account" sub="Treasury · $1,000 seed" right={<Status color={C.blue}>Claim</Status>} onPress={() => router.push('/claim')} />;
+    if (!claimed) return <Row left={<MiniCard icon="bank" bg={C.gold} />} title="Trump Account" sub={answer === 'Declined' ? 'You can still claim this account.' : 'Treasury · $1,000 seed'} right={<Status color={C.blue}>Claim</Status>} onPress={() => router.push('/claim')} />;
     return (
       <View>
         <Flash on={justClaimed} color="rgba(26,127,71,0.16)" />
