@@ -30,11 +30,15 @@ export default function Share() {
           <Row key={a.id} first={i === 0} minHeight={68} left={a.id === 'irs' ? <Mark name="irs" /> : <IconTile name={a.icon} />} title={a.title} sub={a.sub} right={chevron} onPress={() => router.push(`/${a.id}`)} />
         ))}
       </Sheet>
-      <Heading>Face to face</Heading>
+      <Heading>Travel</Heading>
       <Sheet>
         <Row first minHeight={68} left={<Mark name="tsa" />} title="TSA checkpoint" sub="Show your verified identity by QR or tap." right={chevron} onPress={() => router.push('/checkpoint')} />
-        {prove.map((p) => (
-          <Row key={p.card} minHeight={68} left={<IconTile name={p.icon} />} title={p.title} sub={p.sub} right={chevron} onPress={() => router.push(CARDS[p.card].href)} />
+        {order.includes('passport') ? <Row minHeight={68} left={<IconTile name="plane" />} title="Coming home" sub="Travel with your physical passport." right={chevron} onPress={() => router.push('/arrival')} /> : null}
+      </Sheet>
+      <Heading>Face to face</Heading>
+      <Sheet>
+        {prove.map((p, i) => (
+          <Row first={i === 0} key={p.card} minHeight={68} left={<IconTile name={p.icon} />} title={p.title} sub={p.sub} right={chevron} onPress={() => router.push(CARDS[p.card].href)} />
         ))}
       </Sheet>
       <Heading>Other people</Heading>

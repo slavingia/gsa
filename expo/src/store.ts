@@ -233,6 +233,16 @@ export function answerRequest(id: AskId, shared?: string[]) {
   set({ ...state, log: [entry, ...state.log] });
 }
 
+export function recordArrival() {
+  if (!state.proof || !state.order.includes('passport') || state.log.some((e) => e.id === 'arrival')) return;
+  const entry: LogEntry = {
+    id: 'arrival', icon: 'plane', title: 'U.S. Customs and Border Protection',
+    what: 'Passport details, photo, arrival and declaration',
+    meta: 'Simulated · one arrival, today', status: 'Shared',
+  };
+  set({ ...state, log: [entry, ...state.log] });
+}
+
 export function useAnswer(id?: AskId) {
   const { log } = useWallet();
   return id && log.find((e) => e.request === id)?.status;

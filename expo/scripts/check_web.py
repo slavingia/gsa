@@ -1645,6 +1645,78 @@ def checkpoint(w: Wallet):
     at_checkpoint(w, "Casey Morgan", "09/03/1996")
 
 
+def border(w: Wallet):
+    page = w.page
+    for casey, name, code, city, purchase in [
+        (False, "Jordan Rivera", "SLC", "Salt Lake City", "One book for $18"),
+        (True, "Casey Morgan", "CLT", "Charlotte", "One scarf for $32"),
+    ]:
+        if casey:
+            page.goto(w.url + "?start=casey")
+            prove_casey(w)
+        else:
+            prove_utah(w, 664)
+        w.tap("Share")
+        w.tap("Coming home")
+        w.see("Mobile Passport Control")
+        w.in_view("would need CBP approval")
+        w.in_view("Bring your physical passport")
+        w.see(name)
+        w.see(city)
+        w.see(purchase)
+        w.expect("no approval before match", w.held("Send sample declaration"), False)
+        w.step(f"{code} sample declaration", 500)
+        w.tap("Use sample photo")
+        w.see("Send sample declaration")
+        w.tap_label("Close")
+        w.expect("unfinished arrival returns to Share", w.at("/share"), True)
+        w.tap("Activity")
+        w.expect("no receipt on close", page.get_by_text("Simulated · one arrival, today").count(), 0)
+        w.tap("Wallet")
+        w.card("passport")
+        w.tap("Coming home")
+        w.tap("Use sample photo")
+        w.see("The two sample photos match")
+        w.expect("no live photo", page.locator('video, input[type="file"]').count(), 0)
+        w.see("Passport photo")
+        w.see("Sample selfie")
+        w.see(f"One arrival · {code}")
+        w.in_view("Name, birth date, nationality, number and expiry")
+        w.in_view(purchase)
+        w.in_view("The match and submission are simulated")
+        w.expect("no travel information in the URL", page.url.endswith("/arrival"), True)
+        w.step(f"{code} review and photo match", 450)
+        w.tap("Send sample declaration")
+        w.see("At the airport")
+        w.in_view("Have your passport ready")
+        w.in_view("Take a confirmation photo")
+        w.in_view("Nothing was sent to CBP")
+        w.in_view("The officer makes the final decision")
+        w.step(f"{code} passport still required", 450)
+        w.tap("Done")
+        w.expect("arrival returns to its passport", w.at("/passport"), True)
+        w.tap_label("Back")
+        w.tap("Share")
+        w.tap("Coming home")
+        w.see("At the airport")
+        w.expect("no resubmission", w.held("Send sample declaration"), False)
+        w.tap("Done")
+        w.tap("Activity")
+        log = page.get_by_role("tabpanel", name="Activity")
+        expect(log.get_by_text("Simulated · one arrival, today", exact=True)).to_have_count(1)
+        expect(log.get_by_text("Passport details, photo, arrival and declaration", exact=True)).to_have_count(1)
+        w.expect("no purchase kept in Activity", log.get_by_text(purchase).count(), 0)
+        w.expect("no ongoing access", w.held("End sharing with U.S. Customs and Border Protection"), False)
+        w.step(f"{code} one arrival in Activity")
+        w.tap("Wallet")
+        w.tap_label("Account and settings")
+        w.tap("Start this wallet over")
+        w.tap("Share")
+        w.tap("Coming home")
+        w.see("Use sample photo")
+        w.step(f"{code} reset clears the arrival")
+
+
 def preview(w: Wallet):
     page = w.page
     root = w.url.split("/gsa/")[0] + "/?public-preview"
@@ -1674,6 +1746,7 @@ def preview(w: Wallet):
 CASES = {
     "preview": preview,
     "checkpoint": checkpoint,
+    "border": border,
     "utah": utah,
     "alternatives": alternatives,
     "demo": demo,

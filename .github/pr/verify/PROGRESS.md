@@ -104,3 +104,13 @@ The unverified round control now switches between unverified people. `?start=cas
 Looked at all four walkthroughs, approvals, Casey’s IRS, TSA and license views at both heights. The first state list hid its last two rows on a short display. Tightened the rows and tested all 24 names in view and the source note by keyboard. The alternatives case verifies each path for both people plus cancellation, a declined IRS request and proof history. The main demo now continues from the actual Utah and passport openings. A first test tried pressing nested text on the verified card. Switched it to the card’s accessible button. All eight alternative walkthroughs passed. Checked the starts and flows in WebKit and the new views in axe-core, which reported no A/AA issues on the tested screens.
 
 Lint with no warnings, typecheck, export and the full browser suite passed. No failed requests or browser errors.
+
+## December 13, 2026 · Coming home
+
+Checked the [current CBP names and steps](SOURCES.md#at-the-airport). Added a short, traveler-initiated example beside the U.S. passport and in Share. Jordan lands in Salt Lake City, Casey in Charlotte. The two-hour scenario fits CBP’s air window. The wallet compares illustrations locally in a simulated match, lists what would go and waits for an explicit tap. Neither a camera nor a border system is involved. No actual forms, machine-readable receipts or admission decision. The final view points to a physical passport, confirmation photo and officer inspection.
+
+The airline request remains separate. Activity lists categories and the sample arrival, with no purchase or photo. Closing before sending creates no receipt. Reopening after sending cannot double-submit. Starting the wallet over clears the result. Reused the photo comparison panel for Utah and travel. The [CBP seal and wordmark](https://www.cbp.gov/profiles/cbpd8_gov/themes/custom/cbpd8_gov_theme/CBPwSealwhite_225x69.png) are from CBP’s own masthead.
+
+Inspected the passport, declaration, review, result, Share and Activity at both sizes. The extra passport actions can scroll on a short phone. Revisit their fit with the booklet proportions. The browser case passed for both people including cancellation and repeat visits. The axe-core scan reported no A/AA findings on the tested views.
+
+The full export passed lint, typecheck and the complete browser suite with no failed requests or console errors. During that run free space briefly fell to 2.2 GiB. Stopped new writes, reported it and checked repeatedly. Removed my own temporary browser, caches and old trial captures. Resumed after readings of 3.8, 4.3 and 4.9 GiB, with a free-space check on subsequent writes. The repository including dependencies was 296 MiB.

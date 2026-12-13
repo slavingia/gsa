@@ -2,10 +2,10 @@ import { Redirect, router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { Stamp } from '../components/cards';
 import { Answers, useAnswers, type Source } from '../components/checks';
 import { Button } from '../components/glass';
 import { Mark, Portrait } from '../components/marks';
+import { PhotoMatch } from '../components/photo-match';
 import { Screen } from '../components/screen';
 import { chevron, Heading, Intro, Note, Row, Sheet, Txt } from '../components/ui';
 import { feel } from '../feel';
@@ -14,7 +14,7 @@ import { closeFlow } from '../navigation';
 import { checkSample } from '../proof/mdl';
 import { sample, testKey } from '../proof/utah.json';
 import { finishVerification, usePersona, useWallet } from '../store';
-import { C, type } from '../theme';
+import { type } from '../theme';
 
 export default function Verify() {
   const [approved, approve] = useState(false);
@@ -89,7 +89,6 @@ function Match() {
       </Screen>
     );
   }
-  const size = short ? 86 : 116;
   return (
     <Screen
       title={done ? 'Identity verified' : started ? 'Checking your ID' : 'Match your photo'}
@@ -104,15 +103,7 @@ function Match() {
         />
       }>
       <Intro>{done ? 'Jordan can now answer the IRS sign-in request with one approval.' : 'Compare the license portrait with a live selfie. This demo uses drawings and never opens a camera.'}</Intro>
-      <Sheet mt={short ? 10 : 18} style={{ flexDirection: 'row', justifyContent: 'center', gap: 30, paddingVertical: short ? 12 : 18 }}>
-        {['License photo', 'Sample selfie'].map((label, i) => (
-          <View key={label} style={{ alignItems: 'center', gap: 6 }}>
-            <Portrait size={size} selfie={i === 1} />
-            <Txt style={type(14, 18, 600)}>{label}</Txt>
-          </View>
-        ))}
-        {done ? <View style={{ position: 'absolute', top: size / 2 - 7, alignSelf: 'center', backgroundColor: '#FFFFFF', borderRadius: 30, padding: 2 }}><Stamp size={46} fill={C.green} check="#FFFFFF" quiet /></View> : null}
-      </Sheet>
+      <PhotoMatch source="License photo" matched={done} />
       {started ? (
         <View style={{ marginTop: short ? 10 : 16 }}><Answers step={step} sources={sources} /></View>
       ) : (

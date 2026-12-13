@@ -158,6 +158,7 @@ export const accountLabel = (account: BankAccount) => `${account.kind} ${account
 export const displayDate = (iso: string) => [iso.slice(5, 7), iso.slice(8, 10), iso.slice(0, 4)].join('/');
 
 export type Persona = {
+  arrival: { code: string; city: string; goods: string };
   license: { category: string; agency: string; issuer: string; number: string; expires: string };
   id: PersonaId;
   name: string;
@@ -209,6 +210,7 @@ const irs: Ask = { id: 'irs', icon: 'building', title: 'IRS online account', sub
 export const PERSONAS: Record<PersonaId, Persona> = {
   jordan: {
     id: 'jordan',
+    arrival: { code: 'SLC', city: 'Salt Lake City', goods: 'One book for $18 · personal use' },
     name: `${sample.fields.given_name} ${sample.fields.family_name}`,
     license: { category: 'D', agency: 'Utah Driver License Division', issuer: 'Utah DLD', number: sample.fields.document_number, expires: displayDate(sample.fields.expiry_date) },
     first: 'Jordan',
@@ -255,6 +257,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
   },
   casey: {
     id: 'casey',
+    arrival: { code: 'CLT', city: 'Charlotte', goods: 'One scarf for $32 · a gift' },
     name: 'Casey Morgan',
     license: { category: 'C', agency: 'North Carolina Division of Motor Vehicles', issuer: 'NCDMV', number: 'NC-0X2-8Q6', expires: '06/30/2030' },
     first: 'Casey',

@@ -1,5 +1,7 @@
+import { router } from 'expo-router';
+
 import { DiscloseScreen, type Mode } from '../components/disclose';
-import { Note } from '../components/ui';
+import { chevron, IconTile, Note, Row, Sheet } from '../components/ui';
 
 const MODES: Mode[] = [
   {
@@ -47,6 +49,9 @@ const MODES: Mode[] = [
 export default function Passport() {
   return (
     <DiscloseScreen id="passport" title="U.S. Passport" by="the Department of State" modes={MODES} ask="trip">
+      <Sheet mt={10}>
+        <Row first left={<IconTile name="plane" />} title="Coming home" sub="A sample declaration before arrival" right={chevron} onPress={() => router.push('/arrival')} />
+      </Sheet>
       <Note>Valid through March 2033. The wallet would remind you a year before it expires.</Note>
     </DiscloseScreen>
   );
