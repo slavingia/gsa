@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Linking, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Tap } from '../components/motion';
@@ -20,6 +21,9 @@ export default function Layout() {
   const [ready] = useFonts({ PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold });
   const window = useWindowDimensions();
   const pathname = usePathname();
+  const still = useReducedMotion();
+  const sheet = still ? 'none' : 'slide_from_bottom';
+  const result = still ? 'none' : 'fade';
   useEffect(() => {
     if (pathname !== '/present' && pathname !== '/check') clearShowing();
   }, [pathname]);
@@ -54,7 +58,7 @@ export default function Layout() {
               : { flex: 1, alignSelf: 'stretch' }
           }>
           <FrameContext.Provider value={{ width, height, framed }}>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.denim } }}>
+            <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
               <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
               <Stack.Screen name="person" options={{ title: 'Verified person' }} />
               <Stack.Screen name="family" options={{ title: 'Family' }} />
@@ -70,21 +74,21 @@ export default function Layout() {
               <Stack.Screen name="check" options={{ title: 'What they see' }} />
               <Stack.Screen name="phone-wallet" options={{ title: 'Your phone’s wallet' }} />
               <Stack.Screen name="delegates" options={{ title: 'Delegates' }} />
-              <Stack.Screen name="claim" options={{ title: 'Claim a Trump Account', animation: 'slide_from_bottom' }} />
-              <Stack.Screen name="ktn" options={{ title: 'Airline request', animation: 'slide_from_bottom' }} />
-              <Stack.Screen name="tax" options={{ title: 'Share request', animation: 'slide_from_bottom' }} />
-              <Stack.Screen name="rental" options={{ title: 'Rental request', animation: 'slide_from_bottom' }} />
-              <Stack.Screen name="trip" options={{ title: 'Check-in request', animation: 'slide_from_bottom' }} />
-              <Stack.Screen name="add" options={{ title: 'Add to your wallet', animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="claim" options={{ title: 'Claim a Trump Account', animation: sheet }} />
+              <Stack.Screen name="ktn" options={{ title: 'Airline request', animation: sheet }} />
+              <Stack.Screen name="tax" options={{ title: 'Share request', animation: sheet }} />
+              <Stack.Screen name="rental" options={{ title: 'Rental request', animation: sheet }} />
+              <Stack.Screen name="trip" options={{ title: 'Check-in request', animation: sheet }} />
+              <Stack.Screen name="add" options={{ title: 'Add to your wallet', animation: sheet }} />
               <Stack.Screen name="sweep" options={{ title: 'Check for cards' }} />
               <Stack.Screen name="child" options={{ title: 'About your child' }} />
               <Stack.Screen name="child-check" options={{ title: 'Records check' }} />
-              <Stack.Screen name="child-done" options={{ title: 'Added to Family', animation: 'fade' }} />
-              <Stack.Screen name="address" options={{ title: 'New address', animation: 'slide_from_bottom' }} />
-              <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: 'slide_from_bottom' }} />
-              <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: 'fade' }} />
+              <Stack.Screen name="child-done" options={{ title: 'Added to Family', animation: result }} />
+              <Stack.Screen name="address" options={{ title: 'New address', animation: sheet }} />
+              <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: sheet }} />
+              <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: result }} />
               <Stack.Screen name="arrange" options={{ title: 'Arrange cards' }} />
-              <Stack.Screen name="account" options={{ title: 'Account', animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="account" options={{ title: 'Account', animation: sheet }} />
               <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
             </Stack>
             <RefundTransfer />

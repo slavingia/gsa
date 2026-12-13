@@ -44,7 +44,7 @@ export default function Arrange() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <Screen title="Arrange cards" nav="back" lead={message} actions={<Button primary label="Done" onPress={close} sound="back" />}>
-      <Intro>Use the arrows to move a card up or down in the pocket.</Intro>
+      <Intro>Use the arrows to move a card up or down.</Intro>
       <Sheet mt={14}>
         {order.map((id, i) => {
           const { title } = CARDS[id];

@@ -1087,6 +1087,15 @@ def short_cases(w: Wallet):
     w.expect("card strips have a touch target", min(b - a for a, b in zip(tops, tops[1:])) >= 32, True)
     w.in_view("Verified person")
     w.step("terms and seven cards at 664")
+    w.tap_label("Account and settings", wait=600)
+    w.in_view("Sample data only. Nothing is saved or sent.", one_line=True)
+    w.tap("Arrange cards", wait=600)
+    w.in_view("Changes show up in your pocket right away.", one_line=True)
+    w.tap_label("Move National parks pass up")
+    w.in_view("National parks pass is now 6 of 7.", one_line=True)
+    w.tap("Done")
+    w.tap_label("Close", wait=700)
+    w.expect("move the seventh card", w.order()[-2:], ["parks", "refund"])
 
 
 def arrange_cases(w: Wallet):
@@ -1183,6 +1192,42 @@ def touch_cases(w: Wallet):
     finally:
         session.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
         session.detach()
+
+
+def reduced_motion(w: Wallet):
+    page = w.page
+    page.emulate_media(reduced_motion="reduce")
+    try:
+        page.goto(w.url)
+        w.see("Verified person")
+        page.evaluate("document.fonts.ready")
+        page.wait_for_timeout(140)
+        label = CARDS["refund"]
+        initial = w.box(label)
+        page.wait_for_timeout(650)
+        w.expect("no rise through the pocket", w.box(label), initial)
+        page.mouse.move(140, initial["y"] + 16)
+        page.mouse.down()
+        page.wait_for_timeout(180)
+        w.expect("press without a jump", w.box(label), initial)
+        page.mouse.move(204, initial["y"] - 78, steps=8)
+        page.wait_for_timeout(150)
+        held = w.box(label)
+        for dim in ("width", "height"):
+            w.expect("held without tilt or zoom", round(held[dim]), round(initial[dim]))
+        page.mouse.up()
+        page.wait_for_timeout(800)
+        w.card("refund")
+        w.tap("Chase")
+        page.get_by_role("button", name="Approve").click()
+        w.see("Sending your refund")
+        w.expect("no spinning indicators", page.evaluate("document.getAnimations().length"), 0)
+        w.see("Deposited")
+        w.tap("Done")
+        w.expect("receipt in a still wallet", w.held("Tax refund, IRS · $1,284 · Deposited"), True)
+        w.step("motion reduced, answers still arrive")
+    finally:
+        page.emulate_media(reduced_motion="no-preference")
 
 
 def keyboard_cases(w: Wallet):
@@ -1296,6 +1341,7 @@ CASES = {
     "keyboard": keyboard_cases,
     "arrange": arrange_cases,
     "touch": touch_cases,
+    "motion": reduced_motion,
     "proofs": proof_cases,
 }
 

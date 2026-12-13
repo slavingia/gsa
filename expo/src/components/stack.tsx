@@ -7,7 +7,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { Easing, Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cardholder, moved, type CardDef, type CardId } from '../data';
@@ -61,8 +61,9 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
   const { width } = useFrame();
   const ink = card.face.ink;
   const [first] = useState(index);
+  const still = useReducedMotion();
 
-  const up = useSharedValue(0); // the opening: 0 down in the pocket, 1 in place
+  const up = useSharedValue(still ? 1 : 0); // the opening: 0 down in the pocket, 1 in place
   const rest = useSharedValue(first * step); // its slot's top
   const front = useSharedValue(0); // 1 while it is out of the stack and drawn over the others
   const free = useSharedValue(0); // 0 tucked, 1 in the hand
@@ -82,11 +83,11 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
   const after = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    up.set(withDelay(300 + first * 85, withSpring(1, SPRING.card)));
+    if (!still) up.set(withDelay(300 + first * 85, withSpring(1, SPRING.card)));
     return () => {
       if (after.current) clearTimeout(after.current);
     };
-  }, [first, up]);
+  }, [first, up, still]);
 
   // A card that has just been added catches the light once it has come up, so the eye finds it among the others.
   // It waits for the wallet to be in view: the card is added while another screen is on top.
@@ -94,6 +95,11 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
   useFocusEffect(
     useCallback(() => {
       if (!isNew) return;
+      if (still) {
+        feel('tick', 'success');
+        sawCard(id);
+        return;
+      }
       const landed = 300 + first * 85 + 460;
       gleam.set(0);
       gleam.set(withDelay(landed, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) })));
@@ -101,7 +107,7 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
         [landed + 140, () => feel('tick', 'success')],
         [landed + 1000, () => sawCard(id)],
       ]);
-    }, [first, gleam, id, isNew]),
+    }, [first, gleam, id, isNew, still]),
   );
 
   // When another card is carried past, this one slides to its new slot.
@@ -134,9 +140,9 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
       after.current = setTimeout(() => {
         front.set(0);
         after.current = null;
-      }, 640);
+      }, still ? 0 : 640);
     },
-    [count, edge, free, front, id, order, step, tuck, x, y, zone],
+    [count, edge, free, front, id, order, step, still, tuck, x, y, zone],
   );
 
   // Back from its own screen, a card that was carried out goes home to the slot it was picked up from.
@@ -205,7 +211,7 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
         // It is out of the pocket and about to open. It goes back to where it came from when you return.
         away.current = true;
         zone.set(withSpring(1, SPRING.toggle));
-        y.set(withSpring(Math.min(y.value, -OPEN) - 46, { duration: 300, dampingRatio: 1 }));
+        if (!still) y.set(withSpring(Math.min(y.value, -OPEN) - 46, SPRING.open));
         feel('tap', 'light');
         onOpen(card.href, true);
         return;
@@ -222,14 +228,14 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
     const ahead = !out && pressed.value >= 0 && slot > pressed.value;
     // A pressed card lifts, and the cards in front of it dip so more of it shows.
     const nudge = held ? -18 * press.value : ahead ? 9 * Math.min(1, press.value) : 0;
-    const lean = out ? interpolate(x.value, [-170, 170], [-6, 6], Extrapolation.CLAMP) * free.value : 0;
+    const lean = out && !still ? interpolate(x.value, [-170, 170], [-6, 6], Extrapolation.CLAMP) * free.value : 0;
     return {
       zIndex: out ? 100 : slot,
       transform: [
         { translateX: out ? x.value : 0 },
         { translateY: (1 - up.value) * (height - slot * step + 24) + (out ? y.value : rest.value + nudge) },
         { rotate: `${lean}deg` },
-        { scale: 1 + 0.04 * free.value + 0.03 * zone.value + (held ? 0.012 * Math.min(1, press.value) : 0) },
+        { scale: still ? 1 : 1 + 0.04 * free.value + 0.03 * zone.value + (held ? 0.012 * Math.min(1, press.value) : 0) },
       ],
     };
   });
@@ -261,7 +267,12 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
             accessibilityHint="Opens this card. To move it, choose Arrange cards in Account."
             onPressIn={() => {
               dragging.current = false;
-              if (front.value) return;
+              if (after.current) {
+                clearTimeout(after.current);
+                after.current = null;
+                front.set(0);
+              }
+              if (front.value || still) return;
               pressed.set(order.value.indexOf(id));
               press.set(withSpring(1, SPRING.press));
             }}
@@ -272,7 +283,7 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
               // The press that ends a drag is not a tap.
               if (dragging.current || front.value) return;
               feel('cardOut', 'light');
-              press.set(withSpring(2.6, { duration: 280, dampingRatio: 1 }));
+              if (!still) press.set(withSpring(2.6, SPRING.open));
               onOpen(card.href);
             }}
             style={{ height: step }}>
@@ -323,6 +334,7 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
 
 export function PeekStack({ ids, step }: { ids: CardId[]; step: number }) {
   const insets = useSafeAreaInsets();
+  const still = useReducedMotion();
   const order = useSharedValue<CardId[]>(ids);
   useEffect(() => {
     order.set(ids);
@@ -348,8 +360,8 @@ export function PeekStack({ ids, step }: { ids: CardId[]; step: number }) {
   // hand, so its screen shows it being set down.
   const open = useCallback((href: CardDef['href'], carried?: boolean) => {
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => router.push(carried ? { pathname: href, params: { carried: '1' } } : href), 120);
-  }, []);
+    timer.current = setTimeout(() => router.push(carried ? { pathname: href, params: { carried: '1' } } : href), still ? 0 : 120);
+  }, [still]);
 
   return (
     <View

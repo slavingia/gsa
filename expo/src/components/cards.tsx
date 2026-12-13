@@ -99,9 +99,6 @@ type CardProps = {
   pressLabel?: string;
 };
 
-/** Following a finger: quick, with no bounce. */
-const FOLLOW = { duration: 130, dampingRatio: 1 };
-
 /** A credential shown at full size. It arrives on a spring and a band of light crosses it once. */
 export function FullCard({ bg, ink, title, label, value, fields, labelColor, stripe, arrive = 'rise', delay = 0, stamp, quietStamp, compact, height, tilt = 'side', onPress, pressLabel }: CardProps) {
   const text = ink ? C.ink : '#FFFFFF';
@@ -109,7 +106,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
   const tight = short || (height !== undefined && height < 220);
   const small = short && compact;
   const still = useReducedMotion();
-  const here = useSharedValue(arrive === 'none' ? 1 : 0);
+  const here = useSharedValue(still || arrive === 'none' ? 1 : 0);
   const light = useSharedValue(0);
 
   // Under a finger the card gives a little and leans toward the touch, like a real card pressed at one corner.
@@ -122,8 +119,8 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
     if (still) return;
     const nx = Math.max(0, Math.min(1, px / size.current.w)) - 0.5;
     const ny = Math.max(0, Math.min(1, py / size.current.h)) - 0.5;
-    ry.set(withSpring(nx * 13, follow ? FOLLOW : SPRING.press));
-    rx.set(withSpring(-ny * 11, follow ? FOLLOW : SPRING.press));
+    ry.set(withSpring(nx * 13, follow ? SPRING.follow : SPRING.press));
+    rx.set(withSpring(-ny * 11, follow ? SPRING.follow : SPRING.press));
   };
   const pan = usePanGesture({
     runOnJS: true,
@@ -139,7 +136,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
     touchAction: tilt === 'free' ? 'none' : 'pan-y',
     onBegin: (e) => {
       travelled.current = 0;
-      down.set(withSpring(1, SPRING.press));
+      if (!still) down.set(withSpring(1, SPRING.press));
       lean(e.x, e.y, false);
     },
     onUpdate: (e) => {
@@ -165,9 +162,10 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
     transform: [{ translateX: -ry.value * 1.3 }, { translateY: rx.value * 1.1 }],
   }));
   useEffect(() => {
+    if (still) return;
     if (arrive !== 'none') here.set(withDelay(delay, withSpring(1, SPRING.card)));
     light.set(withDelay(delay + 380, withTiming(1, { duration: 950, easing: Easing.inOut(Easing.quad) })));
-  }, [here, light, arrive, delay]);
+  }, [here, light, arrive, delay, still]);
   const drop = arrive === 'drop';
   const land = useAnimatedStyle(() => ({
     opacity: interpolate(here.value, [0, 0.35], [0, 1], Extrapolation.CLAMP),

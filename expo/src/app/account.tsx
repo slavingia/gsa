@@ -43,7 +43,7 @@ export default function Account() {
       <Sheet>
         <View accessibilityRole="radiogroup" accessibilityLabel="Sample person">
           {PEOPLE.map((id, i) => (
-            <Row key={id} first={i === 0} minHeight={64} left={<IconTile name="person" />} title={PERSONAS[id].name} sub={PERSONAS[id].about} checked={personaId === id} right={<Radio on={personaId === id} />} onPress={() => setPersona(id)} sound="select" hap="select" />
+            <Row key={id} first={i === 0} minHeight={60} left={<IconTile name="person" />} title={PERSONAS[id].name} sub={PERSONAS[id].about} checked={personaId === id} right={<Radio on={personaId === id} />} onPress={() => setPersona(id)} sound="select" hap="select" />
           ))}
         </View>
       </Sheet>
@@ -70,7 +70,7 @@ export default function Account() {
         />
         <Row minHeight={58} left={<IconTile name="haptic" />} title="Haptics" sub="Small taps you can feel" right={<Toggle label="Haptics" value={haptics} onChange={setHaptics} />} />
       </Sheet>
-      <Sheet mt={12}>
+      <Sheet mt={10}>
         <Row first minHeight={58} left={<IconTile name="wallet" />} title="Arrange cards" sub="Change their order in the pocket" right={chevron} onPress={() => router.push('/arrange')} />
       </Sheet>
     </Screen>

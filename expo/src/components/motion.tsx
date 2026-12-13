@@ -1,7 +1,7 @@
 // The moving parts every screen shares: press feedback, content that settles in, a shake for "not yet".
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { feel, SPRING, type Haptic, type Sfx } from '../feel';
 import { useWebInput } from './keys';
@@ -29,11 +29,12 @@ type TapProps = Omit<PressableProps, 'style' | 'children' | 'onPress' | 'disable
 
 /** Anything you can press. It gives under the finger, springs back, and answers with a sound and a tick. */
 export function Tap({ onPress, onDisabledPress, onPressIn, onPressOut, controls, disabled, sound = 'tap', hap = 'light', scale = 0.97, highlight, style, children, ...rest }: TapProps) {
+  const still = useReducedMotion();
   const busy = !!rest.accessibilityState?.busy;
   const unavailable = !!disabled || busy;
   const input = useWebInput(unavailable, controls);
   const pressed = useSharedValue(0);
-  const squish = useAnimatedStyle(() => ({ transform: [{ scale: 1 - (1 - scale) * pressed.value }] }));
+  const squish = useAnimatedStyle(() => ({ transform: [{ scale: still ? 1 : 1 - (1 - scale) * pressed.value }] }));
   const wash = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, pressed.value)) }));
   return (
     <AnimatedPressable
@@ -92,11 +93,13 @@ export function Rise({ index = 0, delay = 0, from = 14, style, children }: RiseP
 
 /** A quick side-to-side shake: the polite way to say "not yet". */
 export function useShake() {
+  const still = useReducedMotion();
   const x = useSharedValue(0);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const shake = useCallback(() => {
+    if (still) return;
     x.set(withSequence(withTiming(-7, { duration: 50 }), withTiming(6, { duration: 70 }), withTiming(-4, { duration: 70 }), withTiming(3, { duration: 60 }), withTiming(0, { duration: 60 })));
-  }, [x]);
+  }, [still, x]);
   return [style, shake] as const;
 }
 
@@ -134,6 +137,7 @@ export function PopIn({ delay = 0, children }: { delay?: number; children: React
 export function Leaving({ gone, onGone, children }: { gone: boolean; onGone: () => void; children: ReactNode }) {
   // The row's natural height, kept up to date while it is at rest. A hidden screen reports zero, which is ignored.
   const natural = useSharedValue(0);
+  const still = useReducedMotion();
   const t = useSharedValue(1);
   useEffect(() => {
     if (!gone) {
@@ -141,9 +145,9 @@ export function Leaving({ gone, onGone, children }: { gone: boolean; onGone: () 
       return;
     }
     t.set(withTiming(0, { duration: 240, easing: Easing.out(Easing.cubic) }));
-    const timer = setTimeout(onGone, 250);
+    const timer = setTimeout(onGone, still ? 0 : 250);
     return () => clearTimeout(timer);
-  }, [gone, t, onGone]);
+  }, [gone, t, onGone, still]);
   const fold = useAnimatedStyle(() => (t.value < 1 && natural.value > 0 ? { height: natural.value * t.value, opacity: t.value } : { opacity: 1 }));
   return (
     <Animated.View

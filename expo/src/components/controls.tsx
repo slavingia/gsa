@@ -1,7 +1,7 @@
 // Switches, radio marks and the segmented choice, each with its own small motion.
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 
 import { SPRING } from '../feel';
 import { C, type } from '../theme';
@@ -15,6 +15,7 @@ const clamp01 = (v: number) => {
 
 /** A switch. The thumb stretches a little under the finger and springs across. */
 export function Toggle({ value, onChange, label, disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  const still = useReducedMotion();
   const on = useSharedValue(value ? 1 : 0);
   const pressed = useSharedValue(0);
   useEffect(() => {
@@ -22,7 +23,7 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
   }, [on, value]);
   const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(clamp01(on.value), [0, 1], ['#737F93', C.blue]) }));
   const thumb = useAnimatedStyle(() => {
-    const stretch = clamp01(pressed.value) * 6;
+    const stretch = still ? 0 : clamp01(pressed.value) * 6;
     return { width: 32 + stretch, transform: [{ translateX: on.value * (18 - stretch) }] };
   });
   return (
@@ -111,11 +112,15 @@ export function Segmented({ options, index, onChange, label }: { options: string
   );
 }
 
-/** One step of a records check: waiting, working, then a green check that pops in. */
+export function Waiting({ color }: { color: string }) {
+  const still = useReducedMotion();
+  return still ? <Icon name="clock" color={color} size={20} /> : <ActivityIndicator aria-hidden accessible={false} size="small" color={color} />;
+}
+
 export function StepMark({ state }: { state: 'idle' | 'busy' | 'done' }) {
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={state === 'done' ? 'Confirmed' : state === 'busy' ? 'Checking' : 'Waiting'} style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center' }}>
-      {state === 'busy' ? <ActivityIndicator aria-hidden accessible={false} size="small" color={C.blue} /> : null}
+      {state === 'busy' ? <Waiting color={C.blue} /> : null}
       <Pop show={state === 'done'} style={{ position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="check" size={15} sw={3} color="#FFFFFF" />
       </Pop>
