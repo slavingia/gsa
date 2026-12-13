@@ -2,7 +2,7 @@
 // Nothing is saved or sent anywhere.
 import { useSyncExternalStore } from 'react';
 
-import { CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type CardDef, type CardId, type Child, type Copyable, type LogEntry, type PersonaId, type PhoneWallet } from './data';
+import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 
 export type Delegate = {
   id: string;
@@ -14,6 +14,8 @@ export type Delegate = {
 };
 
 export type Toast = { id: number; text: string; action?: { label: string; run: () => void } };
+
+export type Deposit = { account: BankAccount; step: number | 'deposited' };
 
 /** What a code is showing: the claim, what goes with it, and what the person checking it reads. */
 export type Showing = {
@@ -55,6 +57,7 @@ type State = {
   address: { current: string; pending: string | null };
   delegates: Delegate[];
   log: LogEntry[];
+  deposit: Deposit | null;
   /** Jordan: Mia's Trump Account has been claimed. */
   claimed: boolean;
   /** Casey: the airline's request for a Known Traveler Number has been answered. */
@@ -87,6 +90,7 @@ function fresh(personaId: PersonaId, keep?: State): State {
     address: { current: PERSONAS[personaId].identity.currentAddress, pending: null },
     delegates: [],
     log: PERSONAS[personaId].log,
+    deposit: null,
     claimed: false,
     ktnShared: false,
     rentalShared: false,
@@ -133,13 +137,14 @@ export function startOver() {
   set(fresh(state.personaId, state));
 }
 
-/**
- * A card as this person holds it. Two cards depend on the person: the Family card counts the children on it,
- * and the parks pass is a lifetime one for a veteran and an annual one for someone serving now.
- */
 export function useCard(id: CardId): CardDef {
-  const { children, personaId } = useWallet();
+  const { children, personaId, deposit } = useWallet();
   const card = CARDS[id];
+  if (id === 'refund') {
+    const { amount } = PERSONAS[personaId].refund;
+    const status = !deposit ? 'Claim' : deposit.step === 'deposited' ? 'Deposited' : 'Sending';
+    return { ...card, issuer: `IRS · ${amount} · ${status}`, face: { ...card.face, fields: [...card.face.fields, ['Refund', amount]] } };
+  }
   if (id === 'family') return { ...card, issuer: childCount(children.length), face: { ...card.face, fields: [['Children', String(children.length)], ...card.face.fields.slice(1)] } };
   if (id === 'parks') {
     const pass = PERSONAS[personaId].pass;
@@ -201,6 +206,35 @@ export function endAccess(id: string) {
 
 export function clearToast(id?: number) {
   if (state.toast && (id === undefined || state.toast.id === id)) set({ ...state, toast: null });
+}
+
+export function approveRefund(account: BankAccount) {
+  if (state.deposit || !account.instant || !PERSONAS[state.personaId].refund.accounts.includes(account)) return;
+  set({ ...state, deposit: { account, step: 0 } });
+}
+
+export function recordDeposit(account: BankAccount, step: Deposit['step']) {
+  const pending = state.deposit;
+  if (pending?.account !== account || pending.step === 'deposited') return;
+  const deposit = { account, step };
+  if (step !== 'deposited') {
+    if (step > pending.step) set({ ...state, deposit });
+    return;
+  }
+  const { refund } = PERSONAS[state.personaId];
+  set({
+    ...state,
+    deposit,
+    log: [{
+      id: 'refund',
+      icon: 'bank',
+      title: 'IRS tax refund',
+      what: `${refund.amount} to ${account.bank} · ${accountLabel(account)}`,
+      meta: 'Treasury · FedNow · today',
+      status: 'Deposited',
+      active: false,
+    }, ...state.log],
+  });
 }
 
 export function claimAccount() {

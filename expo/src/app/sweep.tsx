@@ -12,7 +12,7 @@ import { feel } from '../feel';
 import { addPass, usePersona, useWallet } from '../store';
 
 /** The agency that answers for each card. */
-const HOLDER: Record<CardId, string> = {
+const HOLDER: Record<Exclude<CardId, 'refund'>, string> = {
   passport: 'Department of State',
   license: 'State DMV',
   family: 'Social Security',
@@ -30,7 +30,7 @@ export default function Sweep() {
   const person = usePersona();
   const { order, passAdded } = useWallet();
   // What was true when the screen opened, so the list does not change under the reader once the pass is added.
-  const [start] = useState({ held: ALL_CARDS.filter((c) => c !== 'parks' && order.includes(c)), had: passAdded });
+  const [start] = useState(() => ({ held: ALL_CARDS.filter((c): c is keyof typeof HOLDER => c !== 'refund' && c !== 'parks' && order.includes(c)), had: passAdded }));
   const sources: Source[] = [
     ...start.held.map((c): Source => ({ title: HOLDER[c], sub: CARDS[c].title, result: 'In your wallet', tone: 'plain' })),
     { title: HOLDER.parks, sub: CARDS.parks.title, icon: 'doc', result: start.had ? 'In your wallet' : 'New', tone: start.had ? 'plain' : 'new' },

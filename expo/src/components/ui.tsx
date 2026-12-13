@@ -123,12 +123,13 @@ type RowProps = {
   right?: ReactNode;
   first?: boolean;
   onPress?: () => void;
+  checked?: boolean;
   minHeight?: number;
   sound?: Sfx | null;
   hap?: Haptic | null;
 };
 
-export function Row({ left, title, sub, right, first, onPress, minHeight = 64, sound, hap }: RowProps) {
+export function Row({ left, title, sub, right, first, onPress, checked, minHeight = 64, sound, hap }: RowProps) {
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }}>
       {left}
@@ -143,7 +144,7 @@ export function Row({ left, title, sub, right, first, onPress, minHeight = 64, s
   );
   if (!onPress) return body;
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={sub ? `${title}. ${sub}` : title} onPress={onPress} scale={1} highlight="rgba(20,33,61,0.07)" sound={sound} hap={hap}>
+    <Tap accessibilityRole={checked === undefined ? 'button' : 'radio'} aria-checked={checked} accessibilityLabel={sub ? `${title}. ${sub}` : title} onPress={onPress} scale={1} highlight="rgba(20,33,61,0.07)" sound={sound} hap={hap}>
       {body}
     </Tap>
   );

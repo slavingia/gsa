@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import type { Ask, CardId, Persona } from '../data';
+import type { Ask, Copyable, Persona } from '../data';
 import { show, useAsks, useCard, usePersona } from '../store';
 import { C } from '../theme';
 import { FullCard } from './cards';
@@ -32,7 +32,7 @@ export type Mode = {
 };
 
 type Props = {
-  id: CardId;
+  id: Exclude<Copyable, 'person'>;
   title: string;
   /** Who stands behind the answer, as it reads after "Verified by". */
   by: string;
@@ -62,7 +62,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
       title={title}
       nav="back"
       backSound="cardIn"
-      right={id === 'family' ? undefined : <ToPhone card={id} />}
+      right={<ToPhone card={id} />}
       lead={mode.lead}
       card={<FullCard arrive={carried || added ? 'drop' : 'rise'} stamp={!!added} delay={added ? 120 : 0} bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={person.name} labelColor={card.face.labelColor} fields={card.face.fields} />}
       actions={<Button primary label="Show a code" onPress={code} />}>

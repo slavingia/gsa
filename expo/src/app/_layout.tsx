@@ -6,6 +6,7 @@ import { Linking, Platform, Pressable, Text, useWindowDimensions, View } from 'r
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { RefundTransfer } from '../components/refund-transfer';
 import { ToastHost } from '../components/screen';
 import { loadSounds } from '../feel';
 import { FrameContext } from '../frame';
@@ -48,6 +49,7 @@ export default function Layout() {
               <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
               <Stack.Screen name="person" options={{ title: 'Verified person' }} />
               <Stack.Screen name="family" options={{ title: 'Family' }} />
+              <Stack.Screen name="refund" options={{ title: 'Tax refund' }} />
               <Stack.Screen name="veteran" options={{ title: 'Veteran status' }} />
               <Stack.Screen name="employee" options={{ title: 'Federal employee' }} />
               <Stack.Screen name="cac" options={{ title: 'Common Access Card' }} />
@@ -74,6 +76,7 @@ export default function Layout() {
               <Stack.Screen name="account" options={{ title: 'Account', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
             </Stack>
+            <RefundTransfer />
             <ToastHost />
           </FrameContext.Provider>
         </View>

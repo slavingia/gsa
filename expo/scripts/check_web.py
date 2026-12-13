@@ -119,6 +119,7 @@ def main():
             "veteran": "Veteran, Department of Veterans Affairs",
             "employee": "Federal employee, Internal Revenue Service",
             "cac": "Common Access Card, Department of Defense",
+            "refund": "Tax refund, IRS",
             "parks": "National parks pass, National Park Service",
         }
 
@@ -153,18 +154,85 @@ def main():
         def at(path):
             return page.url.split("?")[0].rstrip("/").endswith("/prototype" + path)
 
+        def refund(name, amount, bank, kind, mask):
+            card = f"Tax refund, IRS · {amount} · "
+            expect(f"{name} has a refund waiting", held(card + "Claim"), True)
+            tap_label(card, card=True)
+            see(f"IRS refund · {amount}"); see("Verified payee"); see(name); see("Verified by Login.gov · IAL2")
+            see("No instant deposits")
+            choices = page.get_by_role("radio")
+            expect("only eligible banks are choices", choices.count(), 2)
+            expect("the unavailable bank is not selectable", page.get_by_role("radio", name="Larkspur Row Bank").count(), 0)
+            expect("no account picked for you", page.get_by_role("radio", checked=True).count(), 0)
+            choices.first.click()
+            tap_label("Back")
+            expect("leaving before approval keeps the claim", held(card + "Claim"), True)
+            tap_label(card, card=True)
+            see("Approve deposit")
+            choices.last.click()
+            tap(bank)
+            expect("selected deposit account", page.get_by_role("radio", name=bank, checked=True).count(), 1)
+            page.set_viewport_size({"width": 390, "height": 664})
+            see("Login.gov verifies your name")
+            for detail in ("No instant deposits", "Instant deposits are final"):
+                inside = visible(page.get_by_text(detail)).evaluate("""element => {
+                    const bounds = element.getBoundingClientRect();
+                    for (let p = element.parentElement; p; p = p.parentElement) {
+                        if (getComputedStyle(p).overflowY === "auto") {
+                            const view = p.getBoundingClientRect();
+                            return bounds.top >= view.top && bounds.bottom <= view.bottom;
+                        }
+                    }
+                    return false;
+                }""")
+                expect(f"{detail} fits before approval", inside, True)
+            page.set_viewport_size({"width": 390, "height": 844})
+            see("Federal Reserve’s FedNow Service")
+            step(f"{name} chooses a bank", 600)
+            tap(f"Approve {amount} to {mask}", wait=50)
+            see("Sending your refund")
+            see("Treasury’s Fiscal Service"); see("Federal Reserve’s FedNow Service")
+            for answer, following in [("Approved", "Sent"), ("Sent", "Received")]:
+                see(answer)
+                expect(f"{answer} before {following}", visible(page.get_by_text(following, exact=True)).count(), 0)
+            see("Received"); see("Deposited")
+            see(f"{amount} is available now in {kind} {mask}.")
+            step(f"{name} gets the refund", 700)
+            tap("Done")
+            expect("Done returns to the wallet", at(""), True)
+            expect("the card confirms the deposit", held(card + "Deposited"), True)
+            tap_label(card, card=True)
+            see("Deposited"); see(f"{kind} {mask}")
+            expect("no second approval on the receipt", page.get_by_role("button", name="Approve").count(), 0)
+            tap("Done")
+            tap("Activity")
+            see(f"{amount} to {bank} · {kind} {mask}")
+            expect("one deposit in Activity", page.get_by_text("IRS tax refund", exact=True).count(), 1)
+            expect("it cannot be revoked", page.get_by_label("End sharing with IRS tax refund").count(), 0)
+            step(f"{name} sees the deposit in Activity", 600)
+            tap("Wallet")
+
+        def reset_refund(amount):
+            tap_label("Account and settings"); tap("Start this wallet over")
+            see("Verified person"); step("started over", 2000)
+            expect("starting over restores the refund", held(f"Tax refund, IRS · {amount} · Claim"), True)
+            tap("Activity"); see("Active")
+            expect("starting over removes the deposit", page.get_by_text("IRS tax refund", exact=True).count(), 0)
+            tap("Wallet")
+
         page.goto(url)
         see("Verified person"); step("wallet opens", 2200)
 
         # The cards can be picked up and moved.
         start = order()
-        expect("Jordan's cards", start, ["passport", "license", "family", "veteran", "employee"])
-        drag(CARDS["family"], 12, 100); step("Family carried down")
-        expect("after carrying Family down", order(), ["passport", "license", "veteran", "family", "employee"])
-        drag(CARDS["family"], -8, -60); step("Family carried back")
+        expect("Jordan's cards", start, ["passport", "license", "family", "veteran", "employee", "refund"])
+        refund("Jordan Rivera", "$1,284", "Hearthleaf Credit Union", "Savings", "•••• 0726")
+        drag(CARDS["family"], 12, 66); step("Family carried down")
+        expect("after carrying Family down", order(), ["passport", "license", "veteran", "family", "employee", "refund"])
+        drag(CARDS["family"], -8, -34); step("Family carried back")
         expect("after carrying Family back", order(), start)
-        drag(CARDS["license"], 6, -50); step("license carried up one place")
-        expect("after carrying the license up", order(), ["license", "passport", "family", "veteran", "employee"])
+        drag(CARDS["license"], 6, -34); step("license carried up one place")
+        expect("after carrying the license up", order(), ["license", "passport", "family", "veteran", "employee", "refund"])
         expect("a card moved inside the pocket does not open", at(""), True)
         drag(CARDS["license"], 0, 60); step("and put back")
         expect("after putting the license back", order(), start)
@@ -226,7 +294,7 @@ def main():
         tap("Add Leo to Family"); see("Leo is in your wallet"); step("child added", 1600)
         tap("See your family"); see("Leo Rivera"); step("family, with Leo", 900)
         expect("back on the Family card", at("/family"), True)
-        tap_label("Back"); see("11 cards"); step("wallet counts the new cards", 600)
+        tap_label("Back"); see("12 cards"); step("wallet counts the new cards", 600)
         expect("the Family card counts three", held("Family, 3 children"), True)
 
         tap_label(CARDS["veteran"], card=True); see("They will see"); step("veteran", 900)
@@ -240,7 +308,7 @@ def main():
         tap("Add a credential or relationship"); see("A card from an agency"); step("add", 600)
         tap("A card from an agency"); see("New for you"); step("agencies asked", 500)
         tap("Add the pass"); see("Checked with the Park Service today"); step("parks pass added", 1600)
-        tap_label("Back"); see("12 cards"); step("wallet, with the pass", 2200)
+        tap_label("Back"); see("13 cards"); step("wallet, with the pass", 2200)
         expect("the pass is tucked in last", order(), start + ["parks"])
         tap("Add a credential or relationship"); tap("A card from an agency"); see("Nothing new today"); step("agencies asked again", 400)
         tap("Done")
@@ -269,9 +337,12 @@ def main():
         tap("Undo"); see("Tax preparer app"); step("undone", 600)
         tap("Wallet")
 
+        reset_refund("$1,284")
+        expect("Jordan’s starting order", order(), start)
         tap_label("Account and settings"); see("Viewing as"); tap("Casey Morgan"); step("account, Casey chosen", 400)
         tap_label("Close"); see("Verified person"); step("Casey's wallet", 2200)
-        expect("Casey's cards", order(), ["passport", "license", "cac"])
+        expect("Casey's cards", order(), ["passport", "license", "cac", "refund"])
+        refund("Casey Morgan", "$640", "Hearthleaf Credit Union", "Checking", "•••• 0613")
         tap_label(CARDS["cac"], card=True); see("At a checkpoint they will see"); step("CAC", 900)
         tap("Show at a checkpoint"); see("Any phone camera"); step("CAC code", 500)
         tap("Done")
@@ -284,9 +355,9 @@ def main():
         tap_label("Back")
         tap("Add a credential or relationship"); tap("A child"); tap("Agree and check records"); see("Add Avery to Family"); tap("Add Avery to Family"); see("Avery is in your wallet"); step("Casey adds a child", 1600)
         tap("Done"); see("1 held for your child"); step("Casey's wallet, with a Family card", 2200)
-        expect("Casey now holds a Family card", order(), ["passport", "license", "cac", "family"])
-        tap_label("Account and settings"); tap("Start this wallet over"); see("last checked today"); step("started over", 2200)
-        expect("Casey's cards after starting over", order(), ["passport", "license", "cac"])
+        expect("Casey now holds a Family card", order(), ["passport", "license", "cac", "refund", "family"])
+        reset_refund("$640")
+        expect("Casey's cards after starting over", order(), ["passport", "license", "cac", "refund"])
         browser.close()
 
     print("\nerrors:", errors or "none")

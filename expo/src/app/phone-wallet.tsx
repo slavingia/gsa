@@ -8,7 +8,7 @@ import { Button } from '../components/glass';
 import { Flash, PopIn } from '../components/motion';
 import { Screen } from '../components/screen';
 import { chevron, Heading, IconTile, Intro, MiniCard, Note, Row, Sheet, Status } from '../components/ui';
-import { ALL_CARDS, CARDS, isCopyable, listNames, PHONE_WALLETS, type CardId, type Copyable, type PhoneWallet } from '../data';
+import { CARDS, isCopyable, listNames, PHONE_WALLETS, type Copyable, type PhoneWallet } from '../data';
 import { feel, timeline } from '../feel';
 import { addCopy, useCard, useCopies, usePersona, useWallet } from '../store';
 import { C } from '../theme';
@@ -22,7 +22,8 @@ import { C } from '../theme';
  */
 export default function PhoneWalletScreen() {
   const { card } = useLocalSearchParams<{ card?: string }>();
-  if (!isCopyable(card)) return <Cards />;
+  const { order } = useWallet();
+  if (!isCopyable(card) || (card !== 'person' && !order.includes(card))) return <Cards />;
   return card === 'person' ? <Person /> : <Tucked id={card} />;
 }
 
@@ -37,10 +38,10 @@ function CardRow({ id, first }: { id: Copyable; first?: boolean }) {
 
 function Cards() {
   const { order } = useWallet();
-  const tucked = ALL_CARDS.filter((c) => order.includes(c));
+  const tucked = order.filter((c) => c !== 'refund');
   return (
     <Screen title="Your phone’s wallet" nav="back" lead="Each copy is issued by the agency itself.">
-      <Intro>Any card here can also live in Apple Wallet, Google Wallet or Samsung Wallet.</Intro>
+      <Intro>Choose a credential to copy to Apple Wallet, Google Wallet or Samsung Wallet.</Intro>
       <Heading>Your cards</Heading>
       <Sheet>
         <CardRow id="person" first />
@@ -50,7 +51,7 @@ function Cards() {
   );
 }
 
-function Tucked({ id }: { id: Exclude<CardId, 'family'> }) {
+function Tucked({ id }: { id: Exclude<Copyable, 'person'> }) {
   const person = usePersona();
   const card = useCard(id);
   return <Add card={id} from={card.from} face={<FullCard compact arrive="rise" bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={person.name} labelColor={card.face.labelColor} fields={card.face.fields} />} />;

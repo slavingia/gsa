@@ -1,7 +1,7 @@
 // The sample people and cards the prototype can show. Every name and record here is made up.
 import { C } from './theme';
 
-export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks';
+export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund';
 
 export type CardDef = {
   title: string;
@@ -12,7 +12,7 @@ export type CardDef = {
   titleColor: string;
   issuerColor: string;
   /** Screen that opens when the card is tapped or carried out of the pocket. */
-  href: '/passport' | '/license' | '/family' | '/veteran' | '/employee' | '/cac' | '/parks';
+  href: `/${CardId}`;
   /** The face of the card, seen when it is out of the pocket: who holds it and a row of details. */
   face: { label: string; fields: [string, string][]; labelColor: string; ink?: boolean };
 };
@@ -78,6 +78,16 @@ export const CARDS: Record<CardId, CardDef> = {
     href: '/cac',
     face: { label: 'Held by', fields: [['Branch', 'Army'], ['Verified by', 'DoD'], ['Valid thru', '08 / 2028']], labelColor: '#EADFC8' },
   },
+  refund: {
+    title: 'Tax refund',
+    issuer: 'IRS',
+    from: 'the IRS',
+    bg: C.cardPlum,
+    titleColor: '#FFFFFF',
+    issuerColor: '#F3E9FF',
+    href: '/refund',
+    face: { label: 'Verified payee', fields: [['Verified by', 'Login.gov'], ['Assurance', 'IAL2']], labelColor: '#F3E9FF' },
+  },
   // A card the wallet finds for you: the Park Service gives veterans and service members a free pass.
   // What kind it is depends on the person, so the store fills in the row of details.
   parks: {
@@ -93,7 +103,7 @@ export const CARDS: Record<CardId, CardDef> = {
 };
 
 /** Every card there is, in the order they are drawn. A person holds some of them. */
-export const ALL_CARDS: CardId[] = ['passport', 'license', 'family', 'veteran', 'employee', 'cac', 'parks'];
+export const ALL_CARDS = Object.keys(CARDS) as CardId[];
 
 export type LogIcon = 'calc' | 'heart' | 'health' | 'bank' | 'building' | 'person' | 'plane' | 'qr' | 'id' | 'doc' | 'wallet';
 
@@ -112,11 +122,20 @@ export type LogEntry = {
   title: string;
   what: string;
   meta: string;
-  status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended';
+  status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended' | 'Deposited';
   active: boolean;
 };
 
 export type PersonaId = 'jordan' | 'casey';
+
+export type BankAccount = {
+  bank: string;
+  kind: 'Checking' | 'Savings';
+  mask: `•••• ${string}`;
+  instant: boolean;
+};
+
+export const accountLabel = (account: BankAccount) => `${account.kind} ${account.mask}`;
 
 export type Persona = {
   id: PersonaId;
@@ -129,6 +148,7 @@ export type Persona = {
   born: string;
   /** Cards tucked in the pocket, back to front. */
   cards: CardId[];
+  refund: { amount: `$${string}`; accounts: BankAccount[] };
   /** Children already on the Family card, and the sample child that "Add a child" adds. */
   children: Child[];
   nextChild: Child;
@@ -167,7 +187,15 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     initials: 'JR',
     about: 'Parent, veteran, IRS employee',
     born: '04/12/1988',
-    cards: ['passport', 'license', 'family', 'veteran', 'employee'],
+    cards: ['passport', 'license', 'family', 'veteran', 'employee', 'refund'],
+    refund: {
+      amount: '$1,284',
+      accounts: [
+        { bank: 'Pinefold Bank', kind: 'Checking', mask: '•••• 0148', instant: true },
+        { bank: 'Hearthleaf Credit Union', kind: 'Savings', mask: '•••• 0726', instant: true },
+        { bank: 'Larkspur Row Bank', kind: 'Checking', mask: '•••• 0392', instant: false },
+      ],
+    },
     children: [
       { name: 'Sam Rivera', first: 'Sam', age: 9, born: '08/30/2017', trump: 'active' },
       { name: 'Mia Rivera', first: 'Mia', age: 1, born: '05/14/2025', trump: 'claim' },
@@ -203,7 +231,15 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     initials: 'CM',
     about: 'Army sergeant who flies with a CAC',
     born: '09/03/1996',
-    cards: ['passport', 'license', 'cac'],
+    cards: ['passport', 'license', 'cac', 'refund'],
+    refund: {
+      amount: '$640',
+      accounts: [
+        { bank: 'Hearthleaf Credit Union', kind: 'Checking', mask: '•••• 0613', instant: true },
+        { bank: 'Pinefold Bank', kind: 'Savings', mask: '•••• 0284', instant: true },
+        { bank: 'Larkspur Row Bank', kind: 'Savings', mask: '•••• 0951', instant: false },
+      ],
+    },
     children: [],
     nextChild: { name: 'Avery Morgan', first: 'Avery', age: 3, born: '07/21/2023' },
     asks: [
@@ -248,12 +284,8 @@ export function listNames(names: string[]) {
 export const PHONE_WALLETS = ['Apple Wallet', 'Google Wallet', 'Samsung Wallet'] as const;
 export type PhoneWallet = (typeof PHONE_WALLETS)[number];
 
-/**
- * What can be copied into a phone's wallet: the card on top and every tucked card but one. The Family card
- * stays put, because it holds cards that belong to the children.
- */
-export type Copyable = Exclude<CardId, 'family'> | 'person';
-export const isCopyable = (id: unknown): id is Copyable => id === 'person' || (typeof id === 'string' && id !== 'family' && id in CARDS);
+export type Copyable = Exclude<CardId, 'family' | 'refund'> | 'person';
+export const isCopyable = (id: unknown): id is Copyable => id === 'person' || (typeof id === 'string' && id !== 'family' && id !== 'refund' && Object.hasOwn(CARDS, id));
 
 /** "1 child", "3 children". */
 export const childCount = (n: number) => (n === 1 ? '1 child' : `${n} children`);

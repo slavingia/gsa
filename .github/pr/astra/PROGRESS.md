@@ -13,3 +13,11 @@
 
 - Replaced the fixed port and long-lived temp directory with a loopback server on an OS-assigned high port, shut down by the test. Added failed network requests to the HTTP and console checks. Reduced redundant pauses between steps while keeping the capture option.
 - Lint, typecheck, export and the original two-person walkthrough passed. Re-exporting the untouched app also refreshed the bundled manifest, which still described async web routes despite `app.json` setting them off.
+
+## December 13, 2026 · Part 1 · Refund
+
+- Added a $1,284 IRS refund for Jordan and a $640 refund for Casey, both from the sample 2025 return. The existing tax preparer request is for 2026. Each person has two eligible masked accounts and a third at a bank without instant deposits. Left the third account visible with an explanation and no action. No account is chosen in advance.
+- Tapping or carrying out the plum card shows a Verified payee credential for the person’s current name. The approval repeats the amount and masked destination. The IRS, Treasury’s Fiscal Service and the selected bank answer in turn. The same card becomes a receipt. The payment goes into past Activity once, without an End or Undo control.
+- Kept the transfer above the navigation stack so leaving the card after approval does not cancel a payment. Confirmed that by backing out while Casey’s deposit was in progress and reopening the receipt. Resetting the wallet or switching person clears the entire sample transaction.
+- The first short-screen capture cut through the ineligible bank’s explanation and hid the finality warning. Tightened the short credential, bank labels and supporting text. Visually checked both sizes and added viewport assertions for the warning and unavailable account. The test also covers canceling before approval, selecting a different account, response order, reopening, the Activity row and restoring both claims.
+- Ran lint, typecheck, the web export and the full two-person browser test after the interruption. Both refunds passed and there were no console errors or failed requests. Updated the guidance on marks to reflect the owner’s revision.
