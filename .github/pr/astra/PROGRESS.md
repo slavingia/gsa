@@ -60,3 +60,9 @@
 - The Social Security cards and active Trump Accounts inside Family looked like credentials but could not open. Added a small read-only view for each showing the child, the verified parent and their authority. No balances, Social Security numbers or financial account details are exposed. Opening these views does not create a share.
 - The same row opens from the new-child confirmation. After the last sample child is added, Add goes to Family and a working Done replaces a permanently disabled offer.
 - Checked Sam, Mia, Leo and Avery, including the route from Delegates, an unclaimed account, canceling a records check, opening a card from the confirmation, and both paths back to Wallet. Inspected the results at both heights. The tall screen still scrolls too far when Leo is added and the gold needs stronger contrast.
+
+## December 13, 2026 · Part 2 · Navigation and settings
+
+- Walked the second address from the printed license through cancel, pending mail and confirmation. Checked each copyable card in the phone list, two copies of Verified person, ending all, opening Delegates from VA, canceling a grant, the TRICARE grant and undoing access.
+- Muted sound, replayed the opening, approved a refund and switched people while the bank was answering. Checked for a late deposit in the other wallet, then turned sound back on. The browser logged no sounds during mute and the next toggle played.
+- Split the original long, nested test into named walkthroughs with shared browser actions and a repeatable `--case` option. Kept the original tap, drag, sound and screenshot coverage. The default still runs the entire suite.

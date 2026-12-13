@@ -5,7 +5,7 @@ This repo is a static page (`index.html`) with its images, textures and fonts un
 ## The Expo prototype
 
 - `expo/` is the app (Expo Router, routes in `expo/src/app/`). `prototype/` is its web build, committed so GitHub Pages serves it at `/gsa/prototype/`.
-- After changing anything in `expo/`, run `npm run lint`, `npm run typecheck` and `npm run export:web` there, and commit the new `prototype/` with it. Then run `python3 scripts/check_web.py`: it taps and drags through the web build as both sample people, and fails on a console error, a failed request, or a card that ends up in the wrong place.
+- After changing anything in `expo/`, run `npm run lint`, `npm run typecheck` and `npm run export:web` there, and commit the new `prototype/` with it. Then run `python3 scripts/check_web.py`: it taps and drags through the web build as both sample people, and fails on a console error, a failed request, or a card that ends up in the wrong place. For a focused run, use `python3 scripts/check_web.py --case navigation` or see `--help` for the other cases. Still run the whole check before committing.
 - The app keeps the "Concept, sample data" mark on every screen. Do not add fields that ask for real personal details such as a Social Security number, a password or a sign-in code. Nothing in the app is typed: where a real version would ask for something, show a sample and say so, as the screens for adding a child and changing an address do.
 - There are no dead ends. Every card opens, and every button and every row with a chevron leads somewhere. If a step cannot be built yet, leave its button out instead of having it say so.
 - Use only sample names and records. The sample people, their cards and their records are in `expo/src/data.ts`.
