@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -11,6 +11,7 @@ import { Screen } from '../components/screen';
 import { Heading, Intro, Note, Row, Sheet } from '../components/ui';
 import { accountLabel, CARDS, type BankAccount } from '../data';
 import { useShort } from '../frame';
+import { closeFlow } from '../navigation';
 import { approveRefund, usePersona, useWallet } from '../store';
 
 function Payee() {
@@ -57,7 +58,6 @@ export default function Refund() {
   const [selected, choose] = useState<BankAccount | null>(null);
   const [nudge, setNudge] = useState(0);
   const done = deposit?.step === 'deposited';
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const title = `IRS refund · ${refund.amount}`;
 
   if (deposit) {
@@ -70,7 +70,7 @@ export default function Refund() {
         backSound="cardIn"
         card={<Payee />}
         lead={short ? undefined : done ? 'Your receipt is here and in Activity.' : 'You can go back while the banks finish.'}
-        actions={done ? <Button primary label="Done" onPress={close} sound="cardIn" /> : <Button primary label="Sending your refund" busy />}>
+        actions={done ? <Button primary label="Done" onPress={closeFlow} sound="cardIn" /> : <Button primary label="Sending your refund" busy />}>
         <Heading mt={short ? 10 : 18}>{done ? 'Deposited' : 'On its way'}</Heading>
         <Answers sources={sources} step={step === 'deposited' ? sources.length : step} />
         {done ? <Intro>{`${refund.amount} is available now in ${accountLabel(account)}.`}</Intro> : null}

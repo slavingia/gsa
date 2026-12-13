@@ -7,6 +7,7 @@ import { Screen } from '../components/screen';
 import { chevron, Heading, IconTile, Note, Row, Sheet } from '../components/ui';
 import { PERSONAS, type PersonaId } from '../data';
 import { feel } from '../feel';
+import { closeFlow } from '../navigation';
 import { replayOpening, setHaptics, setPersona, setSound, startOver, useWallet } from '../store';
 
 const PEOPLE = Object.keys(PERSONAS) as PersonaId[];
@@ -14,7 +15,6 @@ const PEOPLE = Object.keys(PERSONAS) as PersonaId[];
 /** Who the prototype is showing, and how it sounds and feels. */
 export default function Account() {
   const { personaId, sound, haptics } = useWallet();
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <Screen
       title="Account"
@@ -27,14 +27,14 @@ export default function Account() {
             icon="replay"
             onPress={() => {
               replayOpening();
-              close();
+              closeFlow();
             }}
           />
           <Button
             label="Start this wallet over"
             onPress={() => {
               startOver();
-              close();
+              closeFlow();
             }}
           />
         </>

@@ -47,7 +47,7 @@ export type IconName = keyof typeof ICONS;
 
 export function Icon({ name, size = 24, color = C.ink, sw = 1.9 }: { name: IconName; size?: number; color?: string; sw?: number }) {
   const xml = `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
-  return <SvgXml aria-hidden accessible={false} xml={xml} width={size} height={size} />;
+  return <SvgXml aria-hidden accessible={false} xml={xml} style={{ position: 'relative' }} width={size} height={size} />;
 }
 
 const ROSETTE =

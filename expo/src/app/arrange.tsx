@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -8,6 +7,7 @@ import { Tap } from '../components/motion';
 import { Screen } from '../components/screen';
 import { Icon, Intro, Row, Sheet } from '../components/ui';
 import { CARDS, moved } from '../data';
+import { closeFlow } from '../navigation';
 import { setOrder, useWallet } from '../store';
 import { C } from '../theme';
 
@@ -41,9 +41,8 @@ function Arrow({ direction, title, blocked, onPress, explain }: ArrowProps) {
 export default function Arrange() {
   const { order } = useWallet();
   const [message, setMessage] = useState('Changes show up in your pocket right away.');
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <Screen title="Arrange cards" nav="back" lead={message} actions={<Button primary label="Done" onPress={close} sound="back" />}>
+    <Screen title="Arrange cards" nav="back" lead={message} actions={<Button primary label="Done" onPress={closeFlow} sound="back" />}>
       <Intro>Use the arrows to move a card up or down.</Intro>
       <Sheet mt={14}>
         {order.map((id, i) => {

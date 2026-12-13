@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -6,6 +5,7 @@ import { Radio } from '../components/controls';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Heading, IconTile, Intro, Note, Row, Sheet } from '../components/ui';
+import { closeFlow } from '../navigation';
 import { moveTo, usePersona, useWallet } from '../store';
 
 /**
@@ -19,8 +19,7 @@ export default function Address() {
   const [at, setAt] = useState(() => Math.max(0, options.indexOf(address.pending ?? '')));
   const send = () => {
     moveTo(options[at]);
-    if (router.canGoBack()) router.back();
-    else router.replace('/person');
+    closeFlow('/person');
   };
   return (
     <Screen title="New address" nav="close" lead="Your license keeps its printed address." actions={<Button primary label="Send the letter" onPress={send} sound="send" />}>

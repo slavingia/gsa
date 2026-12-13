@@ -4,13 +4,15 @@ import { View } from 'react-native';
 
 import { CardTile, FullCard } from '../components/cards';
 import { StepMark } from '../components/controls';
+import { CredentialCard } from '../components/credential';
 import { Button } from '../components/glass';
 import { Flash, PopIn } from '../components/motion';
 import { Screen } from '../components/screen';
 import { chevron, Heading, IconTile, Intro, MiniCard, Note, Row, Sheet, Status } from '../components/ui';
-import { cardholder, CARDS, isCopyable, listNames, PHONE_WALLETS, type Copyable, type PhoneWallet } from '../data';
+import { CARDS, isCopyable, listNames, PHONE_WALLETS, type Copyable, type PhoneWallet } from '../data';
 import { feel, timeline } from '../feel';
-import { addCopy, useCard, useCopies, usePersona, useWallet } from '../store';
+import { closeFlow } from '../navigation';
+import { addCopy, useCopies, usePersona, useWallet } from '../store';
 import { C } from '../theme';
 
 /**
@@ -24,7 +26,7 @@ export default function PhoneWalletScreen() {
   const { card } = useLocalSearchParams<{ card?: string }>();
   const { order } = useWallet();
   if (!isCopyable(card) || (card !== 'person' && !order.includes(card))) return <Cards />;
-  return card === 'person' ? <Person /> : <Tucked id={card} />;
+  return card === 'person' ? <Person /> : <Add card={card} from={CARDS[card].from} face={<CredentialCard compact id={card} />} />;
 }
 
 /** "Also in Apple and Google Wallet". */
@@ -49,12 +51,6 @@ function Cards() {
       </Sheet>
     </Screen>
   );
-}
-
-function Tucked({ id }: { id: Exclude<Copyable, 'person'> }) {
-  const person = usePersona();
-  const card = useCard(id);
-  return <Add card={id} from={card.from} face={<FullCard compact arrive="rise" bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={cardholder(id, person)} labelColor={card.face.labelColor} fields={card.face.fields} />} />;
 }
 
 function Person() {
@@ -91,7 +87,7 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
       nav="back"
       lead={copies.length ? 'Take a copy back any time in Activity.' : 'Choose where to keep a copy.'}
       card={face}
-      actions={<Button primary busy={!!asking} label={asking ? 'Adding the copy' : 'Done'} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} sound="back" />}>
+      actions={<Button primary busy={!!asking} label={asking ? 'Adding the copy' : 'Done'} onPress={closeFlow} sound="back" />}>
       <Intro>{`It’s the same card on your phone because ${from} issues the copy.`}</Intro>
       <Heading>Wallets</Heading>
       <Sheet>

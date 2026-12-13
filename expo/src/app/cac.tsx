@@ -1,13 +1,12 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { FullCard } from '../components/cards';
+import { CredentialCard } from '../components/credential';
 import { Toggle } from '../components/controls';
 import { Button } from '../components/glass';
 import { ToPhone } from '../components/phone';
 import { Screen } from '../components/screen';
 import { Heading, Row, Sheet, Status } from '../components/ui';
-import { CARDS } from '../data';
 import { show, useAnswer, usePersona } from '../store';
 
 /**
@@ -16,8 +15,6 @@ import { show, useAnswer, usePersona } from '../store';
  */
 export default function Cac() {
   const person = usePersona();
-  // Carried here out of the pocket, the card is set down from the hand. Tapped, it rises out of the pocket.
-  const { carried } = useLocalSearchParams<{ carried?: string }>();
   const answer = useAnswer('ktn');
   const [number, setNumber] = useState(false);
   const shown = ['Name', 'photo', 'birth date', number ? 'DoD ID number' : null].filter(Boolean).join(', ');
@@ -30,7 +27,7 @@ export default function Cac() {
   return (
     <Screen
       title="Common Access Card"
-      card={<FullCard arrive={carried ? 'drop' : 'rise'} bg={CARDS.cac.bg} title={CARDS.cac.title} label={CARDS.cac.face.label} value={person.name} labelColor={CARDS.cac.face.labelColor} fields={CARDS.cac.face.fields} />}
+      card={<CredentialCard id="cac" />}
       nav="back"
       backSound="cardIn"
       right={<ToPhone card="cac" />}

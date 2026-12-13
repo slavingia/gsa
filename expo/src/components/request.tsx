@@ -1,12 +1,13 @@
 // A share request: an agency or app asks for named facts, you switch each one on or off, then approve.
 // Approving runs the checks one by one, stamps the seal, and takes you back.
-import { Redirect, router, useFocusEffect, useIsFocused } from 'expo-router';
+import { Redirect, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import type { AskId } from '../data';
 import { feel, timeline } from '../feel';
 import { useShort } from '../frame';
+import { closeFlow } from '../navigation';
 import { answerRequest, useAnswer, usePersona } from '../store';
 import { C, type } from '../theme';
 import { Stamp } from './cards';
@@ -42,8 +43,6 @@ type RequestProps = {
   doneLead: string;
 };
 
-const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
-
 export function RequestScreen({ id, title, ask, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
   const short = useShort();
   const request = usePersona().asks.find((a) => a.id === id);
@@ -61,14 +60,14 @@ export function RequestScreen({ id, title, ask, items, access, lead, leadMissing
   });
   const done = started && step === sent.length;
   useFocusEffect(useCallback(() => {
-    if (done) return timeline([[1350, close]]);
+    if (done) return timeline([[1350, closeFlow]]);
   }, [done]));
   if (!request || (previous && previous !== 'Declined')) return <Redirect href="/share" />;
 
   const label = typeof approve === 'function' ? approve(chosen.length) : approve;
   const decline = () => {
     answerRequest(id);
-    close();
+    closeFlow();
   };
 
   return (
@@ -85,7 +84,7 @@ export function RequestScreen({ id, title, ask, items, access, lead, leadMissing
             busy={started && !done}
             disabled={!all}
             onDisabledPress={() => setNudge((n) => n + 1)}
-            onPress={done ? close : () => setSent(chosen)}
+            onPress={done ? closeFlow : () => setSent(chosen)}
             sound={done ? 'back' : 'send'}
           />
           {started ? null : <Button label="Decline" onPress={decline} sound="back" />}

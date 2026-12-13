@@ -11,6 +11,7 @@ import { Screen } from '../components/screen';
 import { Intro, Seal, Sheet, Txt } from '../components/ui';
 import { feel } from '../feel';
 import { useShort } from '../frame';
+import { closeFlow } from '../navigation';
 import { CODE_SECONDS, renewCode, useShowing } from '../store';
 import { C, type } from '../theme';
 
@@ -92,7 +93,7 @@ export default function Present() {
       lead="Each showing is logged in Activity."
       actions={
         <>
-          <Button primary label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} sound="back" />
+          <Button primary label="Done" onPress={closeFlow} sound="back" />
           <Button label="See what they see" onPress={() => router.replace('/check')} />
         </>
       }>

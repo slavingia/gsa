@@ -6,6 +6,7 @@ import { Button } from '../components/glass';
 import { Flash } from '../components/motion';
 import { Screen } from '../components/screen';
 import { Heading, IconTile, Intro, Row, Sheet, Txt } from '../components/ui';
+import { closeFlow } from '../navigation';
 import { sawChild, useAnswer, usePersona, useWallet } from '../store';
 import { C, onDenim, type } from '../theme';
 
@@ -45,7 +46,7 @@ export default function Family() {
       reveal={fresh ? 1 : 0}
       lead={childAdded ? 'That is every child in this sample family.' : 'At 18, they get their own wallet.'}
       actions={childAdded
-        ? <Button primary label="Done" sound="cardIn" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
+        ? <Button primary label="Done" sound="cardIn" onPress={closeFlow} />
         : <Button label="Add a child" icon="plus" onPress={() => router.push('/child')} />}>
       <Intro>One card for all your children.</Intro>
       {children.length === 0 ? (

@@ -1,14 +1,14 @@
 // A card you can show a little of or all of. Its screen lets you choose how much, and says what a checker
 // would then see and what stays in the wallet.
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { cardholder, type Ask, type Copyable, type Persona } from '../data';
+import type { Ask, Copyable, Persona } from '../data';
 import { useShort } from '../frame';
-import { show, useAnswer, useCard, usePersona } from '../store';
+import { show, useAnswer, usePersona } from '../store';
 import { C } from '../theme';
-import { FullCard } from './cards';
+import { CredentialCard } from './credential';
 import { Segmented } from './controls';
 import { Button } from './glass';
 import { ToPhone } from './phone';
@@ -47,10 +47,6 @@ type Props = {
 export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
   const short = useShort();
   const person = usePersona();
-  const card = useCard(id);
-  // Carried here out of the pocket, the card is set down from the hand. Tapped, it rises out of the pocket.
-  // A card that has just been added is set down too, and the seal is stamped on it.
-  const { carried, added } = useLocalSearchParams<{ carried?: string; added?: string }>();
   const [at, setAt] = useState(0);
   const mode = modes[at];
   const request = person.asks.find((a) => a.id === ask);
@@ -66,7 +62,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
       backSound="cardIn"
       right={<ToPhone card={id} />}
       lead={mode.lead}
-      card={<FullCard height={short ? 112 : 176} compact={short} arrive={carried || added ? 'drop' : 'rise'} stamp={!!added} delay={added ? 120 : 0} bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={cardholder(id, person)} labelColor={card.face.labelColor} fields={card.face.fields} />}
+      card={<CredentialCard id={id} height={short ? 112 : 176} compact={short} />}
       actions={<Button primary label="Show a code" onPress={code} />}>
       <View style={{ marginTop: short ? 10 : 12 }}>
         <Segmented label="How much to show" options={modes.map((m) => m.label)} index={at} onChange={setAt} />

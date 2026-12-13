@@ -1,9 +1,10 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { FullCard } from '../components/cards';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Heading, Note, Row, Sheet, Status } from '../components/ui';
+import { closeFlow } from '../navigation';
 import { useAnswer, usePersona, useWallet } from '../store';
 import { C } from '../theme';
 
@@ -36,7 +37,7 @@ export default function FamilyRecord() {
         />
       }
       lead="Opening this card shares nothing."
-      actions={<Button primary label="Done" sound="cardIn" onPress={() => router.canGoBack() ? router.back() : router.replace('/family')} />}>
+      actions={<Button primary label="Done" sound="cardIn" onPress={() => closeFlow('/family')} />}>
       <Heading>{account ? 'Who can manage it' : 'Who holds it'}</Heading>
       <Sheet>
         <Row first title={parent.name} sub={`${holder.first}’s parent · Family`} right={<Status>{account ? 'Active' : 'Verified'}</Status>} />

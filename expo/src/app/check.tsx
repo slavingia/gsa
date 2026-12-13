@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -8,6 +8,7 @@ import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Icon, Intro, Note, Seal, Sheet, Txt } from '../components/ui';
 import { useShort } from '../frame';
+import { closeFlow } from '../navigation';
 import { useShowing } from '../store';
 import { C, type } from '../theme';
 
@@ -60,7 +61,7 @@ export default function Check() {
       title="What they see"
       nav="back"
       lead={left ? (where === 0 ? 'A preview of a check in the app.' : 'A preview in the checker’s browser.') : 'The checker would need a new code.'}
-      actions={<Button primary label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} sound="back" />}>
+      actions={<Button primary label="Done" onPress={closeFlow} sound="back" />}>
       {dense ? null : <Intro>A preview on the checker’s phone.</Intro>}
       <View style={{ marginTop: short ? 8 : 14 }}>
         <Segmented label="Where it opens" options={['With the app', 'In a browser']} index={where} onChange={setWhere} />

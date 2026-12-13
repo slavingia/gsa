@@ -1,4 +1,9 @@
-import { PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold, useFonts } from '@expo-google-fonts/public-sans';
+import { PublicSans_400Regular } from '@expo-google-fonts/public-sans/400Regular';
+import { PublicSans_500Medium } from '@expo-google-fonts/public-sans/500Medium';
+import { PublicSans_600SemiBold } from '@expo-google-fonts/public-sans/600SemiBold';
+import { PublicSans_700Bold } from '@expo-google-fonts/public-sans/700Bold';
+import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800ExtraBold';
+import { useFonts } from 'expo-font';
 import { SplashScreen, Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -18,8 +23,56 @@ import { C } from '../theme';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function Layout() {
-  const [ready] = useFonts({ PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold });
+  const [ready, error] = useFonts({ PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold });
+  useEffect(() => {
+    loadSounds();
+  }, []);
+  useEffect(() => {
+    if (ready || error) SplashScreen.hide();
+  }, [ready, error]);
+
+  if (!ready && !error) {
+    return (
+      <View style={{ flex: 1, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#FFFFFF' }}>Concept, sample data</Text>
+      </View>
+    );
+  }
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <StatusBar style="light" />
+        <WalletFrame />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+function WalletFrame() {
   const window = useWindowDimensions();
+  // On a wide browser window the app sits in a phone-sized frame. Everywhere else it fills the screen.
+  const framed = Platform.OS === 'web' && window.width >= 560;
+  const height = framed ? Math.min(window.height - 48, 880) : window.height;
+  const width = framed ? 410 : window.width;
+  return (
+    <View style={{ flex: 1, backgroundColor: C.stage, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 64 }}>
+      {framed && window.width >= 980 ? <About /> : null}
+      <View
+        style={
+          framed
+            ? { width, height, borderRadius: 44, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(190,212,255,0.22)', boxShadow: '0 30px 80px rgba(0,0,0,0.6)' }
+            : { flex: 1, alignSelf: 'stretch' }
+        }>
+        <FrameContext.Provider value={{ width, height, framed }}>
+          <Routes />
+          <RefundTransfer />
+        </FrameContext.Provider>
+      </View>
+    </View>
+  );
+}
+
+function Routes() {
   const pathname = usePathname();
   const still = useReducedMotion();
   const sheet = still ? 'none' : 'slide_from_bottom';
@@ -27,76 +80,40 @@ export default function Layout() {
   useEffect(() => {
     if (pathname !== '/present' && pathname !== '/check') clearShowing();
   }, [pathname]);
-
-  useEffect(() => {
-    loadSounds();
-  }, []);
-  useEffect(() => {
-    if (ready) SplashScreen.hide();
-  }, [ready]);
-
-  // On a wide browser window the app sits in a phone-sized frame. Everywhere else it fills the screen.
-  const framed = Platform.OS === 'web' && window.width >= 560;
-  const height = framed ? Math.min(window.height - 48, 880) : window.height;
-  const width = framed ? 410 : window.width;
-
-  if (!ready) return (
-    <View style={{ flex: 1, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#FFFFFF' }}>Concept, sample data</Text>
-    </View>
-  );
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-    <SafeAreaProvider>
-      <StatusBar style="light" />
-      <View style={{ flex: 1, backgroundColor: C.stage, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 64 }}>
-        {framed && window.width >= 980 ? <About /> : null}
-        <View
-          style={
-            framed
-              ? { width, height, borderRadius: 44, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(190,212,255,0.22)', boxShadow: '0 30px 80px rgba(0,0,0,0.6)' }
-              : { flex: 1, alignSelf: 'stretch' }
-          }>
-          <FrameContext.Provider value={{ width, height, framed }}>
-            <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
-              <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
-              <Stack.Screen name="person" options={{ title: 'Verified person' }} />
-              <Stack.Screen name="family" options={{ title: 'Family' }} />
-              <Stack.Screen name="family-record" options={{ title: 'Child’s card' }} />
-              <Stack.Screen name="refund" options={{ title: 'Tax refund' }} />
-              <Stack.Screen name="veteran" options={{ title: 'Veteran status' }} />
-              <Stack.Screen name="employee" options={{ title: 'Federal employee' }} />
-              <Stack.Screen name="cac" options={{ title: 'Common Access Card' }} />
-              <Stack.Screen name="passport" options={{ title: 'U.S. Passport' }} />
-              <Stack.Screen name="license" options={{ title: 'Driver’s license' }} />
-              <Stack.Screen name="parks" options={{ title: 'National parks pass' }} />
-              <Stack.Screen name="present" options={{ title: 'Show this code' }} />
-              <Stack.Screen name="check" options={{ title: 'What they see' }} />
-              <Stack.Screen name="phone-wallet" options={{ title: 'Your phone’s wallet' }} />
-              <Stack.Screen name="delegates" options={{ title: 'Delegates' }} />
-              <Stack.Screen name="claim" options={{ title: 'Claim a Trump Account', animation: sheet }} />
-              <Stack.Screen name="ktn" options={{ title: 'Airline request', animation: sheet }} />
-              <Stack.Screen name="tax" options={{ title: 'Share request', animation: sheet }} />
-              <Stack.Screen name="rental" options={{ title: 'Rental request', animation: sheet }} />
-              <Stack.Screen name="trip" options={{ title: 'Check-in request', animation: sheet }} />
-              <Stack.Screen name="add" options={{ title: 'Add to your wallet', animation: sheet }} />
-              <Stack.Screen name="sweep" options={{ title: 'Check for cards' }} />
-              <Stack.Screen name="child" options={{ title: 'About your child' }} />
-              <Stack.Screen name="child-check" options={{ title: 'Records check' }} />
-              <Stack.Screen name="child-done" options={{ title: 'Added to Family', animation: result }} />
-              <Stack.Screen name="address" options={{ title: 'New address', animation: sheet }} />
-              <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: sheet }} />
-              <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: result }} />
-              <Stack.Screen name="arrange" options={{ title: 'Arrange cards' }} />
-              <Stack.Screen name="account" options={{ title: 'Account', animation: sheet }} />
-              <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
-            </Stack>
-            <RefundTransfer />
-          </FrameContext.Provider>
-        </View>
-      </View>
-    </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
+      <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
+      <Stack.Screen name="person" options={{ title: 'Verified person' }} />
+      <Stack.Screen name="family" options={{ title: 'Family' }} />
+      <Stack.Screen name="family-record" options={{ title: 'Child’s card' }} />
+      <Stack.Screen name="refund" options={{ title: 'Tax refund' }} />
+      <Stack.Screen name="veteran" options={{ title: 'Veteran status' }} />
+      <Stack.Screen name="employee" options={{ title: 'Federal employee' }} />
+      <Stack.Screen name="cac" options={{ title: 'Common Access Card' }} />
+      <Stack.Screen name="passport" options={{ title: 'U.S. Passport' }} />
+      <Stack.Screen name="license" options={{ title: 'Driver’s license' }} />
+      <Stack.Screen name="parks" options={{ title: 'National parks pass' }} />
+      <Stack.Screen name="present" options={{ title: 'Show this code' }} />
+      <Stack.Screen name="check" options={{ title: 'What they see' }} />
+      <Stack.Screen name="phone-wallet" options={{ title: 'Your phone’s wallet' }} />
+      <Stack.Screen name="delegates" options={{ title: 'Delegates' }} />
+      <Stack.Screen name="claim" options={{ title: 'Claim a Trump Account', animation: sheet }} />
+      <Stack.Screen name="ktn" options={{ title: 'Airline request', animation: sheet }} />
+      <Stack.Screen name="tax" options={{ title: 'Share request', animation: sheet }} />
+      <Stack.Screen name="rental" options={{ title: 'Rental request', animation: sheet }} />
+      <Stack.Screen name="trip" options={{ title: 'Check-in request', animation: sheet }} />
+      <Stack.Screen name="add" options={{ title: 'Add to your wallet', animation: sheet }} />
+      <Stack.Screen name="sweep" options={{ title: 'Check for cards' }} />
+      <Stack.Screen name="child" options={{ title: 'About your child' }} />
+      <Stack.Screen name="child-check" options={{ title: 'Records check' }} />
+      <Stack.Screen name="child-done" options={{ title: 'Added to Family', animation: result }} />
+      <Stack.Screen name="address" options={{ title: 'New address', animation: sheet }} />
+      <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: sheet }} />
+      <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: result }} />
+      <Stack.Screen name="arrange" options={{ title: 'Arrange cards' }} />
+      <Stack.Screen name="account" options={{ title: 'Account', animation: sheet }} />
+      <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
+    </Stack>
   );
 }
 

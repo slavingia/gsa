@@ -1,19 +1,16 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { FullCard } from '../components/cards';
+import { CredentialCard } from '../components/credential';
 import { Toggle } from '../components/controls';
 import { Button } from '../components/glass';
 import { ToPhone } from '../components/phone';
 import { Screen } from '../components/screen';
 import { Heading, Row, Sheet, Status } from '../components/ui';
-import { CARDS } from '../data';
 import { show, usePersona } from '../store';
 
 export default function Veteran() {
   const person = usePersona();
-  // Carried here out of the pocket, the card is set down from the hand. Tapped, it rises out of the pocket.
-  const { carried } = useLocalSearchParams<{ carried?: string }>();
   const [photo, setPhoto] = useState(true);
   const [name, setName] = useState(false);
   const shown = ['Status', photo ? 'photo' : null, name ? 'name' : null].filter(Boolean).join(', ');
@@ -24,7 +21,7 @@ export default function Veteran() {
   return (
     <Screen
       title="Veteran status"
-      card={<FullCard arrive={carried ? 'drop' : 'rise'} bg={CARDS.veteran.bg} title={CARDS.veteran.title} label={CARDS.veteran.face.label} value={person.name} labelColor={CARDS.veteran.face.labelColor} fields={CARDS.veteran.face.fields} />}
+      card={<CredentialCard id="veteran" />}
       nav="back"
       backSound="cardIn"
       right={<ToPhone card="veteran" />}

@@ -10,6 +10,7 @@ import { Heading, Intro, MiniCard, Row, Sheet, Status } from '../components/ui';
 import { ALL_CARDS, CARDS, type CardId } from '../data';
 import { feel } from '../feel';
 import { useShort } from '../frame';
+import { closeFlow } from '../navigation';
 import { addPass, usePersona, useWallet } from '../store';
 
 /** The agency that answers for each card. */
@@ -43,7 +44,6 @@ export default function Sweep() {
     feel(start.had ? 'tick' : 'success', start.had ? 'light' : 'success');
   });
   const found = done && !start.had;
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const add = () => {
     addPass();
     router.replace({ pathname: '/parks', params: { added: '1' } });
@@ -54,7 +54,7 @@ export default function Sweep() {
       title="Check for cards"
       nav="close"
       lead={!done ? 'Each agency answers for its own records.' : found ? `Only your ${person.id === 'jordan' ? 'veteran' : 'active duty'} status goes to Parks.` : 'Nothing new today. Check again any time.'}
-      actions={!done ? <Button primary label="Asking the agencies" busy /> : found ? <Button primary label="Add the pass" onPress={add} sound="send" /> : <Button primary label="Done" onPress={close} sound="back" />}>
+      actions={!done ? <Button primary label="Asking the agencies" busy /> : found ? <Button primary label="Add the pass" onPress={add} sound="send" /> : <Button primary label="Done" onPress={closeFlow} sound="back" />}>
       {short ? null : <Intro>Looking for cards in your name.</Intro>}
       <View style={{ marginTop: short ? 8 : 16 }}>
         <Answers sources={sources} step={step} />
