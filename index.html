@@ -41,6 +41,7 @@ p,li,figcaption{text-wrap:pretty}
 .hero h1{font-size:clamp(44px,6.8vw,78px);line-height:1.01;letter-spacing:-.035em;font-weight:800;text-shadow:0 1px 2px rgba(3,10,30,.5)}
 .lede{margin-top:22px;max-width:24em;font-size:clamp(18px,2.1vw,22px);line-height:1.42;color:var(--soft);text-shadow:0 1px 1px rgba(3,10,30,.45)}
 .try{display:inline-flex;align-items:center;height:50px;margin-top:28px;padding:0 26px;border-radius:25px;font-size:17px;font-weight:600;color:#FFFFFF;text-decoration:none;background:linear-gradient(180deg,rgba(31,116,209,.96),rgba(10,88,170,.96));box-shadow:inset 0 1px 1px rgba(255,255,255,.36),0 8px 22px rgba(3,10,30,.30)}
+.hint a{color:#FFFFFF}
 .hint{margin-top:14px;max-width:27em;font-size:14.5px;line-height:1.5;color:#B9C7E4}
 .try:hover{background:linear-gradient(#1764B7,#084886)}
 .try:focus-visible{outline:3px solid #FFFFFF;outline-offset:3px}
@@ -72,7 +73,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 .n{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#FFFFFF;font-size:13px;line-height:1;font-weight:700}
 .after{margin-top:44px;max-width:30em;font-size:clamp(20px,2.3vw,24px);line-height:1.38;letter-spacing:-.01em;font-weight:500;color:var(--ink)}
 
-.guide,.records-limits{margin-top:64px}
+.guide,.records-limits,.record-example{margin-top:64px}
 .guide h3,.records-heading{font-size:clamp(24px,3vw,32px);line-height:1.16;letter-spacing:-.02em;margin:0;text-wrap:balance}
 .guide-links{margin-top:20px;font-size:16px}
 .agencies{width:100%;border-collapse:collapse;margin-top:28px;font-size:15.5px;line-height:1.48;text-align:left}
@@ -87,7 +88,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 .agencies .category th{background:#E5EAF4;font-size:17px;padding:12px 16px;font-weight:700;width:auto}
 .agencies .cell-label{display:none}
 @media(max-width:800px){
-  .guide,.records-limits{margin-top:44px}
+  .guide,.records-limits,.record-example{margin-top:44px}
   .agencies,.agencies tbody,.agencies caption{display:block}
   .agencies thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
   .agencies tr{display:grid;gap:9px;border-bottom:1px solid var(--line);padding:18px 0}
@@ -140,10 +141,10 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <h1>A wallet for Login.gov</h1>
       <p class="lede">See which agencies hold your records. Pull a copy into your wallet and choose what to share.</p>
       <p><a class="try" href="prototype/">Open the prototype</a></p>
-      <p class="hint">Tap a card to open it. Drag it to move it. Press your initials to turn off sound, arrange the cards or try the other sample person.</p>
+      <p class="hint">Start in Records to <a href="#records">pull a copy from Social Security</a>. Tap a card to open it or drag it to move it. Press your initials to change the sound, arrange cards or switch people.</p>
       <p class="note">A design concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples.</p>
     </div>
-    <figure class="hero-phone"><img src="assets/screens/main.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="The wallet screen: a Verified person card for Jordan Rivera above six cards tucked into a denim pocket, with a glass tab bar below."></figure>
+    <figure class="hero-phone"><img src="assets/screens/main.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="The Wallet tab shows Addresses differ beside its title and Jordan Rivera’s Verified person card above six cards tucked into a denim pocket."></figure>
   </div>
   <div class="pocket"><svg aria-hidden="true" viewBox="0 0 1200 20" preserveAspectRatio="none"><g fill="none" stroke-linecap="round" stroke-dasharray="6 4.5"><path d="M0 10.9H1200" stroke="rgba(3,10,30,.40)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M0 10H1200" stroke="#D1AC6A" stroke-opacity=".7" stroke-width="1.7" vector-effect="non-scaling-stroke"/></g></svg></div>
 </header>
@@ -157,8 +158,8 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
     </div>
     <ul class="rules">
       <li><b>The agency keeps the record</b><span>You keep the signed answer. You can show it without handing over the whole record.</span></li>
-      <li><b>You decide what to share</b><span>You see who’s asking, what they need and why. Some answers are for one use. Others come with an end date.</span></li>
-      <li><b>You can look back</b><span>Activity lists the requests you answered, the codes you showed and the payments you received. You can end access there.</span></li>
+      <li><b>You decide what to share</b><span>You see who wants which details and why. Send them once or choose who gets updates.</span></li>
+      <li><b>You can look back</b><span>Activity lists the copies you pulled, records you sent, codes you showed and payments you received. You can end access there.</span></li>
     </ul>
   </div>
 </section>
@@ -166,11 +167,12 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 <section class="sec">
   <div class="wrap">
     <h2>Cards in a pocket, records on a sheet</h2>
-    <p class="lead">Three screens carry most of the app.</p>
-    <div class="shots three" role="group" aria-label="Wallet, Share and Activity">
-      <figure class="shot"><img src="assets/screens/main.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Wallet screen with a Verified person card and six tucked cards including a $1,284 IRS refund ready to claim."><figcaption><b>Wallet</b>Your verified identity sits on top. A passport, a license, one Family card, two statuses and a tax refund tuck into the pocket below. In the prototype you can pick one up, move it, or carry it out of the pocket to open it.</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/consent.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Share request screen: a tax preparer app asks for four records, each with its own switch. Three are on and an optional one is off, above Approve 3 items and Decline buttons."><figcaption><b>Share request</b>An app asks for named records. You switch each one on or off, see when access ends, then approve or decline. Here one record is optional and stays off.</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/activity.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Activity screen listing two active shares, each with an End control, and three past ones, with who asked, what for and when it ends."><figcaption><b>Activity</b>What you shared, with whom and until when. End one active share or all of them here. Undo it if your thumb slipped.</figcaption></figure>
+    <p class="lead">Open a card to prove a fact in person. To send a record, start with the office that has it or answer a request from the one that needs it.</p>
+    <div class="shots four" role="group" aria-label="Wallet, Records, Share and Activity">
+      <figure class="shot"><img src="assets/screens/main.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan Rivera’s Verified person card and six tucked cards. A button beside Wallet says Addresses differ."><figcaption><b>Wallet</b>The cards you carry. Pick one up, move it, or carry it out of the pocket to open it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/records.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Your records lists 28 offices in six topics and a separate Documents view. Social Security is first."><figcaption><b>Records</b>Find the office that has a record. Pull a copy into Documents without adding another card to the pocket.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/consent.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A request for Jordan’s name, branch and service dates from Defense. Approve once and Decline are both available."><figcaption><b>Share</b>VA asks for proof of service from Defense. You can send just the facts it needs without saving a copy. You can also decline.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/activity.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The active SSA to IRS share has controls to see the fields or end updates. The original pull appears in the history."><figcaption><b>Activity</b>See what you pulled, what you sent and which updates are still on. End one share or all of them here. You can undo a slip.</figcaption></figure>
     </div>
   </div>
 </section>
@@ -179,23 +181,53 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   <div class="wrap">
     <div class="records-intro">
       <h2>Which agencies have records about me?</h2>
-      <p class="lead">I can get a copy of my earnings from Social Security. I can get a wage transcript from the IRS. If I see something different on the two, why can’t I put them side by side on my phone, then send the part I want someone to check?</p>
-      <p class="lead">In this concept, I ask an agency for a signed copy. I can stop there. If I choose to send anything, I pick the recipient and see the exact fields first. The other agency never gets to look through my records. Login.gov would vouch for my identity and move what I approve without keeping a copy.</p>
+      <p class="lead">I can look up my earnings at Social Security and get a wage transcript from the IRS. Both are about me. If I want the IRS to check something against the Social Security record, why can’t I bring the part I choose?</p>
+      <p class="lead">In this concept I ask an agency for a signed copy. I can stop there. If I choose to send anything, I pick the recipient and see the exact fields first. Login.gov would verify who I am and move what I approve without keeping the record.</p>
+      <p class="guide-links"><a href="#agency-guide">Which records can I get today?</a></p>
+    </div>
+    <div class="record-example">
+      <h3 class="records-heading">From Social&nbsp;Security to the IRS</h3>
+      <p class="lead">Jordan wants the IRS to check a name, a year of earnings and two family links. The family link is off by default. Adding it would show who’s listed as a parent. It wouldn’t establish custody.</p>
+      <div class="shots three" role="group" aria-label="Taking earnings and family links from Social Security to the IRS">
+        <figure class="shot"><img src="assets/screens/earnings.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Social Security’s dated copy shows Jordan Rivera’s earnings for 2023, 2024 and 2025 and lists Sam and Mia as children."><figcaption><b><span class="n">1</span><span>Pull a copy</span></b>Jordan pulls a signed copy. There are three years of earnings and two children listed. If Jordan stops here, only Jordan gets the copy.</figcaption></figure>
+        <figure class="shot"><img src="assets/screens/send.webp" width="780" height="1688" loading="lazy" decoding="async" alt="SSA to IRS review with Jordan’s name, $74,820 for 2025 and links to Sam and Mia selected. Ongoing is selected."><figcaption><b><span class="n">2</span><span>Choose what goes</span></b>Jordan picks the IRS, checks the reason and turns on the family link. That adds the children’s names without their Social Security numbers.</figcaption></figure>
+        <figure class="shot"><img src="assets/screens/received.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The screen shows Social Security confirming, Jordan’s wallet sending three fields and the Internal Revenue Service acknowledging receipt."><figcaption><b><span class="n">3</span><span>See who got it</span></b>The IRS gets Jordan’s name, one year of earnings and the family link. It can’t look through the rest of the Social Security record. The receipt goes in Activity.</figcaption></figure>
+      </div>
+    </div>
+    <div class="record-example">
+      <h3 class="records-heading">When two offices disagree</h3>
+      <p class="lead">Open “Addresses differ” or “Names differ” beside Wallet. Your phone compares what each office has on file. Check the source first. Sending a wrong record can spread the mistake.</p>
+      <div class="shots three" role="group" aria-label="Differences in addresses, names and dates of birth">
+        <figure class="shot"><img src="assets/screens/compare.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The Postal Service forwards mail to Brooklyn. The IRS and VA still use Columbus. Jordan can choose each recipient separately."><figcaption><b>Two offices, one old address</b>Jordan can update both mailing addresses, or leave either one alone. The sample DMV won’t accept mail forwarding as proof of residence.</figcaption></figure>
+        <figure class="shot"><img src="assets/screens/names.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Social Security lists Casey Morgan. The IRS and Education list Casey Whitfield. Casey can choose which accounts to update."><figcaption><b>A previous name</b>Casey changed names. Sending the current name from Social Security to two offices takes one approval. Neither office needs Casey’s earnings.</figcaption></figure>
+        <figure class="shot"><img src="assets/screens/correction.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The DMV lists April 21. The passport shows April 12. Jordan can ask the DMV to check the date."><figcaption><b>A wrong birth date</b>The wallet can’t edit the DMV’s record. Jordan asks the DMV to check it against a passport. The date stays as it was while the office reviews the request.</figcaption></figure>
+      </div>
+    </div>
+    <div class="record-example">
+      <h3 class="records-heading">Who gets my next address?</h3>
+      <p class="lead">One delivery is the default. Ongoing sharing saves a step when you move again, but it also means an office could learn your next address long after you’ve forgotten the original request. You can end each share in Activity.</p>
+      <div class="shots three" role="group" aria-label="What happens to a later address">
+        <figure class="shot"><img src="assets/screens/mailshares.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Two active address shares from USPS have separate End controls for the IRS and VA."><figcaption><b>End one share</b>Jordan approved updates for two offices. Ending the IRS share leaves VA’s share on. The IRS keeps the address it already received.</figcaption></figure>
+        <figure class="shot"><img src="assets/screens/mailnotice.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A sample forwarding order from Brooklyn to Queens warns that VA will receive the new address automatically."><figcaption><b>See who gets the change</b>Jordan moves again. Confirming a home address doesn’t forward any mail. Before Jordan tells USPS, the wallet shows that VA will also get the new address.</figcaption></figure>
+        <figure class="shot"><img src="assets/screens/mailreceipt.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The wallet confirms an address, USPS receives it and VA gets one automatic update. The IRS is absent."><figcaption><b>Check the receipt</b>The address goes to USPS. The wallet carries the change to VA under Jordan’s earlier approval. The IRS still has the Brooklyn address.</figcaption></figure>
+      </div>
     </div>
     <div class="records-limits">
       <h3 class="records-heading">What your approval can change</h3>
       <ul class="rules open">
-        <li><b>Some records already move</b><span><a href="https://www.irs.gov/businesses/small-businesses-self-employed/combined-annual-wage-reporting-missing-form-w-2-inquiries">SSA shares W-2 data with the IRS</a>. I’d still like to see what each has and send my own evidence if something looks wrong. I couldn’t verify a ready-made family record at SSA.</span></li>
+        <li><b>Some records already move</b><span><a href="https://www.irs.gov/businesses/small-businesses-self-employed/combined-annual-wage-reporting-missing-form-w-2-inquiries">SSA shares W-2 data with the IRS</a>. I’d still like to see what each has and send my own evidence if something looks wrong. The family credential here is a proposal.</span></li>
         <li><b>Some uses need their own permission</b><span><a href="https://uscode.house.gov/us/usc/t26/s6103/">Section 6103</a> protects tax returns and return information. There are specific exceptions. Today, <a href="https://studentaid.gov/articles/fafsa-student-steps/">FAFSA has its own consent and approval process</a> for an IRS transfer. A tap here wouldn’t replace it.</span></li>
         <li><b>Some answers are off limits</b><span>Under Title 13, <a href="https://uscode.house.gov/us/usc/t13/s8/">a transcript for you</a> is different from <a href="https://uscode.house.gov/us/usc/t13/s9/">access to individual census reports</a>. The IRS can’t use the Census Bureau’s confidential household responses to check your address.</span></li>
         <li><b>Most of these connections would have to be built</b><span>Records come in different formats. Each use needs a way to confirm the source, authority to release and accept the facts, and a way to correct mistakes. Some would need an agreement or a change in law.</span></li>
       </ul>
     </div>
     <div class="guide" id="agency-guide">
-      <h3>What can I get today?</h3>
-      <p class="lead">Start with the office that holds the record. Which ones know you depends on where you’ve lived, worked, served or received help. Some records arrive as a letter. Others take a signed request, proof of identity or a fee. Parts may be withheld.</p>
-      <p class="lead">The <a href="https://www.justice.gov/opcl/privacy-act-1974">Privacy Act</a> provides a way to seek access and corrections for many federal records. <a href="https://www.justice.gov/opcl/overview-privacy-act-1974-2020-edition/access">Exceptions apply</a>. Getting your own copy doesn’t give an agency permission to release it to someone else.</p>
-      <p class="guide-links">Jump to <a href="#work">work</a>, <a href="#money">money</a>, <a href="#identity">identity</a>, <a href="#travel">travel</a>, <a href="#service">service</a> or <a href="#health">health and support</a>. <a href="#refund">Skip the table</a></p>
+      <div class="guide-head">
+        <h3>What can I get today?</h3>
+        <p class="lead">Start with the office that holds the record. Which ones know you depends on where you’ve lived, worked, served or received help. Some records arrive as a letter. Others take a signed request, proof of identity or a fee. Parts may be withheld.</p>
+        <p class="lead">The <a href="https://www.justice.gov/opcl/privacy-act-1974">Privacy Act</a> provides a way to seek access and corrections for many federal records. <a href="https://www.justice.gov/opcl/overview-privacy-act-1974-2020-edition/access">Exceptions apply</a>. Getting your own copy doesn’t give an agency permission to release it to someone else.</p>
+        <p class="guide-links">Jump to <a href="#work">work</a>, <a href="#money">money</a>, <a href="#identity">identity</a>, <a href="#travel">travel</a>, <a href="#service">service</a> or <a href="#health">health and support</a>. <a href="#refund">Skip the table</a></p>
+      </div>
       <table class="agencies" role="table">
         <caption>Federal records and state examples. All wallet features are proposals.</caption>
         <thead role="rowgroup">
@@ -207,7 +239,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
             <th scope="row" role="rowheader">Social Security Administration (SSA)</th>
             <td role="cell">Social Security number record, name, yearly earnings and benefits. <a href="https://www.ssa.gov/forms/ss-5.pdf">Card applications</a> can name parents.</td>
             <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Review <a href="https://www.ssa.gov/prepare/review-record-earnings">earnings</a> or get a <a href="https://www.ssa.gov/manage-benefits/get-benefit-letter">benefit letter</a> online. Request your <a href="https://www.ssa.gov/privacy/submit_privacy_act_request.html">original application or extract</a> for a fee.</td>
-            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Send a year of earnings and, separately, a confirmed family link. A parent entry alone can’t prove custody.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Choose a year of earnings and whether to include a family link. A parent entry alone can’t prove custody.</td>
           </tr>
           <tr role="row">
             <th scope="row" role="rowheader">Internal Revenue Service (IRS)</th>
@@ -273,7 +305,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
             <th scope="row" role="rowheader">State DMV</th>
             <td role="cell">Driver’s license, class, status and driving history.</td>
             <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Rules vary. <a href="https://dmv.ny.gov/records/get-my-own-driving-record-abstract">New York</a> sells downloadable driving records.</td>
-            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Compare the name on a license with the current one on file.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Spot a wrong birth date and ask the DMV to check it against a passport.</td>
           </tr>
           <tr role="row">
             <th scope="row" role="rowheader">Birth records office</th>
@@ -300,7 +332,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
             <th scope="row" role="rowheader">State Department</th>
             <td role="cell">Passport applications and related records. Travel stamps aren’t part of this file.</td>
             <td role="cell"><span class="cell-label" aria-hidden="true">Today · </span>Send a <a href="https://travel.state.gov/en/passports/after-you-apply/passport-record-copies.html">written request for copies</a> with identification.</td>
-            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>See the name and expiration date beside the passport card.</td>
+            <td role="cell"><span class="cell-label" aria-hidden="true">In the wallet · </span>Check the name and expiration date. Use two fields to support a DMV correction.</td>
           </tr>
           <tr role="row">
             <th scope="row" role="rowheader">U.S. Citizenship and Immigration Services (DHS)</th>
@@ -548,6 +580,8 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
     <h2>What this concept leaves open</h2>
     <p class="lead">You never have to type a thing here. The people, addresses and accounts are samples. No agency gets a request. The first question for each agency is what it could answer, and under what authority.</p>
     <ul class="rules open">
+      <li><b>How would I find my records?</b><span>The prototype starts with sample offices already linked. A real wallet would need my permission to ask each office, a way to match me to its file and a way to keep even that list private.</span></li>
+      <li><b>How much should travel?</b><span>Education might need one income figure. VA might need the dates on a service record. Who sets the minimum, and how does a person find out if a recipient kept a copy or passed it on?</span></li>
       <li><b>Who issues a card?</b><span>It’s up to a state DMV or the State Department to decide whether to issue a license or passport here and answer one question at a time. The parks pass shows how one agency could take another’s word for a fact.</span></li>
       <li><b>Who helps if a payment goes wrong?</b><span>How would a bank match you to an account? What would the bank share with Treasury? The accounts and their eligibility are made up. The bank names and marks don’t imply a partnership.</span></li>
       <li><b>What makes a check worth trusting?</b><span>These codes don’t scan. A checker would need to know the answer was genuine and current. The minute on the timer is an example. How do you keep someone from using a code twice?</span></li>
