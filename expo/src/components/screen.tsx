@@ -194,7 +194,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, nudge
         <Animated.View style={[styles.fade, { top: 0, height: 20 }, above]}>
           <LinearGradient colors={[denimAt(span[0], 0.92), denimAt(span[0], 0.3), denimAt(span[0], 0)]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
         </Animated.View>
-        <Animated.View style={[styles.fade, { bottom: 0, height: 28 }, below]}>
+        <Animated.View style={[styles.fade, { bottom: 0, height: 16 }, below]}>
           <LinearGradient colors={[denimAt(span[1], 0), denimAt(span[1], 0.3), denimAt(span[1], 0.92)]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
         </Animated.View>
       </View>

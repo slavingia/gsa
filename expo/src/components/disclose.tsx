@@ -66,7 +66,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
       backSound="cardIn"
       right={<ToPhone card={id} />}
       lead={mode.lead}
-      card={<FullCard height={short ? undefined : 176} arrive={carried || added ? 'drop' : 'rise'} stamp={!!added} delay={added ? 120 : 0} bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={cardholder(id, person)} labelColor={card.face.labelColor} fields={card.face.fields} />}
+      card={<FullCard height={short ? 112 : 176} compact={short} arrive={carried || added ? 'drop' : 'rise'} stamp={!!added} delay={added ? 120 : 0} bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={cardholder(id, person)} labelColor={card.face.labelColor} fields={card.face.fields} />}
       actions={<Button primary label="Show a code" onPress={code} />}>
       <View style={{ marginTop: short ? 10 : 12 }}>
         <Segmented label="How much to show" options={modes.map((m) => m.label)} index={at} onChange={setAt} />

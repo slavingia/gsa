@@ -80,3 +80,9 @@
 - Removed identifiers labeled “Logged as” that did not occur anywhere in the log. The request now points to Activity. Kept the date or scope next to it. The wallet now counts an account for Mia among the cards held only after approval. The Family card no longer shortens “Records from” to a partial word.
 - The first short-screen check failed because the explanation below the delegate term missed by nine points. Removed the redundant Who heading on short screens. The revised check passed for terms, the pass offer and the seven-card pocket. With six cards, each strip now shows 41 points at 664. With seven it shows 35. Both previously showed 28.
 - Put the new-code countdown on a centered line by itself and moved the checker’s timer into the header for a long proof. Looked at the extra DoD number, full passport, new child and pending address at both heights. The browser variant of the full passport check still puts the last fact in the fade. The short disclosure screens also need more room to show their next row.
+
+## December 13, 2026 · Part 2 · Code and disclosure previews
+
+- Combined the simulated browser bar, remaining time and Sample stamp into one row where space is tight. The full passport check now shows all five facts in both modes before scrolling. Even the short preview still names the issuer.
+- Used the existing compact card on the short license, passport and parks screens. That leaves the disclosure rows and the car rental request in view. The printed address stays just below them, reachable by scrolling. Kept the reminder about a passport’s expiry as a proposed reminder.
+- Looked at both checker modes at both heights and added assertions for the rental request, the browser address and the last fact in the longest proof.

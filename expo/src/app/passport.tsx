@@ -1,5 +1,5 @@
 import { DiscloseScreen, type Mode } from '../components/disclose';
-import { Heading, Row, Sheet, Status } from '../components/ui';
+import { Note } from '../components/ui';
 
 const MODES: Mode[] = [
   {
@@ -47,10 +47,7 @@ const MODES: Mode[] = [
 export default function Passport() {
   return (
     <DiscloseScreen id="passport" title="U.S. Passport" by="the Department of State" modes={MODES} ask="trip">
-      <Heading>On this passport</Heading>
-      <Sheet>
-        <Row first minHeight={58} title="Valid through March 2033" sub="You are told a year before it expires" right={<Status>Valid</Status>} />
-      </Sheet>
+      <Note>Valid through March 2033. The wallet would remind you a year before it expires.</Note>
     </DiscloseScreen>
   );
 }

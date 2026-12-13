@@ -17,6 +17,31 @@ const SAMPLE = (
   </View>
 );
 
+function CheckHeading({ app, countdown }: { app: boolean; countdown?: string }) {
+  const short = useShort();
+  const compact = !app && !!countdown;
+  const address = (
+    <View style={{ height: 30, paddingHorizontal: 16, borderRadius: 15, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Icon name="lock" size={13} sw={2.4} color={C.green} />
+      <Txt style={type(13.5, 18, 600)}>login.gov</Txt>
+    </View>
+  );
+  return (
+    <View style={{ backgroundColor: app ? '#EEF2F8' : '#E4E8EF', borderBottomWidth: 1, borderColor: C.hair }}>
+      {!app && !compact ? <View style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>{address}</View> : null}
+      <View style={{
+        minHeight: short && app ? 38 : 46, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center',
+        justifyContent: 'space-between', gap: 8, backgroundColor: app || compact ? 'transparent' : '#FFFFFF',
+      }}>
+        {app ? <Seal size={20} /> : null}
+        {compact ? address : <Txt style={[type(14.5, 19, 700), { flex: 1 }]}>Credential check</Txt>}
+        {countdown ? <Txt style={[type(13.5, 18, 600), { fontVariant: ['tabular-nums'] }]}>{countdown} left</Txt> : null}
+        {SAMPLE}
+      </View>
+    </View>
+  );
+}
+
 /**
  * The other side of a code: what the person who scans it sees. It opens in the Login.gov app if they have it and
  * in a browser if they do not. They get the answer, a photo to match, and nothing the holder left switched off.
@@ -30,7 +55,6 @@ export default function Check() {
   const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   const lines = facts.filter(([label]) => label !== what);
   const dense = short || lines.length >= 3 || (where === 1 && lines.length > 1);
-  const timer = dense && left ? <Txt style={[type(13.5, 18, 600), { fontVariant: ['tabular-nums'] }]}>{time} left</Txt> : null;
   return (
     <Screen
       title="What they see"
@@ -42,28 +66,7 @@ export default function Check() {
         <Segmented label="Where it opens" options={['With the app', 'In a browser']} index={where} onChange={setWhere} />
       </View>
       <Sheet mt={short ? 10 : 14}>
-        {where === 0 ? (
-          <View style={{ height: short ? 38 : 46, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EEF2F8', borderBottomWidth: 1, borderColor: C.hair }}>
-            <Seal size={20} />
-            <Txt style={[type(14.5, 19, 700), { flex: 1 }]}>Credential check</Txt>
-            {timer}
-            {SAMPLE}
-          </View>
-        ) : (
-          <View style={{ backgroundColor: '#E4E8EF', borderBottomWidth: 1, borderColor: C.hair }}>
-            <View style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ height: 30, paddingHorizontal: 16, borderRadius: 15, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Icon name="lock" size={13} sw={2.4} color={C.green} />
-                <Txt style={type(13.5, 18, 600)}>login.gov</Txt>
-              </View>
-            </View>
-            <View style={{ height: 40, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF' }}>
-              <Txt style={[type(14.5, 19, 800), { flex: 1 }]}>Credential check</Txt>
-              {timer}
-              {SAMPLE}
-            </View>
-          </View>
-        )}
+        <CheckHeading app={where === 0} countdown={dense && left ? time : undefined} />
         {left ? (
           <View style={{ paddingHorizontal: 18, paddingTop: short ? 10 : 18, paddingBottom: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: short ? 10 : 16 }}>
