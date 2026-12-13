@@ -28,3 +28,16 @@
 - Both institutions are in the Fed’s [early adopter list](https://www.federalreserve.gov/newsevents/pressreleases/files/other20230720a1.pdf). The sample accounts and eligibility are fictional. Kept the bank without instant access invented. Kept agency names and the existing agency icons. A federal seal that small would tell the reader less than “IRS” or “Treasury’s Fiscal Service”, and the Fed operates the service without taking a separate turn here.
 - Added the claim, receipt and Activity to the write-up and the walkthrough. Refreshed both wallets and the wallet with a pass. Used 780 × 1688 WebP captures at 2× like the existing screen images. Inspected the new section at 1440 and 390 and the refund at both phone heights. The write-up separates Digital Payout today from the proposed IRS experience.
 - Re-ran lint, typecheck, web export and the two-person browser check. Jordan chose Wells Fargo, Casey chose Chase and both deposits matched the receipt and Activity.
+
+## December 13, 2026 · Part 2 · Behavior audit
+
+- Reproduced six problems with the original paths in the browser. Decline did exactly what Close did. Closing Mia’s request after the approval stamp left it unclaimed. Adding Alex twice left two active grants. Removing and reissuing the same phone copy reused its history key. The checker’s Done returned to the code screen, so ending a showing took two Done taps. Casey’s driving proof showed Morgan even though the license still reads Whitfield.
+- Found a new interaction with the refund. End a share while the bank answers, wait for the deposit, then press Undo. The receipt still said Deposited but the restored Activity list lost the payment. Undo must only affect the access it ended.
+- The original accessibility tree on Share included the Wallet cards. End controls measured 24 × 18 on the web, and I could not tell an unchecked switch from a checked one by its accessible state. Keep testing these separately from the visual review.
+
+## December 13, 2026 · Part 2 · Access and history
+
+- Derived delegates, caregiver links and phone copies from the same active entries shown in Activity. Each grant and copy gets a unique entry. Ending access takes effect on tap even if the screen closes during the fold. A stale Undo cannot restore the rest of the wallet.
+- A delegate who already has access is marked Active. The remaining person can still be invited. The sample now shows the acceptance that makes the grant active and reads it from the wallet, without names or terms in the URL. Kept the existing instant simulation. A real invitation and sign-in are outside this prototype.
+- Gave each End control the person or card name and a 44-point area. A phone copy now waits for the issue step before offering Done. I checked the delegation and phone screens at 844 and 664. The term still needs to be brought into view in the layout pass.
+- Exercised the timing of a deposit and Undo, ending a caregiver link and switching tabs immediately, both grants, ending all and restoring access, and two cycles issuing and ending the same copy. All targeted checks passed.

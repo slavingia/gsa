@@ -9,7 +9,7 @@ import { PeekStack } from '../../components/stack';
 import { Txt } from '../../components/ui';
 import { ALL_CARDS, heldFor } from '../../data';
 import { useFrame } from '../../frame';
-import { usePersona, useWallet } from '../../store';
+import { useDelegates, usePersona, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
 // Everything on the wallet that is not the stack of tucked cards, in points: the top bar, title, the full card,
@@ -18,7 +18,8 @@ const FIXED = 568;
 
 export default function Wallet() {
   const person = usePersona();
-  const { opening, delegates, order, children } = useWallet();
+  const delegates = useDelegates();
+  const { opening, order, children } = useWallet();
   const frame = useFrame();
   const insets = useSafeAreaInsets();
   // The cards this person holds now. A card that has been added is in the store's order.

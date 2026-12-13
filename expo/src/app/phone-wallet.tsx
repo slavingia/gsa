@@ -70,6 +70,7 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
   const cancel = useRef<(() => void) | null>(null);
   useEffect(() => () => cancel.current?.(), []);
   const add = (wallet: PhoneWallet) => {
+    if (asking) return;
     setAsking(wallet);
     cancel.current = timeline([
       [
@@ -90,7 +91,7 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
       nav="back"
       lead={copies.length ? 'Take a copy back any time in Activity.' : 'Each copy is issued by the agency itself.'}
       card={face}
-      actions={<Button primary label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} sound="back" />}>
+      actions={<Button primary busy={!!asking} label={asking ? 'Adding the copy' : 'Done'} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} sound="back" />}>
       <Intro>{`Keep this card in your phone’s own wallet too. It says the same thing there, because ${from} issues the copy.`}</Intro>
       <Heading>Wallets</Heading>
       <Sheet>
@@ -117,7 +118,7 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
                     )
                   ) : busy ? (
                     <StepMark state="busy" />
-                  ) : (
+                  ) : asking ? null : (
                     <Status color={C.blue}>Add</Status>
                   )
                 }

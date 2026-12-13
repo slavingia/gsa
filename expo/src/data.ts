@@ -116,6 +116,8 @@ export type Ask = { id: 'claim' | 'ktn' | 'rental' | 'trip' | 'tax'; icon: LogIc
 /** The free parks pass this person can be given, and the fact that earns it. */
 export type Pass = { kind: string; short: string; thru: string; why: string; proof: string; from: string };
 
+export type Delegate = { name: string; agency: string; can: string[]; until: string };
+
 export type LogEntry = {
   id: string;
   icon: LogIcon;
@@ -123,7 +125,8 @@ export type LogEntry = {
   what: string;
   meta: string;
   status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended' | 'Deposited';
-  active: boolean;
+  copy?: Copyable;
+  delegate?: Delegate;
 };
 
 export type PersonaId = 'jordan' | 'casey';
@@ -177,9 +180,9 @@ export type Persona = {
     /** Where a delegate would act for this person. An example, not a claim about that agency. */
     agency: string;
     can: string[];
-    people: { name: string; relation: string; sub: string; icon: 'spouse' | 'heart' | 'person' }[];
+    people: { name: string; sub: string; icon: 'spouse' | 'heart' | 'person' }[];
     /** People this person acts for, besides their own children. */
-    actFor: { title: string; sub: string }[];
+    actFor: { shareId: string; title: string; sub: string }[];
   };
   log: LogEntry[];
 };
@@ -217,16 +220,16 @@ export const PERSONAS: Record<PersonaId, Persona> = {
       agency: 'VA',
       can: ['Appointments and messages', 'Prescription refills', 'Claims and benefits', 'Health records'],
       people: [
-        { name: 'Alex Rivera', relation: 'Spouse', sub: 'Spouse · on your tax return', icon: 'spouse' },
-        { name: 'Morgan Lee', relation: 'Caregiver', sub: 'Caregiver · verified person', icon: 'heart' },
+        { name: 'Alex Rivera', sub: 'Spouse · on your tax return', icon: 'spouse' },
+        { name: 'Morgan Lee', sub: 'Caregiver · verified person', icon: 'heart' },
       ],
-      actFor: [{ title: 'Elena Rivera', sub: 'Your mother · Medicare.gov' }],
+      actFor: [{ shareId: 'medicare', title: 'Elena Rivera', sub: 'Your mother · Medicare.gov' }],
     },
     log: [
-      { id: 'medicare', icon: 'heart', title: 'Medicare.gov', what: 'Caregiver link to a parent', meta: 'SSA · renews Nov 18, 2027', status: 'Active', active: true },
-      { id: 'health', icon: 'health', title: 'HealthCare.gov', what: 'Household income and size', meta: 'IRS · one-time, Dec 2', status: 'Shared', active: false },
-      { id: 'lender', icon: 'bank', title: 'Mortgage lender', what: 'Three years of returns', meta: 'IRS · Nov 24', status: 'Declined', active: false },
-      { id: 'state', icon: 'building', title: 'State tax agency', what: 'Verified person, address', meta: 'GSA · ended Oct 9', status: 'Expired', active: false },
+      { id: 'medicare', icon: 'heart', title: 'Medicare.gov', what: 'Caregiver link to a parent', meta: 'SSA · renews Nov 18, 2027', status: 'Active' },
+      { id: 'health', icon: 'health', title: 'HealthCare.gov', what: 'Household income and size', meta: 'IRS · one-time, Dec 2', status: 'Shared' },
+      { id: 'lender', icon: 'bank', title: 'Mortgage lender', what: 'Three years of returns', meta: 'IRS · Nov 24', status: 'Declined' },
+      { id: 'state', icon: 'building', title: 'State tax agency', what: 'Verified person, address', meta: 'GSA · ended Oct 9', status: 'Expired' },
     ],
   },
   casey: {
@@ -262,15 +265,15 @@ export const PERSONAS: Record<PersonaId, Persona> = {
       agency: 'TRICARE',
       can: ['Appointments and referrals', 'Prescription refills', 'Claims', 'Enrollment changes'],
       people: [
-        { name: 'Riley Morgan', relation: 'Spouse', sub: 'Spouse · on your tax return', icon: 'spouse' },
-        { name: 'Pat Morgan', relation: 'Parent', sub: 'Parent · verified person', icon: 'person' },
+        { name: 'Riley Morgan', sub: 'Spouse · on your tax return', icon: 'spouse' },
+        { name: 'Pat Morgan', sub: 'Parent · verified person', icon: 'person' },
       ],
       actFor: [],
     },
     log: [
-      { id: 'dts', icon: 'plane', title: 'Defense Travel System', what: 'Known Traveler Number', meta: 'DoD · saved to your profile', status: 'Active', active: true },
-      { id: 'dmv', icon: 'building', title: 'State DMV', what: 'Verified person, address', meta: 'GSA · one-time, Nov 3', status: 'Shared', active: false },
-      { id: 'lease', icon: 'bank', title: 'Apartment application', what: 'Proof of service, income', meta: 'DoD · Oct 12', status: 'Declined', active: false },
+      { id: 'dts', icon: 'plane', title: 'Defense Travel System', what: 'Known Traveler Number', meta: 'DoD · saved to your profile', status: 'Active' },
+      { id: 'dmv', icon: 'building', title: 'State DMV', what: 'Verified person, address', meta: 'GSA · one-time, Nov 3', status: 'Shared' },
+      { id: 'lease', icon: 'bank', title: 'Apartment application', what: 'Proof of service, income', meta: 'DoD · Oct 12', status: 'Declined' },
     ],
   },
 };

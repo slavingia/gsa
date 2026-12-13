@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 
 import { Screen } from '../components/screen';
 import { chevron, IconTile, Intro, Row, Sheet, Status } from '../components/ui';
-import { usePersona, useWallet } from '../store';
+import { useDelegates, usePersona, useWallet } from '../store';
 
 /**
  * Where "Add a credential or relationship" leads. Nothing here asks for a document to be uploaded: a card
@@ -10,6 +10,7 @@ import { usePersona, useWallet } from '../store';
  */
 export default function Add() {
   const person = usePersona();
+  const allDelegated = useDelegates().length === person.delegation.people.length;
   const { childAdded } = useWallet();
   // Each choice takes this screen's place, so finishing or closing a flow lands back on the wallet.
   return (
@@ -22,7 +23,7 @@ export default function Add() {
         ) : (
           <Row minHeight={72} left={<IconTile name="heart" />} title="A child" sub="Records confirm you are the parent." right={chevron} onPress={() => router.replace('/child')} />
         )}
-        <Row minHeight={72} left={<IconTile name="person" />} title="Someone to act for you" sub="A spouse, a child or a caregiver." right={chevron} onPress={() => router.replace('/delegate-new')} />
+        <Row minHeight={72} left={<IconTile name="person" />} title="Someone to act for you" sub={allDelegated ? 'Manage who can act for you.' : 'A spouse, a child or a caregiver.'} right={chevron} onPress={() => router.replace(allDelegated ? '/delegates' : '/delegate-new')} />
         <Row minHeight={72} left={<IconTile name="spouse" />} title="Someone you act for" sub="They name you. It shows up here." right={chevron} onPress={() => router.replace('/delegates')} />
       </Sheet>
     </Screen>
