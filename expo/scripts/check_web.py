@@ -333,6 +333,7 @@ def request_cases(w: Wallet):
     w.tap("Decline")
     w.see("No open requests")
     w.tap("Activity")
+    w.see("Service record from Defense · Today")
     w.expect("declines log no records", page.get_by_text("Nothing shared", exact=True).count(), 4)
     w.expect("declining grants no access", w.held("End sharing with Tax preparer app"), False)
     w.tap("Wallet")
@@ -376,6 +377,7 @@ def request_cases(w: Wallet):
     w.tap("Decline")
     w.see("No open requests")
     w.tap("Activity")
+    w.see("Service record from Defense · Today")
     w.expect("Casey declined all requests", page.get_by_text("Nothing shared", exact=True).count(), 3)
     w.expect("Jordan’s return is gone", w.held("End sharing with Tax preparer app"), False)
     w.tap("Wallet")
@@ -1416,6 +1418,12 @@ def keyboard_cases(w: Wallet):
     press("Enter")
     tab_to("IRS.")
     press("Enter")
+    tab_to("2025")
+    press("ArrowRight")
+    focus("2024")
+    w.see("$69,560")
+    press("ArrowLeft")
+    focus("2025")
     tab_to("Share Family link")
     press("Space")
     w.expect("family selected with Space", page.get_by_role("switch", checked=True).count(), 3)
@@ -1606,6 +1614,12 @@ def deliver(w: Wallet, button, recipients=1, result="Record sent"):
     w.expect("no personal values in the route", any(s in page.url for s in ("Jordan", "Casey", "Rivera", "Morgan", "1988", "1996", "74%2C820")), False)
 
 
+def receipt_fields(w: Wallet):
+    receipt = w.page.get_by_role("region", name="Record sent", exact=True)
+    lines = [s.strip() for s in receipt.inner_text().splitlines()]
+    return lines[lines.index("ONE TIME") + 1:lines.index("Your receipt is in Activity.")]
+
+
 def check_one_time_receipt(w: Wallet, source, jordan):
     person = "Jordan Rivera" if jordan else "Casey Morgan"
     service = ["Branch", "Navy", "Service began", "Sep 1, 2008", "Service ended", "Aug 31, 2014"] if jordan else ["Status", "Active duty", "Service began", "Jul 10, 2017"]
@@ -1617,10 +1631,7 @@ def check_one_time_receipt(w: Wallet, source, jordan):
         "Medicare": ["Part A · hospital", "Jul 1, 2022", "Part B · medical", "Jul 1, 2022", "Coverage", "Active"],
         "VA": ["Combined rating", "40%", "Effective date", "Aug 1, 2025"],
     }
-    receipt = w.page.get_by_role("region", name="Record sent", exact=True)
-    lines = [s.strip() for s in receipt.inner_text().splitlines()]
-    facts = lines[lines.index("ONE TIME") + 1:lines.index("Your receipt is in Activity.")]
-    w.expect(f"exact fields sent by {source}", facts, expected[source])
+    w.expect(f"exact fields sent by {source}", receipt_fields(w), expected[source])
 
 
 def push_cases(w: Wallet):
@@ -1782,6 +1793,9 @@ def exceptions(w: Wallet):
             agency = "Veterans Affairs" if jordan else "Department of Education"
             w.tap(agency)
             w.see("Record request")
+            w.tap_label("Share Name", exact=True)
+            w.in_view("Name is needed")
+            w.expect("cannot grant without the required name", page.get_by_role("button", name="Approve once", disabled=True).count(), 1)
             w.tap_label("Close")
             w.tap(agency)
             w.see("Sep 1, 2008" if jordan else "Jul 10, 2017")
@@ -2031,6 +2045,49 @@ def update_cases(w: Wallet):
         page.emulate_media(reduced_motion="no-preference")
 
 
+def earnings_year(w: Wallet):
+    page = w.page
+    page.clock.install()
+    page.emulate_media(reduced_motion="reduce")
+    try:
+        w.start(664)
+        for person in ("Jordan", "Casey"):
+            jordan = person == "Jordan"
+            if not jordan:
+                choose_casey(w)
+            record_tab(w, "Records")
+            open_file(w, "Social Security")
+            name = "Jordan Rivera" if jordan else "Casey Morgan"
+            amounts = {"2024": "$69,560" if jordan else "$42,180", "2023": "$61,300" if jordan else "$38,460"}
+            for year, amount in amounts.items():
+                w.tap("Choose where to send")
+                w.tap("IRS")
+                w.expect("starts with the latest year", page.get_by_role("radio", name="2025", checked=True).count(), 1)
+                w.tap_label(year, exact=True)
+                w.in_view(f"{year} earnings")
+                w.in_view(amount)
+                w.tap_label(f"Share {year} earnings")
+                w.expect("year choice hidden when withholding earnings", w.held("Earnings year"), False)
+                w.tap_label(f"Share {year} earnings")
+                w.expect("chosen year restored", page.get_by_role("radio", name=year, checked=True).count(), 1)
+                w.in_view("SSA already sends wage data to the IRS")
+                deliver(w, "Approve once")
+                w.expect("one year and no family", receipt_fields(w), ["Name", name, f"{year} earnings", amount])
+                w.tap("Done")
+            leave_file(w)
+            record_tab(w, "Activity")
+            w.expect("separate receipts", page.get_by_role("button", name="See details · SSA to IRS").count(), 2)
+            w.tap("See details")
+            w.see("2024 earnings · " + amounts["2024"])
+            w.tap("See details")
+            w.see("2023 earnings · " + amounts["2023"])
+            w.expect("most recent year withheld", page.get_by_text("2025 earnings").count(), 0)
+            w.step(f"{person} shares one earnings year")
+            record_tab(w, "Wallet")
+    finally:
+        page.emulate_media(reduced_motion="no-preference")
+
+
 def family_scope(w: Wallet):
     page = w.page
     page.clock.install()
@@ -2116,6 +2173,7 @@ CASES = {
     "mismatch": mismatch_cases,
     "updates": update_cases,
     "scope": family_scope,
+    "year": earnings_year,
 }
 
 

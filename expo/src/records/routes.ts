@@ -1,5 +1,5 @@
 import { listNames, type LogEntry } from '../data';
-import { type AgencyFile, type Files, type RecordId } from './files';
+import { isEarnings, type AgencyFile, type Files, type RecordId } from './files';
 
 type Origin = RecordId | 'verified';
 
@@ -66,6 +66,7 @@ export function choices(from: RecordId, files: Files): Plan[] {
   if (!source) return [];
   switch (from) {
     case 'ssa': {
+      const years = Object.keys(source.fields).filter(isEarnings);
       const family = !!source.fields['Parent of'];
       const name = (to: RecordId[]): Plan => ({
         from, to, fields: ['Name'], update: 'Name', ongoing: true,
@@ -74,9 +75,9 @@ export function choices(from: RecordId, files: Files): Plan[] {
       });
       return [
         {
-          from, to: ['irs'], fields: ['Name', '2025 earnings', ...(family ? ['Parent of'] : [])],
-          optional: ['2025 earnings', 'Parent of'], update: 'Name', ongoing: true,
-          purpose: family ? 'Match your name and check any earnings or family links against IRS records.' : 'Match your name and check any earnings against employer reports.',
+          from, to: ['irs'], fields: ['Name', ...years, ...(family ? ['Parent of'] : [])],
+          optional: [...years, 'Parent of'], update: 'Name', ongoing: true,
+          purpose: family ? 'Check your name, earnings and family links against IRS records.' : 'Check your name and earnings against employer reports.',
           note: 'SSA already sends wage data to the IRS. You can send your own evidence for review.',
         },
         name(['education']),

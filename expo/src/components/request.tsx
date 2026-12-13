@@ -1,13 +1,14 @@
 // A share request: an agency or app asks for named facts, you switch each one on or off, then approve.
 // Approving runs the checks one by one, stamps the seal, and takes you back.
 import { Redirect, useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import type { AskId } from '../data';
 import { feel, timeline } from '../feel';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
+import { isEarnings } from '../records/files';
 import { activeShare, names, origin, type Plan, type Delivery } from '../records/routes';
 import { DeliveryProgress } from '../records/transfer';
 import { answerRequest, approveDelivery, useAnswer, usePersona, useWallet } from '../store';
@@ -90,10 +91,11 @@ type SheetProps = {
   done?: boolean;
   access: string;
   accessLabel: string;
+  term?: ReactNode;
   children: ReactNode;
 };
 
-function RequestSheet({ title, icon, ask, done, access, accessLabel, children }: SheetProps) {
+function RequestSheet({ title, icon, ask, done, access, accessLabel, term, children }: SheetProps) {
   const short = useShort();
   return (
     <Sheet mt={short ? 6 : 16} style={{ paddingHorizontal: 18, paddingTop: short ? 12 : 18, paddingBottom: 4 }}>
@@ -105,8 +107,8 @@ function RequestSheet({ title, icon, ask, done, access, accessLabel, children }:
         </View>
       </View>
       {children}
-      <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: short ? 8 : 14, marginTop: 4 }}>
-        <AccessTerm label={accessLabel} value={access} />
+      <View style={{ flexDirection: 'row', alignItems: term ? 'center' : 'stretch', gap: term ? 14 : 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: short ? 8 : 14, marginTop: 4 }}>
+        {term ? <View style={{ flex: 2.4 }}>{term}</View> : <AccessTerm label={accessLabel} value={access} />}
         <AccessTerm label="Logged in" value="Activity" />
       </View>
     </Sheet>
@@ -182,7 +184,10 @@ function AgencyReview({ plan }: { plan: Plan }) {
   const receiver = names(to, files);
   const short = useShort();
   const active = activeShare(plan, log);
-  const [selected, setSelected] = useState(() => plan.fields.filter((field) => field !== 'Parent of'));
+  const years = plan.fields.filter(isEarnings);
+  const [year, setYear] = useState(0);
+  const fields = plan.fields.filter((key) => !isEarnings(key) || key === years[year]);
+  const [selected, setSelected] = useState(() => fields.filter((key) => key !== 'Parent of'));
   const [term, setTerm] = useState(0);
   const [nudge, setNudge] = useState(0);
   const [delivery, setDelivery] = useState<Delivery>();
@@ -192,7 +197,12 @@ function AgencyReview({ plan }: { plan: Plan }) {
   const chooseTerm = plan.ongoing && !active;
   const ongoing = !!chooseTerm && term === 1;
   const missing = plan.fields.find((key) => !optional?.includes(key) && !selected.includes(key));
-  const items = plan.fields.map((key) => ({
+  const changeYear = (i: number) => {
+    setSelected(selected.map((key) => key === years[year] ? years[i] : key));
+    setYear(i);
+  };
+  const items = fields.map((key) => ({
+    key,
     title: key === 'Parent of' ? 'Family link · optional' : optional?.includes(key) ? `${key} · optional` : key,
     sub: key === 'Parent of' ? `Parent of ${file.fields[key]}` : file.fields[key],
   }));
@@ -204,7 +214,7 @@ function AgencyReview({ plan }: { plan: Plan }) {
   const action = from === 'verified' ? 'Send address to USPS' : correction ? 'Ask for a correction' : refusal ? 'Check and send if accepted' : ongoing ? 'Approve ongoing sharing' : 'Approve once';
   const title = from === 'verified' ? 'Forward your mail' : requested ? 'Record request' : correction ? 'Check the date' : 'Review and send';
   const lead = missing ? `${missing} is needed for this request.` : from === 'verified' ? 'This is a sample forwarding order.' : short ? undefined : 'Only the fields you choose can go.';
-  const warning = selected.includes('Parent of') ? 'No new children or years.' : 'Mistakes can spread too.';
+  const warning = years.length ? 'No new children or years.' : 'Mistakes can spread too.';
   return (
     <Screen title={title} nav="close" nudge={nudge} lead={lead} actions={
       <>
@@ -213,21 +223,24 @@ function AgencyReview({ plan }: { plan: Plan }) {
         {requested ? <Button label="Decline" onPress={decline} sound="back" /> : null}
       </>
     }>
-      <RequestSheet title={`${file.short} to ${receiver}`} icon="building" ask={purpose} access={ongoing ? 'Ongoing' : 'Once'} accessLabel="Access">
-        {items.map((item, i) => {
-          const key = plan.fields[i];
+      <RequestSheet title={`${file.short} to ${receiver}`} icon="building" ask={purpose} access="Once" accessLabel="Access"
+        term={chooseTerm ? <Segmented inset label="How often to send" options={['Once', 'Ongoing']} index={term} onChange={setTerm} /> : null}>
+        {items.map((item) => {
+          const { key } = item;
           return (
-            <RecordChoice key={key} item={item} position={selected.indexOf(key)} step={null}
-              onChange={(on) => setSelected(on ? [...selected, key] : selected.filter((f) => f !== key))} />
+            <Fragment key={isEarnings(key) ? 'earnings' : key}>
+              <RecordChoice item={item} position={selected.indexOf(key)} step={null}
+                onChange={(on) => setSelected(on ? [...selected, key] : selected.filter((f) => f !== key))} />
+              {key === years[year] && years.length > 1 && selected.includes(key) ? (
+                <View style={{ marginBottom: 6 }}>
+                  <Segmented inset label="Earnings year" options={years.map((name) => name.slice(0, 4))} index={year} onChange={changeYear} />
+                </View>
+              ) : null}
+            </Fragment>
           );
         })}
       </RequestSheet>
-      {chooseTerm ? (
-        <View style={{ marginTop: short ? 10 : 14 }}>
-          <Segmented label="How often to send" options={['Once', 'Ongoing']} index={term} onChange={setTerm} />
-        </View>
-      ) : null}
-      <Note>{ongoing ? `Updates go automatically. ${warning} End in Activity. Agencies keep past copies.` : active && plan.ongoing ? 'Updates are already on for a recipient. Review or end each share in Activity.' : plan.note}</Note>
+      {missing && short ? null : <Note>{ongoing ? `Updates go automatically. ${warning} End in Activity. Agencies keep past copies.` : active && plan.ongoing ? 'Updates are already on for a recipient. Review or end each share in Activity.' : plan.note}</Note>}
     </Screen>
   );
 }

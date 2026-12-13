@@ -4,7 +4,7 @@ import { FullCard, Stamp } from '../components/cards';
 import { Heading, Icon, Note, Row, Seal, Sheet, Txt } from '../components/ui';
 import { useShort } from '../frame';
 import { C, type } from '../theme';
-import { TODAY, type AgencyFile, type RecordId } from './files';
+import { isEarnings, TODAY, type AgencyFile, type RecordId } from './files';
 
 export function Facts({ fields, omit = [] }: { fields: AgencyFile['fields']; omit?: string[] }) {
   const short = useShort();
@@ -22,7 +22,7 @@ export function Facts({ fields, omit = [] }: { fields: AgencyFile['fields']; omi
 
 function Earnings({ fields }: { fields: AgencyFile['fields'] }) {
   const short = useShort();
-  const years = Object.entries(fields).filter(([key]) => key.endsWith(' earnings'));
+  const years = Object.entries(fields).filter(([key]) => isEarnings(key));
   const amounts = years.map(([, amount]) => Number(amount.replace(/[$,]/g, '')));
   const maximum = Math.max(1, ...amounts);
   return (

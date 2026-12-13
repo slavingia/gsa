@@ -33,6 +33,10 @@ export function isRecordId(id: unknown): id is RecordId {
   return recordIds.some((key) => key === id);
 }
 
+export function isEarnings(field: string) {
+  return /^\d{4} earnings$/.test(field);
+}
+
 export function familyFields(children: Child[]): Record<string, string> {
   return children.length ? { 'Parent of': listNames(children.map((c) => c.name)) } : {};
 }

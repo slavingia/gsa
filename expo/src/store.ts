@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { activeShare, dateInReview, mailShares, origin, type Delivery, type Plan } from './records/routes';
-import { familyFields, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
+import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 
 export type Ended = { text: string; undo: () => void };
@@ -187,6 +187,7 @@ export function approveDelivery(plan: Plan, chosen: string[], ongoing: boolean) 
     if (state.address.pending || state.address.current === state.files.usps?.fields['Mailing address']) return;
   } else if (!plan.requested && !plan.correction && file !== state.copies[plan.from]) return;
   if (ongoing && (!plan.ongoing || activeShare(plan, state.log))) return;
+  if (chosen.filter(isEarnings).length > 1) return;
   if (plan.fields.some((key) => !plan.optional?.includes(key) && !chosen.includes(key))) return;
   const facts: Delivery['facts'] = plan.fields.filter((key) => chosen.includes(key)).map((key) => [key, file.fields[key]]);
   if (!facts.length || facts.some(([, value]) => !value)) return;
@@ -267,7 +268,7 @@ export function answerRequest(id: AskId, shared?: string[]) {
     icon: ask.icon,
     title: ask.title,
     what: shared ? shared.join(', ') : 'Nothing shared',
-    meta: shared ? ask.meta : 'Today',
+    meta: shared ? ask.meta : id === 'record-request' ? 'Service record from Defense · Today' : 'Today',
     status: !shared ? 'Declined' : id === 'tax' ? 'Active' : 'Shared',
   };
   set({ ...state, log: [entry, ...state.log] });
