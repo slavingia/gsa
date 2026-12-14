@@ -6,6 +6,7 @@ import { C, onDenim, type } from '../../theme';
 import { Mark } from '../marks';
 import { Tap } from '../motion';
 import { Heading, Sheet, Txt } from '../ui';
+import { linkTarget } from './page';
 
 function description({ confirmation, ended }: Session) {
   if (ended) {
@@ -33,11 +34,11 @@ function SessionRow({ session, first }: { session: Session; first: boolean }) {
           {active ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
               {session.confirmation === 'pending' ? (
-                <Tap accessibilityRole="button" accessibilityLabel="Review sign-in" onPress={() => { reviewSession(session.id); router.navigate('/'); }} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <Tap accessibilityRole="button" accessibilityLabel="Review sign-in" onPress={() => { reviewSession(session.id); router.navigate('/'); }} style={{ ...linkTarget, minHeight: 44, justifyContent: 'center' }}>
                   <Txt style={type(14, 19, 600, C.blue)}>Review sign-in</Txt>
                 </Tap>
               ) : null}
-              <Tap accessibilityRole="button" accessibilityLabel="End session at IRS" sound="end" hap="warning" onPress={() => endSession(session.id, 'activity')} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Tap accessibilityRole="button" accessibilityLabel="End session at IRS" sound="end" hap="warning" onPress={() => endSession(session.id, 'activity')} style={{ ...linkTarget, minHeight: 44, justifyContent: 'center' }}>
                 <Txt style={type(14, 19, 600, C.red)}>End session</Txt>
               </Tap>
             </View>

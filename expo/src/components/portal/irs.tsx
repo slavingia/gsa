@@ -8,7 +8,7 @@ import { type } from '../../theme';
 import { Mark, PrintedMark } from '../marks';
 import { Tap } from '../motion';
 import { Icon, Txt } from '../ui';
-import { ink, Page } from './page';
+import { ink, linkTarget, Page } from './page';
 import { Alert } from './review';
 
 const navy = '#002D62';
@@ -41,7 +41,7 @@ function Header({ session }: { session?: Session }) {
           <View style={{ borderBottomColor: '#FFFFFF', borderBottomWidth: 3, paddingTop: 2 }}>
             <Txt style={font(16, 40, true, white)}>Account Home</Txt>
           </View>
-          <Tap accessibilityRole="button" accessibilityLabel="Login.gov wallet" onPress={goToWallet} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+          <Tap accessibilityRole="button" accessibilityLabel="Login.gov wallet" onPress={goToWallet} style={{ ...linkTarget, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
             <Icon name="wallet" color={white} size={18} />
             <Txt style={font(16, 22, false, white)}>Login.gov wallet</Txt>
           </Tap>
@@ -56,7 +56,7 @@ function Disclosure({ label, children }: { label: string; children: ReactNode })
   return (
     <View style={{ borderTopWidth: 1, borderColor: line }}>
       <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}
-        scale={1} highlight="#E7F3FF" style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingVertical: 10, gap: 12 }}>
+        scale={1} highlight="#E7F3FF" style={{ ...linkTarget, flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingVertical: 10, gap: 12 }}>
         <Txt style={[font(18, 24, true, blue), { flex: 1 }]}>{label}</Txt>
         <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={19} color={blue} /></View>
       </Tap>
@@ -73,7 +73,7 @@ function SignedOut({ session }: { session: Session }) {
       <Txt style={font(19, 24, true)}>{reported ? 'We signed them out' : 'You’re signed out'}</Txt>
       {reported ? <Txt style={font(17, 22)}>This IRS session has ended. Check your other sign-ins for anything you don’t recognize.</Txt> : null}
       <Tap accessibilityRole="button" accessibilityLabel="Review Login.gov activity" onPress={() => { goToWallet(); router.navigate('/activity'); }}
-        style={{ alignSelf: 'flex-start', minHeight: 44, marginBottom: -6, justifyContent: 'center' }}>
+        style={{ ...linkTarget, alignSelf: 'flex-start', minHeight: 44, marginBottom: -6, justifyContent: 'center' }}>
         <Txt style={[font(17, 22, true, blue), { textDecorationLine: 'underline' }]}>Review Login.gov activity</Txt>
       </Tap>
     </View>
@@ -96,7 +96,7 @@ function SignIn({ last }: { last?: Session }) {
             <PrintedMark name="white" width={118} height={17} />
           </Tap>
         </View>
-        {last ? <Tap accessibilityRole="button" accessibilityLabel="Login.gov wallet" onPress={goToWallet} style={{ alignSelf: 'flex-start', justifyContent: 'center', minHeight: 44 }}>
+        {last ? <Tap accessibilityRole="button" accessibilityLabel="Login.gov wallet" onPress={goToWallet} style={{ ...linkTarget, alignSelf: 'flex-start', justifyContent: 'center', minHeight: 44 }}>
           <Txt style={[font(17, 23, true, blue), { textDecorationLine: 'underline' }]}>Login.gov wallet</Txt>
         </Tap> : null}
         <View style={{ marginTop: short ? 10 : 25, borderBottomWidth: 1, borderColor: line }}>
@@ -146,7 +146,7 @@ function AccountHome({ session }: { session: Session }) {
           <Disclosure label="Notices and letters">You have no unread notices or letters.</Disclosure>
         </View>
         <Tap accessibilityRole="button" accessibilityLabel="Signed in with Login.gov View sign-in activity" onPress={() => { goToWallet(); router.navigate('/activity'); }}
-          style={{ flexDirection: 'row', gap: 11, alignItems: 'center', minHeight: 54, paddingHorizontal: 3 }}>
+          style={{ flexDirection: 'row', gap: 11, alignItems: 'center', minHeight: 60, marginVertical: -3, paddingHorizontal: 9, marginHorizontal: -6 }}>
           <Mark name="login" size={36} />
           <View style={{ flex: 1 }}>
             <Txt style={font(16, 20, false, '#454545')}>Signed in with Login.gov{' '}</Txt>

@@ -173,3 +173,9 @@ Open **`/prototype/?start=utah`** on a host serving commit `1d485788125b5e6da544
 3. In **Login.gov wallet → Activity** use **End session** then **Open IRS**. The session stays closed. A reload restarts the example. `?start=verified` opens the filled wallet. `?start=casey` starts at the IRS with Casey’s passport first.
 
 The project is a personal design proposal. See [what runs locally, what’s acted, and the reference screens](SOURCES.md#irs-sign-in-and-alerts).
+
+## December 13, 2026 · Check the public link and keyboard focus
+
+Compared the [IRS milestone viewer](https://htmlpreview.github.io/?https://github.com/slavingia/gsa/blob/1d485788125b5e6da5442dd12a245038d04f4a38/prototype/index.html) with the committed HTML and JavaScript. Opened the public link in Chromium at 390 × 664, WebKit at 390 × 844 and desktop Chromium at 1440 × 940. Completed the first sign-in, signed out, reported the new session, checked Activity and tried the checkpoint both ways, reset and opened the preset. Inspected the pictures from those runs. Used the synthetic selfie with the camera disabled. The owner's preview now also serves the IRS milestone bundle.
+
+Allowed more room for the keyboard focus ring on the links in GET, the IRS and Login.gov, the notification and the actions in Activity. Ran the sign-in by keyboard at both heights and looked again at Done, the alert and End session. Added checks that use Tab and Enter or Space and measure the space for the ring around the text. Lint, typecheck, export and all 20 browser cases passed. No console errors or failed requests.

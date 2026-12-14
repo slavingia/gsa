@@ -14,6 +14,7 @@ export const blue = '#005EA8';
 export const ink = '#1B1B1B';
 export const gray = '#454545';
 export const green = '#216E46';
+export const linkTarget = { marginHorizontal: -9, paddingHorizontal: 9 };
 
 type PageProps = {
   title: string;
@@ -103,7 +104,7 @@ export function Action({ label, onPress, disabled, outline, danger }: { label: s
 export function Link({ label, onPress, center, color = blue }: { label: string; onPress: () => void; center?: boolean; color?: string }) {
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} onPress={onPress} scale={0.99}
-      style={{ minHeight: 44, paddingVertical: 7, alignSelf: center ? 'center' : 'flex-start', justifyContent: 'center' }}>
+      style={{ ...linkTarget, minHeight: 44, paddingVertical: 8, alignSelf: center ? 'center' : 'flex-start', justifyContent: 'center' }}>
       <Txt style={[type(16, 22, 500, color), { textDecorationLine: 'underline', textAlign: center ? 'center' : 'left' }]}>{label}</Txt>
     </Tap>
   );

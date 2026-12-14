@@ -12,7 +12,7 @@ import { type } from '../../theme';
 import { Mark, Portrait } from '../marks';
 import { Tap } from '../motion';
 import { Icon, Txt } from '../ui';
-import { Link, Page } from './page';
+import { Link, linkTarget, Page } from './page';
 
 const navy = '#181B3F';
 
@@ -60,7 +60,7 @@ export function Consent({ onApproved }: { onApproved: () => void }) {
               </View>
             ))}
             <Tap accessibilityRole="button" accessibilityLabel="See the data fields" disabled={shared} onPress={() => router.push('/fields')}
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, borderTopWidth: 1, borderColor: '#DDE4EA' }}>
+              style={{ ...linkTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, borderTopWidth: 1, borderColor: '#DDE4EA' }}>
               <Txt style={type(14, 20, 600, '#00589C')}>See the data fields</Txt>
               <Icon name="next" color="#00589C" size={16} />
             </Tap>

@@ -117,6 +117,30 @@ class Wallet:
         locator.click(position={"x": 90, "y": 18} if card else None)
         self.page.wait_for_timeout(max(wait, 180) if card else wait)
 
+    def key_button(self, name, key="Enter"):
+        target = self.page.get_by_role("button", name=name, exact=True)
+        expect(target).to_be_visible()
+        for _ in range(16):
+            if target.evaluate("el => el === document.activeElement"):
+                break
+            self.page.keyboard.press("Tab")
+        expect(target).to_be_focused()
+        clear = target.evaluate("""el => {
+            const edge = el.getBoundingClientRect()
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+            for (let n; n = walker.nextNode();) {
+                if (!n.data.trim() || n.parentNode.closest('svg')) continue
+                const text = document.createRange()
+                text.selectNodeContents(n)
+                const r = text.getBoundingClientRect()
+                if (Math.min(r.x - edge.x, edge.right - r.right, r.y - edge.y, edge.bottom - r.bottom) < 7) return false
+            }
+            return true
+        }""")
+        self.expect(f"room for the focus ring on {name}", clear, True)
+        self.page.keyboard.press(key)
+        self.page.wait_for_timeout(150)
+
     def card(self, name):
         self.tap_label(CARDS[name], card=True)
 
@@ -1470,7 +1494,7 @@ def prove_utah(w: Wallet, height=844, review=False, granted=False):
         for field in ("given_name", "family_name", "birth_date", "document_number", "expiry_date", "portrait",
                       "resident_address", "driving_privileges", "sex", "height", "eye_colour", "age_over_21"):
             expect(page.get_by_text(field, exact=True)).to_have_count(1)
-        w.tap("Done")
+        w.key_button("Done")
         w.tap("Don’t share")
         w.see("Verify your identity")
         w.expect("no proof on refusal", w.order(), [])
@@ -1616,8 +1640,9 @@ def sessions(w: Wallet):
             prove_casey(w)
         else:
             prove_utah(w, 664)
+        activate = w.key_button if casey else w.tap_label
         w.tap("Activity")
-        w.tap("Open IRS")
+        activate("Open IRS")
         account_home(w, name)
         for label, content in [("Tax records", "2025 Form 1040"), ("Payments", "No payments"), ("Notices and letters", "no unread notices")]:
             w.tap(label)
@@ -1628,7 +1653,7 @@ def sessions(w: Wallet):
         w.step(f"{name} signed out")
         calls = page.evaluate("__camera.calls")
         for answer in ["Yes, it was me", "No, sign them out", "End session"]:
-            w.tap_label("Continue with Login.gov")
+            activate("Continue with Login.gov")
             account_home(w, name)
             w.expect("no repeated camera", page.evaluate("__camera.calls"), calls)
             w.expect("no repeated questions", w.held("Share with Login.gov"), False)
@@ -1638,12 +1663,12 @@ def sessions(w: Wallet):
                 w.tap_label("Dismiss notification")
                 w.tap("View sign-in activity")
                 w.see("Waiting for your confirmation")
-                w.tap("Review sign-in")
+                activate("Review sign-in")
                 w.see("No, sign them out")
                 w.tap_label("Close")
                 w.tap("Login.gov wallet")
                 w.tap("Activity")
-                w.tap("End session")
+                activate("End session at IRS")
                 w.see("Ended in Activity")
                 w.expect("session sign-out has no undo", w.held("Undo"), False)
                 w.expect("no open session", w.held("End session at IRS"), False)
@@ -1652,12 +1677,12 @@ def sessions(w: Wallet):
                 w.tap("Open IRS")
                 w.see("You’re signed out")
                 continue
-            w.tap_label("Signed in to IRS just now.")
+            activate("Login.gov now Signed in to IRS just now. Was this you?")
             w.see("Was this you?")
             w.in_view("Yes, it was me")
             w.in_view("No, sign them out")
             w.step("Login.gov sign-in question", 500)
-            w.tap(answer)
+            activate(answer)
             if answer.startswith("Yes"):
                 account_home(w, name)
                 w.expect("notification dismissed", w.held("Signed in to IRS just now."), False)
@@ -1672,7 +1697,7 @@ def sessions(w: Wallet):
                 w.expect("IRS data hidden at once", page.get_by_text("Account balance", exact=True).count(), 0)
                 w.expect("no session to sign out again", w.held("Sign out"), False)
                 w.step("unrecognized IRS session ended")
-                w.tap("Review Login.gov activity")
+                activate("Review Login.gov activity")
                 w.see("Reported and signed out")
                 w.expect("report leaves no access", w.held("End session at IRS"), False)
                 w.tap("Open IRS")
