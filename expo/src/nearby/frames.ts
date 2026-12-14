@@ -7,21 +7,24 @@ import { sha256 } from '@noble/hashes/sha2.js';
 
 import { concat, encode, wrap, type Bytes } from './cbor';
 
-/** Characteristics of the mdoc service in mdoc peripheral server mode (18013-5, 8.3.3.1.1.4, table 12). It has no Ident. */
+/**
+ * Characteristics of the mdoc service in mdoc peripheral server mode (18013-5, 8.3.3.1.1.4), where the holder is the GATT
+ * server. It has no Ident. Checked against Multipaz's BleTransportPeripheralMdoc.
+ */
 export const PERIPHERAL_SERVER = {
-  state: '00000005-a123-48ce-896b-4c76973373e6',
-  client2Server: '00000006-a123-48ce-896b-4c76973373e6',
-  server2Client: '00000007-a123-48ce-896b-4c76973373e6',
-  l2cap: '0000000b-a123-48ce-896b-4c76973373e6',
-} as const;
-
-/** The same in mdoc central client mode (table 11), for when the reader is the peripheral. Not used by this reader. */
-export const CENTRAL_CLIENT = {
   state: '00000001-a123-48ce-896b-4c76973373e6',
   client2Server: '00000002-a123-48ce-896b-4c76973373e6',
   server2Client: '00000003-a123-48ce-896b-4c76973373e6',
-  ident: '00000004-a123-48ce-896b-4c76973373e6',
   l2cap: '0000000a-a123-48ce-896b-4c76973373e6',
+} as const;
+
+/** The same in mdoc central client mode, for when the reader is the peripheral. Not used by this reader. Checked against Multipaz's BleTransportCentralMdoc. */
+export const CENTRAL_CLIENT = {
+  state: '00000005-a123-48ce-896b-4c76973373e6',
+  client2Server: '00000006-a123-48ce-896b-4c76973373e6',
+  server2Client: '00000007-a123-48ce-896b-4c76973373e6',
+  ident: '00000008-a123-48ce-896b-4c76973373e6',
+  l2cap: '0000000b-a123-48ce-896b-4c76973373e6',
 } as const;
 
 export const STATE_START = 0x01;
