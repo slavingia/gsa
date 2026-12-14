@@ -31,7 +31,9 @@ On the exported site, use the directory ending in `/prototype/` with one of thes
 | --- | --- |
 | [Jordan in Utah](https://slavingia.github.io/gsa/prototype/?start=utah) | The default. Start at the IRS with a Utah mobile driver license and a Login.gov account that still needs identity verification. |
 | [Casey in North Carolina](https://slavingia.github.io/gsa/prototype/?start=casey) | Start at the IRS. Login.gov offers a passport book in Casey’s current name. |
-| [Already verified](https://slavingia.github.io/gsa/prototype/?start=verified) | The original opening with Jordan’s filled wallet. |
+| [Already verified](https://slavingia.github.io/gsa/prototype/?start=verified) | The original opening with Jordan’s filled wallet. A Medicaid review waits under Share. |
+| [A Medicaid review](https://slavingia.github.io/gsa/prototype/?start=renewal) | Jordan’s verified wallet, with a Login.gov notification that Utah’s review of the children’s Medicaid is due. |
+| [A review with a wage mismatch](https://slavingia.github.io/gsa/prototype/?start=mismatch) | The same review, where Utah’s wage records list a second employer. |
 
 This scenario is dated December 2026. [Utah says the mobile driver license program ends January 1, 2027](https://dld.utah.gov/utah-mdl/). Utah’s [State-Endorsed Digital Identity program](https://sedi.utah.gov/residents/) is separate. The Utah, IRS, TSA and CBP interactions here are proposals. [See the sources and the assumptions behind the screens](.github/pr/verify/SOURCES.md).
 
@@ -52,6 +54,19 @@ Start at `/prototype/?start=utah`. Keep the same tab open so it remembers the fi
 5. **End a session later.** From Activity choose **Open IRS** and continue again. Dismiss the banner. Choose **Login.gov wallet** to see the verified card land. Press **Activity**, then **End session**. Check **Open IRS** for the signed-out page. Choose **Login.gov wallet** to return.
 6. **Choose what to show.** Pull the Utah license out of the pocket. Compare **Age**, **Driving** and **Whole card**. On **Age** press **Show a code**, then **See what they see**. The checker sees an age answer and a photo. Press **Done** and go back.
 7. **Fly and come home.** In **Share**, choose **TSA checkpoint**, then **Show QR code** and **See the officer’s reader**. After **Done**, choose **Tap**, **Tap to share** and **See the officer’s reader**. The proposed reader gets a name, birth date and photo and keeps nothing. TSA would have to accept this attestation. Carry physical ID. Press **Done**, then go back to **Share**. Open **Coming home**, press **Compare photos** and review the $18 book. Press **Send declaration**. Jordan still needs a physical passport and inspection by a CBP officer. No code scans, no NFC signal is sent and no information goes to an agency.
+
+### Renew Medicaid without paperwork
+
+Start at `/prototype/?start=renewal`. Utah has not agreed to any of this. The case, dates, wages and employers are invented. The phone numbers and address on the Department of Workforce Services page are the real ones from its handout, and nothing contacts them.
+
+1. **Open the notification.** Login.gov says Utah’s Department of Workforce Services (DWS) has a Medicaid review due December 31 for Sam and Mia. Tap it. If it goes away, the review is under **Share → Benefits**.
+2. **Read what would be used.** Who Jordan is, the household, the address, the wages and other coverage each name their source. There is nothing to type. **Add a child** opens Family, and adding Leo makes the household five. **I moved** opens the address change.
+3. **Approve.** Press **Approve and renew**. The IRS, Utah wage records and Utah Medicaid answer in turn. Press **See your coverage** for the receipt: both children through December 31, 2027, and what went to DWS from where, once. The card is in the pocket and the share is in **Activity**.
+4. **Reuse it.** On the card press **Use this for SNAP too**, then **Approve for SNAP**. The SNAP review uses the same facts.
+5. **Say something changed.** Press your initials, then **Start this wallet over**. Open the review, press **This changed** on Income and choose **My hours changed**. Approve. DWS asks for one pay stub by January 15 and the children stay covered. **How to send it** lists myCase, phone, mail, fax and an office.
+6. **See a mismatch.** Open `/prototype/?start=mismatch`, or press your initials and choose **Start with a wage mismatch** (shown on a tall screen). Utah’s wage records list a second employer. Approving leads to one question about that job, a due date and coverage that continues.
+7. **Decline, or renew another way.** Start over and press **Decline**. Nothing is shared and the DWS page says what happens next and by when. **Renew another way** is always on the request. It lists the ways that need no app and says that using the app is optional.
+8. **Switch to Casey.** Casey lives in North Carolina and has no review due.
 
 ### More to try
 
