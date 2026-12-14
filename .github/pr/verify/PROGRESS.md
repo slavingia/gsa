@@ -209,3 +209,9 @@ Lightened the fine lines on the Social Security card and darkened the printed le
 Casey’s passport still said Coming home after the declaration was sent. It now says At the airport. Both passports reopen their own arrival instructions without sending another declaration. Added the return and repeat check to the browser test. Used the natural scroll position after Done for the new pictures. Replayed the trip in Chromium and WebKit at both phone heights, and in WebKit on the smaller sizes down to 320 × 568.
 
 Lint, typecheck, web export and all 20 browser cases passed. No console errors or failed requests. All four signature tests passed. Independently checked each CBOR digest and the ES256 signature with a second implementation. The web bundle starts with `entry-ac7907e6`.
+
+## December 13, 2026 · Test the walkthrough as written
+
+Rewrote the five-minute walkthrough from the first IRS visit, with alternate starts, a second visit, both responses to the alert, a later sign-out from Activity, a proof of age, both checkpoint methods and a declaration. Replayed those exact actions in the new export with motion on, from a blank tab in Chromium at 390 × 664 and WebKit at 390 × 844. Both finished in Share. Reviewed the resulting account, report, wallet, reader and arrival screens. Used the synthetic selfie.
+
+Added the IRS instructions for ITIN holders to the [sources](SOURCES.md), alongside references for the older examples involving physical military IDs, FedNow, Trump Accounts and parks passes. Kept the no-SSN proposal separate from current sign-in options. The program count describes places people live. We could not verify enrollment, phone compatibility or support for the exact online presentation by each issuer.
