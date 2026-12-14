@@ -7,12 +7,11 @@ import { sha256 } from '@noble/hashes/sha2.js';
 
 import { concat, encode, wrap, type Bytes } from './cbor';
 
-/** Characteristics of the mdoc service in mdoc peripheral server mode (18013-5, 8.3.3.1.1.4, table 12). */
+/** Characteristics of the mdoc service in mdoc peripheral server mode (18013-5, 8.3.3.1.1.4, table 12). It has no Ident. */
 export const PERIPHERAL_SERVER = {
   state: '00000005-a123-48ce-896b-4c76973373e6',
   client2Server: '00000006-a123-48ce-896b-4c76973373e6',
   server2Client: '00000007-a123-48ce-896b-4c76973373e6',
-  ident: '00000008-a123-48ce-896b-4c76973373e6',
   l2cap: '0000000b-a123-48ce-896b-4c76973373e6',
 } as const;
 

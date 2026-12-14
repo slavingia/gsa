@@ -45,9 +45,10 @@ export default function Account() {
         ))}
       </Sheet>
       <Note>These are sample people. Switching starts that person’s wallet fresh, and so does starting over.</Note>
-      <Heading>Passport chip</Heading>
+      <Heading>Readers</Heading>
       <Sheet>
         <Row first minHeight={64} left={<IconTile name="doc" />} title="Read a passport chip" sub="The reader behind the passport step" right={chevron} onPress={() => router.push('/chip')} />
+        <Row minHeight={64} left={<IconTile name="qr" />} title="Read an ID nearby" sub="The reader a checkpoint points at a phone" right={chevron} onPress={() => router.push('/nearby')} />
       </Sheet>
       <Heading>Sound and touch</Heading>
       <Sheet>

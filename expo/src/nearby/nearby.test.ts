@@ -10,7 +10,7 @@ import { MDL_DOCTYPE, MDL_NAMESPACE, type ItemsRequest, type SampleHolder, type 
 import { verifyDeviceResponse } from '../mdoc/verify';
 import { decode, encode, fromBase64, hex, same, toBase64, unhex, unwrap, type Bytes } from './cbor';
 import { parseEngagement, parseMdocUri, uuidBytes, uuidString } from './engagement';
-import { bleIdent, Joiner, PERIPHERAL_SERVER, pieceSize, split, STATE_END, STATE_START } from './frames';
+import { bleIdent, CENTRAL_CLIENT, Joiner, PERIPHERAL_SERVER, pieceSize, split, STATE_END, STATE_START } from './frames';
 import { gattTransport, type GattLink } from './gatt';
 import { parseDeviceRequest, StandInHolder, standInFor } from './holder';
 import { Cipher, coseKeyBytes, deviceRequest, iv, newKeyPair, readNearby, sessionKeys, sessionTranscript, uncompressed, type Transport } from './session';
@@ -192,7 +192,7 @@ async function gattServer(standIn: StandInHolder, mtu: number) {
   const link: GattLink = {
     mtu,
     read: async (c) => {
-      assert.equal(c, PERIPHERAL_SERVER.ident);
+      assert.equal(c, CENTRAL_CLIENT.ident);
       return bleIdent(standIn.engagement.deviceKeyBytes);
     },
     write: async (c, value) => {
@@ -221,7 +221,7 @@ test('reads the stand-in holder over simulated Bluetooth at a small MTU', async 
   const standIn = new StandInHolder(holder);
   const server = await gattServer(standIn, 23);
   const engagement = standIn.engagement;
-  const read = await readNearby(engagement, () => gattTransport(server.link, { ident: bleIdent(engagement.deviceKeyBytes) }), REQUEST, verify);
+  const read = await readNearby(engagement, () => gattTransport(server.link, { ident: { characteristic: CENTRAL_CLIENT.ident, value: bleIdent(engagement.deviceKeyBytes) } }), REQUEST, verify);
   assert.equal(read.verified.ok, true);
   assert.deepEqual(server.states, [STATE_START, STATE_END]);
   assert.ok(server.writes() > 3);
@@ -231,7 +231,7 @@ test('reads the stand-in holder over simulated Bluetooth at a small MTU', async 
 test('refuses a phone whose Ident does not match the code', async () => {
   const { holder } = recording();
   const server = await gattServer(new StandInHolder(holder), 185);
-  await assert.rejects(gattTransport(server.link, { ident: new Uint8Array(16) }), /not the phone/);
+  await assert.rejects(gattTransport(server.link, { ident: { characteristic: CENTRAL_CLIENT.ident, value: new Uint8Array(16) } }), /not the phone/);
 });
 
 test('stops waiting when the holder ends the session over State', async () => {

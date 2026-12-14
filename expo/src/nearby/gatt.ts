@@ -19,13 +19,13 @@ export type GattLink = {
 const C = PERIPHERAL_SERVER;
 
 /**
- * Starts the mdoc service on a connected link: checks Ident when the expected value is given, listens on
+ * Starts the mdoc service on a connected link: checks an Ident characteristic when one is given (the central client mode tables have one), listens on
  * Server2Client and State, and writes 0x01 to State. Each exchange writes one message in pieces and waits for one back.
  */
-export async function gattTransport(link: GattLink, options: { ident?: Bytes; timeoutMs?: number } = {}): Promise<Transport> {
+export async function gattTransport(link: GattLink, options: { ident?: { characteristic: string; value: Bytes }; timeoutMs?: number } = {}): Promise<Transport> {
   if (options.ident) {
-    const ident = await link.read(C.ident);
-    if (!same(ident, options.ident)) throw new Error('That is not the phone that showed the code.');
+    const ident = await link.read(options.ident.characteristic);
+    if (!same(ident, options.ident.value)) throw new Error('That is not the phone that showed the code.');
   }
   const joiner = new Joiner();
   let waiting: { resolve: (b: Bytes) => void; reject: (e: Error) => void } | null = null;
