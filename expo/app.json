@@ -45,9 +45,11 @@
       [
         "react-native-nfc-manager",
         {
-          "nfcPermission": "Reads the chip in your passport. Nothing is saved or sent.",
+          "nfcPermission": "Reads the chip in your passport or federal ID card. Nothing is saved or sent.",
           "selectIdentifiers": [
-            "A0000002471001"
+            "A0000002471001",
+            "A000000308000010000100",
+            "A00000030800001000"
           ],
           "includeNdefEntitlement": false
         }
