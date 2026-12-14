@@ -97,6 +97,8 @@ type ScreenProps = {
   stack?: ReactNode;
   /** A credential card shown under the title. It brings its own arrival, so it is left out of the stagger. */
   card?: ReactNode;
+  /** Replaces the words in the mark at the top, on the one screen that can read something real. */
+  mark?: string;
   children?: ReactNode;
 };
 
@@ -110,7 +112,7 @@ function denimAt(at: number, alpha: number) {
   return `rgba(${mix(43, 5)},${mix(65, 12)},${mix(108, 34)},${alpha})`;
 }
 
-export function Screen({ title, nav, backSound, right, tabs, lead, nudge = 0, reveal = 0, actions, stack, card, children }: ScreenProps) {
+export function Screen({ title, nav, backSound, right, tabs, lead, nudge = 0, reveal = 0, actions, stack, card, mark = 'Concept, sample data', children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
@@ -147,7 +149,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, nudge = 0, re
       {/* The mark sits above everything on the screen, a carried card included. */}
       <View style={{ paddingTop: top, alignItems: 'center', zIndex: 20, pointerEvents: 'none' }}>
         <View style={styles.pill}>
-          <Txt style={type(11.5, 16, 600, '#FFFFFF')}>Concept, sample data</Txt>
+          <Txt style={type(11.5, 16, 600, '#FFFFFF')}>{mark}</Txt>
         </View>
       </View>
       <View style={styles.bar}>

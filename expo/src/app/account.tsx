@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Radio, Toggle } from '../components/controls';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
-import { Heading, IconTile, Note, Row, Sheet } from '../components/ui';
+import { chevron, Heading, IconTile, Note, Row, Sheet } from '../components/ui';
 import { PERSONAS, type PersonaId } from '../data';
 import { feel } from '../feel';
 import { replayOpening, setHaptics, setPersona, setSound, startOver, useWallet } from '../store';
@@ -45,6 +45,13 @@ export default function Account() {
         ))}
       </Sheet>
       <Note>These are sample people. Switching starts that person’s wallet fresh, and so does starting over.</Note>
+      <Heading>Readers</Heading>
+      <Sheet>
+        <Row first minHeight={64} left={<IconTile name="doc" />} title="Read a passport chip" sub="The reader behind the passport step" right={chevron} onPress={() => router.push('/chip')} />
+        <Row minHeight={64} left={<IconTile name="id" />} title="Ask for a mobile ID" sub="How a website checks a license" right={chevron} onPress={() => router.push('/mobile-id')} />
+        <Row minHeight={64} left={<IconTile name="qr" />} title="Read an ID nearby" sub="The reader a checkpoint points at a phone" right={chevron} onPress={() => router.push('/nearby')} />
+        <Row minHeight={64} left={<IconTile name="id" />} title="Read a license barcode" sub="A fallback that reads but cannot verify" right={chevron} onPress={() => router.push('/license-scan')} />
+      </Sheet>
       <Heading>Sound and touch</Heading>
       <Sheet>
         <Row

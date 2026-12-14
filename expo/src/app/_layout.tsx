@@ -1,5 +1,5 @@
 import { PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold, useFonts } from '@expo-google-fonts/public-sans';
-import { SplashScreen, Stack, type ErrorBoundaryProps } from 'expo-router';
+import { router, SplashScreen, Stack, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Linking, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
@@ -23,6 +23,13 @@ export default function Layout() {
   }, []);
   useEffect(() => {
     if (ready) SplashScreen.hide();
+  }, [ready]);
+  // A build can be told to open on one screen, for looking at it on a simulator where nothing can tap.
+  useEffect(() => {
+    const start = process.env.EXPO_PUBLIC_START_AT;
+    if (!ready || !start) return;
+    const timer = setTimeout(() => router.push(start as Href), 600);
+    return () => clearTimeout(timer);
   }, [ready]);
 
   // On a wide browser window the app sits in a phone-sized frame. Everywhere else it fills the screen.
@@ -63,6 +70,14 @@ export default function Layout() {
               <Stack.Screen name="tax" options={{ title: 'Share request', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="rental" options={{ title: 'Rental request', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="trip" options={{ title: 'Check-in request', animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="taxid" options={{ title: 'Taxpayer ID' }} />
+              <Stack.Screen name="irs" options={{ title: 'Share request', animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="itin" options={{ title: 'Verify without an SSN', animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="itin-chip" options={{ title: 'Read your passport' }} />
+              <Stack.Screen name="itin-check" options={{ title: 'IRS record check' }} />
+              <Stack.Screen name="itin-done" options={{ title: 'You are verified', animation: 'fade' }} />
+              <Stack.Screen name="chip" options={{ title: 'Read a passport chip' }} />
+              <Stack.Screen name="mobile-id" options={{ title: 'Ask for a mobile ID' }} />
               <Stack.Screen name="add" options={{ title: 'Add to your wallet', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="sweep" options={{ title: 'Check for cards' }} />
               <Stack.Screen name="child" options={{ title: 'About your child' }} />

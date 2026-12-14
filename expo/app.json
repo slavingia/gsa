@@ -7,7 +7,8 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sahillavingia.walletconcept"
     },
     "android": {
       "adaptiveIcon": {
@@ -16,7 +17,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.sahillavingia.walletconcept"
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -38,6 +40,34 @@
           "backgroundColor": "#1B2A4E",
           "image": "./assets/splash-icon.png",
           "imageWidth": 190
+        }
+      ],
+      [
+        "react-native-nfc-manager",
+        {
+          "nfcPermission": "Reads the chip in your passport. Nothing is saved or sent.",
+          "selectIdentifiers": [
+            "A0000002471001"
+          ],
+          "includeNdefEntitlement": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scans the code on another phone, or the barcode on a license, to read an ID. Nothing is saved or sent.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "neverForLocation": true,
+          "modes": [],
+          "bluetoothAlwaysPermission": "Connects to the phone showing an ID, over Bluetooth, to read it. Nothing is saved or sent."
         }
       ]
     ],

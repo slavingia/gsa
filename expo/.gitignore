@@ -39,3 +39,10 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Generated native projects
+/ios
+/android
+
+# AAMVA's VICAL, loaded by hand with npm run vical. Its terms do not allow republishing it.
+src/mdoc/vical.local.ts

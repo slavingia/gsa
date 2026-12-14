@@ -1,4 +1,4 @@
-"""Taps through the web build of the prototype as both sample people and reports anything that went wrong.
+"""Taps through the web build of the prototype as each sample person and reports anything that went wrong.
 
 It serves ../prototype under /gsa/prototype/ (the address GitHub Pages uses), opens it in a headless browser at
 phone size, drags the cards about, walks every flow, and prints the sounds each step started. It exits with an
@@ -103,6 +103,7 @@ def main():
                 "employee": "Federal employee, Internal Revenue Service",
                 "cac": "Common Access Card, Department of Defense",
                 "parks": "National parks pass, National Park Service",
+                "itin": "Taxpayer ID, Internal Revenue Service",
             }
 
             def box(label):
@@ -270,6 +271,39 @@ def main():
             expect("Casey now holds a Family card", order(), ["passport", "license", "cac", "family"])
             tap_label("Account and settings"); tap("Start this wallet over"); see("last checked today"); step("started over", 2200)
             expect("Casey's cards after starting over", order(), ["passport", "license", "cac"])
+
+            # Someone with no Social Security number starts signed in, is verified from a passport chip and the
+            # IRS's record of their ITIN, and then opens an IRS account.
+            tap_label("Account and settings"); see("Viewing as"); tap("Ana Lima"); step("account, Ana chosen", 400)
+            tap_label("Close"); see("agencies cannot rely on it yet"); step("Ana's wallet, not verified", 2200)
+            expect("Ana holds no cards before verifying", order(), [])
+            tap("Share"); see("Once you are verified"); step("Ana's share tab", 500)
+            tap("IRS Online Account"); see("You are signed in, not verified"); step("IRS asks, verified person missing", 600)
+            tap("Verify without an SSN"); see("What stands in for it"); step("verify without an SSN", 600)
+            tap("Agree and start"); see("Check with the IRS"); step("passport chip read", 600)
+            tap("Check with the IRS"); see("Finish verifying"); step("IRS record check", 600)
+            tap("Finish verifying"); see("In your wallet now"); step("Ana is verified", 1600)
+            tap("Answer the IRS"); see("No Social Security number is asked for or sent."); step("IRS request", 600)
+            tap("Approve 3 items", wait=3600); see("No open requests"); see("Prove your taxpayer ID"); step("IRS account opened", 600)
+            tap("Wallet"); see("Verified person"); step("Ana's wallet, verified", 2200)
+            expect("Ana now holds a taxpayer card", order(), ["itin"])
+            tap_label(CARDS["itin"], card=True); see("Checked with the IRS today"); step("taxpayer ID", 900)
+            tap("Number"); see("As the IRS issued it"); step("taxpayer ID, the number", 500)
+            tap("Show a code"); see("new code in"); step("taxpayer ID code", 500)
+            tap("Done"); tap_label("Back")
+            tap_label("Verified person. Open the details"); see("matches your passport and the IRS"); step("Ana's verified person", 900)
+            tap_label("Back")
+            tap("Activity"); see("Verified person, ITIN, name, birth date"); see("Passport chip, face, taxpayer ID on record"); step("Ana's activity", 500)
+            tap("Wallet")
+            tap("Add a credential or relationship"); tap("A card from an agency"); see("Nothing new today"); step("Ana checks for cards", 400)
+            tap("Done")
+
+            # The reader on its own. A browser has no NFC, so it reads the sample chip.
+            tap_label("Account and settings"); tap("Read a passport chip"); see("No NFC here, so the sample chip stands in."); step("chip reader", 500)
+            tap("Read the sample chip"); see("Sample Document Signer"); see("2 of 2 read match the signed list"); see("ANA LIMA"); step("sample chip read", 500)
+            tap_label("Close"); tap_label("Close")
+            tap_label("Account and settings"); tap("Start this wallet over"); see("agencies cannot rely on it yet"); step("Ana started over", 2200)
+            expect("Ana's cards after starting over", order(), [])
             browser.close()
     finally:
         server.terminate()

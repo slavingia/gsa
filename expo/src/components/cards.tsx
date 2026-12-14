@@ -78,6 +78,8 @@ type CardProps = {
   /** Stamp the seal once the card has landed. */
   stamp?: boolean;
   quietStamp?: boolean;
+  /** No seal at all, for a card that nobody has verified yet. */
+  bare?: boolean;
   /** A shorter card without the row of details. The wallet sets this itself; left out, the card only tightens a little on a short screen. */
   compact?: boolean;
   /**
@@ -94,7 +96,7 @@ type CardProps = {
 const FOLLOW = { duration: 130, dampingRatio: 1 };
 
 /** A credential shown at full size. It arrives on a spring and a band of light crosses it once. */
-export function FullCard({ bg, ink, title, label, value, fields, labelColor, stripe, arrive = 'rise', delay = 0, stamp, quietStamp, compact, tilt = 'side', onPress, pressLabel }: CardProps) {
+export function FullCard({ bg, ink, title, label, value, fields, labelColor, stripe, arrive = 'rise', delay = 0, stamp, quietStamp, bare, compact, tilt = 'side', onPress, pressLabel }: CardProps) {
   const text = ink ? C.ink : '#FFFFFF';
   const tight = useShort() && compact === undefined;
   const still = useReducedMotion();
@@ -196,7 +198,7 @@ export function FullCard({ bg, ink, title, label, value, fields, labelColor, str
               {value}
             </Txt>
           </View>
-          {stamp ? <Stamp fill={sealFill} check={sealCheck} delay={delay + 430} quiet={quietStamp} /> : <Seal fill={sealFill} check={sealCheck} />}
+          {bare ? null : stamp ? <Stamp fill={sealFill} check={sealCheck} delay={delay + 430} quiet={quietStamp} /> : <Seal fill={sealFill} check={sealCheck} />}
         </View>
         {compact ? null : (
           <View style={{ marginTop: 'auto', flexDirection: 'row', gap: 10 }}>

@@ -1,7 +1,7 @@
 // The sample people and cards the prototype can show. Every name and record here is made up.
 import { C } from './theme';
 
-export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks';
+export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'itin';
 
 export type CardDef = {
   title: string;
@@ -12,7 +12,7 @@ export type CardDef = {
   titleColor: string;
   issuerColor: string;
   /** Screen that opens when the card is tapped or carried out of the pocket. */
-  href: '/passport' | '/license' | '/family' | '/veteran' | '/employee' | '/cac' | '/parks';
+  href: '/passport' | '/license' | '/family' | '/veteran' | '/employee' | '/cac' | '/parks' | '/taxid';
   /** The face of the card, seen when it is out of the pocket: who holds it and a row of details. */
   face: { label: string; fields: [string, string][]; labelColor: string; ink?: boolean };
 };
@@ -90,10 +90,21 @@ export const CARDS: Record<CardId, CardDef> = {
     href: '/parks',
     face: { label: 'Held by', fields: [['Kind', 'Military'], ['Admits', 'One car'], ['Valid thru', 'No end']], labelColor: '#F2DCCB' },
   },
+  // The card someone with no Social Security number is given once the IRS has confirmed their taxpayer number.
+  itin: {
+    title: 'Taxpayer ID',
+    issuer: 'Internal Revenue Service',
+    from: 'the IRS',
+    bg: C.cardSlate,
+    titleColor: '#FFFFFF',
+    issuerColor: '#CFDAE8',
+    href: '/taxid',
+    face: { label: 'Held by', fields: [['Kind', 'ITIN'], ['Issued by', 'IRS'], ['Checked', 'Dec 2026']], labelColor: '#CFDAE8' },
+  },
 };
 
 /** Every card there is, in the order they are drawn. A person holds some of them. */
-export const ALL_CARDS: CardId[] = ['passport', 'license', 'family', 'veteran', 'employee', 'cac', 'parks'];
+export const ALL_CARDS: CardId[] = ['passport', 'license', 'family', 'veteran', 'employee', 'cac', 'parks', 'itin'];
 
 export type LogIcon = 'calc' | 'heart' | 'health' | 'bank' | 'building' | 'person' | 'plane' | 'qr' | 'id' | 'doc' | 'wallet';
 
@@ -101,7 +112,7 @@ export type LogIcon = 'calc' | 'heart' | 'health' | 'bank' | 'building' | 'perso
 export type Child = { name: string; first: string; age: number; born: string; trump?: 'active' | 'claim' };
 
 /** Something an agency or app is asking this person for. Each has its own screen. */
-export type Ask = { id: 'claim' | 'ktn' | 'rental' | 'trip' | 'tax'; icon: LogIcon; title: string; sub: string; href: '/claim' | '/ktn' | '/rental' | '/trip' | '/tax' };
+export type Ask = { id: 'claim' | 'ktn' | 'rental' | 'trip' | 'tax' | 'irs'; icon: LogIcon; title: string; sub: string; href: '/claim' | '/ktn' | '/rental' | '/trip' | '/tax' | '/irs' };
 
 /** The free parks pass this person can be given, and the fact that earns it. */
 export type Pass = { kind: string; short: string; thru: string; why: string; proof: string; from: string };
@@ -116,7 +127,7 @@ export type LogEntry = {
   active: boolean;
 };
 
-export type PersonaId = 'jordan' | 'casey';
+export type PersonaId = 'jordan' | 'casey' | 'ana';
 
 export type Persona = {
   id: PersonaId;
@@ -134,8 +145,23 @@ export type Persona = {
   nextChild: Child;
   /** Open requests waiting for an answer. */
   asks: Ask[];
-  /** The pass that "Check for cards" finds. */
-  pass: Pass;
+  /** The pass that "Check for cards" finds, for someone who has earned one. */
+  pass?: Pass;
+  /**
+   * Someone with no Social Security number, who files taxes with an Individual Taxpayer Identification Number.
+   * They start signed in and not verified. The wallet verifies them from the chip in their own country's passport
+   * and the record the IRS made when it issued the number.
+   */
+  itin?: {
+    /** The sample number, and the same number with all but the end hidden. */
+    number: string;
+    masked: string;
+    /** The country that issued the passport, and when the passport on the chip runs out. */
+    country: string;
+    passportThru: string;
+    /** The year the IRS issued the number, against a passport that has since been renewed. */
+    since: string;
+  };
   /**
    * The facts behind the Verified person card. An ID goes out of date: people move and change their names.
    * The wallet keeps what the ID says apart from what is true now, so nobody has to retype an old address to pass a check.
@@ -144,6 +170,10 @@ export type Persona = {
     /** A name still printed on an ID after a legal name change. */
     oldName?: { name: string; where: string };
     idAddress: string;
+    /** Where that address is printed. Left out, it is the driver’s license. */
+    idSource?: string;
+    /** The record the legal name matches. Left out, it is Social Security. */
+    nameSource?: string;
     currentAddress: string;
     /** Sample addresses to move to. The prototype offers these instead of asking anyone to type one. */
     moves: string[];
@@ -231,6 +261,36 @@ export const PERSONAS: Record<PersonaId, Persona> = {
       { id: 'dmv', icon: 'building', title: 'State DMV', what: 'Verified person, address', meta: 'GSA · one-time, Nov 3', status: 'Shared', active: false },
       { id: 'lease', icon: 'bank', title: 'Apartment application', what: 'Proof of service, income', meta: 'DoD · Oct 12', status: 'Declined', active: false },
     ],
+  },
+  ana: {
+    id: 'ana',
+    name: 'Ana Lima',
+    first: 'Ana',
+    initials: 'AL',
+    about: 'Files taxes with an ITIN, no SSN',
+    born: '02/17/1991',
+    cards: [],
+    children: [],
+    nextChild: { name: 'Luca Lima', first: 'Luca', age: 2, born: '06/04/2024' },
+    asks: [{ id: 'irs', icon: 'calc', title: 'IRS Online Account', sub: 'Asks for a verified person.', href: '/irs' }],
+    itin: { number: '900-00-0000', masked: '•••-••-0000', country: 'Brazil', passportThru: '05 / 2034', since: '2019' },
+    identity: {
+      idAddress: '18 Sample St, Newark',
+      idSource: 'On your IRS record',
+      nameSource: 'your passport and the IRS',
+      currentAddress: '62 Example Ave, Queens',
+      moves: ['7 Sample Ct, Elizabeth', '33 Example Rd, Yonkers'],
+    },
+    delegation: {
+      agency: 'the IRS',
+      can: ['Talk to the IRS for you', 'See your tax transcripts', 'Answer letters and notices', 'Check on a refund'],
+      people: [
+        { name: 'Rafa Lima', relation: 'Spouse', sub: 'Spouse · on your tax return', icon: 'spouse' },
+        { name: 'Dana Cruz', relation: 'Tax preparer', sub: 'Tax preparer · verified person', icon: 'person' },
+      ],
+      actFor: [],
+    },
+    log: [],
   },
 };
 

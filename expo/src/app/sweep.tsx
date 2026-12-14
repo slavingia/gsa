@@ -20,6 +20,7 @@ const HOLDER: Record<CardId, string> = {
   employee: 'Treasury',
   cac: 'Department of Defense',
   parks: 'National Park Service',
+  itin: 'Internal Revenue Service',
 };
 
 /**
@@ -33,14 +34,16 @@ export default function Sweep() {
   const [start] = useState({ held: ALL_CARDS.filter((c) => c !== 'parks' && order.includes(c)), had: passAdded });
   const sources: Source[] = [
     ...start.held.map((c): Source => ({ title: HOLDER[c], sub: CARDS[c].title, result: 'In your wallet', tone: 'plain' })),
-    { title: HOLDER.parks, sub: CARDS.parks.title, icon: 'doc', result: start.had ? 'In your wallet' : 'New', tone: start.had ? 'plain' : 'new' },
+    ...(person.pass ? [{ title: HOLDER.parks, sub: CARDS.parks.title, icon: 'doc', result: start.had ? 'In your wallet' : 'New', tone: start.had ? 'plain' : 'new' } satisfies Source] : []),
   ];
   const [done, setDone] = useState(false);
   const step = useAnswers(sources.length, () => {
     setDone(true);
-    feel(start.had ? 'tick' : 'success', start.had ? 'light' : 'success');
+    feel(nothing ? 'tick' : 'success', nothing ? 'light' : 'success');
   });
-  const found = done && !start.had;
+  const pass = person.pass;
+  const nothing = start.had || !pass;
+  const found = done && !nothing;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const add = () => {
     addPass();
@@ -50,17 +53,17 @@ export default function Sweep() {
     <Screen
       title="Check for cards"
       nav="close"
-      lead={!done ? 'Each agency answers for its own records.' : found ? `The Park Service learns one thing: ${person.pass.proof.toLowerCase()}.` : 'Nothing new today. The wallet asks again each time you sign in.'}
+      lead={!done ? 'Each agency answers for its own records.' : found && pass ? `The Park Service learns one thing: ${pass.proof.toLowerCase()}.` : 'Nothing new today. The wallet asks again each time you sign in.'}
       actions={!done ? <Button primary label="Asking the agencies" busy /> : found ? <Button primary label="Add the pass" onPress={add} sound="send" /> : <Button primary label="Done" onPress={close} sound="back" />}>
       <Intro>Asking what each agency holds in your name.</Intro>
       <View style={{ marginTop: 16 }}>
         <Answers sources={sources} step={step} />
       </View>
-      {found ? (
+      {found && pass ? (
         <Rise from={10}>
           <Heading>New for you</Heading>
           <Sheet>
-            <Row first minHeight={68} left={<MiniCard icon="doc" bg={CARDS.parks.bg} />} title={person.pass.kind} sub={`${person.pass.why} · ${person.pass.from} confirms it`} right={<Status>Free</Status>} />
+            <Row first minHeight={68} left={<MiniCard icon="doc" bg={CARDS.parks.bg} />} title={pass.kind} sub={`${pass.why} · ${pass.from} confirms it`} right={<Status>Free</Status>} />
           </Sheet>
         </Rise>
       ) : null}
