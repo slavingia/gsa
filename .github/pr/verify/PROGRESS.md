@@ -163,3 +163,13 @@ A later IRS session starts directly, followed by a Login.gov banner. The prompt 
 - Retook the first and later sign-in clips and inspected the handoffs. Checked the concept pill in all 406 frames and found no decodable records. Ran a keyboard-only walkthrough from the IRS through the field list, selfie, both sign-in responses and later session termination at both heights. All operations worked. The inset focus ring crowded some letters on small links including Done and End session. Keeping the target-spacing follow-up separate from the functional change.
 
 Lint, typecheck, web export and all 20 browser cases passed on the IRS sign-in build, including the one-tab assertions and both people’s original wallet demo. No console errors, failed requests or incorrect outcomes. Repeated the four signature tests and independent digest and signature checks. The entry bundle starts with `entry-3d84bd8d`.
+
+## December 13, 2026 · Milestone for IRS sign-in
+
+Open **`/prototype/?start=utah`** on a host serving commit `1d485788125b5e6da5442dd12a245038d04f4a38`. The directory alone has the same start. The [owner’s preview address](https://login-wallet-concept.vercel.app/prototype/?start=utah) tracks the build the owner deploys. Check that the first screen says “Sign in to your account”. A preview of the previous milestone starts in the wallet. There was no deployment from this branch during this work. The [commit-specific viewer](https://htmlpreview.github.io/?https://github.com/slavingia/gsa/blob/1d485788125b5e6da5442dd12a245038d04f4a38/prototype/index.html) loads the exported files from GitHub through a third party. Declining camera access uses a synthetic portrait.
+
+1. Continue with Login.gov, choose the Utah mobile driver license, share in GET Mobile ID and take a selfie. The IRS opens to Jordan’s account.
+2. Sign out and continue again in the same tab. Open the Login.gov notification. Yes leaves the session alone. No immediately signs the IRS session out and offers Activity. Sign in again to try the other answer.
+3. In **Login.gov wallet → Activity** use **End session** then **Open IRS**. The session stays closed. A reload restarts the example. `?start=verified` opens the filled wallet. `?start=casey` starts at the IRS with Casey’s passport first.
+
+The project is a personal design proposal. See [what runs locally, what’s acted, and the reference screens](SOURCES.md#irs-sign-in-and-alerts).
