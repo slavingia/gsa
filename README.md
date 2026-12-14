@@ -29,7 +29,7 @@ After changing the app, run `npm run lint`, `npm run typecheck` and `npm run exp
 
 ## The passport chip reader
 
-`expo/src/chip/` is a working reader for the chip in a passport, written to ICAO Doc 9303. It derives the access keys from the photo page, runs Basic Access Control, reads the files over secure messaging, and checks the country's signature on them (passive authentication). `npm test` in `expo/` checks it against the worked example in the standard and against a sample chip, including a changed file, a changed signature, an untrusted signer and a reply altered on the way.
+`expo/src/chip/` is a working reader for the chip in a passport, written to ICAO Doc 9303. It derives the access keys from the photo page, opens the chip with PACE when the chip offers it and with Basic Access Control when it does not, reads the files over secure messaging, and checks the country's signature on them (passive authentication) against the country signing certificates in the German Master List. `npm test` in `expo/` checks it against the worked example in the standard and against a sample chip, including a changed file, a changed signature, an untrusted signer and a reply altered on the way.
 
 The prototype's story reads a sample chip in software, so the step works in a browser. No browser can reach a real passport's chip, and neither can a simulator: that takes a phone's NFC radio in a native build.
 
@@ -47,8 +47,8 @@ What has and has not been checked:
 - The native iOS build was run in a simulator, where the story's passport step and the reader screen both read the sample chip correctly. A simulator has no NFC.
 - The reader is checked against the standard's worked example, a sample chip, and security objects signed by OpenSSL with RSA (PKCS #1 v1.5), RSA-PSS and ECDSA over NIST and Brainpool curves.
 - It has not been run against a real passport. The radio code in `expo/src/chip/nfc.ts` is checked only through a stand-in for the radio.
-- It opens chips with Basic Access Control, not PACE. A passport that only allows PACE will refuse it.
-- It shows that a chip's files are intact and signed. It does not carry a list of countries' certificates, so for a real passport it cannot say the signer is one its country vouches for.
+- PACE (ECDH with the generic mapping and AES, on the standard NIST and Brainpool curves) is checked command by command against the worked example in Doc 9303 Part 11, Appendix G.1, and by reading the sample chip over each protocol and curve. It has not been run against a real chip. Chips that offer only the integrated mapping, Chip Authentication Mapping or classic Diffie-Hellman PACE fall back to Basic Access Control.
+- For a real passport, the document signer must have been issued by a country signing certificate of the issuing state in the German Master List, which the BSI publishes. `npm run masterlist` downloads it again, checks its signature, and rewrites `expo/src/chip/masterlist.ts`. The bundled copy is the one dated in that file. Certificate revocation lists are not checked.
 - Reads past 32 KB in one file use a different command, which is checked only against the sample chip.
 
 ## Checking a mobile ID

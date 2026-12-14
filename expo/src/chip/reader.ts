@@ -3,11 +3,17 @@
 import forge from 'node-forge';
 
 import { readLength, text, toBinary, type Bytes } from './bytes';
+import { randomBytes } from './crypto';
 import { mrzInformation, parseMrz, type Mrz, type MrzKey } from './mrz';
-import { basicAccessControl, FILE, readFile, type Transceive } from './session';
-import { verifySod, type PassiveResult } from './sod';
+import { choosePace, pace, PACE_CURVES, PACE_PROTOCOLS, parseCardAccess } from './pace';
+import { basicAccessControl, ChipError, FILE, readFile, readPlainFile, selectApplication, type Session, type Transceive } from './session';
+import { verifySod, type Anchor, type PassiveResult } from './sod';
+
+/** How the chip was opened: PACE when its EF.CardAccess offers a protocol this reader speaks, else Basic Access Control. */
+export type Access = { method: 'PACE' | 'BAC'; detail: string };
 
 export type ChipRead = {
+  access: Access;
   /** What the chip says is printed on the photo page. */
   mrz: Mrz;
   /** The chip's zone names the same document as the key it was opened with. */
@@ -43,9 +49,36 @@ export function faceImage(dg2: Bytes): ChipRead['face'] {
 
 export type Progress = (step: 'opening' | 'details' | 'photo' | 'signature' | 'checking', fraction?: number) => void;
 
-export async function readPassport(send: Transceive, key: MrzKey, anchorsPem: string[], random?: (n: number) => Bytes, onProgress?: Progress): Promise<ChipRead> {
+const WRONG_KEY = (status?: number) => status !== undefined && ((status & 0xfff0) === 0x63c0 || status === 0x6300);
+
+/**
+ * Opens a session with the chip. Reads EF.CardAccess first: if it offers PACE in a form this reader speaks, runs
+ * PACE and then selects the passport application over the new session. If there is no EF.CardAccess, or PACE
+ * fails for any reason other than a wrong key, it falls back to Basic Access Control, as Doc 9303 allows.
+ */
+export async function openChip(send: Transceive, information: string, random: (n: number) => Bytes = randomBytes): Promise<{ session: Session; access: Access }> {
+  let cardAccess: Bytes | null = null;
+  try {
+    cardAccess = await readPlainFile(send, FILE.cardAccess);
+  } catch {}
+  const infos = cardAccess ? parseCardAccess(cardAccess) : [];
+  const info = choosePace(infos);
+  if (info) {
+    try {
+      const session = await pace(send, info, information, random, infos.length > 1);
+      await selectApplication(send, session);
+      return { session, access: { method: 'PACE', detail: `${PACE_PROTOCOLS[info.protocol].cipher}, ${PACE_CURVES[info.parameterId!].name}` } };
+    } catch (e) {
+      if (e instanceof ChipError && WRONG_KEY(e.status)) throw e;
+    }
+  }
+  const session = await basicAccessControl(send, information, random);
+  return { session, access: { method: 'BAC', detail: infos.length ? '3DES, after PACE failed' : '3DES' } };
+}
+
+export async function readPassport(send: Transceive, key: MrzKey, anchors: Anchor[], random?: (n: number) => Bytes, onProgress?: Progress): Promise<ChipRead> {
   onProgress?.('opening');
-  const session = await basicAccessControl(send, mrzInformation(key), random);
+  const { session, access } = await openChip(send, mrzInformation(key), random);
   onProgress?.('details');
   const dg1 = await readFile(send, session, FILE.dg1);
   onProgress?.('photo', 0);
@@ -54,7 +87,7 @@ export async function readPassport(send: Transceive, key: MrzKey, anchorsPem: st
   const sod = await readFile(send, session, FILE.sod);
   onProgress?.('checking');
   const mrz = parseMrz(zoneOf(dg1));
-  const passive = verifySod(sod, { 1: dg1, 2: dg2 }, anchorsPem);
+  const passive = verifySod(sod, { 1: dg1, 2: dg2 }, anchors, mrz.issuingState);
   const matchesKey = mrz.checksOk && mrz.documentNumber === key.documentNumber && mrz.birthDate === key.birthDate && mrz.expiryDate === key.expiryDate;
-  return { mrz, matchesKey, faceBytes: dg2.length, face: faceImage(dg2), passive, genuine: passive.ok && matchesKey };
+  return { access, mrz, matchesKey, faceBytes: dg2.length, face: faceImage(dg2), passive, genuine: passive.ok && matchesKey };
 }

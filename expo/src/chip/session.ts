@@ -1,8 +1,9 @@
-// Opening a session with a passport chip and talking over it. Basic Access Control proves the reader has seen
-// the photo page and agrees fresh session keys. After that every command and answer is encrypted and carries a
-// MAC, with a counter that goes up by one each way (ICAO Doc 9303, Part 11, sections 4.3 and 9.8).
+// Opening a session with a passport chip and talking over it. Basic Access Control (or PACE, in pace.ts) proves
+// the reader has seen the photo page and agrees fresh session keys. After that every command and answer is
+// encrypted and carries a MAC, with a counter that goes up by one each way (ICAO Doc 9303, Part 11, sections 4.3
+// and 9.8). After BAC that is 3DES with an 8-byte counter; after PACE it is AES with a 16-byte one.
 import { concat, hex, readLength, same, tlv, xor, type Bytes } from './bytes';
-import { decrypt3des, deriveKey, encrypt3des, mac, pad, randomBytes, unpad } from './crypto';
+import { aesBlock, cmac8, decrypt3des, decryptAes, deriveKey, encrypt3des, encryptAes, mac, pad, randomBytes, unpad } from './crypto';
 import { accessKeys } from './mrz';
 
 /** Sends one command to the chip and returns its answer, status word included. */
@@ -27,9 +28,24 @@ function expectOk(response: Bytes, doing: string) {
 
 export const AID = Uint8Array.of(0xa0, 0x00, 0x00, 0x02, 0x47, 0x10, 0x01);
 
-export type Session = { ksEnc: Bytes; ksMac: Bytes; ssc: Bytes };
+/** Session keys and the send sequence counter. `aes` is set for a session PACE opened with AES. */
+export type Session = { ksEnc: Bytes; ksMac: Bytes; ssc: Bytes; aes?: boolean };
 
-function increment(ssc: Bytes) {
+/** Pads to the session cipher's block: 16 bytes for AES, 8 for 3DES. */
+export const smPad = (s: Session, data: Bytes) => pad(data, s.aes ? 16 : 8);
+
+/** Encrypts a command's or an answer's data. Under AES the IV is the counter encrypted with the session key. */
+export const smEncrypt = (s: Session, data: Bytes) => (s.aes ? encryptAes(s.ksEnc, aesBlock(s.ksEnc, s.ssc), smPad(s, data)) : encrypt3des(s.ksEnc, pad(data)));
+
+export const smDecrypt = (s: Session, data: Bytes) => unpad(s.aes ? decryptAes(s.ksEnc, aesBlock(s.ksEnc, s.ssc), data) : decrypt3des(s.ksEnc, data));
+
+/** The MAC over the counter and the data, padded to the block: retail MAC for 3DES, CMAC cut to 8 bytes for AES. */
+export const smMac = (s: Session, data: Bytes) => {
+  const input = smPad(s, concat(s.ssc, data));
+  return s.aes ? cmac8(s.ksMac, input) : mac(s.ksMac, input);
+};
+
+export function increment(ssc: Bytes) {
   for (let i = ssc.length - 1; i >= 0; i--) {
     ssc[i] = (ssc[i] + 1) & 0xff;
     if (ssc[i] !== 0) break;
@@ -70,11 +86,11 @@ export function protect(session: Session, header: Bytes, data?: Bytes, le?: numb
   const masked = Uint8Array.of(header[0] | 0x0c, header[1], header[2], header[3]);
   // A command with an odd instruction byte carries its data in object 85, with no padding marker in front.
   const odd = (header[1] & 1) === 1;
-  const sealed = data?.length ? encrypt3des(session.ksEnc, pad(data)) : null;
+  increment(session.ssc);
+  const sealed = data?.length ? smEncrypt(session, data) : null;
   const do87 = sealed ? (odd ? tlv(0x85, sealed) : tlv(0x87, concat(Uint8Array.of(0x01), sealed))) : new Uint8Array(0);
   const do97 = le === undefined ? new Uint8Array(0) : Uint8Array.of(0x97, 0x01, le);
-  increment(session.ssc);
-  const cc = mac(session.ksMac, pad(concat(session.ssc, pad(masked), do87, do97)));
+  const cc = smMac(session, concat(smPad(session, masked), do87, do97));
   const body = concat(do87, do97, tlv(0x8e, cc));
   return concat(masked, Uint8Array.of(body.length), body, Uint8Array.of(0x00));
 }
@@ -101,16 +117,16 @@ export function unprotect(session: Session, response: Bytes): { data: Bytes; sta
   }
   if (!do99 || !cc) throw new ChipError('The chip’s answer is not protected');
   increment(session.ssc);
-  if (!same(mac(session.ksMac, pad(concat(session.ssc, body.subarray(0, macEnd)))), cc)) throw new ChipError(`The chip’s answer failed its MAC (${hex(cc)})`);
+  if (!same(smMac(session, body.subarray(0, macEnd)), cc)) throw new ChipError(`The chip’s answer failed its MAC (${hex(cc)})`);
   let data: Bytes = new Uint8Array(0);
   if (do87) {
     const { length, start } = readLength(do87, 1);
-    data = unpad(decrypt3des(session.ksEnc, do87.subarray(do87[0] === 0x87 ? start + 1 : start, start + length)));
+    data = smDecrypt(session, do87.subarray(do87[0] === 0x87 ? start + 1 : start, start + length));
   }
   return { data, status: (do99[2] << 8) | do99[3] };
 }
 
-async function exchange(send: Transceive, session: Session, header: Bytes, data: Bytes | undefined, le: number | undefined, doing: string): Promise<Bytes> {
+export async function exchange(send: Transceive, session: Session, header: Bytes, data: Bytes | undefined, le: number | undefined, doing: string): Promise<Bytes> {
   const { data: answer, status } = unprotect(session, await send(protect(session, header, data, le)));
   if (status !== 0x9000) throw new ChipError(`${doing}: the chip answered ${status.toString(16).toUpperCase().padStart(4, '0')}`, status);
   return answer;
@@ -149,4 +165,26 @@ export async function readFile(send: Transceive, session: Session, fileId: numbe
   return concat(...parts).subarray(0, total);
 }
 
-export const FILE = { com: 0x011e, dg1: 0x0101, dg2: 0x0102, sod: 0x011d } as const;
+export const FILE = { cardAccess: 0x011c, com: 0x011e, dg1: 0x0101, dg2: 0x0102, sod: 0x011d } as const;
+
+/** Selects the passport application over a session PACE opened. */
+export async function selectApplication(send: Transceive, session: Session): Promise<void> {
+  await exchange(send, session, Uint8Array.of(0x00, 0xa4, 0x04, 0x0c), AID, undefined, 'Selecting the passport application');
+}
+
+/** Reads a file in the clear, as EF.CardAccess is read before any session. Returns null if the chip has no such file. */
+export async function readPlainFile(send: Transceive, fileId: number): Promise<Bytes | null> {
+  const selected = await send(Uint8Array.of(0x00, 0xa4, 0x02, 0x0c, 0x02, fileId >> 8, fileId & 0xff));
+  if (statusOf(selected) !== 0x9000) return null;
+  const head = expectOk(await send(Uint8Array.of(0x00, 0xb0, 0x00, 0x00, 0x04)), 'Reading a file');
+  const { length, start } = readLength(head, 1);
+  const total = start + length;
+  const parts: Bytes[] = [head];
+  for (let have = head.length; have < total; ) {
+    const part = expectOk(await send(Uint8Array.of(0x00, 0xb0, have >> 8, have & 0xff, Math.min(CHUNK, total - have))), 'Reading a file');
+    if (!part.length) throw new ChipError('The chip stopped sending a file part way through');
+    parts.push(part);
+    have += part.length;
+  }
+  return concat(...parts).subarray(0, total);
+}

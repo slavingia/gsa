@@ -1,5 +1,7 @@
-// The ciphers a passport chip speaks under Basic Access Control (ICAO Doc 9303, Part 11): two-key 3DES in CBC
-// mode with a zero IV, the ISO 9797-1 "retail" MAC, and SHA-1 key derivation.
+// The ciphers a passport chip speaks (ICAO Doc 9303, Part 11). Under Basic Access Control: two-key 3DES in CBC
+// mode with a zero IV, the ISO 9797-1 "retail" MAC, and SHA-1 key derivation. Under PACE with AES: AES in CBC
+// mode, AES-CMAC, and keys derived with SHA-1 or SHA-256.
+import { cbc, cmac, ecb } from '@noble/ciphers/aes.js';
 import forge from 'node-forge';
 
 import { concat, fromBinary, toBinary, type Bytes } from './bytes';
@@ -19,9 +21,9 @@ function run(algorithm: 'DES-CBC' | '3DES-CBC' | 'DES-ECB', key: Bytes, data: By
 export const encrypt3des = (key: Bytes, data: Bytes) => run('3DES-CBC', key, data, true);
 export const decrypt3des = (key: Bytes, data: Bytes) => run('3DES-CBC', key, data, false);
 
-/** ISO 9797-1 padding method 2: a 0x80 byte, then zeros to the next block. */
-export function pad(data: Bytes): Bytes {
-  const out = new Uint8Array(Math.floor(data.length / 8) * 8 + 8);
+/** ISO 9797-1 padding method 2: a 0x80 byte, then zeros to the next block (8 bytes for 3DES, 16 for AES). */
+export function pad(data: Bytes, block = 8): Bytes {
+  const out = new Uint8Array(Math.floor(data.length / block) * block + block);
   out.set(data);
   out[data.length] = 0x80;
   return out;
@@ -62,6 +64,25 @@ function parity(key: Bytes): Bytes {
 /** Derives a 3DES key from a seed. Counter 1 gives the encryption key and 2 the MAC key. */
 export function deriveKey(seed: Bytes, counter: 1 | 2): Bytes {
   return parity(sha1(concat(seed, Uint8Array.of(0, 0, 0, counter))).subarray(0, 16));
+}
+
+/** AES on one block, with no chaining. Secure messaging uses it to turn the counter into an IV. */
+export const aesBlock = (key: Bytes, block: Bytes): Bytes => ecb(key, { disablePadding: true }).encrypt(block);
+
+/** AES in CBC mode over data already padded to whole blocks. */
+export const encryptAes = (key: Bytes, iv: Bytes, data: Bytes): Bytes => cbc(key, iv, { disablePadding: true }).encrypt(data);
+export const decryptAes = (key: Bytes, iv: Bytes, data: Bytes): Bytes => cbc(key, iv, { disablePadding: true }).decrypt(data);
+
+/** AES-CMAC (NIST SP 800-38B), cut to the 8 bytes a passport chip uses. */
+export const cmac8 = (key: Bytes, data: Bytes): Bytes => cmac(data, key).subarray(0, 8);
+
+/**
+ * The key derivation function KDF(K, c) of Doc 9303, Part 11, section 9.7.1, for AES keys: SHA-1 for a 128-bit
+ * key, SHA-256 for 192 and 256. Counter 1 gives the encryption key, 2 the MAC key and 3 the PACE password key.
+ */
+export function deriveAesKey(secret: Bytes, counter: 1 | 2 | 3, length: 16 | 24 | 32): Bytes {
+  const input = concat(secret, Uint8Array.of(0, 0, 0, counter));
+  return (length === 16 ? sha1(input) : sha256(input)).subarray(0, length);
 }
 
 export function randomBytes(n: number): Bytes {
