@@ -18,6 +18,9 @@ const marks = {
   utah: require('../../assets/marks/utah.png'),
   get: require('../../assets/marks/get.png'),
   tsa: require('../../assets/marks/tsa.png'),
+  wordmark: require('../../assets/marks/login-wordmark.png'),
+  white: require('../../assets/marks/login-white.png'),
+  irsBlue: require('../../assets/marks/irs-blue.png'),
   irs: require('../../assets/marks/irs.png'),
   login: require('../../assets/marks/login.png'),
 };

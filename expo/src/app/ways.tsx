@@ -1,32 +1,40 @@
 import { router } from 'expo-router';
+import { View } from 'react-native';
 
-import { Screen } from '../components/screen';
-import { chevron, Heading, IconTile, Intro, Note, Row, Sheet } from '../components/ui';
+import { Tap } from '../components/motion';
+import { blue, Body, Close, gray, ink, Link, LoginHeader, Page, Title } from '../components/portal/page';
+import { Icon, Txt } from '../components/ui';
+import { useShort } from '../frame';
+import { closeFlow } from '../navigation';
 import { methods, options } from '../proof/options';
+import { type } from '../theme';
 
 export default function Ways() {
+  const short = useShort();
   return (
-    <Screen title="Other ways to verify" nav="back" lead="These are sample checks. Nothing is sent.">
-      <Intro>Choose an example. Each one shows how you could prove your identity without a mobile license.</Intro>
-      <Heading>Use what you have</Heading>
-      <Sheet>
-        {methods.map((method, i) => (
-          <Row
-            key={method}
-            first={i === 0}
-            left={<IconTile name={options[method].icon} />}
-            title={options[method].title}
-            sub={options[method].sub}
-            right={chevron}
-            onPress={() => router.push({ pathname: '/alternative', params: { method } })}
-          />
-        ))}
-      </Sheet>
-      <Heading>Mobile driver licenses</Heading>
-      <Sheet>
-        <Row first title="Where mobile IDs are available" sub="24 states in December 2026" right={chevron} onPress={() => router.push('/coverage')} />
-      </Sheet>
-      <Note>Missing documents? Contact the agency you’re trying to reach to ask about other options.</Note>
-    </Screen>
+    <Page title="Other ways to verify" header={<LoginHeader right={<Close onPress={closeFlow} />} />} enter={false}>
+      <View style={{ padding: 20, gap: short ? 10 : 18 }}>
+        <Title>Other ways to verify</Title>
+        <Body>Choose a way to verify your identity without a mobile license.</Body>
+        <View style={{ borderTopWidth: 1, borderColor: '#D6D7D9' }}>
+          {methods.map((method) => {
+            const { title, sub, icon } = options[method];
+            return (
+              <Tap key={method} accessibilityRole="button" accessibilityLabel={`${title} ${sub}`} onPress={() => router.push({ pathname: '/alternative', params: { method } })}
+                highlight="#E6F3FF" scale={0.99} style={{ flexDirection: 'row', gap: 13, alignItems: 'center', minHeight: short ? 69 : 82, borderBottomWidth: 1, borderColor: '#D6D7D9', paddingVertical: 9 }}>
+                <Icon name={icon} size={25} color={blue} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Txt style={type(17, 22, 700, ink)}>{title}{' '}</Txt>
+                  <Txt style={type(14, 19, 400, gray)}>{sub}</Txt>
+                </View>
+                <Icon name="next" color={blue} size={20} />
+              </Tap>
+            );
+          })}
+        </View>
+        <Link label="Where mobile IDs are available" onPress={() => router.push('/coverage')} />
+        <Body small>Missing documents? Contact the agency you’re trying to reach to ask about other options.</Body>
+      </View>
+    </Page>
   );
 }

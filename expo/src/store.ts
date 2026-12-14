@@ -33,7 +33,16 @@ export const CODE_SECONDS = 60;
 
 export type Proof = 'utah' | Method;
 
+export type Session = {
+  id: number;
+  started: number;
+  confirmation: 'verified' | 'pending' | 'confirmed';
+  ended?: { at: number; reason: 'reported' | 'signout' | 'activity' };
+};
+
 type State = {
+  surface: 'irs' | 'login' | 'wallet' | 'review';
+  sessions: Session[];
   proof: Proof | 'preset' | null;
   personaId: PersonaId;
   /** The tucked cards, back to front. It starts as the person's own order and changes when a card is moved. */
@@ -57,6 +66,8 @@ type State = {
 
 function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'preset'): State {
   return {
+    surface: proof === 'preset' ? 'wallet' : 'irs',
+    sessions: [],
     proof,
     personaId,
     order: proof ? PERSONAS[personaId].cards : [],
@@ -105,7 +116,9 @@ export function usePersona() {
 
 /** Switches to another sample person. Their wallet starts fresh. */
 export function setPersona(id: PersonaId) {
-  if (id !== state.personaId) set(fresh(id, state, state.proof ? 'preset' : null));
+  if (id === state.personaId) return;
+  const next = fresh(id, state, state.proof ? 'preset' : null);
+  set(state.surface === 'login' ? { ...next, surface: 'login' } : next);
 }
 
 /** Puts this person's wallet back the way it started. */
@@ -126,9 +139,10 @@ export function finishVerification(proof: Proof) {
   const wallet = fresh(state.personaId, state, proof);
   set({
     ...wallet,
+    sessions: [newSession('verified')],
     log: [{
       id: 'proof', icon: 'id', title: 'Identity verified', status: 'Verified',
-      what: proof === 'utah' ? 'Utah mobile driver license · selfie match' : options[proof].title, meta: 'Login.gov · sample IAL2 · today',
+      what: proof === 'utah' ? 'Utah mobile driver license · selfie match' : options[proof].title, meta: 'Login.gov · IAL2 · today',
     }, ...wallet.log],
   });
 }
@@ -164,6 +178,47 @@ export function setHaptics(haptics: boolean) {
 }
 
 let sequence = 0;
+
+function newSession(confirmation: Session['confirmation']): Session {
+  return { id: ++sequence, started: Date.now(), confirmation };
+}
+
+export function continueWithLogin() {
+  if (state.surface !== 'irs' || state.sessions.some((s) => !s.ended)) return;
+  if (state.proof) set({ ...state, sessions: [newSession('pending'), ...state.sessions] });
+  else set({ ...state, surface: 'login' });
+}
+
+export function goToIRS() {
+  set({ ...state, surface: 'irs' });
+}
+
+export function goToWallet() {
+  if (state.proof) set({ ...state, surface: 'wallet' });
+}
+
+export function reviewSession(id: number) {
+  const session = state.sessions[0];
+  if (session?.id !== id || session.ended || session.confirmation !== 'pending') return;
+  set({ ...state, surface: 'review' });
+}
+
+export function confirmSession(id: number) {
+  const [session, ...rest] = state.sessions;
+  if (session?.id !== id || session.ended || state.surface !== 'review') return;
+  set({ ...state, surface: 'irs', sessions: [{ ...session, confirmation: 'confirmed' }, ...rest] });
+}
+
+export function endSession(id: number, reason: NonNullable<Session['ended']>['reason']) {
+  const [session, ...rest] = state.sessions;
+  if (session?.id !== id || session.ended) return;
+  const ended = { at: Date.now(), reason };
+  set({ ...state, surface: reason === 'activity' ? state.surface : 'irs', sessions: [{ ...session, ended }, ...rest] });
+}
+
+export function sessionTime(ms: number) {
+  return new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
 
 export function useDelegates() {
   const { log } = useWallet();
@@ -232,7 +287,7 @@ export function recordArrival() {
   const entry: LogEntry = {
     id: 'arrival', icon: 'plane', title: 'U.S. Customs and Border Protection',
     what: 'Passport details, photo, arrival and declaration',
-    meta: 'Simulated · one arrival, today', status: 'Shared',
+    meta: 'Mobile Passport Control · one arrival, today', status: 'Shared',
   };
   set({ ...state, log: [entry, ...state.log] });
 }
@@ -265,8 +320,8 @@ export function useCopies(card: Copyable): PhoneWallet[] {
 
 /** The requests still waiting for an answer. */
 export function useAsks(): Ask[] {
-  const { log, personaId, proof } = useWallet();
-  return PERSONAS[personaId].asks.filter((ask) => (ask.id !== 'irs' || proof !== 'preset') && !log.some((e) => e.request === ask.id));
+  const { log, personaId } = useWallet();
+  return PERSONAS[personaId].asks.filter((ask) => !log.some((e) => e.request === ask.id));
 }
 
 /** Puts a code on screen. Showing one to someone is logged like any other share. */

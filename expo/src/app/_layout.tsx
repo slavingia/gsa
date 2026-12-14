@@ -12,6 +12,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { agencyFonts } from '../agency-fonts';
 import { Tap } from '../components/motion';
 import { RefundTransfer } from '../components/refund-transfer';
 import { loadSounds } from '../feel';
@@ -23,7 +24,7 @@ import { C } from '../theme';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function Layout() {
-  const [ready, error] = useFonts({ PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold });
+  const [ready, error] = useFonts({ ...agencyFonts, PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold });
   useEffect(() => {
     loadSounds();
   }, []);
@@ -84,19 +85,16 @@ function Routes() {
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
       <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
-      <Stack.Screen name="alternative" options={{ title: 'Sample verification' }} />
-      <Stack.Protected guard={personaId === 'jordan'}>
-        <Stack.Screen name="verify" options={{ title: 'Verify your identity' }} />
-        <Stack.Protected guard={!proof}>
+      <Stack.Protected guard={!proof}>
+        <Stack.Screen name="alternative" options={{ title: 'Verify your identity' }} />
+        <Stack.Protected guard={personaId === 'jordan'}>
+          <Stack.Screen name="verify" options={{ title: 'GET Mobile ID', animation: 'none' }} />
           <Stack.Screen name="fields" options={{ title: 'Data fields' }} />
         </Stack.Protected>
-      </Stack.Protected>
-      <Stack.Protected guard={!proof}>
         <Stack.Screen name="ways" options={{ title: 'Other ways to verify' }} />
         <Stack.Screen name="coverage" options={{ title: 'Mobile IDs by state' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!proof}>
-        <Stack.Screen name="irs" options={{ title: 'IRS online account', animation: sheet }} />
         <Stack.Screen name="person" options={{ title: 'Verified person' }} />
         <Stack.Screen name="family" options={{ title: 'Family' }} />
         <Stack.Screen name="family-record" options={{ title: 'Child’s card' }} />
@@ -144,7 +142,7 @@ function About() {
       <Text style={{ fontFamily: 'PublicSans_400Regular', fontSize: 16, lineHeight: 24, color: C.soft }}>
         A design concept by Sahil Lavingia that you can click through. It is not an official Login.gov or GSA product, and everything shown is sample data.
       </Text>
-      <Text style={{ fontFamily: 'PublicSans_400Regular', fontSize: 14.5, lineHeight: 21, color: '#93A3C4' }}>You can pick the cards up, move them and open every one. The round button at the top right switches the sample person, turns sound off and starts the wallet over.</Text>
+      <Text style={{ fontFamily: 'PublicSans_400Regular', fontSize: 14.5, lineHeight: 21, color: '#93A3C4' }}>Sign in at the IRS, then open the Login.gov wallet. Use the round button in Login.gov to switch people, adjust sound or start over.</Text>
       <Tap
         accessibilityRole="link"
         accessibilityLabel="Read about the concept"
@@ -165,7 +163,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
       <Text accessibilityRole="header" style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700', textAlign: 'center' }}>
         Something went wrong
       </Text>
-      <Text style={{ color: C.soft, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>The wallet could not draw this screen. This prototype uses only sample data.</Text>
+      <Text style={{ color: C.soft, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>We couldn’t open this screen. Please try again.</Text>
       <Tap accessibilityRole="button" accessibilityLabel="Try again" onPress={retry} style={{ height: 50, paddingHorizontal: 28, borderRadius: 25, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '600' }}>Try again</Text>
       </Tap>

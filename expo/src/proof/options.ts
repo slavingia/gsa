@@ -21,8 +21,8 @@ export const options = {
       { title: 'Passport book', sub: 'Check the chip’s signed data', icon: 'doc', result: 'Valid' },
       { title: 'Photo match', sub: 'Compare a selfie to the chip photo', icon: 'person', result: 'Match' },
     ],
-    note: 'This button stands in for the chip read, signature check and selfie. Your phone won’t scan anything.',
-    tryIt: 'Try the sample passport',
+    note: 'Keep your passport still until the chip check finishes.',
+    tryIt: 'Read passport chip',
   },
   id: {
     title: 'State ID card',
@@ -33,8 +33,8 @@ export const options = {
       { title: 'State ID', sub: 'Check the card with the issuer', icon: 'id', result: 'Valid' },
       { title: 'Photo match', sub: 'Compare a selfie to the ID photo', icon: 'person', result: 'Match' },
     ],
-    note: 'This sample assumes a current ID in your name. No card photos or selfies are taken.',
-    tryIt: 'Try the sample ID',
+    note: 'Use a current photo ID in your legal name.',
+    tryIt: 'Use state ID',
   },
   visit: {
     title: 'At a Post Office',
@@ -45,20 +45,20 @@ export const options = {
       { title: 'Before the visit', sub: 'Complete the online steps', icon: 'doc', result: 'Ready' },
       { title: 'At the counter', sub: 'Show your ID to the clerk', icon: 'person', result: 'Match' },
     ],
-    note: 'This sample skips the trip and wait for a result. No barcode or appointment is created.',
-    tryIt: 'Try the sample visit',
+    note: 'You’ll get the result after the clerk checks your ID.',
+    tryIt: 'Check visit result',
   },
   agency: {
     title: 'Without an SSN',
     sub: 'Ask the agency about other options',
     icon: 'person',
-    intro: 'Login.gov asks for a Social Security number today. If you don’t have one, ask the service you need for another way in.',
+    intro: 'If you don’t have a Social Security number, the agency needs another way to match you to your records.',
     checks: [
       { title: 'Passport and photo', sub: 'Check the document and face', icon: 'doc', result: 'Match' },
       { title: 'Agency review', sub: 'Confirm an existing record', icon: 'building', result: 'Linked' },
     ],
-    note: 'This review is a proposal. An Individual Taxpayer Identification Number (ITIN) is for federal taxes. It can’t prove identity on its own.',
-    tryIt: 'Try a sample agency review',
+    note: 'An Individual Taxpayer Identification Number (ITIN) is for federal taxes. It can’t prove your identity on its own.',
+    tryIt: 'Request agency review',
   },
 } satisfies Record<string, Option>;
 

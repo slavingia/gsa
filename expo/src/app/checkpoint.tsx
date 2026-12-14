@@ -24,7 +24,7 @@ export default function Checkpoint() {
       by: 'Login.gov',
       photo: true,
       facts: [['Name', person.name], ['Date of birth', person.born]],
-      kept: 'address, license number, travel history',
+      kept: 'address, license number and travel history',
     });
     router.push('/present');
   };
@@ -34,10 +34,10 @@ export default function Checkpoint() {
       nav="back"
       lead="Always carry an acceptable physical ID."
       actions={<Button primary label={tap ? 'Tap to share' : 'Show QR code'} onPress={present} sound="send" />}>
-      <Intro>TSA accepts some states’ mobile licenses at select checkpoints. It would have to approve this Login.gov attestation.</Intro>
+      <Intro>Share a verified identity with the officer for this checkpoint only.</Intro>
       {short ? <View style={{ height: 8 }} /> : <Heading>One identity check</Heading>}
       <Sheet>
-        <Row first left={<Mark name="tsa" size={44} />} title="TSA officer’s reader" sub="Proposed proof from Login.gov" />
+        <Row first left={<Mark name="tsa" size={44} />} title="TSA officer’s reader" sub="Identity attestation from Login.gov" />
         <Row title="Name and birth date" sub={`${person.name} · ${person.born}`} right={<Status>Included</Status>} minHeight={56} />
         <Row title="Your photo" sub="To compare with your face" right={<Status>Included</Status>} minHeight={56} />
         <Row title="Address and ID number" right={<Status color={C.ink2}>Hidden</Status>} minHeight={48} />
@@ -46,7 +46,7 @@ export default function Checkpoint() {
       <View>
         <Segmented label="How to share" options={['QR code', 'Tap']} index={method} onChange={setMethod} />
       </View>
-      <Note>{tap ? 'A tap here stands in for a contactless tap.' : 'Hold the code up to the reader.'} The sample reader keeps nothing.</Note>
+      <Note>{tap ? 'Hold the top of your phone near the reader.' : 'Hold the code up to the reader.'} The reader keeps nothing.</Note>
     </Screen>
   );
 }

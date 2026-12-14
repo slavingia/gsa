@@ -43,7 +43,7 @@ function Cards() {
   const { order } = useWallet();
   const tucked = order.filter((c) => c !== 'refund');
   return (
-    <Screen title="Your phone’s wallet" nav="back" lead="Each agency would issue its own copy.">
+    <Screen title="Your phone’s wallet" nav="back" lead="Each agency issues its own copy.">
       <Intro>Choose a credential to copy to Apple Wallet, Google Wallet or Samsung Wallet.</Intro>
       <Heading>Your cards</Heading>
       <Sheet>
@@ -85,10 +85,10 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
     <Screen
       title="Add to phone wallet"
       nav="back"
-      lead={copies.length ? 'Take a copy back any time in Activity.' : 'Each wallet and issuer would have to agree.'}
+      lead={copies.length ? 'Take a copy back any time in Activity.' : 'Manage copies in Activity.'}
       card={face}
       actions={<Button primary busy={!!asking} label={asking ? 'Adding the copy' : 'Done'} onPress={closeFlow} sound="back" />}>
-      <Intro>{`${From} would issue a separate copy.`}</Intro>
+      <Intro>{`${From} issues a separate copy.`}</Intro>
       <Sheet mt={12}>
         {PHONE_WALLETS.map((w, i) => {
           const added = copies.includes(w);

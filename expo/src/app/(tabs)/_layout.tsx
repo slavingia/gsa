@@ -6,9 +6,9 @@ import { useWallet } from '../../store';
 import { C } from '../../theme';
 
 export default function TabsLayout() {
-  const { proof } = useWallet();
+  const { proof, surface } = useWallet();
   return (
-    <Tabs tabBar={(props) => proof ? <WalletTabBar {...props} /> : null} screenOptions={{ headerShown: false, tabBarPosition: Platform.OS === 'web' ? 'top' : 'bottom', sceneStyle: { backgroundColor: C.denim } }}>
+    <Tabs tabBar={(props) => proof && surface === 'wallet' ? <WalletTabBar {...props} /> : null} screenOptions={{ headerShown: false, tabBarPosition: Platform.OS === 'web' ? 'top' : 'bottom', sceneStyle: { backgroundColor: C.denim } }}>
       <Tabs.Screen name="index" options={{ title: 'Wallet' }} />
       <Tabs.Protected guard={!!proof}>
         <Tabs.Screen name="share" options={{ title: 'Share' }} />

@@ -1,11 +1,12 @@
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FullCard } from '../../components/cards';
 import { geometry } from '../../components/faces/geometry';
 import { Avatar, Button } from '../../components/glass';
+import { IRS } from '../../components/portal/irs';
+import { Review } from '../../components/portal/review';
 import { Screen } from '../../components/screen';
 import { Start } from '../../components/start';
 import { PeekStack } from '../../components/stack';
@@ -16,12 +17,15 @@ import { useAnswer, useDelegates, usePersona, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
 export default function Wallet() {
-  return useWallet().proof ? <VerifiedWallet /> : <Start />;
+  const { surface, sessions } = useWallet();
+  if (surface === 'wallet') return <VerifiedWallet />;
+  if (surface === 'login') return <Start />;
+  if (surface === 'review' && sessions[0] && !sessions[0].ended) return <Review session={sessions[0]} />;
+  return <IRS />;
 }
 
 function VerifiedWallet() {
-  const { proof, opening, order, children } = useWallet();
-  const pending = !useAnswer('irs') && proof !== 'preset';
+  const { opening, order, children } = useWallet();
   const person = usePersona();
   const delegates = useDelegates();
   const frame = useFrame();
@@ -44,7 +48,7 @@ function VerifiedWallet() {
   const short = useShort();
   const usable = frame.height - Math.max(insets.top, 10) - Math.max(insets.bottom, 14);
   const header = 78 + (short ? 8 : 54);
-  const pocket = pending ? 95 : 91;
+  const pocket = 91;
   const tabs = 79;
   const space = usable - header - pocket - tabs - 8;
   const full = geometry('person', frame.width - 40).height;
@@ -63,12 +67,7 @@ function VerifiedWallet() {
       card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp height={height} tilt="free" onPress={() => router.push('/person')} design="person" />}
       actions={
         <>
-          {pending ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ flex: 1 }}><Button primary label="IRS online account" onPress={() => router.push('/irs')} /></View>
-              <View style={{ width: 58 }}><Button label="Add" onPress={() => router.push('/add')} /></View>
-            </View>
-          ) : <Button label="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />}
+          <Button label="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />
           {!showCount ? null : (
             <Txt style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center' }]}>
               {summary}

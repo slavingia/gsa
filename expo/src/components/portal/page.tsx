@@ -1,0 +1,110 @@
+import type { ReactNode } from 'react';
+import { Platform, ScrollView, View } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useShort } from '../../frame';
+import { type } from '../../theme';
+import { FocusRegion } from '../focus';
+import { PrintedMark } from '../marks';
+import { Tap, useArrival } from '../motion';
+import { Icon, Txt } from '../ui';
+
+export const blue = '#005EA8';
+export const ink = '#1B1B1B';
+export const gray = '#454545';
+export const green = '#216E46';
+
+type PageProps = {
+  title: string;
+  header?: ReactNode;
+  overlay?: ReactNode;
+  background?: string;
+  children: ReactNode;
+  enter?: boolean;
+  scrollLabel?: string;
+};
+
+export function Page({ title, header, overlay, background = '#FFFFFF', children, enter = true, scrollLabel }: PageProps) {
+  const safe = useSafeAreaInsets();
+  const arrival = useArrival('rise', 0);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: 68 * (1 - arrival.value) }, { scale: 0.92 + 0.08 * arrival.value }],
+    opacity: arrival.value,
+    borderRadius: Math.max(0, 28 * (1 - arrival.value)),
+  }));
+  return (
+    <FocusRegion title={title}>
+      <View style={{ flex: 1, backgroundColor: '#16273D' }}>
+        <View style={{ alignItems: 'center', paddingTop: Math.max(8, safe.top), paddingBottom: 8, backgroundColor: '#F0F0F0' }}>
+          <View style={{ borderRadius: 14, paddingHorizontal: 13, backgroundColor: '#253147', paddingVertical: 4 }}>
+            <Txt style={type(11.5, 16, 600, '#FFFFFF')}>Concept, sample data</Txt>
+          </View>
+        </View>
+        <Animated.View style={[{ flex: 1, backgroundColor: background, overflow: 'hidden' }, enter && style]}>
+          {header}
+          <ScrollView
+            {...(Platform.OS === 'web' ? { role: 'group' as const, tabIndex: 0 as const, accessibilityLabel: scrollLabel ?? title } : {})}
+            contentContainerStyle={{ flexGrow: 1, paddingBottom: safe.bottom }}
+            showsVerticalScrollIndicator={false}>
+            {children}
+          </ScrollView>
+          {overlay}
+        </Animated.View>
+      </View>
+    </FocusRegion>
+  );
+}
+
+export function LoginHeader({ right, partner = true }: { right?: ReactNode; partner?: boolean }) {
+  const short = useShort();
+  return (
+    <View style={{ minHeight: short ? 60 : 74, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderColor: '#D6D7D9' }}>
+      <View accessible accessibilityRole="image" accessibilityLabel="Login.gov">
+        <PrintedMark name="wordmark" width={134} height={20} />
+      </View>
+      {partner ? <>
+        <View style={{ height: 28, width: 1, backgroundColor: '#B3B6BC' }} />
+        <View accessible accessibilityRole="image" accessibilityLabel="IRS"><PrintedMark name="irsBlue" width={64} height={24} /></View>
+      </> : null}
+      <View style={{ flex: 1 }} />
+      {right}
+    </View>
+  );
+}
+
+export function Close({ onPress }: { onPress: () => void }) {
+  return (
+    <Tap accessibilityRole="button" accessibilityLabel="Close" sound="back" onPress={onPress} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 }}>
+      <Icon name="close" color={blue} size={27} />
+    </Tap>
+  );
+}
+
+export function Title({ children, center }: { children: string; center?: boolean }) {
+  const short = useShort();
+  return <Txt accessibilityRole="header" aria-level={1} style={[type(short ? 26 : 30, short ? 32 : 37, 700, ink), { letterSpacing: -0.65, textAlign: center ? 'center' : 'left' }]}>{children}</Txt>;
+}
+
+export function Body({ children, small, center }: { children: ReactNode; small?: boolean; center?: boolean }) {
+  return <Txt style={[type(small ? 14 : 16, small ? 20 : 23, 400, small ? gray : ink), { textAlign: center ? 'center' : 'left' }]}>{children}</Txt>;
+}
+
+export function Action({ label, onPress, disabled, outline, danger }: { label: string; onPress: () => void; disabled?: boolean; outline?: boolean; danger?: boolean }) {
+  const color = danger ? '#B50909' : disabled ? '#63676B' : blue;
+  return (
+    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled} scale={0.986} highlight="#00000022"
+      style={{ backgroundColor: outline ? '#FFFFFF' : color, borderColor: color, borderWidth: 2, minHeight: 50, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 5, justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
+      <Txt style={[type(17, 22, 700, outline ? color : '#FFFFFF'), { textAlign: 'center' }]}>{label}</Txt>
+    </Tap>
+  );
+}
+
+export function Link({ label, onPress, center, color = blue }: { label: string; onPress: () => void; center?: boolean; color?: string }) {
+  return (
+    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={onPress} scale={0.99}
+      style={{ minHeight: 44, paddingVertical: 7, alignSelf: center ? 'center' : 'flex-start', justifyContent: 'center' }}>
+      <Txt style={[type(16, 22, 500, color), { textDecorationLine: 'underline', textAlign: center ? 'center' : 'left' }]}>{label}</Txt>
+    </Tap>
+  );
+}

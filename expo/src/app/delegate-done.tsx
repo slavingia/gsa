@@ -24,7 +24,7 @@ export default function DelegateDone() {
     <Screen title={`${first} accepted`} card={<FullCard stamp delay={120} design="delegate" delegate={{ holder: name, ends }} />} nav="close" lead="You can end access any time in Activity." actions={<Button primary label="Done" sound="back" onPress={() => closeFlow('/delegates')} />}>
       <Heading mt={20}>What happens next</Heading>
       <Sheet>
-        <Row first minHeight={60} title={`${first} accepted your invitation`} sub="In this sample, the card is now in their wallet." />
+        <Row first minHeight={60} title={`${first} accepted your invitation`} sub="The card is now in their wallet." />
         <Row minHeight={60} title={`${first} signs in as ${first}`} sub={`${person.delegation.agency} sees who acted, and that it was for you.`} />
         <Row minHeight={60} title="You stay in control" sub="End access in Delegates or Activity." />
       </Sheet>

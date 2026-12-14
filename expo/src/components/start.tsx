@@ -1,38 +1,53 @@
 import { router } from 'expo-router';
+import { View } from 'react-native';
 
 import { useShort } from '../frame';
-import { usePersona } from '../store';
-import { CredentialCard } from './credential';
-import { Avatar, Button } from './glass';
+import { goToIRS, usePersona } from '../store';
+import { type } from '../theme';
 import { Mark } from './marks';
-import { Screen } from './screen';
-import { chevron, IconTile, Intro, Note, Row, Sheet } from './ui';
+import { Tap } from './motion';
+import { Action, blue, Body, gray, ink, Link, LoginHeader, Page, Title } from './portal/page';
+import { Icon, Txt } from './ui';
 
 export function Start() {
   const person = usePersona();
   const utah = person.id === 'jordan';
   const short = useShort();
+  const account = (
+    <Tap accessibilityRole="button" accessibilityLabel={`Account and settings, ${person.initials}`} onPress={() => router.push('/account')}
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8F1FA' }}>
+      <Txt style={type(15, 20, 700, '#153E75')}>{person.initials}</Txt>
+    </Tap>
+  );
   return (
-    <Screen
-      title="Verify your identity"
-      right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
-      lead="Personal concept. No agency endorsement."
-      actions={utah
-        ? <Button primary label="Use Utah mobile driver license" onPress={() => router.push('/verify')} />
-        : <Button primary label="Use passport chip" onPress={() => router.push('/alternative?method=passport')} />}>
-      <Intro>{utah
-        ? 'Try a proposed Login.gov identity check with Jordan’s Utah mobile driver license.'
-        : 'Casey lives in North Carolina. The passport has Casey’s current name.'}</Intro>
-      <CredentialCard id={utah ? 'license' : 'passport'} height={short ? 173 : undefined} />
-      <Sheet mt={short ? 10 : 16}>
-        {utah
-          ? <Row first left={<Mark name="get" />} title="GET Mobile ID" sub="Review the six requested fields" right={chevron} onPress={() => router.push('/fields')} />
-          : <Row first left={<IconTile name="id" />} title="Where mobile IDs are available" right={chevron} onPress={() => router.push('/coverage')} />}
-        <Row left={<IconTile name="doc" />} title="Other ways to verify" sub={utah ? 'Passport, state ID or help in person' : 'State ID, a visit or agency review'} right={chevron} onPress={() => router.push('/ways')} />
-      </Sheet>
-      <Note>{utah
-        ? 'This December 2026 example uses Utah’s mDL. The program ends January 1, 2027 as Utah prepares for State-Endorsed Digital Identity.'
-        : 'North Carolina plans to launch mobile ID in spring 2027. This December 2026 example uses a passport book.'}</Note>
-    </Screen>
+    <Page title="Verify your identity" header={<LoginHeader right={account} />}>
+      <View style={{ paddingHorizontal: 22, paddingTop: short ? 18 : 32, paddingBottom: 15, gap: short ? 12 : 20 }}>
+        <View style={{ gap: 10 }}>
+          <Title>Verify your identity</Title>
+          <Body>Before you can access your IRS account, we need to make sure it’s you.</Body>
+        </View>
+        <View style={{ borderWidth: 1, borderColor: '#B6C3D0', borderRadius: 7, padding: short ? 14 : 18, gap: short ? 10 : 15 }}>
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <Mark name={utah ? 'get' : 'state'} size={45} />
+            <View style={{ flex: 1, gap: 3 }}>
+              <Txt style={type(18, 23, 700, ink)}>{utah ? 'GET Mobile ID' : 'U.S. passport'}</Txt>
+              <Txt style={type(14, 19, 400, gray)}>{utah ? 'Utah Driver License Division' : 'Department of State'}</Txt>
+            </View>
+          </View>
+          <Body>{utah ? 'Share your license, then take a selfie so we can match it to your ID photo.' : 'North Carolina doesn’t issue mobile IDs yet. Your passport has your current name.'}</Body>
+          <Action label={utah ? 'Use Utah mobile driver license' : 'Use passport chip'} onPress={() => router.push(utah ? '/verify' : '/alternative?method=passport')} />
+          <View style={{ alignItems: 'center', marginBottom: -5 }}>
+            <Link label="Other ways to verify" onPress={() => router.push('/ways')} center />
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+          <Icon name="lock" size={19} color={blue} />
+          <View style={{ flex: 1 }}>
+            <Body small>The IRS gets your verified name and an identifier for your account. It won’t see your ID or selfie.</Body>
+          </View>
+        </View>
+        <Link label="Cancel and return to IRS" onPress={goToIRS} center />
+      </View>
+    </Page>
   );
 }

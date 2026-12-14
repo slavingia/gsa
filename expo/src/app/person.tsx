@@ -44,7 +44,7 @@ export default function Person() {
       nav="back"
       right={<ToPhone card="person" />}
       reveal={reveal}
-      lead={pending ? 'A tap stands in for the code in the letter.' : 'Your ID and current address can differ.'}
+      lead={pending ? 'Confirm your new address when the letter arrives.' : 'Your ID and current address can differ.'}
       actions={pending ? <Button primary label="Confirm with the letter" onPress={confirmMove} sound="success" hap="success" /> : <Button label="Change your current address" onPress={() => router.push('/address')} />}
       card={<FullCard design="person" />}>
       <Heading mt={16}>Name</Heading>

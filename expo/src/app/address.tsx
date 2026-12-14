@@ -24,15 +24,15 @@ export default function Address() {
   return (
     <Screen title="New address" nav="close" lead="Your license keeps its printed address." actions={<Button primary label="Send the letter" onPress={send} sound="send" />}>
       <Intro>Choose where you live now. A letter goes there to confirm it.</Intro>
-      <Heading>Sample addresses</Heading>
+      <Heading>Where you live</Heading>
       <Sheet>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Sample address">
+        <View accessibilityRole="radiogroup" accessibilityLabel="Mailing address">
           {options.map((a, i) => (
-            <Row key={a} first={i === 0} minHeight={60} left={<IconTile name="building" />} title={a} sub={a === address.pending ? 'A letter is already on its way here' : 'Sample address'} checked={at === i} right={<Radio on={at === i} />} onPress={() => setAt(i)} sound="select" hap="select" />
+            <Row key={a} first={i === 0} minHeight={60} left={<IconTile name="building" />} title={a} sub={a === address.pending ? 'A letter is already on its way here' : 'Mailing address'} checked={at === i} right={<Radio on={at === i} />} onPress={() => setAt(i)} sound="select" hap="select" />
           ))}
         </View>
       </Sheet>
-      <Note>A real version would let you type an address. This prototype has nothing to type.</Note>
+      <Note>Your current address won’t change until you confirm the letter.</Note>
     </Screen>
   );
 }

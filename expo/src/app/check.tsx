@@ -58,9 +58,9 @@ export default function Check() {
     <Screen
       title="What they see"
       nav="back"
-      lead={left ? (where === 0 ? 'A preview of a check in the app.' : 'A preview in the checker’s browser.') : 'The checker would need a new code.'}
+      lead={left ? (where === 0 ? 'Opened in the Login.gov app.' : 'Opened in the checker’s browser.') : 'Ask for a new code to check again.'}
       actions={<Button primary label="Done" onPress={closeFlow} sound="back" />}>
-      {dense ? null : <Intro>A preview on the checker’s phone.</Intro>}
+      {dense ? null : <Intro>These are the details you shared.</Intro>}
       <View style={{ marginTop: short ? 8 : 14 }}>
         <Segmented label="Where it opens" options={['With the app', 'In a browser']} index={where} onChange={setWhere} />
       </View>

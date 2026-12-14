@@ -87,7 +87,7 @@ export default function Present() {
     <Screen
       title={tap ? 'Tap complete' : checkpoint ? 'Show at TSA' : 'Show this code'}
       nav="back"
-      lead={checkpoint ? 'Only your wallet logs this sample check.' : 'Each showing is logged in Activity.'}
+      lead={checkpoint ? 'Only your wallet logs this check.' : 'Each showing is logged in Activity.'}
       actions={
         <>
           {checkpoint ? <Button primary label="See the officer’s reader" onPress={() => router.replace('/check')} /> : null}
@@ -95,9 +95,9 @@ export default function Present() {
           {checkpoint ? null : <Button label="See what they see" onPress={() => router.replace('/check')} />}
         </>
       }>
-      <Intro>{tap ? 'Sample tap. No NFC signal was sent.' : 'This sample code doesn’t scan. Tap to renew it.'}</Intro>
+      <Intro>{tap ? 'You can move your phone away from the reader.' : 'Hold the code up to the reader. Tap to renew.'}</Intro>
       <Sheet mt={short ? 10 : 16} style={{ alignItems: 'center', paddingTop: short ? 14 : 20, paddingBottom: short ? 12 : 18, paddingHorizontal: 14 }}>
-        {tap ? <Contactless size={size} /> : <Tap sound={null} hap={null} accessibilityRole="button" accessibilityLabel="Sample code. It does not scan. Press for a new one." onPress={renew}>
+        {tap ? <Contactless size={size} /> : <Tap sound={null} hap={null} accessibilityRole="button" accessibilityLabel="QR code. Press for a new one." onPress={renew}>
           <Animated.View style={code}>
             <Placeholder seed={seed} size={size} />
           </Animated.View>

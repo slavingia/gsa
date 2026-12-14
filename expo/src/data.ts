@@ -81,7 +81,7 @@ export type LogIcon = 'calc' | 'heart' | 'health' | 'bank' | 'building' | 'perso
 export type Child = { name: string; first: string; age: number; born: string; trump?: 'active' | 'claim' };
 
 /** Something an agency or app is asking this person for. Each has its own screen. */
-export type AskId = 'irs' | 'claim' | 'ktn' | 'rental' | 'trip' | 'tax';
+export type AskId = 'claim' | 'ktn' | 'rental' | 'trip' | 'tax';
 export type Ask = { id: AskId; icon: LogIcon; title: string; sub: string; meta: string };
 
 /** The free parks pass this person can be given, and the fact that earns it. */
@@ -168,8 +168,6 @@ export function cardholder(id: CardId, person: Persona) {
   return id === 'license' ? person.identity.oldName?.name ?? person.name : person.name;
 }
 
-const irs: Ask = { id: 'irs', icon: 'building', title: 'IRS online account', sub: 'Asks to confirm your identity for sign-in.', meta: 'Login.gov · one sign-in, today' };
-
 export const PERSONAS: Record<PersonaId, Persona> = {
   jordan: {
     id: 'jordan',
@@ -196,7 +194,6 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     ],
     nextChild: { name: 'Leo Rivera', first: 'Leo', age: 6, born: '03/09/2020' },
     asks: [
-      irs,
       { id: 'claim', icon: 'bank', title: 'Trump Accounts', sub: 'Asks who can manage Mia’s account.', meta: 'Treasury · one time, today' },
       { id: 'tax', icon: 'calc', title: 'Tax preparer app', sub: 'Asks for records to file your return.', meta: 'IRS · ends Apr 15, 2027' },
       { id: 'rental', icon: 'id', title: 'Car rental app', sub: 'Asks if you may drive.', meta: 'Utah DLD · this rental, today' },
@@ -241,7 +238,6 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     children: [],
     nextChild: { name: 'Avery Morgan', first: 'Avery', age: 3, born: '07/21/2023' },
     asks: [
-      irs,
       { id: 'ktn', icon: 'plane', title: 'Airline app', sub: 'Asks for your traveler number.', meta: 'DoD · this booking, today' },
       { id: 'trip', icon: 'doc', title: 'Airline check-in', sub: 'Asks for your passport details.', meta: 'State · this flight, today' },
     ],

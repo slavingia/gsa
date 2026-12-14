@@ -95,6 +95,7 @@ class Wallet:
         page.on("requestfailed", lambda r: self.failed.append((r.failure, r.url)))
         page.set_default_timeout(8000)
         page.add_init_script(SOUND_SPY)
+        page.add_init_script(CAMERA_SPY)
 
     def start(self, height=844):
         self.page.set_viewport_size({"width": 390, "height": height})
@@ -135,6 +136,11 @@ class Wallet:
         if settle and (self.shots or settle >= 700):
             self.page.wait_for_timeout(settle)
         self.see("Concept, sample data")
+        copy = self.page.locator('[role="region"]:not([inert]), [role="tabpanel"]:not([inert])').evaluate_all(
+            "els => els.map(el => el.innerText).join(' ').replaceAll('Concept, sample data', '').toLowerCase()"
+        )
+        extras = [term for term in ("sample", "simulated", "test key", "this demo", "prototype", "proposed") if term in copy]
+        self.expect(f"{name} has only the concept mark", extras, [])
         fields = self.page.locator('input:visible, textarea:visible, [contenteditable="true"]:visible')
         self.expect(f"{name} asks for no personal details", fields.count(), 0)
         unnamed = self.page.locator('[role="button"], [role="radio"], [role="switch"], [role="tab"]').evaluate_all(
@@ -392,7 +398,7 @@ def proof_cases(w: Wallet):
 
     def check(title, button="Show a code"):
         w.tap(button)
-        w.see("This sample code doesn’t scan")
+        w.see("Tap to renew.")
         w.tap("See what they see")
         w.see(f"{title} confirmed")
 
@@ -463,7 +469,7 @@ def proof_cases(w: Wallet):
     leave("/cac")
     w.tap_label("Show my DoD ID number")
     check("Common Access Card", "Show at a checkpoint")
-    w.see("0000000000")
+    w.see("1036847259")
     w.see("Not sent: rank, unit")
     leave("/cac")
     w.tap_label("Back")
@@ -660,14 +666,14 @@ def disclosures(w: Wallet):
     w.step("license, each amount", 500)
     w.tap("Show a code")
     w.see("Yes or no, photo only")
-    w.tap_label("Sample code")
+    w.tap_label("QR code")
     w.step("code, renewed by hand", 500)
     w.tap("See what they see")
     w.see("Over 21 confirmed")
     w.see("Not sent: birth date")
     w.step("what the checker sees", 900)
     w.tap("In a browser")
-    w.see("A preview in the checker’s browser")
+    w.see("Opened in the checker’s browser")
     w.see("login.gov")
     w.step("the same in a browser", 400)
     w.tap("Done")
@@ -709,7 +715,7 @@ def address_and_family(w: Wallet):
     w.see("Matches Social Security")
     w.step("verified person", 900)
     w.tap("Change your current address")
-    w.see("Sample addresses")
+    w.see("Where you live")
     w.step("new address", 600)
     w.tap("Send the letter")
     w.see("Letter sent today")
@@ -737,7 +743,7 @@ def address_and_family(w: Wallet):
     w.see("Add a child")
     w.step("claim approved", 900)
     w.tap("Add a child")
-    w.see("Sample child")
+    w.see("Child’s information")
     w.step("about the child", 600)
     w.tap("Agree and check records")
     w.see("Add Leo to Family")
@@ -758,7 +764,7 @@ def address_and_family(w: Wallet):
     w.see("They will see")
     w.step("veteran", 900)
     w.tap("Show a code")
-    w.see("This sample code doesn’t scan")
+    w.see("Tap to renew.")
     w.step("veteran code", 500)
     w.tap("See what they see")
     w.see("Veteran status confirmed")
@@ -838,7 +844,7 @@ def sharing(w: Wallet):
     w.see("Stays here. It holds your children’s cards.")
     w.step("cards and their copies", 500)
     w.tap("Veteran")
-    w.see("VA would issue a separate copy")
+    w.see("VA issues a separate copy")
     w.tap("Google Wallet", wait=1500)
     w.see("VA issued it today")
     w.step("a copy in Google Wallet", 500)
@@ -887,7 +893,7 @@ def second_wallet(w: Wallet, start):
     w.see("At a checkpoint they will see")
     w.step("CAC", 900)
     w.tap("Show at a checkpoint")
-    w.see("This sample code doesn’t scan")
+    w.see("Tap to renew.")
     w.step("CAC code", 500)
     w.tap("Done")
     w.tap("Share your traveler number")
@@ -1104,7 +1110,7 @@ def short_cases(w: Wallet):
     w.page.set_viewport_size({"width": 390, "height": 664})
     w.page.wait_for_timeout(500)
     w.tap_label("Account and settings", wait=600)
-    w.in_view("Sample data only. Nothing is saved or sent.", one_line=True)
+    w.in_view("Changes last until you close this wallet.", one_line=True)
     w.tap("Arrange cards", wait=600)
     w.in_view("Changes show up in your pocket right away.", one_line=True)
     w.tap_label("Move National parks pass up")
@@ -1381,16 +1387,76 @@ def keyboard_cases(w: Wallet):
     w.step("focus after a check")
 
 
-def prove_utah(w: Wallet, height=844, review=False):
+CAMERA_SPY = r"""
+(() => {
+  const media = navigator.mediaDevices;
+  window.__camera = { calls: 0, tracks: [], reason: null, frame: null };
+  if (!media?.getUserMedia) return;
+  const open = media.getUserMedia.bind(media);
+  media.getUserMedia = async (options) => {
+    const camera = window.__camera;
+    camera.calls++;
+    camera.options = options;
+    try {
+      const stream = await open(options);
+      camera.tracks.push(...stream.getTracks());
+      return stream;
+    } catch (error) {
+      camera.reason = error.name;
+      throw error;
+    }
+  };
+})();
+"""
+
+
+def sign_in(w: Wallet):
+    page = w.page
+    w.see("Sign in to your account")
+    w.expect("no tax data before sign-in", page.get_by_text("Account balance", exact=True).count(), 0)
+    w.expect("no cards before proof", w.order(), [])
+    w.expect("no tabs before proof", page.get_by_role("tab").count(), 0)
+    w.tap_label("Continue with Login.gov")
+    w.see("Verify your identity")
+
+
+def account_home(w: Wallet, name):
+    page = w.page
+    w.see("Welcome, " + name)
+    w.see("Account Home")
+    w.see("Total amount owed")
+    w.see("$0.00")
+    w.see("$640.00" if name == "Casey Morgan" else "$1,284.00")
+    w.expect("no questions before IRS account", w.held("Use Utah mobile driver license"), False)
+    w.expect("sign out available", w.held("Sign out"), True)
+    w.expect("wallet tabs stay inside Login.gov", page.get_by_role("tab").count(), 0)
+    w.expect("no name in link", name.split()[0] in page.url, False)
+
+
+def open_wallet(w: Wallet, name):
+    account_home(w, name)
+    w.step(f"{name} at the IRS", 650)
+    w.tap("Login.gov wallet")
+    w.see("Verified person")
+    w.see("Add a credential or relationship")
+    w.step("wallet after verification", 1800)
+    w.expect("return to Wallet", w.at(""), True)
+    w.expect("one wallet navigation after verification", w.page.locator('[role="tablist"]').count(), 1)
+    cards = ["passport", "license", "cac", "refund"] if name == "Casey Morgan" else ["passport", "license", "family", "veteran", "employee", "refund"]
+    w.expect("right wallet unlocked", w.order(), cards)
+    w.see(name)
+
+
+def prove_utah(w: Wallet, height=844, review=False, granted=False):
     page = w.page
     page.set_viewport_size({"width": 390, "height": height})
     page.goto(w.url + "?start=utah")
-    w.see("Verify your identity")
-    w.expect("no cards before proof", w.order(), [])
-    w.expect("no sharing before proof", page.get_by_role("tab").count(), 0)
-    w.step("unverified in Utah", 1100)
+    w.see("Sign in to your account")
+    w.step("IRS sign-in", 500)
+    sign_in(w)
+    w.step("unverified in Utah", 700)
     w.tap("Use Utah mobile driver license")
-    w.see("Sample of a proposed request")
+    w.see("Request from Login.gov")
     if review:
         w.tap("See the data fields")
         w.see("OpenID4VP 1.0")
@@ -1408,121 +1474,246 @@ def prove_utah(w: Wallet, height=844, review=False):
         w.tap("Don’t share")
         w.see("Verify your identity")
         w.expect("no proof on refusal", w.order(), [])
+        w.expect("refusal leaves camera off", page.evaluate("window.__camera.calls"), 0)
         w.tap("Use Utah mobile driver license")
-    w.step("proposed GET Mobile ID request", 500)
-    w.in_view("One check. Login.gov")
+    w.step("GET Mobile ID request", 550)
+    w.in_view("Your address and driving privileges stay private")
+    w.in_view("Don’t share")
     w.tap("Share with Login.gov")
-    w.see("Test signature verified")
-    w.expect("no live camera", page.locator('video, input[type="file"]').count(), 0)
-    w.step("test signature checked", 500)
-    w.tap("Use sample selfie")
-    for answer in ("Shared", "Valid", "Match", "IAL2"):
-        expect(page.get_by_text(answer, exact=True).last).to_be_visible()
-    w.see("Identity verified")
-    w.step("sample verification finished", 450)
-    w.tap("Open my wallet")
-    w.see("Verified person")
-    w.see("IRS online account")
-    w.step("wallet after verification", 1900)
-    w.expect("Jordan’s verified cards", w.order(), ["passport", "license", "family", "veteran", "employee", "refund"])
+    w.see("Shared with Login.gov")
+    w.see("Checking Utah’s signature")
+    w.see("Utah’s signature verified")
+    w.see("Center your face")
+    w.expect("one camera request", page.evaluate("window.__camera.calls"), 1)
+    w.expect("front camera only", page.evaluate("() => [__camera.options.video.facingMode.ideal, __camera.options.audio]"), ["user", False])
+    if granted:
+        w.expect("live front camera", page.evaluate("""() => {
+            const video = document.querySelector('video')
+            return !!video && video.muted && video.playsInline && !video.paused && video.videoWidth > 0 &&
+              video.srcObject.active && __camera.tracks.length === 1 && __camera.tracks[0].kind === 'video'
+        }"""), True)
+        page.evaluate("window.__camera.frame = document.querySelector('video').parentElement.querySelector('canvas')")
+    else:
+        w.expect("camera denied", page.evaluate("window.__camera.reason"), "NotAllowedError")
+        w.expect("no video after denial", page.locator("video").count(), 0)
+        expect(page.get_by_role("img", name="Camera preview")).to_be_visible()
+    w.in_view("Your selfie stays on this device")
+    w.in_view("Only your verified name")
+    w.step("live camera" if granted else "selfie after camera denial", 300)
+    w.tap("Take selfie and sign in")
+    w.see("Blink once")
+    w.see("Hold still")
+    w.see("Comparing with your license")
+    if granted:
+        page.wait_for_function("__camera.tracks.every(t => t.readyState === 'ended')")
+        w.expect("capture drew a frame", page.evaluate("""() => {
+            const frame = __camera.frame
+            return frame.width > 0 && frame.height > 0 && frame.getContext('2d').getImageData(1, 1, 1, 1).data[3] === 255
+        }"""), True)
+    w.step("camera stopped at capture", 250)
+    w.see("Photo matched")
+    if granted:
+        w.expect("captured frame erased", page.evaluate("() => [__camera.frame.width, __camera.frame.height]"), [0, 0])
+    w.expect("no remaining camera", page.locator("video").count(), 0)
+    w.see("Identity verified by Login.gov")
+    w.step("identity verified", 300)
+    open_wallet(w, "Jordan Rivera")
 
 
 def irs(w: Wallet):
     page = w.page
-    w.tap("IRS online account")
-    w.see("Sign in to the IRS")
-    w.tap_label("Share Account identifier")
-    w.expect("missing link blocks sign-in", page.get_by_role("button", name="Approve sign-in", disabled=True).count(), 1)
-    w.tap_label("Share Account identifier")
-    w.in_view("One sign-in")
-    w.step("one use at the IRS", 400)
-    w.tap("Approve sign-in")
-    w.see("You’re signed in")
-    w.tap("Done")
     w.tap("Activity")
-    w.see("Name and IAL2 confirmation, IRS account link")
-    w.expect("only one IRS sign-in", page.get_by_text("IRS online account", exact=True).count(), 1)
-    w.expect("no ongoing sign-in", w.held("End sharing with IRS online account"), False)
+    w.see("Verified name, IAL2 and IRS account link")
+    w.expect("one Activity panel after verification", page.locator("#panel-Activity").count(), 1)
+    w.expect("one IRS session", page.get_by_text("IRS online account", exact=True).count(), 1)
+    w.expect("no ongoing share", w.held("End sharing with IRS online account"), False)
+    w.expect("session can be ended", w.held("End session at IRS"), True)
     w.tap("Share")
     w.expect("no pending IRS request", w.held("IRS online account. Asks"), False)
     w.tap("Wallet")
-    w.step("IRS request answered")
+    w.step("IRS sign-in recorded")
 
 
 def utah(w: Wallet):
+    page = w.page
     prove_utah(w, 664, review=True)
     irs(w)
     w.tap_label("Account and settings")
     w.tap("Start unverified")
-    w.see("Verify your identity")
+    sign_in(w)
     w.tap_label("Account and settings")
     w.tap("Open an already verified wallet")
     w.see("Verified person")
     w.expect("preset has no proof prompt", w.held("IRS online account"), False)
     w.step("return to a verified start")
-    page = w.page
+    for change, expected in [
+        ("SubtleCrypto.prototype.verify = async () => false", "didn’t pass the check"),
+        ("Object.defineProperty(crypto, 'subtle', {value: undefined})", "can’t check the signature"),
+    ]:
+        page.goto(w.url)
+        sign_in(w)
+        page.evaluate(change)
+        w.tap("Use Utah mobile driver license")
+        w.tap("Share with Login.gov")
+        w.see(expected)
+        w.expect("failed signature cannot unlock", w.held("Take selfie and sign in"), False)
+        w.expect("failed signature leaves camera off", page.evaluate("window.__camera.calls"), 0)
+        w.tap("Choose another way")
+        w.see("Other ways to verify")
+        w.expect("failed proof stays empty", w.order(), [])
+        w.step("signature failure returns to choices")
     page.goto(w.url)
-    w.see("Verify your identity")
-    page.evaluate("SubtleCrypto.prototype.verify = async () => false")
+    sign_in(w)
+    page.evaluate("Object.defineProperty(navigator, 'mediaDevices', {value: undefined})")
     w.tap("Use Utah mobile driver license")
     w.tap("Share with Login.gov")
-    w.see("Check failed")
-    w.expect("bad signature cannot unlock", w.held("Use sample selfie"), False)
-    w.tap("Choose another way")
-    w.see("Verify your identity")
-    w.expect("failed proof stays empty", w.order(), [])
-    w.step("signature failure returns to choices")
-    page.goto(w.url + "?start=utah")
-    w.see("Verify your identity")
-    page.evaluate("Object.defineProperty(crypto, 'subtle', {value: undefined})")
-    w.tap("Use Utah mobile driver license")
-    w.tap("Share with Login.gov")
-    w.see("Signature check simulated")
-    w.expect("no cryptographic success claim", page.get_by_text("Test signature verified").count(), 0)
-    w.tap("Use sample selfie")
-    w.see("Checking your ID")
+    w.see("Center your face")
+    w.expect("no camera hardware needed", page.locator('video').count(), 0)
     w.tap_label("Close")
-    page.wait_for_timeout(1950)
     w.see("Verify your identity")
-    w.expect("cancelled check leaves no cards", w.order(), [])
-    w.expect("cancelled check leaves no tabs", page.get_by_role("tab").count(), 0)
-    w.step("simulation marked, cancellation held")
+    w.tap("Cancel and return to IRS")
+    w.see("Sign in to your account")
+    w.step("proof canceled before sign-in")
 
 
-def sample_result(w: Wallet, name, button):
+def camera(w: Wallet):
+    browser = w.page.context.browser.browser_type.launch(args=media_flags(True))
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.context.grant_permissions(["camera"], origin=w.url.split("/gsa/")[0])
+    live = Wallet(page, w.url, w.shots)
+    live.count = w.count
+    requests = []
+    page.on("request", lambda r: requests.append((r.method, r.url, bool(r.post_data_buffer))))
+    try:
+        page.goto(w.url)
+        sign_in(live)
+        live.tap("Use Utah mobile driver license")
+        live.tap("Share with Login.gov")
+        live.see("Center your face")
+        live.expect("live before cancel", page.evaluate("__camera.tracks[0].readyState"), "live")
+        live.tap_label("Close")
+        live.see("Verify your identity")
+        page.wait_for_function("__camera.tracks[0].readyState === 'ended'")
+        live.expect("cancel leaves wallet locked", live.order(), [])
+        live.step("camera stopped on cancel")
+        prove_utah(live, granted=True)
+        unsafe = [url for method, url, data in requests if method != "GET" or data or not url.startswith(w.url)]
+        live.expect("no uploads or outside requests during capture", unsafe, [])
+        live.expect("camera left no persistent data", page.evaluate("() => [localStorage.length, sessionStorage.length]"), [0, 0])
+    finally:
+        browser.close()
+        w.errors.extend(live.errors)
+        w.failed.extend(live.failed)
+        w.count = live.count
+
+
+def sessions(w: Wallet):
     page = w.page
+    for casey, name in [(False, "Jordan Rivera"), (True, "Casey Morgan")]:
+        if casey:
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.goto(w.url + "?start=casey")
+            prove_casey(w)
+        else:
+            prove_utah(w, 664)
+        w.tap("Activity")
+        w.tap("Open IRS")
+        account_home(w, name)
+        for label, content in [("Tax records", "2025 Form 1040"), ("Payments", "No payments"), ("Notices and letters", "no unread notices")]:
+            w.tap(label)
+            w.see(content)
+            w.tap(label)
+        w.tap("Sign out")
+        w.see("You’re signed out")
+        w.step(f"{name} signed out")
+        calls = page.evaluate("__camera.calls")
+        for answer in ["Yes, it was me", "No, sign them out", "End session"]:
+            w.tap_label("Continue with Login.gov")
+            account_home(w, name)
+            w.expect("no repeated camera", page.evaluate("__camera.calls"), calls)
+            w.expect("no repeated questions", w.held("Share with Login.gov"), False)
+            w.see("Signed in to IRS just now. Was this you?")
+            w.step("Login.gov sign-in notification", 550)
+            if answer == "End session":
+                w.tap_label("Dismiss notification")
+                w.tap("View sign-in activity")
+                w.see("Waiting for your confirmation")
+                w.tap("Review sign-in")
+                w.see("No, sign them out")
+                w.tap_label("Close")
+                w.tap("Login.gov wallet")
+                w.tap("Activity")
+                w.tap("End session")
+                w.see("Ended in Activity")
+                w.expect("session sign-out has no undo", w.held("Undo"), False)
+                w.expect("no open session", w.held("End session at IRS"), False)
+                w.expect("four distinct sign-ins", page.get_by_text("IRS online account", exact=True).count(), 4)
+                w.step("IRS session ended later")
+                w.tap("Open IRS")
+                w.see("You’re signed out")
+                continue
+            w.tap_label("Signed in to IRS just now.")
+            w.see("Was this you?")
+            w.in_view("Yes, it was me")
+            w.in_view("No, sign them out")
+            w.step("Login.gov sign-in question", 500)
+            w.tap(answer)
+            if answer.startswith("Yes"):
+                account_home(w, name)
+                w.expect("notification dismissed", w.held("Signed in to IRS just now."), False)
+                w.tap("View sign-in activity")
+                w.see("You confirmed this sign-in")
+                w.step("confirmed session in Activity")
+                w.tap("Open IRS")
+                w.tap("Sign out")
+            else:
+                w.see("We signed them out")
+                w.in_view("Review Login.gov activity")
+                w.expect("IRS data hidden at once", page.get_by_text("Account balance", exact=True).count(), 0)
+                w.expect("no session to sign out again", w.held("Sign out"), False)
+                w.step("unrecognized IRS session ended")
+                w.tap("Review Login.gov activity")
+                w.see("Reported and signed out")
+                w.expect("report leaves no access", w.held("End session at IRS"), False)
+                w.tap("Open IRS")
+                w.see("We signed them out")
+        w.tap("Login.gov wallet")
+        w.tap_label("Account and settings")
+        w.tap("Start this wallet over")
+        w.tap("Activity")
+        w.expect("starting over clears sign-ins", w.held("Open IRS"), False)
+        w.step("sessions cleared on reset")
+
+
+def alternative_result(w: Wallet, name, button):
     w.see(name)
     w.tap(button)
     w.see("Identity verified")
-    expect(page.get_by_text("IAL2", exact=True).last).to_be_visible()
+    w.see("Returning you to the IRS")
     w.step(f"{name} · {button}", 350)
-    w.tap("Open my wallet")
-    w.see("Verified person")
-    w.see("IRS online account")
-    w.expect("return to Wallet", w.at(""), True)
-    cards = ["passport", "license", "cac", "refund"] if name == "Casey Morgan" else ["passport", "license", "family", "veteran", "employee", "refund"]
-    w.expect("right wallet unlocked", w.order(), cards)
-    w.see(name)
+    open_wallet(w, name)
 
 
 def prove_casey(w: Wallet):
-    w.see("Casey lives in North Carolina")
+    sign_in(w)
+    w.see("Your passport has your current name")
     w.expect("no Utah license for Casey", w.held("Use Utah mobile driver license"), False)
     w.expect("Casey is unverified", w.order(), [])
     w.step("passport first in North Carolina", 700)
     w.tap("Use passport chip")
-    w.see("Your phone won’t scan anything")
-    sample_result(w, "Casey Morgan", "Try the sample passport")
+    w.see("Keep your passport still")
+    alternative_result(w, "Casey Morgan", "Read passport chip")
 
 
 def alternatives(w: Wallet):
     page = w.page
     page.set_viewport_size({"width": 390, "height": 664})
     page.goto(w.url)
-    w.see("Verify your identity")
+    sign_in(w)
     w.tap_label("Account and settings")
     w.tap("Casey Morgan")
     w.tap_label("Close")
+    w.tap("Other ways to verify")
     w.tap("Where mobile IDs are available")
     w.see("52.3%")
     states = ("Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "Georgia",
@@ -1540,30 +1731,30 @@ def alternatives(w: Wallet):
     w.see("January 1, 2027")
     w.step("mobile ID states and their limits")
     w.tap("Done")
-    w.tap("Other ways to verify")
+    w.see("Other ways to verify")
     w.tap("State ID card")
-    w.tap("Try the sample ID")
+    w.tap("Use state ID")
     w.tap_label("Close")
     page.wait_for_timeout(1700)
     w.expect("canceled alternative stays unverified", w.order(), [])
-    w.tap_label("Back")
+    w.tap_label("Close")
     w.see("Use passport chip")
     for start, name in [("utah", "Jordan Rivera"), ("casey", "Casey Morgan")]:
         for title, button, context in [
-            ("Passport chip", "Try the sample passport", "chip read"),
-            ("State ID card", "Try the sample ID", "current ID"),
-            ("At a Post Office", "Try the sample visit", "enrollment barcode"),
-            ("Without an SSN", "Try a sample agency review", "ITIN"),
+            ("Passport chip", "Read passport chip", "chip check"),
+            ("State ID card", "Use state ID", "current photo ID"),
+            ("At a Post Office", "Check visit result", "enrollment barcode"),
+            ("Without an SSN", "Request agency review", "ITIN"),
         ]:
             page.goto(w.url + "?start=" + start)
-            w.see("Verify your identity")
+            sign_in(w)
             w.tap("Other ways to verify")
             w.step(name + " · choices")
             w.tap(title)
             w.see(context)
-            w.in_view("Every step is simulated")
+            w.in_view(button)
             w.expect("no real scan", page.locator('video, input[type="file"]').count(), 0)
-            sample_result(w, name, button)
+            alternative_result(w, name, button)
             w.tap("Activity")
             activity = page.get_by_role("tabpanel", name="Activity")
             expect(activity.get_by_text("Identity verified", exact=True)).to_have_count(1)
@@ -1574,37 +1765,28 @@ def alternatives(w: Wallet):
                 w.see("Confirmed in agency review")
                 w.expect("no SSN match implied", page.get_by_text("Matches Social Security").count(), 0)
                 w.tap_label("Back")
-                w.tap("IRS online account")
-                w.tap_label("Close")
-                w.tap("IRS online account")
-                w.tap("Decline")
-                w.see("Verified person")
-                w.expect("declined IRS prompt dismissed", w.held("IRS online account"), False)
-                w.tap("Activity")
-                w.see("Nothing shared")
-                w.expect("no declined sign-in", page.get_by_text("Name and IAL2 confirmation, IRS account link").count(), 0)
-                w.step("IRS request closed then declined")
+                w.step("agency confirmation without SSN")
 
 
 def at_checkpoint(w: Wallet, name, born):
     page = w.page
     w.tap("Share")
     w.tap("TSA checkpoint")
-    w.in_view("TSA accepts some states")
+    w.in_view("Share a verified identity")
     w.in_view("Always carry an acceptable physical ID.")
     w.expect("QR starts selected", page.get_by_role("radio", name="QR code", checked=True).count(), 1)
     w.step("review checkpoint disclosure", 500)
     for method in ["QR", "Tap"]:
         if method == "Tap":
             w.tap("Tap")
-            w.in_view("A tap here stands in")
+            w.in_view("Hold the top of your phone")
             w.tap("Tap to share")
-            w.see("No NFC signal was sent")
-            w.expect("tap has no QR", w.held("Sample code."), False)
+            w.see("move your phone away")
+            w.expect("tap has no QR", w.held("QR code."), False)
         else:
             w.tap("Show QR code")
-            w.see("This sample code doesn’t scan")
-            w.tap_label("Sample code.")
+            w.see("Tap to renew.")
+            w.tap_label("QR code.")
         w.see("Name, birth date and photo only")
         w.step(f"{method} at the checkpoint", 600)
         w.tap("See the officer’s reader")
@@ -1616,7 +1798,7 @@ def at_checkpoint(w: Wallet, name, born):
         for value in (name, born):
             expect(reader.get_by_text(value, exact=True)).to_be_visible()
             w.expect("no identity in the reader URL", value in page.url, False)
-        for omitted in ("084723651", "Flintleaf Ln", "Whitfield", "0000000000", "Foxmere Rd"):
+        for omitted in ("084723651", "Flintleaf Ln", "Whitfield", "1036847259", "Foxmere Rd"):
             w.expect(f"withheld {omitted}", reader.get_by_text(omitted).count(), 0)
         w.step(f"officer checks {method}", 700)
         page.evaluate("() => { const now = Date.now; Date.now = () => now() + 61000; }")
@@ -1659,38 +1841,38 @@ def border(w: Wallet):
         w.tap("Share")
         w.tap("Coming home")
         w.see("Mobile Passport Control")
-        w.in_view("would need CBP approval")
+        w.in_view("before you land")
         w.in_view("Bring your physical passport")
         w.see(name)
         w.see(city)
         w.see(purchase)
-        w.expect("no approval before match", w.held("Send sample declaration"), False)
+        w.expect("no approval before match", w.held("Send declaration"), False)
         w.step(f"{code} sample declaration", 500)
-        w.tap("Use sample photo")
-        w.see("Send sample declaration")
+        w.tap("Compare photos")
+        w.see("Send declaration")
         w.tap_label("Close")
         w.expect("unfinished arrival returns to Share", w.at("/share"), True)
         w.tap("Activity")
-        w.expect("no receipt on close", page.get_by_text("Simulated · one arrival, today").count(), 0)
+        w.expect("no receipt on close", page.get_by_text("Mobile Passport Control · one arrival, today").count(), 0)
         w.tap("Wallet")
         w.card("passport")
         w.tap("Coming home")
-        w.tap("Use sample photo")
-        w.see("The two sample photos match")
+        w.tap("Compare photos")
+        w.see("Your photos match")
         w.expect("no live photo", page.locator('video, input[type="file"]').count(), 0)
         w.see("Passport photo")
-        w.see("Sample selfie")
+        w.see("Selfie")
         w.see(f"One arrival · {code}")
         w.in_view("Name, birth date, nationality, number and expiry")
         w.in_view(purchase)
-        w.in_view("The match and submission are simulated")
+        w.in_view("Check your purchases before you send")
         w.expect("no travel information in the URL", page.url.endswith("/arrival"), True)
         w.step(f"{code} review and photo match", 450)
-        w.tap("Send sample declaration")
+        w.tap("Send declaration")
         w.see("At the airport")
         w.in_view("Have your passport ready")
         w.in_view("Take a confirmation photo")
-        w.in_view("Nothing was sent to CBP")
+        w.in_view("Keep your passport with you")
         w.in_view("The officer makes the final decision")
         w.step(f"{code} passport still required", 450)
         w.tap("Done")
@@ -1699,11 +1881,11 @@ def border(w: Wallet):
         w.tap("Share")
         w.tap("Coming home")
         w.see("At the airport")
-        w.expect("no resubmission", w.held("Send sample declaration"), False)
+        w.expect("no resubmission", w.held("Send declaration"), False)
         w.tap("Done")
         w.tap("Activity")
         log = page.get_by_role("tabpanel", name="Activity")
-        expect(log.get_by_text("Simulated · one arrival, today", exact=True)).to_have_count(1)
+        expect(log.get_by_text("Mobile Passport Control · one arrival, today", exact=True)).to_have_count(1)
         expect(log.get_by_text("Passport details, photo, arrival and declaration", exact=True)).to_have_count(1)
         w.expect("no purchase kept in Activity", log.get_by_text(purchase).count(), 0)
         w.expect("no ongoing access", w.held("End sharing with U.S. Customs and Border Protection"), False)
@@ -1713,7 +1895,7 @@ def border(w: Wallet):
         w.tap("Start this wallet over")
         w.tap("Share")
         w.tap("Coming home")
-        w.see("Use sample photo")
+        w.see("Compare photos")
         w.step(f"{code} reset clears the arrival")
 
 
@@ -1772,13 +1954,13 @@ def shapes(w: Wallet):
                 check(name, "pocket")
             w.check_strips(40 if h == 664 and len(order) == 7 else 44)
             expect(page.get_by_text("Concept, sample data", exact=True).last).to_be_in_viewport(ratio=1)
-            w.in_view("IRS online account")
+            w.in_view("Add a credential or relationship")
 
     def copy(name):
         w.tap_label("Add to your phone’s wallet")
         both(name)
         w.in_view("Samsung Wallet")
-        w.in_view("Each wallet and issuer would have to agree.")
+        w.in_view("Manage copies in Activity.")
         w.tap("Done")
 
     def documents(casey):
@@ -1827,7 +2009,7 @@ def shapes(w: Wallet):
             if name not in ("family", "refund"):
                 copy(name)
             w.tap_label("Back")
-        w.tap("Add")
+        w.tap("Add a credential or relationship")
         w.tap("A card from an agency")
         w.tap("Add the pass")
         both("parks")
@@ -1835,7 +2017,7 @@ def shapes(w: Wallet):
         copy("parks")
         w.tap_label("Back")
         pocket()
-        w.tap("Add")
+        w.tap("Add a credential or relationship")
         w.tap("Someone to act for you")
         w.tap("90 days")
         w.tap("Ask Riley to accept" if casey else "Ask Alex to accept")
@@ -1843,7 +2025,7 @@ def shapes(w: Wallet):
         both("delegate")
         w.tap("Done")
         pocket()
-        w.step("document sizes with IRS still open")
+        w.step("document sizes after IRS sign-in")
 
     page.emulate_media(reduced_motion="reduce")
     try:
@@ -1868,11 +2050,11 @@ def preview(w: Wallet):
         try:
             page.goto(root)
             page.add_script_tag(content=bundle.read_text())
-            w.see("Verify your identity")
+            sign_in(w)
             page.evaluate("document.fonts.ready")
             w.tap("Use Utah mobile driver license")
             w.tap("Share with Login.gov")
-            w.see("Test signature verified")
+            w.see("Utah’s signature verified")
             w.tap_label("Close")
             w.see("Verify your identity")
             w.expect("preview stays at its original link", page.url, root)
@@ -1884,6 +2066,8 @@ def preview(w: Wallet):
 
 CASES = {
     "preview": preview,
+    "camera": camera,
+    "sessions": sessions,
     "shapes": shapes,
     "checkpoint": checkpoint,
     "border": border,
@@ -1904,6 +2088,11 @@ CASES = {
 }
 
 
+def media_flags(granted):
+    ui = "--use-fake-ui-for-media-stream"
+    return ["--use-fake-device-for-media-stream", ui if granted else ui + "=deny"]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--shots", type=Path, help="folder to save a picture of each screen in")
@@ -1915,7 +2104,7 @@ def main():
         args.shots.mkdir(parents=True, exist_ok=True)
 
     with serve() as url, sync_playwright() as pw:
-        browser = pw.chromium.launch(args=["--no-sandbox"] if os.geteuid() == 0 else [])
+        browser = pw.chromium.launch(args=media_flags(False))
         page = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2 if args.shots else 1)
         wallet = Wallet(page, url, args.shots)
         try:

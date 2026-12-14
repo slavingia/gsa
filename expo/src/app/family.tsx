@@ -45,7 +45,7 @@ export default function Family() {
       backSound="cardIn"
       card={<CredentialCard id="family" compact />}
       reveal={fresh ? 1 : 0}
-      lead={childAdded ? 'That is every child in this sample family.' : 'At 18, they get their own wallet.'}
+      lead={childAdded ? 'Your family is up to date.' : 'At 18, they get their own wallet.'}
       actions={childAdded
         ? <Button primary label="Done" sound="cardIn" onPress={closeFlow} />
         : <Button label="Add a child" icon="plus" onPress={() => router.push('/child')} />}>

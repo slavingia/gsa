@@ -11,7 +11,7 @@ export function PhotoMatch({ source, matched }: { source: 'License photo' | 'Pas
   const size = short ? 86 : 116;
   return (
     <Sheet mt={short ? 10 : 18} style={{ flexDirection: 'row', justifyContent: 'center', gap: 30, paddingVertical: short ? 12 : 18 }}>
-      {[source, 'Sample selfie'].map((label, i) => (
+      {[source, 'Selfie'].map((label, i) => (
         <View key={label} style={{ alignItems: 'center', gap: 6 }}>
           <Portrait size={size} selfie={i === 1} />
           <Txt style={type(14, 18, 600)}>{label}</Txt>

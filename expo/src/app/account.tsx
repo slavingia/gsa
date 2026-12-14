@@ -21,7 +21,7 @@ export default function Account() {
     <Screen
       title="Account"
       nav="close"
-      lead="Sample data only. Nothing is saved or sent."
+      lead="Changes last until you close this wallet."
       actions={proof ? (
         <>
           <Button
@@ -43,13 +43,13 @@ export default function Account() {
       ) : <Button label="Open an already verified wallet" onPress={() => { openPreset(); closeFlow(); }} />}>
       <Heading>{short ? 'Viewing as · Switching resets the wallet' : 'Viewing as'}</Heading>
       <Sheet>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Sample person">
+        <View accessibilityRole="radiogroup" accessibilityLabel="Person">
           {PEOPLE.map((id, i) => (
             <Row key={id} first={i === 0} minHeight={54} left={<IconTile name="person" />} title={PERSONAS[id].name} sub={PERSONAS[id].about} checked={personaId === id} right={<Radio on={personaId === id} />} onPress={() => setPersona(id)} sound="select" hap="select" />
           ))}
         </View>
       </Sheet>
-      {short ? null : <Note>Switching people starts a fresh sample wallet.</Note>}
+      {short ? null : <Note>Switching people resets the wallet.</Note>}
       {short ? null : <Heading>Sound and touch</Heading>}
       <Sheet mt={short ? 8 : 0}>
         <Row

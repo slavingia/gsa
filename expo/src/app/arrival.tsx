@@ -35,17 +35,17 @@ export default function Arrival() {
   if (sent) {
     return (
       <Screen title="At the airport" nav="back" lead="The officer makes the final decision." actions={<Button primary label="Done" onPress={closeFlow} />}>
-        <Intro>The sample declaration is complete. You still need to go through inspection with your physical passport.</Intro>
+        <Intro>Your declaration is complete. You still need to go through inspection with your physical passport.</Intro>
         <Sheet mt={short ? 12 : 18}>
           <Destination code={code} city={city} />
-          <Row first title={person.name} sub="Declaration and photo" right={<Status>Simulated</Status>} />
+          <Row first title={person.name} sub="Declaration and photo" right={<Status>Sent</Status>} />
         </Sheet>
         <Heading>When you land</Heading>
         <Sheet>
           <Row first left={<IconTile name="doc" />} title="Have your passport ready" sub="Follow the Mobile Passport Control signs." />
           <Row left={<IconTile name="person" />} title="Meet the CBP officer" sub="Take a confirmation photo and finish your inspection." />
         </Sheet>
-        <Note>Nothing was sent to CBP. You can’t use this screen to enter the United States.</Note>
+        <Note>Keep your passport with you until you finish the inspection.</Note>
       </Screen>
     );
   }
@@ -55,16 +55,16 @@ export default function Arrival() {
         title={ready ? 'Review before sharing' : 'Matching photos'}
         nav="close"
         lead="Bring your physical passport."
-        actions={<Button primary label={ready ? 'Send sample declaration' : 'Matching photos'} busy={!ready} onPress={recordArrival} sound="send" />}>
-        <Intro>{ready ? 'The two sample photos match. Check what would go to CBP for this arrival.' : 'The wallet would compare a fresh photo to the one in your passport.'}</Intro>
+        actions={<Button primary label={ready ? 'Send declaration' : 'Matching photos'} busy={!ready} onPress={recordArrival} sound="send" />}>
+        <Intro>{ready ? 'Your photos match. Review what you’re sharing with CBP.' : 'Comparing your selfie to the photo in your passport.'}</Intro>
         <PhotoMatch source="Passport photo" matched={ready} />
         <Heading>{`One arrival · ${code}`}</Heading>
         <Sheet>
           <Row first minHeight={56} title="Passport details" sub="Name, birth date, nationality, number and expiry" />
-          <Row minHeight={56} title="Photo and arrival" sub={`Sample selfie · ${city} in two hours`} />
+          <Row minHeight={56} title="Photo and arrival" sub={`Selfie · ${city} in two hours`} />
           <Row minHeight={56} title="Declaration" sub={goods} />
         </Sheet>
-        <Note>The match and submission are simulated.</Note>
+        <Note>Check your purchases before you send.</Note>
       </Screen>
     );
   }
@@ -73,17 +73,17 @@ export default function Arrival() {
       title="Coming home"
       nav="back"
       lead="Bring your physical passport."
-      actions={<Button primary label="Use sample photo" onPress={() => setMatch(true)} />}>
-      <Intro>CBP’s Mobile Passport Control lets eligible travelers send a photo and declaration before arrival. This wallet version would need CBP approval.</Intro>
+      actions={<Button primary label="Compare photos" onPress={() => setMatch(true)} />}>
+      <Intro>Review your declaration and photo for Mobile Passport Control before you land.</Intro>
       <Sheet mt={short ? 10 : 18}>
         <Destination code={code} city={city} />
         <Row first title={person.name} sub="U.S. passport book · landing in two hours" />
       </Sheet>
-      <Heading>Sample customs declaration</Heading>
+      <Heading>Customs declaration</Heading>
       <Sheet>
         <Row first left={<IconTile name="doc" />} title="What I bought abroad" sub={goods} />
       </Sheet>
-      <Note>Next, compare a sample selfie to the passport photo. The camera stays off. You’ll review the details before sharing.</Note>
+      <Note>Next, match your selfie to your passport photo. You’ll review the details before sharing.</Note>
     </Screen>
   );
 }

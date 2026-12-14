@@ -1,69 +1,74 @@
-import { Redirect, router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { Redirect, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { Answers, useAnswers, type Source } from '../components/checks';
-import { Button } from '../components/glass';
+import { useAnswers, type Source } from '../components/checks';
+import { StepMark } from '../components/controls';
 import { Mark, Portrait } from '../components/marks';
-import { Screen } from '../components/screen';
-import { Heading, IconTile, Intro, Note, Row, Sheet } from '../components/ui';
+import { Action, Body, Close, gray, ink, LoginHeader, Page, Title } from '../components/portal/page';
+import { IconTile, Row, Status, Txt } from '../components/ui';
 import { feel } from '../feel';
 import { useShort } from '../frame';
+import { closeFlow, returnToIRS } from '../navigation';
 import { methods, options, type Method } from '../proof/options';
-import { finishVerification, usePersona, useWallet } from '../store';
+import { usePersona } from '../store';
+import { type } from '../theme';
 
 export default function Alternative() {
   const { method } = useLocalSearchParams<{ method: Method }>();
   if (!methods.includes(method)) return <Redirect href="/" />;
-  return <Example key={method} method={method} />;
+  return <Check key={method} method={method} />;
 }
 
-function Example({ method }: { method: Method }) {
+function Check({ method }: { method: Method }) {
   const [started, setStarted] = useState(false);
-  const { proof } = useWallet();
   const short = useShort();
   const person = usePersona();
   const focused = useIsFocused();
   const option = options[method];
   const sources: Source[] = [
     ...option.checks,
-    { title: 'Login.gov', sub: 'Sample identity check', left: <Mark name="login" />, result: 'IAL2' },
+    { title: 'Login.gov', sub: 'Identity verification', left: <Mark name="login" />, result: 'Verified' },
   ];
-  const step = useAnswers(started ? sources.length : 0, {
-    onLast() {
-      if (!focused) return;
-      finishVerification(method);
-      feel('success', 'success');
-    },
-  });
+  const step = useAnswers(started ? sources.length : 0, { onLast: () => feel('success', 'success') });
   const done = started && step === sources.length;
-  if (proof && !done) return <Redirect href="/" />;
+  useEffect(() => {
+    if (!done || !focused) return;
+    const timer = setTimeout(() => returnToIRS(method), 1250);
+    return () => clearTimeout(timer);
+  }, [done, focused, method]);
   return (
-    <Screen
-      title={done ? 'Identity verified' : option.title}
-      nav={started ? 'close' : 'back'}
-      lead="Only sample data. Every step is simulated."
-      actions={<Button
-        primary
-        label={done ? 'Open my wallet' : started ? 'Verifying identity' : option.tryIt}
-        busy={started && !done}
-        onPress={done ? () => router.dismissTo('/') : () => setStarted(true)}
-      />}>
-      <Intro>{done ? `${person.first} can now answer the IRS sign-in request with one approval.` : option.intro}</Intro>
-      <Sheet mt={short ? 12 : 20}>
-        <Row first left={<Portrait size={short ? 44 : 56} />} title={person.name} sub={done ? option.title : 'Illustrated sample identity'} minHeight={short ? 70 : 84} />
-      </Sheet>
-      <Heading>{started ? 'Sample result' : 'What would happen'}</Heading>
-      {started ? (
-        <View><Answers sources={sources} step={step} /></View>
-      ) : (
-        <Sheet>
-          {option.checks.map((check, i) => (
-            <Row first={i === 0} key={check.title} left={<IconTile name={check.icon} />} title={check.title} sub={check.sub} />
-          ))}
-        </Sheet>
-      )}
-      <Note>{started ? 'The demo assumes the remaining identity and contact checks passed. It opens the same sample wallet for every method.' : option.note}</Note>
-    </Screen>
+    <Page title={option.title} header={<LoginHeader right={<Close onPress={closeFlow} />} />} enter={false}>
+      <View style={{ padding: 20, gap: short ? 13 : 20 }}>
+        <View accessibilityLiveRegion="polite"><Title>{done ? 'Identity verified' : option.title}</Title></View>
+        <Body>{done ? 'Returning you to the IRS…' : option.intro}</Body>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Portrait size={short ? 46 : 56} />
+          <View style={{ flex: 1 }}>
+            <Txt style={type(17, 23, 700, ink)}>{person.name}</Txt>
+            <Txt style={type(15, 20, 400, gray)}>{option.title}</Txt>
+          </View>
+        </View>
+        <View style={{ borderColor: '#C6CBD2', borderWidth: 1, borderRadius: 10 }}>
+          <View accessibilityLiveRegion="polite">
+            {sources.slice(0, started ? sources.length : option.checks.length).map((check, i) => (
+              <Row
+                first={i === 0}
+                key={check.title}
+                left={check.left ?? <IconTile name={check.icon ?? 'id'} />}
+                title={check.title}
+                sub={check.sub}
+                right={!started ? null : step > i ? <Status>{check.result}</Status> : <StepMark state={step === i ? 'busy' : 'idle'} />}
+              />
+            ))}
+          </View>
+        </View>
+        {!started ? <>
+          <Body small>{option.note}</Body>
+          <Action label={option.tryIt} onPress={() => setStarted(true)} />
+          <Body small>Once verified, you’ll share your name and account identifier to sign in to the IRS.</Body>
+        </> : null}
+      </View>
+    </Page>
   );
 }

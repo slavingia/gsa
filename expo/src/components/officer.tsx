@@ -34,9 +34,9 @@ export function Officer({ showing, left }: { showing: Showing; left: number }) {
     <Screen
       title="Officer’s reader"
       nav="back"
-      lead="This is a proposed checkpoint screen."
+      lead="The reader clears the details after this check."
       actions={<Button primary label="Done" onPress={closeFlow} sound="back" />}>
-      <Intro>Sample TSA view after {showing.checkpoint === 'QR' ? 'a QR scan' : 'a contactless tap'}.</Intro>
+      <Intro>{showing.checkpoint === 'QR' ? 'QR code scanned' : 'Contactless tap received'}</Intro>
       <Sheet mt={short ? 10 : 18}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 16, gap: 12, backgroundColor: '#003B62' }}>
           <Mark name="tsa" size={42} />
@@ -75,7 +75,7 @@ export function Officer({ showing, left }: { showing: Showing; left: number }) {
           </View>
         )}
       </Sheet>
-      {left ? <Note>Not sent: {showing.kept}. Only the wallet logs the showing.</Note> : null}
+      {left ? <Note>The traveler kept their {showing.kept} private.</Note> : null}
     </Screen>
   );
 }

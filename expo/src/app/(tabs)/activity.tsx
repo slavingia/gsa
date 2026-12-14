@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { EndShare, useEnding } from '../../components/end-share';
 import { Flash, Leaving, Tap } from '../../components/motion';
+import { Sessions } from '../../components/portal/sessions';
 import { Screen } from '../../components/screen';
 import { Heading, IconTile, Sheet, Txt } from '../../components/ui';
 import type { LogEntry } from '../../data';
@@ -61,6 +62,7 @@ function Log() {
   const key = (e: LogEntry) => `${e.id}-${e.status}`;
   return (
     <Screen title="Activity" tabs notice={notice}>
+      <Sessions />
       <Heading
         mt={14}
         right={

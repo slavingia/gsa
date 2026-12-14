@@ -20,7 +20,7 @@ export default function Cac() {
   const shown = ['Name', 'photo', 'birth date', number ? 'DoD ID number' : null].filter(Boolean).join(', ');
   const code = () => {
     const facts: [string, string][] = [['Name', person.name], ['Date of birth', person.born]];
-    if (number) facts.push(['DoD ID number', '0000000000']);
+    if (number) facts.push(['DoD ID number', '1036847259']);
     show({ what: 'Common Access Card', shown, by: 'the Department of Defense', photo: true, facts, kept: number ? 'rank, unit' : 'DoD ID number, rank, unit' });
     router.push('/present');
   };
@@ -31,7 +31,7 @@ export default function Cac() {
       nav="back"
       backSound="cardIn"
       right={<ToPhone card="cac" />}
-      lead="This sample can’t be used at a TSA checkpoint."
+      lead="Have your physical ID ready at the checkpoint."
       actions={
         <>
           <Button primary label="Show at a checkpoint" onPress={code} />

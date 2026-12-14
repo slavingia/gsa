@@ -50,9 +50,9 @@ export default function Passport() {
   return (
     <DiscloseScreen id="passport" title="U.S. Passport" by="the Department of State" modes={MODES} ask="trip">
       <Sheet mt={6}>
-        <Row first minHeight={58} left={<IconTile name="plane" />} title="Coming home" sub="A sample declaration before arrival" right={chevron} onPress={() => router.push('/arrival')} />
+        <Row first minHeight={58} left={<IconTile name="plane" />} title="Coming home" sub="Review your declaration before arrival" right={chevron} onPress={() => router.push('/arrival')} />
       </Sheet>
-      <Note>Valid through March 2033. The wallet would remind you a year before it expires.</Note>
+      <Note>Valid through March 2033. We’ll remind you a year before it expires.</Note>
     </DiscloseScreen>
   );
 }
