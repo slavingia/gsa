@@ -50,6 +50,7 @@ export default function Account() {
         <Row first minHeight={64} left={<IconTile name="doc" />} title="Read a passport chip" sub="The reader behind the passport step" right={chevron} onPress={() => router.push('/chip')} />
         <Row minHeight={64} left={<IconTile name="id" />} title="Ask for a mobile ID" sub="How a website checks a license" right={chevron} onPress={() => router.push('/mobile-id')} />
         <Row minHeight={64} left={<IconTile name="qr" />} title="Read an ID nearby" sub="The reader a checkpoint points at a phone" right={chevron} onPress={() => router.push('/nearby')} />
+        <Row minHeight={64} left={<IconTile name="id" />} title="Read a license barcode" sub="A fallback that reads but cannot verify" right={chevron} onPress={() => router.push('/license-scan')} />
       </Sheet>
       <Heading>Sound and touch</Heading>
       <Sheet>

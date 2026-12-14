@@ -55,7 +55,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Scans the code on another phone to read the ID it shows. Nothing is saved or sent.",
+          "cameraPermission": "Scans the code on another phone, or the barcode on a license, to read an ID. Nothing is saved or sent.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
