@@ -4,7 +4,8 @@
 import forge from 'node-forge';
 
 import { fromBinary, readLength, same, toBinary, type Bytes } from './bytes';
-import { bin, certificateFromPem, der, digest, issued, kids, oid, parse, readCertificate, schemeOf, verifySignature, type Node, type Scheme } from './sig';
+import { alpha2 } from './countries';
+import { bin, certificateFromPem, der, digest, issued, kids, oid, parse, readCertificate, schemeOf, verifySignature, type Certificate, type Node, type Scheme } from './sig';
 
 const { asn1 } = forge;
 
@@ -13,6 +14,26 @@ const OID = {
   ldsSecurityObject: '2.23.136.1.1.1',
   messageDigest: '1.2.840.113549.1.9.4',
 };
+
+/**
+ * A country signing certificate (CSCA) the reader trusts: PEM or base64 DER, the country it belongs to (ISO 3166
+ * alpha-2) and the list it came from. A bare PEM string is a trust anchor with no country, as the sample one is.
+ */
+export type Csca = { certificate: string; country: string; source: string };
+export type Anchor = string | Csca;
+
+/** Which country signing certificate vouched for the document signer. */
+export type Vouch = { country: string; source: string; csca: string };
+
+const parsed = new Map<string, Certificate>();
+function cscaCertificate(certificate: string): Certificate {
+  let c = parsed.get(certificate);
+  if (!c) {
+    c = certificateFromPem(certificate);
+    parsed.set(certificate, c);
+  }
+  return c;
+}
 
 export type PassiveResult = {
   /** Each file the security object lists, and whether the file read from the chip has that hash. Null if it was not read. */
@@ -24,6 +45,10 @@ export type PassiveResult = {
   scheme: Scheme;
   /** The document signer's certificate was issued by one of the trusted country signing certificates. */
   chainOk: boolean;
+  /** The country certificate that issued the document signer, or null if none of the trusted ones did. */
+  vouchedBy: Vouch | null;
+  /** The issuing state's two-letter code the trust check looked for, from the zone, else the signer's certificate. */
+  issuingCountry: string;
   /** The document signer, and the country it says it signs for. */
   signer: string;
   signerCountry: string;
@@ -31,7 +56,11 @@ export type PassiveResult = {
   ok: boolean;
 };
 
-export function verifySod(sod: Bytes, files: Record<number, Bytes>, anchorsPem: string[]): PassiveResult {
+/**
+ * Checks a security object against the files read. `issuingState` is the zone's three-letter code: when given, the
+ * signer must chain to a country certificate of that state (anchors with no country, like the sample one, always count).
+ */
+export function verifySod(sod: Bytes, files: Record<number, Bytes>, anchors: Anchor[], issuingState?: string): PassiveResult {
   const { length, start } = readLength(sod, 1);
   if (sod[0] !== 0x77) throw new Error('Not a document security object');
   const contentInfo = parse(toBinary(sod.subarray(start, start + length)));
@@ -76,12 +105,20 @@ export function verifySod(sod: Bytes, files: Record<number, Bytes>, anchorsPem: 
     }
   }
 
-  const chainOk = anchorsPem.some((pem) => {
+  const signerCountry = signerCert.name('C').toUpperCase();
+  const issuingCountry = (issuingState && alpha2(issuingState)) || signerCountry;
+  let vouchedBy: Vouch | null = null;
+  for (const anchor of anchors) {
+    const a: Csca = typeof anchor === 'string' ? { certificate: anchor, country: '', source: 'sample' } : anchor;
+    if (a.country && a.country !== issuingCountry) continue;
     try {
-      return issued(certificateFromPem(pem), signerCert);
-    } catch {
-      return false;
-    }
-  });
-  return { hashes, hashesOk, signatureOk, scheme, chainOk, signer: signerCert.name('CN'), signerCountry: signerCert.name('C'), ok: hashesOk && signatureOk === true && chainOk };
+      const csca = cscaCertificate(a.certificate);
+      if (issued(csca, signerCert)) {
+        vouchedBy = { country: a.country || csca.name('C').toUpperCase(), source: a.source, csca: csca.name('CN') };
+        break;
+      }
+    } catch {}
+  }
+  const chainOk = vouchedBy !== null;
+  return { hashes, hashesOk, signatureOk, scheme, chainOk, vouchedBy, issuingCountry, signer: signerCert.name('CN'), signerCountry: signerCert.name('C'), ok: hashesOk && signatureOk === true && chainOk };
 }

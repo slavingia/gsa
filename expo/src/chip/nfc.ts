@@ -4,6 +4,7 @@ import NfcManager, { NfcTech } from 'react-native-nfc-manager';
 
 import type { MrzKey } from './mrz';
 import { readPassport, type ChipRead, type Progress } from './reader';
+import type { Anchor } from './sod';
 import { radioTransceive } from './transport';
 
 export async function nfcAvailable(): Promise<boolean> {
@@ -25,12 +26,12 @@ const SAYS: Record<Parameters<Progress>[0], string> = {
 };
 
 /** Waits for a passport to be held to the phone, reads it, and lets go of the radio whatever happens. */
-export async function readOverNfc(key: MrzKey, anchorsPem: string[], onProgress?: Progress): Promise<ChipRead> {
+export async function readOverNfc(key: MrzKey, anchors: Anchor[], onProgress?: Progress): Promise<ChipRead> {
   await NfcManager.start();
   try {
     await NfcManager.requestTechnology(NfcTech.IsoDep, { alertMessage: 'Hold the top of your phone to the passport’s photo page.' });
     const send = radioTransceive({ os: Platform.OS === 'ios' ? 'ios' : 'android', transceive: (b) => NfcManager.isoDepHandler.transceive(b), sendCommandApdu: (b) => NfcManager.sendCommandAPDUIOS(b) });
-    const read = await readPassport(send, key, anchorsPem, undefined, (step, fraction) => {
+    const read = await readPassport(send, key, anchors, undefined, (step, fraction) => {
       onProgress?.(step, fraction);
       if (Platform.OS === 'ios') NfcManager.setAlertMessageIOS(fraction === undefined ? SAYS[step] : `${SAYS[step]} · ${Math.round(fraction * 100)}%`).catch(() => {});
     });
