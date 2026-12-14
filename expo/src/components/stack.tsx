@@ -53,7 +53,7 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
   const card = useCard(id);
   const { order, pressed, press, reach } = shared;
   const { width } = useFrame();
-  const frame = geometry(id, width - 40, undefined, true);
+  const frame = geometry(id, width - 40);
   const cardHeight = frame.height;
   const [first] = useState(index);
   const still = useReducedMotion();
@@ -242,6 +242,7 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
         <Animated.View style={[styles.window, frame.corners, face]}>
           <View testID={`pocket-${id}`} aria-hidden style={[{ overflow: 'hidden', height: frame.height, pointerEvents: 'none' }, frame.corners]}>
             <CardFace design={id} frame={frame} pocket={step} />
+            <View style={[styles.rim, frame.corners]} />
           </View>
           <Tap
             sound={null}
@@ -332,7 +333,8 @@ export function PeekStack({ ids, step }: { ids: CardId[]; step: number }) {
 const styles = StyleSheet.create({
   room: { position: 'absolute', left: 0, right: 0, bottom: 0, top: -ABOVE, overflow: 'hidden', pointerEvents: 'box-none' },
   card: { position: 'absolute', left: 20, right: 20, top: ABOVE },
-  near: { position: 'absolute', left: 0, right: 0, top: 0, boxShadow: '0px 8px 11px rgba(3,10,30,0.42)' },
+  near: { position: 'absolute', left: 0, right: 0, top: 0, boxShadow: '0px -2px 7px rgba(3,10,30,0.3), 0px 8px 11px rgba(3,10,30,0.42)' },
+  rim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   far: { position: 'absolute', left: 0, right: 0, top: 0, boxShadow: '0px 26px 34px rgba(3,10,30,0.62)' },
   window: { overflow: 'hidden' },
   hint: { position: 'absolute', top: -31, right: 5, borderRadius: 14, backgroundColor: C.navy, paddingVertical: 4, paddingHorizontal: 10, pointerEvents: 'none' },

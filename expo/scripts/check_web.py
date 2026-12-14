@@ -1961,17 +1961,13 @@ def border(w: Wallet):
 
 def shapes(w: Wallet):
     page = w.page
-    id_card = (85.60, 53.98, 3.18)
-    paper = (3.5625, 2.1875, 0)
-    book = (125, 88, 3.18)
-    native = (350, 148, 21)
-    forms = {"license": id_card, "passport": book, "ssn": paper, "veteran": id_card,
-             "employee": id_card, "cac": id_card, "parks": (3.375, 2.125, 0.125)}
+    id_card = 53.98 / 85.60
+    native = 148 / 350
+    forms = {"license": id_card, "passport": 88 / 125, "ssn": 2.1875 / 3.5625, "veteran": id_card,
+             "employee": id_card, "cac": id_card, "parks": 2.125 / 3.375}
 
     def check(name, location="face"):
-        width, height, corner = forms.get(name, native)
-        if name in ("employee", "cac") and location == "face":
-            width, height = height, width
+        ratio = forms.get(name, native)
         face = w.visible(page.get_by_test_id(f"{location}-{name}"))
         expect(face).to_be_visible()
         a, b, top, bottom, overflow = face.evaluate("""node => {
@@ -1990,9 +1986,12 @@ def shapes(w: Wallet):
             .map(parseFloat).concat([overflow])
         }""")
         where = f"{location} {name} at {page.viewport_size['height']}"
-        w.expect(f"{where} proportion ({a} × {b})", abs(a * height / width - b) < 1, True)
-        w.expect(f"{where} corner", abs(bottom - a * corner / width) < 0.1, True)
-        w.expect(f"{where} binding", top, 0 if name == "passport" else bottom)
+        if location != "tile":
+            w.expect(f"{where} spans the content width ({a})", abs(a - 350) < 0.5, True)
+        fits = b <= a * ratio + 0.5 if location == "face" else abs(b - a * ratio) < 0.5
+        w.expect(f"{where} height ({a} × {b})", fits, True)
+        w.expect(f"{where} corner", abs(bottom - min(a, b / native) * 16 / 350) < 0.1, True)
+        w.expect(f"{where} top corners", top, bottom)
         w.expect(f"{where} clipped text", overflow, [])
         if location == "face":
             expect(face).to_be_in_viewport(ratio=1)

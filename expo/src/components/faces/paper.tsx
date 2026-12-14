@@ -9,12 +9,12 @@ import { Surface } from './surface';
 
 const border = Array.from({ length: 19 }, (_, i) => `M13 ${12 + 9.9 * i}q-5 6 2 9t-2 7M337 ${12 + 9.9 * i}q5 6 -2 9t2 7`).join('');
 
-export function PaperFace({ child, frame: { width } }: Print) {
+export function PaperFace({ child, frame: { unit: width } }: Print) {
   const scale = width / 350;
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
       <Surface colors={['#E8EEEE', '#FBF7E8', '#D9E8EB']} line="#93B8BF" paper>
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 350 215">
+        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 350 215" preserveAspectRatio="none">
           <Rect x={6} y={5} width={338} height={203} fill="none" stroke="#345980" strokeWidth={1.7} />
           <Rect x={18} y={11} width={314} height={192} fill="none" stroke="#557E99" strokeWidth={1.3} />
           <Path d="M8 7H342V48Q169 27 8 48Z" fill="#22436F" />

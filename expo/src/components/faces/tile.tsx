@@ -8,7 +8,7 @@ import { Surface } from './surface';
 
 export function CardTile({ id, width = 46 }: { id: Design; width?: number }) {
   const person = usePersona();
-  const { height, corners, wallet } = geometry(id, width, undefined, true);
+  const { height, corners, wallet } = geometry(id, width);
   const { mark, base, depth } = stock[id];
   const emblem = id === 'license' && person.id === 'casey' ? 'nc' : mark;
   const wide = emblem === 'irs';

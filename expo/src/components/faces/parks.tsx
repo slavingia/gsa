@@ -6,7 +6,7 @@ import { type } from '../../theme';
 import { PrintedMark } from '../marks';
 import { Stamp } from '../stamp';
 import { Txt } from '../ui';
-import type { Print } from './geometry';
+import { TUCK, type Print } from './geometry';
 import { stock } from './stock';
 import { Surface } from './surface';
 
@@ -15,10 +15,10 @@ const trees = Array.from({ length: 39 }, (_, i) => {
   return `M${i * 9} ${155 + 14 * Math.sin(i / 5)}l8 -${h} 8 ${h}Z`;
 }).join('');
 
-export function ParksFace({ frame: { width }, pocket, stamp, delay = 0, quiet, details }: Print) {
+export function ParksFace({ frame: { unit: width }, pocket, stamp, delay = 0, quiet, details }: Print) {
   const { pass, name } = usePersona();
   const annual = pass.short === 'Annual';
-  const header = pocket || width * 0.153;
+  const header = pocket ? pocket + TUCK : width * 0.153;
   const small = width < 288;
   const dark = stock.parks.base;
   const seal = width * 0.14;
@@ -26,7 +26,7 @@ export function ParksFace({ frame: { width }, pocket, stamp, delay = 0, quiet, d
   return (
     <View style={{ flex: 1 }}>
       <Surface colors={annual ? ['#6EADC4', '#E5DDAC', '#F3CE99'] : ['#3A7EB4', '#C4E6F7', '#FFFFFF']}>
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 350 220">
+        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 350 220" preserveAspectRatio="xMidYMid slice">
           <Circle cx={268} cy={88} r={25} fill={annual ? '#FFDB93' : '#FFFBDF'} />
           <Path d="M-5 134L34 98 74 119 84 108 107 125 137 93 149 104 175 88 204 116 249 97 282 121 326 88 356 95V184H-5Z" fill={annual ? '#7D8C68' : '#6B89AB'} />
           <Path d="M-4 135L52 111 73 122 135 63 191 108 219 98 251 129 281 121 312 136 352 112V184H-4Z" fill={annual ? '#446551' : '#365781'} />
@@ -36,8 +36,8 @@ export function ParksFace({ frame: { width }, pocket, stamp, delay = 0, quiet, d
           <Path d="M0 126Q77 156 133 139T350 121V210H0Z" fill="#142E36" />
         </Svg>
       </Surface>
-      <View style={{ height: header, backgroundColor: dark, flexDirection: 'row', alignItems: 'center', paddingHorizontal: width * 0.043, gap: 10 }}>
-        <PrintedMark name="parks" width={Math.min(31, header * 0.62)} height={header - 6} />
+      <View style={{ height: header, paddingBottom: pocket ? TUCK : 0, backgroundColor: dark, flexDirection: 'row', alignItems: 'center', paddingHorizontal: pocket ? 16 : width * 0.043, gap: 10 }}>
+        <PrintedMark name="parks" width={Math.min(31, (pocket ?? header) * 0.62)} height={(pocket ?? header) - 6} />
         <Txt style={[type(small ? 13 : 16, 19, 800, '#FFFFFF'), { flex: 1 }]}>{pocket ? 'National parks pass' : 'AMERICA THE BEAUTIFUL'}</Txt>
         {pocket ? <Txt style={type(12, 18, 600, '#FFFFFF')}>NPS</Txt> : null}
       </View>

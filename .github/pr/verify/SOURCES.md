@@ -68,7 +68,7 @@ The [AAMVA map](https://www.aamva.org/jurisdiction-data-maps#anchorformdlmap) di
 
 ## Shape and material
 
-These are drawings at screen resolution, viewed from one side. Ratios come from the nominal dimensions below. The scale changes to fit the viewport and stays the same on both axes. A compact copy, the pocket and the little source tiles use the same ratios as their open counterparts. The badges turn upright on opening.
+These are drawings at screen resolution, viewed from one side. The nominal dimensions below are the real documents’. In the wallet every card spans the content width with the interface’s corner, and is at most as tall as its document’s ratio allows at that width. A shorter card keeps its elements and spreads them across the width. The upright badges are redrawn as landscape cards, and the passport page has round corners on all sides.
 
 | Example | Width × height, corner radius | Basis and limits |
 | --- | --- | --- |
