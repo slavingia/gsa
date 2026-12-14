@@ -18,10 +18,10 @@ import { kids, oid, parse } from './sig';
 const PACE_ECDH_GM = '0.4.0.127.0.7.2.2.4.2';
 
 /** The protocols this reader speaks, by object identifier, with their AES key length. */
-export const PACE_PROTOCOLS: Record<string, { name: string; keyLength: 16 | 24 | 32 }> = {
-  [`${PACE_ECDH_GM}.2`]: { name: 'ECDH, generic mapping, AES-128', keyLength: 16 },
-  [`${PACE_ECDH_GM}.3`]: { name: 'ECDH, generic mapping, AES-192', keyLength: 24 },
-  [`${PACE_ECDH_GM}.4`]: { name: 'ECDH, generic mapping, AES-256', keyLength: 32 },
+export const PACE_PROTOCOLS: Record<string, { name: string; cipher: string; keyLength: 16 | 24 | 32 }> = {
+  [`${PACE_ECDH_GM}.2`]: { name: 'ECDH, generic mapping, AES-128', cipher: 'AES-128', keyLength: 16 },
+  [`${PACE_ECDH_GM}.3`]: { name: 'ECDH, generic mapping, AES-192', cipher: 'AES-192', keyLength: 24 },
+  [`${PACE_ECDH_GM}.4`]: { name: 'ECDH, generic mapping, AES-256', cipher: 'AES-256', keyLength: 32 },
 };
 
 /** The standardized domain parameters (Part 11, section 9.5.1, table 12) this reader has curves for. */

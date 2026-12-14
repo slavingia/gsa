@@ -67,13 +67,13 @@ export async function openChip(send: Transceive, information: string, random: (n
     try {
       const session = await pace(send, info, information, random, infos.length > 1);
       await selectApplication(send, session);
-      return { session, access: { method: 'PACE', detail: `${PACE_PROTOCOLS[info.protocol].name}, ${PACE_CURVES[info.parameterId!].name}` } };
+      return { session, access: { method: 'PACE', detail: `${PACE_PROTOCOLS[info.protocol].cipher}, ${PACE_CURVES[info.parameterId!].name}` } };
     } catch (e) {
       if (e instanceof ChipError && WRONG_KEY(e.status)) throw e;
     }
   }
   const session = await basicAccessControl(send, information, random);
-  return { session, access: { method: 'BAC', detail: infos.length ? 'The chip’s PACE did not open, so Basic Access Control' : '3DES session keys' } };
+  return { session, access: { method: 'BAC', detail: infos.length ? '3DES, after PACE failed' : '3DES' } };
 }
 
 export async function readPassport(send: Transceive, key: MrzKey, anchors: Anchor[], random?: (n: number) => Bytes, onProgress?: Progress): Promise<ChipRead> {

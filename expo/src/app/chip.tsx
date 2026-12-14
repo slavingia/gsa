@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, TextInput, View } from 'react-native';
 
-import { readSample, type ChipRead } from '../chip';
+import { MASTER_LIST, masterListAnchors, readSample, type ChipRead } from '../chip';
 import { nfcAvailable, readOverNfc } from '../chip/nfc';
 import type { Progress } from '../chip/reader';
 import { SAMPLE_KEY } from '../chip/sample';
@@ -67,7 +67,7 @@ export default function Chip() {
     setResult(null);
     setBusy('Hold the passport to the phone');
     try {
-      const read = await readOverNfc({ documentNumber: number, birthDate: born, expiryDate: expires }, [], (step, fraction) => setBusy(fraction === undefined ? STEP[step] : `${STEP[step]} · ${Math.round(fraction * 100)}%`));
+      const read = await readOverNfc({ documentNumber: number, birthDate: born, expiryDate: expires }, masterListAnchors(), (step, fraction) => setBusy(fraction === undefined ? STEP[step] : `${STEP[step]} · ${Math.round(fraction * 100)}%`));
       setResult({ read, real: true });
       feel('success', 'success');
     } catch (e) {
@@ -101,6 +101,9 @@ export default function Chip() {
 
   const read = result?.read;
   const p = read?.passive;
+  const vouch = p?.vouchedBy;
+  // A real read whose country is in the master list, so a missing link means something.
+  const listed = !!p && masterListAnchors().some((a) => a.country === p.issuingCountry);
   const lead = failed ? 'That did not work. Nothing was read.' : read ? (result.real ? 'Read on this phone. Close to forget it.' : 'The sample chip, read with the real reader.') : nfc ? 'What you type is the key to the chip.' : 'No NFC here, so the sample chip stands in.';
   return (
     <Screen
@@ -156,7 +159,13 @@ export default function Chip() {
           </Sheet>
           <Heading>Checks</Heading>
           <Sheet>
-            <Row first minHeight={58} title="Opened with the photo page" sub={result.encrypted ? `${result.encrypted} encrypted commands` : 'Every command after that was encrypted'} right={<Status>Yes</Status>} />
+            <Row
+              first
+              minHeight={58}
+              title={`Opened with ${read.access.method}`}
+              sub={`Key from the photo page · ${read.access.detail}${result.encrypted ? ` · ${result.encrypted} encrypted commands` : ''}`}
+              right={<Status>Yes</Status>}
+            />
             <Row minHeight={58} title="Files are unchanged" sub={`${p.hashes.filter((h) => h.ok).length} of ${p.hashes.filter((h) => h.ok !== null).length} read match the signed list`} right={p.hashesOk ? <Status>Yes</Status> : <Status color={C.red}>No</Status>} />
             <Row
               minHeight={58}
@@ -164,9 +173,26 @@ export default function Chip() {
               sub={`${p.signer || 'Document signer'}${p.signerCountry ? `, ${p.signerCountry}` : ''} · ${p.scheme}`}
               right={p.signatureOk ? <Status>Valid</Status> : p.signatureOk === null ? <Status color={C.ink2}>Not checked</Status> : <Status color={C.red}>Invalid</Status>}
             />
-            <Row minHeight={58} title="Signer vouched for by its country" sub={p.chainOk ? 'Issued under a trusted country certificate' : 'This build carries no list of country certificates'} right={p.chainOk ? <Status>Yes</Status> : <Status color={C.ink2}>Not checked</Status>} />
+            <Row
+              minHeight={58}
+              title="Signer vouched for by its country"
+              sub={
+                vouch
+                  ? vouch.source === 'sample'
+                    ? 'By the sample country certificate'
+                    : `By ${vouch.country}’s country certificate, from the ${vouch.source}`
+                  : listed
+                    ? `No ${p.issuingCountry} country certificate issued this signer`
+                    : `The master list has no certificate for ${p.issuingCountry || 'this country'}`
+              }
+              right={vouch ? <Status>Yes</Status> : listed ? <Status color={C.red}>No</Status> : <Status color={C.ink2}>Not checked</Status>}
+            />
           </Sheet>
-          <Note>{result.real ? 'This shows the chip is intact and signed. Trusting the signer takes the issuing country’s certificate, which this build does not carry.' : 'The sample signer and country certificate are made up for this concept.'}</Note>
+          <Note>
+            {result.real
+              ? `Country certificates come from the ${MASTER_LIST.source} of ${MASTER_LIST.issued}, which covers ${MASTER_LIST.countries} countries.`
+              : 'The sample signer and country certificate are made up for this concept.'}
+          </Note>
         </>
       ) : null}
       <View style={{ height: 4 }} />

@@ -15,13 +15,13 @@ import { ChipError } from './session';
 const files = () => Object.fromEntries(Object.entries(SAMPLE_FILES).map(([id, h]) => [id, unhex(h)])) as Record<number, Bytes>;
 const chip = (pace: ChipPace = SAMPLE_PACE, bac = true) => new SoftChip(files(), mrzInformation(SAMPLE_KEY), undefined, { pace, bac });
 
-for (const [protocol, { name }] of Object.entries(PACE_PROTOCOLS)) {
+for (const [protocol, { name, cipher }] of Object.entries(PACE_PROTOCOLS)) {
   for (const [id, curve] of Object.entries(PACE_CURVES)) {
     test(`reads the sample passport over PACE: ${name}, ${curve.name}`, async () => {
       const c = chip({ protocol, parameterId: Number(id) }, false);
       const read = await readPassport(c.transceive, SAMPLE_KEY, [SAMPLE_ANCHOR]);
       assert.equal(read.access.method, 'PACE');
-      assert.equal(read.access.detail, `${name}, ${curve.name}`);
+      assert.equal(read.access.detail, `${cipher}, ${curve.name}`);
       assert.equal(read.mrz.surname, 'LIMA');
       assert.equal(read.genuine, true);
       // Reading EF.CardAccess (select and two reads), MSE:Set AT and four General Authenticate steps.
