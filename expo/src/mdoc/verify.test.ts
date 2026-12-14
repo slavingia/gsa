@@ -2,13 +2,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { p256 } from '@noble/curves/nist.js';
+
 import { unhex } from '../chip/bytes';
 import { ANNEX_D } from './annex-d';
 import { decode, encode, Tagged } from './cbor';
+import { macDevice } from './cose';
 import { respond, sampleHolder, sampleTranscript } from './sample';
+import { SAMPLE_DEVICE_KEYS } from './sample-keys';
 import { SAMPLE_TRUST } from './trust';
 import { AAMVA_NAMESPACE, MDL_DOCTYPE, MDL_NAMESPACE, type ItemsRequest } from './types';
-import { CHECKS, verifyDeviceResponse } from './verify';
+import { CHECKS, deviceAuthenticationBytes, verifyDeviceResponse } from './verify';
 
 const request: ItemsRequest = {
   docType: MDL_DOCTYPE,
@@ -120,7 +124,7 @@ test('another person’s phone cannot present a license', async () => {
   assert.deepEqual(failed(r), [CHECKS.device]);
 });
 
-test('a MAC from the phone is reported as not checked', async () => {
+test('a MAC from the phone fails without the reader’s session key', async () => {
   const bytes = altered(await sampleHolder({ request, sessionTranscript: transcript }), (doc) => {
     (doc.get('deviceSigned') as Map<string, unknown>).set('deviceAuth', new Map([['deviceMac', [new Uint8Array(0), new Map(), null, new Uint8Array(32)]]]));
   });
@@ -145,4 +149,23 @@ test('the worked example in ISO 18013-5 Annex D passes the issuer’s checks', a
   assert.equal(r.elements[MDL_NAMESPACE].issue_date, '2019-10-20');
   assert.ok(r.elements[MDL_NAMESPACE].portrait instanceof Uint8Array);
   assert.equal(r.validity.validUntil, '2021-10-01T13:30:02.000Z');
+});
+
+test('with the reader’s session key, the Annex D example passes the phone’s MAC too', async () => {
+  const at = { now: new Date('2021-01-01T00:00:00Z') };
+  const r = await verifyDeviceResponse(unhex(ANNEX_D.response), unhex(ANNEX_D.transcript), { ...at, readerKey: unhex(ANNEX_D.readerKey) });
+  assert.deepEqual(failed(r), [CHECKS.trust]);
+  const other = await verifyDeviceResponse(unhex(ANNEX_D.response), unhex(ANNEX_D.transcript), { ...at, readerKey: unhex('11'.repeat(32)) });
+  assert.deepEqual(failed(other), [CHECKS.trust, CHECKS.device]);
+});
+
+test('a sample phone that answers with a MAC passes with the reader’s session key', async () => {
+  const readerKey = p256.utils.randomSecretKey();
+  const bytes = altered(await sampleHolder({ request, sessionTranscript: transcript }), (doc) => {
+    const payload = deviceAuthenticationBytes(transcript, MDL_DOCTYPE, encode(new Tagged(24, encode(new Map()))));
+    const mac = macDevice(unhex(SAMPLE_DEVICE_KEYS.jordan), p256.getPublicKey(readerKey, false), transcript, payload);
+    (doc.get('deviceSigned') as Map<string, unknown>).set('deviceAuth', new Map([['deviceMac', mac]]));
+  });
+  assert.equal((await verifyDeviceResponse(bytes, transcript, { trust, readerKey })).ok, true);
+  assert.deepEqual(failed(await verifyDeviceResponse(bytes, sampleTranscript('another session'), { trust, readerKey })), [CHECKS.device]);
 });

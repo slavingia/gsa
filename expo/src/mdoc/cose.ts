@@ -1,8 +1,11 @@
 // COSE_Sign1 (RFC 9052) with ECDSA, the only kind ISO 18013-5 uses for an issuer's or a phone's signature, and
 // COSE_Key for the phone's public key. Signatures are r || s, as COSE writes them, not DER.
 import { p256, p384, p521 } from '@noble/curves/nist.js';
+import { hkdf } from '@noble/hashes/hkdf.js';
+import { hmac } from '@noble/hashes/hmac.js';
 import { sha256, sha384, sha512 } from '@noble/hashes/sha2.js';
 
+import { ascii } from '../chip/bytes';
 import { decode, encode, Tagged } from './cbor';
 
 export type Sign1 = {
@@ -99,4 +102,30 @@ export function signSign1(privateKey: Uint8Array, payload: Uint8Array, unprotect
   const protectedBytes = encode(new Map([[1, -7]]));
   const signature = p256.sign(sha256(toBeSigned(protectedBytes, payload)), privateKey, { prehash: false, extraEntropy: false });
   return [protectedBytes, unprotectedHeader, detached ? null : payload, signature];
+}
+
+/**
+ * Checks a deviceMac (COSE_Mac0 with HMAC 256/256, ISO 18013-5 9.1.3.5): the MAC key comes from ECDH between the
+ * reader's ephemeral private key and the phone's device key, through HKDF with the SessionTranscriptBytes. Never throws.
+ */
+export function verifyDeviceMac(mac0: unknown, readerPrivateKey: Uint8Array, deviceKey: PublicKey, sessionTranscript: Uint8Array, payload: Uint8Array): boolean {
+  try {
+    const s = readSign1(mac0);
+    if (s.protectedHeader.get(1) !== 5 || deviceKey.curve !== 'p256') return false;
+    const shared = p256.getSharedSecret(readerPrivateKey, deviceKey.point).slice(1);
+    const salt = sha256(encode(new Tagged(24, sessionTranscript)));
+    const key = hkdf(sha256, shared, salt, ascii('EMacKey'), 32);
+    const tag = hmac(sha256, key, encode(['MAC0', s.protectedBytes, new Uint8Array(0), payload]));
+    return tag.length === s.signature.length && tag.every((b, i) => b === s.signature[i]);
+  } catch {
+    return false;
+  }
+}
+
+/** A COSE_Mac0 made the same way, for the sample holder and tests. */
+export function macDevice(devicePrivateKey: Uint8Array, readerPublicKey: Uint8Array, sessionTranscript: Uint8Array, payload: Uint8Array): unknown[] {
+  const protectedBytes = encode(new Map([[1, 5]]));
+  const shared = p256.getSharedSecret(devicePrivateKey, readerPublicKey).slice(1);
+  const key = hkdf(sha256, shared, sha256(encode(new Tagged(24, sessionTranscript))), ascii('EMacKey'), 32);
+  return [protectedBytes, new Map(), null, hmac(sha256, key, encode(['MAC0', protectedBytes, new Uint8Array(0), payload]))];
 }

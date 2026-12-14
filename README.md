@@ -51,6 +51,14 @@ What has and has not been checked:
 - It shows that a chip's files are intact and signed. It does not carry a list of countries' certificates, so for a real passport it cannot say the signer is one its country vouches for.
 - Reads past 32 KB in one file use a different command, which is checked only against the sample chip.
 
+## Checking a mobile ID
+
+`expo/src/mdoc/` checks a mobile driver's license as ISO/IEC 18013-5 describes it. `verifyDeviceResponse` takes the response a phone sent and the session it answered, and checks the issuer's signature, each detail against the digest the issuer signed, the dates, the issuer's certificate against a trust list, and the phone's own signature or MAC over the session. It reports each check, so a screen can say which one failed.
+
+The prototype's sample people hold sample licenses: Jordan's from a sample Ohio issuer and Casey's from a sample Texas one. Ana has none. `npm run mdoc` writes their keys. `npm test` checks the sample licenses, each way of cheating (a changed detail, a changed signature, an untrusted issuer, an expired license, a response made for another session or by another phone), and the worked example in Annex D of the standard, whose issuer signature, digests and MAC all check.
+
+AAMVA publishes the list of states whose mobile licenses it vouches for (its Verified Issuer Certificate Authority List). `npm run vical` fetches the current list and checks AAMVA signed it. AAMVA's terms do not allow republishing that list, so this repo does not include it and the web build trusts only the sample issuers. Fetch it into a local build to check real licenses, and do not commit the file it writes (`expo/src/mdoc/vical.ts`).
+
 The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there and run `npm run sfx` to regenerate them.
 
 ## A five-minute demo

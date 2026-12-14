@@ -5,7 +5,7 @@ import { sha256, sha384, sha512 } from '@noble/hashes/sha2.js';
 
 import { same } from '../chip/bytes';
 import { CborError, decode, embedded, encode, Raw, Tagged } from './cbor';
-import { readCoseKey, readSign1, verifySign1, type PublicKey } from './cose';
+import { readCoseKey, readSign1, verifyDeviceMac, verifySign1, type PublicKey } from './cose';
 import type { Check, Issuer, TrustList, Verified, VerifyDeviceResponse } from './types';
 import { ecKey, jurisdiction, readCert, signedBy, type Cert } from './x509';
 
@@ -98,7 +98,13 @@ function bareTranscript(t: Uint8Array): Uint8Array {
   }
 }
 
-export const verifyDeviceResponse: VerifyDeviceResponse = async (deviceResponse, givenTranscript, options = {}) => {
+/**
+ * The options verifyDeviceResponse takes. Beyond the shared contract, an in-person reader can pass the private half of
+ * its ephemeral key (EReaderKey, P-256, raw 32 bytes), so a phone that answers with a MAC instead of a signature can be checked.
+ */
+export type VerifyOptions = NonNullable<Parameters<VerifyDeviceResponse>[2]> & { readerKey?: Uint8Array };
+
+export const verifyDeviceResponse = async (deviceResponse: Uint8Array, givenTranscript: Uint8Array, options: VerifyOptions = {}): Promise<Verified> => {
   const sessionTranscript = bareTranscript(givenTranscript);
   const now = options.now ?? new Date();
   const trust = options.trust ?? [];
@@ -208,24 +214,28 @@ export const verifyDeviceResponse: VerifyDeviceResponse = async (deviceResponse,
   checks.push({ name: CHECKS.trust, ok: issuer.trusted, detail: issuer.trusted ? detail : trust.length ? 'No root on the list signed this issuer' : 'No trust list given' });
 
   // 7. The phone's signature over this session.
-  checks.push(deviceCheck(doc, mso, out.docType, sessionTranscript));
+  checks.push(deviceCheck(doc, mso, out.docType, sessionTranscript, options.readerKey));
 
   out.ok = checks.every((c) => c.ok);
   return out;
 };
 
-function deviceCheck(doc: Map<unknown, unknown>, mso: Map<unknown, unknown>, docType: string, sessionTranscript: Uint8Array): Check {
+function deviceCheck(doc: Map<unknown, unknown>, mso: Map<unknown, unknown>, docType: string, sessionTranscript: Uint8Array, readerKey?: Uint8Array): Check {
   const name = CHECKS.device;
   try {
     const deviceSigned = asMap(doc.get('deviceSigned'), 'The phone’s part');
     const nameSpaces = deviceSigned.get('nameSpaces');
     if (!(nameSpaces instanceof Tagged) || nameSpaces.tag !== 24 || !(nameSpaces.value instanceof Uint8Array)) throw new Error('The phone’s namespaces are missing');
     const auth = asMap(deviceSigned.get('deviceAuth'), 'The phone’s signature');
-    if (auth.has('deviceMac')) return { name, ok: false, detail: 'The phone answered with a MAC, which this reader does not check yet' };
-    const signature = readSign1(auth.get('deviceSignature'));
     const keyInfo = asMap(mso.get('deviceKeyInfo'), 'The device key');
     const key = readCoseKey(keyInfo.get('deviceKey'));
     const payload = deviceAuthenticationBytes(sessionTranscript, docType, rawOf(nameSpaces));
+    if (auth.has('deviceMac')) {
+      if (!readerKey) return { name, ok: false, detail: 'The phone answered with a MAC, which needs the reader’s session key to check' };
+      const ok = verifyDeviceMac(auth.get('deviceMac'), readerKey, key, sessionTranscript, payload);
+      return { name, ok, detail: ok ? 'MAC made for this session' : 'The MAC is not for this session or this phone' };
+    }
+    const signature = readSign1(auth.get('deviceSignature'));
     const ok = verifySign1(signature, key, payload);
     return { name, ok, detail: ok ? 'Signed for this session' : 'The signature is not for this session or this phone' };
   } catch (e) {
