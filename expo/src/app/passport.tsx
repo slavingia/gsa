@@ -72,7 +72,7 @@ export default function Passport() {
             </View>
           )}
           <View style={{ flex: 1 }}>
-            <Button icon={wide ? 'plane' : undefined} label="Coming home" onPress={home} />
+            <Button icon={wide ? 'plane' : undefined} label={sent ? 'At the airport' : 'Coming home'} onPress={home} />
           </View>
         </View>
       ) : (

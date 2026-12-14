@@ -201,3 +201,11 @@ Sampled the background behind text with the type hidden, including strips and pu
 Captured and inspected four clips for the PR. All 605 frames have the mark. Checked for blank frames. ZXing decoded no records in the GIFs. The new card clip shows the lift, movement in the pocket and release. The lighting stays fixed. The check of the Social Security paper turned up a separate low-contrast crossing behind its small type. That needs another pass.
 
 Lint, typecheck, export and all 20 web cases passed. No console errors or failed requests. Replayed all 482 phone views, checking card text boxes at every capture. Axe-core reported no violations on the 384 stable screens scanned. This automated check does not establish conformance. The moving or timed states had a visual check. No change in the settled card, code or pocket pixels between later frames at either height with motion on. The lift and sound cues still fired. Native haptics were not tested.
+
+## December 13, 2026 · Paper and the return to the passport
+
+Lightened the fine lines on the Social Security card and darkened the printed legend. Rechecked the text over the still background on all four children’s cards at both phone heights. The low-contrast crossing is gone. Retook the eight pictures and inspected the border, lettering and blank signature line.
+
+Casey’s passport still said Coming home after the declaration was sent. It now says At the airport. Both passports reopen their own arrival instructions without sending another declaration. Added the return and repeat check to the browser test. Used the natural scroll position after Done for the new pictures. Replayed the trip in Chromium and WebKit at both phone heights, and in WebKit on the smaller sizes down to 320 × 568.
+
+Lint, typecheck, web export and all 20 browser cases passed. No console errors or failed requests. All four signature tests passed. Independently checked each CBOR digest and the ES256 signature with a second implementation. The web bundle starts with `entry-ac7907e6`.

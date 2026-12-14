@@ -1931,8 +1931,12 @@ def border(w: Wallet):
         w.step(f"{code} passport still required", 450)
         w.tap("Done")
         w.expect("arrival returns to its passport", w.at("/passport"), True)
-        if not casey:
-            w.in_view("View arrival instructions")
+        follow_up = "At the airport" if casey else "View arrival instructions"
+        w.in_view(follow_up, one_line=True)
+        w.tap(follow_up)
+        w.see("Have your passport ready")
+        w.expect("no second declaration from the passport", w.held("Send declaration"), False)
+        w.tap("Done")
         w.tap_label("Back")
         w.tap("Share")
         w.tap("Coming home")

@@ -13,7 +13,7 @@ export function PaperFace({ child, frame: { width } }: Print) {
   const scale = width / 350;
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
-      <Surface colors={['#E8EEEE', '#FBF7E8', '#D9E8EB']} line="#45859A" paper>
+      <Surface colors={['#E8EEEE', '#FBF7E8', '#D9E8EB']} line="#93B8BF" paper>
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 350 215">
           <Rect x={6} y={5} width={338} height={203} fill="none" stroke="#345980" strokeWidth={1.7} />
           <Rect x={18} y={11} width={314} height={192} fill="none" stroke="#557E99" strokeWidth={1.3} />
@@ -28,7 +28,7 @@ export function PaperFace({ child, frame: { width } }: Print) {
       </View>
       <View style={{ flex: 1, justifyContent: 'space-evenly', alignItems: 'center', paddingBottom: 8 * scale }}>
         <PrintedMark name="ssa" width={39 * scale} />
-        <Txt style={type(13 * scale, 17 * scale, 600, '#24486C')}>This number has been established for</Txt>
+        <Txt style={type(13 * scale, 17 * scale, 600, '#183B60')}>This number has been established for</Txt>
         <Txt style={[type(21 * scale, 25 * scale, 700, '#142C46'), { letterSpacing: 1.2, textTransform: 'uppercase' }]}>{child}</Txt>
         <View style={{ height: width * 0.048 }} />
         <Txt style={[type(12 * scale, 15 * scale, 600, '#19436C'), { letterSpacing: 1.7 }]}>SIGNATURE</Txt>
