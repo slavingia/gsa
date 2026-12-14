@@ -2,6 +2,7 @@
 // the key that opens the answer is made here, and the answer, once opened, goes only to verifyDeviceResponse.
 import { sampleHolder } from '../mdoc/sample';
 import type { ItemsRequest, SampleHolder, Verified, VerifyDeviceResponse } from '../mdoc/types';
+import { TRUST_LISTS } from '../mdoc/trust';
 import { verifyDeviceResponse } from '../mdoc/verify';
 import * as annexC from './annexc';
 import { askWallet, pageOrigin, protocolsHere } from './dcapi';
@@ -65,6 +66,6 @@ export async function askOnline(options: { use: Use; real: boolean; protocol?: P
     data = await sampleWallet(request, origin, options.holder, options.person);
   }
   const { deviceResponse, sessionTranscript } = request.open(data);
-  const verified = await verify(deviceResponse, sessionTranscript);
+  const verified = await verify(deviceResponse, sessionTranscript, { trust: TRUST_LISTS });
   return { real: options.real, protocol: request.protocol, asked: items, sizes: { sealed: sizeOf(data), response: deviceResponse.length }, verified };
 }

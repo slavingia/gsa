@@ -61,7 +61,7 @@ export type TrustList = { source: 'vical' | 'sample'; anchors: TrustAnchor[]; is
 export type VerifyDeviceResponse = (
   deviceResponse: Uint8Array,
   sessionTranscript: Uint8Array,
-  options?: { trust?: TrustList[]; now?: Date },
+  options?: { trust?: TrustList[]; now?: Date; readerKey?: Uint8Array /* the reader's ephemeral P-256 private key, to check a deviceMac */ },
 ) => Promise<Verified>;
 
 /**

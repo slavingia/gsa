@@ -6,11 +6,12 @@
 // The transport is given, as the passport reader is given a radio: Bluetooth on a phone (ble.ts), or the stand-in
 // holder (holder.ts) in tests and the browser.
 import { gcm } from '@noble/ciphers/aes.js';
+import { TRUST_LISTS } from '../mdoc/trust';
+import type { TrustList , ItemsRequest, Verified, VerifyDeviceResponse } from '../mdoc/types';
 import { p256 } from '@noble/curves/nist.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 
-import type { ItemsRequest, Verified, VerifyDeviceResponse } from '../mdoc/types';
 import { asBytes, asMap, concat, decode, encode, wrap, type Bytes } from './cbor';
 import type { DeviceKey, Engagement } from './engagement';
 
@@ -132,7 +133,7 @@ export async function readNearby(
   connect: () => Promise<Transport>,
   request: ItemsRequest,
   verify: VerifyDeviceResponse,
-  options: { onStep?: (step: Step) => void; now?: Date; keyPair?: KeyPair } = {},
+  options: { onStep?: (step: Step) => void; now?: Date; keyPair?: KeyPair; trust?: TrustList[] } = {},
 ): Promise<NearbyRead> {
   const { privateKey, publicKey } = options.keyPair ?? newKeyPair();
   const readerKeyBytes = coseKeyBytes(publicKey);
@@ -159,6 +160,6 @@ export async function readNearby(
   }
   await transport.close(sessionData(undefined, STATUS.terminated)).catch(() => {});
   options.onStep?.('checking');
-  const verified = await verify(response, transcript, { now: options.now });
+  const verified = await verify(response, transcript, { now: options.now, trust: options.trust ?? TRUST_LISTS, readerKey: privateKey });
   return { request, response, transcript, verified };
 }
