@@ -1,6 +1,6 @@
 # A wallet for Login.gov
 
-A wallet for the credentials you carry and the records agencies keep about you. Pull a copy for yourself or send the details you choose to another office. Login.gov would verify who you are without keeping the records.
+See what each agency has on file and download your own copy. When an agency asks for information, review the request, narrow it or decline. Share a personal copy through your phone’s share sheet. Login.gov would verify who you are without keeping the records.
 
 This is a personal concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples, and the codes do not scan.
 
@@ -21,36 +21,37 @@ npm install
 npx expo start
 ```
 
-Press `w` for the browser, or open it in Expo Go or a simulator. So far it has only been run in a browser: the iOS and Android builds are untested. Press your initials at the top right of the wallet to switch between sample people or change the sound and haptic settings.
+Press `w` for the browser, or open it in Expo Go or a simulator. The web build uses the system share sheet when the browser supports the selected file. Otherwise the same button says Download. Press your initials at the top right of the wallet to switch between sample people or change the sound and haptic settings.
 
 On a short screen, such as a phone browser with its bars showing, inner screens move their title into the top bar so the fullest ones still fit.
 
-After changing the app, run `npm run lint`, `npm run typecheck`, `npm run export:web` and `python3 scripts/check_web.py` in `expo/`. Commit the new `prototype/` with your change. The check taps and drags through the web build as both people, including each pull, the sharing choices, requests, corrections, refusals and later address updates. The [script](expo/scripts/check_web.py) lists the commands to install Playwright and Chromium.
+After changing the app, run `npm run lint`, `npm run typecheck`, `npm run export:web` and `python3 scripts/check_web.py` in `expo/`. Commit the new `prototype/` with your change. The check taps and drags through the web build as both people, including every pull, PDF and CSV downloads, agency approvals, the Web Share API with a test double, corrections, refusals and later address updates. The [script](expo/scripts/check_web.py) lists the commands to install Playwright and Chromium.
 
 The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there and run `npm run sfx` to regenerate them.
 
 ## A five-minute demo
 
-Start with Jordan Rivera. Use Back to return to the previous screen. All the names, addresses, decisions and dates are samples. Nothing asks you to type.
+Start with Jordan Rivera. All the names, addresses, decisions and dates are samples. Nothing asks you to type.
 
-1. Open **Records**. Jordan has records at 28 offices, grouped by topic. Open **Social Security** and press **Pull a copy**. Login.gov checks who you are. Social Security answers. Read three years of earnings and the names of the two children listed. You can stop here. Only your wallet gets the document.
-2. Press **Choose where to send**, then **IRS**. Check the name and choose one earnings year. Try 2024, then switch back to 2025. Turn on **Family link** to include Sam and Mia. The earlier years stay in the wallet. Switch from **Once** to **Ongoing**, read what that allows and approve. Watch Social Security, your wallet and the IRS answer in order.
-3. Press **Done**, go back and open **Activity**. Use **See details** to check exactly what went to the IRS. Press **End** on that share. Try **Undo**, then end it again. Ending stops future updates. The recipient keeps what it already received.
-4. In **Wallet**, tap **Addresses differ**. The IRS and VA still use the old mailing address. Pull the Postal Service copy, review both updates and approve once. Tap **Done** for the comparison. Tap **Done** again to see the change in Wallet. Jordan’s printed license stays the same.
-5. Open **Share**. Veterans Affairs asks for service dates from Defense. Check the fields and approve once or decline. Look in **Activity** for the decision. You can also start the same exchange from **Records** under **Military service**.
-6. In **Wallet**, press the initials, choose **Casey Morgan** and close Account. Open **Names differ**. Pull the Social Security copy, turn off Education and approve a name update for the IRS. Education still has the old name. Casey has 13 offices in Records, a different service record and no family link at the start.
-7. Press the initials in **Wallet** and choose **Start this wallet over**. It restores this person’s files, copies, requests, cards, shares and activity, including the unclaimed refund. Sound and haptic settings stay as you set them. Switching people also starts fresh.
+1. **See your records.** Open **Records → Social Security**. Read what the agency holds and how to get your record today. Press **Pull a copy**. Compare three years of earnings, check which children are listed and look at the two dates. Only Jordan has this copy.
+2. **Download a file.** In a browser that shows **Download**, choose **Full PDF** and download it. Open the file and compare it with the screen. Switch to **Earnings CSV** for a spreadsheet with one row per year and no children’s names. On short screens the format choices say **PDF** and **CSV**. If the button says **Share**, use the save option in the system sheet instead.
+3. **Answer an agency request.** Go back to the tabs. Open **Share** and tap the first IRS request, **Name and earnings from Social Security**. The IRS asks for a tax review. Select **2024**, leave **Family link** off and press **Approve once**. The receipt shows Jordan’s name and $69,560. Press **Done** and open **Activity → See details**. The other years and both children stayed out. You can answer a request even if you never pulled a copy.
+4. **Share your own copy.** On a phone, return to **Records → Documents → Earnings and family**. Choose a format and press **Share**. The phone’s share sheet offers ways to save the file or share it with an app. The full PDF includes the family names even though the IRS approval left them out. Activity records an export. The wallet can’t see where the file went or take it back.
+
+For another pass, open **Wallet**, press the initials and choose **Start this wallet over**. That restores the current person’s sample records, requests, activity, cards and refund. It leaves files you saved outside the app alone. You can also choose **Casey Morgan** for a fresh wallet with 13 sources, an earlier name on file and no children listed at the start.
 
 ## Other records to try
 
-Use Jordan for these examples. Start over between them.
+Use Jordan for these examples unless noted. Start over between them.
 
-- **Records → Documents** holds your copies. Press the round information button on a copy to see the source, who can receive it and how you’d get it today. Pull an IRS copy first, update the address from USPS and return to the saved IRS document. The previous copy stays as it was until you pull a new one.
-- Open **Addresses differ** and pull the USPS copy. Press **Review both updates**, choose **Ongoing** and approve. End only **USPS to IRS** in Activity. Open **Verified person** in Wallet and press **Change your current address**. Choose Queens, send the letter, then confirm with the letter. Press **Update mail forwarding**. Before you approve, see who still gets an update. Afterward, check that Activity has an automatic receipt for VA alone.
-- After approving ongoing sharing from SSA to the IRS, add Leo through the Family card. See which names were in the original receipt in Activity. The earlier approval doesn’t include Leo. Pull a new SSA copy and choose the family link again to send it.
-- **Income and work** has IRS income evidence for a one-time student aid review. **Health and support** has Medicare coverage without the claims. **Military service** has Jordan’s VA rating without any diagnoses.
-- **Identity and addresses** has three limits to try. Pull the DMV record. Once the mailing addresses or names agree, **Dates differ** in Wallet opens the conflicting birth dates. Ask the DMV to check its file. **Date in review** keeps the original visible. Try sending a Postal Service forwarding order to the DMV as proof of residence. Pull a Census age search and see why the IRS can’t inspect confidential household answers.
-- See the [agency guide in the write-up](index.html#agency-guide) for current ways to get your own records. The wallet connections are proposals. The prototype keeps state in memory, contacts no agency and sends no records.
+- **Read a saved version.** Pull the IRS record under **Income and work**. Open **Addresses differ** in Wallet. Compare the Postal Service address with the addresses at the IRS and VA. Approve just the IRS request. The IRS copy in Documents keeps the old address. Use the round info button to check the current source and **Pull a new copy**. The address on the printed license stays put.
+- **Narrow or decline a request.** For Casey, open **Names differ**. Review the IRS request, turn off earnings and approve the name alone. Education still has the old name. Close its request to leave it open in Share, or decline to log the decision without sharing anything.
+- **Stop future updates.** In Share, the IRS and VA each ask for a mailing address from USPS. Approve **Ongoing** for each. In Activity, end **USPS to IRS**. Try **Undo**, then end it again. In Wallet, open **Verified person → Change your current address**, choose Queens, send the letter and confirm. Open the new **USPS request**. Only VA still has permission for updates. Approve the forwarding order and look for the separate VA receipt.
+- **Check a family link.** Approve the IRS earnings request with the optional family link and ongoing updates. Add Leo through Family. The receipt still lists only Sam and Mia. A new child or earnings year needs new approval.
+- **Look at other sources.** Compare principal and interest on a student loan, check Medicare coverage dates or read a VA disability rating. Share has requests from Education for income and from VA for service dates. Each lists its own purpose.
+- **Try a limit.** In Share, the DMV asks for proof of residence. It refuses a forwarding order before receiving an address. The IRS request for confidential Census household answers is blocked. You can still get your own age search transcript. The DMV request for a passport birth date leaves the original date on the driving record while the office reviews it.
+
+See the [agency guide in the write-up](index.html#agency-guide) for ways to get your records today. The prototype keeps its state in memory. No agency is contacted. Exporting a sample file to your device or share sheet is real.
 
 ## More to try in the wallet
 
