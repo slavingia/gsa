@@ -51,6 +51,15 @@
           ],
           "includeNdefEntitlement": false
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scans the barcode on the back of a license. Nothing is saved or sent.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
       ]
     ],
     "experiments": {
