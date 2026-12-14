@@ -91,6 +91,7 @@ type ScreenProps = {
   stack?: ReactNode;
   /** A credential card shown under the title. It brings its own arrival, so it is left out of the stagger. */
   card?: ReactNode;
+  overlay?: ReactNode;
   children?: ReactNode;
 };
 
@@ -104,7 +105,7 @@ function denimAt(at: number, alpha: number) {
   return `rgba(${mix(43, 5)},${mix(65, 12)},${mix(108, 34)},${alpha})`;
 }
 
-export function Screen({ title, nav, backSound, right, tabs, lead, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, children }: ScreenProps) {
+export function Screen({ title, nav, backSound, right, tabs, lead, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, overlay, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
@@ -149,6 +150,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, scrol
             <Txt style={type(11.5, 16, 600, '#FFFFFF')}>Concept, sample data</Txt>
           </View>
         </View>
+        {overlay}
         <View style={styles.bar}>
           {nav ? <NavButton kind={nav} sound={backSound} /> : <View style={styles.barSide} />}
           <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, small]}>

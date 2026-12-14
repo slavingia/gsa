@@ -125,6 +125,15 @@ function Routes() {
         <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: sheet }} />
         <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: result }} />
         <Stack.Screen name="arrange" options={{ title: 'Arrange cards' }} />
+        <Stack.Protected guard={personaId === 'jordan'}>
+          <Stack.Screen name="renewal" options={{ title: 'Medicaid review', animation: sheet }} />
+          <Stack.Screen name="renewal-change" options={{ title: 'What changed?', animation: sheet }} />
+          <Stack.Screen name="renewal-check" options={{ title: 'Checking records' }} />
+          <Stack.Screen name="renewal-ways" options={{ title: 'Other ways to complete your review', animation: sheet }} />
+          <Stack.Screen name="renewal-declined" options={{ title: 'Nothing was shared', animation: result }} />
+          <Stack.Screen name="medicaid" options={{ title: 'Utah Medicaid' }} />
+          <Stack.Screen name="snap" options={{ title: 'SNAP review', animation: sheet }} />
+        </Stack.Protected>
       </Stack.Protected>
       <Stack.Screen name="account" options={{ title: 'Account', animation: sheet }} />
       <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />

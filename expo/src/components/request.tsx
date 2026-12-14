@@ -76,7 +76,7 @@ function RecordChoice({ item, position, compact, step, onChange }: ChoiceProps) 
   );
 }
 
-function AccessTerm({ label, value }: { label: string; value: string }) {
+export function AccessTerm({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ flex: 1, gap: 3 }}>
       <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{label}</Txt>

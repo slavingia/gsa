@@ -41,7 +41,7 @@ function CardRow({ id, first }: { id: Copyable; first?: boolean }) {
 
 function Cards() {
   const { order } = useWallet();
-  const tucked = order.filter((c) => c !== 'refund');
+  const tucked = order.filter((c) => c !== 'refund' && c !== 'medicaid');
   return (
     <Screen title="Your phone’s wallet" nav="back" lead="Each agency issues its own copy.">
       <Intro>Choose a credential to copy to Apple Wallet, Google Wallet or Samsung Wallet.</Intro>

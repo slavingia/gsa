@@ -4,7 +4,7 @@ import { Mark } from '../../components/marks';
 import { Screen } from '../../components/screen';
 import { chevron, Heading, IconTile, Intro, Row, Sheet, type IconName } from '../../components/ui';
 import { CARDS, type Copyable } from '../../data';
-import { useAsks, useWallet } from '../../store';
+import { useAsks, useReview, useWallet } from '../../store';
 
 /** Something each card can prove face to face, in the order the rows are listed. */
 const PROVE: { card: Exclude<Copyable, 'person'>; icon: IconName; title: string; sub: string }[] = [
@@ -16,6 +16,28 @@ const PROVE: { card: Exclude<Copyable, 'person'>; icon: IconName; title: string;
   { card: 'parks', icon: 'doc', title: 'Show your parks pass', sub: 'At a park gate.' },
 ];
 
+function Benefits() {
+  const found = useReview();
+  if (!found) {
+    return (
+      <Sheet>
+        <Row first minHeight={68} left={<IconTile name="health" />} title="No reviews due" sub="A state’s benefit review appears here." />
+      </Sheet>
+    );
+  }
+  const { renewal: { status }, review } = found;
+  const open = status === 'due' || status === 'declined';
+  const sub = status === 'due' ? `Due ${review.due}. Review and approve.`
+    : status === 'declined' ? `Declined. Due ${review.due}.`
+    : status === 'follow' ? `DWS needs one thing by ${review.followUp.due}.`
+    : `Renewed through ${review.through}.`;
+  return (
+    <Sheet>
+      <Row first minHeight={68} left={<Mark name="dws" />} title={open ? 'Utah Medicaid review' : 'Utah Medicaid'} sub={sub} right={chevron} onPress={() => router.push(open ? '/renewal' : '/medicaid')} />
+    </Sheet>
+  );
+}
+
 export default function Share() {
   const { order } = useWallet();
   const asks = useAsks();
@@ -23,6 +45,8 @@ export default function Share() {
   return (
     <Screen title="Share" tabs>
       <Intro>Answer a request, prove something in person, or let someone act for you.</Intro>
+      <Heading>Benefits</Heading>
+      <Benefits />
       <Heading>Requests</Heading>
       <Sheet>
         {asks.length === 0 ? <Row first minHeight={68} left={<IconTile name="check" />} title="No open requests" sub="Agencies and apps that ask will appear here." /> : null}

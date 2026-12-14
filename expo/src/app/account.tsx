@@ -9,14 +9,14 @@ import { PERSONAS, type PersonaId } from '../data';
 import { feel } from '../feel';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
-import { openPreset, replayOpening, startUnverified, setHaptics, setPersona, setSound, startOver, useWallet } from '../store';
+import { openPreset, replayOpening, startReview, startUnverified, setHaptics, setPersona, setSound, startOver, useWallet } from '../store';
 
 const PEOPLE = Object.keys(PERSONAS) as PersonaId[];
 
 /** Who the prototype is showing, and how it sounds and feels. */
 export default function Account() {
   const short = useShort();
-  const { proof, personaId, sound, haptics } = useWallet();
+  const { proof, personaId, sound, haptics, renewal } = useWallet();
   return (
     <Screen
       title="Account"
@@ -75,6 +75,7 @@ export default function Account() {
       {proof ? <Sheet mt={10}>
         <Row first minHeight={50} left={<IconTile name="wallet" size={32} />} title="Arrange cards" right={chevron} onPress={() => router.push('/arrange')} />
         <Row minHeight={50} left={<IconTile name="id" size={32} />} title="Start unverified" right={chevron} onPress={() => { startUnverified(); closeFlow(); }} />
+        {renewal && !short ? <Row minHeight={50} left={<IconTile name="health" size={32} />} title={renewal.records === 'differ' ? 'Start with matching wage records' : 'Start with a wage mismatch'} right={chevron} onPress={() => { startReview(renewal.records !== 'differ'); closeFlow(); }} /> : null}
       </Sheet> : null}
     </Screen>
   );

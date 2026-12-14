@@ -23,6 +23,9 @@ const marks = {
   irsBlue: require('../../assets/marks/irs-blue.png'),
   irs: require('../../assets/marks/irs.png'),
   login: require('../../assets/marks/login.png'),
+  dws: require('../../assets/marks/dws.png'),
+  dwsWordmark: require('../../assets/marks/dws-wordmark.png'),
+  medicaid: require('../../assets/marks/utah-medicaid.png'),
 };
 
 export type Emblem = keyof typeof marks;

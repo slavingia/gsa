@@ -32,6 +32,7 @@ const documents = {
   traveler: WALLET,
   delegate: WALLET,
   refund: WALLET,
+  medicaid: WALLET,
   passport: BOOK,
   license: ID,
   veteran: ID,

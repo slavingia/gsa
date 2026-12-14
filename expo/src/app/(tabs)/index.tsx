@@ -1,19 +1,20 @@
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FullCard } from '../../components/cards';
 import { geometry } from '../../components/faces/geometry';
 import { Avatar, Button } from '../../components/glass';
 import { IRS } from '../../components/portal/irs';
-import { Review } from '../../components/portal/review';
+import { Notification, Review } from '../../components/portal/review';
 import { Screen } from '../../components/screen';
 import { Start } from '../../components/start';
 import { PeekStack } from '../../components/stack';
 import { Txt } from '../../components/ui';
 import { heldFor } from '../../data';
+import { feel, timeline } from '../../feel';
 import { useFrame, useShort } from '../../frame';
-import { useAnswer, useDelegates, usePersona, useWallet } from '../../store';
+import { dismissReviewAlert, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
 export default function Wallet() {
@@ -22,6 +23,22 @@ export default function Wallet() {
   if (surface === 'login') return <Start />;
   if (surface === 'review' && sessions[0] && !sessions[0].ended) return <Review session={sessions[0]} />;
   return <IRS />;
+}
+
+function ReviewAlert() {
+  const found = useReview();
+  const insets = useSafeAreaInsets();
+  const waiting = !!found?.renewal.alert && found.renewal.status === 'due';
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => {
+    if (waiting) return timeline([[1500, () => { setArrived(true); feel('tick', 'light'); }]]);
+  }, [waiting]);
+  if (!found || !waiting || !arrived) return null;
+  const open = () => {
+    dismissReviewAlert();
+    router.push('/renewal');
+  };
+  return <Notification top={Math.max(insets.top, 10) + 34} message={`Utah DWS: your family’s Medicaid review is due ${found.review.due.split(',')[0]}.`} onPress={open} dismiss={dismissReviewAlert} />;
 }
 
 function VerifiedWallet() {
@@ -62,6 +79,7 @@ function VerifiedWallet() {
     <Screen
       title="Wallet"
       tabs
+      overlay={<ReviewAlert key={playing} />}
       right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
       stack={<PeekStack key={playing} ids={order} step={step} />}
       card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp height={height} tilt="free" onPress={() => router.push('/person')} design="person" />}

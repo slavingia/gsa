@@ -6,6 +6,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { SPRING } from '../feel';
+import { useWallet } from '../store';
 import { onDenim, type } from '../theme';
 import { Glass } from './glass';
 import { Tap } from './motion';
@@ -15,7 +16,7 @@ import { Icon, Txt, type IconName } from './ui';
 
 const ICON: Record<string, IconName> = { index: 'wallet', share: 'share', activity: 'activity' };
 
-function Item({ label, icon, focused, onPress }: { label: string; icon: IconName; focused: boolean; onPress: () => void }) {
+function Item({ label, icon, focused, waiting, onPress }: { label: string; icon: IconName; focused: boolean; waiting: boolean; onPress: () => void }) {
   const bounce = useSharedValue(1);
   useEffect(() => {
     if (focused) bounce.set(withSequence(withTiming(0.84, { duration: 90 }), withSpring(1, SPRING.pop)));
@@ -35,6 +36,7 @@ function Item({ label, icon, focused, onPress }: { label: string; icon: IconName
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
       <Animated.View style={pop}>
         <Icon name={icon} color={focused ? '#FFFFFF' : 'rgba(255,255,255,0.9)'} />
+        {waiting ? <View testID="waiting" style={{ position: 'absolute', top: -2, right: -7, width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFC53D', borderWidth: 1.5, borderColor: '#33405C' }} /> : null}
       </Animated.View>
       <Txt style={[type(12, 15, focused ? 600 : 500, focused ? '#FFFFFF' : 'rgba(255,255,255,0.9)'), onDenim]}>{label}</Txt>
     </Tap>
@@ -43,6 +45,8 @@ function Item({ label, icon, focused, onPress }: { label: string; icon: IconName
 
 export function WalletTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const [width, setWidth] = useState(0);
+  const { renewal } = useWallet();
+  const due = renewal?.status === 'due';
   const pos = useSharedValue(state.index);
   useEffect(() => {
     pos.set(withSpring(state.index, SPRING.slide));
@@ -64,6 +68,7 @@ export function WalletTabBar({ state, descriptors, emitter, navigateToTab, inset
                 label={label}
                 icon={ICON[route.name] ?? 'wallet'}
                 focused={focused}
+                waiting={due && route.name === 'share'}
                 onPress={() => {
                   const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                   if (focused || event.defaultPrevented) return;

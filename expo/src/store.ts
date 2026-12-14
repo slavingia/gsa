@@ -2,7 +2,7 @@
 // Nothing is saved or sent anywhere.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type LogEntry, type PersonaId, type PhoneWallet } from './data';
+import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 import { options, type Method } from './proof/options';
 
 export type Ended = { text: string; undo: () => void };
@@ -40,6 +40,15 @@ export type Session = {
   ended?: { at: number; reason: 'reported' | 'signout' | 'activity' };
 };
 
+export type Renewal = {
+  records: 'agree' | 'differ';
+  change: IncomeChange | null;
+  status: 'due' | 'declined' | 'renewed' | 'follow';
+  covered: string[];
+  snap: boolean;
+  alert: boolean;
+};
+
 type State = {
   surface: 'irs' | 'login' | 'wallet' | 'review';
   sessions: Session[];
@@ -58,6 +67,7 @@ type State = {
   address: { current: string; pending: string | null };
   log: LogEntry[];
   deposit: Deposit | null;
+  renewal: Renewal | null;
   sound: boolean;
   haptics: boolean;
   /** Goes up by one to replay the wallet's opening. */
@@ -78,6 +88,9 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     address: { current: PERSONAS[personaId].identity.currentAddress, pending: null },
     log: proof ? PERSONAS[personaId].log : [],
     deposit: null,
+    renewal: proof && PERSONAS[personaId].review
+      ? { records: keep?.renewal?.records ?? records, change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && alerts }
+      : null,
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
     opening: (keep?.opening ?? 0) + (keep ? 1 : 0),
@@ -85,7 +98,9 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
 }
 
 const start = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('start');
-let state: State = fresh(start === 'casey' ? 'casey' : 'jordan', undefined, start === 'verified' ? 'preset' : null);
+const alerts = start === 'renewal' || start === 'mismatch';
+const records: Renewal['records'] = start === 'mismatch' ? 'differ' : 'agree';
+let state: State = fresh(start === 'casey' ? 'casey' : 'jordan', undefined, start === 'verified' || alerts ? 'preset' : null);
 
 const listeners = new Set<() => void>();
 function set(next: State) {
@@ -148,7 +163,7 @@ export function finishVerification(proof: Proof) {
 }
 
 export function useCard(id: CardId): CardDef {
-  const { children, personaId, deposit } = useWallet();
+  const { children, personaId, deposit, renewal } = useWallet();
   const card = CARDS[id];
   if (id === 'license') return { ...card, issuer: PERSONAS[personaId].license.issuer };
   if (id === 'refund') {
@@ -157,6 +172,7 @@ export function useCard(id: CardId): CardDef {
     return { ...card, issuer: `IRS · ${amount} · ${status}` };
   }
   if (id === 'family') return { ...card, issuer: childCount(children.length) };
+  if (id === 'medicaid') return { ...card, issuer: renewal?.status === 'renewed' ? 'DWS · Renewed' : 'DWS · In review' };
   return card;
 }
 
@@ -262,6 +278,63 @@ export function recordDeposit(account: BankAccount, step: Deposit['step']) {
       meta: 'Treasury · FedNow · today',
       status: 'Deposited',
     }, ...state.log],
+  });
+}
+
+export function useReview() {
+  const { renewal, personaId } = useWallet();
+  const review = PERSONAS[personaId].review;
+  return renewal && review ? { renewal, review } : null;
+}
+
+export function dismissReviewAlert() {
+  if (state.renewal?.alert) set({ ...state, renewal: { ...state.renewal, alert: false } });
+}
+
+export function reportChange(change: IncomeChange | null) {
+  const { renewal } = state;
+  if (!renewal || renewal.status === 'renewed' || renewal.status === 'follow') return;
+  set({ ...state, renewal: { ...renewal, change } });
+}
+
+export function startReview(differ: boolean) {
+  const next = fresh(state.personaId, state);
+  if (next.renewal) set({ ...next, renewal: { ...next.renewal, records: differ ? 'differ' : 'agree', alert: true } });
+}
+
+const REVIEW = { id: 'renewal', icon: 'health', title: 'Utah Medicaid review' } as const;
+
+export function declineReview() {
+  const { renewal } = state;
+  if (!renewal || renewal.status !== 'due') return;
+  set({
+    ...state,
+    renewal: { ...renewal, status: 'declined', change: null, alert: false },
+    log: [{ ...REVIEW, what: 'Nothing shared', meta: 'DWS · today', status: 'Declined' }, ...state.log],
+  });
+}
+
+export function completeReview() {
+  const { renewal } = state;
+  if (!renewal || renewal.status === 'renewed' || renewal.status === 'follow') return;
+  const follow = renewal.records === 'differ' || !!renewal.change;
+  const what = ['Identity', 'household', 'address', 'income', 'other coverage', ...(renewal.change ? ['the change you reported'] : [])].join(', ');
+  set({
+    ...state,
+    renewal: { ...renewal, status: follow ? 'follow' : 'renewed', covered: state.children.map((c) => c.name), alert: false },
+    order: [...state.order, 'medicaid'],
+    fresh: 'medicaid',
+    log: [{ ...REVIEW, what, meta: 'DWS, IRS · one time, today', status: 'Shared' }, ...state.log],
+  });
+}
+
+export function approveSnap() {
+  const { renewal } = state;
+  if (renewal?.status !== 'renewed' || renewal.snap) return;
+  set({
+    ...state,
+    renewal: { ...renewal, snap: true },
+    log: [{ id: 'snap', icon: 'doc', title: 'Utah SNAP review', what: 'The facts from your Medicaid review', meta: 'DWS · one time, today', status: 'Shared' }, ...state.log],
   });
 }
 

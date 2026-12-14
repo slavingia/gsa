@@ -1,12 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { childCount } from '../../data';
+import { childCount, listNames } from '../../data';
 import { usePersona, useWallet } from '../../store';
 import { C, type } from '../../theme';
 import { Mark, PrintedMark } from '../marks';
 import { Stamp } from '../stamp';
-import { Seal, Txt } from '../ui';
+import { Icon, Seal, Txt } from '../ui';
 import type { Print } from './geometry';
 import { statements } from './stock';
 import { Surface } from './surface';
@@ -16,7 +16,7 @@ const wave = Array.from({ length: 23 }, (_, i) => `M167 ${156 + i}Q${258 + i} ${
 type Statement = keyof typeof statements;
 
 function useRecord({ design, child, delegate }: Print) {
-  const { children, deposit } = useWallet();
+  const { children, deposit, renewal } = useWallet();
   const person = usePersona();
   const amount = person.refund.amount;
   switch (design) {
@@ -25,6 +25,10 @@ function useRecord({ design, child, delegate }: Print) {
     case 'refund': {
       const status = !deposit ? 'Claim' : deposit.step === 'deposited' ? 'Deposited' : 'Sending';
       return { subject: person.name, detail: 'Verified payee · 2025 tax year', tag: `${amount} · ${status}` };
+    }
+    case 'medicaid': {
+      const names = (renewal?.covered ?? []).map((name) => name.split(' ')[0]);
+      return { subject: person.name, detail: `For ${listNames(names)} · case ${person.review?.caseNumber}`, tag: renewal?.status === 'renewed' ? 'Thru 12/2027' : 'In review' };
     }
     case 'payee':
       return { subject: person.name, detail: 'Verified by Login.gov · IAL2', tag: amount };
@@ -74,11 +78,13 @@ export function StatementFace(props: Print & { design: Statement }) {
         </View>
       </View>
       <View style={{ position: 'absolute', right: 0, width: rail, top: pocket || 0, bottom: 4, justifyContent: 'center', alignItems: 'center', gap: 5 }}>
-        {stamp
-          ? <Stamp {...badge} quiet={quiet} delay={delay + 430} />
-          : design === 'family' || design === 'payee'
-            ? <Seal {...badge} />
-            : <PrintedMark name={design === 'account' || design === 'refund' ? 'treasury' : design === 'traveler' ? 'army' : 'gsa'} width={size} />}
+        {design === 'medicaid' && tag === 'In review'
+          ? <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: accent, alignItems: 'center', justifyContent: 'center' }}><Icon name="clock" size={size * 0.6} color={accent} sw={2.1} /></View>
+          : stamp
+            ? <Stamp {...badge} quiet={quiet} delay={delay + 430} />
+            : design === 'family' || design === 'payee' || design === 'medicaid'
+              ? <Seal {...badge} />
+              : <PrintedMark name={design === 'account' || design === 'refund' ? 'treasury' : design === 'traveler' ? 'army' : 'gsa'} width={size} />}
         {!pocket ? <Txt style={[type(design === 'delegate' ? 12 : small ? 11.5 : 13, 17, 700, text), { textAlign: 'center' }]}>{tag}</Txt> : null}
       </View>
     </View>

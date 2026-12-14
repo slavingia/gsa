@@ -1,7 +1,7 @@
 // The sample people and cards the prototype can show. Every name and record here is made up.
 import { sample } from './proof/utah.json';
 
-export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund';
+export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund' | 'medicaid';
 
 export function moved(list: CardId[], from: number, to: number) {
   const next = list.slice();
@@ -70,6 +70,12 @@ export const CARDS: Record<CardId, CardDef> = {
     from: 'the Park Service',
     href: '/parks',
   },
+  medicaid: {
+    title: 'Utah Medicaid',
+    issuer: 'Department of Workforce Services',
+    from: 'DWS',
+    href: '/medicaid',
+  },
 };
 
 /** Every card there is, in the order they are drawn. A person holds some of them. */
@@ -102,6 +108,28 @@ export type LogEntry = {
 };
 
 export type PersonaId = 'jordan' | 'casey';
+
+export type IncomeChange = 'job' | 'hours' | 'lost';
+
+export type Review = {
+  caseNumber: `•••• ${string}`;
+  due: string;
+  through: string;
+  spouse: string;
+  employer: string;
+  pay: string;
+  monthly: string;
+  coverage: string;
+  other: { employer: string; wages: string; ask: string };
+  followUp: { due: string; covered: string };
+  snap: { due: string; through: string };
+};
+
+export const INCOME_CHANGES: Record<IncomeChange, { title: string; said: string; ask: string }> = {
+  job: { title: 'I started a new job', said: 'You started a new job', ask: 'Your first pay stub from the new job' },
+  hours: { title: 'My hours changed', said: 'Your hours changed', ask: 'Your most recent pay stub' },
+  lost: { title: 'I lost my job', said: 'You lost your job', ask: 'The date your job ended' },
+};
 
 export type Bank = { name: string; instant: boolean; mark?: number };
 
@@ -161,6 +189,7 @@ export type Persona = {
     /** People this person acts for, besides their own children. */
     actFor: { shareId: string; title: string; sub: string }[];
   };
+  review?: Review;
   log: LogEntry[];
 };
 
@@ -208,6 +237,19 @@ export const PERSONAS: Record<PersonaId, Persona> = {
         { name: 'Morgan Lee', sub: 'Caregiver · verified person', icon: 'heart' },
       ],
       actFor: [{ shareId: 'medicare', title: 'Elena Rivera', sub: 'Your mother · Medicare.gov' }],
+    },
+    review: {
+      caseNumber: '•••• 8317',
+      due: 'December 31, 2026',
+      through: 'December 31, 2027',
+      spouse: 'Alex',
+      employer: 'Internal Revenue Service, Ogden',
+      pay: '$1,574 every two weeks',
+      monthly: 'About $3,410 a month',
+      coverage: 'None on file for your children',
+      other: { employer: 'Snowbasin Resort', wages: '$2,180 paid July to September', ask: 'Your last pay stub from Snowbasin Resort, or the date that job ended' },
+      followUp: { due: 'January 15, 2027', covered: 'January 31, 2027' },
+      snap: { due: 'January 31, 2027', through: 'July 31, 2027' },
     },
     log: [
       { id: 'medicare', icon: 'heart', title: 'Medicare.gov', what: 'Caregiver link to a parent', meta: 'SSA · renews Nov 18, 2027', status: 'Active' },
@@ -274,8 +316,8 @@ export function listNames(names: string[]) {
 export const PHONE_WALLETS = ['Apple Wallet', 'Google Wallet', 'Samsung Wallet'] as const;
 export type PhoneWallet = (typeof PHONE_WALLETS)[number];
 
-export type Copyable = Exclude<CardId, 'family' | 'refund'> | 'person';
-export const isCopyable = (id: unknown): id is Copyable => id === 'person' || (typeof id === 'string' && id !== 'family' && id !== 'refund' && Object.hasOwn(CARDS, id));
+export type Copyable = Exclude<CardId, 'family' | 'refund' | 'medicaid'> | 'person';
+export const isCopyable = (id: unknown): id is Copyable => id === 'person' || (typeof id === 'string' && id !== 'family' && id !== 'refund' && id !== 'medicaid' && Object.hasOwn(CARDS, id));
 
 /** "1 child", "3 children". */
 export const childCount = (n: number) => (n === 1 ? '1 child' : `${n} children`);
