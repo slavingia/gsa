@@ -54,7 +54,7 @@
     "chip": "tsx scripts/make_chip.ts",
     "curves": "tsx scripts/make_curves.ts",
     "fixtures": "tsx scripts/make_fixtures.ts",
-    "test": "tsx --test src/chip/*.test.ts",
+    "test": "tsx --test src/chip/*.test.ts src/online/*.test.ts",
     "lint": "expo lint"
   },
   "private": true
