@@ -7,7 +7,7 @@ import { checkSample, dcql, namespace, signatureInput, withheld } from '../src/p
 const { sample, testKey } = JSON.parse(readFileSync(new URL('../src/proof/utah.json', import.meta.url)));
 const date = '2026-12-13T12:00:00Z';
 
-test('one mdoc request with six named elements', () => {
+test('one mdoc request with five named elements', () => {
   const [query] = dcql.credentials;
   assert.equal(query.format, 'mso_mdoc');
   assert.equal(query.meta.doctype_value, 'org.iso.18013.5.1.mDL');
@@ -22,14 +22,14 @@ test('test issuer signature covers a COSE Signature1 structure', async () => {
   assert.equal(await checkSample(sample, testKey, date), 'verified');
 });
 
-test('altered fields including portrait, extra or missing elements fail', async () => {
+test('altered, extra or missing elements fail', async () => {
   for (const [key, value] of Object.entries(sample.fields)) {
-    const replacement = key === 'portrait' ? 'AA' + value.slice(2) : value + 'X';
-    for (const changed of [replacement, undefined]) {
+    for (const changed of [value + 'X', undefined]) {
       assert.equal(await checkSample({ ...sample, fields: { ...sample.fields, [key]: changed } }, testKey, date), 'invalid');
     }
   }
   assert.equal(await checkSample({ ...sample, fields: { ...sample.fields, resident_address: 'Extra' } }, testKey, date), 'invalid');
+  assert.equal(await checkSample({ ...sample, fields: { ...sample.fields, portrait: 'AA' } }, testKey, date), 'invalid');
 });
 
 test('wrong key, altered signature, dates, device key and salts fail', async () => {

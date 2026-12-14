@@ -79,6 +79,7 @@ type ScreenProps = {
   tabs?: boolean;
   /** Small line above the pocket. */
   lead?: string;
+  after?: ReactNode;
   notice?: ReactNode;
   scrollLabel?: string;
   /** Change this number to shake the lead, when a disabled button is pressed. */
@@ -105,7 +106,7 @@ function denimAt(at: number, alpha: number) {
   return `rgba(${mix(43, 5)},${mix(65, 12)},${mix(108, 34)},${alpha})`;
 }
 
-export function Screen({ title, nav, backSound, right, tabs, lead, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, overlay, children }: ScreenProps) {
+export function Screen({ title, nav, backSound, right, tabs, lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, overlay, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
@@ -196,6 +197,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, scrol
               </Rise>
             ))}
             {short && lead ? <Lead flow text={lead} nudge={nudge} /> : null}
+            {after}
           </ScrollView>
           <Animated.View style={[styles.fade, { top: 0, height: 8 }, above]}>
             <LinearGradient colors={[denimAt(span[0], 0.08), denimAt(span[0], 0.035), denimAt(span[0], 0)]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />

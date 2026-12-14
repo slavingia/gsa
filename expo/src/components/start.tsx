@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useShort } from '../frame';
 import { goToIRS, usePersona } from '../store';
 import { type } from '../theme';
-import { Mark } from './marks';
+import { Mark, StateTile } from './marks';
 import { Tap } from './motion';
 import { Action, blue, Body, gray, ink, Link, LoginHeader, Page, Title } from './portal/page';
 import { Icon, Txt } from './ui';
@@ -28,14 +28,14 @@ export function Start() {
         </View>
         <View style={{ borderWidth: 1, borderColor: '#B6C3D0', borderRadius: 7, padding: short ? 14 : 18, gap: short ? 10 : 15 }}>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <Mark name={utah ? 'get' : 'state'} size={45} />
+            {utah ? <StateTile size={45} /> : <Mark name="state" size={45} />}
             <View style={{ flex: 1, gap: 3 }}>
-              <Txt style={type(18, 23, 700, ink)}>{utah ? 'GET Mobile ID' : 'U.S. passport'}</Txt>
-              <Txt style={type(14, 19, 400, gray)}>{utah ? 'Utah Driver License Division' : 'Department of State'}</Txt>
+              <Txt style={type(18, 23, 700, ink)}>{utah ? 'Utah digital identity' : 'U.S. passport'}</Txt>
+              <Txt style={type(14, 19, 400, gray)}>{utah ? 'Endorsed by Utah · in your phone’s wallet' : 'Department of State'}</Txt>
             </View>
           </View>
-          <Body>{utah ? 'Share your license, then take a selfie so we can match it to your ID photo.' : 'North Carolina doesn’t issue mobile IDs yet. Your passport has your current name.'}</Body>
-          <Action label={utah ? 'Use Utah mobile driver license' : 'Use passport chip'} onPress={() => router.push(utah ? '/verify' : '/alternative?method=passport')} />
+          <Body>{utah ? 'Present it from the wallet on your phone. No selfie or photo of your ID.' : 'North Carolina doesn’t issue mobile IDs yet. Your passport has your current name.'}</Body>
+          <Action label={utah ? 'Use Utah digital identity' : 'Use passport chip'} onPress={() => router.push(utah ? '/verify' : '/alternative?method=passport')} />
           <View style={{ alignItems: 'center', marginBottom: -5 }}>
             <Link label="Other ways to verify" onPress={() => router.push('/ways')} center />
           </View>
@@ -43,7 +43,7 @@ export function Start() {
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
           <Icon name="lock" size={19} color={blue} />
           <View style={{ flex: 1 }}>
-            <Body small>The IRS gets your verified name and an identifier for your account. It won’t see your ID or selfie.</Body>
+            <Body small>{utah ? 'We ask only for what this sign-in needs. The IRS gets your verified name and an identifier for your account. It won’t see your ID.' : 'The IRS gets your verified name and an identifier for your account. It won’t see your ID or selfie.'}</Body>
           </View>
         </View>
         <Link label="Cancel and return to IRS" onPress={goToIRS} center />

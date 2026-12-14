@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { Mark } from '../components/marks';
+import { StateTile } from '../components/marks';
 import { Body, Close, Link, Page, Title } from '../components/portal/page';
 import { Txt } from '../components/ui';
 import { closeFlow } from '../navigation';
@@ -27,19 +27,19 @@ function Section({ children }: { children: string }) {
 export default function Fields() {
   const query = dcql.credentials[0];
   return (
-    <Page title="Data fields" scrollLabel="Mobile license field list" enter={false} background="#E7F0F6" header={
+    <Page title="Data fields" scrollLabel="Credential field list" enter={false} background="#E7F0F6" header={
       <View style={{ paddingHorizontal: 18, height: 58, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#D9E9F0' }}>
-        <Mark name="get" size={33} />
-        <Txt style={[type(17, 23, 600), { flex: 1 }]}>GET Mobile ID</Txt>
+        <StateTile size={33} />
+        <Txt style={[type(17, 23, 600), { flex: 1 }]}>Wallet</Txt>
         <Close onPress={closeFlow} />
       </View>
     }>
       <View style={{ padding: 18, gap: 12 }}>
         <Title>Data fields</Title>
-        <Body small>Login.gov uses OpenID4VP 1.0 to request six fields on this device. GET Mobile ID shares only those fields in a signed mobile document.</Body>
+        <Body small>Login.gov uses OpenID4VP 1.0 to request five fields on this device. Your wallet shares only those fields from the credential Utah signed.</Body>
         <Section>Requested by Login.gov</Section>
         <List items={query.claims.map(({ path }) => [path[1], requested[path[1] as keyof typeof requested]])} />
-        <Body small>The number identifies the record. Expiration checks that it’s current. The photo is for the match. Only your name and birth date stay on your account.</Body>
+        <Body small>The number identifies the record. Expiration checks that it’s current. Only your name and birth date stay on your account.</Body>
         <Section>Left out of this request</Section>
         <List items={Object.entries(withheld)} />
         <Section>Online presentation</Section>
@@ -49,7 +49,7 @@ export default function Fields() {
           <Txt style={type(14, 20, 500)}>{`Document · ${docType}`}</Txt>
           <Txt style={type(14, 20, 500)}>{`Namespace · ${query.claims[0].path[0]}`}</Txt>
         </View>
-        <Body small>Login.gov checks the issuer’s ES256 signature and the digest of each field to make sure nothing changed.</Body>
+        <Body small>Login.gov checks Utah’s ES256 signature and the digest of each field to make sure nothing changed. It doesn’t contact Utah to do it.</Body>
         <Link label="Done" onPress={closeFlow} center />
       </View>
     </Page>

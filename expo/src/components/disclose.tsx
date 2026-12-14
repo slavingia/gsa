@@ -66,9 +66,10 @@ type Props = {
   ask?: Ask['id'];
   /** More about the card, under the list. */
   children?: ReactNode;
+  after?: ReactNode;
 };
 
-export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
+export function DiscloseScreen({ id, title, by, modes, ask, children, after }: Props) {
   const short = useShort();
   const person = usePersona();
   const [at, setAt] = useState(0);
@@ -90,6 +91,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children }: Props) {
       backSound="cardIn"
       right={<ToPhone card={id} />}
       lead={mode.lead}
+      after={after}
       card={<CredentialCard id={id} details={details} height={height} />}
       actions={<Button primary label="Show a code" onPress={code} />}>
       <View style={{ marginTop: short ? 8 : 12 }}>

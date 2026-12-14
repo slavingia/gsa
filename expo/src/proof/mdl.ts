@@ -4,11 +4,11 @@ export const requested = {
   given_name: 'Given name',
   family_name: 'Family name',
   birth_date: 'Birth date',
-  document_number: 'License number',
+  document_number: 'ID number',
   expiry_date: 'Expiration',
-  portrait: 'Photo',
 };
 export const withheld = {
+  portrait: 'Photo',
   resident_address: 'Home address',
   driving_privileges: 'Driving privileges',
   sex: 'Sex',
@@ -68,8 +68,7 @@ const map = (...entries: [string | number, Bytes][]) =>
 export async function signatureInput(sample: Sample) {
   const { fields, salts, device, signed, validUntil } = sample;
   const digests = await Promise.all(elements.map(async (key, id): Promise<[number, Bytes]> => {
-    const value = key === 'portrait' ? binary(bytes(fields[key]))
-      : key === 'birth_date' || key === 'expiry_date' ? tag(1004, text(fields[key])) : text(fields[key]);
+    const value = key === 'birth_date' || key === 'expiry_date' ? tag(1004, text(fields[key])) : text(fields[key]);
     const item = encoded(map(
       ['digestID', uint(id)], ['random', binary(bytes(salts[id]))],
       ['elementIdentifier', text(key)], ['elementValue', value],

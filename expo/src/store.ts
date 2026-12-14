@@ -157,7 +157,7 @@ export function finishVerification(proof: Proof) {
     sessions: [newSession('verified')],
     log: [{
       id: 'proof', icon: 'id', title: 'Identity verified', status: 'Verified',
-      what: proof === 'utah' ? 'Utah mobile driver license · selfie match' : options[proof].title, meta: 'Login.gov · IAL2 · today',
+      what: proof === 'utah' ? 'Utah digital identity · signature checked' : options[proof].title, meta: 'Login.gov · IAL2 · today',
     }, ...wallet.log],
   });
 }

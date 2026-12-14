@@ -150,7 +150,7 @@ export const displayDate = (iso: string) => [iso.slice(5, 7), iso.slice(8, 10), 
 export type Persona = {
   passport: { number: string; expires: string };
   arrival: { code: string; city: string; goods: string };
-  license: { category: string; agency: string; issuer: string; number: string; expires: string };
+  license: { category: string; state: string; agency: string; issuer: string; number: string; expires: string };
   id: PersonaId;
   name: string;
   first: string;
@@ -203,7 +203,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     passport: { number: 'A06853247', expires: '14 MAR 2033' },
     arrival: { code: 'SLC', city: 'Salt Lake City', goods: 'One book for $18 · personal use' },
     name: `${sample.fields.given_name} ${sample.fields.family_name}`,
-    license: { category: 'D', agency: 'Utah Driver License Division', issuer: 'Utah DLD', number: sample.fields.document_number, expires: displayDate(sample.fields.expiry_date) },
+    license: { category: 'D', state: 'Utah', agency: 'Utah Driver License Division', issuer: 'Utah DLD', number: sample.fields.document_number, expires: displayDate(sample.fields.expiry_date) },
     first: 'Jordan',
     initials: 'JR',
     about: 'Parent, veteran, IRS employee',
@@ -263,7 +263,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     passport: { number: 'A09583412', expires: '10 SEP 2035' },
     arrival: { code: 'CLT', city: 'Charlotte', goods: 'One scarf for $32 · a gift' },
     name: 'Casey Morgan',
-    license: { category: 'C', agency: 'North Carolina Division of Motor Vehicles', issuer: 'NCDMV', number: '000067351942', expires: '06/30/2030' },
+    license: { category: 'C', state: 'North Carolina', agency: 'North Carolina Division of Motor Vehicles', issuer: 'NCDMV', number: '000067351942', expires: '06/30/2030' },
     first: 'Casey',
     initials: 'CM',
     about: 'Army sergeant who flies with a CAC',

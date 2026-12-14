@@ -32,7 +32,7 @@ export default function Coverage() {
             </View>
           ))}
         </View>
-        <Body small>Utah’s program ends January 1, 2027. Puerto Rico also offers mobile ID and is outside this population count.</Body>
+        <Body small>Utah’s mobile license program ends January 1, 2027. Its State-Endorsed Digital Identity is a separate program. Puerto Rico also offers mobile ID and is outside this population count.</Body>
         <Body small>Programs from AAMVA and state sites. July 2025 Census estimates count residents of all ages, regardless of enrollment.</Body>
         <Link label="Done" onPress={closeFlow} center />
       </View>

@@ -15,7 +15,7 @@ export default function Ways() {
     <Page title="Other ways to verify" header={<LoginHeader right={<Close onPress={closeFlow} />} />} enter={false}>
       <View style={{ padding: 20, gap: short ? 10 : 18 }}>
         <Title>Other ways to verify</Title>
-        <Body>Choose a way to verify your identity without a mobile license.</Body>
+        <Body>Choose a way to verify your identity without a state digital identity.</Body>
         <View style={{ borderTopWidth: 1, borderColor: '#D6D7D9' }}>
           {methods.map((method) => {
             const { title, sub, icon } = options[method];

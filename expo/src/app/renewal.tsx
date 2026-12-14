@@ -86,9 +86,9 @@ export default function Renewal() {
           </View>
         </View>
         <Txt style={[type(15, 21, 400, '#2A3447'), { paddingTop: short ? 8 : 12, paddingBottom: short ? 10 : 14 }]}>
-          We can renew your children’s coverage with information government already has. Review it and approve.
+          Utah decides your children’s coverage. With your approval, Login.gov sends DWS the federal records it needs. Utah already has the rest.
         </Txt>
-        <Fact label="Who you are" value={person.name} detail={`Born ${person.born} · parent of ${listNames(kids)}`} source="Verified by Login.gov" />
+        <Fact label="Who you are" value={person.name} detail={`Born ${person.born} · parent of ${listNames(kids)}`} source="Signed in with your Utah digital identity" />
         <Fact
           label="Household"
           value={`${kids.length + 2} people`}
@@ -108,10 +108,10 @@ export default function Renewal() {
           value={review.pay}
           detail={`${review.employer} · ${review.monthly.toLowerCase()}`}
           flag={change ? `You said: ${change.said.toLowerCase()}` : differ ? `Utah wage records also list ${review.other.employer}: ${review.other.wages}` : undefined}
-          source="From the IRS and Utah wage records"
+          source="From the IRS · Utah already has its own wage records"
           action={<Change label={change ? 'Edit' : 'This changed'} name={change ? 'Edit your income change' : 'This changed, income'} onPress={() => router.push('/renewal-change')} />}
         />
-        <Fact label="Other coverage" value={review.coverage} source="From DWS case records" />
+        <Fact label="Other coverage" value={review.coverage} source="Utah already has this · DWS case records" />
         <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: short ? 8 : 14 }}>
           <AccessTerm label="Access" value="One time" />
           <AccessTerm label="Due" value={review.due.split(',')[0]} />

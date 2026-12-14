@@ -23,7 +23,7 @@ export default function RenewalCheck() {
   const follow = differ || !!found?.renewal.change;
   const sources: Source[] = [
     { title: 'IRS', sub: 'Wages paid to you in 2026', left: <Mark name="irs" size={40} />, result: 'Confirmed' },
-    { title: 'Utah wage records', sub: 'DWS Unemployment Insurance', left: <Mark name="dws" size={40} />, result: differ ? 'Differs' : 'Confirmed', tone: differ ? 'new' : 'good' },
+    { title: 'Utah wage records', sub: 'Already with DWS · Unemployment Insurance', left: <Mark name="dws" size={40} />, result: differ ? 'Differs' : 'Confirmed', tone: differ ? 'new' : 'good' },
     { title: 'Utah Medicaid', sub: 'DWS Eligibility Services decides', left: <Mark name="medicaid" size={40} />, result: follow ? 'Follow-up' : 'Renewed', tone: follow ? 'new' : 'good' },
   ];
   const step = useAnswers(open ? sources.length : 0, {
@@ -41,9 +41,9 @@ export default function RenewalCheck() {
       title="Checking records"
       nav="close"
       reveal={done ? 1 : 0}
-      lead={!done ? 'Each agency answers DWS for its own records.' : follow ? 'No one loses coverage while DWS checks.' : 'Your receipt is in your wallet and in Activity.'}
+      lead={!done ? 'The IRS answers Utah. Utah decides.' : follow ? 'No one loses coverage while DWS checks.' : 'Your receipt is in your wallet and in Activity.'}
       actions={<Button primary label={done ? 'See your coverage' : 'Asking the agencies'} busy={!done} onPress={() => router.replace({ pathname: '/medicaid', params: { added: '1' } })} sound="cardOut" />}>
-      <Intro>{`Asking who can confirm what DWS needs for ${kids}.`}</Intro>
+      <Intro>{`Sending DWS the federal records it needs for ${kids}.`}</Intro>
       <View style={{ marginTop: 16 }}>
         <Answers sources={sources} step={step} />
       </View>

@@ -1,4 +1,4 @@
-# A wallet for Login.gov
+# The Login.gov app
 
 A design concept for holding verified credentials, relationships and statuses in Login.gov, and proving them to anyone you choose.
 
@@ -29,13 +29,13 @@ On the exported site, use the directory ending in `/prototype/` with one of thes
 
 | Start | Example |
 | --- | --- |
-| [Jordan in Utah](https://slavingia.github.io/gsa/prototype/?start=utah) | The default. Start at the IRS with a Utah mobile driver license and a Login.gov account that still needs identity verification. |
+| [Jordan in Utah](https://slavingia.github.io/gsa/prototype/?start=utah) | The default. Start at the IRS with a Utah state-endorsed digital identity in the phone’s wallet and a Login.gov account that still needs identity verification. |
 | [Casey in North Carolina](https://slavingia.github.io/gsa/prototype/?start=casey) | Start at the IRS. Login.gov offers a passport book in Casey’s current name. |
 | [Already verified](https://slavingia.github.io/gsa/prototype/?start=verified) | The original opening with Jordan’s filled wallet. A Medicaid review waits under Share. |
 | [A Medicaid review](https://slavingia.github.io/gsa/prototype/?start=renewal) | Jordan’s verified wallet, with a Login.gov notification that Utah’s review of the children’s Medicaid is due. |
 | [A review with a wage mismatch](https://slavingia.github.io/gsa/prototype/?start=mismatch) | The same review, where Utah’s wage records list a second employer. |
 
-This scenario is dated December 2026. [Utah says the mobile driver license program ends January 1, 2027](https://dld.utah.gov/utah-mdl/). Utah’s [State-Endorsed Digital Identity program](https://sedi.utah.gov/residents/) is separate. The Utah, IRS, TSA and CBP interactions here are proposals. [See the sources and the assumptions behind the screens](.github/pr/verify/SOURCES.md).
+Utah’s [State-Endorsed Digital Identity program](https://sedi.utah.gov/what-is-sedi/) is law, but [Utah had not issued one to residents](https://sedi.utah.gov/faq/) when this was written, and [the mobile driver license program ends January 1, 2027](https://dld.utah.gov/utah-mdl/). The sign-in imagines a resident who holds one. Utah has not chosen a credential format. The prototype models an ISO mobile document. The Utah, IRS, TSA and CBP interactions here are proposals. [See the sources and the assumptions behind the screens](.github/pr/verify/SOURCES.md).
 
 On a short screen, such as a phone browser with its bars showing, inner screens move their title into the top bar so the fullest ones still fit.
 
@@ -47,11 +47,11 @@ The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there an
 
 Start at `/prototype/?start=utah`. Keep the same tab open so it remembers the first sign-in. There’s no real IRS account behind this page. The people, street addresses, records and account numbers are invented. The prototype has no text entry.
 
-1. **Check a refund.** On the IRS page, press **Continue with Login.gov**. Login.gov needs to verify Jordan Rivera. Choose **Use Utah mobile driver license**.
-2. **Read the request.** In GET Mobile ID, open **See the data fields**. Login.gov asks for given and family names, birth date, license number, expiration and the license portrait. The address and driving privileges stay out. Press **Done**, then **Share with Login.gov**.
-3. **Take a selfie.** The browser checks a signature made with a test key. Allow camera access for a live preview or decline for a synthetic portrait. Press **Take selfie and sign in**. The prototype discards the local frame, acts out the photo match and assumes the other requirements for identity assurance level 2 (IAL2) are met. It returns to the IRS automatically. Look for **Welcome, Jordan Rivera** and a $1,284 refund. Open **Tax records**.
+1. **Check a refund.** On the IRS page, press **Continue with Login.gov**. Login.gov needs to verify Jordan Rivera. Choose **Use Utah digital identity**.
+2. **Read the request.** In the phone’s wallet, open **See the data fields**. Login.gov asks for given and family names, birth date, ID number and expiration. The photo, address and driving privileges stay in the wallet. **Verify another way** is on this step too.
+3. **Share.** Press **Share with Login.gov**. The browser checks a signature made with a test key. There is no selfie and the camera is never requested.
 4. **Try a second visit.** Press **Sign out**, then **Continue with Login.gov**. This example assumes the phone is still signed in to Login.gov. The IRS opens immediately. Tap the Login.gov notification and choose **Yes, it was me**. Sign out and continue again. Open the new notification and choose **No, sign them out**. The IRS session ends. Press **Review Login.gov activity** to see the report. The banner, sessions and revocation all work inside this tab.
-5. **End a session later.** From Activity choose **Open IRS** and continue again. Dismiss the banner. Choose **Login.gov wallet** to see the verified card land. Press **Activity**, then **End session**. Check **Open IRS** for the signed-out page. Choose **Login.gov wallet** to return.
+5. **End a session later.** From Activity choose **Open IRS** and continue again. Dismiss the banner. Choose **Login.gov app** to see the verified card land. Press **Activity**, then **End session**. Check **Open IRS** for the signed-out page. Choose **Login.gov app** to return.
 6. **Choose what to show.** Pull the Utah license out of the pocket. Compare **Age**, **Driving** and **Whole card**. On **Age** press **Show a code**, then **See what they see**. The checker sees an age answer and a photo. Press **Done** and go back.
 7. **Fly and come home.** In **Share**, choose **TSA checkpoint**, then **Show QR code** and **See the officer’s reader**. After **Done**, choose **Tap**, **Tap to share** and **See the officer’s reader**. The proposed reader gets a name, birth date and photo and keeps nothing. TSA would have to accept this attestation. Carry physical ID. Press **Done**, then go back to **Share**. Open **Coming home**, press **Compare photos** and review the $18 book. Press **Send declaration**. Jordan still needs a physical passport and inspection by a CBP officer. No code scans, no NFC signal is sent and no information goes to an agency.
 

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 
 import { elements, signatureInput } from '../src/proof/mdl.ts';
 
@@ -8,11 +8,10 @@ const issuer = await keys();
 const { publicKey } = await keys();
 const { x, y } = await crypto.subtle.exportKey('jwk', publicKey);
 const testKey = await crypto.subtle.exportKey('jwk', issuer.publicKey);
-const jpeg = readFileSync(new URL('../assets/portraits/jordan.jpg', import.meta.url));
 const sample = {
   fields: {
     given_name: 'Jordan', family_name: 'Rivera', birth_date: '1988-04-12',
-    document_number: '084723651', expiry_date: '2030-04-12', portrait: jpeg.toString('base64'),
+    document_number: '084723651', expiry_date: '2030-04-12',
   },
   salts: elements.map(() => randomBytes(16).toString('base64')),
   device: { x: Buffer.from(x, 'base64url').toString('base64'), y: Buffer.from(y, 'base64url').toString('base64') },

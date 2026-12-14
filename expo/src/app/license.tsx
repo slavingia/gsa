@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 
 import { DiscloseScreen, type Mode } from '../components/disclose';
+import { Note } from '../components/ui';
 import { cardholder } from '../data';
 import { usePersona } from '../store';
 
@@ -54,5 +55,7 @@ const MODES: Mode[] = [
  */
 export default function License() {
   const person = usePersona();
-  return <DiscloseScreen id="license" title="Driver’s license" by={person.license.agency} modes={MODES} ask="rental" />;
+  const { state } = person.license;
+  const note = `${state} issued this license. Only ${state} can replace or revoke it.${person.id === 'jordan' ? ' Your Utah digital identity stays in your phone’s wallet.' : ''}`;
+  return <DiscloseScreen id="license" title="Driver’s license" by={person.license.agency} modes={MODES} ask="rental" after={<Note>{note}</Note>} />;
 }

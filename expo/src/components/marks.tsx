@@ -1,6 +1,5 @@
-import { Image, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 
-import { sample } from '../proof/utah.json';
 import { usePersona } from '../store';
 
 const marks = {
@@ -16,7 +15,6 @@ const marks = {
   treasury: require('../../assets/marks/treasury.png'),
   va: require('../../assets/marks/va.png'),
   utah: require('../../assets/marks/utah.png'),
-  get: require('../../assets/marks/get.png'),
   tsa: require('../../assets/marks/tsa.png'),
   wordmark: require('../../assets/marks/login-wordmark.png'),
   white: require('../../assets/marks/login-white.png'),
@@ -43,8 +41,16 @@ export function Mark({ name, size = 38 }: { name: Emblem; size?: number }) {
   );
 }
 
+export function StateTile({ size }: { size: number }) {
+  return (
+    <View aria-hidden style={{ width: size, height: size, borderRadius: size * 0.22, backgroundColor: '#181B3F', alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontFamily: 'PublicSans_800ExtraBold', fontSize: size * 0.4, lineHeight: size * 0.5, letterSpacing: size * 0.02, color: '#FFFFFF' }}>UT</Text>
+    </View>
+  );
+}
+
 const portraits = {
-  jordan: { uri: `data:image/jpeg;base64,${sample.fields.portrait}` },
+  jordan: require('../../assets/portraits/jordan.jpg'),
   casey: require('../../assets/portraits/casey.jpg'),
 };
 const selfies = {
