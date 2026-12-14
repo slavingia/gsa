@@ -23,9 +23,9 @@ export function Consent({ onApproved }: { onApproved: () => void }) {
     if (shared) return timeline([[400, () => feel('tick', 'light')], [1100, onApproved]]);
   }, [shared, onApproved]);
   return (
-    <Page title="Wallet" background={night}>
+    <Page title="Your phone’s wallet" background={night}>
       <View style={{ flex: 1, paddingHorizontal: 18, paddingTop: short ? 10 : 18, paddingBottom: 12, gap: short ? 9 : 16 }}>
-        <Txt style={[type(13, 18, 600, '#9BA6B8'), { textAlign: 'center', letterSpacing: 0.4 }]}>Wallet</Txt>
+        <Txt style={[type(13, 18, 600, '#9BA6B8'), { textAlign: 'center', letterSpacing: 0.4 }]}>Your phone’s wallet</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, borderRadius: 16, padding: short ? 12 : 15, backgroundColor: '#DCEAF2' }}>
           <Portrait size={short ? 50 : 62} />
           <View style={{ flex: 1, gap: 1 }}>

@@ -1499,7 +1499,8 @@ def prove_utah(w: Wallet, height=844, review=False):
     w.see("State-endorsed digital identity")
     if review:
         w.tap("See the data fields")
-        w.see("OpenID4VP 1.0")
+        w.see("these names follow the mobile license standard")
+        w.see("Your phone’s wallet")
         w.see("org.iso.18013.5.1.mDL")
         w.see("ISO/IEC TS 18013-7:2025")
         page.keyboard.press("Tab")
@@ -1563,6 +1564,10 @@ def utah(w: Wallet):
     w.see("Utah issued this license. Only Utah can replace or revoke it. Your Utah digital identity stays in your phone’s wallet.")
     w.step("the license names its issuer", 300)
     w.tap_label("Back")
+    w.tap_label("Verified person. Name Jordan Rivera")
+    w.see("Utah’s signature checked · no selfie")
+    w.step("the verified card says how", 300)
+    w.tap_label("Back")
     w.tap_label("Account and settings")
     w.tap("Start unverified")
     sign_in(w)
@@ -1570,7 +1575,7 @@ def utah(w: Wallet):
     w.tap("Open an already verified wallet")
     w.see("Verified person")
     w.expect("preset has no proof prompt", w.held("IRS online account"), False)
-    w.step("return to a verified start")
+    w.step("return to a verified start", 900)
     for change, expected in [
         ("SubtleCrypto.prototype.verify = async () => false", "didn’t pass the check"),
         ("Object.defineProperty(crypto, 'subtle', {value: undefined})", "can’t check the signature"),

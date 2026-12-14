@@ -23,6 +23,7 @@ export default function Person() {
   const person = usePersona();
   const { address: { current: home, pending }, proof } = useWallet();
   const { oldName, idAddress } = person.identity;
+  const byState = person.id === 'jordan' && (proof === 'utah' || proof === 'preset');
   // An address row that changed while another screen was on top glows when this one comes back.
   const seen = useRef(`${home}|${pending}`);
   const [fresh, setFresh] = useState<'current' | 'pending' | null>(null);
@@ -66,6 +67,14 @@ export default function Person() {
         ) : null}
         <Row minHeight={58} title={idAddress} sub="On your driver’s license" right={<Status color={C.ink2}>On ID</Status>} />
       </Sheet>
+      {byState ? (
+        <>
+          <Heading mt={14}>How you verified</Heading>
+          <Sheet>
+            <Row first minHeight={58} title="Utah digital identity" sub="Utah’s signature checked · no selfie" right={<Status>Verified</Status>} />
+          </Sheet>
+        </>
+      ) : null}
     </Screen>
   );
 }

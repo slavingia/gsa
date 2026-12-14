@@ -30,13 +30,13 @@ export default function Fields() {
     <Page title="Data fields" scrollLabel="Credential field list" enter={false} background="#E7F0F6" header={
       <View style={{ paddingHorizontal: 18, height: 58, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#D9E9F0' }}>
         <StateTile size={33} />
-        <Txt style={[type(17, 23, 600), { flex: 1 }]}>Wallet</Txt>
+        <Txt style={[type(17, 23, 600), { flex: 1 }]}>Your phone’s wallet</Txt>
         <Close onPress={closeFlow} />
       </View>
     }>
       <View style={{ padding: 18, gap: 12 }}>
         <Title>Data fields</Title>
-        <Body small>Login.gov uses OpenID4VP 1.0 to request five fields on this device. Your wallet shares only those fields from the credential Utah signed.</Body>
+        <Body small>Login.gov asks for five fields on this device. Your phone’s wallet shares only those from the credential Utah signed. Utah hasn’t chosen a final format, so these names follow the mobile license standard.</Body>
         <Section>Requested by Login.gov</Section>
         <List items={query.claims.map(({ path }) => [path[1], requested[path[1] as keyof typeof requested]])} />
         <Body small>The number identifies the record. Expiration checks that it’s current. Only your name and birth date stay on your account.</Body>
