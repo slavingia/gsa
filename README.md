@@ -57,7 +57,7 @@ What has and has not been checked:
 
 The prototype's sample people hold sample licenses: Jordan's from a sample Ohio issuer and Casey's from a sample Texas one. Ana has none. `npm run mdoc` writes their keys. `npm test` checks the sample licenses, each way of cheating (a changed detail, a changed signature, an untrusted issuer, an expired license, a response made for another session or by another phone), and the worked example in Annex D of the standard, whose issuer signature, digests and MAC all check.
 
-AAMVA publishes the list of states whose mobile licenses it vouches for (its Verified Issuer Certificate Authority List). `npm run vical` fetches the current list and checks AAMVA signed it. AAMVA's terms do not allow republishing that list, so this repo does not include it and the web build trusts only the sample issuers. Fetch it into a local build to check real licenses, and do not commit the file it writes (`expo/src/mdoc/vical.ts`).
+AAMVA publishes the list of states whose mobile licenses it vouches for (its Verified Issuer Certificate Authority List, at https://vical.dts.aamva.org). Its terms do not allow republishing the list or fetching it with automated tools, so this repo does not include it, nothing here downloads it, and the web build trusts only the sample issuers. To check real licenses in a local build, download the list yourself and run `npm run vical -- <file>` (add AAMVA's root and intermediate certificates to check the chain). It checks the list's signature and writes `expo/src/mdoc/vical.local.ts`, which git ignores and the app loads only when it is there.
 
 The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there and run `npm run sfx` to regenerate them.
 

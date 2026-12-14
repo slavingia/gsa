@@ -1,11 +1,11 @@
 // The trust lists a reader checks an issuer against: AAMVA's Verified Issuer Certificate Authority List (VICAL, ISO
-// 18013-5 Annex C), when one has been fetched with `npm run vical`, and the prototype's own sample issuers.
+// 18013-5 Annex C), when someone has downloaded one and loaded it into a local build with `npm run vical`, and the
+// prototype's own sample issuers.
 import { unhex } from '../chip/bytes';
 import { decode, embedded, Tagged } from './cbor';
 import { readSign1, verifySign1 } from './cose';
 import { SAMPLE_ISSUERS } from './sample-keys';
 import type { TrustAnchor, TrustList } from './types';
-import { VICAL_HEX } from './vical';
 import { ecKey, jurisdiction, readCert } from './x509';
 
 /** The sample issuers' IACA roots. They vouch only for the sample IDs the prototype makes. */
@@ -68,8 +68,38 @@ export function parseVical(bytes: Uint8Array): ParsedVical {
   };
 }
 
-/** AAMVA's list, if one was fetched into this build with `npm run vical`. Otherwise undefined. */
-export const VICAL: TrustList | undefined = VICAL_HEX ? parseVical(unhex(VICAL_HEX)) : undefined;
+/**
+ * The VICAL written by `npm run vical` into vical.local.ts, which git ignores. Metro's require.context finds it only
+ * when it is there, so a build without it (the web build, and every build from the repository) has no AAMVA list.
+ */
+type MetroRequire = { context?: (dir: string, deep: boolean, match: RegExp) => { keys(): string[]; (key: string): unknown } };
+
+function localVical(): string | undefined {
+  try {
+    // A plain require.context call, so Metro sees it when it bundles and resolves the files it names at build time.
+    // Outside Metro (Node, the tests) there is no require.context, and the catch below leaves the list out.
+    // @ts-expect-error: require.context is Metro's, and the Require type from @types/node does not declare it.
+    const context: ReturnType<NonNullable<MetroRequire['context']>> = require.context('./', false, /vical\.local\.ts$/);
+    const key = context.keys()[0];
+    return key ? (context(key) as { VICAL_HEX?: string }).VICAL_HEX : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function loadVical(): TrustList | undefined {
+  const local = localVical();
+  if (!local) return undefined;
+  try {
+    const v = parseVical(unhex(local));
+    return v.signatureOk ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** AAMVA's list, when one was loaded into this build with `npm run vical`. Otherwise undefined. */
+export const VICAL: TrustList | undefined = loadVical();
 
 /** Every trust list this build has: AAMVA's when present, then the sample issuers. */
 export const TRUST_LISTS: TrustList[] = VICAL ? [VICAL, SAMPLE_TRUST] : [SAMPLE_TRUST];

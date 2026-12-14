@@ -1,12 +1,13 @@
-// Fetches AAMVA's current Verified Issuer Certificate Authority List (VICAL, ISO 18013-5 Annex C) from its Digital
-// Trust Service, checks that AAMVA signed it, and writes it into src/mdoc/vical.ts for a local build.
+// Reads a VICAL (AAMVA's Verified Issuer Certificate Authority List, ISO 18013-5 Annex C) that you downloaded yourself
+// from https://vical.dts.aamva.org, checks its signature, and writes src/mdoc/vical.local.ts so a local build trusts
+// the issuers on it. That file is ignored by git: AAMVA's terms do not allow republishing the list or fetching it with
+// automated tools, so this script never downloads anything and the list never goes into the repository or a web build.
 //
-//     npm run vical                 fetch the current list
-//     npm run vical -- file.cbor    use a list already downloaded
+//     npm run vical -- vc-....cbor                       check the list's signature against its own certificate
+//     npm run vical -- vc-....cbor ca.pem intermediate.pem   and check that certificate chains to AAMVA's root
 //
-// By downloading a VICAL you agree to AAMVA's terms for relying parties
-// (https://www.aamva.org/identity/mobile-driver-license-digital-trust-service/relying-parties/terms-and-conditions-for-relying-parties).
-// They do not allow republishing it, so do not commit the vical.ts this writes or a web build made with it.
+// AAMVA's root and intermediate certificates are on the same site, under Trust Certificates.
+import forge from 'node-forge';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,58 +15,43 @@ import { fileURLToPath } from 'node:url';
 import { fromBinary, hex } from '../src/chip/bytes';
 import { parseVical } from '../src/mdoc/trust';
 import { readCert, signedBy } from '../src/mdoc/x509';
-import forge from 'node-forge';
 
-const SITE = 'https://vical.dts.aamva.org';
-
-async function get(url: string): Promise<Uint8Array> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return new Uint8Array(await res.arrayBuffer());
+/** A certificate file, PEM or DER. */
+function certFile(path: string) {
+  const b = new Uint8Array(readFileSync(path));
+  const s = new TextDecoder().decode(b);
+  return readCert(s.includes('BEGIN CERTIFICATE') ? fromBinary(forge.util.decode64(s.replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''))) : b);
 }
 
-const pem = (b: Uint8Array) => {
-  const s = new TextDecoder().decode(b);
-  return s.includes('BEGIN CERTIFICATE') ? fromBinary(forge.util.decode64(s.replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''))) : b;
-};
-
-async function main() {
-  let bytes: Uint8Array;
-  let from: string;
-  if (process.argv[2]) {
-    from = process.argv[2];
-    bytes = new Uint8Array(readFileSync(from));
-  } else {
-    const page = new TextDecoder().decode(await get(`${SITE}/currentVical`));
-    const path = page.match(/href="(\/vical\/vc\/[^"]+)"/)?.[1];
-    if (!path) throw new Error('No VICAL link on the current VICAL page');
-    from = SITE + path;
-    bytes = await get(from);
-  }
+function main() {
+  const [path, rootPath, intermediatePath] = process.argv.slice(2);
+  if (!path) throw new Error('Give the path of a VICAL you downloaded: npm run vical -- vc-....cbor [ca.pem intermediate.pem]');
+  const bytes = new Uint8Array(readFileSync(path));
   const vical = parseVical(bytes);
   if (!vical.signatureOk || !vical.signer) throw new Error('The VICAL’s signature does not match the certificate it carries');
-
-  // The signer must be AAMVA's: the VICAL signer AAMVA publishes, under AAMVA's root and intermediate.
   const signer = readCert(vical.signer);
-  const [root, intermediate, published] = await Promise.all(['ca', 'ca_intermediate', 'vicalsigner'].map(async (c) => readCert(pem(await get(`${SITE}/certificates/${c}`)))));
-  const chained = signedBy(intermediate, root) && signedBy(signer, intermediate);
-  if (!chained && hex(published.der) !== hex(signer.der)) throw new Error(`The VICAL was signed by ${signer.subjectNames.CN}, which is not AAMVA’s signer`);
   const now = new Date();
-  if (now < signer.notBefore || now > signer.notAfter) throw new Error('AAMVA’s VICAL signer certificate is out of date');
+  if (now < signer.notBefore || now > signer.notAfter) throw new Error('The VICAL signer’s certificate is out of date');
+  let chained = false;
+  if (rootPath) {
+    const root = certFile(rootPath);
+    const intermediate = intermediatePath ? certFile(intermediatePath) : undefined;
+    chained = intermediate ? signedBy(intermediate, root) && signedBy(signer, intermediate) : signedBy(signer, root);
+    if (!chained) throw new Error(`The VICAL was signed by ${signer.subjectNames.CN}, which does not chain to the root given`);
+  }
 
-  const out = `// Written by scripts/make_vical.ts (npm run vical) from ${from}. Do not edit by hand.
-// AAMVA's terms for its Digital Trust Service do not allow republishing the list: do not commit this file with the list
-// in it, or a web build made with it. \`git checkout src/mdoc/vical.ts\` puts back the empty copy.
-
-/** AAMVA's VICAL as fetched (a COSE_Sign1, hex), or empty when none has been fetched. */
-export const VICAL_HEX: string = '${hex(bytes)}';
+  const out = `// Written by scripts/make_vical.ts (npm run vical) from a VICAL downloaded by hand. Do not edit, and do not commit:
+// AAMVA's terms do not allow republishing the list. This file is ignored by git.
+export const VICAL_HEX = '${hex(bytes)}';
 `;
-  writeFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'mdoc', 'vical.ts'), out);
-  console.log(`${vical.provider}, ${vical.issued}: ${vical.anchors.length} issuers, signed by ${signer.subjectNames.CN}${chained ? ' under AAMVA’s root' : ''}`);
+  writeFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'mdoc', 'vical.local.ts'), out);
+  console.log(`${vical.provider}, ${vical.issued}: ${vical.anchors.length} issuers, signed by ${signer.subjectNames.CN}${chained ? ', which chains to the root given' : ' (its chain to AAMVA’s root was not checked: pass the root and intermediate certificates)'}`);
   for (const a of vical.anchors) console.log(`  ${a.state ?? a.country ?? ''}\t${a.name}`);
 }
 
-main().catch((e) => {
+try {
+  main();
+} catch (e) {
   console.error(e instanceof Error ? e.message : e);
   process.exit(1);
-});
+}

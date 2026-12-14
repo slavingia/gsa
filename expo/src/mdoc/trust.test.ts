@@ -1,5 +1,6 @@
-// Reads a VICAL made with the sample keys, and AAMVA's own when one has been fetched with `npm run vical`.
+// Reads a VICAL made with the sample keys, and AAMVA's own when one has been loaded into this copy with `npm run vical`.
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { unhex } from '../chip/bytes';
@@ -7,7 +8,7 @@ import { encode, Tagged } from './cbor';
 import { signSign1 } from './cose';
 import { sampleHolder, sampleTranscript } from './sample';
 import { SAMPLE_ISSUERS } from './sample-keys';
-import { parseVical, SAMPLE_TRUST, VICAL } from './trust';
+import { parseVical, SAMPLE_TRUST } from './trust';
 import { MDL_DOCTYPE, MDL_NAMESPACE } from './types';
 import { verifyDeviceResponse } from './verify';
 
@@ -59,9 +60,13 @@ test('the sample trust list holds the sample roots', () => {
   assert.deepEqual(SAMPLE_TRUST.anchors.map((a) => a.state), ['US-OH', 'US-TX']);
 });
 
-test('AAMVA’s VICAL, when fetched, is signed and names US jurisdictions', { skip: !VICAL && 'no VICAL fetched (npm run vical)' }, () => {
-  const v = VICAL as ReturnType<typeof parseVical>;
+// Never committed: AAMVA's terms do not allow republishing the list. Run from expo/, as npm test does.
+const LOCAL = 'src/mdoc/vical.local.ts';
+
+test('AAMVA’s VICAL, when loaded, is signed and names US jurisdictions', { skip: !existsSync(LOCAL) && 'no VICAL loaded (npm run vical)' }, () => {
+  const v = parseVical(unhex(readFileSync(LOCAL, 'utf8').match(/VICAL_HEX = '([0-9A-F]+)'/)![1]));
   assert.equal(v.signatureOk, true);
+  assert.equal(v.provider, 'AAMVA');
   assert.ok(v.anchors.length > 0);
   assert.ok(v.anchors.every((a) => a.country === 'US' && /^US-[A-Z]{2}$/.test(a.state ?? '')));
 });
