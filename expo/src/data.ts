@@ -171,7 +171,7 @@ export function cardholder(id: CardId, person: Persona) {
 export const PERSONAS: Record<PersonaId, Persona> = {
   jordan: {
     id: 'jordan',
-    passport: { number: 'A06853247', expires: '03 / 2033' },
+    passport: { number: 'A06853247', expires: '14 MAR 2033' },
     arrival: { code: 'SLC', city: 'Salt Lake City', goods: 'One book for $18 · personal use' },
     name: `${sample.fields.given_name} ${sample.fields.family_name}`,
     license: { category: 'D', agency: 'Utah Driver License Division', issuer: 'Utah DLD', number: sample.fields.document_number, expires: displayDate(sample.fields.expiry_date) },
@@ -218,7 +218,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
   },
   casey: {
     id: 'casey',
-    passport: { number: 'A09583412', expires: '03 / 2033' },
+    passport: { number: 'A09583412', expires: '10 SEP 2035' },
     arrival: { code: 'CLT', city: 'Charlotte', goods: 'One scarf for $32 · a gift' },
     name: 'Casey Morgan',
     license: { category: 'C', agency: 'North Carolina Division of Motor Vehicles', issuer: 'NCDMV', number: '000067351942', expires: '06/30/2030' },

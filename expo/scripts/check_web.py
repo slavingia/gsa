@@ -409,6 +409,12 @@ def request_cases(w: Wallet):
     w.see("Nothing shared.")
     w.expect("no second airline request", w.held("Share your traveler number"), False)
     w.tap_label("Back")
+    w.card("passport")
+    w.in_view("Check-in declined")
+    w.in_view("Nothing shared.")
+    w.in_view("Coming home")
+    w.expect("no second check-in request", w.held("Airline check-in"), False)
+    w.tap_label("Back")
     reset_refund(w, "$640")
     w.tap("Share")
     w.expect("both airline requests are back", page.get_by_role("button", name="Airline").count(), 2)
@@ -461,7 +467,7 @@ def proof_cases(w: Wallet):
     leave("/passport")
     w.tap("Whole page")
     check("U.S. passport")
-    w.see("03 / 2033")
+    w.see("14 MAR 2033")
     leave("/passport")
     w.tap_label("Back")
     w.step("proofs started from Share")
@@ -934,7 +940,9 @@ def second_wallet(w: Wallet, start):
     w.see("Wants your passport details")
     w.step("check-in request", 600)
     w.tap("Approve and share", wait=4000)
-    w.see("You answered today")
+    w.in_view("Checked in", one_line=True)
+    w.in_view("You answered today", one_line=True)
+    w.in_view("Coming home")
     w.step("check-in approved", 600)
     w.tap_label("Back")
     w.tap("Add a credential or relationship")
@@ -1095,10 +1103,10 @@ def short_cases(w: Wallet):
     w.tap("Whole page")
     w.tap("Show a code")
     w.tap("See what they see", wait=600)
-    w.in_view("03 / 2033")
+    w.in_view("14 MAR 2033")
     w.tap("In a browser", wait=450)
     w.in_view("login.gov")
-    w.in_view("03 / 2033")
+    w.in_view("14 MAR 2033")
     w.tap("Done")
     w.tap_label("Back")
     w.tap("Share")
@@ -1902,6 +1910,8 @@ def border(w: Wallet):
         w.step(f"{code} passport still required", 450)
         w.tap("Done")
         w.expect("arrival returns to its passport", w.at("/passport"), True)
+        if not casey:
+            w.in_view("View arrival instructions")
         w.tap_label("Back")
         w.tap("Share")
         w.tap("Coming home")
@@ -1968,6 +1978,10 @@ def shapes(w: Wallet):
             page.set_viewport_size({"width": 390, "height": h})
             page.wait_for_timeout(100)
             check(name, location)
+            if name == "passport" and location == "face" and w.at("/passport"):
+                w.in_view("Coming home", one_line=True)
+                if w.held("Airline check-in"):
+                    w.in_view("Airline check-in", one_line=True)
 
     def pocket():
         for h in (844, 664):
@@ -1999,10 +2013,21 @@ def shapes(w: Wallet):
             both("payee" if name == "refund" else name)
             if name == "passport":
                 partial = check(name)
-                w.expect("no passport number in citizenship view", ("A09583412" if casey else "A06853247") in partial, False)
+                number = "A09583412" if casey else "A06853247"
+                expires = "10 SEP 2035" if casey else "14 MAR 2033"
+                born = "03 SEP 1996" if casey else "12 APR 1988"
+                for field in [number, expires, born]:
+                    w.expect("only citizenship and photo", field in partial, False)
+                w.tap("Identity")
+                identity = check(name)
+                w.expect("passport birth date", born in identity, True)
+                for field in [number, expires]:
+                    w.expect("no document details in identity view", field in identity, False)
                 w.tap("Whole page")
                 both(name)
-                w.expect("passport number appears on whole page", ("A09583412" if casey else "A06853247") in check(name), True)
+                full = check(name)
+                for field in [number, expires, born, "Date of expiration"]:
+                    w.expect("passport details on whole page", field in full, True)
                 w.tap("Show a code")
                 w.tap("See what they see")
                 both(name, "tile")

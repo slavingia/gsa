@@ -12,6 +12,13 @@ import { Surface } from './surface';
 const waves = Array.from({ length: 11 }, (_, i) => `M-5 ${206 + i * 4} Q63 ${177 + i * 4} 149 ${210 + i * 4} T355 ${189 + i * 4}`).join('');
 const navy = stock.passport.base;
 
+const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+function passportDate(birth: string) {
+  const [month, day, year] = birth.split('/');
+  return [day, months[Number(month) - 1], year].join(' ');
+}
+
 export function PassportFace({ frame: { width }, pocket, details = 'full' }: Print) {
   const person = usePersona();
   const small = width < 300;
@@ -55,15 +62,15 @@ export function PassportFace({ frame: { width }, pocket, details = 'full' }: Pri
                 <Txt style={label}>Surname / Given names</Txt>
                 <Txt style={[value, { textTransform: 'uppercase', fontSize: small ? 13 : 17 }]}>{person.name.split(' ').reverse().join(', ')}</Txt>
                 <Txt style={label}>Date of birth</Txt>
-                <Txt style={value}>{person.born}</Txt>
-                {full ? <Txt style={label}>No. <Txt style={value}>{person.passport.number}</Txt></Txt> : null}
+                <Txt style={value}>{passportDate(person.born)}</Txt>
+                {full ? <Txt style={label}>Passport No. <Txt style={value}>{person.passport.number}</Txt></Txt> : null}
               </>
             )}
           </View>
         </View>
         {full ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            {Object.entries({ Type: 'P', Nationality: 'USA', 'Date of expiry': person.passport.expires }).map(([key, val]) => (
+            {Object.entries({ Type: 'P', Nationality: 'USA', 'Date of expiration': person.passport.expires }).map(([key, val]) => (
               <View key={key}>
                 <Txt style={label}>{key}</Txt>
                 <Txt style={value}>{val}</Txt>
