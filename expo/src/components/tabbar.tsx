@@ -6,6 +6,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { SPRING } from '../feel';
+import { useAsks, useRecordRequests } from '../store';
 import { onDenim, type } from '../theme';
 import { Glass } from './glass';
 import { Tap } from './motion';
@@ -15,7 +16,7 @@ import { Icon, Txt, type IconName } from './ui';
 
 const ICON: Record<string, IconName> = { index: 'wallet', records: 'folder', share: 'share', activity: 'activity' };
 
-function Item({ label, icon, focused, onPress }: { label: string; icon: IconName; focused: boolean; onPress: () => void }) {
+function Item({ label, icon, focused, count, onPress }: { label: string; icon: IconName; focused: boolean; count: number; onPress: () => void }) {
   const bounce = useSharedValue(1);
   useEffect(() => {
     if (focused) bounce.set(withSequence(withTiming(0.84, { duration: 90 }), withSpring(1, SPRING.pop)));
@@ -25,6 +26,7 @@ function Item({ label, icon, focused, onPress }: { label: string; icon: IconName
     <Tap
       accessibilityRole="tab"
       accessibilityLabel={label}
+      accessibilityHint={count ? `${count} open requests` : undefined}
       nativeID={`tab-${label}`}
       controls={`panel-${label}`}
       accessibilityState={{ selected: focused }}
@@ -35,6 +37,9 @@ function Item({ label, icon, focused, onPress }: { label: string; icon: IconName
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
       <Animated.View style={pop}>
         <Icon name={icon} color={focused ? '#FFFFFF' : 'rgba(255,255,255,0.9)'} />
+        {count ? (
+          <View aria-hidden style={{ position: 'absolute', top: -2, right: -4, width: 11, height: 11, borderRadius: 6, backgroundColor: '#D53943', borderWidth: 1.5, borderColor: '#FFFFFF' }} />
+        ) : null}
       </Animated.View>
       <Txt style={[type(12, 15, focused ? 600 : 500, focused ? '#FFFFFF' : 'rgba(255,255,255,0.9)'), onDenim]}>{label}</Txt>
     </Tap>
@@ -42,6 +47,7 @@ function Item({ label, icon, focused, onPress }: { label: string; icon: IconName
 }
 
 export function WalletTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const requests = useAsks().length + useRecordRequests().length;
   const [width, setWidth] = useState(0);
   const pos = useSharedValue(state.index);
   useEffect(() => {
@@ -62,6 +68,7 @@ export function WalletTabBar({ state, descriptors, emitter, navigateToTab, inset
               <Item
                 key={route.name}
                 label={label}
+                count={route.name === 'share' ? requests : 0}
                 icon={ICON[route.name] ?? 'wallet'}
                 focused={focused}
                 onPress={() => {

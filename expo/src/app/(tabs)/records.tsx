@@ -3,11 +3,12 @@ import { View } from 'react-native';
 
 import { Segmented } from '../../components/controls';
 import { Screen } from '../../components/screen';
-import { chevron, Heading, IconTile, Note, Row, Sheet } from '../../components/ui';
+import { chevron, IconTile, Note, Row, Sheet, Txt } from '../../components/ui';
 import { useShort } from '../../frame';
 import { DocumentGroup, GroupRow, openRecord } from '../../records/directory';
 import { GROUPS } from '../../records/files';
 import { useWallet } from '../../store';
+import { onDenim, type } from '../../theme';
 
 export default function Records() {
   const { personaId, opening } = useWallet();
@@ -22,7 +23,8 @@ function Directory() {
   const short = useShort();
   return (
     <Screen title="Your records" tabs="Records">
-      <View style={{ marginTop: short ? 4 : 8 }}>
+      <Txt style={[type(14.5, 20, 500, '#E4EBF8'), onDenim, { marginHorizontal: 22, marginTop: short ? 0 : 4 }]}>See what agencies keep. Download your copy.</Txt>
+      <View style={{ marginTop: short ? 6 : 12 }}>
         <Segmented label="Browse your records" options={[`Agencies · ${Object.keys(files).length}`, `Documents · ${count}`]} index={tab} onChange={setTab} />
       </View>
       {tab === 0 ? (
@@ -31,11 +33,10 @@ function Directory() {
             <Row first minHeight={62} left={<IconTile name="doc" />} title="Social Security" sub={preview}
               right={chevron} onPress={() => openRecord('ssa')} />
           </Sheet>
-          {short ? null : <Heading mt={12}>Browse by topic</Heading>}
-          <Sheet mt={short ? 8 : 0}>
+          <Sheet mt={short ? 8 : 12}>
             {GROUPS.map((group, i) => <GroupRow key={group.title} group={group} index={i} />)}
           </Sheet>
-          <Note>Most agencies can’t do this yet.</Note>
+          <Note>Requests from agencies appear in Share.</Note>
         </View>
       ) : count ? (
         <View>
@@ -46,7 +47,7 @@ function Directory() {
           <Sheet mt={16}>
             <Row first left={<IconTile name="folder" />} title="No copies yet" sub="Choose an agency to pull your first record." right={chevron} onPress={() => setTab(0)} />
           </Sheet>
-          <Note>Pulling a record keeps a copy in this wallet. Nobody else gets it.</Note>
+          <Note>Your copies stay here until you start over. Save a file to keep it outside the wallet.</Note>
         </View>
       )}
     </Screen>

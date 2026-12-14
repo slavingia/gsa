@@ -39,7 +39,8 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 190
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "baseUrl": "/gsa/prototype"

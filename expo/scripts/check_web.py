@@ -13,9 +13,13 @@ Pass --shots to keep screenshots. Run --help to list the available cases.
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import os
+import re
 import sys
 import tempfile
+import zlib
 from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -329,11 +333,11 @@ def request_cases(w: Wallet):
     w.tap("Decline")
     w.tap("Trump Accounts")
     w.tap("Decline")
-    w.tap("Veterans Affairs")
+    w.tap("Service dates from Defense")
     w.tap("Decline")
-    w.see("No open requests")
+    w.expect("service request declined", w.held("Veterans Affairs. Service dates"), False)
     w.tap("Activity")
-    w.see("Service record from Defense · Today")
+    w.see("Service dates from Defense · Dec 13, 2026")
     w.expect("declines log no records", page.get_by_text("Nothing shared", exact=True).count(), 4)
     w.expect("declining grants no access", w.held("End sharing with Tax preparer app"), False)
     w.tap("Wallet")
@@ -373,12 +377,12 @@ def request_cases(w: Wallet):
     w.tap("Decline")
     w.tap("Airline check-in")
     w.tap("Decline")
-    w.tap("Department of Education")
+    w.tap("Active duty status from Defense")
     w.tap("Decline")
-    w.see("No open requests")
+    w.expect("active duty request declined", w.held("Department of Education. Active duty"), False)
     w.tap("Activity")
-    w.see("Service record from Defense · Today")
-    w.expect("Casey declined all requests", page.get_by_text("Nothing shared", exact=True).count(), 3)
+    w.see("Active duty status from Defense · Dec 13, 2026")
+    w.expect("Casey declined three requests", page.get_by_text("Nothing shared", exact=True).count(), 3)
     w.expect("Jordan’s return is gone", w.held("End sharing with Tax preparer app"), False)
     w.tap("Wallet")
     w.card("cac")
@@ -836,9 +840,9 @@ def sharing(w: Wallet):
     w.see("Approve 3 items")
     w.step("an optional record, on and off", 300)
     w.tap("Approve 3 items", wait=3400)
-    w.tap("Veterans Affairs")
+    w.tap("Service dates from Defense")
     w.tap("Decline")
-    w.see("No open requests")
+    w.expect("service request declined", w.held("Veterans Affairs. Service dates"), False)
     w.step("tax request approved", 600)
     w.tap("Your phone’s wallet")
     w.see("Also in Apple Wallet")
@@ -1314,6 +1318,9 @@ def keyboard_cases(w: Wallet):
     selected("Share")
     w.expect("no wallet behind Share", page.get_by_role("button", name="Account and settings").count(), 0)
     press("Tab")
+    focus(IRS_REQUEST)
+    press("Tab")
+    press("Tab")
     press("Tab")
     request = "Tax preparer app. Asks for records to file your return."
     focus(request)
@@ -1332,8 +1339,8 @@ def keyboard_cases(w: Wallet):
     press("Shift+Tab")
     press("Enter")
     focus(request)
-    press("Shift+Tab")
-    press("Shift+Tab")
+    for _ in range(4):
+        press("Shift+Tab")
     focus("Share")
     press("End")
     selected("Activity")
@@ -1414,9 +1421,34 @@ def keyboard_cases(w: Wallet):
     tab_to("Pull a copy")
     press("Enter")
     w.see("Pulled into wallet")
-    tab_to("Choose where to send")
+    w.in_view("No Social Security numbers or proof of custody.")
+    tab_to("PDF")
+    press("ArrowRight")
+    focus("CSV")
+    press("ArrowLeft")
+    focus("PDF")
+    page.set_viewport_size({"width": 390, "height": 560})
+    page.wait_for_timeout(300)
+    press("Shift+Tab")
+    w.expect("scrolling document can take focus", page.evaluate("document.activeElement.tabIndex === 0 && document.activeElement.scrollHeight > document.activeElement.clientHeight"), True)
+    press("PageDown", 350)
+    w.expect("keyboard scrolls the document", page.evaluate("document.activeElement.scrollTop > 0"), True)
+    press("Tab")
+    focus("PDF")
+    press("Tab")
+    focus("Download")
+    page.set_viewport_size({"width": 390, "height": 664})
+    for _ in range(3):
+        press("Shift+Tab")
+    focus("Back")
     press("Enter")
-    tab_to("IRS.")
+    for _ in range(2):
+        press("Shift+Tab")
+    focus("Records")
+    press("ArrowRight")
+    selected("Share")
+    press("Tab")
+    focus(IRS_REQUEST)
     press("Enter")
     tab_to("2025")
     press("ArrowRight")
@@ -1430,22 +1462,13 @@ def keyboard_cases(w: Wallet):
     tab_to("Once")
     press("ArrowRight")
     focus("Ongoing")
-    tab_to("Approve ongoing sharing")
+    tab_to("Approve updates")
     press("Enter")
     w.see("Your receipt is in Activity.")
     tab_to("Done")
     press("Enter")
-    focus("Choose where to send")
-    w.in_view("No Social Security numbers or proof of custody.")
-    page.set_viewport_size({"width": 390, "height": 600})
-    page.wait_for_timeout(300)
-    press("Shift+Tab")
-    w.expect("scrolling document can take focus", page.evaluate("document.activeElement.tabIndex === 0 && document.activeElement.scrollHeight > document.activeElement.clientHeight"), True)
-    press("PageDown", 350)
-    w.expect("keyboard scrolls the document", page.evaluate("document.activeElement.scrollTop > 0"), True)
-    press("Tab")
-    focus("Choose where to send")
-    w.step("review, approve and read a record by keyboard")
+    w.expect("focus returns to the request list", page.evaluate("document.activeElement.id"), "panel-Share")
+    w.step("read, choose a file and approve by keyboard")
 
 
 RECORDS = {
@@ -1490,6 +1513,188 @@ RECORDS = {
         ("State SNAP office", "Nov 2020", None),
     ],
 }
+
+
+IRS_REQUEST = "Internal Revenue Service. Name and earnings from Social Security"
+IRS_ADDRESS = "Internal Revenue Service. Mailing address from USPS"
+VA_ADDRESS = "Veterans Affairs. Mailing address from USPS"
+CONCEPT = "Concept, sample data"
+TABLES = {
+    "Social Security", "Internal Revenue Service", "Railroad Retirement Board", "State unemployment office",
+    "Department of Education", "Treasury’s Fiscal Service", "Small Business Administration", "Medicare · CMS",
+    "HealthCare.gov", "State Medicaid office",
+}
+
+
+def pdf_text(data):
+    assert data.startswith(b"%PDF-") and data.rstrip().endswith(b"%%EOF")
+    streams = re.findall(rb"\nstream\r?\n(.*?)\r?\nendstream", data, re.S)
+    return "\n".join(
+        bytes.fromhex(chunk.decode()).decode("cp1252")
+        for stream in streams
+        for chunk in re.findall(rb"<([0-9A-Fa-f]+)> Tj", zlib.decompress(stream))
+    )
+
+
+def download(w: Wallet, suffix="pdf"):
+    page = w.page
+    copy = page.get_by_role("region", name="Your copy", exact=True)
+    copy.get_by_role("button", name="Download", exact=True).wait_for()
+    w.expect("one file action", copy.get_by_role("button", name=re.compile("^(Share|Download)$")).count(), 1)
+    w.expect("download with no file sharing", copy.get_by_role("button", name="Share", exact=True).count(), 0)
+    with page.expect_download() as event:
+        copy.get_by_role("button", name="Download", exact=True).click()
+    item = event.value
+    w.expect("sample filename and extension", item.suggested_filename.endswith("-sample." + suffix), True)
+    w.expect("no name in filename", any(n in item.suggested_filename for n in ("jordan", "casey", "rivera", "morgan")), False)
+    data = item.path().read_bytes()
+    item.delete()
+    w.see(f"{suffix.upper()} download started.")
+    return data
+
+
+def check_copy(w: Wallet, agency, value):
+    page = w.page
+    copy = page.get_by_role("region", name="Your copy", exact=True)
+    w.expect("a document never grants access", copy.get_by_role("switch").count(), 0)
+    w.expect("only navigation and a file action", copy.get_by_role("button").count(), 3)
+    text = pdf_text(download(w))
+    for expected in [agency, value.removesuffix(" combined"), CONCEPT, "Dec 13, 2026", "UPDATED AT SOURCE", "PULLED INTO WALLET"]:
+        w.expect(f"{expected} in {agency} PDF", expected in text, True)
+    option = copy.get_by_role("radio", name=re.compile("CSV$"))
+    w.expect("tabular copies offer CSV", option.count(), int(agency in TABLES))
+    if agency in TABLES:
+        option.click()
+        rows = list(csv.DictReader(io.StringIO(download(w, "csv").decode("utf-8-sig"))))
+        w.expect("periods", len(rows), {"Social Security": 3, "State unemployment office": 4}.get(agency, 1))
+        for row in rows:
+            w.expect("source in CSV", row["Source agency"], agency)
+            w.expect("mark in CSV", row["Notice"], CONCEPT)
+            w.expect("pull date in CSV", row["Pulled into wallet"], "Dec 13, 2026")
+            w.expect("same agency date", row["Updated at source"] in text, True)
+            w.expect("no broken CSV columns", None in row or None in row.values(), False)
+        if agency == "Internal Revenue Service":
+            w.expect("income CSV excludes mailing details", list(rows[0])[5:], ["Name", "Tax year", "W-2 wages (USD)", "Adjusted gross income (USD)"])
+        if value.startswith("$"):
+            w.expect("numeric amount in CSV", any(value.replace("$", "").replace(",", "") in row.values() for row in rows), True)
+
+
+def downloads(w: Wallet):
+    page = w.page
+    page.clock.install()
+    page.emulate_media(reduced_motion="reduce")
+    try:
+        w.start(844)
+        page.evaluate("""() => {
+            navigator.share = () => {throw Error('File sharing is unsupported')};
+            navigator.canShare = ({files}) => !files;
+        }""")
+        record_tab(w, "Records")
+        w.tap("Social Security")
+        w.tap("Pull a copy", wait=55)
+        page.clock.fast_forward(1500)
+        w.see("Download")
+        text = pdf_text(download(w))
+        for field in [CONCEPT, "Social Security", "Jordan Rivera", "Dec 2, 2026", "Dec 13, 2026",
+                      "2025", "$74,820", "2024", "$69,560", "2023", "$61,300", "Sam Rivera and Mia Rivera"]:
+            w.expect(f"{field} on the PDF", field in text, True)
+        w.tap_label("Earnings CSV")
+        rows = list(csv.DictReader(io.StringIO(download(w, "csv").decode("utf-8-sig"))))
+        expected = [("2025", "74820"), ("2024", "69560"), ("2023", "61300")]
+        w.expect("one row per year", [(r["Year"], r["Earnings (USD)"]) for r in rows], expected)
+        for row in rows:
+            w.expect("name and provenance", [row[k] for k in ("Name", "Source agency", "Updated at source", "Pulled into wallet", "Notice")],
+                     ["Jordan Rivera", "Social Security", "Dec 2, 2026", "Dec 13, 2026", CONCEPT])
+            w.expect("no family details in the earnings table", any("Mia" in v or "Sam " in v for v in row.values()), False)
+        w.tap_label("Back")
+        record_tab(w, "Activity")
+        w.expect("two file exports", page.get_by_text("Exported", exact=True).count(), 2)
+        w.expect("no recipients guessed", page.get_by_text("Your wallet can’t see where the file went.").count(), 2)
+        w.expect("no receipts or access for exports", page.get_by_role("button", name="See details").count(), 0)
+        w.expect("no new grants", page.get_by_role("button", name="End sharing").count(), 1)
+        w.step("download a PDF and earnings CSV")
+    finally:
+        page.emulate_media(reduced_motion="no-preference")
+
+
+def web_share(w: Wallet):
+    page = w.page
+    page.clock.install()
+    page.emulate_media(reduced_motion="reduce")
+    try:
+        w.start(844)
+        page.evaluate("""() => {
+            window.shared = [];
+            window.mode = 'cancel';
+            navigator.canShare = ({files}) => files?.length === 1 && files[0] instanceof File && files[0].size > 0;
+            navigator.share = async (data) => {
+                if (!navigator.userActivation.isActive) throw Error('Missing user gesture');
+                if (Object.keys(data).join() !== 'files' || !navigator.canShare(data)) throw Error('Expected one file');
+                if (window.mode === 'cancel') throw new DOMException('Cancelled', 'AbortError');
+                if (window.mode === 'failed') throw new DOMException('Not supported', 'NotAllowedError');
+                const [file] = data.files;
+                window.shared.push({name:file.name, type:file.type, bytes:Array.from(new Uint8Array(await file.arrayBuffer()))});
+            };
+        }""")
+        record_tab(w, "Records")
+        open_file(w, "Social Security")
+
+        def share():
+            copy = page.get_by_role("region", name="Your copy", exact=True)
+            w.expect("no separate download", copy.get_by_role("button", name="Download").count(), 0)
+            copy.get_by_role("button", name="Share", exact=True).click()
+            page.wait_for_timeout(120)
+
+        w.see("Save the file or choose an app")
+        share()
+        w.expect("cancelled share kept the action", w.held("Download"), False)
+        leave_file(w)
+        record_tab(w, "Activity")
+        w.expect("cancelling exports nothing", page.get_by_text("Exported", exact=True).count(), 0)
+        record_tab(w, "Records")
+        w.tap("Social Security")
+        page.evaluate("window.mode = 'share'")
+        share()
+        w.see("PDF exported to the share sheet")
+        w.tap_label("Earnings CSV")
+        share()
+        w.see("CSV exported to the share sheet")
+        pdf, table = page.evaluate("window.shared")
+        w.expect("PDF attachment", (pdf["type"], pdf["name"].endswith(".pdf")), ("application/pdf", True))
+        w.expect("CSV attachment", (table["type"], table["name"].endswith(".csv")), ("text/csv", True))
+        document = pdf_text(bytes(pdf["bytes"]))
+        for expected in [CONCEPT, "Dec 2, 2026", "Jordan Rivera", "Sam Rivera and Mia Rivera", "$69,560"]:
+            w.expect(f"shared PDF includes {expected}", expected in document, True)
+        w.expect("year in shared CSV", "2024,69560" in bytes(table["bytes"]).decode(), True)
+        page.evaluate("window.mode = 'failed'")
+        share()
+        w.see("Sharing failed")
+        w.expect("retry downloads the same file", download(w, "csv"), bytes(table["bytes"]))
+        w.tap_label("Back")
+        record_tab(w, "Activity")
+        w.expect("a failed share is not logged", page.get_by_text("Exported", exact=True).count(), 3)
+        w.expect("no receipt after a share sheet", page.get_by_role("button", name="See details").count(), 0)
+        record_tab(w, "Share")
+        w.expect("exports leave the IRS request open", w.held(IRS_REQUEST), True)
+        w.step("share files, cancel and retry")
+        record_tab(w, "Records")
+        page.evaluate("() => { navigator.canShare = ({files}) => files[0].type === 'application/pdf' }")
+        w.tap("Social Security")
+        w.see("Save the file or choose an app")
+        w.tap_label("Earnings CSV")
+        w.expect("CSV falls back independently", download(w, "csv"), bytes(table["bytes"]))
+        w.tap_label("Full PDF")
+        w.see("Save the file or choose an app")
+        page.evaluate("window.mode = 'share'")
+        share()
+        w.see("PDF exported to the share sheet")
+        w.expect("one call per supported share", page.evaluate("window.shared.map(f => f.type)"), ["application/pdf", "text/csv", "application/pdf"])
+        page.evaluate("() => { navigator.canShare = () => {throw new TypeError('Unsupported')} }")
+        w.tap_label("Earnings CSV")
+        w.expect("capability error still permits saving", download(w, "csv"), bytes(table["bytes"]))
+        w.step("file support differs by format")
+    finally:
+        page.emulate_media(reduced_motion="no-preference")
 
 
 def choose_casey(w: Wallet):
@@ -1556,7 +1761,8 @@ def pulls(w: Wallet):
                         w.expect("the source cannot replace a current copy", w.held("Pull a copy"), False)
                         w.tap("Back to your copy", wait=60)
                         w.see("Your copy")
-                    w.step(f"{person} pulls {agency}")
+                    check_copy(w, agency, value)
+                    w.step(f"{person} reads and downloads {agency}")
                     w.tap_label("Back", wait=35)
                     w.expect("Back returns to the agency list", w.at("/record-list"), True)
                     count += 1
@@ -1571,6 +1777,7 @@ def pulls(w: Wallet):
             w.tap_label("Back")
             record_tab(w, "Activity")
             w.expect("all pulls recorded once", page.get_by_text("Pulled", exact=True).count(), total)
+            w.expect("exports in Activity", page.get_by_text("Exported", exact=True).count(), total + (10 if person == "Jordan" else 4))
             w.expect("no new sharing", page.get_by_role("button", name="End sharing with").count(), 1)
             record_tab(w, "Wallet")
             w.tap_label("Account and settings")
@@ -1599,7 +1806,7 @@ def leave_file(w: Wallet):
     w.expect("back at the directory", w.at("/records"), True)
 
 
-def deliver(w: Wallet, button, recipients=1, result="Record sent"):
+def approve_record(w: Wallet, button, recipients=1, result="Request approved"):
     page = w.page
     w.tap(button, wait=50)
     w.see("Waiting for answers")
@@ -1608,14 +1815,14 @@ def deliver(w: Wallet, button, recipients=1, result="Record sent"):
     w.expect("the source answers first", page.get_by_text("Received", exact=True).count(), 0)
     page.clock.fast_forward(1600)
     w.see(result)
-    if result == "Record sent":
+    if result == "Request approved":
         w.expect("receivers answered", page.get_by_text("Received", exact=True).count(), recipients)
     w.see("Done")
     w.expect("no personal values in the route", any(s in page.url for s in ("Jordan", "Casey", "Rivera", "Morgan", "1988", "1996", "74%2C820")), False)
 
 
 def receipt_fields(w: Wallet):
-    receipt = w.page.get_by_role("region", name="Record sent", exact=True)
+    receipt = w.page.get_by_role("region", name="Request approved", exact=True)
     lines = [s.strip() for s in receipt.inner_text().splitlines()]
     return lines[lines.index("ONE TIME") + 1:lines.index("Your receipt is in Activity.")]
 
@@ -1634,7 +1841,7 @@ def check_one_time_receipt(w: Wallet, source, jordan):
     w.expect(f"exact fields sent by {source}", receipt_fields(w), expected[source])
 
 
-def push_cases(w: Wallet):
+def approvals(w: Wallet):
     page = w.page
     page.clock.install()
     page.emulate_media(reduced_motion="reduce")
@@ -1645,34 +1852,33 @@ def push_cases(w: Wallet):
             if not jordan:
                 record_tab(w, "Wallet")
                 choose_casey(w)
-            record_tab(w, "Records")
-            w.tap("Social Security")
-            w.tap("Pull a copy", wait=60)
-            page.clock.fast_forward(1500)
-            w.tap("Choose where to send")
-            w.tap("IRS")
+            record_tab(w, "Share")
+            w.expect("IRS first in the inbox", page.get_by_role("tabpanel").get_by_role("button").first.get_attribute("aria-label"), IRS_REQUEST)
+            w.tap_label(IRS_REQUEST)
+            w.see("IRS request")
+            w.see("From Social Security")
+            w.see("The IRS is checking income" if jordan else "The IRS wants to update your name")
+            w.see("Requested")
+            w.see("Updates")
             w.expect("once by default", page.get_by_role("radio", name="Once", checked=True).count(), 1)
             w.see("$74,820" if jordan else "$46,250")
-            w.expect("no other years", page.get_by_text("2024 earnings").count(), 0)
-            w.expect("family must be chosen", page.get_by_role("switch", name="Share Family link", checked=False).count(), int(jordan))
+            w.expect("only one earnings year", page.get_by_role("switch", name="earnings").count(), 1)
+            w.expect("family is opt-in", page.get_by_role("switch", name="Share Family link", checked=False).count(), int(jordan))
             w.tap_label("Share Name", exact=True)
+            w.in_view("Name is needed")
             page.get_by_role("button", name="Approve once", disabled=True).click(force=True)
             w.see("Name is needed")
-            w.tap_label("Share Name", exact=True)
+            w.tap_label("Close")
+            w.expect("closing defers", w.held(IRS_REQUEST), True)
+            w.tap_label(IRS_REQUEST)
             if jordan:
                 w.tap_label("Share Family link")
             w.tap_label("Ongoing", exact=True)
-            w.in_view("Updates go automatically")
-            deliver(w, "Approve ongoing sharing")
+            w.in_view("No new children or years.")
+            approve_record(w, "Approve updates")
             w.see("Sam Rivera and Mia Rivera" if jordan else "Casey Morgan")
             w.tap("Done")
-            w.see("Shared with IRS")
-            w.tap("Choose where to send")
-            w.tap("IRS")
-            w.expect("no duplicate ongoing grant", page.get_by_role("radio", name="Ongoing").count(), 0)
-            w.see("Updates are already on")
-            w.tap_label("Close")
-            w.tap_label("Back")
+            w.expect("answered requests leave the inbox", w.held(IRS_REQUEST), False)
             record_tab(w, "Activity")
             w.tap_label("See details · SSA to IRS")
             w.see("2025 earnings · $74,820" if jordan else "2025 earnings · $46,250")
@@ -1683,53 +1889,44 @@ def push_cases(w: Wallet):
             w.tap("Undo")
             w.tap_label("End sharing SSA to IRS", wait=420)
             w.see("Updates ended today")
-            w.step(f"{person} ends SSA updates")
-            record_tab(w, "Records")
-            w.tap("Social Security")
-            w.tap("Choose where to send")
-            w.tap("IRS")
-            w.tap_label("Share 2025 earnings")
-            deliver(w, "Approve once")
-            check_one_time_receipt(w, "SSA", jordan)
-            w.expect("no family link without consent", page.get_by_text("Parent of", exact=True).count(), 0)
-            w.tap("Done")
-            w.tap_label("Back")
-
-            routes = [
-                ("Social Security", "Education", "Name", "SSA"),
-                ("Social Security", "IRS and Education", "Name", "SSA"),
-                ("Internal Revenue Service", "Education", "$72,410" if jordan else "$45,050", "IRS"),
-                ("Department of Defense", "VA" if jordan else "Education", "Navy" if jordan else "Active duty", "Defense"),
-                ("U.S. Postal Service", "IRS", "34 Example Ave, Brooklyn" if jordan else "78 Example Ct, Fayetteville", "USPS"),
+            w.step(f"{person} ends requested SSA updates")
+            record_tab(w, "Share")
+            requests = [
+                ("Department of Education. Name from Social Security", "SSA"),
+                ("Department of Education. Income from the IRS", "IRS"),
+                ("Veterans Affairs. Service dates from Defense" if jordan else "Department of Education. Active duty status from Defense", "Defense"),
+                (IRS_ADDRESS, "USPS"),
             ]
             if jordan:
-                routes.extend([
-                    ("U.S. Postal Service", "VA", "34 Example Ave, Brooklyn", "USPS"),
-                    ("U.S. Postal Service", "IRS and VA", "34 Example Ave, Brooklyn", "USPS"),
-                    ("Veterans Affairs", "DMV", "40%", "VA"),
-                    ("Medicare · CMS", "VA", "Jul 1, 2022", "Medicare"),
+                requests.extend([
+                    (VA_ADDRESS, "USPS"),
+                    ("State DMV. Disability rating from VA", "VA"),
+                    ("Veterans Affairs. Coverage dates from Medicare", "Medicare"),
                 ])
-            for agency, receiver, value, source in routes:
-                open_file(w, agency)
-                w.tap("Choose where to send", wait=55)
-                w.tap(receiver, wait=55)
-                w.see(value)
+            for label, source in requests:
+                w.tap_label(label, exact=True)
                 if source == "IRS":
                     w.see("FAFSA has its own consent process")
                     w.expect("tax data is one time only", w.held("Ongoing"), False)
-                    w.expect("no wages sent with income", page.locator('[role="region"]:not([inert])').get_by_text("W-2 wages").count(), 0)
-                deliver(w, "Approve once", len(receiver.split(" and ")))
-                w.see(value)
+                    w.expect("no wages with income", page.locator('[role="region"]:not([inert])').get_by_text("W-2 wages").count(), 0)
+                if source == "Defense":
+                    w.tap_label("Share Name", exact=True)
+                    w.in_view("Name is needed")
+                    w.expect("cannot grant without name", page.get_by_role("button", name="Approve once", disabled=True).count(), 1)
+                    w.tap_label("Close")
+                    w.tap_label(label, exact=True)
+                approve_record(w, "Approve once")
                 check_one_time_receipt(w, source, jordan)
-                w.step(f"{person} sends {source} to {receiver}")
+                w.step(f"{person} approves {label.split('.')[0]} request for {source}")
                 w.tap("Done", wait=60)
-                w.see("Shared with")
-                leave_file(w)
+                w.expect("request handled once", w.held(label), False)
             record_tab(w, "Activity")
-            total = sum(len(r[1].split(" and ")) for r in routes) + 2
-            w.expect("one receipt per receiver including ended", page.get_by_role("button", name="See details ·").count(), total)
-            w.expect("no ongoing grants for one-time records", page.get_by_role("button", name="End sharing").count(), 1)
-            w.step(f"{person} all delivery receipts")
+            w.expect("one receipt per decision including ended", page.get_by_role("button", name="See details ·").count(), len(requests) + 1)
+            w.expect("no ongoing grants for one-time requests", page.get_by_role("button", name="End sharing").count(), 1)
+            w.expect("approval needs no saved copy", page.get_by_text("Pulled", exact=True).count(), 0)
+            record_tab(w, "Records")
+            w.see("Documents · 0")
+            w.step(f"{person} answers without pulling")
     finally:
         page.emulate_media(reduced_motion="no-preference")
 
@@ -1745,74 +1942,70 @@ def exceptions(w: Wallet):
             if not jordan:
                 record_tab(w, "Wallet")
                 choose_casey(w)
-            record_tab(w, "Records")
-            open_file(w, "Census Bureau")
-            w.tap("IRS address check · Blocked")
+            record_tab(w, "Share")
+            w.tap_label(IRS_REQUEST)
+            w.tap("Decline")
+            w.expect("decline clears the IRS request", w.held(IRS_REQUEST), False)
+            w.expect("other IRS requests stay open", w.held(IRS_ADDRESS), True)
+            w.tap_label("Internal Revenue Service. Household answers")
             w.see("Not allowed")
             w.see("Title 13, section 9")
             w.expect("no way to grant access", w.held("Approve"), False)
-            w.tap("Use a mailing address instead")
+            w.tap("Your mailing address")
             w.see("Mail forwarding")
             w.expect("the alternative requires a separate pull", w.held("Pull a copy"), True)
             w.tap_label("Back")
+            w.tap("Your own age search")
             w.see("Age search transcript")
-            leave_file(w)
-            open_file(w, "U.S. Postal Service")
-            w.tap("Choose where to send")
-            w.tap("DMV")
-            deliver(w, "Check and send if accepted", result="Not accepted")
-            w.see("No address was sent")
-            w.see("This DMV needs proof of where you live")
+            w.tap("Pull a copy", wait=55)
+            page.clock.fast_forward(1500)
+            w.see("Pulled into wallet")
+            w.expect("personal transcript can be exported", "Census Bureau" in pdf_text(download(w)), True)
+            w.tap_label("Back")
+            w.tap("Dismiss request")
+            w.expect("dismissed request is gone", w.held("Internal Revenue Service. Household answers"), False)
+            w.tap("Proof of residence")
+            approve_record(w, "Approve if accepted", result="Not accepted")
+            w.see("No address was shared")
+            w.expect("no address on the refusal", page.get_by_role("region", name="Not accepted").get_by_text("Example").count(), 0)
             w.tap("Done")
-            w.expect("refusal grants no access", page.get_by_text("Shared with DMV").count(), 0)
-            leave_file(w)
+            record_tab(w, "Records")
             open_file(w, "State DMV")
             wrong = "04/21/1988" if jordan else "09/13/1996"
             right = "04/12/1988" if jordan else "09/03/1996"
             w.see(wrong)
-            w.see(f"Passport · {right}")
-            w.tap("Ask the DMV to fix it")
+            w.see(f"Your passport shows {right}")
+            leave_file(w)
+            record_tab(w, "Share")
+            w.tap("Birth date from your passport")
             w.see(right)
-            w.expect("the wrong date is not sent", page.locator('[role="region"]:not([inert])').get_by_text(wrong, exact=True).count(), 0)
-            deliver(w, "Ask for a correction", result="Request received")
-            w.see("In review")
+            approve_record(w, "Approve once", result="In review")
+            w.see("The DMV will review the date")
+            w.expect("only the passport date goes to review", page.get_by_role("region", name="In review").get_by_text(wrong, exact=True).count(), 0)
             w.tap("Done")
+            record_tab(w, "Records")
+            open_file(w, "State DMV")
             w.see("Correction in review")
             w.see(wrong)
-            w.expect("no duplicate request", w.held("Ask the DMV to fix it"), False)
             leave_file(w)
             record_tab(w, "Activity")
-            w.see("Refused")
-            w.see("Correction requested")
+            for decision, title in [("Declined", "IRS request"), ("Blocked", "IRS request"), ("Refused", "USPS to DMV"), ("In review", "State Dept. to DMV")]:
+                header = page.get_by_text(title, exact=True).locator("..")
+                w.expect(decision, header.get_by_text(decision, exact=True).count(), 1)
+            w.expect("three decisions share nothing", page.get_by_text("Nothing shared", exact=True).count(), 3)
             w.tap_label("See details · USPS to DMV")
-            w.expect("the blocked case has no receipt", page.get_by_text("Census to IRS", exact=True).count(), 0)
+            w.expect("blocked and declined have no data receipt", page.get_by_role("button", name="See details · SSA to IRS").count(), 0)
+            w.expect("no household data receipt", page.get_by_text("Census to IRS", exact=True).count(), 0)
             w.expect("no address in refusal", page.get_by_text("Mailing address ·").count(), 0)
             w.expect("no grants", page.get_by_role("button", name="End sharing").count(), 1)
             w.step(f"{person} limits and correction")
-            record_tab(w, "Share")
-            agency = "Veterans Affairs" if jordan else "Department of Education"
-            w.tap(agency)
-            w.see("Record request")
-            w.tap_label("Share Name", exact=True)
-            w.in_view("Name is needed")
-            w.expect("cannot grant without the required name", page.get_by_role("button", name="Approve once", disabled=True).count(), 1)
-            w.tap_label("Close")
-            w.tap(agency)
-            w.see("Sep 1, 2008" if jordan else "Jul 10, 2017")
-            w.expect("incoming is once", w.held("Ongoing"), False)
-            deliver(w, "Approve once")
-            check_one_time_receipt(w, "Defense", jordan)
-            w.tap("Done")
-            w.expect("a request is answered once", w.held(f"{agency}. Asks"), False)
-            record_tab(w, "Activity")
-            w.see("Defense to VA" if jordan else "Defense to Education")
-            w.expect("request adds no saved copy", page.get_by_text("Pulled", exact=True).count(), 3)
-            w.step(f"{person} answers a record request")
     finally:
         page.emulate_media(reduced_motion="no-preference")
 
 
 def pull_again(w: Wallet):
+    w.tap_label("About this record")
+    w.see("New version")
     w.tap("Pull a new copy", wait=55)
     w.page.clock.fast_forward(1500)
     w.see("Pulled into wallet")
@@ -1843,44 +2036,51 @@ def mismatch_cases(w: Wallet):
             w.tap(label)
             w.see(current)
             w.see(old)
-            w.tap(f"Pull a copy from {source}", wait=50)
+            w.tap(f"View {source} record")
+            w.tap("Pull a copy", wait=55)
             page.clock.fast_forward(1500)
-            w.see("Choose who to update")
-            w.expect("two old files", page.get_by_role("switch", checked=True).count(), 2)
-            w.tap_label(f"Update {other}")
-            w.tap_label("Update IRS")
-            w.expect("no recipients", page.get_by_role("button", name="Review update", disabled=True).count(), 1)
-            w.tap_label("Update IRS")
-            w.tap("Review update")
-            w.see(f"{source} to IRS")
-            w.expect("sends just the mismatch", page.get_by_role("switch").count(), 1)
+            w.see("Pulled into wallet")
+            w.tap_label("Back")
+            w.expect("comparison is read-only", page.get_by_role("switch").count(), 0)
+            w.expect("two requests", page.get_by_text("Review request", exact=True).count(), 2)
+            w.tap("Internal Revenue Service")
+            w.see("IRS request")
             w.tap_label("Close")
             w.see(old)
             w.expect("an unapproved change matches no files", page.get_by_text("Matches", exact=True).count(), 0)
-            w.tap("Review update")
-            deliver(w, "Approve once")
+            w.tap("Internal Revenue Service")
+            if not jordan:
+                w.tap_label("Share 2025 earnings")
+            approve_record(w, "Approve once")
+            w.expect("only the differing field", receipt_fields(w), ["Mailing address" if jordan else "Name", current])
             w.tap("Done")
             w.expect("only IRS matches", page.get_by_text("Matches", exact=True).count(), 1)
             w.see(old)
             w.tap_label("Back")
             w.tap(label)
-            w.tap("Review update")
-            w.tap_label("Ongoing", exact=True)
-            deliver(w, "Approve ongoing sharing")
+            w.tap("Veterans Affairs" if jordan else "Department of Education")
+            if jordan:
+                w.tap_label("Ongoing", exact=True)
+            approve_record(w, "Approve updates" if jordan else "Approve once")
             w.tap("Done")
-            w.see("Updated records")
+            w.see("These offices now agree")
             w.expect("all files agree", page.get_by_text("Matches", exact=True).count(), 2)
             w.tap("Done")
             w.expect("wallet clears the difference", w.held(label), False)
             record_tab(w, "Activity")
-            w.tap_label(f"End sharing {source} to {other}", wait=440)
-            w.see("Updates ended today")
+            if jordan:
+                w.tap_label(f"End sharing {source} to {other}", wait=440)
+                w.see("Updates ended today")
+            else:
+                w.expect("name review has no ongoing access", w.held(f"End sharing {source} to {other}"), False)
             record_tab(w, "Records")
             w.tap("Income and work")
             w.expect("prior copy marked as old", w.held("New version"), True)
             w.tap("Internal Revenue Service")
             w.see(old)
-            w.expect("stale evidence cannot be sent", w.held("Choose where to send"), False)
+            w.see("Older copy")
+            saved = pdf_text(download(w))
+            w.expect("saved PDF keeps the old value", old in saved and current not in saved, True)
             w.tap_label("About this record")
             w.see("New version")
             w.see("Updated Dec 13, 2026")
@@ -1890,6 +2090,8 @@ def mismatch_cases(w: Wallet):
             copy = page.get_by_role("region", name="Your copy", exact=True)
             w.expect("new version shows the current value", copy.get_by_text(current, exact=True).count(), 1)
             w.expect("new version has replaced the old", copy.get_by_text(old, exact=True).count(), 0)
+            refreshed = pdf_text(download(w))
+            w.expect("refreshed PDF keeps the new value", current in refreshed and old not in refreshed, True)
             leave_file(w)
             w.see("Documents · 2")
             open_file(w, "Veterans Affairs" if jordan else "Department of Education")
@@ -1906,15 +2108,18 @@ def mismatch_cases(w: Wallet):
             record_tab(w, "Wallet")
             w.in_view("Dates differ", one_line=True)
             w.tap("Dates differ")
-            w.tap("Ask the DMV to fix it")
-            deliver(w, "Ask for a correction", result="Request received")
-            w.tap("Done")
+            w.see("Your passport shows")
             w.tap_label("Back")
+            record_tab(w, "Share")
+            w.tap("Birth date from your passport")
+            approve_record(w, "Approve once", result="In review")
+            w.tap("Done")
+            record_tab(w, "Wallet")
             w.in_view("Date in review", one_line=True)
             w.tap("Date in review")
             w.see("Correction in review")
             w.see("04/21/1988" if jordan else "09/13/1996")
-            w.expect("no second correction", w.held("Ask the DMV to fix it"), False)
+            w.expect("only an export action", w.held("Approve once"), False)
             w.tap_label("Back")
             w.tap_label("Account and settings")
             w.tap("Start this wallet over")
@@ -1932,10 +2137,10 @@ def confirm_home(w: Wallet, new):
     w.tap("Change your current address")
     w.tap(new)
     w.tap("Send the letter")
-    w.expect("unconfirmed address cannot be forwarded", w.held("Update mail forwarding"), False)
+    w.expect("unconfirmed address cannot be forwarded", w.held("USPS request"), False)
     w.tap("Confirm with the letter")
-    w.tap("Update mail forwarding")
-    w.see("Wallet to USPS")
+    w.tap("USPS request")
+    w.see("From Verified person")
     w.see(new)
 
 
@@ -1954,12 +2159,13 @@ def update_cases(w: Wallet):
             second = "21 Example Ln, Jersey City" if jordan else "40 Example Dr, El Paso"
             record_tab(w, "Records")
             open_file(w, "U.S. Postal Service")
-            w.tap("Choose where to send")
-            w.tap("IRS and VA" if jordan else "IRS")
-            w.tap_label("Ongoing", exact=True)
-            deliver(w, "Approve ongoing sharing", 2 if jordan else 1)
-            w.tap("Done")
             leave_file(w)
+            record_tab(w, "Share")
+            for request in ([IRS_ADDRESS, VA_ADDRESS] if jordan else [IRS_ADDRESS]):
+                w.tap_label(request, exact=True)
+                w.tap_label("Ongoing", exact=True)
+                approve_record(w, "Approve updates")
+                w.tap("Done")
             record_tab(w, "Activity")
             if jordan:
                 w.tap_label("End sharing USPS to IRS", wait=440)
@@ -1970,26 +2176,23 @@ def update_cases(w: Wallet):
                 w.tap("Identity and addresses")
                 w.see("Updates only to VA")
                 w.tap("U.S. Postal Service")
-                w.see("Updates only to VA")
                 w.tap_label("About this record")
                 w.see("Updates only to VA")
                 w.tap("Back to your copy")
                 leave_file(w)
             record_tab(w, "Wallet")
             confirm_home(w, first)
-            w.see(f"also send this address to {recipient} automatically")
+            w.see(f"{recipient} will also get this address")
             w.tap_label("Close")
             w.tap_label("Back")
             record_tab(w, "Activity")
             w.expect("confirming a move alone sends nothing", page.get_by_text("Automatic update ·").count(), 0)
-            record_tab(w, "Wallet")
-            w.tap_label("Verified person. Name")
-            w.tap("Update mail forwarding")
-            deliver(w, "Send address to USPS", 2)
-            w.see("Automatic update from your wallet")
+            record_tab(w, "Share")
+            w.tap("Confirmed address for mail forwarding")
+            approve_record(w, "Approve once", 2)
+            w.see("Approved address update")
             w.tap("Done")
-            w.expect("order matches", w.held("Update mail forwarding"), False)
-            w.tap_label("Back")
+            w.expect("order matches", w.held("Confirmed address for mail forwarding"), False)
             record_tab(w, "Activity")
             w.expect("one automatic receipt", page.get_by_text("Automatic update ·").count(), 1)
             w.tap_label(f"See details · USPS update to {recipient}")
@@ -1999,8 +2202,8 @@ def update_cases(w: Wallet):
             w.tap_label(f"End sharing USPS to {recipient}", wait=420)
             record_tab(w, "Wallet")
             confirm_home(w, second)
-            w.see("Only USPS gets the new address")
-            w.tap("Send address to USPS", wait=70)
+            w.see("Only USPS gets this address")
+            w.tap("Approve once", wait=70)
             w.tap_label("Close", wait=45)
             w.tap_label("Back", wait=45)
             page.clock.fast_forward(2100)
@@ -2024,14 +2227,12 @@ def update_cases(w: Wallet):
             w.step(f"{person} updates and stops forwarding")
             w.tap_label("Account and settings")
             w.tap("Start this wallet over")
-            record_tab(w, "Records")
-            open_file(w, "Social Security")
-            w.tap("Choose where to send")
-            w.tap("IRS")
+            record_tab(w, "Share")
+            w.tap_label(IRS_REQUEST)
             w.tap_label("Ongoing", exact=True)
-            w.tap("Approve ongoing sharing", wait=55)
+            w.tap("Approve updates", wait=55)
             w.tap_label("Close", wait=45)
-            leave_file(w)
+            w.expect("no second decision in flight", w.held(IRS_REQUEST), False)
             record_tab(w, "Wallet")
             w.tap_label("Account and settings", wait=45)
             w.tap("Start this wallet over", wait=45)
@@ -2041,6 +2242,27 @@ def update_cases(w: Wallet):
             w.expect("no receipt after reset", w.held("See details ·"), False)
             record_tab(w, "Wallet")
             w.step(f"{person} resets during an approval")
+            record_tab(w, "Share")
+            w.tap_label(IRS_ADDRESS)
+            w.tap_label("Ongoing", exact=True)
+            approve_record(w, "Approve updates")
+            w.tap("Done")
+            record_tab(w, "Wallet")
+            confirm_home(w, first)
+            w.tap("Approve once", wait=50)
+            w.tap_label("Close", wait=50)
+            w.tap_label("Back", wait=50)
+            record_tab(w, "Activity")
+            w.tap_label("End sharing USPS to IRS", wait=100)
+            page.clock.fast_forward(2300)
+            w.expect("the new order reached USPS", page.get_by_text("Wallet to USPS", exact=True).count(), 1)
+            w.expect("recheck approval before delivery", page.get_by_text("Automatic update ·").count(), 0)
+            record_tab(w, "Records")
+            open_file(w, "Internal Revenue Service")
+            w.expect("revoked address was never received", first in pdf_text(download(w)), False)
+            leave_file(w)
+            record_tab(w, "Wallet")
+            w.step(f"{person} ends updates before delivery")
     finally:
         page.emulate_media(reduced_motion="no-preference")
 
@@ -2055,13 +2277,11 @@ def earnings_year(w: Wallet):
             jordan = person == "Jordan"
             if not jordan:
                 choose_casey(w)
-            record_tab(w, "Records")
-            open_file(w, "Social Security")
             name = "Jordan Rivera" if jordan else "Casey Morgan"
             amounts = {"2024": "$69,560" if jordan else "$42,180", "2023": "$61,300" if jordan else "$38,460"}
             for year, amount in amounts.items():
-                w.tap("Choose where to send")
-                w.tap("IRS")
+                record_tab(w, "Share")
+                w.tap_label(IRS_REQUEST)
                 w.expect("starts with the latest year", page.get_by_role("radio", name="2025", checked=True).count(), 1)
                 w.tap_label(year, exact=True)
                 w.in_view(f"{year} earnings")
@@ -2070,20 +2290,20 @@ def earnings_year(w: Wallet):
                 w.expect("year choice hidden when withholding earnings", w.held("Earnings year"), False)
                 w.tap_label(f"Share {year} earnings")
                 w.expect("chosen year restored", page.get_by_role("radio", name=year, checked=True).count(), 1)
-                w.in_view("SSA already sends wage data to the IRS")
-                deliver(w, "Approve once")
+                w.in_view("The IRS already gets wage reports")
+                approve_record(w, "Approve once")
                 w.expect("one year and no family", receipt_fields(w), ["Name", name, f"{year} earnings", amount])
                 w.tap("Done")
-            leave_file(w)
-            record_tab(w, "Activity")
-            w.expect("separate receipts", page.get_by_role("button", name="See details · SSA to IRS").count(), 2)
-            w.tap("See details")
-            w.see("2024 earnings · " + amounts["2024"])
-            w.tap("See details")
-            w.see("2023 earnings · " + amounts["2023"])
-            w.expect("most recent year withheld", page.get_by_text("2025 earnings").count(), 0)
-            w.step(f"{person} shares one earnings year")
-            record_tab(w, "Wallet")
+                record_tab(w, "Activity")
+                w.expect("one receipt", page.get_by_role("button", name="See details · SSA to IRS").count(), 1)
+                w.tap_label("See details · SSA to IRS")
+                w.see(f"{year} earnings · {amount}")
+                w.expect("most recent year withheld", page.get_by_text("2025 earnings").count(), 0)
+                w.expect("other year withheld", page.get_by_text(("2024" if year == "2023" else "2023") + " earnings").count(), 0)
+                w.step(f"{person} approves only {year}")
+                record_tab(w, "Wallet")
+                w.tap_label("Account and settings")
+                w.tap("Start this wallet over")
     finally:
         page.emulate_media(reduced_motion="no-preference")
 
@@ -2102,14 +2322,14 @@ def family_scope(w: Wallet):
             family = "Sam Rivera, Mia Rivera and Leo Rivera" if jordan else "Avery Morgan"
             record_tab(w, "Records")
             open_file(w, "Social Security")
-            w.tap("Choose where to send")
-            w.tap("IRS")
+            leave_file(w)
+            record_tab(w, "Share")
+            w.tap_label(IRS_REQUEST)
             if jordan:
                 w.tap_label("Share Family link")
             w.tap_label("Ongoing", exact=True)
-            deliver(w, "Approve ongoing sharing")
+            approve_record(w, "Approve updates")
             w.tap("Done")
-            leave_file(w)
             record_tab(w, "Wallet")
             w.tap("Add a credential or relationship")
             w.tap("A child")
@@ -2127,19 +2347,20 @@ def family_scope(w: Wallet):
             record_tab(w, "Records")
             w.tap("New version available")
             w.expect("only the original copy", page.get_by_role("region", name="Your copy").get_by_text(family, exact=True).count(), 0)
-            w.expect("older copy is locked", w.held("Choose where to send"), False)
+            w.expect("old PDF keeps the previous family", child in pdf_text(download(w)), False)
             pull_again(w)
             w.see(family)
-            w.tap("Choose where to send")
-            w.tap("IRS")
+            w.expect("updated PDF has the new family", child in pdf_text(download(w)), True)
+            w.tap_label("Back")
+            record_tab(w, "Share")
+            w.tap_label("Internal Revenue Service. New review of your Social Security record")
             w.expect("family is still opt-in", page.get_by_role("switch", name="Share Family link", checked=False).count(), 1)
             w.tap_label("Share Family link")
             w.tap_label("Ongoing", exact=True)
             w.in_view("No new children or years")
-            deliver(w, "Approve ongoing sharing")
-            page.get_by_role("region", name="Record sent").get_by_text(family, exact=True).wait_for()
+            approve_record(w, "Approve updates")
+            page.get_by_role("region", name="Request approved").get_by_text(family, exact=True).wait_for()
             w.tap("Done")
-            w.tap_label("Back")
             record_tab(w, "Activity")
             w.expect("two approvals", page.get_by_role("button", name="See details · SSA to IRS").count(), 2)
             w.expect("one grant", page.get_by_role("button", name="End sharing SSA to IRS").count(), 1)
@@ -2155,6 +2376,15 @@ def family_scope(w: Wallet):
 
 
 CASES = {
+    "pulls": pulls,
+    "downloads": downloads,
+    "approvals": approvals,
+    "share": web_share,
+    "exceptions": exceptions,
+    "mismatch": mismatch_cases,
+    "updates": update_cases,
+    "scope": family_scope,
+    "year": earnings_year,
     "demo": demo,
     "access": access_cases,
     "requests": request_cases,
@@ -2167,13 +2397,6 @@ CASES = {
     "recovery": recovery,
     "motion": reduced_motion,
     "proofs": proof_cases,
-    "pulls": pulls,
-    "push": push_cases,
-    "exceptions": exceptions,
-    "mismatch": mismatch_cases,
-    "updates": update_cases,
-    "scope": family_scope,
-    "year": earnings_year,
 }
 
 

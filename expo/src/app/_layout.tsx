@@ -88,11 +88,7 @@ function Routes() {
       <Stack.Screen name="record-list" options={{ title: 'Agencies' }} />
       <Stack.Screen name="record" options={{ title: 'Agency record' }} />
       <Stack.Screen name="compare" options={{ title: 'Compare records' }} />
-      <Stack.Screen name="send-record" options={{ title: 'Choose a recipient' }} />
-      <Stack.Screen name="review-record" options={{ title: 'Review and send', animation: sheet }} />
       <Stack.Screen name="record-request" options={{ title: 'Record request', animation: sheet }} />
-      <Stack.Screen name="census-limit" options={{ title: 'Confidential answers' }} />
-      <Stack.Screen name="correct-record" options={{ title: 'Request a correction', animation: sheet }} />
       <Stack.Screen name="person" options={{ title: 'Verified person' }} />
       <Stack.Screen name="family" options={{ title: 'Family' }} />
       <Stack.Screen name="family-record" options={{ title: 'Child’s card' }} />
@@ -117,7 +113,6 @@ function Routes() {
       <Stack.Screen name="child" options={{ title: 'About your child' }} />
       <Stack.Screen name="child-check" options={{ title: 'Records check' }} />
       <Stack.Screen name="child-done" options={{ title: 'Added to Family', animation: result }} />
-      <Stack.Screen name="forward-mail" options={{ title: 'Forward your mail', animation: sheet }} />
       <Stack.Screen name="address" options={{ title: 'New address', animation: sheet }} />
       <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: sheet }} />
       <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: result }} />

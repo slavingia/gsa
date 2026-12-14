@@ -1,8 +1,8 @@
 // A tiny in-memory store so the prototype remembers what you do while it is open.
-// Nothing is saved or sent anywhere.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { activeShare, dateInReview, mailShares, origin, type Delivery, type Plan } from './records/routes';
+import type { Format } from './records/export';
+import { activeShare, mailShares, origin, recordRequests, type Address, type Delivery, type RecordRequestId } from './records/routes';
 import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 
@@ -43,7 +43,7 @@ type State = {
   /** What the code on screen is showing. */
   showing: (Showing & { expiresAt: number }) | null;
   /** Where the person lives now, and an address that is waiting for its letter to be confirmed. */
-  address: { current: string; pending: string | null };
+  address: Address;
   files: Files;
   copies: Files;
   sending: { delivery: Delivery; step: number } | null;
@@ -63,7 +63,7 @@ function fresh(personaId: PersonaId, keep?: State): State {
     childNew: false,
     fresh: null,
     showing: null,
-    address: { current: PERSONAS[personaId].identity.currentAddress, pending: null },
+    address: { current: PERSONAS[personaId].identity.currentAddress, pending: null, version: 0 },
     files: sampleFiles(PERSONAS[personaId]),
     copies: {},
     sending: null,
@@ -178,21 +178,53 @@ export function pullRecord(id: RecordId, file: AgencyFile) {
   });
 }
 
-export function approveDelivery(plan: Plan, chosen: string[], ongoing: boolean) {
+export function exportRecord(id: RecordId, copy: AgencyFile, format: Format) {
+  if (state.copies[id] !== copy) return;
+  set({
+    ...state,
+    log: [{
+      id: `export-${++sequence}`, icon: 'doc', title: `${copy.short} · ${format}`,
+      what: 'Your wallet can’t see where the file went.',
+      meta: `${copy.title} · ${TODAY}`, status: 'Exported',
+    }, ...state.log],
+  });
+}
+
+function waitingForAnswer({ files, log, address, sending }: State) {
+  return recordRequests(files, log, address).filter((request) => request.id !== sending?.delivery.plan.id);
+}
+
+export function useRecordRequests() {
+  return waitingForAnswer(useWallet());
+}
+
+export function dismissRecordRequest(id: RecordRequestId) {
+  const request = waitingForAnswer(state).find((item) => item.id === id);
+  if (!request) return;
+  const title = state.files[request.to]!.short;
+  set({
+    ...state,
+    log: [{
+      id: `decision-${++sequence}`, request: id, title: `${title} request`, icon: 'building',
+      what: 'Nothing shared', meta: `${request.summary} · ${TODAY}`,
+      status: request.blocked ? 'Blocked' : 'Declined',
+    }, ...state.log],
+  });
+}
+
+export function approveDelivery(id: RecordRequestId, chosen: string[], ongoing: boolean) {
+  if (state.sending) return;
+  const plan = waitingForAnswer(state).find((item) => item.id === id);
+  if (!plan || plan.blocked) return;
   const file = origin(plan.from, state.files, state.address.current);
-  if (state.sending || !file || plan.to.some((id) => !state.files[id])) return;
-  if (plan.requested && state.log.some((e) => e.request === 'record-request')) return;
-  if (plan.correction && dateInReview(state.log)) return;
-  if (plan.from === 'verified') {
-    if (state.address.pending || state.address.current === state.files.usps?.fields['Mailing address']) return;
-  } else if (!plan.requested && !plan.correction && file !== state.copies[plan.from]) return;
+  if (!file || chosen.some((key) => !plan.fields.includes(key))) return;
   if (ongoing && (!plan.ongoing || activeShare(plan, state.log))) return;
   if (chosen.filter(isEarnings).length > 1) return;
   if (plan.fields.some((key) => !plan.optional?.includes(key) && !chosen.includes(key))) return;
   const facts: Delivery['facts'] = plan.fields.filter((key) => chosen.includes(key)).map((key) => [key, file.fields[key]]);
   if (!facts.length || facts.some(([, value]) => !value)) return;
   const updates = plan.from === 'verified' ? mailShares(state.log) : [];
-  const delivery = { id: `send-${++sequence}`, plan, facts, ongoing, updates };
+  const delivery = { id: `approval-${++sequence}`, plan, facts: plan.refusal ? [] : facts, ongoing, updates };
   set({ ...state, sending: { delivery, step: 0 } });
   return delivery;
 }
@@ -200,16 +232,16 @@ export function approveDelivery(plan: Plan, chosen: string[], ongoing: boolean) 
 export function advanceDelivery(delivery: Delivery, step: number) {
   if (state.sending?.delivery !== delivery || state.sending.step >= step) return;
   const { plan, ongoing, facts, updates } = delivery;
-  if (step < plan.to.length + updates.length + 2) {
+  if (step < 3 + updates.length) {
     set({ ...state, sending: { delivery, step } });
     return;
   }
   const { refusal, correction, update } = plan;
   const files = { ...state.files };
-  const direct = plan.to.map((to) => ({ to, purpose: plan.purpose, from: plan.from, automatic: false }));
+  const direct = { to: plan.to, purpose: plan.purpose, from: plan.from, automatic: false };
   const later = updates.filter((share) => state.log.some((e) => e.id === share.id && e.status === 'Active'))
     .map((share) => ({ ...share, from: 'usps' as const, automatic: true }));
-  const entries = [...direct, ...later].map(({ to, purpose, from, automatic }): LogEntry => {
+  const entries = [direct, ...later].map(({ to, purpose, from, automatic }): LogEntry => {
     const agency = files[to]!;
     const value = facts.find(([key]) => key === update)?.[1];
     if (!refusal && update && value && value !== agency.fields[update]) {
@@ -221,10 +253,10 @@ export function advanceDelivery(delivery: Delivery, step: number) {
     return {
       id: `${delivery.id}-${to}`, title: `${sender}${automatic ? ' update' : ''} to ${agency.short}`, icon: 'doc',
       what: refusal ? 'Nothing shared' : facts.map(([key]) => key === 'Parent of' ? 'Family link' : key).join(', '),
-      meta: `${access} · ${TODAY}`,
+      meta: `${access} · Requested by ${agency.short} · ${TODAY}`,
       status: refusal ? 'Refused' : correction ? 'In review' : ongoing ? 'Active' : 'Shared',
-      request: plan.requested ? 'record-request' : undefined,
-      receipt: { from, to, purpose, facts: refusal ? [] : facts, refusal, correction },
+      request: automatic ? undefined : plan.id,
+      receipt: { from, to, purpose, facts, refusal, correction, updated: from === 'verified' ? TODAY : files[from]?.updated },
     };
   });
   set({ ...state, files, sending: null, log: [...entries, ...state.log] });
@@ -268,7 +300,7 @@ export function answerRequest(id: AskId, shared?: string[]) {
     icon: ask.icon,
     title: ask.title,
     what: shared ? shared.join(', ') : 'Nothing shared',
-    meta: shared ? ask.meta : id === 'record-request' ? 'Service record from Defense · Today' : 'Today',
+    meta: shared ? ask.meta : 'Today',
     status: !shared ? 'Declined' : id === 'tax' ? 'Active' : 'Shared',
   };
   set({ ...state, log: [entry, ...state.log] });
@@ -302,8 +334,8 @@ export function useCopies(card: Copyable): PhoneWallet[] {
 
 /** The requests still waiting for an answer. */
 export function useAsks(): Ask[] {
-  const { log, personaId, sending } = useWallet();
-  return PERSONAS[personaId].asks.filter((ask) => !(ask.id === 'record-request' && sending?.delivery.plan.requested) && !log.some((e) => e.request === ask.id));
+  const { log, personaId } = useWallet();
+  return PERSONAS[personaId].asks.filter((ask) => !log.some((e) => e.request === ask.id));
 }
 
 /** Puts a code on screen. Showing one to someone is logged like any other share. */
@@ -388,7 +420,7 @@ export function moveTo(address: string) {
 export function confirmMove() {
   const { pending } = state.address;
   if (!pending) return;
-  set({ ...state, address: { current: pending, pending: null } });
+  set({ ...state, address: { current: pending, pending: null, version: state.address.version + 1 } });
 }
 
 function end(entries: LogEntry[], text: string): Ended {

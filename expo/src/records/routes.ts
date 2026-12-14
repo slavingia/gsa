@@ -1,7 +1,8 @@
 import { listNames, type LogEntry } from '../data';
-import { isEarnings, type AgencyFile, type Files, type RecordId } from './files';
+import { isEarnings, TODAY, type AgencyFile, type Files, type RecordId } from './files';
 
 type Origin = RecordId | 'verified';
+export type Address = { current: string; pending: string | null; version: number };
 
 export function origin(from: Origin, files: Files, home: string): Pick<AgencyFile, 'agency' | 'short' | 'title' | 'fields'> | undefined {
   if (from !== 'verified') return files[from];
@@ -15,20 +16,14 @@ export function mailShares(log: LogEntry[]) {
   });
 }
 
-export function mailOrder(before: string, files: Files, log: LogEntry[]): Plan {
-  const targets = mailShares(log).map((share) => share.to);
-  return {
-    from: 'verified', to: ['usps'], fields: ['Mailing address'], update: 'Mailing address',
-    purpose: `Forward mail from ${before} to your confirmed home.`,
-    note: targets.length
-      ? `Your wallet will also send this address to ${names(targets, files)} automatically. End any unwanted shares in Activity first.`
-      : 'Only USPS gets the new address. No offices are set to receive updates.',
-  };
-}
+export type RecordRequestId = 'earnings' | 'family-review' | 'service' | 'student-name' | 'student-aid'
+  | 'irs-mail' | 'va-mail' | 'residence' | 'rating' | 'coverage' | 'birth-date' | 'household' | `forward-${number}`;
 
 export type Plan = {
+  id: RecordRequestId;
   from: Origin;
-  to: RecordId[];
+  to: RecordId;
+  summary: string;
   purpose: string;
   fields: string[];
   optional?: string[];
@@ -36,8 +31,8 @@ export type Plan = {
   ongoing?: boolean;
   note: string;
   refusal?: string;
+  blocked?: boolean;
   correction?: boolean;
-  requested?: boolean;
 };
 
 export type Delivery = {
@@ -52,6 +47,7 @@ export type Receipt = {
   from: Origin;
   to: RecordId;
   facts: [string, string][];
+  updated?: string;
   purpose: string;
   correction?: boolean;
   refusal?: string;
@@ -61,105 +57,108 @@ export function names(ids: RecordId[], files: Files) {
   return listNames(ids.map((id) => files[id]?.short ?? ''));
 }
 
-export function choices(from: RecordId, files: Files): Plan[] {
-  const source = files[from];
-  if (!source) return [];
-  switch (from) {
-    case 'ssa': {
-      const years = Object.keys(source.fields).filter(isEarnings);
-      const family = !!source.fields['Parent of'];
-      const name = (to: RecordId[]): Plan => ({
-        from, to, fields: ['Name'], update: 'Name', ongoing: true,
-        purpose: to.length > 1 ? 'Update the name on both accounts.' : 'Update the name on your student loan.',
-        note: 'Your earnings stay here. A printed ID keeps the name it had when issued.',
-      });
-      return [
-        {
-          from, to: ['irs'], fields: ['Name', ...years, ...(family ? ['Parent of'] : [])],
-          optional: [...years, 'Parent of'], update: 'Name', ongoing: true,
-          purpose: family ? 'Check your name, earnings and family links against IRS records.' : 'Check your name and earnings against employer reports.',
-          note: 'SSA already sends wage data to the IRS. You can send your own evidence for review.',
-        },
-        name(['education']),
-        name(['irs', 'education']),
-      ];
-    }
-    case 'irs':
-      return [{
-        from, to: ['education'], fields: ['Tax year', 'Adjusted gross income'],
-        purpose: 'Check your income for a student aid review.',
-        note: 'Only your own figures, once. Federal law limits IRS disclosures. FAFSA has its own consent process.',
-      }];
-    case 'usps': {
-      const mail = (to: RecordId[]): Plan => ({
-        from, to, fields: ['Mailing address'], update: 'Mailing address', ongoing: true,
-        purpose: to.length > 1 ? 'Update both offices so their letters reach you.' : to[0] === 'irs' ? 'Update where the IRS sends account notices.' : 'Update where VA sends benefit letters.',
-        note: 'Only your mailing address changes. Your home address and license stay as they are.',
-      });
-      return [
-        mail(['irs']),
-        ...(files.va ? [mail(['va']), mail(['irs', 'va'])] : []),
-        {
-          from, to: ['dmv'], fields: ['Mailing address'],
-          purpose: 'Check whether this address can be used as proof of residence.',
-          note: 'Your wallet checks the type of proof first. An agency may need a different document.',
-          refusal: 'This DMV needs proof of where you live. A forwarding order only tells it where to send mail.',
-        },
-      ];
-    }
-    case 'defense':
-      return [files.va ? {
-        from, to: ['va'], fields: ['Name', 'Branch', 'Service began', 'Service ended'],
-        purpose: 'Confirm your period of service for a VA benefits review.',
-        note: 'Your discharge details and medical history stay out.',
-      } : {
-        from, to: ['education'], fields: ['Name', 'Status', 'Service began'], ongoing: true,
-        purpose: 'Check your active duty dates for student loan benefits.',
-        note: 'Your rank and assignment stay out.',
-      }];
-    case 'va':
-      return [{
-        from, to: ['dmv'], fields: ['Combined rating', 'Effective date'], ongoing: true,
-        purpose: 'Check the rating for a state vehicle fee waiver.',
-        note: 'This sample program asks for your rating. No diagnosis or treatment details go with it.',
-      }];
-    case 'medicare':
-      return [{
-        from, to: ['va'], fields: ['Part A · hospital', 'Part B · medical', 'Coverage'], ongoing: true,
-        purpose: 'Check when your other health coverage began and whether it is active.',
-        note: 'Only enrollment goes to VA. Claims stay with Medicare.',
-      }];
-    default:
-      return [];
+export function recordRequests(files: Files, log: LogEntry[], address: Address): Plan[] {
+  const years = Object.keys(files.ssa?.fields ?? {}).filter(isEarnings);
+  const family = !!files.ssa?.fields['Parent of'];
+  const changed = files.ssa?.updated === TODAY && log.some((entry) => entry.request === 'earnings' && entry.receipt && entry.receipt.updated !== TODAY);
+  const requests: Plan[] = [
+    {
+      id: changed ? 'family-review' : 'earnings', from: 'ssa', to: 'irs',
+      summary: changed ? 'New review of your Social Security record' : 'Name and earnings from Social Security',
+      purpose: files.irs?.fields.Name !== files.ssa?.fields.Name ? 'The IRS wants to update your name and check income.'
+        : family ? 'The IRS is checking income and family ties for taxes.' : 'The IRS is checking your name and income for taxes.',
+      fields: ['Name', ...years, ...(family ? ['Parent of'] : [])],
+      optional: [...years, 'Parent of'], update: 'Name', ongoing: true,
+      note: 'The IRS already gets wage reports. This review is separate.',
+    },
+    files.va ? {
+      id: 'service', from: 'defense', to: 'va', fields: ['Name', 'Branch', 'Service began', 'Service ended'],
+      summary: 'Service dates from Defense',
+      purpose: 'Confirm your period of service for a benefits review.',
+      note: 'Your discharge details and medical history stay out.',
+    } : {
+      id: 'service', from: 'defense', to: 'education', fields: ['Name', 'Status', 'Service began'],
+      summary: 'Active duty status from Defense',
+      purpose: 'Check your active duty dates for student loan benefits.',
+      note: 'Your rank and assignment stay out.',
+    },
+    {
+      id: 'irs-mail', from: 'usps', to: 'irs', fields: ['Mailing address'], update: 'Mailing address', ongoing: true,
+      summary: 'Mailing address from USPS',
+      purpose: 'Update where you get IRS account notices.',
+      note: 'The IRS asks for future changes too. Choose Once to approve only today’s address.',
+    },
+    {
+      id: 'va-mail', from: 'usps', to: 'va', fields: ['Mailing address'], update: 'Mailing address', ongoing: true,
+      summary: 'Mailing address from USPS',
+      purpose: 'Update where you get VA benefit letters.',
+      note: 'VA asks for future changes too. Choose Once to approve only today’s address.',
+    },
+    {
+      id: 'student-name', from: 'ssa', to: 'education', fields: ['Name'], update: 'Name',
+      summary: 'Name from Social Security',
+      purpose: 'Update the name on your student loan.',
+      note: 'Your earnings stay private. Your printed ID keeps the name it had when issued.',
+    },
+    {
+      id: 'student-aid', from: 'irs', to: 'education', fields: ['Tax year', 'Adjusted gross income'],
+      summary: 'Income from the IRS',
+      purpose: 'Check your income for a student aid review.',
+      note: 'Federal law limits IRS disclosures. FAFSA has its own consent process.',
+    },
+    {
+      id: 'rating', from: 'va', to: 'dmv', fields: ['Combined rating', 'Effective date'],
+      summary: 'Disability rating from VA',
+      purpose: 'Check your eligibility for a state vehicle fee waiver.',
+      note: 'This sample program asks for your rating. No diagnosis or treatment details go with it.',
+    },
+    {
+      id: 'coverage', from: 'medicare', to: 'va', fields: ['Part A · hospital', 'Part B · medical', 'Coverage'],
+      summary: 'Coverage dates from Medicare',
+      purpose: 'Check when your other coverage began and whether it is active.',
+      note: 'Only enrollment dates and status are requested. Medicare claims stay private.',
+    },
+    {
+      id: 'birth-date', from: 'state', to: 'dmv', fields: ['Name', 'Date of birth'], correction: true,
+      summary: 'Birth date from your passport',
+      purpose: 'Check a possible error in the birth date on your driving record.',
+      note: `The DMV has ${files.dmv?.fields['Date of birth']}. Only the DMV can correct its file. It may ask for more proof.`,
+    },
+    {
+      id: 'residence', from: 'usps', to: 'dmv', fields: ['Mailing address'],
+      summary: 'Proof of residence',
+      purpose: 'Verify where you live for a license renewal.',
+      note: 'The DMV checks whether it accepts a forwarding order before it gets any address.',
+      refusal: 'The DMV needs proof of where you live. A forwarding order only shows where your mail goes.',
+    },
+    {
+      id: 'household', from: 'census', to: 'irs', fields: [], blocked: true,
+      summary: 'Household answers from the Census Bureau',
+      purpose: 'Check an address against confidential household answers.',
+      note: 'Title 13, section 9 bars this use of confidential census reports. Approval can’t override the law.',
+    },
+  ];
+  const before = files.usps?.fields['Mailing address'];
+  if (before && !address.pending && address.current !== before) {
+    const targets = mailShares(log).map((share) => share.to);
+    requests.unshift({
+      id: `forward-${address.version}`, from: 'verified', to: 'usps', fields: ['Mailing address'], update: 'Mailing address',
+      summary: 'Confirmed address for mail forwarding',
+      purpose: `Forward mail from ${before} to your confirmed address.`,
+      note: targets.length
+        ? `${names(targets, files)} will also get this address under your earlier approval. You can end updates in Activity first.`
+        : 'Only USPS gets this address. No other agency has approval for updates.',
+    });
   }
+  return requests.filter(({ id, from, to }) => (from === 'verified' || files[from]) && files[to] && !log.some((e) => e.request === id));
 }
-
-export function serviceRequest(files: Files): Plan {
-  return { ...choices('defense', files)[0], requested: true, ongoing: false };
-}
-
-export const correction: Plan = {
-  from: 'state', to: ['dmv'], fields: ['Name', 'Date of birth'], correction: true,
-  purpose: 'Ask the DMV to check the birth date against your passport.',
-  note: 'Only the DMV can change its file. It may ask you for more proof.',
-};
 
 export function dateInReview(log: LogEntry[]) {
   return log.some(({ receipt }) => receipt?.correction);
 }
 
 export function activeShare(plan: Plan, log: LogEntry[]) {
-  return log.some(({ status, receipt }) => status === 'Active' && receipt?.from === plan.from && plan.to.includes(receipt.to));
-}
-
-export function sharingOptions(id: RecordId, files: Files, log: LogEntry[]) {
-  if (id === 'dmv') return dateInReview(log) ? 'Correction in review. Only the DMV can change this record.' : 'The birth date differs from your passport. Ask the DMV to check it first.';
-  if (id === 'state') return 'Use your name and birth date to ask for a DMV correction, or show your passport in person.';
-  if (id === 'census') return 'The IRS can’t inspect confidential household answers. This personal transcript is separate.';
-  const targets = new Set(choices(id, files).filter((p) => !p.refusal).flatMap((p) => p.to));
-  if (!targets.size) return 'For you only. No other office accepts this copy in the sample.';
-  const offices = [...targets].map((to) => to === 'irs' ? 'the IRS' : files[to]?.short);
-  return `Send selected details to ${offices.join(' or ')}${targets.size > 1 ? ', or both' : ''}.`;
+  return log.some(({ status, receipt }) => status === 'Active' && receipt?.from === plan.from && plan.to === receipt.to);
 }
 
 export function sharedWith(id: RecordId, log: LogEntry[], files: Files) {

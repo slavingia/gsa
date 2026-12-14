@@ -5,7 +5,7 @@ import { chevron, Heading, MiniCard, Row, Sheet, Status } from '../components/ui
 import { useShort } from '../frame';
 import { useWallet } from '../store';
 import { C } from '../theme';
-import { dateInReview, sharedWith } from './routes';
+import { dateInReview, sharedWith, type RecordRequestId } from './routes';
 import { type Files, type RecordGroup, type RecordId } from './files';
 
 export const colors = [C.navy, C.cardTeal, C.cardRust, C.cardPlum, C.cardKhaki, C.cardGreen];
@@ -16,6 +16,10 @@ export function inGroup(group: RecordGroup, files: Files) {
 
 export function openRecord(id: RecordId) {
   router.push({ pathname: '/record', params: { id } });
+}
+
+export function openRequest(id: RecordRequestId) {
+  router.push({ pathname: '/record-request', params: { id } });
 }
 
 export function AgencyRow({ id, first, saved }: { id: RecordId; first: boolean; saved?: boolean }) {
@@ -29,7 +33,7 @@ export function AgencyRow({ id, first, saved }: { id: RecordId; first: boolean; 
   const updated = saved && copy ? copy.updated : file.updated;
   const history = sharedWith(id, log, files);
   const dateCheck = dateInReview(log) ? 'Correction in review' : 'Check birth date';
-  const limit = id === 'census' ? 'Household answers protected' : id === 'dmv' ? dateCheck : file.private ? 'For you only' : '';
+  const limit = id === 'census' ? 'Household answers protected' : id === 'dmv' ? dateCheck : '';
   const sub = [`${who} · ${updated}`, history || limit].filter(Boolean).join(' · ');
   return (
     <Row first={first} title={title} sub={sub} minHeight={74}
@@ -70,7 +74,7 @@ export function GroupRow({ group, index }: { group: RecordGroup; index: number }
   const label = short ? `${group.title}. ${total} in wallet. ${sub}` : `${group.title}. ${preview}. ${total} in wallet`;
   return (
     <Row first={!index} left={<MiniCard bg={colors[index]} icon={group.icon} />} title={group.title}
-      label={label} sub={short ? undefined : preview} minHeight={56}
+      label={label} sub={short ? undefined : preview} minHeight={short ? 54 : 56}
       right={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Status color={count ? C.green : C.ink2}>{total}</Status>{chevron}

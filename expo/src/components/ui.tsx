@@ -22,6 +22,8 @@ const ICONS = {
   back: '<path d="M15 5l-7 7 7 7"/>',
   info: '<circle cx="12" cy="12" r="9.3"/><path d="M12 7v.1M10.5 11h1.5v6m-1.7 0h3.4"/>',
   close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  export: '<path d="M7.5 10H5a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 5 21h14a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 19 10h-2.5M12 15V2.5m-4 4 4-4 4 4"/>',
+  download: '<path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3M12 3v12m-5-5 5 5 5-5"/>',
   up: '<path d="M12 20V4m-7 7 7-7 7 7"/>',
   down: '<path d="M12 4v16m-7-7 7 7 7-7"/>',
   next: '<path d="M9 5l7 7-7 7"/>',
@@ -143,7 +145,7 @@ export function Row({ label, left, title, sub, right, first, onPress, checked, t
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }}>
       {left}
-      <View style={{ flex: 1, minHeight: short ? Math.max(48, minHeight - 10) : minHeight, paddingVertical: short ? 4 : 8, paddingRight: 16, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flex: 1, minHeight: short ? Math.max(44, minHeight - 10) : minHeight, paddingVertical: short ? 4 : 8, paddingRight: 16, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1, gap: 1 }}>
           <Txt style={type(16, 21, 600)}>{title}{sub || right ? ' ' : null}</Txt>
           {sub ? <Txt style={type(13.5, 18, 400, C.ink2)}>{sub}{right ? ' ' : null}</Txt> : null}

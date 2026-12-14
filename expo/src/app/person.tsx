@@ -9,7 +9,8 @@ import { ToPhone } from '../components/phone';
 import { Screen } from '../components/screen';
 import { chevron, Heading, Row, Sheet, Status } from '../components/ui';
 import { useShort } from '../frame';
-import { confirmMove, usePersona, useWallet } from '../store';
+import { openRequest } from '../records/directory';
+import { confirmMove, usePersona, useRecordRequests, useWallet } from '../store';
 import { C } from '../theme';
 
 /**
@@ -22,11 +23,11 @@ import { C } from '../theme';
  */
 export default function Person() {
   const person = usePersona();
-  const { files, address } = useWallet();
+  const { address } = useWallet();
   const { current: home, pending } = address;
   const { oldName, idAddress } = person.identity;
   const short = useShort();
-  const offer = !pending && files.usps && home !== files.usps.fields['Mailing address'];
+  const offer = useRecordRequests().find((entry) => entry.from === 'verified');
   const full = !!oldName && !!(pending || offer);
   // An address row that changed while another screen was on top glows when this one comes back.
   const seen = useRef(`${home}|${pending}`);
@@ -70,8 +71,8 @@ export default function Person() {
           </View>
         ) : null}
         {offer ? (
-          <Row minHeight={58} title="Update mail forwarding" sub="Review what goes to USPS." right={chevron}
-            onPress={() => router.push('/forward-mail')} />
+          <Row minHeight={58} title="USPS request" sub="Review a mail forwarding order." right={chevron}
+            onPress={() => openRequest(offer.id)} />
         ) : null}
         <Row minHeight={58} title={idAddress} sub="On your driver’s license" right={<Status color={C.ink2}>On ID</Status>} />
       </Sheet>

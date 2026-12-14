@@ -9,9 +9,9 @@ import { feel, timeline } from '../feel';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
 import { isEarnings } from '../records/files';
-import { activeShare, names, origin, type Plan, type Delivery } from '../records/routes';
+import { activeShare, origin, type Plan, type Delivery } from '../records/routes';
 import { DeliveryProgress } from '../records/transfer';
-import { answerRequest, approveDelivery, useAnswer, usePersona, useWallet } from '../store';
+import { answerRequest, approveDelivery, dismissRecordRequest, useAnswer, usePersona, useWallet } from '../store';
 import { C, type } from '../theme';
 import { Stamp } from './cards';
 import { useAnswers } from './checks';
@@ -109,7 +109,7 @@ function RequestSheet({ title, icon, ask, done, access, accessLabel, term, child
       {children}
       <View style={{ flexDirection: 'row', alignItems: term ? 'center' : 'stretch', gap: term ? 14 : 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: short ? 8 : 14, marginTop: 4 }}>
         {term ? <View style={{ flex: 2.4 }}>{term}</View> : <AccessTerm label={accessLabel} value={access} />}
-        <AccessTerm label="Logged in" value="Activity" />
+        {term ? <AccessTerm label="Requested" value="Updates" /> : <AccessTerm label="Logged in" value="Activity" />}
       </View>
     </Sheet>
   );
@@ -180,8 +180,8 @@ function CardRequest({ id, title, ask, items, access, lead, leadMissing, approve
 
 function AgencyReview({ plan }: { plan: Plan }) {
   const { files, log, sending, address } = useWallet();
-  const { from, to, purpose, optional, requested, correction, refusal } = plan;
-  const receiver = names(to, files);
+  const { from, to, purpose, optional, refusal } = plan;
+  const receiver = files[to]!.short;
   const short = useShort();
   const active = activeShare(plan, log);
   const years = plan.fields.filter(isEarnings);
@@ -206,25 +206,31 @@ function AgencyReview({ plan }: { plan: Plan }) {
     title: key === 'Parent of' ? 'Family link · optional' : optional?.includes(key) ? `${key} · optional` : key,
     sub: key === 'Parent of' ? `Parent of ${file.fields[key]}` : file.fields[key],
   }));
-  const approve = () => setDelivery(approveDelivery(plan, selected, ongoing));
+  const approve = () => setDelivery(approveDelivery(plan.id, selected, ongoing));
   const decline = () => {
-    answerRequest('record-request');
-    closeFlow();
+    dismissRecordRequest(plan.id);
+    closeFlow('/share');
   };
-  const action = from === 'verified' ? 'Send address to USPS' : correction ? 'Ask for a correction' : refusal ? 'Check and send if accepted' : ongoing ? 'Approve ongoing sharing' : 'Approve once';
-  const title = from === 'verified' ? 'Forward your mail' : requested ? 'Record request' : correction ? 'Check the date' : 'Review and send';
-  const lead = missing ? `${missing} is needed for this request.` : from === 'verified' ? 'This is a sample forwarding order.' : short ? undefined : 'Only the fields you choose can go.';
-  const warning = years.length ? 'No new children or years.' : 'Mistakes can spread too.';
+  const action = refusal ? 'Approve if accepted' : ongoing ? 'Approve updates' : 'Approve once';
+  const title = `${receiver} request`;
+  const lead = missing ? `${missing} is needed for this request.` : short ? undefined : 'Only the details you approve are shared.';
+  const warning = years.length ? 'No new children or years.' : 'Includes future moves.';
+  const note = ongoing ? `${warning} End in Activity. Earlier copies stay with ${receiver === 'IRS' ? 'the IRS' : receiver}.`
+    : active ? 'You can end earlier updates in Activity. This approval is for one time only.' : plan.note;
   return (
     <Screen title={title} nav="close" nudge={nudge} lead={lead} actions={
-      <>
-        <Button primary label={sending ? 'Finishing another share' : action} busy={!!sending} disabled={!!missing}
-          onDisabledPress={() => setNudge((n) => n + 1)} onPress={approve} sound="send" />
-        {requested ? <Button label="Decline" onPress={decline} sound="back" /> : null}
-      </>
+      <View style={{ flexDirection: short ? 'row' : 'column', alignItems: short ? 'center' : 'stretch', gap: 10 }}>
+        <View style={short ? { flex: 2 } : undefined}>
+          <Button primary label={sending ? 'Please wait' : action} busy={!!sending} disabled={!!missing}
+            onDisabledPress={() => setNudge((n) => n + 1)} onPress={approve} sound="send" />
+        </View>
+        <View style={short ? { flex: 1 } : undefined}>
+          <Button label="Decline" onPress={decline} sound="back" />
+        </View>
+      </View>
     }>
-      <RequestSheet title={`${file.short} to ${receiver}`} icon="building" ask={purpose} access="Once" accessLabel="Access"
-        term={chooseTerm ? <Segmented inset label="How often to send" options={['Once', 'Ongoing']} index={term} onChange={setTerm} /> : null}>
+      <RequestSheet title={`From ${file.agency.length > 20 ? file.short : file.agency}`} icon="building" ask={purpose} access="Once" accessLabel="Access"
+        term={chooseTerm ? <Segmented inset label="How long to allow access" options={['Once', 'Ongoing']} index={term} onChange={setTerm} /> : null}>
         {items.map((item) => {
           const { key } = item;
           return (
@@ -240,7 +246,7 @@ function AgencyReview({ plan }: { plan: Plan }) {
           );
         })}
       </RequestSheet>
-      {missing && short ? null : <Note>{ongoing ? `Updates go automatically. ${warning} End in Activity. Agencies keep past copies.` : active && plan.ongoing ? 'Updates are already on for a recipient. Review or end each share in Activity.' : plan.note}</Note>}
+      {missing && short ? null : <Note>{note}</Note>}
     </Screen>
   );
 }
