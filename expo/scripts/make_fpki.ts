@@ -1,7 +1,9 @@
 // Writes src/piv/fpki.ts: the Federal PKI certificates a PIV or CAC card's certificate chains up through. It starts
 // at the Federal Common Policy CA G2, the root every federal agency's PIV issuer chains to, and follows each CA's
 // "certificates issued by this CA" file (the caRepository link in its Subject Information Access) down the tree,
-// keeping only the CA certificates each one really signed. The Federal PKI publishes all of this for anyone to use.
+// keeping only the CA certificates each one really signed. Some agencies' repositories are often down, so it then
+// also reads the bundle the Federal PKI team publishes each week of the CA certificates that validate to the same root,
+// and keeps any certificate there that a kept CA really signed. The Federal PKI publishes all of this for anyone to use.
 //
 //     npm run fpki
 //
@@ -23,6 +25,7 @@ const ROOT_SHA256 = '5f9aecc24616b2191372600dd80f6dd320c8ca5a0ceb7f09c985ebf0696
 const SIA = '1.3.6.1.5.5.7.1.11';
 const CA_REPOSITORY = '1.3.6.1.5.5.7.48.5';
 const MAX_DEPTH = 5;
+const BUNDLE_URL = 'https://www.idmanagement.gov/implement/tools/CACertificatesValidatingToFederalCommonPolicyG2.p7b';
 
 const sha256 = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 
@@ -100,6 +103,41 @@ async function main() {
     }
     frontier = next;
   }
+  // The weekly bundle fills in what the crawl could not reach. Its certificates are trusted no more than the crawl's:
+  // each must be a CA certificate in date, signed by the root or by one already kept.
+  const bundle = await get(BUNDLE_URL);
+  let fromBundle = 0;
+  if (bundle) {
+    const text = new TextDecoder().decode(bundle);
+    const der = text.includes('-----BEGIN') ? new Uint8Array(Buffer.from(text.replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''), 'base64')) : bundle;
+    let pending = certificatesIn(der).filter((c) => !seen.has(sha256(fromBinary(asn1.toDer(c).getBytes()))));
+    const issuers = [{ node: parse(toBinary(rootDer)), depth: 0 }, ...kept.map((k) => ({ node: parse(toBinary(k.der)), depth: k.depth }))];
+    let added = true;
+    while (added) {
+      added = false;
+      const rest: Node[] = [];
+      for (const c of pending) {
+        const der = fromBinary(asn1.toDer(c).getBytes());
+        const id = sha256(der);
+        if (seen.has(id)) continue;
+        const cert = readCertificate(c);
+        const parent = basicConstraints(c).ca && validity(c).until >= now ? issuers.find((i) => issued(readCertificate(i.node), cert)) : undefined;
+        if (!parent) {
+          rest.push(c);
+          continue;
+        }
+        seen.add(id);
+        kept.push({ der, label: describe(c), depth: parent.depth + 1 });
+        issuers.push({ node: c, depth: parent.depth + 1 });
+        fromBundle++;
+        added = true;
+      }
+      pending = rest;
+    }
+    console.log(`The weekly bundle added ${fromBundle} CA certificates the crawl did not reach; ${pending.length} others did not chain or were out of date.`);
+  } else {
+    console.warn('Could not download the weekly bundle; using the crawl alone.');
+  }
   kept.sort((a, b) => a.depth - b.depth || a.label.localeCompare(b.label));
   for (const k of kept) console.log(`${'  '.repeat(k.depth)}${k.label}`);
   const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
@@ -115,7 +153,7 @@ async function main() {
       `  cas: [\n${kept.map((k) => `    // ${k.label.replace(/\n/g, ' ')}\n    '${b64(k.der)}',`).join('\n')}\n  ],\n` +
       `};\n`,
   );
-  console.log(`\n${kept.length} CA certificates under the Federal Common Policy CA G2, from ${fetched.size} repositories. Wrote ${out}`);
+  console.log(`\n${kept.length} CA certificates under the Federal Common Policy CA G2, from ${fetched.size} repositories and the weekly bundle. Wrote ${out}`);
 }
 
 main().catch((e) => {

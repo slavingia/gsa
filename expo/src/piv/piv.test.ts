@@ -102,3 +102,12 @@ test('Treasury, which issues IRS cards, and DoD, which issues CACs, chain to the
   const path = pathOf(dodId[0], FEDERAL_PKI, now);
   assert.ok(path && path.some((n) => /Bridge/.test(n)), `DoD reaches the root through the Federal Bridge: ${path?.join(' → ')}`);
 });
+
+test('State and USPTO, whose repositories are often down, still chain to the Federal root', () => {
+  const now = new Date(FPKI.fetched);
+  for (const name of ['U.S. Department of State PIV CA3', 'USPTO_INTR_CA1']) {
+    const found = FPKI.cas.map(b64).filter((der) => Buffer.from(der).includes(Buffer.from(name)));
+    assert.ok(found.length > 0, name);
+    assert.ok(found.some((der) => pathOf(der, FEDERAL_PKI, now)?.at(-1) === 'Federal Common Policy CA G2'), name);
+  }
+});
