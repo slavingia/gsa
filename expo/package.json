@@ -54,8 +54,10 @@
     "chip": "tsx scripts/make_chip.ts",
     "curves": "tsx scripts/make_curves.ts",
     "fixtures": "tsx scripts/make_fixtures.ts",
-    "test": "tsx --test src/chip/*.test.ts",
-    "lint": "expo lint"
+    "test": "tsx --test src/chip/*.test.ts src/mdoc/*.test.ts",
+    "lint": "expo lint",
+    "mdoc": "tsx scripts/make_mdoc.ts",
+    "vical": "NODE_OPTIONS=--use-system-ca tsx scripts/make_vical.ts"
   },
   "private": true
 }
