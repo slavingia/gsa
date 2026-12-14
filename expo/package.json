@@ -54,7 +54,7 @@
     "chip": "tsx scripts/make_chip.ts",
     "curves": "tsx scripts/make_curves.ts",
     "fixtures": "tsx scripts/make_fixtures.ts",
-    "test": "tsx --test src/chip/*.test.ts src/mdoc/*.test.ts",
+    "test": "tsx --test src/chip/*.test.ts src/mdoc/*.test.ts src/online/*.test.ts",
     "lint": "expo lint",
     "mdoc": "tsx scripts/make_mdoc.ts",
     "vical": "tsx scripts/make_vical.ts"
