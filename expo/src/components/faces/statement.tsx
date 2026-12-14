@@ -70,7 +70,7 @@ export function StatementFace(props: Print & { design: Statement }) {
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingBottom: height * 0.09 }}>
         <View style={{ flex: 1, paddingLeft: gap, paddingRight: rail + 4, gap: height * 0.031 }}>
           <Txt numberOfLines={1} adjustsFontSizeToFit style={[type(slim ? 18 : small ? 21 : 25, slim ? 22 : small ? 26 : 31, 700, text), { letterSpacing: -0.6 }]}>{subject}</Txt>
-          {width < 209 ? null : <Txt style={type(slim ? 11 : small ? 11.5 : 13.5, small ? 15 : 18, 500, verified ? '#3F5672' : accent)}>{slim && verified ? 'Valid through Dec 2031' : detail}</Txt>}
+          {width < 209 ? null : <Txt style={type(slim ? 11 : small ? 11.5 : 13.5, small ? 15 : 18, 500, verified ? '#304761' : accent)}>{slim && verified ? 'Valid through Dec 2031' : detail}</Txt>}
         </View>
       </View>
       <View style={{ position: 'absolute', right: 0, width: rail, top: pocket || 0, bottom: 4, justifyContent: 'center', alignItems: 'center', gap: 5 }}>

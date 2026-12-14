@@ -39,7 +39,7 @@ export function BadgeFace({ frame: { width }, design, pocket }: Print) {
       <Surface colors={army ? ['#F9FCF7', '#EDF2EC', '#E0DDD1'] : ['#FBFCFF', '#DFEAF2', '#ECF3F8']} line={army ? '#9E9A72' : '#73A1AE'} />
       <View style={{ height: header, paddingHorizontal: width * 0.046, alignItems: 'center', gap: 9, flexDirection: 'row', backgroundColor: band }}>
         {pocket ? mark : null}
-        <Txt style={[type(pocket ? 15.5 : small ? 11.5 : 14, pocket ? 21 : 17, 700, '#FFFFFF'), { flex: 1 }]}>{pocket ? (army ? 'Common Access Card' : 'Federal employee') : army ? 'U.S. Armed Forces' : 'United States'}</Txt>
+        <Txt style={[type(pocket ? (width < 300 ? 14 : 15.5) : small ? 11.5 : 14, pocket ? 21 : 17, 700, '#FFFFFF'), { flex: 1 }]}>{pocket ? (army ? 'Common Access Card' : 'Federal employee') : army ? 'U.S. Armed Forces' : 'United States'}</Txt>
         {pocket ? <Txt style={type(12.5, 17, 600, '#FFFFFF')}>{agency}</Txt> : null}
       </View>
       <View style={{ flex: 1, justifyContent: 'space-evenly', paddingHorizontal: width * 0.044 }}>
@@ -77,7 +77,7 @@ export function VeteranFace({ frame: { width }, pocket }: Print) {
   const header = pocket || width * 0.16;
   return (
     <View style={{ flex: 1 }}>
-      <Surface colors={['#FFFFFF', '#EBF1FA', '#CEDDEE']} line="#5687B6">
+      <Surface colors={['#FFFFFF', '#EBF1FA', '#CEDDEE']} line="#82A4C6">
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 350 221">
           <Path d="M190 174Q239 128 267 124Q304 119 355 67V98Q316 137 267 134T190 174 M214 183Q246 144 282 143T355 105V127Q313 160 292 155T214 183" fill="#BD2338" opacity={0.12} />
         </Svg>

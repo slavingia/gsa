@@ -1641,6 +1641,7 @@ def camera(w: Wallet):
 
 def sessions(w: Wallet):
     page = w.page
+    page.clock.install()
     for casey, name in [(False, "Jordan Rivera"), (True, "Casey Morgan")]:
         if casey:
             page.set_viewport_size({"width": 390, "height": 844})
@@ -1667,8 +1668,18 @@ def sessions(w: Wallet):
             w.expect("no repeated questions", w.held("Share with Login.gov"), False)
             w.see("Signed in to IRS just now. Was this you?")
             w.step("Login.gov sign-in notification", 550)
+            header_buttons = [page.get_by_role("button", name=label, exact=True) for label in ["Sign out", "Login.gov wallet"]]
+            for button in header_buttons:
+                expect(button).to_be_disabled()
             if answer == "End session":
-                w.tap_label("Dismiss notification")
+                if casey:
+                    dismiss = page.get_by_role("button", name="Dismiss notification")
+                    dismiss.focus()
+                    page.clock.fast_forward(12000)
+                    expect(dismiss).to_be_focused()
+                activate("Dismiss notification")
+                for button in header_buttons:
+                    expect(button).to_be_enabled()
                 w.tap("View sign-in activity")
                 w.see("Waiting for your confirmation")
                 activate("Review sign-in")
@@ -1710,6 +1721,16 @@ def sessions(w: Wallet):
                 w.expect("report leaves no access", w.held("End session at IRS"), False)
                 w.tap("Open IRS")
                 w.see("We signed them out")
+        activate("Continue with Login.gov")
+        w.see("Signed in to IRS just now. Was this you?")
+        page.clock.fast_forward(12000)
+        w.expect("idle notification clears", w.held("Signed in to IRS just now."), False)
+        w.tap("View sign-in activity")
+        w.see("Waiting for your confirmation")
+        activate("Review sign-in")
+        activate("No, sign them out")
+        w.see("We signed them out")
+        w.step("expired banner leaves the sign-in in Activity")
         w.tap("Login.gov wallet")
         w.tap_label("Account and settings")
         w.tap("Start this wallet over")

@@ -19,21 +19,22 @@ export const linkTarget = { marginHorizontal: -9, paddingHorizontal: 9 };
 type PageProps = {
   title: string;
   header?: ReactNode;
-  overlay?: ReactNode;
   background?: string;
   children: ReactNode;
-  enter?: boolean;
+  enter?: boolean | 'notification';
   scrollLabel?: string;
 };
 
-export function Page({ title, header, overlay, background = '#FFFFFF', children, enter = true, scrollLabel }: PageProps) {
+export function Page({ title, header, background = '#FFFFFF', children, enter = true, scrollLabel }: PageProps) {
   const safe = useSafeAreaInsets();
   const arrival = useArrival('rise', 0);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateY: 68 * (1 - arrival.value) }, { scale: 0.92 + 0.08 * arrival.value }],
-    opacity: arrival.value,
-    borderRadius: Math.max(0, 28 * (1 - arrival.value)),
-  }));
+  const style = useAnimatedStyle(() => {
+    const remaining = Math.max(0, 1 - arrival.value);
+    return {
+      transform: [{ translateY: (enter === 'notification' ? -30 : 40) * remaining }, { scale: 1 - 0.15 * remaining }],
+      borderRadius: 28 * remaining,
+    };
+  });
   return (
     <FocusRegion title={title}>
       <View style={{ flex: 1, backgroundColor: '#16273D' }}>
@@ -50,7 +51,6 @@ export function Page({ title, header, overlay, background = '#FFFFFF', children,
             showsVerticalScrollIndicator={false}>
             {children}
           </ScrollView>
-          {overlay}
         </Animated.View>
       </View>
     </FocusRegion>
@@ -101,7 +101,7 @@ export function Action({ label, onPress, disabled, outline, danger }: { label: s
   );
 }
 
-export function Link({ label, onPress, center, color = blue }: { label: string; onPress: () => void; center?: boolean; color?: string }) {
+export function Link({ label, onPress, center, color = blue }: { label: string; onPress: () => void; center?: boolean | 'notification'; color?: string }) {
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} onPress={onPress} scale={0.99}
       style={{ ...linkTarget, minHeight: 44, paddingVertical: 8, alignSelf: center ? 'center' : 'flex-start', justifyContent: 'center' }}>

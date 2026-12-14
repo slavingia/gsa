@@ -9,7 +9,7 @@ import { Mark, PrintedMark } from '../marks';
 import { Tap } from '../motion';
 import { Icon, Txt } from '../ui';
 import { ink, linkTarget, Page } from './page';
-import { Alert } from './review';
+import { useSignInAlert } from './review';
 
 const navy = '#002D62';
 const blue = '#00599C';
@@ -22,14 +22,16 @@ const font = (size: number, height: number, bold = false, color = ink) => ({
 
 function Header({ session }: { session?: Session }) {
   const short = useShort();
+  const banner = useSignInAlert(session);
   return (
     <View>
+      {banner}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: short ? 56 : 66, paddingHorizontal: 20, backgroundColor: blue }}>
         <View accessible accessibilityRole="image" accessibilityLabel="Internal Revenue Service">
           <PrintedMark name="irs" width={short ? 78 : 88} height={32} />
         </View>
         {session ? (
-          <Tap accessibilityRole="button" accessibilityLabel="Sign out" onPress={() => endSession(session.id, 'signout')}
+          <Tap accessibilityRole="button" accessibilityLabel="Sign out" disabled={!!banner} onPress={() => endSession(session.id, 'signout')}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 8, marginRight: -8 }}>
             <Icon name="lock" color={white} size={17} />
             <Txt style={font(17, 22, false, white)}>Sign out</Txt>
@@ -41,7 +43,7 @@ function Header({ session }: { session?: Session }) {
           <View style={{ borderBottomColor: '#FFFFFF', borderBottomWidth: 3, paddingTop: 2 }}>
             <Txt style={font(16, 40, true, white)}>Account Home</Txt>
           </View>
-          <Tap accessibilityRole="button" accessibilityLabel="Login.gov wallet" onPress={goToWallet} style={{ ...linkTarget, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+          <Tap accessibilityRole="button" accessibilityLabel="Login.gov wallet" disabled={!!banner} onPress={goToWallet} style={{ ...linkTarget, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
             <Icon name="wallet" color={white} size={18} />
             <Txt style={font(16, 22, false, white)}>Login.gov wallet</Txt>
           </Tap>
@@ -119,8 +121,7 @@ function AccountHome({ session }: { session: Session }) {
   const status = !deposit ? 'Refund approved' : deposit.step === 'deposited' ? 'Refund sent' : 'Sending refund';
   const gap = short ? 14 : 20;
   return (
-    <Page title="IRS account home" header={<Header session={session} />} background="#F3F3F3"
-      overlay={session.confirmation === 'pending' ? <Alert session={session} /> : null}>
+    <Page title="IRS account home" header={<Header session={session} />} background="#F3F3F3">
       <View style={{ gap, paddingHorizontal: 18, paddingVertical: gap + 3 }}>
         <View style={{ gap: 2 }}>
           <Txt accessibilityRole="header" aria-level={1} style={font(short ? 27 : 30, 36, true)}>Welcome, {person.name}</Txt>

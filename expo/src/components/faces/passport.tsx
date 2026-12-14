@@ -30,7 +30,7 @@ export function PassportFace({ frame: { width }, pocket, details = 'full' }: Pri
   const value = type(small ? 12.5 : 15, small ? 15 : 18, 700, '#132034');
   return (
     <View style={{ flex: 1 }}>
-      <Surface colors={['#F5EEDD', '#EEF2F1', '#BDD7E0']} line="#447492">
+      <Surface colors={['#F5EEDD', '#EEF2F1', '#BDD7E0']} line="#799BB1">
         <View style={{ position: 'absolute', right: -width * 0.04, top: width * 0.19, opacity: 0.09 }}>
           <PrintedMark name="state" width={width * 0.4} />
         </View>

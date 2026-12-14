@@ -196,10 +196,10 @@ export function Screen({ title, nav, backSound, right, tabs, lead, notice, scrol
             {short && lead ? <Lead flow text={lead} nudge={nudge} /> : null}
           </ScrollView>
           <Animated.View style={[styles.fade, { top: 0, height: 8 }, above]}>
-            <LinearGradient colors={[denimAt(span[0], 0.68), denimAt(span[0], 0.16), denimAt(span[0], 0)]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={[denimAt(span[0], 0.08), denimAt(span[0], 0.035), denimAt(span[0], 0)]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
           </Animated.View>
           <Animated.View style={[styles.fade, { bottom: 0, height: 8 }, below]}>
-            <LinearGradient colors={[denimAt(span[1], 0), denimAt(span[1], 0.16), denimAt(span[1], 0.68)]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={[denimAt(span[1], 0), denimAt(span[1], 0.035), denimAt(span[1], 0.08)]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
           </Animated.View>
         </View>
         {notice ?? (!short && lead ? <Lead text={lead} nudge={nudge} /> : null)}

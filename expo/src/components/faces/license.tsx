@@ -33,13 +33,13 @@ function UtahStock() {
 
 function CarolinaStock() {
   return (
-    <Surface colors={['#F2FBFF', '#D4EDF4', '#DCEDDB']} line="#498685">
+    <Surface colors={['#F2FBFF', '#D4EDF4', '#DCEDDB']} line="#86B6B7">
       <Svg aria-hidden width="100%" height="100%" viewBox="0 0 350 221" style={StyleSheet.absoluteFill}>
         <Path d="M-4 109Q28 104 55 78Q88 61 143 99Q176 125 204 85T285 71Q316 80 355 45V165H-4Z" fill="#4E8FA2" opacity={0.15} />
         <Path d="M-6 176Q58 111 121 137T229 130T358 92V221H-6Z" fill="#548159" opacity={0.16} />
         <Path d="M-4 158Q51 147 85 161T195 169T358 144V221H-4Z" fill="#8CA13F" opacity={0.14} />
-        <Path d="M296 84Q271 77 278 65T300 75Q290 45 308 49T307 75Q335 61 334 78T306 86Q310 108 296 104T296 84Z" fill="#FFFFFF" opacity={0.82} />
-        <Path d="M297 80a5 5 0 1 0 10 0a5 5 0 1 0-10 0" fill="#ADA258" />
+        <Path transform="translate(10 -5)" d="M296 84Q271 77 278 65T300 75Q290 45 308 49T307 75Q335 61 334 78T306 86Q310 108 296 104T296 84Z" fill="#FFFFFF" opacity={0.82} />
+        <Path transform="translate(10 -5)" d="M297 80a5 5 0 1 0 10 0a5 5 0 1 0-10 0" fill="#C8B569" />
       </Svg>
     </Surface>
   );
@@ -84,7 +84,7 @@ export function LicenseFace({ frame: { width }, details = 'full', pocket }: Prin
               </>
             ) : (
               <>
-                <Txt style={[type(small ? 17 : 21, small ? 21 : 26, 700, '#075E41')]}>{details === 'age' ? '21 or older' : `Class ${category}`}</Txt>
+                <Txt style={[type(small ? 17 : 21, small ? 21 : 26, 700, utah ? '#075E41' : '#034634')]}>{details === 'age' ? '21 or older' : `Class ${category}`}</Txt>
                 <Txt style={label}>{details === 'age' ? 'Age and photo' : 'Licensed to drive'}</Txt>
               </>
             )}
