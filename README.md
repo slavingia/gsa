@@ -4,8 +4,9 @@ See what each agency has on file and download your own copy. When an agency asks
 
 This is a personal concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples, and the codes do not scan.
 
-- The write-up: https://slavingia.github.io/gsa/
-- The clickable prototype: https://slavingia.github.io/gsa/prototype/
+Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-sample.pdf) or [earnings CSV](assets/samples/ssa-earnings-dec-2-2026-sample.csv). Both files came from the prototype.
+
+GitHub Pages serves the published [write-up](https://slavingia.github.io/gsa/) and [prototype](https://slavingia.github.io/gsa/prototype/). To try changes on this branch, run the app locally.
 
 ## What is here
 

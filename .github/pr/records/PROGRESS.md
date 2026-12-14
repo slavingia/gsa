@@ -1,5 +1,9 @@
 # Your records
 
+[Current demo](../../../README.md#a-five-minute-demo) · [Final captures](../4/README.md) · [Pull request 4](https://github.com/slavingia/gsa/pull/4)
+
+Records is for reading and downloading your own copies. Agencies ask in Share. Approve, narrow or decline each request. The phone handles personal file sharing. The entries below preserve the order of the work, including an earlier office picker that was removed.
+
 ## December 13, 2026 · Starting point
 
 - Started on `astra-my-records` at `a598e98bc905f7e352d24a52d7fcf891038f1b17`, the head of [open pull request 3](https://github.com/slavingia/gsa/pull/3). This change stacks on `astra-instant-refund`. The public page stays as it is until its owner decides otherwise.
@@ -112,3 +116,13 @@
 - Restored all dependencies from the lockfile and ran lint, typecheck, web export and all 21 browser cases. No console errors or failed requests. The tests cover reading and exporting every sample, individual file capability checks, cancellation, fallback, precise receipts, family changes, partial updates, End, Undo, reset, keyboard and the original wallet flows.
 - WebKit accepted the generated PDF and CSV through its own Web Share API from a tap at both heights. Checked the attachments and Activity. The automated browser handles the handoff without choosing a real destination. Chromium checked the downloads directly and used a test double for the Web Share success and failure cases.
 - Exported production Hermes bundles for iOS and Android. Exercised all 55 exports through the native adapter with Expo test doubles and actual file writes. A temporary iOS simulator brought free space to 2.9 GiB. Stopped adding files, shut it down, removed it and cleared the temporary install. Continued above 3 GiB. No physical device, native share sheet or delivery to a real agency was verified.
+
+## December 13, 2026 · Files and review images
+
+- Rewrote the write-up and demo around seeing a record, downloading a copy, answering a request and sharing a personal file. Linked the prototype’s Social Security [PDF](../../../assets/samples/ssa-earnings-and-family-dec-2-2026-sample.pdf) and [CSV](../../../assets/samples/ssa-earnings-dec-2-2026-sample.csv) from the page and README. Retained the 28-source guide and its distinction between today’s access routes and suggested connections.
+- Checked 53 images, keyboard access, both download links and 23 page widths from 320 to 1800 pixels. The downloaded bytes matched the sample files. No page overflow, failed requests or axe violations at the three accessibility test widths. Confirmed the six sections and 28 data rows of the agency guide remain in the accessibility tree.
+- Ran the demo as a continuous sequence at 390 × 844, 390 × 664 and 1440 × 960. The personal PDF matched the printed example before and after the one-time IRS approval. The CSV contained three years. The receipt contained Jordan Rivera and $69,560 for 2024. A separate share of the full file created no additional approval.
+- Moved the original baselines under [pull request 4](../4/README.md) and added matching captures. Checked 87 existing states at each phone height, 17 mobile page sections, 17 desktop sections and the desktop prototype. Captured the two additional Casey address states from the unmodified a598e98 build. The new views include each person’s documents, the update and refusal cases, and the agency guide at both widths. Automated checks on 472 records, request and related screen captures found no axe violations, clipped labels, unnamed controls or controls under 44 points.
+- Filmed six clips in the real prototype. The first downloads the actual earnings CSV. The second approves 2024 with the family link off. The third calls Web Share in WebKit. The remaining clips show End and Undo, one address comparison and a later move. Checked the sample mark on all 592 frames. The system picker itself is outside the recording.
+- Verified the PR comparisons against the Git objects, with the existing images pinned to the refund base and the new ones pinned to the Records branch. Checked all 760 local links in the [capture index](../4/README.md). The branch keeps Expo’s generated bundle intact, including the whitespace in the bundled Microsoft license.
+- Repeated lint, typecheck, export and the full 21-case browser check at the end. The export matched the committed prototype. No console errors or failed requests. Verified the 37 visual pairs, 171 standalone stills and six GIFs for the description. All 251 images were decoded directly from their pinned commits.
