@@ -134,3 +134,11 @@ Lint, typecheck, export, the 18-case web suite and four signature tests passed. 
 ## December 13, 2026 · Review before the IRS handoff
 
 The first phone copy capture matched “Added” inside “Not added” and took the picture early. Restored the two confirmed added views from the unchanged base branch’s audit and inspected both. The other captures stay as taken. Set the unfinished article and its screenshots aside to follow the owner’s new order. The IRS should now start the visit and take the person back after verification. The existing Utah-first milestone remains in history.
+
+## December 13, 2026 · Portraits
+
+Generated a pair of synthetic photos for each fictional adult. Replaced the illustrated heads and the rotated copy that served as a selfie. Kept only small JPEGs and signed Jordan’s actual license JPEG with the rest of the six-field fixture. Changed the document numbers and invented street addresses, including ZIP codes. The [source notes](SOURCES.md#portraits-and-invented-values) record provenance and limits.
+
+Looked at both heights for both people. The ZIP wrapped behind the strip on each short license. The test caught it on the phone copies too. Moved the class to the issuer strip on compact faces so the street, city, state and ZIP all fit. Left the tall cards alone.
+
+After the compact fix, lint, typecheck, export, all 18 browser cases and the four signature tests passed. No browser errors or failed requests.

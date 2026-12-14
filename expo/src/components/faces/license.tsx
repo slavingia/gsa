@@ -93,12 +93,13 @@ export function LicenseFace({ frame: { width }, details = 'full', pocket }: Prin
         {details === 'full' ? (
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <Txt style={[value, { fontSize: small ? 11 : 13, flex: 1 }]}>{person.identity.idAddress}</Txt>
-            <Txt style={value}><Txt style={label}>Class </Txt>{category}</Txt>
+            {small ? null : <Txt style={value}><Txt style={label}>Class </Txt>{category}</Txt>}
           </View>
         ) : null}
       </View>
-      <LinearGradient colors={utah ? ['#13254F', '#0062A1'] : ['#082943', '#145254']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ height: small ? 19 : 27, justifyContent: 'center', paddingHorizontal: width * 0.045 }}>
+      <LinearGradient colors={utah ? ['#13254F', '#0062A1'] : ['#082943', '#145254']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ height: small ? 19 : 27, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: width * 0.045 }}>
         <Txt style={[type(small ? 11 : 12.5, 16, 600, '#FFFFFF'), { letterSpacing: 0.22 }]}>{utah || !small ? agency : 'N.C. Division of Motor Vehicles'}</Txt>
+        {small && details === 'full' ? <Txt style={type(11, 13, 700, '#FFFFFF')}>Class {category}</Txt> : null}
       </LinearGradient>
     </View>
   );

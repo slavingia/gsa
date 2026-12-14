@@ -173,7 +173,7 @@ const irs: Ask = { id: 'irs', icon: 'building', title: 'IRS online account', sub
 export const PERSONAS: Record<PersonaId, Persona> = {
   jordan: {
     id: 'jordan',
-    passport: { number: 'X00-U0T-00', expires: '03 / 2033' },
+    passport: { number: 'A06853247', expires: '03 / 2033' },
     arrival: { code: 'SLC', city: 'Salt Lake City', goods: 'One book for $18 · personal use' },
     name: `${sample.fields.given_name} ${sample.fields.family_name}`,
     license: { category: 'D', agency: 'Utah Driver License Division', issuer: 'Utah DLD', number: sample.fields.document_number, expires: displayDate(sample.fields.expiry_date) },
@@ -202,7 +202,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
       { id: 'rental', icon: 'id', title: 'Car rental app', sub: 'Asks if you may drive.', meta: 'Utah DLD · this rental, today' },
     ],
     pass: { kind: 'Military Lifetime Pass', short: 'Lifetime', thru: 'No end', why: 'Free for life for veterans', proof: 'Veteran status, yes or no', from: 'VA' },
-    identity: { idAddress: '12 Sample St, Provo, UT', currentAddress: '34 Example Ave, Ogden, UT', moves: ['90 Sample Blvd, Logan, UT', '21 Example Ln, Sandy, UT'] },
+    identity: { idAddress: '419 Flintleaf Ln, Provo, UT 84604', currentAddress: '68 Elkstone Dr, Ogden, UT 84403', moves: ['31 Bluffpine Rd, Logan, UT 84321', '127 Sagehill Ct, Sandy, UT 84092'] },
     delegation: {
       agency: 'VA',
       can: ['Appointments and messages', 'Prescription refills', 'Claims and benefits', 'Health records'],
@@ -221,10 +221,10 @@ export const PERSONAS: Record<PersonaId, Persona> = {
   },
   casey: {
     id: 'casey',
-    passport: { number: 'X00-N0C-00', expires: '03 / 2033' },
+    passport: { number: 'A09583412', expires: '03 / 2033' },
     arrival: { code: 'CLT', city: 'Charlotte', goods: 'One scarf for $32 · a gift' },
     name: 'Casey Morgan',
-    license: { category: 'C', agency: 'North Carolina Division of Motor Vehicles', issuer: 'NCDMV', number: 'NC-0X2-8Q6', expires: '06/30/2030' },
+    license: { category: 'C', agency: 'North Carolina Division of Motor Vehicles', issuer: 'NCDMV', number: '000067351942', expires: '06/30/2030' },
     first: 'Casey',
     initials: 'CM',
     about: 'Army sergeant who flies with a CAC',
@@ -248,9 +248,9 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     pass: { kind: 'Military Annual Pass', short: 'Annual', thru: '12 / 2027', why: 'Free each year for service members', proof: 'Active duty, yes or no', from: 'DoD' },
     identity: {
       oldName: { name: 'Casey Whitfield', where: 'On your license · changed in 2024' },
-      idAddress: '56 Sample Rd, Cary, NC',
-      currentAddress: '78 Example Ct, Fayetteville, NC',
-      moves: ['15 Sample Way, Tacoma', '40 Example Dr, El Paso'],
+      idAddress: '642 Foxmere Rd, Cary, NC 27513',
+      currentAddress: '56 Pinewind Ct, Fayetteville, NC 28303',
+      moves: ['121 Salalwood Pl, Tacoma, WA 98402', '793 Mesa Cove Dr, El Paso, TX 79902'],
     },
     delegation: {
       agency: 'TRICARE',

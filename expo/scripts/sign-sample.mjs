@@ -1,6 +1,5 @@
-import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 import { elements, signatureInput } from '../src/proof/mdl.ts';
 
@@ -9,12 +8,11 @@ const issuer = await keys();
 const { publicKey } = await keys();
 const { x, y } = await crypto.subtle.exportKey('jwk', publicKey);
 const testKey = await crypto.subtle.exportKey('jwk', issuer.publicKey);
-const portrait = execFileSync('rsvg-convert', ['-w', '360', 'assets/portraits/jordan.svg']);
-const jpeg = execFileSync('magick', ['png:-', '-resize', '180x208', '-strip', '-quality', '91', 'jpg:-'], { input: portrait });
+const jpeg = readFileSync(new URL('../assets/portraits/jordan.jpg', import.meta.url));
 const sample = {
   fields: {
     given_name: 'Jordan', family_name: 'Rivera', birth_date: '1988-04-12',
-    document_number: 'UT-0X4-7Q2', expiry_date: '2030-04-12', portrait: jpeg.toString('base64'),
+    document_number: '084723651', expiry_date: '2030-04-12', portrait: jpeg.toString('base64'),
   },
   salts: elements.map(() => randomBytes(16).toString('base64')),
   device: { x: Buffer.from(x, 'base64url').toString('base64'), y: Buffer.from(y, 'base64url').toString('base64') },

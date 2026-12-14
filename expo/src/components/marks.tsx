@@ -37,14 +37,25 @@ export function Mark({ name, size = 38 }: { name: Emblem; size?: number }) {
   );
 }
 
-const portrait = { uri: `data:image/jpeg;base64,${sample.fields.portrait}` };
+const portraits = {
+  jordan: { uri: `data:image/jpeg;base64,${sample.fields.portrait}` },
+  casey: require('../../assets/portraits/casey.jpg'),
+};
+const selfies = {
+  jordan: require('../../assets/portraits/jordan-selfie.jpg'),
+  casey: require('../../assets/portraits/casey-selfie.jpg'),
+};
+
+export function Selfie() {
+  return <Image accessible={false} source={selfies[usePersona().id]} style={{ width: '100%', height: '100%' }} />;
+}
 
 export function Portrait({ size, ghost, selfie, square }: { size: number; ghost?: boolean; selfie?: boolean; square?: boolean }) {
   const person = usePersona();
   return (
-    <View accessible={!ghost} aria-hidden={!!ghost} accessibilityRole="image" accessibilityLabel={selfie ? 'Illustrated sample selfie' : `${person.first}’s sample portrait`}
+    <View accessible={!ghost} aria-hidden={!!ghost} accessibilityRole="image" accessibilityLabel={`${person.first}’s ${selfie ? 'selfie' : 'portrait'}`}
       style={{ height: square ? size * 208 / 180 : size, width: size, overflow: 'hidden', borderRadius: square ? 2 : size / 2, backgroundColor: '#63C3EB', opacity: ghost ? 0.17 : 1 }}>
-      <Image accessible={false} source={person.id === 'jordan' ? portrait : require('../../assets/portraits/casey.png')} style={{ width: size, height: size * 208 / 180, transform: selfie ? [{ scale: 1.16 }, { rotate: '-4deg' }] : [] }} />
+      {selfie ? <Selfie /> : <Image accessible={false} source={portraits[person.id]} style={{ width: '100%', height: '100%' }} />}
     </View>
   );
 }

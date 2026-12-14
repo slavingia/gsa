@@ -85,3 +85,9 @@ These are local, screen-size versions of public marks. We used the symbol in a l
 | Treasury, Bureau of the Fiscal Service and Trump Accounts | [Treasury seal](https://home.treasury.gov/themes/custom/hamilton/logo.svg), [Fiscal Service symbol](https://fiscal.treasury.gov/themes/custom/fiscal/bfs-logo-blue.svg) and [Trump Accounts icon](https://trumpaccounts.gov/favicon.ico) |
 | Transportation Security Administration and Customs and Border Protection | [TSA seal](https://www.tsa.gov/profiles/tsad8_gov/themes/custom/tsa_uswds/logo.svg) and [CBP lockup](https://www.cbp.gov/profiles/cbpd8_gov/themes/custom/cbpd8_gov_theme/CBPwSealwhite_225x69.png) |
 | Chase and Wells Fargo, retained from the base | [Chase](https://www.chase.com/etc/designs/chase-ux/favicon-120.png) and [Wells Fargo](https://www17.wellsfargomedia.com/assets/images/icons/icon-normal_128x128.png) |
+
+## Portraits and invented values
+
+OpenAI ImageGen made four synthetic portraits for this concept on December 13, 2026, without reference photos. Each fictional adult has one neutral license portrait and one different phone selfie. The app uses the same low-resolution portrait on each of that person’s credentials. The wallet includes no photographs from people’s records. The Utah fixture signs the actual JPEG the app displays.
+
+The [National Traffic Safety Institute’s format list](https://ntsi.com/drivers-license-format/) describes Utah numbers as four to ten digits. Nine digits fit that range. This is a plausibility check, not an issuer validation. All numbers, dates and street addresses are invented for the story. City names are real. There is no registry lookup and no assertion that every imaginary number or address is unassigned.
