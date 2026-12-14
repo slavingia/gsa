@@ -23,6 +23,7 @@
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
+    "fflate": "^0.8.4",
     "node-forge": "^1.4.4",
     "react": "19.3.0",
     "react-dom": "^19.3.0",
@@ -57,10 +58,12 @@
     "curves": "tsx scripts/make_curves.ts",
     "fixtures": "tsx scripts/make_fixtures.ts",
     "masterlist": "NODE_OPTIONS=--use-system-ca tsx scripts/make_masterlist.ts",
-    "test": "tsx --test src/chip/*.test.ts src/mdoc/*.test.ts src/online/*.test.ts src/nearby/*.test.ts src/barcode/*.test.ts",
+    "test": "tsx --test src/chip/*.test.ts src/mdoc/*.test.ts src/online/*.test.ts src/nearby/*.test.ts src/barcode/*.test.ts src/piv/*.test.ts",
     "lint": "expo lint",
     "mdoc": "tsx scripts/make_mdoc.ts",
-    "vical": "tsx scripts/make_vical.ts"
+    "vical": "tsx scripts/make_vical.ts",
+    "piv": "tsx scripts/make_piv.ts",
+    "fpki": "NODE_OPTIONS=--use-system-ca tsx scripts/make_fpki.ts"
   },
   "private": true
 }
