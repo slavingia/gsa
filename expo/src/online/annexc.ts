@@ -11,8 +11,22 @@ import type { Opened, Prepared } from './protocol';
 
 export const ANNEX_C = 'org-iso-mdoc';
 
-/** DeviceRequest (ISO 18013-5, 8.3.2.1.2.1) with one unsigned ItemsRequest. */
-export const deviceRequest = (items: ItemsRequest) => cbor(new Map<string, unknown>([['version', '1.0'], ['docRequests', [new Map([['itemsRequest', embed(items)]])]]]));
+/**
+ * Signs a request as ISO 18013-5, 9.1.4 says: given ReaderAuthenticationBytes, returns a COSE_Sign1 array with a
+ * detached payload and the reader's certificate in x5chain. Apple Wallet answers only requests signed with a
+ * certificate from Apple Business Connect, which this static page does not hold: a server holding that key would.
+ */
+export type ReaderSigner = (readerAuthenticationBytes: Uint8Array) => unknown[];
+
+/** ReaderAuthenticationBytes = #6.24(bstr .cbor ["ReaderAuthentication", SessionTranscript, ItemsRequestBytes]). */
+export const readerAuthentication = (sessionTranscript: Uint8Array, items: ItemsRequest) => cbor(embed(['ReaderAuthentication', uncbor(sessionTranscript), embed(items)]));
+
+/** DeviceRequest (ISO 18013-5, 8.3.2.1.2.1) with one ItemsRequest, signed only when a signer is given. */
+export function deviceRequest(items: ItemsRequest, readerAuth?: unknown[]) {
+  const docRequest = new Map<string, unknown>([['itemsRequest', embed(items)]]);
+  if (readerAuth) docRequest.set('readerAuth', readerAuth);
+  return cbor(new Map<string, unknown>([['version', '1.0'], ['docRequests', [docRequest]]]));
+}
 
 /** EncryptionInfo = ["dcapi", { nonce, recipientPublicKey }], base64url-encoded. */
 export const encryptionInfo = (nonce: Uint8Array, publicKey: Uint8Array) => b64u(cbor(['dcapi', new Map<string, unknown>([['nonce', nonce], ['recipientPublicKey', coseKey(publicKey)]])]));
@@ -24,13 +38,14 @@ export const encryptionInfo = (nonce: Uint8Array, publicKey: Uint8Array) => b64u
 export const transcript = (base64EncryptionInfo: string, origin: string) => cbor([null, null, ['dcapi', sha256(cbor([base64EncryptionInfo, origin]))]]);
 
 /** Builds the request and keeps the key that opens its answer. */
-export function prepare(items: ItemsRequest, origin: string, key: KeyPair = newKeyPair(), nonce: Uint8Array = randomBytes(32)): Prepared {
+export function prepare(items: ItemsRequest, origin: string, key: KeyPair = newKeyPair(), nonce: Uint8Array = randomBytes(32), sign?: ReaderSigner): Prepared {
   const info = encryptionInfo(nonce, key.publicKey);
   const sessionTranscript = transcript(info, origin);
+  const readerAuth = sign?.(readerAuthentication(sessionTranscript, items));
   return {
     protocol: ANNEX_C,
     items,
-    data: { deviceRequest: b64u(deviceRequest(items)), encryptionInfo: info },
+    data: { deviceRequest: b64u(deviceRequest(items, readerAuth)), encryptionInfo: info },
     open(data: unknown): Opened {
       const response = typeof data === 'string' ? (JSON.parse(data) as { response?: string }).response : (data as { response?: string } | undefined)?.response;
       if (typeof response !== 'string') throw new Error('The wallet sent no response');

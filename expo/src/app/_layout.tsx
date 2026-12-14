@@ -77,6 +77,7 @@ export default function Layout() {
               <Stack.Screen name="itin-check" options={{ title: 'IRS record check' }} />
               <Stack.Screen name="itin-done" options={{ title: 'You are verified', animation: 'fade' }} />
               <Stack.Screen name="chip" options={{ title: 'Read a passport chip' }} />
+              <Stack.Screen name="mobile-id" options={{ title: 'Ask for a mobile ID' }} />
               <Stack.Screen name="add" options={{ title: 'Add to your wallet', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="sweep" options={{ title: 'Check for cards' }} />
               <Stack.Screen name="child" options={{ title: 'About your child' }} />

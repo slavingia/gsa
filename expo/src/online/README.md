@@ -101,6 +101,22 @@ needs the tester's account allowlisted by Google. So **Google Wallet is not expe
 requests either**. Wallets that accept unsigned requests (test wallets such as the open-source Multipaz and CMWallet
 samples) should.
 
+### From the integrator's research on #13
+
+https://github.com/slavingia/gsa/issues/13#issuecomment-7706129678 adds, and this folder follows:
+
+- Apple Wallet on the web needs an Apple-issued request-signing certificate through Apple Business (a request form,
+  a brand, a DNS-verified domain; the certificate is valid 397 days). Without it Apple Wallet is not expected to
+  appear. The Annex C path is built to the letter anyway, and signing is pluggable: `annexc.prepare` takes a
+  `ReaderSigner` that is handed ReaderAuthenticationBytes (`#6.24(["ReaderAuthentication", SessionTranscript,
+  ItemsRequestBytes])`) and returns the COSE_Sign1 that goes in `readerAuth`. A server holding the key would do that.
+- Google Wallet sandbox testing needs no approval (two dedicated Android test devices and a @gmail.com account);
+  production needs the Relying Party Onboarding Form and a Google-signed certificate. Whether production Google
+  Wallet answers unsigned requests from a site that has not onboarded is unknown, so this page sends the unsigned
+  OpenID4VP request and lets it try.
+- AAMVA's VICAL must not be redistributed under its terms, so the public build may carry no AAMVA anchors. The screen
+  then says the signature is valid and the issuer is "not on a trust list loaded here", rather than failing.
+
 ### What that means for this prototype
 
 The real path is built and runs in any browser that has the API, but the two big wallets want a registered,

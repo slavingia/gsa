@@ -77,3 +77,18 @@ test('OpenID4VP request: DCQL for an mso_mdoc, encrypted answer, the page key wi
   assert.equal(b64u(unb64u(data.nonce)), data.nonce);
   assert.deepEqual(openid4vp.readRequest(data as any, 'https://example.com').items, itemsFor('age'));
 });
+
+test('Annex C: a signer, when given, signs ReaderAuthenticationBytes over this request’s transcript', () => {
+  let signed: Uint8Array | undefined;
+  const items = itemsFor('age');
+  const request = annexC.prepare(items, 'https://example.com', undefined, undefined, (bytes) => {
+    signed = bytes;
+    return [new Uint8Array([0xa1, 0x01, 0x26]), new Map(), null, new Uint8Array(64)];
+  });
+  const data = request.data as { deviceRequest: string; encryptionInfo: string };
+  const docRequest = (field(uncbor(unb64u(data.deviceRequest)), 'docRequests') as unknown[])[0];
+  assert.equal((field(docRequest, 'readerAuth') as unknown[]).length, 4);
+  const [kind, transcriptInside] = uncbor((uncbor(signed!) as { value: Uint8Array }).value) as [string, unknown];
+  assert.equal(kind, 'ReaderAuthentication');
+  assert.equal(hex(cbor(transcriptInside)), hex(annexC.transcript(data.encryptionInfo, 'https://example.com')));
+});
