@@ -31,7 +31,7 @@ function Stitch() {
 }
 
 function Edge({ id, i, pitch }: { id: Design; i: number; pitch: number }) {
-  const { corners, height } = geometry(id, useFrame().width - 40, undefined, true);
+  const { corners, height } = geometry(id, useFrame().width - 40);
   const t = useArrival('card', 120 + i * 45);
   const settle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - t.value) * 16 }] }));
   return <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: i * pitch, height, backgroundColor: stock[id].base, ...corners, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }, settle]} />;

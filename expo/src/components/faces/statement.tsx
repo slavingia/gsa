@@ -48,25 +48,25 @@ export function StatementFace(props: Print & { design: Statement }) {
   const { title, base, depth, accent, mark } = statements[design];
   const { subject, detail, tag } = useRecord(props);
   const verified = design === 'person';
-  const { width, height } = frame;
-  const small = width < 300;
-  const slim = width < 244;
+  const { width, height, unit } = frame;
+  const small = unit < 300;
+  const slim = unit < 244;
   const text = verified ? C.ink : '#FFFFFF';
-  const size = Math.round(width * 0.143);
+  const size = Math.round(unit * 0.143);
   const rail = Math.round(width * 0.225);
-  const gap = Math.round(width * 0.046);
+  const gap = Math.round(unit * 0.046);
   const badge = { size, fill: verified ? C.blue : '#FFFFFF', check: verified ? '#FFFFFF' : depth };
   return (
     <View style={{ flex: 1 }}>
       <Surface colors={[base, depth]}>
         <Svg width="100%" height="100%" viewBox="0 0 350 148" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
           <Path d={wave} fill="none" stroke={accent} strokeWidth={0.8} opacity={verified ? 0.13 : 0.09} />
-          <Path d={pocket ? "M271 54V134" : "M271 8V134"} stroke={accent} opacity={0.55} strokeDasharray="3 4" />
+          <Path d={`M271 ${pocket ? Math.max(54, (pocket + 14) * 148 / height) : 8}V134`} stroke={accent} opacity={0.55} strokeDasharray="3 4" />
           <Path d="M0 141H350" stroke={verified ? '#B32338' : accent} strokeWidth={2} />
           <Path d="M0 146H350" stroke={verified ? C.navy : accent} opacity={verified ? 1 : 0.4} strokeWidth={4} />
         </Svg>
       </Surface>
-      <View style={{ height: pocket ?? height * 0.36, paddingHorizontal: gap, flexDirection: 'row', gap: small ? 6 : 9, alignItems: 'center' }}>
+      <View style={{ height: pocket ?? height * 0.36, paddingHorizontal: pocket ? 16 : gap, flexDirection: 'row', gap: small ? 6 : 9, alignItems: 'center' }}>
         <Mark name={mark} size={Math.round(Math.min(30, height * 0.218))} />
         <Txt style={type(design === 'traveler' ? (small ? 12 : 14) : small ? 14 : 16, 20, 700, text)}>{title}</Txt>
         {pocket ? <Txt style={[type(13, 18, 600, accent), { flex: 1, textAlign: 'right' }]}>{tag}</Txt> : null}
@@ -74,7 +74,7 @@ export function StatementFace(props: Print & { design: Statement }) {
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingBottom: height * 0.09 }}>
         <View style={{ flex: 1, paddingLeft: gap, paddingRight: rail + 4, gap: height * 0.031 }}>
           <Txt numberOfLines={1} adjustsFontSizeToFit style={[type(slim ? 18 : small ? 21 : 25, slim ? 22 : small ? 26 : 31, 700, text), { letterSpacing: -0.6 }]}>{subject}</Txt>
-          {width < 209 ? null : <Txt style={type(slim ? 11 : small ? 11.5 : 13.5, small ? 15 : 18, 500, verified ? '#304761' : accent)}>{slim && verified ? 'Valid through Dec 2031' : detail}</Txt>}
+          {unit < 209 ? null : <Txt style={type(slim ? 11 : small ? 11.5 : 13.5, small ? 15 : 18, 500, verified ? '#304761' : accent)}>{slim && verified ? 'Valid through Dec 2031' : detail}</Txt>}
         </View>
       </View>
       <View style={{ position: 'absolute', right: 0, width: rail, top: pocket || 0, bottom: 4, justifyContent: 'center', alignItems: 'center', gap: 5 }}>

@@ -34,16 +34,17 @@ This repo is a static page (`index.html`) with its images, textures and fonts un
 
 ### Card shapes
 
-`FullCard` owns the motion. `CredentialCard` handles presentation choices and arrival. Both the pocket and the full view render `CardFace` in `components/document.tsx`. Add each design to `components/faces/geometry.ts` and `stock.ts`. Use `geometry` with one width and a height limit, including for `CardTile`, so both axes and the corners scale together. Use a simpler face when space is tight. Keep the concept mark visible even when dragging. Publish complete screens only. No sample stamp on the artwork, real record, security reproduction or scannable code.
+`FullCard` owns the motion. `CredentialCard` handles presentation choices and arrival. Both the pocket and the full view render `CardFace` in `components/document.tsx`. Add each design to `components/faces/geometry.ts` and `stock.ts`.
 
-| Face | Width × height and radius | Still material |
+Every card is one frame: the full content width (the screen less 20 points a side, the same as sheets and buttons) with a 16 point corner at that width. `geometry(design, width, maxHeight)` never narrows a card. It only shortens one, and returns `unit`, the width the document would have at that height. Size a face's type, portrait and marks from `unit` and let its bands, artwork and columns fill the real width. No card is upright: redraw a portrait document as a landscape one with the same elements. A tucked card passes `pocket`, the strip height. Its header band runs `TUCK` points past the strip so the next card's round corners sit on the band, and artwork starts below the strip. Keep the concept mark visible even when dragging. Publish complete screens only. No sample stamp on the artwork, real record, security reproduction or scannable code.
+
+| Face | Height at full width | Still material |
 | --- | --- | --- |
-| License, veteran ID | 85.60 × 53.98 mm, 3.18 mm | Layered plastic, fine lines, ghost portrait on the license |
-| Federal PIV, CAC | Same ID-1, upright when open | Printed badge with an ornamental contact pad |
-| Passport book | 125 × 88 mm, 3.18 mm on the free corners | Bound polycarbonate data page, state seal and landscape |
-| Social Security | About 3 9/16 × 2 3/16 in, square | Fibrous paper, printed border and unsigned line |
-| Parks pass | 3 3/8 × 2 1/8 in, about 1/8 in | Laminated mountain illustration |
-| Person, Family, child’s account, payee, refund, Medicaid coverage, traveler number, delegate | 350 × 148 design units, 21 units | Wallet statement with fixed line work and a seam beside the seal |
+| License, veteran ID, federal PIV, CAC | Up to ID-1, 53.98 / 85.60 of the width | Layered plastic, fine lines, ghost portrait on the license, ornamental contact pad on the badges |
+| Passport page | Up to 88 / 125 | Polycarbonate data page, state seal and landscape, fields in two columns |
+| Social Security | Up to 2 3/16 / 3 9/16 | Fibrous paper, printed border and unsigned line |
+| Parks pass | Up to 2 1/8 / 3 3/8 | Laminated mountain illustration |
+| Person, Family, child’s account, payee, refund, Medicaid coverage, traveler number, delegate | Up to 148 / 350, one shape for all | Wallet statement with fixed line work and a seam beside the seal |
 
 See [measurements, assumptions and marks](.github/pr/verify/SOURCES.md#shape-and-material). Verify the opened, carried, pocket, phone-copy and reader views at both phone heights after a change.
 
@@ -59,7 +60,7 @@ See [measurements, assumptions and marks](.github/pr/verify/SOURCES.md#shape-and
 - With Reduce Motion on, keep the answers, timers and confirmation feedback, and skip extra travel and tilt. Use `useArrival` for delayed entrances so the first frame is already settled in reduced motion. Guard transforms that would otherwise snap to their most extreme point. Use `Waiting` for progress so a still clock can take the place of a spinner.
 - The cards tucked in the pocket are in `stack.tsx`. A tap opens one. A drag picks it up: it follows the finger, the others make room, and it tucks in where it is dropped or opens if it is carried out of the pocket. Their order is `order` in the store, so the card edges on other screens follow it. `useCard` supplies the accessible title and issuer. The printed face is shared with the open view.
 - Arrange cards in Account changes that same order with buttons. Use `moved` to put a card in a new slot. Only commit a drag on a successful drop. A canceled drag or a card carried out to open goes back into its own slot.
-- The wallet draws the cards that are in `order`. It budgets space for the stack after the header, pocket and tab bar and scales the whole Verified person card down when needed. Check it after returning from the IRS and again with the parks pass added. Count a child’s claimable account as held only after approval. To add one, put it on the end of `order` and name it in `fresh` (see `addPass` and `addChild` in the store). When the wallet returns, the new card settles into the pocket. A sound and a haptic acknowledge it once.
+- The wallet draws the cards that are in `order`. It budgets space for the stack after the header, pocket and tab bar and shortens the Verified person card at full width when needed. Check it after returning from the IRS and again with the parks pass added. Count a child’s claimable account as held only after approval. To add one, put it on the end of `order` and name it in `fresh` (see `addPass` and `addChild` in the store). When the wallet returns, the new card settles into the pocket. A sound and a haptic acknowledge it once.
 - Keep card surfaces still. Use fixed patterns, depth and soft highlights. A card can lift, lean and settle, but never add an animated shine, a moving light, a shimmer or glare that follows a finger. Apply this to the pocket, full cards, copies and presentation screens.
 - Read the children and the sample child's status together with `useFamily`. A child's cards are `FamilyRow`s. An unclaimed account opens the request. Held cards open `family-record`, which reads the child from the wallet. Pass only the child's place on the list and the kind of card. Never show a Social Security number or an account number.
 - A card whose holder chooses how much to show is a `DiscloseScreen` (`disclose.tsx`): the license, the passport and the parks pass. Give it the amounts as a list of `Mode`s. Each has the rows the holder reads, the lines the checker reads, and what stays in the wallet. A detail row can open its source. Keep hidden details out of its preview and include the disclosure state in its label.

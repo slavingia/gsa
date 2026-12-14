@@ -17,14 +17,15 @@ export type Print = Face & {
   delay?: number;
 };
 
-const ID = { width: 85.6, height: 53.98, radius: 3.18 };
-const BADGE = { ...ID, width: ID.height, height: ID.width };
-const BOOK = { width: 125, height: 88, radius: 3.18 };
-const PAPER = { width: 3.5625, height: 2.1875, radius: 0 };
-const WALLET = { width: 350, height: 148, radius: 21 };
-const PASS = { width: 3.375, height: 2.125, radius: 0.125 };
+export const TUCK = 22;
+const RADIUS = 16 / 350;
+const ID = 53.98 / 85.6;
+const BOOK = 88 / 125;
+const PAPER = 2.1875 / 3.5625;
+const PASS = 2.125 / 3.375;
+const WALLET = 148 / 350;
 
-const documents = {
+const ratios = {
   person: WALLET,
   payee: WALLET,
   family: WALLET,
@@ -36,32 +37,23 @@ const documents = {
   passport: BOOK,
   license: ID,
   veteran: ID,
-  cac: BADGE,
-  employee: BADGE,
+  cac: ID,
+  employee: ID,
   parks: PASS,
   ssn: PAPER,
 };
 
-export function geometry(design: Design, available: number, maxHeight = Infinity, sideways = false) {
-  const stock = documents[design];
-  const shape = sideways && stock === BADGE ? ID : stock;
-  const scale = Math.min(available / shape.width, maxHeight / shape.height);
-  const radius = shape.radius * scale;
-  const corners = {
-    borderRadius: radius,
-    borderTopLeftRadius: shape === BOOK ? 0 : radius,
-    borderTopRightRadius: shape === BOOK ? 0 : radius,
-  };
-  return { width: shape.width * scale, height: shape.height * scale, corners, radius, wallet: shape === WALLET };
+export function geometry(design: Design, width: number, maxHeight = Infinity) {
+  const ratio = ratios[design];
+  const height = Math.min(width * ratio, maxHeight);
+  const radius = Math.min(width, height / WALLET) * RADIUS;
+  return { width, height, unit: height / ratio, radius, corners: { borderRadius: radius }, wallet: ratio === WALLET };
 }
 
 export function heightLimit(design: Design, short: boolean, compact?: boolean) {
-  const stock = documents[design];
-  if (stock === BADGE) return short ? 188 : compact ? 264 : 248;
-  if (stock === BOOK && compact) return short ? 174 : 212;
-  if (stock === PAPER) return short ? 190 : undefined;
-  if (design === 'traveler' && short) return 99;
-  if (stock === WALLET) return compact ? (short ? 112 : 136) : undefined;
+  const ratio = ratios[design];
+  if (ratio === WALLET) return design === 'traveler' && short ? 99 : compact ? (short ? 112 : 136) : undefined;
+  if (ratio === BOOK && compact) return short ? 174 : 212;
   if (compact) return short ? 148 : 204;
   return short ? 188 : undefined;
 }
