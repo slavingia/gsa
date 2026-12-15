@@ -1,0 +1,12 @@
+{
+  "name": "idp-mock",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A mock of the proposed Login.gov identity provider API. No dependencies. Invented accounts only.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22" }
+}

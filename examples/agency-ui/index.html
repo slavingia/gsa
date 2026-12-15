@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Office of Trail Permits (invented agency, concept)</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="mark">Concept, sample data · an invented agency</div>
+    <header>
+      <p>Office of Trail Permits</p>
+      <h1>Backcountry permits</h1>
+    </header>
+    <main>
+      <section id="entry">
+        <h2>Reserve a backcountry permit</h2>
+        <p>You sign in with Login.gov. This office never sees your password or your codes.</p>
+        <h3>What we ask Login.gov for</h3>
+        <ul class="plain">
+          <li>Your email address<small>To send the permit and any trail closures</small></li>
+          <li id="ask-name" hidden>Your name and date of birth<small>A permit is issued to one verified person</small></li>
+        </ul>
+        <p class="note" style="margin-top: 12px">Login.gov shows you the same list and asks before anything is sent.</p>
+        <button id="continue">Continue with Login.gov</button>
+        <button id="continue-verified" class="quiet">Reserve a named permit (verified identity)</button>
+
+        <h3>What this page cannot do</h3>
+        <p class="note">An agency can design this page and the one you return to. It cannot take your password: the sign-in API answers only Login.gov’s own pages.</p>
+        <button id="try" class="quiet">Try to start a sign-in from this page</button>
+        <div id="try-result" class="result" hidden></div>
+      </section>
+    </main>
+    <script src="app.js" type="module"></script>
+  </body>
+</html>

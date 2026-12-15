@@ -2,7 +2,9 @@
 
 It serves ../prototype under /gsa/prototype/ (the address GitHub Pages uses), opens it in a headless browser at
 phone size, drags the cards about, walks every flow, and prints the sounds each step started. It exits with an
-error if the page logged a console error, a request failed, or something did not end up where it should.
+error if the page logged a console error, a request failed, or something did not end up where it should. It also
+starts the mock identity provider in ../idp-mock (which needs node) and signs in, creates an account, resets a
+password, manages an account and goes to an invented agency and back.
 
     npm run export:web
     pip install playwright && playwright install chromium
@@ -12,6 +14,7 @@ Pass --shots to keep a picture of each screen.
 """
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -23,6 +26,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.normpath(os.path.join(HERE, "..", "..", "prototype"))
 PORT = 8766
 URL = f"http://127.0.0.1:{PORT}/gsa/prototype/"
+API_PORT = 4180
+AGENCY_PORT = 4190
+AGENCY = f"http://127.0.0.1:{AGENCY_PORT}/"
 
 # Names each decoded sound after the file it came from, and logs every time one is started.
 SOUND_SPY = r"""
@@ -58,6 +64,9 @@ def main():
     os.makedirs(os.path.join(root, "gsa"))
     os.symlink(BUILD, os.path.join(root, "gsa", "prototype"))
     server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", root], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    node = shutil.which("node") or sys.exit("The sign-in screens are checked against idp-mock, which needs node on the PATH.")
+    mock_env = {**os.environ, "IDP_PORT": str(API_PORT), "AGENCY_PORT": str(AGENCY_PORT), "IDP_FRONTEND": URL, "IDP_ORIGINS": ""}
+    mock = subprocess.Popen([node, os.path.join(HERE, "..", "..", "idp-mock", "server.mjs")], env=mock_env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1)
     errors, failed = [], []
     try:
@@ -304,10 +313,82 @@ def main():
             tap_label("Close"); tap_label("Close")
             tap_label("Account and settings"); tap("Start this wallet over"); see("agencies cannot rely on it yet"); step("Ana started over", 2200)
             expect("Ana's cards after starting over", order(), [])
+
+            def fill(label, text):
+                visible(page.get_by_label(label, exact=True)).fill(text)
+
+            def refused(act):
+                marks = len(errors), len(failed)
+                act()
+                page.wait_for_timeout(500)
+                del errors[marks[0]:], failed[marks[1]:]
+
+            def use_code():
+                visible(page.get_by_text("Use code", exact=False)).click()
+                page.wait_for_timeout(300)
+
+            JORDAN = "Fill in Jordan Rivera · authentication app"
+            CASEY = "Fill in Casey Morgan · text message"
+            tap_label("Account and settings"); tap("Login.gov account"); see("Invented accounts in the mock"); step("sign-in start", 600)
+            tap("Sign in"); see("Forgot your password?"); step("sign in", 500)
+            fill("Email address", "jordan.rivera@example.com"); fill("Password", "not the password")
+            refused(lambda: tap_label("Sign in", exact=True)); see("The email or password didn’t match."); step("wrong password", 300)
+            tap(JORDAN); tap_label("Sign in", exact=True); see("Mock API inbox"); step("authentication app code", 500)
+            fill("Code from your authentication app", "000000")
+            refused(lambda: tap_label("Continue", exact=True)); see("2 tries left"); step("wrong code", 300)
+            use_code(); tap_label("Remember this browser", exact=True); tap_label("Continue", exact=True)
+            see("This browser is remembered for 30 days"); step("signed in", 500)
+            tap("Manage your account"); see("Sign-in methods"); see("Benefits Desk"); see("1 remembered"); step("account", 600)
+            tap_label("Disconnect Benefits Desk"); see("Agencies you sign in to appear here")
+            tap_label("Forget all remembered browsers"); see("Skip the second step for 30 days")
+            tap_label("Change email address"); fill("New email address", "j.rivera@example.org"); tap("Send a code to the new address")
+            see("Changing to j.rivera@example.org"); use_code(); tap("Confirm the new address"); see("Email changed"); step("account, email changed", 400)
+            tap_label("Sign out", exact=True); see("Invented accounts in the mock")
+
+            tap("Create an account"); fill("Email address", "sam.okafor@example.com"); tap_label("Send the code", exact=True)
+            see("Check your email"); step("confirm email", 500)
+            use_code(); tap_label("Continue", exact=True); see("Create a password")
+            fill("New password", "short"); refused(lambda: tap_label("Continue", exact=True)); see("Use at least 12 characters.")
+            fill("New password", "a long enough passphrase"); see("Long enough"); step("create password", 300)
+            tap_label("Continue", exact=True); see("Add a second step"); step("choose a second step", 500)
+            tap("Backup codes"); see("Save your backup codes"); step("backup codes", 400)
+            tap("Choose another way"); tap("Authentication app"); see("Key to add to your app"); step("add an authentication app", 500)
+            use_code(); tap_label("Continue", exact=True); see("Signed in on this device until you sign out."); step("account created", 400)
+            tap("Manage your account"); see("Not verified yet"); tap("Get new backup codes"); see("The old codes stopped working."); step("account, new backup codes", 400)
+            tap_label("Sign out", exact=True); see("Invented accounts in the mock")
+
+            tap("Reset a password"); tap("Fill in Casey Morgan"); tap_label("Send the code", exact=True); see("Check your email"); use_code()
+            tap_label("Continue", exact=True); see("Choose a new password"); fill("New password", "paper lantern over water"); tap_label("Continue", exact=True)
+            see("Other devices were signed out."); step("password reset", 400)
+            tap_label("Sign in", exact=True); see("Forgot your password?")
+
+            page.goto(AGENCY); see("Reserve a backcountry permit"); step("agency entry", 500)
+            refused(lambda: tap("Try to start a sign-in from this page")); see("Refused."); step("agency cannot take a password", 300)
+            tap("Continue with Login.gov"); see("Office of Trail Permits is using Login.gov to sign you in."); step("sign in for an agency", 1500)
+            fill("Email address", "j.rivera@example.org"); fill("Password", "correct horse battery staple"); tap_label("Sign in", exact=True)
+            see("Enter your code"); tap("Use a backup code instead"); see("Each code works once."); step("backup code", 400)
+            fill("Backup code", "quiet-harbor-7730"); tap_label("Continue", exact=True)
+            see("Nothing is sent until you agree."); see("j.rivera@example.org"); step("consent", 500)
+            tap_label("Agree and continue"); see("Next: back to Office of Trail Permits."); step("hand-off", 500)
+            tap_label("Continue to Office of Trail Permits"); see("Permit reserved"); see("Signed in, not verified"); step("back at the agency", 600)
+
+            tap("Back to the start"); tap("Reserve a named permit (verified identity)"); see("Office of Trail Permits is using Login.gov to sign you in."); page.wait_for_timeout(1200)
+            tap(CASEY); tap_label("Sign in", exact=True); see("Text message to +1 919-555-0117"); step("text message code", 500)
+            use_code(); tap_label("Continue", exact=True); see("Office of Trail Permits needs a verified identity."); step("verify identity", 500)
+            tap("Read your passport’s chip"); see("A sample is read here."); step("verify, read a chip", 400)
+            tap_label("Read the sample chip", wait=2500); see("Is this you?"); see("Ana Lima"); step("verify, review", 400)
+            tap_label("Yes, continue"); see("Date of birth"); see("Nothing is sent until you agree."); step("consent with identity", 500)
+            tap_label("Don’t share"); see("Nothing was shared"); step("declined", 400)
+            tap_label("Continue to Office of Trail Permits"); see("No permit reserved"); step("agency told no", 500)
+            tap("Back to the start"); tap("Reserve a named permit (verified identity)"); see("Office of Trail Permits is using Login.gov to sign you in."); page.wait_for_timeout(1200)
+            tap(CASEY); tap_label("Sign in", exact=True); see("Text message to +1 919-555-0117"); use_code(); tap_label("Continue", exact=True)
+            see("Nothing is sent until you agree."); tap_label("Agree and continue"); tap_label("Continue to Office of Trail Permits")
+            see("Permit reserved for Ana Lima"); see("Verified by Login.gov"); step("agency gets a verified person", 600)
             browser.close()
     finally:
-        server.terminate()
-        server.wait(timeout=5)
+        for process in (server, mock):
+            process.terminate()
+            process.wait(timeout=5)
 
     print("\nerrors:", errors or "none")
     print("failed requests:", failed or "none")

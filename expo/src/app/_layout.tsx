@@ -32,6 +32,15 @@ export default function Layout() {
     return () => clearTimeout(timer);
   }, [ready]);
 
+  useEffect(() => {
+    if (!ready || Platform.OS !== 'web') return;
+    const query = new URLSearchParams(globalThis.location.search);
+    const authorization = query.get('authorization');
+    if (!authorization) return;
+    const timer = setTimeout(() => router.push({ pathname: '/idp', params: { authorization, start: query.get('start') ?? '' } }), 300);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
   // On a wide browser window the app sits in a phone-sized frame. Everywhere else it fills the screen.
   const framed = Platform.OS === 'web' && window.width >= 560;
   const height = framed ? Math.min(window.height - 48, 880) : window.height;
@@ -86,6 +95,8 @@ export default function Layout() {
               <Stack.Screen name="address" options={{ title: 'New address', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="delegate-done" options={{ title: 'Request sent', animation: 'fade' }} />
+              <Stack.Screen name="idp" options={{ title: 'Login.gov account', animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="idp-account" options={{ title: 'Your account' }} />
               <Stack.Screen name="account" options={{ title: 'Account', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
             </Stack>
