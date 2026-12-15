@@ -36,8 +36,8 @@ for (const [protocol, { name, cipher, agreement, mapping }] of Object.entries(PA
         assert.equal(read.genuine, true);
         assert.equal(read.clone.checks[0].method, mapping === 'chip authentication' ? 'Chip Authentication mapping' : 'Chip Authentication');
         assert.equal(read.clone.ok, true);
-        // Reading EF.CardAccess (select and two reads), MSE:Set AT and four General Authenticate steps.
-        assert.equal(c.commands - c.protectedCommands, 8);
+        // Selecting the top of the card, reading EF.CardAccess (select and two reads), MSE:Set AT and four General Authenticate steps.
+        assert.equal(c.commands - c.protectedCommands, 9);
       });
     }
   }

@@ -9,7 +9,7 @@ import { randomBytes, type CipherName } from './crypto';
 import { mrzInformation, parseMrz, type Mrz, type MrzKey } from './mrz';
 import { chipAuthenticationMappingHolds, choosePace, pace, PACE_PROTOCOLS, type Mapping, type PaceSession, type Password } from './pace';
 import { agreementKey, parseSecurityInfos, securityInfosOf, type SecurityInfos } from './secinfo';
-import { basicAccessControl, ChipError, dataGroupFile, exchange, FILE, readFile, readPlainFile, selectApplication, type Session, type Transceive } from './session';
+import { basicAccessControl, ChipError, dataGroupFile, exchange, FILE, readFile, readPlainFile, selectApplication, selectMasterFile, type Session, type Transceive } from './session';
 import { parse } from './sig';
 import { listedDataGroups, verifyCardSecurity, verifySod, type Anchor, type CheckOptions, type PassiveResult } from './sod';
 
@@ -111,6 +111,7 @@ export async function openChip(send: Transceive, key: ChipKey | string, random: 
   const password: Password = typeof key === 'string' ? { kind: 'MRZ', information: key } : isCan(key) ? { kind: 'CAN', number: key.can } : { kind: 'MRZ', information: mrzInformation(key) };
   let cardAccess: SecurityInfos | undefined;
   try {
+    await selectMasterFile(send);
     const file = await readPlainFile(send, FILE.cardAccess);
     if (file) cardAccess = securityInfosOf(file);
   } catch {}

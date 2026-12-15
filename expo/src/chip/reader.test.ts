@@ -39,8 +39,8 @@ test('reads and verifies the sample passport', async () => {
   assert.equal(read.passive.scheme, "RSA");
   assert.equal(read.genuine, true);
   assert.equal(read.access.method, "BAC");
-  // Looking for EF.CardAccess, selecting the application, the challenge and the authentication.
-  assert.equal(c.commands - c.protectedCommands, 4);
+  // Selecting the top of the card, looking for EF.CardAccess, selecting the application, the challenge and the authentication.
+  assert.equal(c.commands - c.protectedCommands, 5);
   assert.ok(c.protectedCommands > 10);
 });
 

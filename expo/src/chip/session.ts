@@ -135,7 +135,8 @@ export async function exchange(send: Transceive, session: Session, header: Bytes
   return answer;
 }
 
-const CHUNK = 0xa0;
+/** The most a short protected answer carries once it is padded and wrapped, so a photo takes the fewest round trips. */
+const CHUNK = 0xdf;
 
 /** Past this offset a plain read cannot say where to start, so the read with an odd instruction byte is used. */
 const FAR = 0x8000;
@@ -172,6 +173,14 @@ export const FILE = { cardAccess: 0x011c, cardSecurity: 0x011d, com: 0x011e, dg1
 
 /** The file each data group lives in. Data groups 3 and 4, the fingerprints and irises, need Terminal Authentication and are never asked for. */
 export const dataGroupFile = (dataGroup: number) => 0x0100 + dataGroup;
+
+/**
+ * Selects the top of the card. A phone may have selected the passport application already when it found the chip,
+ * as iOS does, and EF.CardAccess and PACE live above it. A chip that refuses is left as it was.
+ */
+export async function selectMasterFile(send: Transceive): Promise<void> {
+  await send(Uint8Array.of(0x00, 0xa4, 0x00, 0x0c, 0x02, 0x3f, 0x00));
+}
 
 /** Selects the passport application over a session PACE opened. */
 export async function selectApplication(send: Transceive, session: Session): Promise<void> {

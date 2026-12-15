@@ -90,6 +90,11 @@ export class SoftChip {
     const [cla, ins, p1, p2] = c;
     const { data } = parts(c);
     if (cla === 0x0c && this.session) return this.secure(c, ins, p1, p2);
+    if (cla === 0x00 && ins === 0xa4 && p1 === 0x00) {
+      this.applet = false;
+      this.session = null;
+      return sw(0x9000);
+    }
     // EF.CardAccess can be read in the clear at any time, before any session.
     if (cla === 0x00 && ins === 0xa4 && p1 === 0x02) {
       const fid = (data[0] << 8) | data[1];
