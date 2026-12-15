@@ -22,6 +22,7 @@ const SAYS: Record<Parameters<Progress>[0], string> = {
   details: 'Reading your details',
   photo: 'Reading the photo',
   signature: 'Reading the signature',
+  copy: 'Checking the chip is not a copy',
   checking: 'Checking the signature',
 };
 

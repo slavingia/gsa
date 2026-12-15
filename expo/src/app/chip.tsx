@@ -17,6 +17,7 @@ const STEP: Record<Parameters<Progress>[0], string> = {
   details: 'Reading the details',
   photo: 'Reading the photo',
   signature: 'Reading the signature',
+  copy: 'Checking the chip is not a copy',
   checking: 'Checking the signature',
 };
 
