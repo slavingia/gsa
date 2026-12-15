@@ -42,6 +42,12 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    # The app asks for some twenty sounds at once. The default queue of five waiting connections overflows on a
+    # busy machine, and the refused ones show up as failed requests that are no fault of the app.
+    request_queue_size = 128
+
+
 @contextmanager
 def running(server):
     with server:
@@ -59,7 +65,7 @@ def serve():
     with tempfile.TemporaryDirectory(prefix="wallet-") as root:
         os.mkdir(os.path.join(root, "gsa"))
         os.symlink(BUILD, os.path.join(root, "gsa", "prototype"))
-        with running(ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=root))) as origin:
+        with running(Server(("127.0.0.1", 0), partial(Handler, directory=root))) as origin:
             yield origin + "/gsa/prototype/"
 
 

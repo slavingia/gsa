@@ -33,8 +33,13 @@ class WalletHandler(SimpleHTTPRequestHandler):
         self.send_error(404)
 
 
+class Server(ThreadingHTTPServer):
+    # The app asks for some twenty sounds at once; the default queue of five waiting connections is too short.
+    request_queue_size = 128
+
+
 def wallet_server(port=4173):
-    return ThreadingHTTPServer(("127.0.0.1", port), partial(WalletHandler, directory=BUILD))
+    return Server(("127.0.0.1", port), partial(WalletHandler, directory=BUILD))
 
 
 if __name__ == "__main__":
