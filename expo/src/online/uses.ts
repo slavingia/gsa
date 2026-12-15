@@ -1,5 +1,5 @@
 // What a website can ask a mobile driver's license for, one use at a time, asking for no more than the use needs.
-import { MDL_DOCTYPE, MDL_NAMESPACE, type ItemsRequest } from '../mdoc/types';
+import { ID_PASS_DOCTYPE, ID_PASS_NAMESPACE, MDL_DOCTYPE, MDL_NAMESPACE, PHOTO_ID_DOCTYPE, PHOTO_ID_NAMESPACE, type ItemsRequest } from '../mdoc/types';
 
 export type Use = 'age' | 'birth' | 'address';
 
@@ -17,6 +17,15 @@ export function itemsFor(use: Use): ItemsRequest {
 }
 
 /** How each element reads on screen. */
+const ON_AN_ID_PASS = ['family_name', 'given_name', 'birth_date', 'age_over_18', 'age_over_21'];
+
+export function alternativesFor(use: Use): ItemsRequest[] {
+  const license = itemsFor(use);
+  const elements = license.nameSpaces[MDL_NAMESPACE];
+  if (!Object.keys(elements).every((e) => ON_AN_ID_PASS.includes(e))) return [license];
+  return [license, { docType: PHOTO_ID_DOCTYPE, nameSpaces: { [PHOTO_ID_NAMESPACE]: { ...elements } } }, { docType: ID_PASS_DOCTYPE, nameSpaces: { [ID_PASS_NAMESPACE]: { ...elements } } }];
+}
+
 export const LABELS: Record<string, string> = {
   age_over_21: 'Over 21',
   age_over_18: 'Over 18',

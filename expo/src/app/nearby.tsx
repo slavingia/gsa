@@ -11,8 +11,9 @@ import { sampleHolder } from '../mdoc/sample';
 import { MDL_DOCTYPE, MDL_NAMESPACE, type ItemsRequest } from '../mdoc/types';
 import { verifyDeviceResponse } from '../mdoc/verify';
 import { bleAvailable, connectBle } from '../nearby/ble';
-import { parseMdocUri } from '../nearby/engagement';
+import { parseMdocUri, type Engagement } from '../nearby/engagement';
 import { StandInHolder } from '../nearby/holder';
+import { tapAvailable, tapForEngagement } from '../nearby/nfc';
 import { readNearby, type NearbyRead, type Step } from '../nearby/session';
 import { useWallet } from '../store';
 import { C } from '../theme';
@@ -48,6 +49,7 @@ function shown(value: unknown): string {
 export default function Nearby() {
   const { personaId } = useWallet();
   const [ble, setBle] = useState<boolean | null>(null);
+  const [nfc, setNfc] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -57,13 +59,14 @@ export default function Nearby() {
   const camera = Platform.OS !== 'web';
   useEffect(() => {
     bleAvailable().then(setBle);
+    tapAvailable().then(setNfc);
   }, []);
 
-  const read = async (uri: string, real: boolean) => {
+  const read = async (from: string | (() => Promise<Engagement>), real: boolean) => {
     setFailed(null);
     setResult(null);
     try {
-      const engagement = parseMdocUri(uri);
+      const engagement = typeof from === 'string' ? parseMdocUri(from) : await from();
       const done = await readNearby(engagement, () => connectBle(engagement), REQUEST, verifyDeviceResponse, { onStep: (s) => setBusy(STEP[s]) });
       setResult({ read: done, real });
       feel(done.verified.ok ? 'success' : 'nope', done.verified.ok ? 'success' : 'warning');
@@ -78,6 +81,11 @@ export default function Nearby() {
     setBusy('Scanning the sample code');
     // The sample phone lives in this app: its code is read as a scanned one would be.
     read(new StandInHolder(sampleHolder, personaId).uri, false);
+  };
+  const tapPhone = () => {
+    setScanning(false);
+    setBusy('Waiting for a tap');
+    read(tapForEngagement, true);
   };
   const scan = async () => {
     setFailed(null);
@@ -140,6 +148,11 @@ export default function Nearby() {
           <CameraView style={{ height: 300 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={onScanned} />
         </Sheet>
       ) : null}
+      {real && nfc && !busy && !scanning ? (
+        <Sheet>
+          <Row first minHeight={58} title="Tap the phones together instead" sub="For a phone that hands over by NFC rather than a code" onPress={tapPhone} sound="send" />
+        </Sheet>
+      ) : null}
       <Heading>Asks for</Heading>
       <Sheet>
         {ASK.map(([id, label], i) => (
@@ -163,7 +176,7 @@ export default function Nearby() {
               first
               minHeight={58}
               title={v.issuer.name || 'Unknown issuer'}
-              sub={[v.issuer.state ?? v.issuer.country, v.issuer.trustSource === 'vical' ? 'On AAMVA’s list of issuers' : v.issuer.trustSource === 'sample' ? 'The concept’s sample issuer' : 'Not on a list this phone trusts'].filter(Boolean).join(' · ')}
+              sub={[v.issuer.state ?? v.issuer.country, v.issuer.trustSource === 'vical' ? 'On AAMVA’s list of issuers' : v.issuer.trustSource === 'state' ? 'Root from the issuer’s own site' : v.issuer.trustSource === 'sample' ? 'The concept’s sample issuer' : 'Not on a list this phone trusts'].filter(Boolean).join(' · ')}
               right={v.issuer.trusted ? <Status>Trusted</Status> : <Status color={C.red}>Not trusted</Status>}
             />
           </Sheet>
