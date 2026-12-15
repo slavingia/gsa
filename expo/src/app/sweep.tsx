@@ -15,7 +15,7 @@ import { closeFlow } from '../navigation';
 import { addPass, usePersona, useWallet } from '../store';
 
 /** The agency that answers for each card. */
-const HOLDER: Record<Exclude<CardId, 'refund' | 'medicaid'>, string> = {
+const HOLDER: Record<Exclude<CardId, 'refund' | 'medicaid' | 'income'>, string> = {
   passport: 'State Department',
   license: 'State DMV',
   family: 'Social Security',
@@ -38,7 +38,7 @@ export default function Sweep() {
   const [cards] = useState(order);
   const pass = person.pass;
   const hasPass = cards.includes('parks') || !pass;
-  const held = ALL_CARDS.filter((c): c is keyof typeof HOLDER => c !== 'refund' && c !== 'medicaid' && c !== 'parks' && cards.includes(c));
+  const held = ALL_CARDS.filter((c): c is keyof typeof HOLDER => Object.hasOwn(HOLDER, c) && c !== 'parks' && cards.includes(c));
   const sources: Source[] = [
     ...held.map((c): Source => ({ left: <CardTile id={c} />, title: c === 'license' ? person.license.issuer : HOLDER[c], sub: CARDS[c].title, result: 'In wallet', tone: 'plain' })),
     ...(pass ? [{ title: HOLDER.parks, sub: CARDS.parks.title, left: <CardTile id="parks" />, result: hasPass ? 'In wallet' : 'New', tone: hasPass ? 'plain' : 'new' } satisfies Source] : []),

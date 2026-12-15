@@ -36,6 +36,7 @@ const ratios = {
   medicaid: WALLET,
   marriage: WALLET,
   itin: WALLET,
+  income: WALLET,
   passport: BOOK,
   license: ID,
   veteran: ID,

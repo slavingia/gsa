@@ -8,6 +8,7 @@ export const statements = {
   refund: { title: 'Tax refund', mark: 'irs', base: '#513669', depth: '#2E234C', accent: '#F4E6FF' },
   account: { title: 'Trump Account', mark: 'accounts', base: '#705011', depth: '#3B2A0D', accent: '#FFEAB7' },
   traveler: { title: 'Known Traveler Number', mark: 'tsa', base: '#074375', depth: '#032848', accent: '#C4EDFF' },
+  income: { title: 'Income proof', mark: 'irs', base: '#155678', depth: '#143057', accent: '#CAECFF' },
   medicaid: { title: 'Utah Medicaid', mark: 'medicaid', base: '#17605E', depth: '#0D3D45', accent: '#D5F3EE' },
   itin: { title: 'Taxpayer ID', mark: 'irs', base: '#35506E', depth: '#22364E', accent: '#CFDAE8' },
   marriage: { title: 'Marriage', mark: 'flag', base: '#2C4B63', depth: '#1A3147', accent: '#DCEBF7' },

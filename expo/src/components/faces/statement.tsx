@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { childCount, listNames } from '../../data';
+import { returnStatus } from '../../proof/income';
 import { usePersona, useWallet } from '../../store';
 import { C, type } from '../../theme';
 import { Mark, PrintedMark, StateTile } from '../marks';
@@ -15,8 +16,8 @@ const wave = Array.from({ length: 23 }, (_, i) => `M167 ${156 + i}Q${258 + i} ${
 
 type Statement = keyof typeof statements;
 
-function useRecord({ design, child, delegate }: Print) {
-  const { children, deposit, renewal } = useWallet();
+function useRecord({ design, child, delegate, pocket: propsPocket }: Print) {
+  const { children, deposit, renewal, income } = useWallet();
   const person = usePersona();
   const amount = person.refund.amount;
   switch (design) {
@@ -26,6 +27,12 @@ function useRecord({ design, child, delegate }: Print) {
       const status = !deposit ? 'Claim' : deposit.step === 'deposited' ? 'Deposited' : 'Sending';
       return { subject: person.name, detail: 'Verified payee · 2025 tax year', tag: `${amount} · ${status}` };
     }
+    case 'income':
+      return {
+        subject: income?.attribute.agi_under ? 'Yes, under $55,000' : 'No, $55,000 or more',
+        detail: income ? '2025 AGI · ' + returnStatus(income.attribute) : '',
+        tag: propsPocket ? '2025 AGI' : 'Signed',
+      };
     case 'medicaid': {
       const names = (renewal?.covered ?? []).map((name) => name.split(' ')[0]);
       return { subject: person.name, detail: `For ${listNames(names)} · case ${person.review?.caseNumber}`, tag: renewal?.status === 'renewed' ? 'Thru 12/2027' : 'In review' };
@@ -86,7 +93,7 @@ export function StatementFace(props: Print & { design: Statement }) {
           ? <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: accent, alignItems: 'center', justifyContent: 'center' }}><Icon name="clock" size={size * 0.6} color={accent} sw={2.1} /></View>
           : stamp
             ? <Stamp {...badge} quiet={quiet} delay={delay + 430} />
-            : design === 'family' || design === 'payee' || design === 'medicaid' || design === 'marriage'
+            : design === 'family' || design === 'payee' || design === 'medicaid' || design === 'marriage' || design === 'income'
               ? <Seal {...badge} />
               : <PrintedMark name={design === 'account' || design === 'refund' ? 'treasury' : design === 'traveler' ? 'army' : 'gsa'} width={size} />}
         {!pocket ? <Txt style={[type(design === 'delegate' ? 12 : small ? 11.5 : 13, 17, 700, text), { textAlign: 'center' }]}>{tag}</Txt> : null}

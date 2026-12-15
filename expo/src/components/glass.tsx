@@ -1,6 +1,7 @@
 // Glass controls. On iOS 26 this is the system's Liquid Glass; everywhere else it is drawn to match.
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -64,9 +65,11 @@ export function Button({ label, onPress, primary, icon, disabled, onDisabledPres
 }
 
 /** The round control at the top left of an inner screen. */
-export function NavButton({ kind, sound = 'back' }: { kind: 'back' | 'close'; sound?: Sfx }) {
+export function NavButton({ kind, sound = 'back' }: { kind: 'back' | 'close' | 'plus'; sound?: Sfx }) {
+  const add = kind === 'plus';
+  const label = add ? 'Add a credential or relationship' : kind === 'back' ? 'Back' : 'Close';
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={kind === 'back' ? 'Back' : 'Close'} onPress={closeFlow} hitSlop={8} scale={0.9} sound={sound} hap="light">
+    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={add ? () => router.push('/add') : closeFlow} hitSlop={8} scale={0.9} sound={add ? 'tap' : sound} hap="light">
       <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={kind} size={20} sw={2.3} color="#FFFFFF" />
       </Glass>

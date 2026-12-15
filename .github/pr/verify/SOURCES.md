@@ -94,6 +94,15 @@ Checked December 14, 2026. Utah, the Utah County Clerk and the towing industry h
 - Jordan and Alex Rivera, the 2014 wedding in Provo, the masked record number, Cinderwash Tow Yard, the 2019 Subaru Outback and plate F48 2RT are invented. Subaru is a real make used as a plausible car.
 - `expo/src/proof/marriage.json` holds a fictional record signed with a throwaway test key. `node scripts/sign-marriage.mjs` renews it. The private key is never written.
 
+## A swim lesson fee waiver
+
+Checked December 14, 2026. The program, the name Juniper Pool, the year and limit together, and a card good for 30 days are Sahil Lavingia’s design choices. No agency has approved this concept. The artwork uses the existing statement shape and IRS mark.
+
+- Seattle Parks and Recreation publishes [household income bands](https://www.seattle.gov/documents/Departments/ParksAndRecreation/Programs/Scholarships/Income%20Guideline%202026%20_ADA.pdf) for scholarships. Its [2026–27 document guide](https://www.seattle.gov/documents/Departments/ParksAndRecreation/Programs/Scholarships/Parks%20Scholarship%20Income%20Documentation%202026-2027_ADA.pdf) accepts a 2025 Form 1040 covering the household and all income sources, with sensitive numbers obscured. Another route uses a month of pay stubs for adults, two for part-time work, plus proof of dependents and any other income. The guide excludes 1040 transcripts. A single AGI answer would miss household and current-income rules.
+- Lenders can request transcripts with permission through [IVES](https://www.irs.gov/individuals/income-verification-express-service). [Form 4506-C](https://www.irs.gov/pub/irs-pdf/f4506c.pdf) identifies the participant, the client, the transcript and the periods. The swim lesson example does not use that service.
+- [26 USC § 6103](https://www.law.cornell.edu/uscode/text/26/6103) addresses access by the taxpayer in subsection (e) and disclosure to a designee in (c). [The regulation](https://www.law.cornell.edu/cfr/text/26/301.6103%28c%29-1) describes a separate, reproducible authorization, its contents, signature and date. The general 120-day receipt deadline concerns that authorization. It does not set a card lifetime.
+- [Taxpayer First Act § 2202](https://www.irs.gov/newsroom/taxpayer-first-act-provisions) limits a designee’s use to the agreed purpose and restricts onward disclosure. The two decisions in the [demonstration](../../../expo/INCOME.md) illustrate an intent to respect those limits. Who receives the information, who signs, what constitutes permission, and whether to disclose joint status all need review.
+
 ## Existing examples carried forward
 
 - [TSA accepts physical Department of Defense IDs](https://www.tsa.gov/travel/security-screening/identification). See [TSA’s military traveler guidance](https://www.tsa.gov/travel/tsa-cares/military-travelers) and [Defense Travel Management Office](https://www.travel.dod.mil/About/News/Article/Article/4197736/dod-guidance-on-foreign-travel/) on using a DoD ID number as a Known Traveler Number and opting in for DoD civilians. The phone badge and release to an airline remain proposals.

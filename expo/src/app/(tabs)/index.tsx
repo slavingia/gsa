@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { Redirect, router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,6 +23,8 @@ import { C, onDenim, type } from '../../theme';
 
 export default function Wallet() {
   const { surface, sessions } = useWallet();
+  const { start } = useLocalSearchParams<{ start?: string }>();
+  if (surface === 'wallet' && start === 'income') return <Redirect href="/income-request" />;
   if (surface === 'wallet') return <VerifiedWallet />;
   if (surface === 'login') return <Start />;
   if (surface === 'review' && sessions[0] && !sessions[0].ended) return <Review session={sessions[0]} />;
@@ -82,14 +84,16 @@ function VerifiedWallet() {
   const space = usable - header - pocket - tabs - 8;
   const full = geometry('person', frame.width - 40).height;
   const showCount = space >= full + 28 + count * 40;
-  const room = space - (showCount ? 28 : 0);
-  const height = Math.max(86, Math.min(full, room - count * (count === 7 ? 40 : 44)));
+  const compact = count > 7 && space < 86 + count * 40;
+  const room = space - (showCount ? 28 : 0) + (compact ? 62 : 0);
+  const height = Math.max(compact ? 78 : 86, Math.min(full, room - count * (short && count >= 7 ? 40 : 44)));
   const step = Math.max(28, Math.min(count < 6 ? 66 : 54, Math.floor((room - height) / count)));
 
   if (!playing) return null;
   return (
     <Screen
       title="Wallet"
+      nav={compact ? 'plus' : undefined}
       tabs
       overlay={<ReviewAlert key={playing} />}
       besideTitle={comparison ? (
@@ -103,7 +107,7 @@ function VerifiedWallet() {
       right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
       stack={<PeekStack key={playing} ids={order} step={step} />}
       card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp height={height} tilt="free" onPress={() => router.push('/person')} design="person" />}
-      actions={
+      actions={compact ? null : (
         <>
           <Button label="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />
           {!showCount ? null : (
@@ -112,7 +116,7 @@ function VerifiedWallet() {
             </Txt>
           )}
         </>
-      }
+      )}
     />
   );
 }

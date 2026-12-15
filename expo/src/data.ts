@@ -4,7 +4,7 @@ import { sample } from './proof/utah.json';
 import type { Receipt, RecordRequestId } from './records/routes';
 import type { RecordId } from './records/files';
 
-export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund' | 'medicaid' | 'itin';
+export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund' | 'medicaid' | 'itin' | 'income';
 
 export function moved(list: CardId[], from: number, to: number) {
   const next = list.slice();
@@ -72,6 +72,12 @@ export const CARDS: Record<CardId, CardDef> = {
     issuer: 'National Park Service',
     from: 'the Park Service',
     href: '/parks',
+  },
+  income: {
+    title: 'Income proof',
+    issuer: 'IRS',
+    from: 'the IRS',
+    href: '/income',
   },
   medicaid: {
     title: 'Utah Medicaid',
@@ -385,8 +391,8 @@ export function listNames(names: string[]) {
 export const PHONE_WALLETS = ['Apple Wallet', 'Google Wallet', 'Samsung Wallet'] as const;
 export type PhoneWallet = (typeof PHONE_WALLETS)[number];
 
-export type Copyable = Exclude<CardId, 'family' | 'refund' | 'medicaid'> | 'person';
-export const isCopyable = (id: unknown): id is Copyable => id === 'person' || (typeof id === 'string' && id !== 'family' && id !== 'refund' && id !== 'medicaid' && Object.hasOwn(CARDS, id));
+export type Copyable = Exclude<CardId, 'family' | 'refund' | 'medicaid' | 'income'> | 'person';
+export const isCopyable = (id: unknown): id is Copyable => id === 'person' || (typeof id === 'string' && id !== 'family' && id !== 'refund' && id !== 'medicaid' && id !== 'income' && Object.hasOwn(CARDS, id));
 
 /** "1 child", "3 children". */
 export const childCount = (n: number) => (n === 1 ? '1 child' : `${n} children`);

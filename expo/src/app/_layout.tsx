@@ -111,6 +111,8 @@ function Routes() {
         <Stack.Screen name="record" options={{ title: 'Agency record' }} />
         <Stack.Screen name="compare" options={{ title: 'Compare records' }} />
         <Stack.Screen name="record-request" options={{ title: 'Record request', animation: sheet }} />
+        <Stack.Screen name="income-request" options={{ title: 'Proof of income', animation: sheet }} />
+        <Stack.Screen name="income" options={{ title: 'Income proof' }} />
         <Stack.Screen name="person" options={{ title: 'Verified person' }} />
         <Stack.Screen name="family" options={{ title: 'Family' }} />
         <Stack.Screen name="family-record" options={{ title: 'Child’s card' }} />

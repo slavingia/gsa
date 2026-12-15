@@ -48,7 +48,7 @@ function Placeholder({ seed, size = 216 }: { seed: number; size?: number }) {
 export default function Present() {
   const short = useShort();
   const size = short ? 174 : 216;
-  const { showing, left } = useShowing();
+  const { showing, left, expiredProof } = useShowing();
   const [seed, setSeed] = useState(20261211);
   const still = useReducedMotion();
   const life = useSharedValue(1);
@@ -66,8 +66,8 @@ export default function Present() {
   }, [fresh, still]);
 
   useEffect(() => {
-    if (expiresAt && !left && !tap) renew();
-  }, [expiresAt, left, renew, tap]);
+    if (expiresAt && !left && !tap && !expiredProof) renew();
+  }, [expiresAt, left, renew, tap, expiredProof]);
   useEffect(() => {
     if (!expiresAt || still) return;
     const duration = Math.max(0, expiresAt - Date.now());
@@ -82,6 +82,7 @@ export default function Present() {
   const bar = useAnimatedStyle(() => ({ width: `${(still ? left / CODE_SECONDS : life.value) * 100}%` }));
 
   if (!showing) return <Redirect href="/" />;
+  if (expiredProof) return <Redirect href="/income" />;
   const { what, shown, all } = showing;
   return (
     <Screen
