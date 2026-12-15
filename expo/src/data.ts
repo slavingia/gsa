@@ -4,7 +4,7 @@ import { sample } from './proof/utah.json';
 import type { Receipt, RecordRequestId } from './records/routes';
 import type { RecordId } from './records/files';
 
-export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund' | 'medicaid' | 'itin' | 'income';
+export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund' | 'medicaid' | 'itin' | 'income' | 'calid' | 'sedi';
 
 export function moved(list: CardId[], from: number, to: number) {
   const next = list.slice();
@@ -91,6 +91,18 @@ export const CARDS: Record<CardId, CardDef> = {
     from: 'the IRS',
     href: '/taxid',
   },
+  calid: {
+    title: 'California ID card',
+    issuer: 'California DMV',
+    from: 'California',
+    href: '/calid',
+  },
+  sedi: {
+    title: 'Utah digital identity',
+    issuer: 'State of Utah',
+    from: 'Utah',
+    href: '/sedi',
+  },
 };
 
 /** Every card there is, in the order they are drawn. A person holds some of them. */
@@ -124,7 +136,7 @@ export type LogEntry = {
   request?: AskId | RecordRequestId;
 };
 
-export type PersonaId = 'jordan' | 'casey' | 'ana';
+export type PersonaId = 'jordan' | 'casey' | 'ana' | 'riley';
 
 export type IncomeChange = 'job' | 'hours' | 'lost';
 
@@ -380,6 +392,35 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     },
     log: [],
   },
+  riley: {
+    id: 'riley',
+    passport: { number: 'A07316248', expires: '22 JUN 2032' },
+    arrival: { code: 'SLC', city: 'Salt Lake City', goods: 'Nothing to declare' },
+    name: 'Riley Okafor',
+    license: { category: '', state: 'California', agency: 'California Department of Motor Vehicles', issuer: 'California DMV', number: 'I7284519', expires: '04/12/2029' },
+    first: 'Riley',
+    initials: 'RO',
+    about: 'Moved from California to Utah with a state ID',
+    born: '04/12/1994',
+    cards: ['passport'],
+    refund: { amount: '$0', accounts: [] },
+    children: [],
+    nextChild: { name: 'Noor Okafor', first: 'Noor', age: 4, born: '09/18/2022' },
+    asks: [],
+    identity: {
+      idAddress: '1180 Marlowe St, Fresno, CA 93704',
+      idSource: 'On your California ID',
+      currentAddress: '55 Canyon Wren Way, Lehi, UT 84043',
+      moves: ['212 Juniper Flat Rd, Orem, UT 84057', '9 Saltgrass Ct, Draper, UT 84020'],
+    },
+    delegation: {
+      agency: 'Social Security',
+      can: ['Appointments and messages', 'Benefit letters', 'Change of address'],
+      people: [{ name: 'Imani Okafor', sub: 'Sister · verified person', icon: 'person' }],
+      actFor: [],
+    },
+    log: [],
+  },
 };
 
 /** "Sam, Mia and Leo": first names read as a list. */
@@ -391,8 +432,8 @@ export function listNames(names: string[]) {
 export const PHONE_WALLETS = ['Apple Wallet', 'Google Wallet', 'Samsung Wallet'] as const;
 export type PhoneWallet = (typeof PHONE_WALLETS)[number];
 
-export type Copyable = Exclude<CardId, 'family' | 'refund' | 'medicaid' | 'income'> | 'person';
-export const isCopyable = (id: unknown): id is Copyable => id === 'person' || (typeof id === 'string' && id !== 'family' && id !== 'refund' && id !== 'medicaid' && id !== 'income' && Object.hasOwn(CARDS, id));
+export type Copyable = Exclude<CardId, 'family' | 'refund' | 'medicaid' | 'income' | 'calid' | 'sedi'> | 'person';
+export const isCopyable = (id: unknown): id is Copyable => id === 'person' || (typeof id === 'string' && id !== 'family' && id !== 'refund' && id !== 'medicaid' && id !== 'income' && id !== 'calid' && id !== 'sedi' && Object.hasOwn(CARDS, id));
 
 /** "1 child", "3 children". */
 export const childCount = (n: number) => (n === 1 ? '1 child' : `${n} children`);

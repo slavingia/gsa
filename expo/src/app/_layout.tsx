@@ -203,6 +203,12 @@ function Routes() {
         <Stack.Screen name="notification" options={{ title: 'Notification' }} />
         <Stack.Screen name="notification-settings" options={{ title: 'Notification settings' }} />
         <Stack.Screen name="notification-report" options={{ title: 'Report a notification', animation: sheet }} />
+        <Stack.Protected guard={personaId === 'riley'}>
+          <Stack.Screen name="states" options={{ title: 'Moving to Utah', animation: sheet }} />
+          <Stack.Screen name="issue" options={{ title: 'Add a state ID', animation: sheet }} />
+          <Stack.Screen name="calid" options={{ title: 'California ID card' }} />
+          <Stack.Screen name="sedi" options={{ title: 'Utah digital identity' }} />
+        </Stack.Protected>
         <Stack.Protected guard={personaId === 'jordan'}>
           <Stack.Screen name="marriage" options={{ title: 'Marriage' }} />
           <Stack.Screen name="tow" options={{ title: 'Release request', animation: sheet }} />

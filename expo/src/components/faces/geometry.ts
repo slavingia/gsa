@@ -42,6 +42,8 @@ const ratios = {
   veteran: ID,
   cac: ID,
   employee: ID,
+  calid: ID,
+  sedi: ID,
   parks: PASS,
   ssn: PAPER,
 };

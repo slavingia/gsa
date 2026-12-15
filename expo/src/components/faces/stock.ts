@@ -23,5 +23,7 @@ export const stock = {
   cac: { mark: 'army', base: '#574D37', depth: '#352D17' },
   parks: { mark: 'parks', base: '#3A2147', depth: '#27233E' },
   license: { mark: 'utah', base: '#DFF2FD', depth: '#AFCEDF' },
+  calid: { mark: 'flag', base: '#F4E7C6', depth: '#D9C28A' },
+  sedi: { mark: 'utah', base: '#1C2F5E', depth: '#12204A' },
   ...statements,
 } satisfies Record<Design, { mark: Emblem; base: string; depth: string }>;

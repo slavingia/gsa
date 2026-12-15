@@ -17,6 +17,7 @@ export default function Add() {
       <Intro>A card an agency holds for you, or a person you are tied to.</Intro>
       <Sheet mt={16}>
         <Row first minHeight={72} left={<IconTile name="building" />} title="A card from an agency" sub="Ask agencies what they hold." right={chevron} onPress={() => router.replace('/sweep')} />
+        {person.id === 'riley' ? <Row minHeight={72} left={<IconTile name="id" />} title="A state ID" sub="Each state sends its own card." right={chevron} onPress={() => router.replace('/states')} /> : null}
         <Row minHeight={72} left={<IconTile name="doc" />} title="Proof of income" sub="Check a fee waiver without pay stubs." right={chevron} onPress={() => router.replace('/income-request')} />
         {childAdded ? (
           <Row minHeight={72} left={<IconTile name="heart" />} title="A child" sub={`${person.nextChild.first} is on your Family card.`} right={chevron} onPress={() => router.replace('/family')} />

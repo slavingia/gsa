@@ -21,6 +21,8 @@ import shutil
 import re
 import sys
 import tempfile
+import time
+import urllib.request
 import zlib
 from contextlib import contextmanager
 from functools import partial
@@ -102,6 +104,8 @@ CARDS = {
     "medicaid": "Utah Medicaid, DWS",
     "income": "Income proof, IRS",
     "itin": "Taxpayer ID, Internal Revenue Service",
+    "calid": "California ID card, California DMV",
+    "sedi": "Utah digital identity, State of Utah",
 }
 
 
@@ -4325,6 +4329,149 @@ def api(w: Wallet):
             mock.wait(timeout=5)
 
 
+def receive_state_id(w: Wallet, name, button, issuer, height, shows=False, running=False):
+    page = w.page
+    w.tap(button, wait=500)
+    w.see(f"{issuer} offers to put your {name} in this wallet.")
+    w.see("A phone proves it. A browser cannot.")
+    go = "Show Utah and continue" if shows else f"Continue to {issuer}"
+    w.visible(page.get_by_role("button", name=go, exact=True)).wait_for()
+    if shows:
+        w.see("Utah asks to see")
+        w.see("Name, date of birth and card number")
+        w.see("Name, date of birth and Utah address")
+    w.in_view(go)
+    w.step(f"{name} offer at {height}", 400)
+    if running:
+        with page.expect_popup() as opened:
+            w.tap(go, wait=200)
+        site = opened.value
+        site.wait_for_load_state()
+        w.expect("the issuer's own page says it is a stand-in", "is not run by that agency" in site.inner_text("body"), True)
+        w.expect("the issuer's page is served by the issuer", site.url.startswith("http://127.0.0.1:8795/"), True)
+        if w.shots:
+            w.count += 1
+            site.screenshot(path=w.shots / f"{w.count:02d}-{name.replace(' ', '-')}-issuer-window.png")
+        site.get_by_role("button", name="Continue as Riley Okafor").click()
+    else:
+        w.tap(go, wait=700)
+        w.see("Stand-in page, not run by that agency")
+        w.see("You are signed in as Riley Okafor.")
+        w.in_view("Send to my wallet")
+        w.in_view("Not now")
+        w.step(f"{name} issuer page at {height}", 400)
+        w.tap("Send to my wallet", wait=200)
+    w.see("Proved it is the same wallet")
+    w.see("Checked it is valid")
+    w.see("The card is tied to a key made on this device.")
+    w.step(f"{name} arriving at {height}")
+
+
+def state_ids(w: Wallet, query="", running=False):
+    page = w.page
+    for height in (844, 664):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + "?start=move" + query)
+        w.see("You had a California ID card. Now you live in Lehi.")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        page.evaluate("document.fonts.ready")
+        w.expect("the start lands on the move", w.at("/states"), True)
+        w.see("Each issuer signs its own. One wallet holds them.")
+        w.see("No state or agency takes part.")
+        w.in_view("Get your California ID")
+        w.step(f"moving to Utah at {height}", 600)
+
+        w.tap("Utah digital identity", wait=500)
+        w.expect("Utah cannot issue before it has something to check", w.at("/states"), True)
+
+        receive_state_id(w, "California ID card", "Get your California ID", "California DMV", height, running=running)
+        page.wait_for_url("**/calid?added=1*")
+        w.see("California’s signed list says it is valid.")
+        w.see("Riley Okafor")
+        w.see("I7284519")
+        w.see("1180 Marlowe St, Fresno, CA 93704")
+        w.see("Not a driver’s license")
+        w.see("The license document type, with no driving privileges")
+        w.see("Signed by “California DMV demo credential signer”")
+        w.expect("a valid card is not stamped canceled", page.get_by_text("CANCELED", exact=True).count(), 0)
+        w.in_view("Done")
+        w.step(f"California ID card at {height}", 900)
+        w.tap("Done", wait=700)
+
+        w.see("From California DMV · not a license")
+        receive_state_id(w, "Verified person", "Get your verified person", "Login.gov", height, running=running)
+        page.wait_for_url("**/states*")
+        w.see("Utah can check both, then issue its own.")
+        w.step(f"ready for Utah at {height}", 600)
+
+        receive_state_id(w, "Utah digital identity", "Get your Utah identity", "State of Utah", height, shows=True, running=running)
+        page.wait_for_url("**/sedi?added=1*")
+        w.see("Utah’s signed list says it is valid.")
+        w.see("55 Canyon Wren Way, Lehi, UT 84043")
+        w.see("You can show one fact, such as age, without the rest")
+        w.see("Utah does not take part.")
+        w.step(f"Utah digital identity at {height}", 900)
+        w.tap("Done", wait=700)
+
+        w.see("Utah’s is valid. California’s is canceled.")
+        w.see("Canceled when Utah issued yours")
+        w.step(f"after the move at {height}", 500)
+        w.tap("California ID card", wait=800)
+        w.see("Utah issued yours, and California canceled this.")
+        w.see("Canceled by its issuer")
+        w.see("CANCELED")
+        w.see("Not valid")
+        w.tap("Check again", wait=500)
+        w.see("Canceled by its issuer")
+        w.step(f"California ID canceled at {height}", 700)
+        w.tap("Done", wait=1100)
+        w.see("Utah’s is valid. California’s is canceled.")
+        w.tap("Done", wait=1100)
+        w.expect("the move closes onto the wallet", w.at(""), True)
+        w.expect("both state cards are in the pocket", [c for c in w.order() if c in ("calid", "sedi")], ["calid", "sedi"])
+        w.step(f"wallet after the move at {height}", 500)
+
+    page.goto(w.url + "?start=move" + query)
+    w.see("You had a California ID card. Now you live in Lehi.")
+    page.get_by_text("Hold to choose a person").wait_for(state="detached")
+    if not running:
+        w.tap("Get your California ID", wait=500)
+        w.tap("Continue to California DMV", wait=700)
+        w.tap("Not now", wait=600)
+        w.see("Nothing was added to your wallet.")
+        w.see("The issuer did not approve")
+        w.in_view("Try again")
+        w.in_view("Close")
+        w.step("declined on the issuer page", 400)
+        w.tap("Try again", wait=600)
+        w.see("California DMV offers to put your California ID card in this wallet.")
+        w.tap_label("Close", wait=600)
+        w.expect("closing returns to the move", w.at("/states"), True)
+    w.start()
+    w.expect("other people are not offered a state ID", page.get_by_text("A state ID", exact=True).count(), 0)
+
+
+def issuer(w: Wallet):
+    node = shutil.which("node") or sys.exit("The issuance screens are checked against issuer/server.mjs, which needs node on the PATH.")
+    env = {**os.environ, "PORT": "8795", "WALLET_ORIGINS": w.url.split("/gsa/")[0]}
+    service = subprocess.Popen([node, os.path.join(os.path.dirname(BUILD), "issuer", "server.mjs")], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(50):
+            try:
+                urllib.request.urlopen("http://127.0.0.1:8795/trust", timeout=1).close()
+                break
+            except OSError:
+                time.sleep(0.1)
+        seen = []
+        w.page.context.on("request", lambda r: r.url.startswith("http://127.0.0.1:8795/") and seen.append(r.method + " " + r.url.split("8795")[1].split("?")[0]))
+        state_ids(w, "&issuer=http://127.0.0.1:8795", running=True)
+        for path in ("GET /.well-known/openid-credential-issuer/ca", "POST /wallet-provider/wallet-attestation", "POST /ca/par", "GET /ca/authorize", "POST /ca/token", "POST /ca/nonce", "POST /wallet-provider/key-attestation", "POST /ca/credential", "GET /ca/status/1", "POST /ut/proofing", "POST /ut/credential", "POST /login/credential"):
+            w.expect(f"the wallet called {path}", path in seen, True)
+    finally:
+        service.terminate()
+        service.wait()
+
+
 CASES = {
     "chip": chip_reader,
     "personas": personas,
@@ -4362,6 +4509,8 @@ CASES = {
     "readers": readers,
     "notices": notices,
     "api": api,
+    "states": state_ids,
+    "issuer": issuer,
 }
 
 

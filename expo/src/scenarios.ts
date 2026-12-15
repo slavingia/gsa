@@ -4,7 +4,7 @@ import type { PersonaId } from './data';
 
 export type ScenarioId =
   | 'first' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices'
-  | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api';
+  | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api' | 'move';
 
 export type Scenario = {
   id: ScenarioId;
@@ -31,6 +31,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'casey', person: 'casey', title: 'Passport first', about: 'Not verified yet. The state has no mobile ID.', verified: false },
   { id: 'casey-verified', person: 'casey', title: 'Name change and a military ID', about: 'A new name on the passport, an old one elsewhere.', verified: true },
   { id: 'ana', person: 'ana', title: 'No Social Security number', about: 'Not verified yet. Has a taxpayer ID.', verified: false },
+  { id: 'move', person: 'riley', title: 'Moved from California to Utah', about: 'Each state issues its own ID into one wallet.', verified: true, lands: '/states' },
   { id: 'ana-verified', person: 'ana', title: 'Verified with a taxpayer ID', about: 'A wallet with one card from the IRS.', verified: true },
 ];
 

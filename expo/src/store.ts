@@ -103,7 +103,21 @@ type State = {
   haptics: boolean;
   /** Goes up by one to replay the wallet's opening. */
   opening: number;
+  /** What state issuers and Login.gov put in this wallet over the open issuance protocol. */
+  issued: Issued;
 };
+
+export type IssuedId = 'calid' | 'sedi' | 'person';
+export type IssuedCard = {
+  status: 'valid' | 'canceled';
+  number?: string;
+  format: 'mso_mdoc' | 'dc+sd-jwt';
+  signer: string;
+  receivedAt: number;
+  expires: number;
+  checkedAt: number;
+};
+export type Issued = Partial<Record<IssuedId, IssuedCard>>;
 
 function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'preset'): State {
   return {
@@ -134,6 +148,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
     opening: (keep?.opening ?? 0) + (keep ? 1 : 0),
+    issued: {},
   };
 }
 
@@ -799,3 +814,23 @@ export function setAlerts(change: (alerts: Alerts) => Alerts) {
 }
 
 export const alertsNow = () => state.alerts;
+
+export function useIssued() {
+  return useWallet().issued;
+}
+
+export function receiveIssued(id: IssuedId, card: IssuedCard) {
+  const tucked = id === 'person' || state.order.includes(id);
+  set({ ...state, issued: { ...state.issued, [id]: card }, order: tucked ? state.order : [...state.order, id], fresh: id === 'person' ? state.fresh : id });
+}
+
+/** Utah was shown two credentials before it issued its own. That is a share, so it goes in the log. */
+export function recordProofing() {
+  const entry: LogEntry = { id: 'utah-proofing', icon: 'doc', title: 'State of Utah', what: 'Your California ID and verified person', meta: 'From this wallet · one time, today', status: 'Shared' };
+  set({ ...state, log: [entry, ...state.log.filter((e) => e.id !== entry.id)] });
+}
+
+export function markIssued(id: IssuedId, status: IssuedCard['status'], checkedAt: number) {
+  const card = state.issued[id];
+  if (card && (card.status !== status || card.checkedAt !== checkedAt)) set({ ...state, issued: { ...state.issued, [id]: { ...card, status, checkedAt } } });
+}

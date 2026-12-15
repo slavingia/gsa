@@ -1,0 +1,12 @@
+{
+  "name": "reference-issuer",
+  "private": true,
+  "type": "module",
+  "description": "A small OpenID4VCI 1.0 issuer and wallet, with no dependencies, that a state could run to issue into any wallet that passes its checks.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "sync": "node sync.mjs"
+  }
+}

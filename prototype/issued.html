@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Back to your wallet</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 17px/1.5 system-ui, sans-serif; color: #1b1b1b; background: #f0f0f0; }
+      p { max-width: 20rem; padding: 1.5rem; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <p id="say">Going back to your wallet.</p>
+    <script>
+      if (window.opener) {
+        window.opener.postMessage({ issued: location.search }, location.origin);
+      } else {
+        document.getElementById('say').textContent = 'Open this from the wallet. You can close this window.';
+      }
+    </script>
+  </body>
+</html>
