@@ -1,0 +1,73 @@
+{
+  "format": "login-form/1",
+  "id": "ssa.replacement-card",
+  "version": "2026-12-01",
+  "languages": ["en"],
+  "agency": { "id": "ssa", "name": "Social Security Administration", "domain": "ssa.gov" },
+  "title": "Replacement Social Security card",
+  "summary": "For a card that was lost, stolen or damaged.",
+  "notice": {
+    "omb": "0000-0002",
+    "expires": "2029-11-30",
+    "minutes": 2,
+    "response": "benefit",
+    "authority": "The agency names the law behind this form here when it publishes.",
+    "purpose": "Social Security uses your answers to find your record and mail a new card.",
+    "use": "Your answers are kept with your Social Security record.",
+    "comments": "Send comments about the time this takes to Social Security."
+  },
+  "otherWays": ["Ask at a Social Security office.", "Call Social Security and ask for the paper form."],
+  "data": {
+    "type": "object",
+    "required": ["reason", "record", "name", "born", "document", "mail"],
+    "properties": {
+      "reason": { "type": "string", "enum": ["lost", "stolen", "damaged"] },
+      "reported": { "type": "boolean" },
+      "record": { "type": "string", "minLength": 1 },
+      "name": { "type": "string", "minLength": 1 },
+      "born": { "type": "string", "minLength": 1 },
+      "document": { "type": "string", "minLength": 1 },
+      "mail": { "type": "string", "minLength": 1 }
+    }
+  },
+  "pages": [
+    {
+      "title": "What happened",
+      "help": "Say what happened to the card you had. The new card has the same number as the old one. If it was stolen, a police report is not required.",
+      "elements": [
+        {
+          "scope": "#/properties/reason",
+          "control": "radio",
+          "label": "What happened to your card?",
+          "options": { "lost": "I lost it", "stolen": "It was stolen", "damaged": "It’s damaged" }
+        },
+        {
+          "scope": "#/properties/reported",
+          "control": "yesno",
+          "label": "Did you report the theft to the police?",
+          "hint": "Optional. Either answer is fine.",
+          "rule": { "effect": "SHOW", "condition": { "scope": "#/properties/reason", "schema": { "const": "stolen" } } }
+        }
+      ]
+    },
+    {
+      "title": "Who you are",
+      "help": "Everything on this step comes from your wallet, so nothing is typed and your number is never shown. Each one is needed to find your record and to know the request is yours.",
+      "elements": [
+        { "scope": "#/properties/record", "control": "proved", "label": "Your Social Security record", "fill": { "attribute": "ssn.record" }, "why": "This finds your record, so your number is never typed." },
+        { "scope": "#/properties/name", "control": "proved", "label": "Name on the card", "fill": { "attribute": "name" }, "why": "The card is printed with this name." },
+        { "scope": "#/properties/born", "control": "proved", "label": "Date of birth", "fill": { "attribute": "birth_date" }, "why": "Checked against your record." },
+        { "scope": "#/properties/document", "control": "proved", "label": "Proof of identity", "fill": { "attribute": "identity.document" }, "why": "Takes the place of mailing in your ID." }
+      ]
+    },
+    {
+      "title": "Where to mail it",
+      "help": "The card is mailed to the home address in your wallet. If that address is out of date, change it in the wallet first, then come back. Your answers so far are kept.",
+      "elements": [
+        { "scope": "#/properties/mail", "control": "proved", "label": "Mailing address", "fill": { "attribute": "address.home" }, "why": "The new card is mailed here." }
+      ]
+    }
+  ],
+  "sign": { "statement": "What I have said here is true, and I am asking for my own card." },
+  "submit": { "url": "https://forms.ssa.gov/login-forms/replacement-card" }
+}

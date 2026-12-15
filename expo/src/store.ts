@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import type { Format } from './records/export';
+import type { Draft, Sent } from './forms/flow';
 import type { Body } from './notify/directory';
 import { defaultAlerts, seedNotices, type Alerts, type Notice, type Reason } from './notify/model';
 import { scenario, scenarioFor, type Scenario, type ScenarioId } from './scenarios';
@@ -65,6 +66,8 @@ export type Renewal = {
   alert: boolean;
 };
 
+export type Filed = { draft?: Draft; sent?: Sent };
+
 export type Handoff = {
   step: 'opening' | 'face' | 'retry' | 'review' | 'sending' | 'failed' | 'expired' | 'rejected' | 'different';
   request?: SignIn;
@@ -99,6 +102,7 @@ type State = {
   notices: Notice[];
   seen: string[];
   alerts: Alerts;
+  forms: Record<string, Filed>;
   sound: boolean;
   haptics: boolean;
   /** Goes up by one to replay the wallet's opening. */
@@ -131,6 +135,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     notices: proof === 'preset' && chosen.id === 'notices' && !connected ? seedNotices(Date.now()) : [],
     seen: [],
     alerts: defaultAlerts(),
+    forms: {},
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
     opening: (keep?.opening ?? 0) + (keep ? 1 : 0),
@@ -141,6 +146,7 @@ const query = typeof location === 'undefined' ? null : new URLSearchParams(locat
 const start = query?.get('authorization') ? 'api' : query?.get('start') ?? null;
 export const namedStart = start !== null || Boolean(process.env.EXPO_PUBLIC_START_AT);
 const connected = query?.has('notify') ?? false;
+export const formsEndpoint = query?.get('forms')?.replace(/\/+$/, '') ?? null;
 let chosen = scenarioFor(start);
 let sequence = 0;
 let state: State = begin(chosen);
@@ -799,3 +805,19 @@ export function setAlerts(change: (alerts: Alerts) => Alerts) {
 }
 
 export const alertsNow = () => state.alerts;
+
+export function saveForm(id: string, draft: Draft) {
+  if (state.forms[id]?.sent) return;
+  set({ ...state, forms: { ...state.forms, [id]: { draft } } });
+}
+
+export function dropForm(id: string) {
+  const { [id]: gone, ...forms } = state.forms;
+  if (gone) set({ ...state, forms });
+}
+
+export function fileForm(id: string, title: string, agency: string, sent: Sent) {
+  if (!state.proof || state.forms[id]?.sent) return;
+  const entry: LogEntry = { id: `form-${++sequence}`, icon: 'doc', title: agency, what: `${title} · ${sent.receipt.number}`, meta: 'Signed and sent · one time, today', status: 'Shared' };
+  set({ ...state, forms: { ...state.forms, [id]: { sent } }, log: [entry, ...state.log] });
+}

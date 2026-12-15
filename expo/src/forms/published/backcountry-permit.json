@@ -1,0 +1,99 @@
+{
+  "format": "login-form/1",
+  "id": "nps.backcountry-permit",
+  "version": "2026-12-01",
+  "languages": ["en"],
+  "agency": { "id": "nps", "name": "National Park Service", "domain": "nps.gov" },
+  "title": "Backcountry camping permit",
+  "summary": "For a night or more away from the road.",
+  "notice": {
+    "omb": "0000-0001",
+    "expires": "2029-11-30",
+    "minutes": 4,
+    "response": "benefit",
+    "authority": "The agency names the law behind this form here when it publishes.",
+    "purpose": "Rangers use your answers to issue the permit and to know who is out overnight.",
+    "use": "The permit is checked at the trailhead and kept until your trip ends.",
+    "comments": "Send comments about the time this takes to the park’s permit office."
+  },
+  "otherWays": ["Ask at the visitor center desk the day before your trip.", "Call the park’s permit office."],
+  "data": {
+    "type": "object",
+    "required": ["area", "arrive", "nights", "people", "animals", "name", "storage"],
+    "properties": {
+      "area": { "type": "string", "enum": ["cinder-fork", "halfmoon-bench", "juniper-draw"] },
+      "arrive": { "type": "string", "format": "date" },
+      "nights": { "type": "integer", "minimum": 1, "maximum": 7 },
+      "people": { "type": "integer", "minimum": 1, "maximum": 12 },
+      "animals": { "type": "boolean" },
+      "head": { "type": "integer", "minimum": 1, "maximum": 8 },
+      "name": { "type": "string", "minLength": 1 },
+      "address": { "type": "string" },
+      "veteran": { "type": "string" },
+      "storage": { "type": "string", "enum": ["canister", "hang", "vehicle"] },
+      "campfire": { "type": "array", "items": { "type": "string", "enum": ["stove", "fire-pan"] }, "uniqueItems": true },
+      "note": { "type": "string", "maxLength": 160 }
+    }
+  },
+  "pages": [
+    {
+      "title": "Your trip",
+      "help": "Pick the area you plan to sleep in, the first night and how many nights. A permit covers one area. If you are not sure which area a trail is in, the visitor center can tell you.",
+      "elements": [
+        {
+          "scope": "#/properties/area",
+          "control": "radio",
+          "label": "Where will you camp?",
+          "options": { "cinder-fork": "Cinder Fork", "halfmoon-bench": "Halfmoon Bench", "juniper-draw": "Juniper Draw" }
+        },
+        { "scope": "#/properties/arrive", "control": "date", "label": "First night", "earliest": 1, "latest": 120 },
+        { "scope": "#/properties/nights", "control": "stepper", "label": "Nights" }
+      ]
+    },
+    {
+      "title": "Your group",
+      "help": "Count everyone who will sleep out, children too. Horses, mules and llamas count as pack animals. Dogs do not, and they are not asked about here.",
+      "elements": [
+        { "scope": "#/properties/people", "control": "stepper", "label": "People, counting you" },
+        { "scope": "#/properties/animals", "control": "yesno", "label": "Bringing horses or pack animals?" },
+        {
+          "scope": "#/properties/head",
+          "control": "stepper",
+          "label": "How many animals?",
+          "rule": { "effect": "SHOW", "condition": { "scope": "#/properties/animals", "schema": { "const": true } } }
+        }
+      ]
+    },
+    {
+      "title": "About you",
+      "help": "The permit needs the name of the person leading the trip. Your address and veteran status are optional. Leaving them off does not change whether you get the permit.",
+      "elements": [
+        { "scope": "#/properties/name", "control": "proved", "label": "Trip leader", "fill": { "attribute": "name" }, "why": "The permit is issued in this name." },
+        { "scope": "#/properties/address", "control": "proved", "label": "Home address", "fill": { "attribute": "address.home" }, "why": "Only so the park can mail you if something you left is found." },
+        { "scope": "#/properties/veteran", "control": "proved", "label": "Veteran status", "fill": { "attribute": "veteran.status" }, "why": "A veteran’s pass covers the entrance fee, so the ranger need not ask." }
+      ]
+    },
+    {
+      "title": "Food and fire",
+      "help": "Rangers ask how food is stored because animals that find food come back for more. The cooking question and the note are optional.",
+      "elements": [
+        {
+          "scope": "#/properties/storage",
+          "control": "radio",
+          "label": "How will you store food?",
+          "options": { "canister": "Bear canister", "hang": "Hung from a tree", "vehicle": "Left in a vehicle" }
+        },
+        {
+          "scope": "#/properties/campfire",
+          "control": "checkboxes",
+          "label": "What will you cook on?",
+          "hint": "Optional. Choose any that apply.",
+          "options": { "stove": "A camp stove", "fire-pan": "A fire pan" }
+        },
+        { "scope": "#/properties/note", "control": "text", "label": "Anything a ranger should know?", "hint": "Optional. Up to 160 characters." }
+      ]
+    }
+  ],
+  "sign": { "statement": "I will follow the permit’s conditions and carry out what I carry in." },
+  "submit": { "url": "https://permits.nps.gov/login-forms/backcountry-permit" }
+}

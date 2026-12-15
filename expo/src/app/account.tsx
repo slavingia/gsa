@@ -81,6 +81,7 @@ export default function Account() {
       </Sheet>
       {proof ? <Sheet mt={10}>
         <Row first minHeight={50} left={<IconTile name="mail" size={32} />} title="Notifications" label={`Notifications${unread ? `, ${unread} new` : ''}`} right={unread ? <Status color={C.blue}>{`${unread} new`}</Status> : chevron} onPress={() => router.push('/notifications')} />
+        <Row minHeight={50} left={<IconTile name="doc" size={32} />} title="Forms" right={chevron} onPress={() => router.push('/forms')} />
         <Row minHeight={50} left={<IconTile name="wallet" size={32} />} title="Arrange cards" right={chevron} onPress={() => router.push('/arrange')} />
         <Row minHeight={50} left={<IconTile name="id" size={32} />} title="Start unverified" right={chevron} onPress={() => { startUnverified(); closeFlow(); }} />
         {renewal && !short ? <Row minHeight={50} left={<IconTile name="health" size={32} />} title={renewal.records === 'differ' ? 'Start with matching wage records' : 'Start with a wage mismatch'} right={chevron} onPress={() => { startReview(renewal.records !== 'differ'); closeFlow(); }} /> : null}

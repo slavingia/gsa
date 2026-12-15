@@ -199,6 +199,8 @@ function Routes() {
         <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: sheet }} />
         <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: result }} />
         <Stack.Screen name="arrange" options={{ title: 'Arrange cards' }} />
+        <Stack.Screen name="forms" options={{ title: 'Forms' }} />
+        <Stack.Screen name="form" options={{ title: 'Form', animation: sheet }} />
         <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="notification" options={{ title: 'Notification' }} />
         <Stack.Screen name="notification-settings" options={{ title: 'Notification settings' }} />

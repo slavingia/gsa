@@ -1,0 +1,86 @@
+{
+  "format": "login-form/1",
+  "id": "utah-dld.address-change",
+  "version": "2026-12-01",
+  "languages": ["en", "es"],
+  "agency": { "id": "utah-dld", "name": "Utah Driver License Division", "domain": "utah.gov" },
+  "title": { "en": "Change of address", "es": "Cambio de domicilio" },
+  "summary": { "en": "Tell the division where you live now.", "es": "Informe a la división dónde vive ahora." },
+  "notice": {
+    "omb": "0000-0003",
+    "expires": "2029-11-30",
+    "minutes": 2,
+    "response": "voluntary",
+    "purpose": { "en": "The division uses your answers to update the address on your driving record.", "es": "La división usa sus respuestas para actualizar el domicilio en su registro de conducir." },
+    "use": { "en": "Your new address replaces the old one on your record.", "es": "Su nuevo domicilio reemplaza al anterior en su registro." },
+    "comments": { "en": "Send comments about the time this takes to the division.", "es": "Envíe comentarios sobre el tiempo que toma esto a la división." }
+  },
+  "otherWays": [
+    { "en": "Tell any driver license office in person.", "es": "Avise en persona en cualquier oficina de licencias." },
+    { "en": "Mail the division a signed letter with your new address.", "es": "Envíe por correo a la división una carta firmada con su nuevo domicilio." }
+  ],
+  "data": {
+    "type": "object",
+    "required": ["license", "name", "home", "moved", "card"],
+    "properties": {
+      "license": { "type": "string", "minLength": 1 },
+      "name": { "type": "string", "minLength": 1 },
+      "home": { "type": "string", "minLength": 1 },
+      "moved": { "type": "string", "format": "date" },
+      "card": { "type": "string", "enum": ["keep", "new"] }
+    }
+  },
+  "pages": [
+    {
+      "title": { "en": "Your license", "es": "Su licencia" },
+      "help": {
+        "en": "The division finds your driving record from your license number and checks it against your name. Both come from your wallet, so there is nothing to type.",
+        "es": "La división encuentra su registro de conducir con su número de licencia y lo compara con su nombre. Ambos vienen de su billetera, así que no hay nada que escribir."
+      },
+      "elements": [
+        {
+          "scope": "#/properties/license",
+          "control": "proved",
+          "label": { "en": "License number", "es": "Número de licencia" },
+          "fill": { "attribute": "license.number", "issuer": "Utah" },
+          "why": { "en": "Finds your driving record.", "es": "Encuentra su registro de conducir." }
+        },
+        {
+          "scope": "#/properties/name",
+          "control": "proved",
+          "label": { "en": "Name", "es": "Nombre" },
+          "fill": { "attribute": "name" },
+          "why": { "en": "Checked against the name on your record.", "es": "Se compara con el nombre en su registro." }
+        }
+      ]
+    },
+    {
+      "title": { "en": "Your move", "es": "Su mudanza" },
+      "help": {
+        "en": "The new address is the home address in your wallet. Give the day you moved as best you remember it. A new card is optional: the card you have stays valid either way.",
+        "es": "El nuevo domicilio es el que está en su billetera. Indique el día que se mudó lo mejor que recuerde. Una tarjeta nueva es opcional: la que tiene sigue siendo válida."
+      },
+      "elements": [
+        {
+          "scope": "#/properties/home",
+          "control": "proved",
+          "label": { "en": "New home address", "es": "Nuevo domicilio" },
+          "fill": { "attribute": "address.home" },
+          "why": { "en": "This becomes the address on your record.", "es": "Este será el domicilio en su registro." }
+        },
+        { "scope": "#/properties/moved", "control": "date", "label": { "en": "The day you moved", "es": "El día que se mudó" }, "earliest": -60, "latest": 0 },
+        {
+          "scope": "#/properties/card",
+          "control": "radio",
+          "label": { "en": "Your license card", "es": "Su tarjeta de licencia" },
+          "options": {
+            "keep": { "en": "Keep the card I have", "es": "Conservar la tarjeta que tengo" },
+            "new": { "en": "Mail me a card with the new address", "es": "Enviarme una tarjeta con el nuevo domicilio" }
+          }
+        }
+      ]
+    }
+  ],
+  "sign": { "statement": { "en": "I live at this address, and what I have said here is true.", "es": "Vivo en este domicilio y lo que he dicho aquí es verdad." } },
+  "submit": { "url": "https://dld.utah.gov/login-forms/address-change" }
+}

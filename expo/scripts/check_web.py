@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import json
 import os
 import subprocess
 import shutil
@@ -28,6 +29,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from urllib.parse import urlsplit
+from urllib.request import urlopen
 
 from playwright.sync_api import Locator, Page, expect, sync_playwright
 
@@ -3921,6 +3923,235 @@ def notices(w: Wallet):
     w.step("empty inbox", 400)
 
 
+def forms(w: Wallet):
+    page = w.page
+    node = shutil.which("node") or sys.exit("The forms are checked against the example agency endpoint, which needs node on the PATH.")
+    lead = "Agencies write the questions. This app asks them."
+
+    def typed(name, settle=300):
+        page.wait_for_timeout(settle if w.shots else 100)
+        w.expect(f"{name} asks one typed question", page.locator("input:visible, textarea:visible").count(), 1)
+        w.expect(f"{name} names its field", page.locator("input:visible").get_attribute("aria-label"), "Anything a ranger should know?")
+        page.evaluate("window.__sfx.splice(0)")
+        print(f"{name:34s} -", flush=True)
+        if w.shots:
+            w.count += 1
+            page.screenshot(path=w.shots / f"{w.count:02d}-{name.replace(' ', '-')}.png")
+
+    def begin(start="forms", extra=""):
+        page.goto(w.url + "?start=" + start + extra)
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        page.evaluate("document.fonts.ready")
+        page.wait_for_timeout(900)
+
+    def radio(name):
+        return w.visible(page.get_by_role("radio", name=name, exact=True))
+
+    def switch(name):
+        return w.visible(page.get_by_role("switch", name=name, exact=True))
+
+    def go_on(wait=500):
+        w.tap("Continue", wait=wait)
+
+    def open_form(title):
+        w.tap_label(title, wait=700)
+
+    def from_account(start, form):
+        begin(start)
+        w.see("Verified person")
+        w.tap_label("Account and settings", wait=500)
+        w.tap("Forms", wait=600)
+        w.see(lead)
+        open_form(form)
+
+    for height in (844, 664):
+        page.set_viewport_size({"width": 390, "height": height})
+        begin()
+        w.see(lead)
+        w.expect("the start lands on the forms", w.at("/forms"), True)
+        for title in ("Backcountry camping permit", "Replacement Social Security card", "Change of address"):
+            w.see(title)
+        w.step(f"forms at {height}", 500)
+
+        open_form("Backcountry camping permit. National Park Service. About 4 minutes.")
+        w.see("Before you start")
+        w.see("OMB No. 0000-0001 · Expires Nov 30, 2029.")
+        w.see("You need to answer to get what this form is for.")
+        w.see("3 answers come from your wallet. You choose each one.")
+        w.in_view("Start")
+        if height == 844:
+            w.in_view("Nothing is sent until you sign at the end.", one_line=True)
+        w.tap_label("Other ways to do this, hidden", wait=300)
+        w.see("Ask at the visitor center desk the day before your trip.")
+        w.step(f"form notice at {height}", 400)
+
+        w.tap("Start", wait=600)
+        w.see("Step 1 of 4 · Your trip")
+        go_on()
+        w.see("Choose an answer to go on.")
+        w.see("One answer needs another look.")
+        w.expect("a missing answer keeps the step", page.get_by_text("Step 1 of 4 · Your trip").count() > 0, True)
+        w.step(f"form answer missing at {height}", 300)
+        radio("Halfmoon Bench").click()
+        w.expect("no night can be taken below one", w.visible(page.get_by_label("No lower", exact=True)).count(), 1)
+        w.tap_label("One more. Nights", exact=True)
+        w.tap_label("A day later. First night", exact=True)
+        w.in_view("Continue")
+        w.step(f"form first step at {height}", 300)
+        go_on()
+
+        w.see("Step 2 of 4 · Your group")
+        w.tap_label("One more. People, counting you", exact=True)
+        w.expect("a question behind a rule waits for its answer", page.get_by_text("How many animals?").count(), 0)
+        radio("Yes").click()
+        w.see("How many animals?")
+        w.tap_label("One more. How many animals?", exact=True)
+        w.step(f"form conditional question at {height}", 300)
+        go_on()
+
+        w.see("Step 3 of 4 · About you")
+        w.see("Jordan Rivera")
+        w.see("Matches Social Security")
+        w.expect("a required answer from the wallet starts on", switch("Fill in Trip leader").get_attribute("aria-checked"), "true")
+        w.expect("an optional one starts off", switch("Fill in Home address").get_attribute("aria-checked"), "false")
+        w.expect("the address stays off the form until asked for", page.get_by_text("68 Elkstone Dr, Ogden, UT 84403").count(), 0)
+        switch("Fill in Trip leader").click()
+        go_on()
+        w.see("National Park Service needs this to take the form. Turn it on, or use another way.")
+        switch("Fill in Trip leader").click()
+        switch("Fill in Veteran status").click()
+        w.tap_label("Help with this step, hidden", wait=300)
+        w.see("Leaving them off does not change whether you get the permit.")
+        w.expect("no assistant is offered where none is listening", page.get_by_text("Ask about this step").count(), 0)
+        w.step(f"form filled from the wallet at {height}", 300)
+        go_on()
+
+        w.see("Step 4 of 4 · Food and fire")
+        radio("Bear canister").click()
+        w.visible(page.get_by_role("checkbox", name="A camp stove", exact=True)).click()
+        w.visible(page.get_by_label("Anything a ranger should know?", exact=True)).fill("Two tents, one site.")
+        w.see("20 of 160")
+        typed(f"form typed answer at {height}")
+        go_on()
+
+        w.see("Review your information")
+        for text in ("Halfmoon Bench", "Left off this form", "Trip leader · from your wallet", "Veteran status · from your wallet", "A camp stove", "Two tents, one site.", "How many animals?"):
+            w.see(text)
+        w.see("I will follow the permit’s conditions and carry out what I carry in.")
+        w.in_view("Sign and send")
+        if height == 844:
+            w.in_view("Nothing has been sent yet.", one_line=True)
+        w.step(f"form review at {height}", 400)
+        w.tap_label("Change Your group", wait=500)
+        radio("No").click()
+        w.expect("the hidden question goes", page.get_by_text("How many animals?").count(), 0)
+        go_on(); go_on(); go_on()
+        w.see("Review your information")
+        w.expect("an answer to a hidden question is not sent", page.get_by_text("How many animals?").count(), 0)
+        w.see("Two tents, one site.")
+
+        w.tap("Sign and send", wait=200)
+        w.visible(page.get_by_label("Face ID", exact=False)).wait_for()
+        w.expect("nothing is sent before the face check", page.get_by_text("National Park Service has your form").count(), 0)
+        w.see("National Park Service has your form")
+        w.see("NPS-41")
+        w.see("The receipt is signed by National Park Service and was checked on this phone.")
+        w.see("Your answers were sealed for National Park Service. Login.gov could not read them.")
+        w.expect("the record leaves out what was left off", page.get_by_text("Left off this form").count(), 0)
+        w.in_view("Done")
+        w.step(f"form receipt at {height}", 500)
+        w.tap("Done", wait=700)
+        w.see(lead)
+        w.see("National Park Service · Sent · NPS-41")
+        w.step(f"forms after sending at {height}", 400)
+        open_form("Backcountry camping permit. National Park Service. Sent")
+        w.see("National Park Service has your form")
+        w.tap_label("Close", wait=600)
+
+        open_form("Replacement Social Security card. Social Security Administration. About 2 minutes.")
+        w.tap("Start", wait=600)
+        w.expect("the theft question waits", page.get_by_text("Did you report the theft to the police?").count(), 0)
+        radio("It was stolen").click()
+        w.see("Did you report the theft to the police?")
+        w.tap_label("Close", wait=700)
+        w.see("Social Security Administration · Draft on this phone")
+        w.step(f"form draft at {height}", 300)
+        open_form("Replacement Social Security card. Social Security Administration. Draft on this phone.")
+        w.see("Step 1 of 3 · What happened")
+        w.expect("the draft kept the answer", radio("It was stolen").get_attribute("aria-checked"), "true")
+        go_on()
+        w.see("Matched by Login.gov")
+        w.see("Your number stays with Social Security")
+        w.see("U.S. passport, expires 14 MAR 2033")
+        w.step(f"form with nothing to type at {height}", 300)
+        go_on(); go_on()
+        w.see("Review your information")
+        w.tap("Sign and send", wait=200)
+        w.see("Social Security Administration has your form")
+        w.tap("Done", wait=700)
+        w.tap_label("Back", wait=600, exact=True)
+        w.tap("Activity", wait=500)
+        w.see("Replacement Social Security card · SSA-41")
+        w.see("Backcountry camping permit · NPS-41")
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    from_account("casey-verified", "Change of address. Utah Driver License Division. About 2 minutes.")
+    w.see("This form can’t be filled in here")
+    w.see("It needs a Utah driver’s license, and your wallet doesn’t hold one.")
+    w.see("Tell any driver license office in person.")
+    w.expect("a form that cannot be filled in offers no start", page.get_by_role("button", name="Start", exact=True).count(), 0)
+    w.step("form the wallet cannot fill")
+    w.tap("Close", wait=600)
+    w.see(lead)
+
+    from_account("ana-verified", "Replacement Social Security card. Social Security Administration. About 2 minutes.")
+    w.see("It needs a Social Security record and a passport or a driver’s license, and your wallet doesn’t hold them.")
+    w.step("form without a Social Security record")
+
+    port = "4470"
+    desk = f"http://127.0.0.1:{port}"
+    agency = subprocess.Popen([node, os.path.join(os.path.dirname(BUILD), "examples", "agency-forms", "receive.mjs")], env={**os.environ, "FORMS_PORT": port}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        page.wait_for_timeout(800)
+        begin(extra="&forms=" + desk)
+        w.see(lead)
+        open_form("Change of address. Utah Driver License Division. About 2 minutes.")
+        w.see("Answering is voluntary.")
+        w.tap("Start", wait=600)
+        w.see("Step 1 of 2 · Your license")
+        go_on()
+        w.see("68 Elkstone Dr, Ogden, UT 84403")
+        radio("Keep the card I have").click()
+        go_on()
+        w.tap("Sign and send", wait=200)
+        w.see("Utah Driver License Division has your form")
+        w.see("UTA-7001")
+        w.step("form sent to a running endpoint", 400)
+        received = json.loads(urlopen(desk + "/received/utah-dld.address-change").read())
+        w.expect("the endpoint opened one form", len(received), 1)
+        w.expect("it read the address", received[0]["answers"].get("home"), "68 Elkstone Dr, Ogden, UT 84403")
+        w.expect("it read the choice", received[0]["answers"].get("card"), "keep")
+        w.expect("it knows which answers were proved", received[0]["origins"].get("home"), "proved:address.home")
+        w.expect("it got the words that were signed", received[0]["declared"], "I live at this address, and what I have said here is true.")
+    finally:
+        agency.terminate()
+        agency.wait()
+
+    begin(extra="&forms=" + desk)
+    open_form("Change of address. Utah Driver License Division. About 2 minutes.")
+    w.tap("Start", wait=600)
+    go_on()
+    radio("Keep the card I have").click()
+    go_on()
+    marks = len(w.errors), len(w.failed)
+    w.tap("Sign and send", wait=200)
+    w.see("Utah Driver License Division didn’t take the form just now. Your answers are still here.")
+    w.see("Nothing was sent. You can try again.")
+    w.expect("a failed send leaves no receipt", page.get_by_text("has your form").count(), 0)
+    del w.errors[marks[0]:], w.failed[marks[1]:]
+    w.step("form the agency did not take")
+
+
 PEOPLE = [
     ("first", "First IRS sign-in", "", "Sign in to your account"),
     ("verified", "Already verified", "", "Addresses differ"),
@@ -3931,6 +4162,7 @@ PEOPLE = [
     ("refund", "Refund ready to claim", "/refund", "Where should it go?"),
     ("records", "Records to see and share", "/records", "See what agencies keep."),
     ("notices", "Notifications from three agencies", "/notifications", "Agencies reach you here through Login.gov."),
+    ("forms", "Forms from three agencies", "/forms", "Agencies write the questions. This app asks them."),
     ("casey", "Passport first", "", "Sign in to your account"),
     ("casey-verified", "Name change and a military ID", "", "Names differ"),
     ("ana", "No Social Security number", "", "Sign in to your account"),
@@ -4016,8 +4248,8 @@ def personas(w: Wallet):
         w.step(f"{start} starts", 1500)
         if path in ("/tow", "/income-request"):
             w.tap_label("Close")
-        elif path == "/refund":
-            w.tap_label("Back")
+        elif path in ("/refund", "/forms"):
+            w.tap_label("Back", exact=True)
         elif path == "/records":
             w.tap("Wallet")
         elif path == "/notifications":
@@ -4362,6 +4594,7 @@ CASES = {
     "readers": readers,
     "notices": notices,
     "api": api,
+    "forms": forms,
 }
 
 
