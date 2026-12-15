@@ -8,7 +8,11 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.sahillavingia.walletconcept"
+      "bundleIdentifier": "com.sahillavingia.walletconcept",
+      "infoPlist": {
+        "CFBundleDisplayName": "Login.gov",
+        "LSApplicationQueriesSchemes": ["irs"]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -34,6 +38,12 @@
         }
       ],
       "expo-font",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Use Face ID to check that it’s you before you decide what to share with the IRS app."
+        }
+      ],
       [
         "expo-splash-screen",
         {

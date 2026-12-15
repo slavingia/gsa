@@ -1,3 +1,5 @@
+import { fromByteArray, toByteArray } from 'base64-js';
+
 export const walletOrigin = 'http://127.0.0.1:4173';
 export const demoIssuer = 'http://127.0.0.1:4174';
 export const program = { purpose: 'Juniper Pool fee waiver', limit: 55000, year: 2025 } as const;
@@ -5,15 +7,35 @@ export const lifetime = 30 * 86400;
 const returnTo = walletOrigin + '/?start=income';
 const header = { alg: 'ES256', typ: 'income-proof+jwt', kid: 'irs-income-demo-v1' };
 const seconds = () => Math.floor(Date.now() / 1000);
-const encode = (data: Uint8Array) => btoa(String.fromCharCode(...data)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const json = (value: unknown) => encode(new TextEncoder().encode(JSON.stringify(value)));
+const encode = (data: Uint8Array) => fromByteArray(data).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const json = (value: unknown) => encode(new TextEncoder().encode(JSON.stringify(value)));
 
 function decode(value: string) {
   if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('Invalid encoding');
-  const bytes = Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
+  const bytes = Uint8Array.from(toByteArray(padded));
   if (encode(bytes) !== value) throw new Error('Invalid encoding');
   return bytes;
 }
+
+export function readBody(body: string) {
+  const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(decode(body)));
+  if (body !== json(data)) throw new Error('Invalid message');
+  return data;
+}
+
+export type SimulatorKeys = {
+  issuer(): JsonWebKey | null;
+  nonce(): string;
+  sign(message: string): string;
+  verify(message: string, signature: string): boolean;
+  take(nonce: string, expires: number): boolean;
+};
+
+export const walletScheme = 'walletconcept://';
+export const issuerScheme = 'irs://';
+export const simulatorHeader = (type: string, sender: 'wallet' | 'irs') =>
+  json({ alg: 'ES256', typ: type + '+jwt', kid: sender + '-simulator-demo-v1' });
 
 export type Challenge = { nonce: string; iat: number; key: JsonWebKey };
 export type Attribute = typeof program & {
@@ -28,7 +50,7 @@ export type Attribute = typeof program & {
 export type IncomeProof = { attribute: Attribute; signed: string; challenge: Challenge };
 export type Outcome = 'invalid' | 'mismatch' | 'unavailable' | 'declined' | 'back' | 'offline';
 
-function is32Bytes(value: unknown) {
+export function is32Bytes(value: unknown) {
   return typeof value === 'string' && /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(value) && value.length === 43;
 }
 
@@ -49,17 +71,24 @@ export function currentChallenge(challenge: Challenge, now = seconds()) {
     is32Bytes(challenge.nonce) && isDemoPublicKey(challenge.key);
 }
 
-export async function verifyIncome(signed: string, challenge: Challenge, now = seconds()): Promise<IncomeProof | 'invalid' | 'mismatch'> {
+export async function verifyIncome(signed: string, challenge: Challenge, now = seconds(), simulator?: SimulatorKeys): Promise<IncomeProof | 'invalid' | 'mismatch'> {
   try {
-    if (!globalThis.crypto?.subtle || signed.length > 2048) return 'invalid';
+    if (signed.length > 2048) return 'invalid';
     const parts = signed.split('.');
     const [head, body, tail] = parts;
-    if (parts.length !== 3 || head !== json(header) || tail.length !== 86 || !isDemoPublicKey(challenge.key)) return 'invalid';
-    const key = await crypto.subtle.importKey('jwk', challenge.key, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
-    const input = new TextEncoder().encode(head + '.' + body);
-    if (!await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, decode(tail), input)) return 'invalid';
-    const a: Attribute = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(decode(body)));
-    if (body !== json(a) || Object.keys(a).length !== 10 || a.iss !== demoIssuer || a.aud !== walletOrigin ||
+    if (parts.length !== 3 || tail.length !== 86 || !isDemoPublicKey(challenge.key)) return 'invalid';
+    const input = head + '.' + body;
+    if (simulator) {
+      const key = simulator.issuer();
+      if (head !== simulatorHeader('income-proof', 'irs') || !key || key.x !== challenge.key.x ||
+          key.y !== challenge.key.y || !simulator.verify(input, tail)) return 'invalid';
+    } else {
+      if (!globalThis.crypto?.subtle || head !== json(header)) return 'invalid';
+      const key = await crypto.subtle.importKey('jwk', challenge.key, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+      if (!await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, decode(tail), new TextEncoder().encode(input))) return 'invalid';
+    }
+    const a: Attribute = readBody(body);
+    if (Object.keys(a).length !== 10 || a.iss !== (simulator ? issuerScheme : demoIssuer) || a.aud !== (simulator ? walletScheme : walletOrigin) ||
         a.purpose !== program.purpose || a.limit !== program.limit || a.year !== program.year ||
         typeof a.agi_under !== 'boolean' || (a.filing_status !== 'single' && a.filing_status !== 'joint') ||
         !Number.isSafeInteger(a.iat) || !Number.isSafeInteger(a.exp) || a.exp !== a.iat + lifetime ||
