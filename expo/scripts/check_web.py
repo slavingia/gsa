@@ -138,6 +138,8 @@ def main():
                 return page.url.split("?")[0].rstrip("/").endswith("/prototype" + path)
 
             page.goto(URL)
+            visible(page.get_by_label("Login.gov", exact=True)).wait_for(timeout=8000); step("the app opens on its splash", 350)
+            page.wait_for_timeout(1100)
             see("Verified person"); step("wallet opens", 2200)
 
             # The cards can be picked up and moved.
@@ -304,6 +306,56 @@ def main():
             tap_label("Close"); tap_label("Close")
             tap_label("Account and settings"); tap("Start this wallet over"); see("agencies cannot rely on it yet"); step("Ana started over", 2200)
             expect("Ana's cards after starting over", order(), [])
+
+            # Signing in to the IRS app: it hands off to this one, the phone checks the face, and one confirmation goes back.
+            def hand_off():
+                page.goto(URL + "?start=irs")
+                see("Sign in to your account")
+                expect("the wallet is not shown first", held("Verified person. Open the details"), False)
+
+            def to_confirm():
+                tap_label("Continue with Login.gov", wait=300)
+                see("Checked with Face ID on this phone.")
+                page.wait_for_timeout(3200)
+
+            for height in (844, 664):
+                page.set_viewport_size({"width": 390, "height": height})
+                hand_off(); step(f"IRS app sign-in at {height}", 700)
+                tap_label("Continue with Login.gov", wait=350); step(f"Login.gov opens at {height}")
+                visible(page.get_by_text("Face ID", exact=True)).wait_for(timeout=4000); step(f"Face ID at {height}", 250)
+                visible(page.get_by_label("Face ID passed", exact=True)).wait_for(timeout=4000); step(f"Face ID passed at {height}", 200)
+                page.wait_for_timeout(900)
+                see("The IRS app will receive"); see("Jordan Rivera · from your wallet")
+                expect("a way back to the IRS app shows", held("Back to IRS"), True)
+                step(f"sign-in request at {height}", 500)
+                tap("Confirm and return to IRS", wait=250); step(f"returning to the IRS at {height}")
+                see("Welcome, Jordan Rivera"); see("Signed in with Login.gov"); step(f"signed in at the IRS at {height}", 800)
+            page.set_viewport_size({"width": 390, "height": 844})
+            tap_label("Back to Login.gov"); see("IRS app sign-in"); see("Verified name, account identifier"); step("the sign-in in Activity", 700)
+
+            hand_off(); to_confirm()
+            tap("Cancel"); see("Sign in to your account"); step("canceled, back at the IRS sign-in", 600)
+            to_confirm()
+            tap_label("Back to IRS"); see("Sign in to your account")
+            tap_label("Close the IRS app"); see("Verified person")
+            tap("Activity", wait=900)
+            expect("canceling logs nothing", page.get_by_text("IRS app sign-in").count(), 0)
+            step("nothing logged after canceling", 300)
+
+            tap("Wallet")
+            tap_label("Account and settings"); tap("Ana Lima"); tap("Sign in from the IRS app"); see("Sign in to your account")
+            tap_label("Continue with Login.gov", wait=3600)
+            see("You are signed in here, not verified yet."); step("not verified yet", 500)
+            tap("Verify without an SSN"); see("Agree and start"); step("leads to verifying", 600)
+
+            page.emulate_media(reduced_motion="reduce")
+            page.goto(URL)
+            visible(page.get_by_label("Login.gov", exact=True)).wait_for(timeout=8000); step("splash with reduced motion", 350)
+            page.wait_for_timeout(1000)
+            see("Verified person"); step("wallet after the still splash", 1500)
+            hand_off(); to_confirm(); step("sign-in request with reduced motion", 300)
+            tap("Confirm and return to IRS", wait=1400); see("Welcome, Jordan Rivera"); step("signed in with reduced motion", 500)
+            page.emulate_media(reduced_motion="no-preference")
             browser.close()
     finally:
         server.terminate()

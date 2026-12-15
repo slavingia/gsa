@@ -53,6 +53,10 @@ export default function Account() {
         <Row minHeight={64} left={<IconTile name="building" />} title="Read a federal ID card" sub="A PIV or CAC, checked without its PIN" right={chevron} onPress={() => router.push('/piv')} />
         <Row minHeight={64} left={<IconTile name="id" />} title="Read a license barcode" sub="A fallback that reads but cannot verify" right={chevron} onPress={() => router.push('/license-scan')} />
       </Sheet>
+      <Heading>Other apps</Heading>
+      <Sheet>
+        <Row first minHeight={64} left={<IconTile name="lock" />} title="Sign in from the IRS app" sub="How another app hands off to this one" right={chevron} onPress={() => router.push('/sign-in')} />
+      </Sheet>
       <Heading>Sound and touch</Heading>
       <Sheet>
         <Row

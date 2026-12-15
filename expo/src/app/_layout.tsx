@@ -1,15 +1,20 @@
 import { PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold, useFonts } from '@expo-google-fonts/public-sans';
-import { router, SplashScreen, Stack, type ErrorBoundaryProps, type Href } from 'expo-router';
+import { router, SplashScreen, Stack, usePathname, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastHost } from '../components/screen';
+import { Splash } from '../components/splash';
 import { loadSounds } from '../feel';
 import { FrameContext } from '../frame';
+import { replayOpening } from '../store';
 import { C } from '../theme';
+
+const STARTS: Record<string, Href> = { irs: '/sign-in' };
+const startAt = Platform.OS === 'web' && typeof window !== 'undefined' ? STARTS[new URLSearchParams(window.location.search).get('start') ?? ''] : undefined;
 
 // Keep the splash up until the typeface is ready, so the first frame is the real one.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -17,12 +22,21 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function Layout() {
   const [ready] = useFonts({ PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold });
   const window = useWindowDimensions();
+  const pathname = usePathname();
+  const [opened, setOpened] = useState(!!startAt);
+  const arrived = !startAt || pathname !== '/';
+  const [landed, setLanded] = useState(false);
+  if (arrived && !landed) setLanded(true);
 
   useEffect(() => {
     loadSounds();
   }, []);
   useEffect(() => {
     if (ready) SplashScreen.hide();
+  }, [ready]);
+  // An address can start somewhere other than the wallet, as ?start=irs does.
+  useEffect(() => {
+    if (ready && startAt) router.replace(startAt);
   }, [ready]);
   // A build can be told to open on one screen, for looking at it on a simulator where nothing can tap.
   useEffect(() => {
@@ -86,10 +100,20 @@ export default function Layout() {
               <Stack.Screen name="address" options={{ title: 'New address', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="delegate-done" options={{ title: 'Request sent', animation: 'fade' }} />
+              <Stack.Screen name="sign-in" options={{ title: 'Sign in with Login.gov', animation: 'fade' }} />
               <Stack.Screen name="account" options={{ title: 'Account', animation: 'slide_from_bottom' }} />
               <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
             </Stack>
             <ToastHost />
+            {startAt && !landed ? <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#FFFFFF' }} /> : null}
+            {opened ? null : (
+              <Splash
+                onDone={() => {
+                  setOpened(true);
+                  replayOpening();
+                }}
+              />
+            )}
           </FrameContext.Provider>
         </View>
       </View>

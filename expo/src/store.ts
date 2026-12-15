@@ -284,6 +284,17 @@ export function shareIrs(what: string[]) {
   });
 }
 
+/** Signs in to the IRS app from this one. The IRS app gets a verified name and an identifier, and the visit is logged. */
+export function signInIrs() {
+  set({
+    ...state,
+    log: [
+      { id: 'signin', icon: 'id', title: 'IRS app sign-in', what: 'Verified name, account identifier', meta: 'IRS · Face ID on this phone, today', status: 'Shared', active: false },
+      ...state.log.filter((e) => e.id !== 'signin'),
+    ],
+  });
+}
+
 /**
  * Puts a copy of a card in the phone's own wallet. The agency that issued the card issues the copy, so the log
  * names the agency. The copy stays until it is ended, like any other share that is still active.
