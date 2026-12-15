@@ -1,12 +1,12 @@
 # Working in this repo
 
-This repo is a static page (`index.html`) with its images, textures and fonts under `assets/`, and a clickable prototype of the same concept. GitHub Pages serves it at https://slavingia.github.io/gsa/. It is a personal design concept, not an official Login.gov or GSA product. Keep the "Concept, sample data" mark on every screen image.
+This repo is a static page (`index.html`) with its images, textures and fonts under `assets/`, and a clickable prototype of the same concept. GitHub Pages serves it at https://slavingia.github.io/gsa/. It is a personal design concept, not an official Login.gov or GSA product. The app no longer prints a "Concept, sample data" mark on its screens (Sahil, 2026-12-15: it is implied). The not-official statement stays on the site and in the README.
 
 ## The Expo prototype
 
 - `expo/` is the app (Expo Router, routes in `expo/src/app/`). `prototype/` is its web build, committed so GitHub Pages serves it at `/gsa/prototype/`.
 - After changing anything in `expo/`, run `npm run lint`, `npm run typecheck` and `npm run export:web` there, and commit the new `prototype/` with it. Then run `python3 scripts/check_web.py`: it taps and drags through the web build as both sample people, and fails on a console error, a failed request, or a card that ends up in the wrong place. For a focused run, use `python3 scripts/check_web.py --case navigation` or `--case renewal` or see `--help` for the other cases. Still run the whole check before committing.
-- The app keeps the "Concept, sample data" mark on every screen. Do not add fields that ask for real personal details such as a Social Security number, a password or a sign-in code. Offer invented choices instead. Write each app’s screens in its own voice. Keep caveats in the article and PR, together with the existing not-official statement on the site and beside the desktop phone.
+- The app’s screens carry no concept mark. A screen that has read something real says so in a mark at the top (`mark` on `Screen`). Files the app makes to download or share still say "Concept, sample data". The app icon and both splashes use Login.gov’s shield, from `logo.svg` in GSA-TTS/identity-idp (public domain, CC0). Do not add fields that ask for real personal details such as a Social Security number, a password or a sign-in code. Offer invented choices instead. Write each app’s screens in its own voice. Keep caveats in the article and PR, together with the existing not-official statement on the site and beside the desktop phone.
 - There are no dead ends. Every card opens, and every button and every row with a chevron leads somewhere. If a step cannot be built yet, leave its button out instead of having it say so.
 - Use only sample names and records. The sample people and cards are in `expo/src/data.ts`. The agency files are in `expo/src/records/files.ts`.
 

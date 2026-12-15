@@ -46,9 +46,7 @@ export default function Layout() {
 
   if (!ready && !error) {
     return (
-      <View style={{ flex: 1, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#FFFFFF' }}>Concept, sample data</Text>
-      </View>
+      <View style={{ flex: 1, backgroundColor: C.navy }} />
     );
   }
   return (
@@ -250,7 +248,6 @@ function About() {
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
     <View style={{ flex: 1, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
-      <Text style={{ color: '#FFFFFF' }}>Concept, sample data</Text>
       <Text accessibilityRole="header" style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700', textAlign: 'center' }}>
         Something went wrong
       </Text>

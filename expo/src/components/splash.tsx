@@ -77,17 +77,18 @@ export function Splash({ onDone, onChoose }: { onDone: () => void; onChoose: () 
         style={{ flex: 1 }}>
         <Texture source={DENIM} style={{ flex: 1 }}>
           <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
-          <View style={{ paddingTop: Math.max(insets.top, 10), alignItems: 'center' }}>
-            <View style={{ height: 26, paddingHorizontal: 13, borderRadius: 13, backgroundColor: 'rgba(6,11,26,0.78)', justifyContent: 'center' }}>
-              <Txt style={type(11.5, 16, 600, '#FFFFFF')}>Concept, sample data</Txt>
+          {/* The tile sits at the centre of the screen, where the system's own splash drew the same one. */}
+          <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }, mark]}>
+            <View style={{ width: 84, height: 84 }}>
+              <View style={{ borderRadius: 19, overflow: 'hidden' }}>
+                <PrintedMark name="login" width={84} />
+              </View>
+              <View style={{ position: 'absolute', top: 84 + 22, left: (84 - 185) / 2 }}>
+                <PrintedMark name="white" width={185} height={25} />
+              </View>
             </View>
-          </View>
-          <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 }, mark]}>
-            <View style={{ borderRadius: 19, overflow: 'hidden' }}>
-              <PrintedMark name="login" width={84} />
-            </View>
-            <PrintedMark name="white" width={185} height={25} />
           </Animated.View>
+          <View style={{ flex: 1 }} />
           <View style={{ alignItems: 'center', paddingBottom: Math.max(insets.bottom, 14) + 14 }}>
             <Txt style={type(13, 18, 500, 'rgba(255,255,255,0.62)')}>Hold to choose a person</Txt>
           </View>

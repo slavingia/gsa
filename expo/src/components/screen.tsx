@@ -94,7 +94,7 @@ type ScreenProps = {
   stack?: ReactNode;
   /** A credential card shown under the title. It brings its own arrival, so it is left out of the stagger. */
   card?: ReactNode;
-  /** Replaces the words in the mark at the top, on the one screen that can read something real. */
+  /** Words for a mark at the top, on a screen that has read something real. No mark otherwise. */
   mark?: string;
   overlay?: ReactNode;
   children?: ReactNode;
@@ -110,7 +110,7 @@ function denimAt(at: number, alpha: number) {
   return `rgba(${mix(43, 5)},${mix(65, 12)},${mix(108, 34)},${alpha})`;
 }
 
-export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, overlay, mark = 'Concept, sample data', children }: ScreenProps) {
+export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, overlay, mark, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
@@ -151,9 +151,13 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
         <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
         {/* The mark sits above everything on the screen, a carried card included. */}
         <View style={{ paddingTop: top, alignItems: 'center', zIndex: 20, pointerEvents: 'none' }}>
-          <View style={styles.pill}>
-            <Txt style={type(11.5, 16, 600, '#FFFFFF')}>{mark}</Txt>
-          </View>
+          {mark ? (
+            <View style={styles.pill}>
+              <Txt style={type(11.5, 16, 600, '#FFFFFF')}>{mark}</Txt>
+            </View>
+          ) : (
+            <View style={styles.pillSpace} />
+          )}
         </View>
         {overlay}
         <View style={styles.bar}>
@@ -230,6 +234,7 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
 
 const styles = StyleSheet.create({
   interior: { flex: 1, backgroundColor: C.denim, overflow: 'hidden' },
+  pillSpace: { height: 26 },
   pill: { height: 26, paddingHorizontal: 13, borderRadius: 13, backgroundColor: 'rgba(6,11,26,0.78)', justifyContent: 'center' },
   bar: { height: 52, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   barSide: { width: 44, height: 44 },
