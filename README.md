@@ -79,7 +79,7 @@ These are the only screens that take a typed password or code. Never type a real
 
 The prototype's story reads a sample chip in software, so the step works in a browser. No browser can reach a real passport's chip, and neither can a simulator: that takes a phone's NFC radio in a native build.
 
-"Read a passport chip" on the Account screen is the reader on its own. In a browser or a simulator it reads a sample passport or a sample identity card. In a native build on a phone with NFC it reads a real passport, identity card or residence permit: type the document number, date of birth and date of expiry printed on it, or the six-digit card access number on the front of a card, and hold the phone to the document. What it reads is shown on that screen and nowhere else. It is not saved or sent.
+"Read a passport chip" on the Account screen is the reader on its own. In a browser or a simulator it reads a sample passport or a sample identity card. In a native build on a phone with NFC it reads a real passport, identity card or residence permit: type the document number, date of birth and date of expiry printed on it, or the six-digit card access number on the front of a card, and hold the phone to the document. What it reads is shown on that screen and nowhere else. It is not saved or sent. The three details typed to open the chip are kept on the phone for the next try, until **Forget these details** is pressed.
 
 The screen says, in plain words, how the chip was opened (PACE or Basic Access Control, the cipher, the curve or group, and how the key was mapped), whether the chip proved it is the original and not a copy of its files and by which check, and whether the files are the ones the issuing country signed and which list vouched for that country's certificate.
 
@@ -140,8 +140,8 @@ Apple Wallet and Google Wallet can each hold an ID made from a U.S. passport. Th
 
 ### What has and has not been checked
 
-- **Nothing here has been run against a real passport, card or chip.** Every result comes from the standard's worked examples, OpenSSL, or a chip written in software in this repo. Real chips differ from the standard in small ways, and the first real read will likely find some.
-- The radio code in `expo/src/chip/nfc.ts` is checked only through a stand-in for the radio. The native iOS build was last run in a simulator, before this work, and a simulator has no NFC. No native build was made for this change.
+- **One real document has been read: a U.S. passport, on an iPhone 16 Pro, on 2026-12-15.** It opened with Basic Access Control and 3DES (that chip offers no PACE), all four files read matched the signed list, the RSA signature was valid, and the signer chained to the U.S. country certificate in the bundled master lists. The chip offers no check for a copy. Nothing else has met a real chip: no PACE, no Chip or Active Authentication, no identity card, no Android phone. Those results still come from the standard's worked examples, OpenSSL, or a chip written in software in this repo, and a first real read of each will likely find differences.
+- The radio code in `expo/src/chip/nfc.ts` has run on one iPhone against that one passport. The Android path is checked only through a stand-in for the radio.
 - The table above says, for each protocol, whether it is checked against a worked example or only against the software chip. The software chip and the reader share their arithmetic, so a mistake in both would not show.
 - The arithmetic is plain BigInt and does not run in constant time. That is acceptable for a concept that reads a document its holder is holding. It is not how a product should do it.
 - Revocation lists are checked when given, and none is given: the screen says "no revocation list to check".

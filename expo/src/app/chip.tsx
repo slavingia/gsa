@@ -5,6 +5,7 @@ import { Image, TextInput, View } from 'react-native';
 import { MASTER_LIST, masterListAnchors, readSample, readSampleCard, type ChipKey, type ChipRead } from '../chip';
 import { nfcAvailable, readOverNfc } from '../chip/nfc';
 import { proofing } from '../chip/proofing';
+import { forget, recall, remember } from '../chip/remember';
 import type { Progress } from '../chip/reader';
 import { SAMPLE_CARD, SAMPLE_KEY } from '../chip/sample';
 import { Button } from '../components/glass';
@@ -72,9 +73,25 @@ export default function Chip() {
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [result, setResult] = useState<{ read: ChipRead; real: boolean; encrypted?: number } | null>(null);
+  const [kept, setKept] = useState(false);
   useEffect(() => {
     nfcAvailable().then(setNfc);
+    // Details typed on an earlier visit, kept on this phone, fill the form again.
+    recall().then((saved) => {
+      if (!saved) return;
+      setNumber(saved.number);
+      setBorn(saved.born);
+      setExpires(saved.expires);
+      setKept(true);
+    });
   }, []);
+  const clear = () => {
+    forget();
+    setNumber('');
+    setBorn('');
+    setExpires('');
+    setKept(false);
+  };
   const zone = number.length >= 5 && born.length === 6 && expires.length === 6;
   const ready = zone || can.length === 6;
 
@@ -82,6 +99,7 @@ export default function Chip() {
     setFailed(null);
     setResult(null);
     setBusy('Hold the document to the phone');
+    if (zone) remember({ number, born, expires }).then(() => setKept(true));
     try {
       // The zone opens every chip. The number on the front of a card opens only a chip that speaks PACE.
       const key: ChipKey = zone ? { documentNumber: number, birthDate: born, expiryDate: expires } : { can };
@@ -146,7 +164,7 @@ export default function Chip() {
           </>
         )
       }>
-      <Intro>{nfc ? 'Reads the chip in a passport, identity card or residence permit with this phone’s NFC. Nothing is saved or sent anywhere.' : 'The reader that a phone would point at a passport or an identity card, pointed at sample chips instead.'}</Intro>
+      <Intro>{nfc ? 'Reads the chip in a passport, identity card or residence permit with this phone’s NFC. The three details you type are kept on this phone for next time. What the chip holds is not saved or sent.' : 'The reader that a phone would point at a passport or an identity card, pointed at sample chips instead.'}</Intro>
       {nfc ? (
         <>
           <Heading>From the photo page, or the back of a card</Heading>
@@ -155,6 +173,11 @@ export default function Chip() {
             <Field label="Date of birth" hint="YYMMDD" value={born} onChange={setBorn} numeric />
             <Field label="Date of expiry" hint="YYMMDD" value={expires} onChange={setExpires} numeric />
           </Sheet>
+          {kept ? (
+            <Sheet mt={8}>
+              <Row first minHeight={48} title="Forget these details" sub="Removes the three saved from this phone" onPress={clear} sound="end" />
+            </Sheet>
+          ) : null}
           <Heading>Or the six digits on the front of a card</Heading>
           <Sheet>
             <Field first label="Card access number" hint="Printed near the photo" value={can} onChange={setCan} numeric />
