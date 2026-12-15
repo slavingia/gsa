@@ -3,7 +3,7 @@ import { checkIncome, demoIssuer, startIncome, walletOrigin, type Challenge } fr
 const storageKey = 'walletconcept.income.pending';
 
 export async function askForIncome(signal: AbortSignal, snapshot: () => unknown) {
-  if (typeof window === 'undefined' || location.origin !== walletOrigin || window.top !== window.self || !globalThis.crypto?.subtle) return false;
+  if (typeof window === 'undefined' || typeof location === 'undefined' || location.origin !== walletOrigin || window.top !== window.self || !globalThis.crypto?.subtle) return false;
   try {
     const response = await fetch(demoIssuer + '/.well-known/income-demo.json', {
       credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', signal,
@@ -21,7 +21,7 @@ export async function askForIncome(signal: AbortSignal, snapshot: () => unknown)
 }
 
 export function receiveIncome<T>() {
-  if (typeof window === 'undefined' || location.origin !== walletOrigin) return;
+  if (typeof window === 'undefined' || typeof location === 'undefined' || location.origin !== walletOrigin) return;
   const page = window as Window & { __incomeReply?: string };
   const fragment = page.__incomeReply;
   delete page.__incomeReply;

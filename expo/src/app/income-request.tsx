@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
@@ -11,6 +11,7 @@ import { Intro, Note, Row, Sheet, Txt } from '../components/ui';
 import { feel } from '../feel';
 import { closeFlow } from '../navigation';
 import { program, type IncomeProof, type Outcome } from '../proof/income';
+import { currentSignIn, paired, switchForProof } from '../proof/simulator';
 import { openIssuer, saveIncome, takeIncomeReply, useWallet } from '../store';
 import { C, type } from '../theme';
 
@@ -48,15 +49,20 @@ const outcomes = {
 };
 
 export default function IncomeRequest() {
-  const { income } = useWallet();
+  const { income, personaId } = useWallet();
+  const { rejected } = useLocalSearchParams<{ rejected?: string }>();
   const [reply] = useState(takeIncomeReply);
-  const [result, setResult] = useState<IncomeProof | Outcome | 'other' | 'waiting'>(reply ? 'waiting' : 'back');
+  const [result, setResult] = useState<IncomeProof | Outcome | 'other' | 'waiting'>(reply ? 'waiting' : paired && rejected ? 'invalid' : 'back');
   const [busy, setBusy] = useState(false);
   const opening = useRef<AbortController | null>(null);
-  useFocusEffect(useCallback(() => () => {
+  const cancel = useCallback(() => {
     opening.current?.abort();
     opening.current = null;
-  }, []));
+  }, []);
+  useEffect(() => cancel, [cancel]);
+  useFocusEffect(useCallback(() => () => {
+    if (!currentSignIn()) cancel();
+  }, [cancel]));
   useEffect(() => {
     if (!reply) return;
     let active = true;
@@ -73,6 +79,15 @@ export default function IncomeRequest() {
     const controller = new AbortController();
     opening.current = controller;
     setBusy(true);
+    if (paired) {
+      const result = personaId === 'jordan' ? await switchForProof(paired, controller.signal) : 'offline';
+      if (opening.current !== controller) return;
+      opening.current = null;
+      setBusy(false);
+      if (result === 'declined') saveIncome(result);
+      setResult(result);
+      return;
+    }
     const timer = setTimeout(() => controller.abort(), 4000);
     const opened = await openIssuer(controller.signal);
     clearTimeout(timer);
@@ -120,7 +135,9 @@ export default function IncomeRequest() {
       actions={
         <>
           <Button primary label={busy ? 'Opening IRS app' : 'Open IRS app'} busy={busy} onPress={ask} />
-          <Button label="Prove it another way" disabled={busy} onPress={() => setResult('other')} />
+          {busy && paired
+            ? <Button label="Cancel request" onPress={() => opening.current?.abort()} sound="back" />
+            : <Button label="Prove it another way" disabled={busy} onPress={() => setResult('other')} />}
         </>
       }>
       <View style={{ borderTopWidth: 1, borderColor: C.hair, paddingVertical: 14, gap: 12 }}>

@@ -11,7 +11,8 @@ class WalletHandler(SimpleHTTPRequestHandler):
         pass
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-store")
+        cache = "private, max-age=3600" if self.path == "/favicon.ico" else "no-store"
+        self.send_header("Cache-Control", cache)
         self.send_header("Referrer-Policy", "origin")
         super().end_headers()
 

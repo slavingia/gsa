@@ -2730,7 +2730,11 @@ def income(w: Wallet):
         page.remove_listener("request", local_only)
 
     with running(wallet_server(0)) as origin:
-        page.goto(origin + "/?start=verified")
+        response = page.goto(origin + "/?start=verified")
+        w.expect("the wallet page stays out of the cache", response.headers.get("cache-control"), "no-store")
+        icon = page.request.get(origin + "/favicon.ico")
+        w.expect("the offline wallet icon loads", icon.status, 200)
+        w.expect("only the icon can be reused offline", icon.headers.get("cache-control"), "private, max-age=3600")
         w.see("Verified person")
         w.tap("Activity", wait=500)
         w.expect("activity route", urlsplit(page.url).path, "/activity")

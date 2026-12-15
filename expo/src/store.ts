@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 import { incomeAnswer, program, returnStatus, type IncomeProof, type Outcome } from './proof/income';
 import { askForIncome, receiveIncome } from './proof/income-link';
+import { paired } from './proof/simulator';
 import { options, type Method } from './proof/options';
 
 export type Ended = { text: string; undo: () => void };
@@ -101,7 +102,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
   };
 }
 
-const start = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('start');
+const start = paired ? 'verified' : typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('start');
 const alerts = start === 'renewal' || start === 'mismatch';
 const records: Renewal['records'] = start === 'mismatch' ? 'differ' : 'agree';
 let sequence = 0;
@@ -131,6 +132,14 @@ export function takeIncomeReply() {
 
 export function openIssuer(signal: AbortSignal) {
   return askForIncome(signal, () => ({ wallet: state, sequence }));
+}
+
+export function recordSignIn() {
+  const entry: LogEntry = {
+    id: 'sign-in-' + ++sequence, title: 'IRS app', icon: 'id', status: 'Shared',
+    what: 'Verified name and account identifier', meta: 'Today · signed in with Face ID',
+  };
+  set({ ...state, log: [entry, ...state.log] });
 }
 
 export function saveIncome(income: IncomeProof | 'declined') {

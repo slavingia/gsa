@@ -8,6 +8,7 @@ import { Heading, Note, Row, Sheet, Status } from '../components/ui';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
 import { incomeAnswer, incomeDate, program, returnStatus, verifyIncome } from '../proof/income';
+import { paired } from '../proof/simulator';
 import { show, useWallet } from '../store';
 import { C } from '../theme';
 
@@ -37,7 +38,7 @@ export default function Income() {
   const dates = incomeDate(a.iat) + ' – ' + incomeDate(a.exp);
   const present = async () => {
     setBusy(true);
-    const checked = await verifyIncome(signed, challenge);
+    const checked = await verifyIncome(signed, challenge, undefined, paired);
     if (!active.current) return;
     setBusy(false);
     if (typeof checked === 'string' || JSON.stringify(checked.attribute) !== JSON.stringify(a)) {

@@ -4,7 +4,7 @@ import { PublicSans_600SemiBold } from '@expo-google-fonts/public-sans/600SemiBo
 import { PublicSans_700Bold } from '@expo-google-fonts/public-sans/700Bold';
 import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800ExtraBold';
 import { useFonts } from 'expo-font';
-import { SplashScreen, Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
+import { router, SplashScreen, Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Linking, Platform, Text, useWindowDimensions, View } from 'react-native';
@@ -17,6 +17,7 @@ import { Tap } from '../components/motion';
 import { RefundTransfer } from '../components/refund-transfer';
 import { loadSounds } from '../feel';
 import { FrameContext } from '../frame';
+import { useSignIn } from '../proof/simulator';
 import { clearShowing, useWallet } from '../store';
 import { C } from '../theme';
 
@@ -76,6 +77,10 @@ function WalletFrame() {
 function Routes() {
   const pathname = usePathname();
   const { proof, personaId } = useWallet();
+  const request = useSignIn();
+  useEffect(() => {
+    if (request && pathname !== '/sign-in') router.push('/sign-in');
+  }, [pathname, request]);
   const still = useReducedMotion();
   const sheet = still ? 'none' : 'slide_from_bottom';
   const result = still ? 'none' : 'fade';
@@ -85,6 +90,7 @@ function Routes() {
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
       <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
+      <Stack.Screen name="sign-in" options={{ title: 'Sign-in request', gestureEnabled: false, animation: result }} />
       <Stack.Protected guard={!proof}>
         <Stack.Screen name="alternative" options={{ title: 'Verify your identity' }} />
         <Stack.Protected guard={personaId === 'jordan'}>
