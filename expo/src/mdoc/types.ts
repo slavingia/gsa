@@ -11,6 +11,12 @@
 export const MDL_DOCTYPE = 'org.iso.18013.5.1.mDL';
 export const MDL_NAMESPACE = 'org.iso.18013.5.1';
 export const AAMVA_NAMESPACE = 'org.iso.18013.5.1.aamva';
+export const PHOTO_ID_DOCTYPE = 'org.iso.23220.photoid.1';
+export const PHOTO_ID_NAMESPACE = 'org.iso.23220.1';
+export const ID_PASS_DOCTYPE = 'com.google.wallet.idcard.1';
+export const ID_PASS_NAMESPACE = MDL_NAMESPACE;
+export const DOC_TYPES = [MDL_DOCTYPE, PHOTO_ID_DOCTYPE, ID_PASS_DOCTYPE];
+export const DOC_TYPE_NAME: Record<string, string> = { [MDL_DOCTYPE]: 'Driver’s license or state ID', [PHOTO_ID_DOCTYPE]: 'ID pass (photo ID)', [ID_PASS_DOCTYPE]: 'ID pass' };
 
 /** What a reader asks for: the elements it wants from each namespace, and whether it intends to keep each one. */
 export type ItemsRequest = {
@@ -34,7 +40,7 @@ export type Issuer = {
    * Where the trust came from: AAMVA's Digital Trust Service list, the app's own sample issuer (only ever for the
    * sample IDs the prototype makes), or nothing.
    */
-  trustSource: 'vical' | 'sample' | 'none';
+  trustSource: 'vical' | 'state' | 'sample' | 'none';
 };
 
 export type Verified = {
@@ -51,7 +57,7 @@ export type Verified = {
 
 /** A root certificate a trust list vouches for, with the jurisdiction it belongs to. */
 export type TrustAnchor = { certificate: Uint8Array /* DER */; name: string; country?: string; state?: string };
-export type TrustList = { source: 'vical' | 'sample'; anchors: TrustAnchor[]; issued?: string; version?: string };
+export type TrustList = { source: 'vical' | 'state' | 'sample'; anchors: TrustAnchor[]; issued?: string; version?: string };
 
 /**
  * Implemented in mdoc/verify.ts. Checks a DeviceResponse (CBOR bytes) that answered a request made in the session the

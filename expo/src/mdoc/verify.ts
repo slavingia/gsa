@@ -74,7 +74,7 @@ function issuerFrom(signer: Cert, trust: TrustList[]): { issuer: Issuer; detail?
       if (signedBy(signer, root))
         return {
           issuer: { name: anchor.name, country: anchor.country ?? root.subjectNames.C, state: anchor.state ?? jurisdiction(root.subjectNames.C, root.subjectNames.ST), trusted: true, trustSource: list.source },
-          detail: `${root.subjectNames.CN ?? anchor.name}${list.source === 'vical' ? ', on AAMVA’s list' : ', the sample issuer'}`,
+          detail: `${root.subjectNames.CN ?? anchor.name}${list.source === 'vical' ? ', on AAMVA’s list' : list.source === 'state' ? ', from the issuer’s own site' : ', the sample issuer'}`,
         };
     }
   const n = signer.subjectNames;

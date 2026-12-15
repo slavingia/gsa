@@ -3992,6 +3992,42 @@ def personas(w: Wallet):
     w.step("account with readers", 400)
 
 
+def readers(w: Wallet):
+    page = w.page
+    page.add_init_script("Object.defineProperty(window, 'DigitalCredential', { value: undefined })")
+
+    def shot(name):
+        w.see("Concept, sample data")
+        page.wait_for_timeout(500)
+        print(f"{name:34s} {', '.join(page.evaluate('window.__sfx.splice(0)')) or '-'}", flush=True)
+        if w.shots:
+            w.count += 1
+            page.screenshot(path=w.shots / f"{w.count:02d}-{name.replace(' ', '-')}.png")
+
+    for height in (844, 664):
+        w.start(height)
+        w.tap_label("Account and settings")
+        w.see("Read an ID nearby")
+        w.expect("the iPhone-only reader is offered in a browser", page.get_by_text("Check an age in person", exact=True).count(), 0)
+        w.tap("Ask for a mobile ID")
+        w.see("No wallet here, so the sample wallet answers.")
+        w.see("Concept, sample data")
+        w.tap("Ask the sample wallet")
+        w.see("ISO 18013-7 Annex C")
+        w.see("Request signed")
+        w.see("No signing service is set up, so the request went out unsigned")
+        w.see("Every check passed.")
+        shot(f"mobile ID asked without a signing service at {height}")
+        w.tap_label("Close")
+        w.tap("Read an ID nearby")
+        w.see("No Bluetooth here, so a sample phone stands in.")
+        w.expect("a tap is offered in a browser", page.get_by_text("Tap the phones together instead", exact=True).count(), 0)
+        w.tap("Read the sample phone")
+        w.see("Every check passed.")
+        shot(f"nearby reader at {height}")
+        w.tap_label("Close")
+
+
 def api(w: Wallet):
     page = w.page
     node = shutil.which("node") or sys.exit("The sign-in screens are checked against idp-mock, which needs node on the PATH.")
@@ -4145,6 +4181,7 @@ CASES = {
     "motion": reduced_motion,
     "proofs": proof_cases,
     "income": income,
+    "readers": readers,
     "api": api,
 }
 
