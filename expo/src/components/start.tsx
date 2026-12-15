@@ -9,7 +9,7 @@ import { Tap } from './motion';
 import { Action, blue, Body, gray, ink, Link, LoginHeader, Page, Title } from './portal/page';
 import { Icon, Txt } from './ui';
 
-export function Start({ handoff }: { handoff?: Handoff }) {
+export function Start({ handoff, cancel = goToIRS }: { handoff?: Handoff; cancel?: () => void }) {
   const person = usePersona();
   const utah = person.id === 'jordan';
   const short = useShort();
@@ -48,7 +48,7 @@ export function Start({ handoff }: { handoff?: Handoff }) {
               <Body small>{utah ? 'We ask only for what this sign-in needs. The IRS gets your verified name and an identifier for your account. It won’t see your ID.' : 'The IRS gets your verified name and an identifier for your account. It won’t see your ID or selfie.'}</Body>
             </View>
           </View>
-          <Link label="Cancel and return to IRS" onPress={goToIRS} center />
+          <Link label="Cancel and return to IRS" onPress={cancel} center />
         </>}
       </View>
     </Page>

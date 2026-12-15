@@ -41,3 +41,14 @@ test('wrong key, altered signature, dates, device key and salts fail', async () 
   ]) assert.equal(await checkSample({ ...sample, ...diff }, testKey, date), 'invalid');
   for (const when of ['bad', '2026-11-30T23:59:59Z', sample.validUntil]) assert.equal(await checkSample(sample, testKey, when), 'invalid');
 });
+
+test('a native build, with no Web Crypto, checks the same signature in JavaScript', async () => {
+  const subtle = globalThis.crypto.subtle;
+  Object.defineProperty(globalThis.crypto, 'subtle', { value: undefined, configurable: true });
+  try {
+    assert.equal(await checkSample(sample, testKey, date), 'verified');
+    assert.equal(await checkSample({ ...sample, fields: { ...sample.fields, family_name: 'Other' } }, testKey, date), 'invalid');
+  } finally {
+    Object.defineProperty(globalThis.crypto, 'subtle', { value: subtle, configurable: true });
+  }
+});
