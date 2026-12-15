@@ -2467,6 +2467,9 @@ CAMERA_SPY = r"""
 def sign_in(w: Wallet):
     page = w.page
     w.see("Sign in to your account")
+    if page.get_by_text("Hold either button to choose a person").count():
+        page.get_by_role("button", name="Sign in", exact=True).click()
+        page.get_by_text("Hold either button to choose a person").wait_for(state="detached")
     w.expect("no tax data before sign-in", page.get_by_text("Account balance", exact=True).count(), 0)
     w.expect("no cards before proof", w.order(), [])
     w.expect("no tabs before proof", page.get_by_role("tab").count(), 0)
@@ -3960,6 +3963,32 @@ def personas(w: Wallet):
         w.step(f"chooser from a hold, {height}", 700)
         w.tap_label("Close")
         w.see("Verified person")
+
+    for height in (844, 664):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url)
+        w.see("Hold either button to choose a person")
+        page.evaluate("document.fonts.ready")
+        page.wait_for_timeout(2200)
+        w.in_view("Hold either button to choose a person", one_line=True)
+        w.expect("the welcome waits for a choice", page.get_by_role("button", name="Sign in", exact=True).count(), 1)
+        if w.shots:
+            page.screenshot(path=w.shots / f"welcome-{height}.png")
+        for name in ("Sign in", "Create an account"):
+            box = page.get_by_role("button", name=name, exact=True).bounding_box()
+            page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            page.mouse.down()
+            page.wait_for_timeout(750)
+            page.mouse.up()
+            w.see("Each one starts fresh at the beginning.")
+            w.step(f"chooser from holding {name}, {height}", 500)
+            page.goto(w.url)
+            w.see("Hold either button to choose a person")
+        page.get_by_role("button", name="Sign in", exact=True).click()
+        page.get_by_text("Hold either button to choose a person").wait_for(state="detached")
+        w.expect("a tap opens no chooser", page.get_by_text("Each one starts fresh at the beginning.").count(), 0)
+        w.see("Continue with")
+        w.step(f"welcome tapped through, {height}", 400)
 
     page.set_viewport_size({"width": 390, "height": 844})
     splash()

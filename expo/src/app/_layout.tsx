@@ -22,7 +22,7 @@ import { RecordTransfer } from '../records/transfer';
 import { loadSounds } from '../feel';
 import { Arrivals } from '../notify/inbox';
 import { FrameContext } from '../frame';
-import { advanceHandoff, changeHandoff, clearShowing, replayOpening, resumingIncome, useWallet } from '../store';
+import { advanceHandoff, changeHandoff, clearShowing, namedStart, replayOpening, resumingIncome, useWallet } from '../store';
 import { C } from '../theme';
 
 // Keep the splash up until the typeface is ready, so the first frame is the real one.
@@ -104,6 +104,7 @@ function Opening() {
   if (!opened || handoff?.step === 'opening') {
     return (
       <Splash
+        wait={!opened && !handoff && !namedStart}
         onChoose={() => {
           setOpened(true);
           if (handoff) changeHandoff(handoff, null);

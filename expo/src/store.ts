@@ -139,6 +139,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
 
 const query = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
 const start = query?.get('authorization') ? 'api' : query?.get('start') ?? null;
+export const namedStart = start !== null || Boolean(process.env.EXPO_PUBLIC_START_AT);
 const connected = query?.has('notify') ?? false;
 let chosen = scenarioFor(start);
 let sequence = 0;
