@@ -3,7 +3,7 @@ import type { CreationOptions, RequestOptions } from './client';
 const decode = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(text.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
 const encode = (bytes: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-export const passkeysAvailable = () => typeof window !== 'undefined' && typeof window.PublicKeyCredential === 'function' && window.isSecureContext;
+export const passkeysAvailable = () => typeof window !== 'undefined' && typeof window.PublicKeyCredential === 'function' && window.isSecureContext && !/^[\d.:[\]]+$/.test(window.location.hostname);
 
 export async function createPasskey(options: CreationOptions) {
   const credential = (await navigator.credentials.create({

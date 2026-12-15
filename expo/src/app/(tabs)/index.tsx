@@ -1,88 +1,123 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { Redirect, router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FullCard } from '../../components/cards';
-import { Avatar, Button } from '../../components/glass';
+import { geometry } from '../../components/faces/geometry';
+import { Avatar, Button, Glass } from '../../components/glass';
+import { Tap } from '../../components/motion';
+import { IRS } from '../../components/portal/irs';
+import { Notification, Review } from '../../components/portal/review';
 import { Screen } from '../../components/screen';
+import { Start } from '../../components/start';
 import { PeekStack } from '../../components/stack';
-import { Txt } from '../../components/ui';
-import { ALL_CARDS, heldFor } from '../../data';
-import { useFrame } from '../../frame';
-import { usePersona, useWallet } from '../../store';
+import { Icon, Txt } from '../../components/ui';
+import { heldFor } from '../../data';
+import { feel, timeline } from '../../feel';
+import { useFrame, useShort } from '../../frame';
+import { difference } from '../../records/compare';
+import { openRecord } from '../../records/directory';
+import { dateInReview } from '../../records/routes';
+import { dismissReviewAlert, takeLanding, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
-// Everything on the wallet that is not the stack of tucked cards, in points: the top bar, title, the full card,
-// the pocket and the tab bar. What is left decides how much of each tucked card can show.
-const FIXED = 568;
-
 export default function Wallet() {
+  const { surface, sessions } = useWallet();
+  const { start } = useLocalSearchParams<{ start?: string }>();
+  if (surface === 'wallet' && start === 'income') return <Redirect href="/income-request" />;
+  if (surface === 'wallet') return <VerifiedWallet />;
+  if (surface === 'login') return <Start />;
+  if (surface === 'review' && sessions[0] && !sessions[0].ended) return <Review session={sessions[0]} />;
+  return <IRS />;
+}
+
+function ReviewAlert() {
+  const found = useReview();
+  const insets = useSafeAreaInsets();
+  const waiting = !!found?.renewal.alert && found.renewal.status === 'due';
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => {
+    if (waiting) return timeline([[1500, () => { setArrived(true); feel('tick', 'light'); }]]);
+  }, [waiting]);
+  if (!found || !waiting || !arrived) return null;
+  const open = () => {
+    dismissReviewAlert();
+    router.push('/renewal');
+  };
+  return <Notification top={Math.max(insets.top, 10) + 34} message={`Utah DWS: your family’s Medicaid review is due ${found.review.due.split(',')[0]}.`} onPress={open} dismiss={dismissReviewAlert} />;
+}
+
+function VerifiedWallet() {
+  const { opening, order, children, files, copies, log } = useWallet();
+  useEffect(() => {
+    const to = takeLanding();
+    if (to) router.navigate(to);
+  }, [opening]);
   const person = usePersona();
-  const { opening, delegates, order, children, verified } = useWallet();
+  const delegates = useDelegates();
+  const mismatch = difference(files);
+  const birthDate = copies.dmv?.fields['Date of birth'];
+  const datesDiffer = birthDate && birthDate !== files.state?.fields['Date of birth'];
+  const dateStatus = dateInReview(log) ? 'Date in review' : 'Dates differ';
+  const comparison = mismatch?.label ?? (datesDiffer ? dateStatus : undefined);
   const frame = useFrame();
   const insets = useSafeAreaInsets();
-  // The cards this person holds now. A card that has been added is in the store's order.
-  const ids = ALL_CARDS.filter((c) => order.includes(c));
-  const count = ids.length;
+  const count = order.length;
 
   // The opening plays again when the person changes, a card is added or a replay is asked for, but only once the
   // wallet is back in view. A new card comes up out of the pocket with the rest.
-  const want = `${person.id}-${opening}-${count}-${verified}`;
-  const [playing, setPlaying] = useState(want);
+  const want = `${person.id}-${opening}-${count}`;
+  const focused = useIsFocused();
+  const [playing, setPlaying] = useState(focused ? want : '');
   useFocusEffect(useCallback(() => setPlaying(want), [want]));
 
   // Every card counts: the one on top, the tucked ones, and the ones held for a child.
-  const held = heldFor(children);
+  const held = heldFor(children, useAnswer('claim') === 'Shared');
   const kids = children.length === 1 ? 'child' : 'children';
   // The line has to fit on one row, so it says less about each thing when there is more to say.
   const summary = [`${1 + count + held} cards`, held ? `${held} ${delegates.length ? 'for' : 'held for'} your ${kids}` : null, delegates.length ? `${delegates.length} acting for you` : null, held || delegates.length ? null : 'last checked today'].filter(Boolean).join(' · ');
 
-  const room = frame.height - Math.max(insets.top, 10) - Math.max(insets.bottom, 14) - FIXED - 12;
-  // On a short screen the full card loses its row of details and the count line goes, which frees 100 points.
-  const slots = Math.max(1, count);
-  const compact = room / slots < 30;
-  const step = Math.round(Math.max(28, Math.min(48, (room + (compact ? 100 : 0)) / slots)));
+  const short = useShort();
+  const usable = frame.height - Math.max(insets.top, 10) - Math.max(insets.bottom, 14);
+  const header = 78 + (short ? 8 : 54);
+  const pocket = 91;
+  const tabs = 79;
+  const space = usable - header - pocket - tabs - 8;
+  const full = geometry('person', frame.width - 40).height;
+  const showCount = space >= full + 28 + count * 40;
+  const compact = count > 7 && space < 86 + count * 40;
+  const room = space - (showCount ? 28 : 0) + (compact ? 62 : 0);
+  const height = Math.max(compact ? 78 : 86, Math.min(full, room - count * (short && count >= 7 ? 40 : 44)));
+  const step = Math.max(28, Math.min(count < 6 ? 66 : 54, Math.floor((room - height) / count)));
 
-  // Someone with no Social Security number is signed in and nothing more. Their card has no seal, and the one
-  // thing to do is verify.
-  if (!verified) {
-    return (
-      <Screen
-        key={playing}
-        title="Wallet"
-        tabs
-        right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
-        card={<FullCard arrive="drop" delay={140} bare tilt="free" onPress={() => router.push('/itin')} pressLabel="Signed in, not verified. Verify without a Social Security number." bg={C.silver} ink title="Signed in" label="Name" value={person.name} labelColor="#4A5568" fields={[['Identity', 'Not verified'], ['Taxpayer ID', 'ITIN'], ['SSN', 'None']]} />}
-        actions={
-          <>
-            <Button primary label="Verify without an SSN" onPress={() => router.push('/itin')} />
-            <Txt style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center' }]}>
-              Signed in · agencies cannot rely on it yet
-            </Txt>
-          </>
-        }
-      />
-    );
-  }
-
+  if (!playing) return null;
   return (
     <Screen
-      key={playing}
       title="Wallet"
+      nav={compact ? 'plus' : undefined}
       tabs
+      overlay={<ReviewAlert key={playing} />}
+      besideTitle={comparison ? (
+        <Tap accessibilityRole="button" accessibilityLabel={comparison} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={() => mismatch ? router.push('/compare') : openRecord('dmv')}>
+          <Glass radius={18} style={{ height: 36, paddingLeft: 14, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>{comparison}</Txt>
+            <Icon name="next" size={16} color="#FFFFFF" />
+          </Glass>
+        </Tap>
+      ) : null}
       right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
-      stack={<PeekStack key={ids.join()} ids={ids} step={step} />}
-      card={<FullCard arrive="drop" delay={140} stamp quietStamp compact={compact} tilt="free" onPress={() => router.push('/person')} pressLabel="Verified person. Open the details." bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[['Assurance', 'IAL2'], ['Issued by', 'GSA'], ['Valid thru', '12 / 2031']]} />}
-      actions={
+      stack={<PeekStack key={playing} ids={order} step={step} />}
+      card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp height={height} tilt="free" onPress={() => router.push('/person')} design="person" />}
+      actions={compact ? null : (
         <>
           <Button label="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />
-          {compact ? null : (
+          {!showCount ? null : (
             <Txt style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center' }]}>
               {summary}
             </Txt>
           )}
         </>
-      }
+      )}
     />
   );
 }

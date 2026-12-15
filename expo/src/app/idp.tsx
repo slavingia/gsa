@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
@@ -7,7 +7,7 @@ import { Toggle } from '../components/controls';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { chevron, Heading, IconTile, Intro, Note, Row, Sheet, Status, Txt } from '../components/ui';
-import { API, idp, IdpError, keep, reachable, type Authenticator, type Flow, type FlowKind } from '../idp/client';
+import { API, idp, IdpError, keep, reachable, takeArrival, type Authenticator, type Flow, type FlowKind } from '../idp/client';
 import { Fact, Field, LinkRow, MockInbox, Problem } from '../idp/parts';
 import { SAMPLE_ACCOUNTS, TYPED } from '../idp/samples';
 import { createPasskey, passkeysAvailable, answerWithPasskey } from '../idp/webauthn';
@@ -38,7 +38,6 @@ function leave(url: string) {
 
 export default function Idp() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ authorization?: string; start?: string }>();
   const [state, setState] = useState<'checking' | 'down' | 'ready'>('checking');
   const [flow, setFlow] = useState<Flow | null>(null);
   const [error, setError] = useState<IdpError | null>(null);
@@ -89,14 +88,15 @@ export default function Idp() {
   const connect = useCallback(async () => {
     if (!(await reachable())) return setState('down');
     await run(async () => {
-      if (params.authorization) {
-        keep.set('authorization', params.authorization);
+      const from = takeArrival();
+      if (from) {
+        keep.set('authorization', from.authorization);
         await idp.cancel();
-        return idp.start(params.start === 'create_account' ? 'create_account' : 'sign_in', params.authorization);
+        return idp.start(from.create ? 'create_account' : 'sign_in', from.authorization);
       }
       return idp.resume();
     });
-  }, [params.authorization, params.start, run]);
+  }, [run]);
 
   useEffect(() => {
     const timer = setTimeout(connect, 0);
@@ -348,7 +348,7 @@ export default function Idp() {
         };
       case 'setup_totp':
         return {
-          title: 'Add an authentication app',
+          title: 'Authentication app',
           lead: 'Add the key to your app, then enter its code.',
           body: (
             <>
@@ -366,7 +366,7 @@ export default function Idp() {
         };
       case 'setup_backup_codes':
         return {
-          title: 'Save your backup codes',
+          title: 'Your backup codes',
           lead: 'Each works once. Keep them somewhere safe.',
           body: (
             <>
@@ -474,7 +474,7 @@ export default function Idp() {
         };
       case 'verify_evidence':
         return {
-          title: EVIDENCE[step.evidence].title,
+          title: step.evidence === 'passport_chip' ? 'Passport chip' : 'Mobile ID',
           lead: 'A sample is read here. Nothing real is asked for.',
           body: (
             <>
@@ -507,7 +507,7 @@ export default function Idp() {
         };
       case 'consent':
         return {
-          title: `Share with ${step.service_provider.name}`.length > 30 ? 'Share your information' : `Share with ${step.service_provider.name}`,
+          title: 'Agree to share',
           lead: 'You can end this later under Connected services.',
           body: (
             <>

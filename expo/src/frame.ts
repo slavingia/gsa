@@ -10,8 +10,8 @@ export const useFrame = () => useContext(FrameContext);
 
 /**
  * True when the screen is too short for the roomy layout: a phone browser with its bars showing, most phones once
- * the notch and home bar are taken out, a laptop window. Inner screens then put their title in the top bar, shorten
- * the card and let the hint line scroll with the rest, so the fullest screens still fit without scrolling.
+ * the notch and home bar are taken out, a laptop window. Screens then put their title in the top bar, shorten
+ * the card and let the hint line scroll with the rest, to make room for the choices.
  */
 export function useShort() {
   const { height } = useFrame();

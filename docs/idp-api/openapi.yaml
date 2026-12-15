@@ -1,0 +1,692 @@
+openapi: 3.1.0
+info:
+  title: Identity provider API (concept)
+  version: 0.1.0
+  summary: A sketch of the API a Login.gov front end could be built on.
+  description: |
+    A personal design concept. No one at GSA, Login.gov or any agency has asked for it or agreed to it.
+
+    The API is a state machine. A client starts a flow, draws the step it is given, posts what the person
+    entered, and gets the next step. `GET /api/v1/flows/{id}` answers "what step is next" at any time, so a
+    flow can be picked up after a reload.
+
+    `x-replaces` on an operation or a step names the controllers in GSA-TTS/identity-idp
+    (commit cfe211fe82a280586c556b2a291e443e5d544389) whose pages it would stand in for.
+    `x-mock` says whether `idp-mock/` implements it: `built`, `test-mode` or `contract-only`.
+
+    The mock authenticates a flow with a bearer secret and a session with a bearer token. The design for
+    the real service is a first-party HttpOnly cookie, a required custom header and an Origin check on the
+    web, and a device-bound key on native. See README.md.
+servers:
+  - url: http://127.0.0.1:4180
+    description: idp-mock
+tags:
+  - name: flows
+    description: Sign in, create an account, reset a password, add a sign-in method.
+  - name: account
+    description: A signed-in person's account.
+  - name: protocol
+    description: What an agency's system talks to. Unchanged in shape from OpenID Connect today.
+  - name: mock
+    description: Present only in the mock.
+
+paths:
+  /api/v1/flows:
+    post:
+      tags: [flows]
+      summary: Start a flow
+      x-replaces: [users/sessions#new, sign_up/registrations#new, users/reset_passwords#new]
+      x-mock: built
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: { enum: [sign_in, create_account, reset_password] }
+                authorization:
+                  type: string
+                  description: The id the authorize endpoint put in the address, when an agency sent the person.
+      responses:
+        '201':
+          description: The flow, with the secret that later calls must present. The secret is returned once.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Flow'
+                  - type: object
+                    required: [secret]
+                    properties: { secret: { type: string } }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/flows/{id}:
+    parameters:
+      - $ref: '#/components/parameters/FlowId'
+    get:
+      tags: [flows]
+      summary: What step is next
+      x-mock: built
+      security: [{ flowSecret: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Flow' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [flows]
+      summary: Cancel a flow
+      x-replaces: [sign_up/cancellations, idv/cancellations]
+      x-mock: built
+      security: [{ flowSecret: [] }]
+      responses:
+        '204': { description: Cancelled. }
+  /api/v1/flows/{id}/steps/{step}:
+    parameters:
+      - $ref: '#/components/parameters/FlowId'
+      - name: step
+        in: path
+        required: true
+        description: |
+          The `kind` of the flow's current step, or one of three actions: `switch_mfa` (body `{method}`)
+          to use another sign-in method, `resend` to send a new text message, `back` to return to the
+          choice of method or of evidence. Any other value answers 409 `step_out_of_order` with the
+          current step's kind.
+        schema: { type: string }
+    post:
+      tags: [flows]
+      summary: Submit a step
+      x-mock: built
+      security: [{ flowSecret: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StepInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Flow' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/authorizations/{id}:
+    get:
+      tags: [flows]
+      summary: What an agency asked for
+      x-replaces: [openid_connect/authorization (the page shown after validation)]
+      x-mock: built
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The agency, the scopes and the attributes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  service_provider: { $ref: '#/components/schemas/ServiceProvider' }
+                  scopes: { type: array, items: { type: string } }
+                  acr: { enum: [auth-only, verified] }
+                  attributes: { type: array, items: { $ref: '#/components/schemas/Attribute' } }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /api/v1/session:
+    get:
+      tags: [account]
+      summary: Who is signed in
+      x-replaces: [GET /api/internal/sessions]
+      x-mock: built
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: The session.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  email: { type: string }
+                  authenticated_at: { type: string, format: date-time }
+                  identity_verified: { type: boolean }
+        '401': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [account]
+      summary: Sign out
+      x-replaces: [sign_out, users/sessions#destroy]
+      x-mock: built
+      security: [{ session: [] }]
+      responses:
+        '204': { description: Signed out. }
+  /api/v1/account:
+    get:
+      tags: [account]
+      summary: The account
+      x-replaces: [accounts#show, accounts/connected_services, accounts/history, accounts/two_factor_authentication]
+      x-mock: built
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '401': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [account]
+      summary: Delete the account
+      x-replaces: [users/delete]
+      x-mock: contract-only
+      security: [{ session: [] }]
+      responses:
+        '204': { description: Deleted. }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v1/account/email:
+    post:
+      tags: [account]
+      summary: Ask to change the email address
+      description: Needs a recent sign-in. Sends a code to the new address.
+      x-replaces: [users/emails]
+      x-mock: built
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email], properties: { email: { type: string, format: email } } }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/account/email/confirm:
+    post:
+      tags: [account]
+      summary: Confirm the new address
+      x-replaces: [users/email_confirmations]
+      x-mock: built
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string } } }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/account/password:
+    post:
+      tags: [account]
+      summary: Change the password
+      description: Needs a recent sign-in. Ends the account's other sessions.
+      x-replaces: [users/passwords]
+      x-mock: built
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: { type: string }
+                new_password: { type: string, minLength: 12 }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/account/authenticators:
+    post:
+      tags: [account]
+      summary: Start adding a sign-in method
+      description: Returns a flow that begins at `setup_mfa` and ends at `complete` with `next` set to `account`.
+      x-replaces: [users/two_factor_authentication_setup, users/totp_setup, users/phone_setup, users/webauthn_setup, users/backup_code_setup]
+      x-mock: built
+      security: [{ session: [] }]
+      responses:
+        '201': { $ref: '#/components/responses/Flow' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v1/account/authenticators/backup_codes:
+    post:
+      tags: [account]
+      summary: Replace the backup codes
+      x-replaces: [users/backup_code_setup]
+      x-mock: built
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Ten new codes, shown once.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  codes: { type: array, items: { type: string } }
+                  account: { $ref: '#/components/schemas/Account' }
+  /api/v1/account/authenticators/{id}:
+    delete:
+      tags: [account]
+      summary: Remove a sign-in method
+      description: Refused with 409 `last_authenticator` when it is the only one.
+      x-replaces: [users/auth_app, users/webauthn, users/edit_phone, users/piv_cac, DELETE /api/internal/two_factor_authentication/*]
+      x-mock: built
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/account/connected_services/{client_id}:
+    delete:
+      tags: [account]
+      summary: Disconnect an agency
+      x-replaces: [users/service_provider_revoke]
+      x-mock: built
+      security: [{ session: [] }]
+      parameters:
+        - { name: client_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/account/remembered_devices:
+    delete:
+      tags: [account]
+      summary: Forget every remembered browser
+      x-replaces: [users/forget_all_browsers]
+      x-mock: built
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+
+  /.well-known/openid-configuration:
+    get:
+      tags: [protocol]
+      summary: Discovery
+      x-replaces: [openid_connect/configuration]
+      x-mock: built
+      responses:
+        '200': { description: The OpenID Connect discovery document. Only `authorization_code` is listed as a grant type. }
+  /openid_connect/authorize:
+    get:
+      tags: [protocol]
+      summary: Where an agency sends the browser
+      description: |
+        Stays a server endpoint. It validates the client, the return address and PKCE, stores the request,
+        and redirects to the front end with `?authorization=<id>`. An unknown client or return address
+        answers 400 and does not redirect.
+      x-replaces: [openid_connect/authorization]
+      x-mock: built
+      parameters:
+        - { name: client_id, in: query, required: true, schema: { type: string } }
+        - { name: redirect_uri, in: query, required: true, schema: { type: string, format: uri } }
+        - { name: response_type, in: query, required: true, schema: { const: code } }
+        - { name: scope, in: query, required: true, schema: { type: string }, description: 'Space separated: openid, email, profile, address.' }
+        - { name: acr_values, in: query, schema: { enum: [auth-only, verified] } }
+        - { name: state, in: query, schema: { type: string } }
+        - { name: nonce, in: query, schema: { type: string } }
+        - { name: code_challenge, in: query, required: true, schema: { type: string } }
+        - { name: code_challenge_method, in: query, required: true, schema: { const: S256 } }
+        - { name: prompt, in: query, schema: { enum: [create] }, description: Start at account creation. }
+      responses:
+        '302': { description: To the front end, or back to the agency with an error. }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/openid_connect/token:
+    post:
+      tags: [protocol]
+      summary: Trade the code
+      description: Authorization code with PKCE only. A password is never accepted here.
+      x-replaces: [openid_connect/token]
+      x-mock: built
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [grant_type, code, code_verifier, client_id, redirect_uri]
+              properties:
+                grant_type: { const: authorization_code }
+                code: { type: string }
+                code_verifier: { type: string }
+                client_id: { type: string }
+                redirect_uri: { type: string }
+      responses:
+        '200':
+          description: An access token and an ES256 ID token.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token: { type: string }
+                  token_type: { const: Bearer }
+                  expires_in: { type: integer }
+                  id_token: { type: string }
+        '400':
+          description: An OAuth error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  error_description: { type: string }
+  /api/openid_connect/userinfo:
+    get:
+      tags: [protocol]
+      summary: The attributes the person agreed to share
+      x-replaces: [openid_connect/user_info]
+      x-mock: built
+      responses:
+        '200': { description: Claims. `sub` differs for each agency. }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/openid_connect/certs:
+    get:
+      tags: [protocol]
+      summary: Signing keys
+      x-replaces: [openid_connect/certs]
+      x-mock: built
+      responses:
+        '200': { description: A JWK set. }
+  /openid_connect/logout:
+    get:
+      tags: [protocol]
+      summary: Logout that an agency starts
+      x-replaces: [openid_connect/logout]
+      x-mock: A redirect only.
+      responses:
+        '302': { description: To the registered return address, or to the front end. }
+
+  /mock/inbox:
+    get:
+      tags: [mock]
+      summary: Messages and codes the mock "sent"
+      description: Exists so the mock can be used without mail or a phone. A real service never returns these.
+      responses:
+        '200': { description: Recent messages, and the current code for each authentication app. }
+  /mock/events:
+    get:
+      tags: [mock]
+      summary: The mock's event log
+      description: Stands in for the analytics events the server logs at each transition.
+      responses:
+        '200': { description: Recent events. }
+
+components:
+  securitySchemes:
+    flowSecret:
+      type: http
+      scheme: bearer
+      description: The secret returned when the flow was started.
+    session:
+      type: http
+      scheme: bearer
+      description: The session token from a flow's `complete` step.
+  parameters:
+    FlowId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    Flow:
+      description: The flow and its current step.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Flow' }
+    Account:
+      description: The account.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Account' }
+    Error:
+      description: |
+        Every error has this shape. Codes: `credentials_invalid`, `account_locked`, `code_invalid`,
+        `code_expired`, `mfa_locked`, `rate_limited`, `email_invalid`, `phone_invalid`,
+        `password_too_short`, `password_too_common`, `method_unknown`, `not_acknowledged`,
+        `evidence_unsupported`, `evidence_rejected`, `webauthn_invalid`, `origin_not_allowed`,
+        `step_out_of_order`, `flow_complete`, `flow_not_found`, `flow_secret_invalid`, `flow_expired`,
+        `authorization_invalid`, `client_unknown`, `redirect_uri_mismatch`, `session_invalid`,
+        `reauthentication_required`, `last_authenticator`, `authenticator_not_found`,
+        `service_not_found`, `not_found`, `server_error`.
+      headers:
+        Retry-After:
+          description: Sent with 429.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string, description: Words a screen can show as they are. }
+            field: { type: string, description: The input the error is about. }
+            attempts_remaining: { type: integer }
+            retry_after: { type: integer, description: Seconds. }
+            current: { type: string, description: 'With `step_out_of_order`: the step the flow is at.' }
+    ServiceProvider:
+      type: object
+      properties:
+        client_id: { type: string }
+        name: { type: string }
+        tier: { enum: [redirect_only, entry_and_exit, app_handoff, attested_capture] }
+    Attribute:
+      type: object
+      properties:
+        name: { enum: [email, given_name, family_name, birthdate, address] }
+        label: { type: string }
+        value: { type: [string, 'null'] }
+    Authenticator:
+      type: object
+      properties:
+        id: { type: string }
+        method: { enum: [webauthn, totp, sms, backup_code] }
+        label: { type: string }
+        phishing_resistant: { type: boolean }
+    Flow:
+      type: object
+      required: [id, kind, step, expires_at]
+      properties:
+        id: { type: string }
+        kind: { enum: [sign_in, create_account, reset_password, add_authenticator] }
+        expires_at: { type: string, format: date-time }
+        service_provider:
+          oneOf: [{ $ref: '#/components/schemas/ServiceProvider' }, { type: 'null' }]
+        step: { $ref: '#/components/schemas/Step' }
+    Account:
+      type: object
+      properties:
+        email: { type: string }
+        pending_email: { type: [string, 'null'] }
+        identity_verified: { type: boolean }
+        profile: { type: [object, 'null'] }
+        authenticators: { type: array, items: { $ref: '#/components/schemas/Authenticator' } }
+        connected_services:
+          type: array
+          items:
+            type: object
+            properties:
+              client_id: { type: string }
+              name: { type: string }
+              attributes: { type: array, items: { type: string } }
+              connected_at: { type: string, format: date-time }
+        remembered_devices: { type: integer }
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              event: { type: string }
+              at: { type: string, format: date-time }
+    StepInput:
+      type: object
+      description: The fields depend on the step. Each step below lists its input under `x-input`.
+      additionalProperties: true
+    Step:
+      type: object
+      required: [kind]
+      description: |
+        `kind` says which screen to draw. The other fields are what that screen needs. A client that
+        meets a kind it does not know should say so and offer to continue in a browser.
+      discriminator: { propertyName: kind }
+      properties:
+        kind: { type: string }
+      x-steps:
+        email_password:
+          x-replaces: [users/sessions#create]
+          x-mock: built
+          x-input: { email: string, password: string, device_token: 'string, optional', recaptcha_token: 'string, contract only' }
+          x-next: [mfa_*, verify_start, consent, complete]
+        mfa_totp:
+          x-replaces: [two_factor_authentication/totp_verification]
+          x-mock: built
+          x-output: { alternatives: 'Authenticator[]', can_remember_device: boolean }
+          x-input: { code: string, remember_device: boolean }
+        mfa_sms:
+          x-replaces: [two_factor_authentication/otp_verification, users/two_factor_authentication]
+          x-mock: built
+          x-output: { phone: masked string, alternatives: 'Authenticator[]', can_remember_device: boolean }
+          x-input: { code: string, remember_device: boolean }
+        mfa_voice:
+          x-replaces: [two_factor_authentication/otp_verification]
+          x-mock: contract-only
+        mfa_backup_code:
+          x-replaces: [two_factor_authentication/backup_code_verification]
+          x-mock: built
+          x-output: { remaining: integer, alternatives: 'Authenticator[]' }
+          x-input: { code: string }
+        mfa_webauthn:
+          x-replaces: [two_factor_authentication/webauthn_verification]
+          x-mock: test-mode
+          x-output: { public_key: 'challenge, rp_id, allow_credentials, user_verification, timeout', alternatives: 'Authenticator[]' }
+          x-input: { credential_id: string, client_data_json: base64url, authenticator_data: base64url, signature: base64url, remember_device: boolean }
+        mfa_piv_cac:
+          x-replaces: [two_factor_authentication/piv_cac_verification, users/piv_cac_login]
+          x-mock: contract-only
+          x-output: { present_url: 'the certificate service to send the browser to' }
+        mfa_personal_key:
+          x-replaces: [two_factor_authentication/personal_key_verification]
+          x-mock: contract-only
+        rules_of_use:
+          x-replaces: [users/rules_of_use]
+          x-mock: contract-only
+        enter_email:
+          x-replaces: [sign_up/registrations#create]
+          x-mock: built
+          x-input: { email: string }
+        confirm_email:
+          x-replaces: [sign_up/email_confirmations]
+          x-mock: built, with a typed code where the real service sends a link
+          x-output: { email: string }
+          x-input: { code: string }
+        create_password:
+          x-replaces: [sign_up/passwords]
+          x-mock: built
+          x-output: { email: string, min_length: integer }
+          x-input: { password: string }
+        setup_mfa:
+          x-replaces: [users/two_factor_authentication_setup]
+          x-mock: built
+          x-output: { methods: 'method, label, hint, phishing_resistant', configured: 'method[]' }
+          x-input: { method: 'webauthn | totp | sms | backup_codes' }
+        setup_totp:
+          x-replaces: [users/totp_setup]
+          x-mock: built
+          x-output: { secret: base32, otpauth_uri: string }
+          x-input: { code: string }
+        setup_phone:
+          x-replaces: [users/phone_setup]
+          x-mock: built
+          x-input: { phone: string }
+        setup_phone_confirm:
+          x-replaces: [two_factor_authentication/otp_verification]
+          x-mock: built
+          x-output: { phone: masked string }
+          x-input: { code: string }
+        setup_backup_codes:
+          x-replaces: [users/backup_code_setup]
+          x-mock: built
+          x-output: { codes: 'string[]' }
+          x-input: { saved: true }
+        setup_webauthn:
+          x-replaces: [users/webauthn_setup]
+          x-mock: test-mode
+          x-output: { public_key: 'challenge, rp, user, pub_key_cred_params, authenticator_selection, timeout' }
+          x-input: { credential_id: string, client_data_json: base64url, attestation_object: base64url, name: string }
+        reset_request:
+          x-replaces: [users/reset_passwords#create, forgot_password]
+          x-mock: built
+          x-input: { email: string }
+        reset_confirm:
+          x-replaces: [users/reset_passwords#edit]
+          x-mock: built, with a typed code where the real service sends a link
+          x-input: { code: string }
+        new_password:
+          x-replaces: [users/reset_passwords#update]
+          x-mock: built
+          x-input: { password: string }
+        verify_start:
+          x-replaces: [idv/welcome, idv/agreement, idv/how_to_verify, idv/choose_id_type]
+          x-mock: built
+          x-output: { reason: string, evidence: 'kinds offered now', other_ways: 'kinds in the contract only' }
+          x-input: { evidence: 'passport_chip | mobile_id' }
+        verify_evidence:
+          x-replaces: []
+          x-mock: test-mode
+          x-output: { evidence: string, nonce: string }
+          x-input: { checks_passed: boolean, claims: 'given_name, family_name, birthdate, address' }
+          description: |
+            In the mock the app reports its own result. The contract for a real server is the signed
+            document itself (the chip's security object and data groups, or the mobile ID's response and
+            session transcript) bound to `nonce`, for the server to verify.
+        verify_document_capture:
+          x-replaces: [idv/document_capture, idv/image_uploads, idv/hybrid_handoff, idv/hybrid_mobile/*, POST /api/verify/images]
+          x-mock: contract-only
+        verify_selfie:
+          x-replaces: [idv/document_capture]
+          x-mock: contract-only
+        verify_ssn:
+          x-replaces: [idv/ssn, idv/enter_dob_ssn]
+          x-mock: contract-only
+        verify_address:
+          x-replaces: [idv/address]
+          x-mock: contract-only
+        verify_phone:
+          x-replaces: [idv/phone, idv/otp_verification]
+          x-mock: contract-only
+        verify_by_mail:
+          x-replaces: [idv/by_mail/*]
+          x-mock: contract-only
+        verify_in_person:
+          x-replaces: [idv/in_person/*, GET /api/usps_locations]
+          x-mock: contract-only
+        verify_review:
+          x-replaces: [idv/verify_info]
+          x-mock: built
+          x-output: { evidence: string, claims: object, test_mode: boolean }
+          x-input: { confirmed: true }
+        consent:
+          x-replaces: [sign_up/completions]
+          x-mock: built
+          x-output: { service_provider: ServiceProvider, attributes: 'Attribute[]', first_time: boolean }
+          x-input: { agree: boolean }
+        complete:
+          x-replaces: [openid_connect/authorization (the redirect), saml_idp, users/sp_handoff_bounced]
+          x-mock: built
+          x-output:
+            session_token: 'when the person is now signed in'
+            device_token: 'when they asked to remember this browser'
+            redirect_to: 'the agency address to go to, carrying a code or an error'
+            service_provider: ServiceProvider
+            declined: 'true when consent was refused'
+            next: 'sign_in after a password reset, account after adding a sign-in method'

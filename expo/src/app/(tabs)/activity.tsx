@@ -2,17 +2,20 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { EndShare, useEnding } from '../../components/end-share';
 import { Flash, Leaving, Tap } from '../../components/motion';
+import { Sessions } from '../../components/portal/sessions';
 import { Screen } from '../../components/screen';
 import { Heading, IconTile, Sheet, Txt } from '../../components/ui';
 import type { LogEntry } from '../../data';
-import { feel } from '../../feel';
-import { endAll, endShare, useWallet } from '../../store';
+import { useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
-const COLOR: Record<LogEntry['status'], string> = { Active: C.green, Shared: C.ink2, Declined: C.red, Expired: C.ink2, Ended: C.ink2 };
+const COLOR: Record<LogEntry['status'], string> = { Active: C.green, Shared: C.ink2, Declined: C.red, Expired: C.ink2, Ended: C.ink2, Deposited: C.green, Verified: C.green, Pulled: C.ink2, Exported: C.ink2, Refused: C.ink2, Blocked: C.ink2, 'In review': C.blue };
 
 function Entry({ e, first, fresh, onEnd }: { e: LogEntry; first: boolean; fresh: boolean; onEnd?: () => void }) {
+  const [details, setDetails] = useState(false);
+  const receipt = e.receipt;
   return (
     <View>
       <Flash on={fresh} />
@@ -29,11 +32,27 @@ function Entry({ e, first, fresh, onEnd }: { e: LogEntry; first: boolean; fresh:
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <Txt style={[type(12.5, 17, 400, C.ink2), { flex: 1 }]}>{e.meta}</Txt>
             {onEnd ? (
-              <Tap accessibilityRole="button" accessibilityLabel={`End sharing with ${e.title}`} hitSlop={14} sound={null} hap={null} onPress={onEnd}>
-                <Txt style={type(13.5, 18, 600, C.red)}>End</Txt>
-              </Tap>
+              <EndShare label={receipt ? `End sharing ${e.title}` : e.delegate ? `End access for ${e.delegate.name}` : `End sharing with ${e.title}${e.copy ? ` for ${e.what}` : ''}`} onPress={onEnd} />
             ) : null}
           </View>
+          {receipt ? (
+            <View>
+              <Tap accessibilityRole="button" accessibilityLabel={`${details ? 'Hide details' : 'See details'} · ${e.title}`}
+                accessibilityState={{ expanded: details }} onPress={() => setDetails(!details)}
+                style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingRight: 14 }}>
+                <Txt style={type(14, 18, 600, C.blue)}>{details ? 'Hide details' : 'See details'}</Txt>
+              </Tap>
+              {details ? (
+                <View style={{ paddingBottom: 6, gap: 5 }}>
+                  <Txt style={type(14, 19, 500)}>{receipt.refusal ?? receipt.purpose}</Txt>
+                  {receipt.facts.map(([label, value]) => (
+                    <Txt key={label} style={type(14, 19, 400, C.ink2)}>{`${label} · ${value}`}</Txt>
+                  ))}
+                  {e.status === 'Active' ? <Txt style={type(14, 19, 400, C.ink2)}>Ending access stops updates. The agency keeps earlier copies.</Txt> : null}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       </View>
     </View>
@@ -47,8 +66,7 @@ export default function Activity() {
 }
 
 function Log() {
-  const { log } = useWallet();
-  const [leaving, setLeaving] = useState<string | null>(null);
+  const { rows: log, leaving, end, all, onGone, notice } = useEnding(useWallet().log);
   // Entries added since you last looked glow briefly, so you can see what your last action logged.
   const seen = useRef(new Set(log.map((e) => `${e.id}-${e.status}`)));
   const [fresh, setFresh] = useState<string[]>([]);
@@ -59,16 +77,18 @@ function Log() {
       keys.forEach((k) => seen.current.add(k));
     }, [log]),
   );
-  const active = log.filter((e) => e.active);
-  const past = log.filter((e) => !e.active);
+  const active = log.filter((e) => e.status === 'Active');
+  const past = log.filter((e) => e.status !== 'Active');
   const key = (e: LogEntry) => `${e.id}-${e.status}`;
   return (
-    <Screen title="Activity" tabs>
+    <Screen title="Activity" tabs notice={notice}>
+      <Sessions />
       <Heading
         mt={14}
         right={
           active.length > 1 ? (
-            <Tap accessibilityRole="button" accessibilityLabel="End all sharing" hitSlop={12} sound="end" hap="warning" onPress={endAll}>
+            <Tap accessibilityRole="button" accessibilityLabel="End all sharing" sound="end" hap="warning" onPress={all}
+              style={{ minHeight: 44, marginTop: -10, marginBottom: -5, marginRight: -8, paddingHorizontal: 8, justifyContent: 'center' }}>
               <Txt style={[type(13.5, 18, 600, '#FFB4AB'), onDenim]}>End all</Txt>
             </Tap>
           ) : undefined
@@ -78,23 +98,8 @@ function Log() {
       <Sheet>
         {active.length === 0 ? <Txt style={[type(15, 21, 400, C.ink2), { padding: 16 }]}>Nothing is shared right now.</Txt> : null}
         {active.map((e, i) => (
-          <Leaving
-            key={key(e)}
-            gone={leaving === e.id}
-            onGone={() => {
-              // Clear the mark first: if this is undone, the entry must come back at rest, not folding again.
-              setLeaving(null);
-              endShare(e.id);
-            }}>
-            <Entry
-              e={e}
-              first={i === 0}
-              fresh={fresh.includes(key(e))}
-              onEnd={() => {
-                feel('end', 'warning');
-                setLeaving(e.id);
-              }}
-            />
+          <Leaving key={key(e)} gone={leaving === e.id} onGone={onGone}>
+            <Entry e={e} first={i === 0} fresh={fresh.includes(key(e))} onEnd={() => end(e.id)} />
           </Leaving>
         ))}
       </Sheet>

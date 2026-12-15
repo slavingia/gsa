@@ -45,7 +45,7 @@ function passwordMatches(stored, password) {
 
 const backupCode = () => `${token(3).replace(/[-_]/g, 'x').slice(0, 4)}-${token(3).replace(/[-_]/g, 'x').slice(0, 4)}-${token(3).replace(/[-_]/g, 'x').slice(0, 4)}`.toLowerCase();
 
-const maskPhone = (phone) => phone.replace(/\d(?=(?:\D*\d){4})/g, '*');
+const maskPhone = (phone) => `***-***-${phone.replace(/\D/g, '').slice(-4)}`;
 const validEmail = (email) => typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
 
 export const SEED = {
@@ -795,7 +795,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       emit('authorization_requested', { sp: params.client_id });
       const target = new URL(frontend);
       target.searchParams.set('authorization', id);
-      if (params.prompt === 'create') target.searchParams.set('start', 'create_account');
+      if (params.prompt === 'create') target.searchParams.set('flow', 'create_account');
       if (params.login_hint) target.searchParams.set('login_hint', params.login_hint);
       return { redirect: target.toString() };
     },

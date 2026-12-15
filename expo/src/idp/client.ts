@@ -73,6 +73,14 @@ export class IdpError extends Error {
 export const API = process.env.EXPO_PUBLIC_IDP_API ?? 'http://127.0.0.1:4180';
 
 const web = Platform.OS === 'web' && typeof sessionStorage !== 'undefined';
+const arrival = web ? new URLSearchParams(location.search) : null;
+let arrived = arrival?.get('authorization') ? { authorization: arrival.get('authorization') as string, create: arrival.get('flow') === 'create_account' } : null;
+
+export function takeArrival() {
+  const from = arrived;
+  arrived = null;
+  return from;
+}
 const memory = new Map<string, string>();
 
 export const keep = {
