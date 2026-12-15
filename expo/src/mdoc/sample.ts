@@ -9,8 +9,8 @@ import { ascii, unhex } from '../chip/bytes';
 import { PERSONAS, type PersonaId } from '../data';
 import { encode, Tagged } from './cbor';
 import { coseKey, signSign1 } from './cose';
-import { SAMPLE_DEVICE_KEYS, SAMPLE_ISSUERS } from './sample-keys';
-import { AAMVA_NAMESPACE, MDL_DOCTYPE, MDL_NAMESPACE, type ItemsRequest, type SampleHolder } from './types';
+import { SAMPLE_DEVICE_KEYS, SAMPLE_ID_PASS_ISSUER, SAMPLE_ISSUERS } from './sample-keys';
+import { AAMVA_NAMESPACE, ID_PASS_DOCTYPE, ID_PASS_NAMESPACE, MDL_DOCTYPE, MDL_NAMESPACE, PHOTO_ID_DOCTYPE, PHOTO_ID_NAMESPACE, type ItemsRequest, type SampleHolder } from './types';
 import { deviceAuthenticationBytes } from './verify';
 
 const fullDate = (iso: string) => new Tagged(1004, iso);
@@ -68,6 +68,33 @@ export function sampleElements(person: PersonaId): Record<string, Record<string,
   };
 }
 
+const ID_PASSES: Partial<Record<PersonaId, { family: string; given: string }>> = {
+  jordan: { family: 'Rivera', given: 'Jordan' },
+};
+
+export const SAMPLE_ID_PASS_HOLDERS = Object.keys(ID_PASSES) as PersonaId[];
+
+export function sampleIdPassElements(person: PersonaId, docType: string): Record<string, Record<string, unknown>> | undefined {
+  const pass = ID_PASSES[person];
+  const ns = docType === PHOTO_ID_DOCTYPE ? PHOTO_ID_NAMESPACE : docType === ID_PASS_DOCTYPE ? ID_PASS_NAMESPACE : undefined;
+  if (!pass || !ns) return undefined;
+  return {
+    [ns]: {
+      family_name: pass.family,
+      given_name: pass.given,
+      birth_date: fullDate(usDate(PERSONAS[person].born)),
+      issue_date: fullDate('2025-03-01'),
+      expiry_date: fullDate('2030-03-01'),
+      issuing_country: 'US',
+      issuing_authority: SAMPLE_ID_PASS_ISSUER.name,
+      document_number: '000000000',
+      nationality: 'US',
+      age_over_18: true,
+      age_over_21: true,
+    },
+  };
+}
+
 /** One element as the issuer signs it: IssuerSignedItemBytes. The salt is fixed per element so issuing is repeatable. */
 function item(person: string, ns: string, digestID: number, id: string, value: unknown) {
   const random = sha256(ascii(`sample salt/${person}/${ns}/${id}`)).slice(0, 16);
@@ -75,11 +102,11 @@ function item(person: string, ns: string, digestID: number, id: string, value: u
 }
 
 /** Issues a sample person's license: every element, and the issuer's signed security object over all of them. */
-export function issueSample(person: PersonaId, now = new Date()) {
-  const elements = sampleElements(person);
+export function issueSample(person: PersonaId, now = new Date(), docType: string = MDL_DOCTYPE) {
   const l = LICENSES[person];
-  if (!elements || !l) return undefined;
-  const issuer = SAMPLE_ISSUERS[l.state];
+  const elements = docType === MDL_DOCTYPE ? sampleElements(person) : sampleIdPassElements(person, docType);
+  const issuer = docType === MDL_DOCTYPE ? (l ? SAMPLE_ISSUERS[l.state] : undefined) : SAMPLE_ID_PASS_ISSUER;
+  if (!elements || !issuer) return undefined;
   const items: Record<string, Record<string, Tagged>> = {};
   const digests = new Map<string, Map<number, Uint8Array>>();
   for (const [ns, values] of Object.entries(elements)) {
@@ -99,7 +126,7 @@ export function issueSample(person: PersonaId, now = new Date()) {
     ['digestAlgorithm', 'SHA-256'],
     ['valueDigests', digests],
     ['deviceKeyInfo', new Map([['deviceKey', coseKey(devicePoint)]])],
-    ['docType', MDL_DOCTYPE],
+    ['docType', docType],
     ['validityInfo', new Map([['signed', tdate(signed)], ['validFrom', tdate(signed)], ['validUntil', tdate(new Date(signed.getTime() + 365 * 86_400_000))]])],
   ]);
   const payload = encode(new Tagged(24, encode(mso)));
@@ -114,7 +141,7 @@ export const sampleTranscript = (handover: unknown = 'sample session') => encode
 export const sampleHolder: SampleHolder = async ({ request, sessionTranscript, person = 'jordan' }) => respond(request, sessionTranscript, person as PersonaId);
 
 export function respond(request: ItemsRequest, sessionTranscript: Uint8Array, person: PersonaId, now = new Date()): Uint8Array {
-  const issued = request.docType === MDL_DOCTYPE ? issueSample(person, now) : undefined;
+  const issued = issueSample(person, now, request.docType);
   if (!issued) return encode(new Map<string, unknown>([['version', '1.0'], ['documentErrors', [new Map([[request.docType, 0]])]], ['status', 0]]));
   const nameSpaces = new Map<string, Tagged[]>();
   for (const [ns, wanted] of Object.entries(request.nameSpaces)) {
@@ -124,10 +151,10 @@ export function respond(request: ItemsRequest, sessionTranscript: Uint8Array, pe
     if (chosen.length) nameSpaces.set(ns, chosen);
   }
   const deviceNameSpaces = encode(new Tagged(24, encode(new Map())));
-  const payload = deviceAuthenticationBytes(sessionTranscript, MDL_DOCTYPE, deviceNameSpaces);
+  const payload = deviceAuthenticationBytes(sessionTranscript, request.docType, deviceNameSpaces);
   const deviceSignature = signSign1(unhex(SAMPLE_DEVICE_KEYS[person]), payload, new Map(), true);
   const document = new Map<string, unknown>([
-    ['docType', MDL_DOCTYPE],
+    ['docType', request.docType],
     ['issuerSigned', new Map<string, unknown>([['nameSpaces', nameSpaces], ['issuerAuth', issued.issuerAuth]])],
     ['deviceSigned', new Map<string, unknown>([['nameSpaces', new Tagged(24, encode(new Map()))], ['deviceAuth', new Map([['deviceSignature', deviceSignature]])]])],
   ]);

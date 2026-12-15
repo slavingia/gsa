@@ -137,7 +137,7 @@ export async function readNearby(
 ): Promise<NearbyRead> {
   const { privateKey, publicKey } = options.keyPair ?? newKeyPair();
   const readerKeyBytes = coseKeyBytes(publicKey);
-  const transcript = sessionTranscript(engagement.bytes, readerKeyBytes);
+  const transcript = sessionTranscript(engagement.bytes, readerKeyBytes, engagement.handover ?? null);
   const keys = sessionKeys(privateKey, uncompressed(engagement.deviceKey), transcript);
   const out = new Cipher(keys.skReader, 'reader');
   const back = new Cipher(keys.skDevice, 'device');

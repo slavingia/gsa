@@ -59,6 +59,7 @@ export class StandInHolder {
   /** Every request it was asked, in order, and whether the reader ended the session. */
   readonly asked: ItemsRequest[] = [];
   ended = false;
+  handover: unknown = null;
 
   constructor(
     private readonly answer: SampleHolder,
@@ -103,7 +104,7 @@ export class StandInHolder {
         const m = asMap(decode(message), 'Session message');
         if (m.has('eReaderKey')) {
           const readerKeyBytes = unwrap(m.get('eReaderKey'));
-          const transcript = sessionTranscript(this.engagementBytes, readerKeyBytes);
+          const transcript = sessionTranscript(this.engagementBytes, readerKeyBytes, this.handover);
           const keys = sessionKeys(this.keyPair.privateKey, uncompressed(parseCoseKey(readerKeyBytes)), transcript);
           session = { toReader: new Cipher(keys.skDevice, 'device'), fromReader: new Cipher(keys.skReader, 'reader'), transcript };
           return respond(asBytes(m.get('data'), 'SessionEstablishment data'));

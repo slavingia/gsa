@@ -1,8 +1,10 @@
 // ISO/IEC 18013-7 Annex C: an mdoc request over the Digital Credentials API, protocol "org-iso-mdoc". Safari asks
 // Apple Wallet this way, and Chrome passes it to Android wallets. See README.md for the structures and their sources.
+import { p256 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 
 import type { ItemsRequest } from '../mdoc/types';
+import { ecKey, readCert } from '../mdoc/x509';
 import { b64u, unb64u } from './b64';
 import { cbor, embed, field, uncbor } from './cbor';
 import { hpkeOpen, hpkeSeal } from './hpke';
@@ -58,19 +60,41 @@ export function prepare(items: ItemsRequest, origin: string, key: KeyPair = newK
   };
 }
 
-/** The wallet's side, for the sample wallet and the tests: read the request, and seal a DeviceResponse to it. */
-export function readRequest(data: { deviceRequest: string; encryptionInfo: string }, origin: string) {
-  const request = uncbor(unb64u(data.deviceRequest));
-  const docRequest = (field(request, 'docRequests') as unknown[])[0];
+const itemsOf = (docRequest: unknown): ItemsRequest => {
   const raw = uncbor((field(docRequest, 'itemsRequest') as { value: Uint8Array }).value);
   const nameSpaces = field(raw, 'nameSpaces') as Map<string, Map<string, boolean>>;
-  const items: ItemsRequest = { docType: field(raw, 'docType') as string, nameSpaces: Object.fromEntries([...nameSpaces].map(([ns, els]) => [ns, Object.fromEntries(els)])) };
+  return { docType: field(raw, 'docType') as string, nameSpaces: Object.fromEntries([...nameSpaces].map(([ns, els]) => [ns, Object.fromEntries(els)])) };
+};
+
+export const readerAuthenticationAll = (sessionTranscript: Uint8Array, itemsRequests: unknown[], deviceRequestInfo: unknown) => cbor(embed(['ReaderAuthenticationAll', uncbor(sessionTranscript), itemsRequests, deviceRequestInfo ?? null]));
+
+export function readerOf(request: unknown, sessionTranscript: Uint8Array): { signed: boolean; valid?: boolean; reader?: string } {
+  const all = field(request, 'readerAuthAll');
+  if (!Array.isArray(all) || !all.length) return { signed: false };
+  const [protectedBytes, unprotected, , signature] = all[0] as [Uint8Array, unknown, null, Uint8Array];
+  const chain = field(unprotected, 33);
+  const certificate = readCert(Array.isArray(chain) ? (chain[0] as Uint8Array) : (chain as Uint8Array));
+  const itemsRequests = (field(request, 'docRequests') as unknown[]).map((d) => field(d, 'itemsRequest'));
+  const toBeSigned = cbor(['Signature1', protectedBytes, new Uint8Array(0), readerAuthenticationAll(sessionTranscript, itemsRequests, field(request, 'deviceRequestInfo'))]);
+  const valid = p256.verify(signature, sha256(toBeSigned), ecKey(certificate).point, { prehash: false, lowS: false });
+  return { signed: true, valid, reader: certificate.subjectNames.CN ?? 'Unnamed reader' };
+}
+
+export function requested(deviceRequestB64: string): ItemsRequest[] {
+  return (field(uncbor(unb64u(deviceRequestB64)), 'docRequests') as unknown[]).map(itemsOf);
+}
+
+export function readRequest(data: { deviceRequest: string; encryptionInfo: string }, origin: string, holds: (docType: string) => boolean = () => true) {
+  const request = uncbor(unb64u(data.deviceRequest));
+  const docRequests = (field(request, 'docRequests') as unknown[]).map(itemsOf);
+  const items = docRequests.find((d) => holds(d.docType)) ?? docRequests[0];
   const [, info] = uncbor(unb64u(data.encryptionInfo)) as [string, unknown];
   const recipient = fromCoseKey(field(info, 'recipientPublicKey'));
   const sessionTranscript = transcript(data.encryptionInfo, origin);
   return {
     items,
     sessionTranscript,
+    ...readerOf(request, sessionTranscript),
     seal(deviceResponse: Uint8Array) {
       const { enc, cipherText } = hpkeSeal(recipient, sessionTranscript, new Uint8Array(), deviceResponse);
       return { response: b64u(cbor(['dcapi', new Map<string, unknown>([['enc', enc], ['cipherText', cipherText]])])) };

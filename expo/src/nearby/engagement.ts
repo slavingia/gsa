@@ -30,6 +30,7 @@ export type Engagement = {
   ble?: BleOptions;
   /** Other retrieval methods the holder offered, by type (1 NFC, 3 Wi-Fi Aware), that this reader does not use. */
   others: number[];
+  handover?: unknown;
 };
 
 const RETRIEVAL_BLE = 2;

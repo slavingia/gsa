@@ -94,6 +94,13 @@ See [measurements, assumptions and marks](.github/pr/verify/SOURCES.md#shape-and
 - Read comparisons from the agency files. Use `besideTitle` to show a difference on Wallet without shrinking the pocket. A comparison can open a matching request. Keep a confirmed home address separate from a mailing address and both separate from the printed license. Confirming a move shares nothing. A new USPS request shows who would get the next address under earlier approvals. Capture those approvals at the decision and check each again before delivery. Reset copies, pending decisions and Activity together with the wallet.
 - Add independent expected values and outcomes to `scripts/check_web.py`. Use `pulls`, `downloads`, `approvals`, `share`, `exceptions`, `mismatch`, `updates`, `scope` and `year` for focused checks, then run the whole file. Check the file bytes and scope withheld-field assertions to the active screen. Expo can keep a previous screen mounted behind the review.
 
+### Mobile ID readers and approvals
+
+- `signer/` is a Node service with no dependencies that signs mobile ID requests with a reader key from files named in its environment. Keep it dependency-free, never commit a key or a certificate from Apple, Google or a state, and keep its tests passing (`node --test`, also run by `npm test` in `expo/`).
+- `expo/src/mdoc/iaca.ts` lists where each issuer root missing from AAMVA's list is published. `npm run iaca` writes them to a git-ignored file, as `npm run vical` does. Do not commit either file, and do not export `prototype/` while one is present.
+- `expo/modules/id-verifier` (Swift) and `expo/plugins/with-id-verifier.js` are the iPhone's own ID reader, Display Only. They have never been compiled. The entitlement is added only with `ID_VERIFIER_DISPLAY=1`, and the screen is offered on iOS only.
+- `docs/approvals/` holds drafts for Apple, Google and AAMVA. Nothing in it has been sent. No file there may claim an approval or contain an invented legal citation; blanks are written `[[LIKE THIS]]`.
+
 ## Pull requests
 
 Any PR that changes how a screen or the page looks puts before and after screenshots in the PR description itself, not only in the diff.
