@@ -14,7 +14,7 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 - `index.html` and `assets/` are the write-up. The [Public Sans license](assets/fonts/LICENSE.txt) and [Source Sans 3 license](expo/assets/fonts/OFL.txt) are included.
 - `expo/` is the prototype, an Expo Router app with motion, sound and haptics.
 - `prototype/` is the prototype's web build, committed so GitHub Pages can serve it.
-- `notify/` is a notification service agencies could share, with [its design](docs/notifications/README.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
+- `notify/` is a notification and two-way message service agencies could share, with [its design](docs/notifications/README.md), [the design for writing back and the Chat tab](docs/notifications/messages.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
 - `docs/idp-api/`, `idp-mock/` and `examples/agency-ui/` are a sketch of the app as the identity provider's own front end: a design, an API contract, a mock of it, and an invented agency's pages around it.
 
 ## Running the prototype
@@ -41,7 +41,7 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Jordan Rivera | Income proof for a fee waiver | [`income`](https://slavingia.github.io/gsa/prototype/?start=income) | The pool’s question. The [local demonstration and message format](expo/INCOME.md) cover the signed round trip. |
 | Jordan Rivera | Refund ready to claim | [`refund`](https://slavingia.github.io/gsa/prototype/?start=refund) | The refund card |
 | Jordan Rivera | Records to see and share | [`records`](https://slavingia.github.io/gsa/prototype/?start=records) | Records |
-| Jordan Rivera | Notifications from three agencies | [`notices`](https://slavingia.github.io/gsa/prototype/?start=notices) | The inbox, with a notice from the IRS arriving. [The design and the service behind it](docs/notifications/README.md). |
+| Jordan Rivera | Chat with three agencies | [`notices`](https://slavingia.github.io/gsa/prototype/?start=notices) | The Chat tab, with a message from the IRS arriving and a question from the State Department to answer. Questions typed in the ask box get one of four answers written ahead of time; no assistant is behind it. [Notifications](docs/notifications/README.md) and [writing back](docs/notifications/messages.md). |
 | Jordan Rivera | Sign in against the API | [`api`](https://slavingia.github.io/gsa/prototype/?start=api) | Typed sign-in screens. They need the mock API running on your computer, and say so when it is not. See [the sign-in API](#the-sign-in-api). |
 | Casey Morgan | Passport first | [`casey`](https://slavingia.github.io/gsa/prototype/?start=casey) | IRS sign-in, not verified. Login.gov offers a passport book in Casey’s current name. |
 | Casey Morgan | Name change and a military ID | [`casey-verified`](https://slavingia.github.io/gsa/prototype/?start=casey-verified) | The wallet |

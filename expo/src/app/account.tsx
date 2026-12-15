@@ -4,13 +4,11 @@ import { Platform, View } from 'react-native';
 import { Radio, Toggle } from '../components/controls';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
-import { chevron, Heading, IconTile, Note, Row, Sheet, Status } from '../components/ui';
+import { chevron, Heading, IconTile, Note, Row, Sheet } from '../components/ui';
 import { PERSONAS, type PersonaId } from '../data';
-import { useNotices } from '../notify/inbox';
 import { scenario as scenarioOf } from '../scenarios';
 import { feel } from '../feel';
 import { useShort } from '../frame';
-import { C } from '../theme';
 import { closeFlow } from '../navigation';
 import { openPreset, replayOpening, startReview, startUnverified, setHaptics, setPersona, setSound, startOver, useWallet } from '../store';
 
@@ -20,7 +18,6 @@ const PEOPLE = Object.keys(PERSONAS) as PersonaId[];
 export default function Account() {
   const short = useShort();
   const { proof, personaId, sound, haptics, renewal, scenario } = useWallet();
-  const unread = useNotices().filter((n) => !n.read).length;
   return (
     <Screen
       title="Account"
@@ -80,7 +77,7 @@ export default function Account() {
         <Row minHeight={54} left={<IconTile name="haptic" />} title="Haptics" sub="Small taps you can feel" right={<Toggle label="Haptics" value={haptics} onChange={setHaptics} />} />
       </Sheet>
       {proof ? <Sheet mt={10}>
-        <Row first minHeight={50} left={<IconTile name="mail" size={32} />} title="Notifications" label={`Notifications${unread ? `, ${unread} new` : ''}`} right={unread ? <Status color={C.blue}>{`${unread} new`}</Status> : chevron} onPress={() => router.push('/notifications')} />
+        <Row first minHeight={50} left={<IconTile name="mail" size={32} />} title="Notification settings" right={chevron} onPress={() => router.push('/notification-settings')} />
         <Row minHeight={50} left={<IconTile name="wallet" size={32} />} title="Arrange cards" right={chevron} onPress={() => router.push('/arrange')} />
         <Row minHeight={50} left={<IconTile name="id" size={32} />} title="Start unverified" right={chevron} onPress={() => { startUnverified(); closeFlow(); }} />
         {renewal && !short ? <Row minHeight={50} left={<IconTile name="health" size={32} />} title={renewal.records === 'differ' ? 'Start with matching wage records' : 'Start with a wage mismatch'} right={chevron} onPress={() => { startReview(renewal.records !== 'differ'); closeFlow(); }} /> : null}

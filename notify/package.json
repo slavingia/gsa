@@ -2,7 +2,7 @@
   "name": "login-notify",
   "private": true,
   "type": "module",
-  "description": "One notification service for every agency: an agency sends to a person it knows by pairwise identifier, and never handles a device token.",
+  "description": "One notification and two-way message service for every agency: an agency writes to a person it knows by pairwise identifier, never handles a device token, and reads replies sealed to its own key.",
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "node server.mjs",

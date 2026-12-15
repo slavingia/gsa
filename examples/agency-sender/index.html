@@ -50,6 +50,21 @@
       <p class="hint" id="hint"></p>
     </section>
     <section>
+      <h2>Ask and answer</h2>
+      <p class="hint" style="margin-top:0">Open a conversation with the same person. Their reply comes back sealed to this agency’s key, and Login.gov cannot read it.</p>
+      <label for="question">Question, sealed</label>
+      <textarea id="question"></textarea>
+      <button id="ask">Ask</button>
+      <h2 style="margin-top:20px">The conversation</h2>
+      <ol id="talk"></ol>
+      <div id="answerBox" hidden>
+        <label for="answer">Answer, sealed</label>
+        <textarea id="answer"></textarea>
+        <button id="reply">Answer</button>
+        <button id="close" style="background:#fff;color:#0b63a8;border:1px solid #0b63a8">Close the conversation</button>
+      </div>
+    </section>
+    <section>
       <h2>The lock screen shows</h2>
       <div class="lock"><b id="lockFrom"></b><span id="lockText"></span></div>
       <h2 style="margin-top:20px">Login.gov receives</h2>
@@ -61,7 +76,7 @@
 </main>
 <script type="module">
   import { agencyClient } from '/notify/client.mjs';
-  import { MESSAGES, OFF_SITE } from './messages.mjs';
+  import { CONVERSATIONS, MESSAGES, OFF_SITE } from './messages.mjs';
 
   const $ = (id) => document.getElementById(id);
   const answer = await fetch('/demo/agencies').then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -86,6 +101,8 @@
     const agency = current();
     fill($('template'), Object.entries(agency.templates).map(([id, t]) => [id, `${t.title.en} (${t.category.replace('_', ' ')})`]));
     fill($('person'), agency.recipients.map((r) => [r.recipient, `${r.name} · ${r.recipient.slice(0, 8)}…`]));
+    $('question').value = CONVERSATIONS[agency.id]?.question.text ?? '';
+    $('answer').value = CONVERSATIONS[agency.id]?.answer.text ?? '';
     chooseTemplate();
   }
   if (agencies.length) {
@@ -122,6 +139,48 @@
       log(`Refused: ${e.message}`);
     }
     $('send').disabled = false;
+  });
+
+  let talk = null;
+  const said = (line) => $('talk').append(Object.assign(document.createElement('li'), { textContent: line }));
+  $('ask').disabled = !agencies.length;
+  $('ask').addEventListener('click', async () => {
+    const agency = current();
+    const recipient = $('person').value;
+    const client = agencyClient({ base: location.origin, agency: agency.id, privateJwk: agency.privateJwk, boxPrivateJwk: agency.boxPrivateJwk });
+    $('talk').replaceChildren();
+    $('ask').disabled = true;
+    try {
+      const thread = await client.openThread({ recipient });
+      talk = { client, agency, recipient, thread: thread.id, open: true };
+      const sent = await client.send({ recipient, template: 'question', category: agency.templates.question.category, body: { title: CONVERSATIONS[agency.id].question.title, text: $('question').value }, thread: thread.id });
+      said(`You asked (${sent.state}). Lock screen: “${agency.templates.question.title.en}”`);
+      $('answerBox').hidden = false;
+      const mine = talk;
+      while (mine.open && talk === mine) {
+        for (const reply of (await client.waiting(mine.thread)).replies) said(`They replied: “${(await client.read(reply)).text}”`);
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    } catch (e) {
+      said(`Refused: ${e.message}`);
+    }
+    $('ask').disabled = false;
+  });
+  $('reply').addEventListener('click', async () => {
+    if (!talk?.open) return;
+    try {
+      const sent = await talk.client.send({ recipient: talk.recipient, template: 'answer', category: talk.agency.templates.answer.category, body: { title: CONVERSATIONS[talk.agency.id].answer.title, text: $('answer').value }, thread: talk.thread });
+      said(`You answered (${sent.state}). Lock screen: “${talk.agency.templates.answer.title.en}”`);
+    } catch (e) {
+      said(`Refused: ${e.message}`);
+    }
+  });
+  $('close').addEventListener('click', async () => {
+    if (!talk?.open) return;
+    talk.open = false;
+    await talk.client.close(talk.thread);
+    said('Closed. Neither side can add to it.');
+    $('answerBox').hidden = true;
   });
 </script>
 </body>

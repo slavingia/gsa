@@ -15,6 +15,8 @@ export const AGENCIES = [
       'refund-update': { category: 'status', title: { en: 'An update about your refund', es: 'Una novedad sobre su reembolso' } },
       'letter-ready': { category: 'status', title: { en: 'A letter is ready to read', es: 'Hay una carta lista para leer' } },
       'payment-date': { category: 'action_required', receipt: true, title: { en: 'A date is coming up', es: 'Se acerca una fecha' } },
+      question: { category: 'action_required', title: { en: 'A question for you', es: 'Una pregunta para usted' } },
+      answer: { category: 'status', title: { en: 'An answer to your message', es: 'Una respuesta a su mensaje' } },
     },
   },
   {
@@ -24,6 +26,8 @@ export const AGENCIES = [
     templates: {
       'review-due': { category: 'action_required', receipt: true, title: { en: 'A review is due soon', es: 'Pronto vence una revisión' } },
       'decision-ready': { category: 'status', title: { en: 'A decision is ready to read', es: 'Hay una decisión lista para leer' } },
+      question: { category: 'action_required', title: { en: 'A question for you', es: 'Una pregunta para usted' } },
+      answer: { category: 'status', title: { en: 'An answer to your message', es: 'Una respuesta a su mensaje' } },
     },
   },
   {
@@ -33,6 +37,8 @@ export const AGENCIES = [
     templates: {
       'application-update': { category: 'status', title: { en: 'An update on your application', es: 'Una novedad sobre su solicitud' } },
       'travel-reminder': { category: 'general', title: { en: 'A reminder before you travel', es: 'Un recordatorio antes de viajar' } },
+      question: { category: 'action_required', title: { en: 'A question about your application', es: 'Una pregunta sobre su solicitud' } },
+      answer: { category: 'status', title: { en: 'An answer to your message', es: 'Una respuesta a su mensaje' } },
     },
   },
 ];
@@ -46,3 +52,5 @@ export const ACCOUNTS = [
 export const QUOTAS = { security: 20, action_required: 3, status: 6, general: 1 };
 
 export const PLAINTEXT_FIELDS = ['body', 'title', 'text', 'message', 'subject', 'content', 'url', 'link'];
+
+export const THREADS = { waiting: 10, replyDays: 30, idleDays: 90 };

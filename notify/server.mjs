@@ -6,7 +6,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { ACCOUNTS, AGENCIES, QUOTAS } from './directory.mjs';
-import { CATEGORIES, makeSigningKey } from './envelope.mjs';
+import { CATEGORIES, makeBoxKey, makeSigningKey } from './envelope.mjs';
 import { Refused, Service } from './service.mjs';
 import { makeVapid, pushHostAllowed, sendWebPush } from './webpush.mjs';
 
@@ -18,9 +18,15 @@ const SHARED = ['envelope.mjs', 'client.mjs'];
 
 export async function loadKeys(dir) {
   const file = join(dir, 'keys.json');
-  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
+  if (existsSync(file)) {
+    const kept = JSON.parse(readFileSync(file, 'utf8'));
+    const missing = AGENCIES.filter((a) => kept.agencies[a.id] && !kept.agencies[a.id].box);
+    for (const a of missing) kept.agencies[a.id].box = await makeBoxKey();
+    if (missing.length) writeFileSync(file, JSON.stringify(kept, null, 2), { mode: 0o600 });
+    return kept;
+  }
   const keys = { secret: randomBytes(32).toString('base64url'), vapid: makeVapid(), agencies: {} };
-  for (const a of AGENCIES) keys.agencies[a.id] = await makeSigningKey();
+  for (const a of AGENCIES) keys.agencies[a.id] = { ...(await makeSigningKey()), box: await makeBoxKey() };
   mkdirSync(dir, { recursive: true });
   writeFileSync(file, JSON.stringify(keys, null, 2), { mode: 0o600 });
   return keys;
@@ -52,6 +58,12 @@ export function handler({ service, keys, origins = [], demo = false, log = () =>
     ['GET', /^\/v1\/notifications$/, 'agency', (who, m, body, req, query) => ({ notifications: service.list(who, Object.fromEntries(query)) })],
     ['GET', /^\/v1\/notifications\/(ntf_\w+)$/, 'agency', (who, m) => service.status(who, m[1])],
     ['DELETE', /^\/v1\/notifications\/(ntf_\w+)$/, 'agency', (who, m) => service.cancel(who, m[1])],
+    ['POST', /^\/v1\/threads$/, 'agency', (who, m, body, req) => service.openThread(who, req.headers['idempotency-key'], body), 201],
+    ['GET', /^\/v1\/threads$/, 'agency', (who, m, body, req, query) => ({ threads: service.listThreads(who, Object.fromEntries(query)) })],
+    ['GET', /^\/v1\/threads\/(thr_\w+)$/, 'agency', (who, m) => service.thread(who, m[1])],
+    ['POST', /^\/v1\/threads\/(thr_\w+)\/close$/, 'agency', (who, m) => service.closeThread(who, m[1])],
+    ['GET', /^\/v1\/replies$/, 'agency', (who, m, body, req, query) => service.waiting(who, Object.fromEntries(query))],
+    ['POST', /^\/v1\/replies\/(rpl_\w+)\/ack$/, 'agency', (who, m) => service.received(who, m[1])],
     ['PUT', /^\/v1\/webhook$/, 'agency', (who, m, body) => service.setWebhook(who, body?.url ?? null)],
     ['GET', /^\/v1\/reports$/, 'agency', (who) => service.reportsFor(who)],
     ['GET', /^\/v1\/audit$/, 'agency', (who) => ({ entries: service.auditFor(who) })],
@@ -59,6 +71,8 @@ export function handler({ service, keys, origins = [], demo = false, log = () =>
     ['GET', /^\/v1\/device\/inbox$/, 'device', (who) => service.inbox(who)],
     ['POST', /^\/v1\/device\/notifications\/(ntf_\w+)\/ack$/, 'device', (who, m, body) => service.ack(who, m[1], body?.state)],
     ['POST', /^\/v1\/device\/notifications\/(ntf_\w+)\/report$/, 'device', (who, m, body) => service.report(who, m[1], body?.reason)],
+    ['GET', /^\/v1\/device\/threads$/, 'device', (who) => service.myThreads(who)],
+    ['POST', /^\/v1\/device\/threads\/(thr_\w+)\/replies$/, 'device', (who, m, body) => service.reply(who, m[1], body), 201],
     ['GET', /^\/v1\/device\/preferences$/, 'device', (who) => service.prefsOf(who.account)],
     ['PUT', /^\/v1\/device\/preferences$/, 'device', (who, m, body) => service.setPrefs(who, body)],
     ['PUT', /^\/v1\/device\/push$/, 'device', (who, m, body) => service.setPush(who, body?.push ?? null)],
@@ -68,7 +82,7 @@ export function handler({ service, keys, origins = [], demo = false, log = () =>
   ];
   if (demo) {
     routes.push(['GET', /^\/demo\/agencies$/, 'open', () => ({
-      agencies: AGENCIES.map((a) => ({ id: a.id, name: a.name, templates: a.templates, privateJwk: keys.agencies[a.id].privateJwk, recipients: ACCOUNTS.map((p) => ({ name: p.name, account: p.id, recipient: service.sub(a.id, p.id) })) })),
+      agencies: AGENCIES.map((a) => ({ id: a.id, name: a.name, templates: a.templates, privateJwk: keys.agencies[a.id].privateJwk, boxPrivateJwk: keys.agencies[a.id].box.privateJwk, recipients: ACCOUNTS.map((p) => ({ name: p.name, account: p.id, recipient: service.sub(a.id, p.id) })) })),
     })]);
   }
   return (req, res) => {
@@ -101,13 +115,13 @@ export function handler({ service, keys, origins = [], demo = false, log = () =>
         req.destroy();
       } else chunks.push(c);
     });
-    req.on('end', () => {
+    req.on('end', async () => {
       if (res.writableEnded) return;
       try {
         const [, pattern, kind, run, status = 200] = route;
         const who = kind === 'agency' ? service.authenticate(req.headers.authorization) : kind === 'device' ? service.device(req.headers.authorization) : null;
         const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : undefined;
-        const answer = run(who, pattern.exec(url.pathname), body, req, url.searchParams);
+        const answer = await run(who, pattern.exec(url.pathname), body, req, url.searchParams);
         reply(answer?.replayed ? 200 : status, answer);
         service.tick().catch(() => {});
       } catch (e) {
@@ -128,6 +142,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const trail = join(dir, 'audit.jsonl');
   const service = new Service({
     keys: Object.fromEntries(Object.entries(keys.agencies).map(([id, k]) => [id, k.jwk])),
+    boxes: Object.fromEntries(Object.entries(keys.agencies).map(([id, k]) => [id, k.box.jwk])),
     secret: keys.secret,
     audience: process.env.NOTIFY_AUDIENCE ?? 'login-notify',
     audit: (entry) => appendFileSync(trail, `${JSON.stringify(entry)}\n`),

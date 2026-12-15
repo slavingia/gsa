@@ -22,7 +22,7 @@ export default function NotificationReport() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const notice = useNotices().find((n) => n.id === id);
   const { alerts } = useWallet();
-  if (!notice) return <Redirect href="/notifications" />;
+  if (!notice) return <Redirect href="/chat" />;
   const name = agency(notice.agency)?.name ?? 'Login.gov';
   const allowed = alerts.agencies[notice.agency] !== false;
   const send = (reason: Reason) => {
@@ -43,7 +43,7 @@ export default function NotificationReport() {
     );
   }
   return (
-    <Screen title="Reported" nav="close" lead="You can change this in notification settings." scrollLabel="Report" actions={<Button primary label="Done" onPress={() => closeFlow('/notifications')} />}>
+    <Screen title="Reported" nav="close" lead="You can change this in notification settings." scrollLabel="Report" actions={<Button primary label="Done" onPress={() => closeFlow('/chat')} />}>
       <Sheet mt={10}>
         <Row first minHeight={66} left={<IconTile name="check" />} title="Login.gov will look into it" sub={`${name} sees how many people reported this kind of notice, not who did.`} />
       </Sheet>

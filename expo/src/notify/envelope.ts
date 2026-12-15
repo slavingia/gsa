@@ -1,15 +1,17 @@
 export type Jwk = { kty: string; crv: string; x: string; y: string; d?: string };
 export type Envelope = { v: 1; epk: string; salt: string; iv: string; ct: string; sig: string };
-export type Context = { agency: string; recipient: string; category: string; template: string; device: string };
+export type Context = { agency: string; recipient: string; category: string; template: string; device: string; thread?: string };
 
 const text = new TextEncoder();
 
 export const b64u = (bytes: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
-export function contextOf({ agency, recipient, category, template, device }: Context) {
-  return ['login-notify/1', agency, recipient, category, template, device].join('\n');
+export function contextOf({ agency, recipient, category, template, device, thread }: Context) {
+  return ['login-notify/1', agency, recipient, category, template, device, ...(thread ? [thread] : [])].join('\n');
 }
+
+export const replyContext = ({ agency, recipient, device, thread }: { agency: string; recipient: string; device: string; thread: string }): Context => ({ agency, recipient, category: 'reply', template: 'reply', device, thread });
 
 function signed(context: string, e: Omit<Envelope, 'sig'>) {
   return text.encode([context, e.epk, e.salt, e.iv, e.ct].join('\n'));
@@ -27,6 +29,11 @@ export function publicJwk({ kty, crv, x, y }: Jwk): Jwk {
 
 export async function makeDeviceKey() {
   const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  return { privateKey: pair.privateKey, jwk: publicJwk((await crypto.subtle.exportKey('jwk', pair.publicKey)) as Jwk) };
+}
+
+export async function makeBoxKey() {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
   return { privateKey: pair.privateKey, jwk: publicJwk((await crypto.subtle.exportKey('jwk', pair.publicKey)) as Jwk) };
 }
 
