@@ -1,34 +1,31 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { FullCard } from '../components/cards';
+import { CredentialCard } from '../components/credential';
 import { Toggle } from '../components/controls';
 import { Button } from '../components/glass';
 import { ToPhone } from '../components/phone';
 import { Screen } from '../components/screen';
 import { Heading, Row, Sheet, Status } from '../components/ui';
-import { CARDS } from '../data';
 import { show, usePersona } from '../store';
 
 export default function Veteran() {
   const person = usePersona();
-  // Carried here out of the pocket, the card is set down from the hand. Tapped, it rises out of the pocket.
-  const { carried } = useLocalSearchParams<{ carried?: string }>();
   const [photo, setPhoto] = useState(true);
   const [name, setName] = useState(false);
   const shown = ['Status', photo ? 'photo' : null, name ? 'name' : null].filter(Boolean).join(', ');
   const code = () => {
-    show({ what: 'Veteran status', shown, by: 'VA', photo, facts: [['Veteran status', 'Yes'], ...(name ? [['Name', person.name] as [string, string]] : [])], kept: name ? 'service record' : 'name, service record' });
+    show({ source: 'veteran', what: 'Veteran status', shown, by: 'VA', photo, facts: [['Veteran status', 'Yes'], ...(name ? [['Name', person.name] as [string, string]] : [])], kept: [name ? null : 'name', photo ? null : 'photo', 'service record'].filter(Boolean).join(', ') });
     router.push('/present');
   };
   return (
     <Screen
       title="Veteran status"
-      card={<FullCard arrive={carried ? 'drop' : 'rise'} bg={CARDS.veteran.bg} title={CARDS.veteran.title} label={CARDS.veteran.face.label} value={person.name} labelColor={CARDS.veteran.face.labelColor} fields={CARDS.veteran.face.fields} />}
+      card={<CredentialCard id="veteran" />}
       nav="back"
       backSound="cardIn"
       right={<ToPhone card="veteran" />}
-      lead="Prove it to anyone without handing over a card."
+      lead="Prove you served without giving up your card."
       actions={
         <>
           <Button primary label="Show a code" onPress={code} />

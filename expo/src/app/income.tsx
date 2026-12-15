@@ -1,0 +1,85 @@
+import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { CredentialCard } from '../components/credential';
+import { Button } from '../components/glass';
+import { Screen } from '../components/screen';
+import { Heading, Note, Row, Sheet, Status } from '../components/ui';
+import { useShort } from '../frame';
+import { closeFlow } from '../navigation';
+import { incomeAnswer, incomeDate, program, returnStatus, verifyIncome } from '../proof/income';
+import { show, useWallet } from '../store';
+import { C } from '../theme';
+
+export default function Income() {
+  const { income } = useWallet();
+  const short = useShort();
+  const { added } = useLocalSearchParams<{ added?: string }>();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  const active = useRef(false);
+  useFocusEffect(useCallback(() => {
+    active.current = true;
+    setNow(Date.now());
+    return () => { active.current = false; };
+  }, []));
+  const expires = (income?.attribute.exp ?? 0) * 1000;
+  useEffect(() => {
+    if (expires <= now) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(expires - now, 86400000));
+    return () => clearTimeout(timer);
+  }, [expires, now]);
+  if (!income) return <Redirect href="/income-request" />;
+  const { attribute: a, signed, challenge } = income;
+  const expired = expires <= now;
+  const usable = !failed && !expired;
+  const dates = incomeDate(a.iat) + ' – ' + incomeDate(a.exp);
+  const present = async () => {
+    setBusy(true);
+    const checked = await verifyIncome(signed, challenge);
+    if (!active.current) return;
+    setBusy(false);
+    if (typeof checked === 'string' || JSON.stringify(checked.attribute) !== JSON.stringify(a)) {
+      setFailed(true);
+      return;
+    }
+    const answer = checked.attribute;
+    show({
+      what: 'Income proof', shown: '2025 limit, answer, status and dates', by: 'IRS demo key', photo: false,
+      recipient: program.purpose, validUntil: answer.exp * 1000,
+      facts: [
+        ['For', program.purpose],
+        ['2025 AGI under $55,000?', incomeAnswer(answer)],
+        ['Return status', returnStatus(answer)],
+        ['Issued', incomeDate(answer.iat)],
+        ['Expires', incomeDate(answer.exp)],
+      ],
+      kept: 'income amount, name and tax records',
+    });
+    router.push('/present');
+  };
+  return (
+    <Screen
+      title={added ? 'Saved to wallet' : 'Income proof'}
+      nav="back"
+      backSound="cardIn"
+      card={<CredentialCard id="income" compact={short} />}
+      lead="Only on this device. No server gets your proof."
+      actions={
+        <>
+          {usable
+            ? <Button primary label="Show to Juniper Pool" onPress={present} busy={busy} />
+            : <Button primary label="Request a new proof" onPress={() => router.replace('/income-request')} />}
+          <Button label="Done" sound="cardIn" onPress={closeFlow} />
+        </>
+      }>
+      <Heading>{program.purpose}</Heading>
+      <Sheet>
+        <Row first title="IRS signature" sub={dates} right={<Status color={usable ? C.green : C.ink2}>{expired ? 'Expired' : failed ? 'Check failed' : 'Verified'}</Status>} />
+        <Row title="What the pool will see" sub={'2025 adjusted gross income under $55,000? ' + incomeAnswer(a) + '. Your status and dates go with it. The amount stays private.'} />
+      </Sheet>
+      <Note>{a.filing_status === 'joint' ? 'This covers both spouses. ' : ''}The pool decides whether to waive the fee.</Note>
+    </Screen>
+  );
+}

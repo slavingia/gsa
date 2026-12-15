@@ -50,16 +50,45 @@
         touch-action: manipulation;
         -webkit-font-smoothing: antialiased;
       }
-      :focus-visible {
-        outline: 2px solid #ffffff;
-        outline-offset: 2px;
+      #pocket-stack {
+        overflow: clip !important;
+      }
+      #root [tabindex] {
+        scroll-margin-block: 24px;
+      }
+      #root [role][tabindex]:focus-visible {
+        outline: none;
+      }
+      #root :is([role="button"], [role="radio"], [role="tab"], [role="switch"], [role="link"]):focus-visible::after {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        z-index: 5;
+        pointer-events: none;
+        border: 2px solid white;
+        box-shadow: 0 0 0 2px #0b2548, inset 0 0 0 2px #0b2548;
+        border-radius: 12px;
+      }
+      #root [role="tab"]:focus-visible::after,
+      #root [role="switch"]:focus-visible::after {
+        border-radius: 28px;
+      }
+      @media (forced-colors: active) {
+        #root [role][tabindex]:focus-visible {
+          outline: 3px solid Highlight;
+          outline-offset: -5px;
+        }
       }
       /* Shown until the app has loaded, then replaced by it. */
       #boot {
         flex: 1;
         display: flex;
         align-items: center;
+        flex-direction: column;
         justify-content: center;
+        gap: 16px;
+        font: 600 14px system-ui, sans-serif;
+        color: white;
         background: #1b2a4e;
       }
       #boot svg {
@@ -67,10 +96,10 @@
         height: 132px;
       }
     </style>
-  <link rel="icon" href="/gsa/prototype/favicon.ico"/></head>
+  <link rel="icon" href="./favicon.ico"/></head>
 
   <body>
-    <noscript>This prototype needs JavaScript. It is a design concept, not an official Login.gov or GSA product.</noscript>
+    <noscript>Concept, sample data. This prototype needs JavaScript. It is a design concept, not an official Login.gov or GSA product.</noscript>
     <!-- The root element for your Expo app. -->
     <div id="root">
       <div id="boot" aria-label="Loading the wallet concept">
@@ -83,8 +112,9 @@
           <path d="M20 86H180V138Q180 174 100 188Q20 174 20 138Z" fill="#324E88" />
           <path d="M30 99H170" fill="none" stroke="#D9B46E" stroke-width="2.8" stroke-dasharray="9 6.5" stroke-linecap="round" />
         </svg>
+        Concept, sample data
       </div>
     </div>
-  <script src="/gsa/prototype/_expo/static/js/web/entry-4f5784315d125c1c78b827074c17f13d.js" defer></script>
+  <script src="./_expo/static/js/web/entry-1ebcec33c07a022935543faa2e4ee182.js" defer></script>
 </body>
 </html>

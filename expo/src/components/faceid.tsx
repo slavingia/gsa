@@ -1,0 +1,42 @@
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+
+import { feel, timeline } from '../feel';
+import { type } from '../theme';
+import { Pop } from './motion';
+import { Icon, Txt } from './ui';
+
+const FACE = '<svg viewBox="0 0 64 64" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20v-6a8 8 0 0 1 8-8h6M44 6h6a8 8 0 0 1 8 8v6M58 44v6a8 8 0 0 1-8 8h-6M20 58h-6a8 8 0 0 1-8-8v-6"/><path d="M22 24v5M42 24v5M32 24v11c0 1.6-1 2.6-3 2.6M23 43c2.4 2.4 5.4 3.6 9 3.6s6.6-1.2 9-3.6"/></svg>';
+
+export function FaceId({ onPassed }: { onPassed: () => void }) {
+  const [passed, setPassed] = useState(false);
+  useEffect(
+    () =>
+      timeline([
+        [1100, () => {
+          setPassed(true);
+          feel('success', 'success');
+        }],
+        [1750, onPassed],
+      ]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  return (
+    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 65, backgroundColor: 'rgba(4,8,20,0.5)', alignItems: 'center', justifyContent: 'center' }]}>
+      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={passed ? 'Face ID passed' : 'Face ID'} style={{ width: 156, height: 156, borderRadius: 28, backgroundColor: 'rgba(36,38,46,0.94)', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+        <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
+          {passed ? (
+            <Pop show>
+              <Icon name="check" size={58} sw={2.6} color="#FFFFFF" />
+            </Pop>
+          ) : (
+            <SvgXml xml={FACE} width={64} height={64} />
+          )}
+        </View>
+        <Txt style={type(17, 22, 500, '#FFFFFF')}>Face ID</Txt>
+      </View>
+    </View>
+  );
+}

@@ -1,20 +1,19 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { FullCard } from '../components/cards';
+import { CredentialCard } from '../components/credential';
 import { Toggle } from '../components/controls';
 import { Button } from '../components/glass';
 import { ToPhone } from '../components/phone';
 import { Screen } from '../components/screen';
 import { Heading, Row, Sheet, Status } from '../components/ui';
-import { CARDS } from '../data';
+import { useShort } from '../frame';
 import { show, usePersona } from '../store';
 
 /** A digital take on the PIV card: proof that you work for an agency, shown without handing a card over. */
 export default function Employee() {
   const person = usePersona();
-  // Carried here out of the pocket, the card is set down from the hand. Tapped, it rises out of the pocket.
-  const { carried } = useLocalSearchParams<{ carried?: string }>();
+  const short = useShort();
   const [agency, setAgency] = useState(true);
   const [photo, setPhoto] = useState(true);
   const [name, setName] = useState(false);
@@ -24,20 +23,20 @@ export default function Employee() {
     if (agency) facts.push(['Agency', 'Internal Revenue Service']);
     if (name) facts.push(['Name', person.name]);
     // With the agency switched off, the checker is not told which agency vouched either.
-    show({ what: 'Federal employee', shown, by: agency ? 'the Internal Revenue Service' : 'a federal agency', photo, facts, kept: [agency ? null : 'agency', name ? null : 'name', 'job title'].filter(Boolean).join(', ') });
+    show({ source: agency ? 'employee' : undefined, what: 'Federal employee', shown, by: agency ? 'the Internal Revenue Service' : 'a federal agency', photo, facts, kept: [agency ? null : 'agency', name ? null : 'name', photo ? null : 'photo', 'job title'].filter(Boolean).join(', ') });
     router.push('/present');
   };
   return (
     <Screen
       title="Federal employee"
-      card={<FullCard arrive={carried ? 'drop' : 'rise'} bg={CARDS.employee.bg} title={CARDS.employee.title} label={CARDS.employee.face.label} value={person.name} labelColor={CARDS.employee.face.labelColor} fields={CARDS.employee.face.fields} />}
+      card={<CredentialCard id="employee" />}
       nav="back"
       backSound="cardIn"
       right={<ToPhone card="employee" />}
-      lead="It proves you work there. It does not open doors or sign you in to agency systems."
+      lead="Proof of employment. It won’t unlock a door."
       actions={<Button primary label="Show a code" onPress={code} />}>
-      <Heading mt={20}>They will see</Heading>
-      <Sheet>
+      {short ? null : <Heading mt={8}>They will see</Heading>}
+      <Sheet mt={short ? 8 : 0}>
         <Row first minHeight={58} title="Federal employee" sub="Checked with your agency today" right={<Status>Yes</Status>} />
         <Row minHeight={58} title="Your agency" sub="Internal Revenue Service" right={<Toggle label="Show my agency" value={agency} onChange={setAgency} />} />
         <Row minHeight={58} title="Your photo" sub="So they can match your face" right={<Toggle label="Show my photo" value={photo} onChange={setPhoto} />} />

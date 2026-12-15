@@ -9,7 +9,7 @@ import { Rise } from '../components/motion';
 import { Screen } from '../components/screen';
 import { Intro, Sheet, Txt } from '../components/ui';
 import { feel } from '../feel';
-import { usePersona, verifyItin } from '../store';
+import { finishVerification, usePersona } from '../store';
 import { C, type } from '../theme';
 
 /**
@@ -26,12 +26,14 @@ export default function ItinCheck() {
     { title: 'Passport number', sub: `On your ${since} application`, icon: 'doc', result: 'Renewed', tone: 'plain' },
   ];
   const [done, setDone] = useState(false);
-  const step = useAnswers(sources.length, () => {
-    setDone(true);
-    feel('success', 'success');
+  const step = useAnswers(sources.length, {
+    onDone() {
+      setDone(true);
+      feel('success', 'success');
+    },
   });
   const finish = () => {
-    verifyItin();
+    finishVerification('itin');
     router.replace('/itin-done');
   };
   return (

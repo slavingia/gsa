@@ -71,12 +71,13 @@
           "modes": [],
           "bluetoothAlwaysPermission": "Connects to the phone showing an ID, over Bluetooth, to read it. Nothing is saved or sent."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "baseUrl": "/gsa/prototype"
     },
-    "description": "A design concept for a Login.gov wallet. Not an official Login.gov or GSA product.",
+    "description": "A design concept for a Login.gov app. Not an official Login.gov or GSA product.",
     "backgroundColor": "#1B2A4E"
   }
 }

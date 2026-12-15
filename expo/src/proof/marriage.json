@@ -1,0 +1,39 @@
+{
+  "testKey": {
+    "key_ops": [
+      "verify"
+    ],
+    "ext": true,
+    "kty": "EC",
+    "x": "Xi6T6SSie9DGvW1P7-xRbnflPhxPlj3_vL63AzopfeQ",
+    "y": "peklqv2X6VKRmeiPnidCG6iXY3yPwvW8nanSrYlZYQ0",
+    "crv": "P-256"
+  },
+  "sample": {
+    "fields": {
+      "given_name": "Jordan",
+      "family_name": "Rivera",
+      "spouse_given_name": "Alex",
+      "spouse_family_name": "Rivera",
+      "marriage_date": "2014-06-14",
+      "issuing_county": "Utah",
+      "record_number": "2014-004182"
+    },
+    "salts": [
+      "tqT4kUUNyb8Se6bt/fIA0Q==",
+      "tYtBkASHY8b3ipvdosWzTg==",
+      "6iyHmjTsEcjRcu9brqPFqQ==",
+      "qaXbU2mNsTNuc9rqPeux1g==",
+      "zlzc8i7H7rvCa06RH6vHRQ==",
+      "2qZGjAhGj8bkeKd8Q+3Mzw==",
+      "cyVIeEMoCwNW6oA+/1rAmA=="
+    ],
+    "device": {
+      "x": "ZQU1GFXHpVBp2pWqeGxC922FL2eP37l/s49OxB1UHXE=",
+      "y": "G85paoewrqCitwJN/C4MwrCK3ZAlJCgwHVh6FUGnEDY="
+    },
+    "signed": "2026-12-01T00:00:00Z",
+    "validUntil": "2027-12-01T00:00:00Z",
+    "signature": "Ax85d8Qw4nbJk2M2mRaZXm0kmTqH63SaZzs+sSTBi5o65Ig637VeoAPuNPfvjw9lFPXdXR22qsb9Q/hrbIA3Pg=="
+  }
+}

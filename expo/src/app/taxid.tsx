@@ -37,7 +37,7 @@ const MODES: Mode[] = [
  */
 export default function TaxId() {
   return (
-    <DiscloseScreen id="itin" title="Taxpayer ID" by="the IRS" modes={MODES} ask="irs">
+    <DiscloseScreen id="itin" title="Taxpayer ID" by="the IRS" modes={MODES}>
       <Heading>On this record</Heading>
       <Sheet>
         <Row first minHeight={58} title="Individual Taxpayer Identification Number" sub="For people with no Social Security number" right={<Status>Valid</Status>} />

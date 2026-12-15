@@ -1,19 +1,22 @@
 import { router } from 'expo-router';
 
 import { DiscloseScreen, type Mode } from '../components/disclose';
-import { chevron, Heading, Row, Sheet } from '../components/ui';
-import { usePersona, useWallet } from '../store';
+import { Note } from '../components/ui';
+import { cardholder } from '../data';
+import { usePersona } from '../store';
+
+const compare = () => router.push('/person');
 
 const MODES: Mode[] = [
   {
     label: 'Age',
     what: 'Over 21',
     shown: 'Yes or no, photo',
-    lead: 'A bar learns you are over 21, and nothing else.',
+    lead: 'They see your age check and photo only.',
     rows: [
       { title: 'Over 21', sub: 'Worked out from your birth date', says: 'Yes' },
       { title: 'Your photo', sub: 'So they can match your face', says: 'Shown' },
-      { title: 'Birth date and address', sub: 'Stay in your wallet', says: 'Hidden' },
+      { title: 'Birth date and address', sub: 'Compare addresses', says: 'Hidden', onPress: compare },
     ],
     facts: () => [['Over 21', 'Yes']],
     kept: 'birth date, address, license number',
@@ -22,13 +25,13 @@ const MODES: Mode[] = [
     label: 'Driving',
     what: 'Licensed to drive',
     shown: 'Class, name, photo',
-    lead: 'The rental desk never learns where you live.',
+    lead: 'Your home address stays in your wallet.',
     rows: [
-      { title: 'Licensed to drive', sub: 'Class D · checked with the DMV today', says: 'Yes' },
+      { title: 'Licensed to drive', sub: (p) => `Class ${p.license.category} · checked with ${p.license.issuer}`, says: 'Yes' },
       { title: 'Your name and photo', sub: 'As on the card', says: 'Shown' },
-      { title: 'Your address', sub: 'Stays in your wallet', says: 'Hidden' },
+      { title: 'Address on license', sub: 'Compare addresses', says: 'Hidden', onPress: compare },
     ],
-    facts: (p) => [['Licensed to drive', 'Yes'], ['Class', 'D'], ['Name', p.name]],
+    facts: (p) => [['Licensed to drive', 'Yes'], ['Class', p.license.category], ['Name', cardholder('license', p)]],
     kept: 'address, birth date, license number',
   },
   {
@@ -36,13 +39,13 @@ const MODES: Mode[] = [
     what: 'Driver’s license',
     shown: 'Everything on the card',
     all: true,
-    lead: 'For the times a checker needs the whole card.',
+    lead: 'They see the address printed on your license.',
     rows: [
       { title: 'Name, photo and birth date', sub: 'As on the card', says: 'Shown' },
-      { title: 'Address', sub: 'As on the card, even if you have moved', says: 'Shown' },
+      { title: 'Address on license', sub: (p) => p.identity.idAddress, says: 'Shown', onPress: compare },
       { title: 'License number and class', sub: 'As on the card', says: 'Shown' },
     ],
-    facts: (p) => [['Name', p.name], ['Date of birth', p.born], ['Address', p.identity.idAddress], ['License', 'Class D · 000 000 000'], ['Valid through', '06 / 2030']],
+    facts: (p) => [['Name', cardholder('license', p)], ['Date of birth', p.born], ['Address', p.identity.idAddress], ['License', `Class ${p.license.category} · ${p.license.number}`], ['Valid through', p.license.expires]],
   },
 ];
 
@@ -52,14 +55,7 @@ const MODES: Mode[] = [
  */
 export default function License() {
   const person = usePersona();
-  const { address } = useWallet();
-  const moved = address.current !== person.identity.idAddress;
-  return (
-    <DiscloseScreen id="license" title="Driver’s license" by="the State DMV" modes={MODES} ask="rental">
-      <Heading>On this card</Heading>
-      <Sheet>
-        <Row first minHeight={58} title={person.identity.idAddress} sub={moved ? 'On the card · not where you live now' : 'The address on the card'} right={chevron} onPress={() => router.push('/person')} />
-      </Sheet>
-    </DiscloseScreen>
-  );
+  const { state } = person.license;
+  const note = `${state} issued this license. Only ${state} can replace or revoke it.${person.id === 'jordan' ? ' Your Utah digital identity stays in your phone’s wallet.' : ''}`;
+  return <DiscloseScreen id="license" title="Driver’s license" by={person.license.agency} modes={MODES} ask="rental" after={<Note>{note}</Note>} />;
 }
