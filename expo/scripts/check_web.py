@@ -42,6 +42,12 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    # The app asks for some twenty sounds at once. The default queue of five waiting connections overflows on a
+    # busy machine, and the refused ones show up as failed requests that are no fault of the app.
+    request_queue_size = 128
+
+
 @contextmanager
 def running(server):
     with server:
@@ -59,7 +65,7 @@ def serve():
     with tempfile.TemporaryDirectory(prefix="wallet-") as root:
         os.mkdir(os.path.join(root, "gsa"))
         os.symlink(BUILD, os.path.join(root, "gsa", "prototype"))
-        with running(ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=root))) as origin:
+        with running(Server(("127.0.0.1", 0), partial(Handler, directory=root))) as origin:
             yield origin + "/gsa/prototype/"
 
 
@@ -178,12 +184,11 @@ class Wallet:
     def step(self, name, settle=0):
         if settle and (self.shots or settle >= 700):
             self.page.wait_for_timeout(settle)
-        self.see("Concept, sample data")
         copy = self.page.locator('[role="region"]:not([inert]), [role="tabpanel"]:not([inert])').evaluate_all(
-            "els => els.map(el => el.innerText).join(' ').replaceAll('Concept, sample data', '').toLowerCase()"
+            "els => els.map(el => el.innerText).join(' ').toLowerCase()"
         )
         extras = [term for term in ("sample", "simulated", "test key", "this demo", "prototype", "proposed") if term in copy]
-        self.expect(f"{name} has only the concept mark", extras, [])
+        self.expect(f"{name} does not call itself a sample", extras, [])
         fields = self.page.locator('input:visible, textarea:visible, [contenteditable="true"]:visible')
         self.expect(f"{name} asks for no personal details", fields.count(), 0)
         unnamed = self.page.locator('[role="button"], [role="radio"], [role="switch"], [role="tab"]').evaluate_all(
@@ -1362,7 +1367,6 @@ def keyboard_cases(w: Wallet):
         w.expect(f"{name} is the only active tab", page.get_by_role("tab", selected=True).count(), 1)
         w.expect(f"{name} is selected", page.get_by_role("tab", name=name, selected=True).count(), 1)
         w.expect("one exposed tab panel", page.get_by_role("tabpanel").count(), 1)
-        w.expect("one exposed screen", page.get_by_text("Concept, sample data", exact=True).locator("visible=true").count(), 1)
 
     selected("Wallet")
     press("Tab")
@@ -3005,7 +3009,6 @@ def shapes(w: Wallet):
             for name in order:
                 check(name, "pocket")
             w.check_strips(40 if h == 664 and len(order) == 7 else 44)
-            expect(page.get_by_text("Concept, sample data", exact=True).last).to_be_in_viewport(ratio=1)
             w.in_view("Add a credential or relationship")
 
     def copy(name):
@@ -3686,7 +3689,6 @@ def income(w: Wallet):
                 return 'proof=' + input + '.' + encode(signature);
             }""", [data, result])
         page.evaluate("url => location.replace(url)", entry + "#" + reply)
-        w.see("Concept, sample data")
         page.wait_for_function("() => !location.hash && !window.__incomeReply && !sessionStorage.getItem('walletconcept.income.pending')")
         return reply
 
@@ -3826,7 +3828,6 @@ def income(w: Wallet):
         w.expect("activity route", urlsplit(page.url).path, "/activity")
         page.reload()
         w.see("Open IRS app")
-        w.in_view("Concept, sample data")
         w.step("income fresh request", 500)
 
 
@@ -4126,7 +4127,6 @@ def chip_reader(w: Wallet):
     """The chip reader on its own: the sample passport, then the sample identity card."""
 
     def shot(name, heading=None):
-        w.see("Concept, sample data")
         if heading:
             w.page.get_by_text(heading, exact=True).scroll_into_view_if_needed()
             w.page.wait_for_timeout(300)
@@ -4177,7 +4177,6 @@ def readers(w: Wallet):
     page.add_init_script("Object.defineProperty(window, 'DigitalCredential', { value: undefined })")
 
     def shot(name):
-        w.see("Concept, sample data")
         page.wait_for_timeout(500)
         print(f"{name:34s} {', '.join(page.evaluate('window.__sfx.splice(0)')) or '-'}", flush=True)
         if w.shots:
@@ -4191,7 +4190,6 @@ def readers(w: Wallet):
         w.expect("the iPhone-only reader is offered in a browser", page.get_by_text("Check an age in person", exact=True).count(), 0)
         w.tap("Ask for a mobile ID")
         w.see("No wallet here, so the sample wallet answers.")
-        w.see("Concept, sample data")
         w.tap("Ask the sample wallet")
         w.see("ISO 18013-7 Annex C")
         w.see("Request signed")
@@ -4217,7 +4215,6 @@ def api(w: Wallet):
 
     def step(name, settle=300):
         page.wait_for_timeout(settle if w.shots else 100)
-        w.see("Concept, sample data")
         unnamed = page.locator('[role="button"], [role="switch"], input').evaluate_all(
             "items => items.filter(item => !item.ariaLabel?.trim() && !item.textContent.trim()).length"
         )

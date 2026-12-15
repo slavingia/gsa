@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { AppState, View } from 'react-native';
 
+import { useNfc } from '../chip/use-nfc';
 import { useShort } from '../frame';
 import { advanceHandoff, finishHandoff, goToIRS, usePersona, type Handoff } from '../store';
 import { type } from '../theme';
@@ -9,10 +10,12 @@ import { Tap } from './motion';
 import { Action, blue, Body, gray, ink, Link, LoginHeader, Page, Title } from './portal/page';
 import { Icon, Txt } from './ui';
 
-export function Start({ handoff }: { handoff?: Handoff }) {
+export function Start({ handoff, cancel = goToIRS }: { handoff?: Handoff; cancel?: () => void }) {
   const person = usePersona();
   const utah = person.id === 'jordan';
   const short = useShort();
+  // On a phone that can read a chip, a real passport is offered beside the state's sample ID.
+  const nfc = useNfc();
   const title = handoff ? titles[handoff.step] : 'Verify your identity';
   const account = (
     <Tap accessibilityRole="button" accessibilityLabel={`Account and settings, ${person.initials}`} onPress={() => router.push('/account')}
@@ -38,6 +41,7 @@ export function Start({ handoff }: { handoff?: Handoff }) {
             </View>
             <Body>{utah ? 'Present it from the wallet on your phone. No selfie or photo of your ID.' : 'North Carolina doesn’t issue mobile IDs yet. Your passport has your current name.'}</Body>
             <Action label={utah ? 'Use Utah digital identity' : 'Use passport chip'} onPress={() => router.push(utah ? '/verify' : '/alternative?method=passport')} />
+            {utah && nfc ? <Action outline label="Use passport chip" onPress={() => router.push('/alternative?method=passport')} /> : null}
             <View style={{ alignItems: 'center', marginBottom: -5 }}>
               <Link label="Other ways to verify" onPress={() => router.push('/ways')} center />
             </View>
@@ -48,7 +52,7 @@ export function Start({ handoff }: { handoff?: Handoff }) {
               <Body small>{utah ? 'We ask only for what this sign-in needs. The IRS gets your verified name and an identifier for your account. It won’t see your ID.' : 'The IRS gets your verified name and an identifier for your account. It won’t see your ID or selfie.'}</Body>
             </View>
           </View>
-          <Link label="Cancel and return to IRS" onPress={goToIRS} center />
+          <Link label="Cancel and return to IRS" onPress={cancel} center />
         </>}
       </View>
     </Page>

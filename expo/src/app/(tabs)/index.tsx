@@ -7,6 +7,7 @@ import { geometry } from '../../components/faces/geometry';
 import { Avatar, Button, Glass } from '../../components/glass';
 import { Tap } from '../../components/motion';
 import { IRS } from '../../components/portal/irs';
+import { BackToIrs, openRealIrs, useRealIrs } from '../../components/portal/real-irs';
 import { Notification, Review } from '../../components/portal/review';
 import { Screen } from '../../components/screen';
 import { Start } from '../../components/start';
@@ -24,10 +25,15 @@ import { dismissReviewAlert, seeNotice, takeLanding, useAnswer, useDelegates, us
 import { C, onDenim, type } from '../../theme';
 
 export default function Wallet() {
-  const { surface, sessions } = useWallet();
+  const { surface, sessions, proof } = useWallet();
   const { start } = useLocalSearchParams<{ start?: string }>();
+  const realIrs = useRealIrs();
   if (surface === 'wallet' && start === 'income') return <Redirect href="/income-request" />;
   if (surface === 'wallet') return <VerifiedWallet />;
+  // With the real IRS app on the phone, its pages are never imitated here: an unverified person starts at
+  // Login.gov, and a verified one is handed to the IRS app.
+  if (realIrs === undefined) return null;
+  if (realIrs) return proof ? <BackToIrs /> : <Start cancel={openRealIrs} />;
   if (surface === 'login') return <Start />;
   if (surface === 'review' && sessions[0] && !sessions[0].ended) return <Review session={sessions[0]} />;
   return <IRS />;

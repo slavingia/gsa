@@ -38,7 +38,7 @@ export default function IdVerifier() {
       <Intro>{ready ? 'The iPhone’s own reader checks an ID in the other phone’s wallet and shows the answer on its own sheet. This app is told only whether you approved it.' : 'On an iPhone built with Apple’s reader, this checks an ID in another phone’s wallet. Here there is nothing to check with.'}</Intro>
       <Heading>Asks for</Heading>
       <Sheet>
-        <Row first minHeight={52} title={`${AGE} or over`} sub="Yes or no, shown by the iPhone" right={<Status color={C.ink2}>Not kept</Status>} />
+        <Row first minHeight={52} title={`${AGE} or over`} sub="From a driver’s license or a passport-based ID. Yes or no, shown by the iPhone" right={<Status color={C.ink2}>Not kept</Status>} />
       </Sheet>
       {outcome ? (
         <>

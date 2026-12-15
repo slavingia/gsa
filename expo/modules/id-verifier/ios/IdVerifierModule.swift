@@ -29,6 +29,19 @@ public class IdVerifierModule: Module {
           session = try await MobileDocumentReader().prepare()
           self.held = session
         }
+        // From iOS 26 one request can be answered by a driver's license or by a photo ID, which is what
+        // a Digital ID made from a passport is. Earlier systems can only be asked for a license.
+        if #available(iOS 26.0, *) {
+          let request = MobileDocumentDisplayRequest(
+            elements: [.ageAtLeast(age)],
+            options: MobileDocumentDisplayRequest.Options(
+              allowedDocumentTypes: [.driversLicense, .photoID],
+              validationMode: .confirm
+            )
+          )
+          let response = try await session.requestDocument(request)
+          return ["outcome": String(describing: response.validationOutcome)]
+        }
         let request = MobileDriversLicenseDisplayRequest(
           elements: [.ageAtLeast(age)],
           options: MobileDriversLicenseDisplayRequest.Options(validationMode: .confirm)

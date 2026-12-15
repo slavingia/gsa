@@ -1,11 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, TextInput, View } from 'react-native';
+import { Image, View } from 'react-native';
 
 import { MASTER_LIST, masterListAnchors, readSample, readSampleCard, type ChipKey, type ChipRead } from '../chip';
 import { nfcAvailable, readOverNfc } from '../chip/nfc';
+import { proofing } from '../chip/proofing';
+import { forget, recall, remember } from '../chip/remember';
 import type { Progress } from '../chip/reader';
 import { SAMPLE_CARD, SAMPLE_KEY } from '../chip/sample';
+import { ChipField } from '../components/chip-field';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Heading, Intro, Note, Row, Sheet, Status, Txt } from '../components/ui';
@@ -34,26 +37,6 @@ function opening(access: ChipRead['access']): string {
 
 const date = (d: string) => `${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4, 6)}`;
 
-function Field({ label, hint, value, onChange, first, numeric }: { label: string; hint: string; value: string; onChange: (v: string) => void; first?: boolean; numeric?: boolean }) {
-  return (
-    <View style={{ marginLeft: 16, paddingRight: 16, paddingVertical: 10, borderTopWidth: first ? 0 : 1, borderColor: C.hair, gap: 2 }}>
-      <Txt style={type(13.5, 18, 400, C.ink2)}>{label}</Txt>
-      <TextInput
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={(v) => onChange(v.toUpperCase().replace(numeric ? /[^0-9]/g : /[^A-Z0-9]/g, ''))}
-        placeholder={hint}
-        placeholderTextColor="#A7AFBD"
-        autoCapitalize="characters"
-        autoCorrect={false}
-        keyboardType={numeric ? 'number-pad' : 'default'}
-        maxLength={numeric ? 6 : 14}
-        style={[type(17, 22, 600), { paddingVertical: 2, letterSpacing: 1 }]}
-      />
-    </View>
-  );
-}
-
 /**
  * The reader on its own, outside the story. On a phone with NFC it reads a real passport or card: the three things
  * asked for are printed on the document and are the key to the chip, as is the number on the front of a card, and
@@ -71,9 +54,25 @@ export default function Chip() {
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [result, setResult] = useState<{ read: ChipRead; real: boolean; encrypted?: number } | null>(null);
+  const [kept, setKept] = useState(false);
   useEffect(() => {
     nfcAvailable().then(setNfc);
+    // Details typed on an earlier visit, kept on this phone, fill the form again.
+    recall().then((saved) => {
+      if (!saved) return;
+      setNumber(saved.number);
+      setBorn(saved.born);
+      setExpires(saved.expires);
+      setKept(true);
+    });
   }, []);
+  const clear = () => {
+    forget();
+    setNumber('');
+    setBorn('');
+    setExpires('');
+    setKept(false);
+  };
   const zone = number.length >= 5 && born.length === 6 && expires.length === 6;
   const ready = zone || can.length === 6;
 
@@ -81,6 +80,7 @@ export default function Chip() {
     setFailed(null);
     setResult(null);
     setBusy('Hold the document to the phone');
+    if (zone) remember({ number, born, expires }).then(() => setKept(true));
     try {
       // The zone opens every chip. The number on the front of a card opens only a chip that speaks PACE.
       const key: ChipKey = zone ? { documentNumber: number, birthDate: born, expiryDate: expires } : { can };
@@ -118,6 +118,7 @@ export default function Chip() {
 
   const read = result?.read;
   const p = read?.passive;
+  const proof = read ? proofing(read) : null;
   const vouch = p?.vouchedBy;
   // A real read whose country is in the master lists, so a missing link means something.
   const listed = !!p && masterListAnchors().some((a) => a.country === p.issuingCountry);
@@ -144,18 +145,23 @@ export default function Chip() {
           </>
         )
       }>
-      <Intro>{nfc ? 'Reads the chip in a passport, identity card or residence permit with this phone’s NFC. Nothing is saved or sent anywhere.' : 'The reader that a phone would point at a passport or an identity card, pointed at sample chips instead.'}</Intro>
+      <Intro>{nfc ? 'Reads the chip in a passport, identity card or residence permit with this phone’s NFC. The three details you type are kept on this phone for next time. What the chip holds is not saved or sent.' : 'The reader that a phone would point at a passport or an identity card, pointed at sample chips instead.'}</Intro>
       {nfc ? (
         <>
           <Heading>From the photo page, or the back of a card</Heading>
           <Sheet>
-            <Field first label="Document number" hint="As printed" value={number} onChange={setNumber} />
-            <Field label="Date of birth" hint="YYMMDD" value={born} onChange={setBorn} numeric />
-            <Field label="Date of expiry" hint="YYMMDD" value={expires} onChange={setExpires} numeric />
+            <ChipField first label="Document number" hint="As printed" value={number} onChange={setNumber} />
+            <ChipField label="Date of birth" hint="YYMMDD" value={born} onChange={setBorn} numeric />
+            <ChipField label="Date of expiry" hint="YYMMDD" value={expires} onChange={setExpires} numeric />
           </Sheet>
+          {kept ? (
+            <Sheet mt={8}>
+              <Row first minHeight={48} title="Forget these details" sub="Removes the three saved from this phone" onPress={clear} sound="end" />
+            </Sheet>
+          ) : null}
           <Heading>Or the six digits on the front of a card</Heading>
           <Sheet>
-            <Field first label="Card access number" hint="Printed near the photo" value={can} onChange={setCan} numeric />
+            <ChipField first label="Card access number" hint="Printed near the photo" value={can} onChange={setCan} numeric />
           </Sheet>
         </>
       ) : (
@@ -241,6 +247,23 @@ export default function Chip() {
               right={vouch ? <Status>Yes</Status> : listed ? <Status color={C.red}>No</Status> : <Status color={C.ink2}>Not checked</Status>}
             />
           </Sheet>
+          <Heading>Enough to verify you?</Heading>
+          <Sheet>
+            <Row first minHeight={58} title="A genuine passport chip" sub="The strongest kind of evidence: signed by the country, checked on this phone" right={proof?.genuine ? <Status>Yes</Status> : <Status color={C.red}>No</Status>} />
+            <Row minHeight={58} title="In date" sub={`Expires ${date(read.mrz.expiryDate)}`} right={proof?.current ? <Status>Yes</Status> : <Status color={C.red}>No</Status>} />
+            <Row minHeight={58} title="A photo to match your face" sub={proof?.photo ? 'Read from the chip' : 'The chip gave no photo this reader can use'} right={proof?.photo ? <Status>Read</Status> : <Status color={C.red}>No</Status>} />
+            <Row
+              minHeight={58}
+              title="Evidence for IAL2"
+              sub={proof?.evidence ? 'What the federal identity standard asks a passport to show' : 'Not all three above, so this read would not count'}
+              right={proof?.evidence ? <Status>Met</Status> : <Status color={C.red}>Not met</Status>}
+            />
+          </Sheet>
+          <Note>
+            {proof?.evidence
+              ? 'One step is left before a person is verified at IAL2: matching a live face to the photo on the chip. This reader does not do that.'
+              : 'IAL2 needs a genuine, in-date document and a photo to match a live face against.'}
+          </Note>
           <Note>
             {result.real
               ? `Country certificates come from the ${MASTER_LIST.source}, last signed ${MASTER_LIST.issued}. Together they cover ${MASTER_LIST.countries} issuing states.`

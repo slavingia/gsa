@@ -41,9 +41,7 @@ export function Page({ title, header, background = '#FFFFFF', children, enter = 
     <FocusRegion title={title}>
       <View style={{ flex: 1, backgroundColor: '#16273D' }}>
         <View style={{ alignItems: 'center', paddingTop: Math.max(8, safe.top), paddingBottom: 8, backgroundColor: statusColor }}>
-          <View style={{ borderRadius: 14, paddingHorizontal: 13, backgroundColor: '#253147', paddingVertical: 4 }}>
-            <Txt style={type(11.5, 16, 600, '#FFFFFF')}>Concept, sample data</Txt>
-          </View>
+          <View style={{ height: 24 }} />
         </View>
         <Animated.View style={[{ flex: 1, backgroundColor: background, overflow: 'hidden' }, enter && style]}>
           {header}

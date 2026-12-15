@@ -1,3 +1,6 @@
+import { p256 } from '@noble/curves/nist.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+
 export const namespace = 'org.iso.18013.5.1';
 export const docType = `${namespace}.mDL`;
 export const requested = {
@@ -42,6 +45,15 @@ export type Sample<K extends string = keyof typeof requested> = {
 export type SignedSample<K extends string = keyof typeof requested> = Sample<K> & { signature: string };
 type Bytes = Uint8Array<ArrayBuffer>;
 const bytes = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+
+// A browser checks with Web Crypto. A phone's JavaScript engine has none, so a native build does the same SHA-256
+// and P-256 check in JavaScript. A browser that has lost Web Crypto still says so, and checks nothing.
+const native = () => typeof document === 'undefined' && !globalThis.crypto?.subtle;
+const sha = async (data: Uint8Array) => (native() ? sha256(data) : new Uint8Array(await crypto.subtle.digest('SHA-256', data as BufferSource)));
+const point = (jwk: JsonWebKey) => {
+  const part = (v?: string) => bytes((v ?? '').replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil((v ?? '').length / 4) * 4, '='));
+  return Uint8Array.from([4, ...part(jwk.x), ...part(jwk.y)]);
+};
 const join = (...parts: Bytes[]) => {
   const result = new Uint8Array(parts.reduce((size, part) => size + part.byteLength, 0));
   let offset = 0;
@@ -76,7 +88,7 @@ export async function signatureInput(sample: Sample<string>, shape: Shape = lice
       ['digestID', uint(id)], ['random', binary(bytes(salts[id]))],
       ['elementIdentifier', text(key)], ['elementValue', value],
     ));
-    return [id, binary(new Uint8Array(await crypto.subtle.digest('SHA-256', item)))];
+    return [id, binary(await sha(item))];
   }));
   const publicKey = map([1, uint(2)], [-1, uint(1)], [-2, binary(bytes(device.x))], [-3, binary(bytes(device.y))]);
   const mso = encoded(map(
@@ -90,7 +102,7 @@ export async function signatureInput(sample: Sample<string>, shape: Shape = lice
 }
 
 export async function checkSample(sample: SignedSample<string>, testKey: JsonWebKey, when: string, shape: Shape = license) {
-  if (!globalThis.crypto?.subtle) return 'unavailable';
+  if (!globalThis.crypto?.subtle && !native()) return 'unavailable';
   try {
     const { fields, salts, signed, validUntil, signature } = sample;
     const { elements, expires } = shape;
@@ -98,8 +110,13 @@ export async function checkSample(sample: SignedSample<string>, testKey: JsonWeb
     if (!elements.every((key) => typeof fields[key] === 'string' && fields[key])) return 'invalid';
     const date = Date.parse(when);
     if (!(Date.parse(signed) <= date && date < Date.parse(validUntil) && (!expires || when.slice(0, 10) <= fields[expires]))) return 'invalid';
-    const key = await crypto.subtle.importKey('jwk', testKey, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
-    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, bytes(signature), await signatureInput(sample, shape));
+    const input = await signatureInput(sample, shape);
+    let ok: boolean;
+    if (native()) ok = p256.verify(bytes(signature), sha256(input), point(testKey), { prehash: false, lowS: false });
+    else {
+      const key = await crypto.subtle.importKey('jwk', testKey, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+      ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, bytes(signature), input);
+    }
     return ok ? 'verified' : 'invalid';
   } catch {
     return 'invalid';

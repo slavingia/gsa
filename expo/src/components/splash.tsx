@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -6,12 +7,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feel, SPRING, timeline } from '../feel';
 import { type } from '../theme';
 import { Mark, PrintedMark, type Emblem } from './marks';
+import { DENIM } from './screen';
+import { Texture } from './texture';
 import { Txt } from './ui';
 
 const HOLD = 950;
 const LEAVE = 240;
 const PRESS = 500;
-const NAVY = '#002B5C';
 const BLUE = '#0A6FC2';
 const AGENCIES: Emblem[] = ['ssa', 'va', 'irs', 'state'];
 
@@ -69,17 +71,16 @@ export function Splash({ wait, onDone, onChoose }: { wait: boolean; onDone: () =
   };
   const cover = useAnimatedStyle(() => ({ opacity: leave.value }));
   const mark = useAnimatedStyle(() => ({ opacity: Math.min(1, arrive.value * 1.6), transform: [{ scale: 0.94 + 0.06 * arrive.value }] }));
-  const top = (
-    <View style={{ paddingTop: Math.max(insets.top, 10), alignItems: 'center' }}>
-      <View style={{ height: 26, paddingHorizontal: 13, borderRadius: 13, backgroundColor: 'rgba(6,11,26,0.78)', justifyContent: 'center' }}>
-        <Txt style={type(11.5, 16, 600, '#FFFFFF')}>Concept, sample data</Txt>
-      </View>
-    </View>
+  // Both screens sit on the wallet's denim, darkened so white type and the blue buttons read on it.
+  const denim = (
+    <Texture source={DENIM} style={StyleSheet.absoluteFill}>
+      <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
+    </Texture>
   );
   if (wait) {
     return (
-      <Animated.View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 60, backgroundColor: NAVY }, cover]}>
-        {top}
+      <Animated.View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 60 }, cover]}>
+        {denim}
         <Animated.View style={[{ flex: 1, justifyContent: 'center', paddingHorizontal: 28 }, mark]}>
           <View accessible accessibilityRole="header" accessibilityLabel="Login.gov" style={{ alignItems: 'center', marginBottom: 40 }}>
             <PrintedMark name="white" width={252} height={34} />
@@ -115,11 +116,20 @@ export function Splash({ wait, onDone, onChoose }: { wait: boolean; onDone: () =
         }}
         onPressIn={down}
         onPressOut={up}
-        style={{ flex: 1, backgroundColor: NAVY }}>
-        {top}
-        <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, mark]}>
-          <PrintedMark name="white" width={252} height={34} />
+        style={{ flex: 1 }}>
+        {denim}
+        {/* The tile sits at the centre of the screen, where the system's own splash drew the same one. */}
+        <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }, mark]}>
+          <View style={{ width: 84, height: 84 }}>
+            <View style={{ borderRadius: 19, overflow: 'hidden' }}>
+              <PrintedMark name="login" width={84} />
+            </View>
+            <View style={{ position: 'absolute', top: 84 + 22, left: (84 - 185) / 2 }}>
+              <PrintedMark name="white" width={185} height={25} />
+            </View>
+          </View>
         </Animated.View>
+        <View style={{ flex: 1 }} />
         <View style={{ alignItems: 'center', paddingBottom: Math.max(insets.bottom, 14) + 14 }}>
           <Txt style={type(13, 18, 500, 'rgba(255,255,255,0.78)')}>Hold to choose a person</Txt>
         </View>
