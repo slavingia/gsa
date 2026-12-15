@@ -1,0 +1,11 @@
+{
+  "name": "login-notify",
+  "private": true,
+  "type": "module",
+  "description": "One notification service for every agency: an agency sends to a person it knows by pairwise identifier, and never handles a device token.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}

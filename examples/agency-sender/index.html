@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An agency’s sender</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.5 "Public Sans", system-ui, sans-serif; color: #14213d; }
+  body { margin: 0; background: #f4f6f9; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.4px; }
+  h2 { font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #5e6c84; margin: 0 0 10px; }
+  p.lede { margin: 0 0 22px; color: #3a4354; max-width: 70ch; }
+  .mark { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #14213d; color: #fff; margin-bottom: 14px; }
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  section { background: #fff; border: 1px solid #d9dee7; border-radius: 14px; padding: 18px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 12px 0 4px; }
+  select, input[type=text], textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 10px; border: 1px solid #8d99ae; border-radius: 8px; background: #fff; color: inherit; }
+  textarea { min-height: 96px; resize: vertical; }
+  .check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; margin-top: 14px; }
+  button { margin-top: 16px; font: inherit; font-weight: 600; padding: 11px 20px; border: 0; border-radius: 999px; background: #0b63a8; color: #fff; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  pre { margin: 0; font: 12.5px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; background: #f4f6f9; border-radius: 8px; padding: 12px; max-height: 320px; overflow: auto; }
+  .lock { border: 1px solid #d9dee7; border-radius: 12px; padding: 12px 14px; background: #f4f6f9; }
+  .lock b { display: block; }
+  ol { margin: 0; padding-left: 20px; }
+  .hint { font-size: 13.5px; color: #5e6c84; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <span class="mark">Concept, sample data</span>
+  <h1>An agency’s sender</h1>
+  <p class="lede">Everything an agency needs to reach a person’s phone: the identifier it already has from sign-in, a template it registered, and the words, which it seals itself. It never sees a device token, and Login.gov never sees the words.</p>
+  <div class="grid">
+    <section>
+      <h2>Send</h2>
+      <label for="agency">From</label>
+      <select id="agency"></select>
+      <label for="person">To</label>
+      <select id="person"></select>
+      <label for="template">Template (the lock-screen line)</label>
+      <select id="template"></select>
+      <label for="title">Heading, sealed</label>
+      <input id="title" type="text">
+      <label for="text">Message, sealed</label>
+      <textarea id="text"></textarea>
+      <label class="check"><input id="offsite" type="checkbox"> <span>Add a link to a site that isn’t ours, to see the app remove it</span></label>
+      <button id="send">Send</button>
+      <p class="hint" id="hint"></p>
+    </section>
+    <section>
+      <h2>The lock screen shows</h2>
+      <div class="lock"><b id="lockFrom"></b><span id="lockText"></span></div>
+      <h2 style="margin-top:20px">Login.gov receives</h2>
+      <pre id="wire">Nothing sent yet.</pre>
+      <h2 style="margin-top:20px">What happened</h2>
+      <ol id="events"></ol>
+    </section>
+  </div>
+</main>
+<script type="module">
+  import { agencyClient } from '/notify/client.mjs';
+  import { MESSAGES, OFF_SITE } from './messages.mjs';
+
+  const $ = (id) => document.getElementById(id);
+  const answer = await fetch('/demo/agencies').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!answer) {
+    $('hint').textContent = 'Open this page from a notification service running in demo mode: node notify/server.mjs';
+    $('send').disabled = true;
+  }
+  const agencies = (answer?.agencies ?? []).filter((a) => MESSAGES[a.id]);
+  const current = () => agencies.find((a) => a.id === $('agency').value);
+  const fill = (select, items) => select.replaceChildren(...items.map(([value, label]) => Object.assign(document.createElement('option'), { value, textContent: label })));
+
+  function chooseTemplate() {
+    const agency = current();
+    const template = agency.templates[$('template').value];
+    const message = MESSAGES[agency.id][$('template').value];
+    $('title').value = message.title;
+    $('text').value = message.text;
+    $('lockFrom').textContent = agency.name;
+    $('lockText').textContent = template.title.en;
+  }
+  function chooseAgency() {
+    const agency = current();
+    fill($('template'), Object.entries(agency.templates).map(([id, t]) => [id, `${t.title.en} (${t.category.replace('_', ' ')})`]));
+    fill($('person'), agency.recipients.map((r) => [r.recipient, `${r.name} · ${r.recipient.slice(0, 8)}…`]));
+    chooseTemplate();
+  }
+  if (agencies.length) {
+    fill($('agency'), agencies.map((a) => [a.id, a.name]));
+    $('agency').addEventListener('change', chooseAgency);
+    $('template').addEventListener('change', chooseTemplate);
+    chooseAgency();
+  }
+
+  $('send').addEventListener('click', async () => {
+    const agency = current();
+    const template = $('template').value;
+    const said = MESSAGES[agency.id][template];
+    const body = { title: $('title').value, text: $('text').value, action: $('offsite').checked ? OFF_SITE : said.action };
+    const spy = async (url, init) => {
+      if (init.method === 'POST') $('wire').textContent = JSON.stringify(JSON.parse(init.body), null, 1);
+      return fetch(url, init);
+    };
+    const client = agencyClient({ base: location.origin, agency: agency.id, privateJwk: agency.privateJwk, fetcher: spy });
+    const log = (line) => $('events').append(Object.assign(document.createElement('li'), { textContent: line }));
+    $('events').replaceChildren();
+    $('send').disabled = true;
+    try {
+      const sent = await client.send({ recipient: $('person').value, template, category: agency.templates[template].category, body });
+      let last = sent.state;
+      log(`${last}: ${sent.id}`);
+      for (let i = 0; i < 60 && !['delivered', 'opened', 'undelivered'].includes(last); i++) {
+        await new Promise((r) => setTimeout(r, 500));
+        const { state } = await client.status(sent.id);
+        if (state !== last) log((last = state));
+      }
+      if (last === 'undelivered') log('Use the channel you would have used without this service.');
+    } catch (e) {
+      log(`Refused: ${e.message}`);
+    }
+    $('send').disabled = false;
+  });
+</script>
+</body>
+</html>

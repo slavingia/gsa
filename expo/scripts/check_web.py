@@ -3124,7 +3124,7 @@ def preview(w: Wallet):
             page.unroute(assets + "assets/**")
 
 
-REVIEW_ALERT = "Login.gov now Utah DWS: your family’s Medicaid review is due December 31."
+REVIEW_ALERT = "Login.gov now Utah DWS: A review is due soon"
 
 
 def open_review(w: Wallet, start, height=844):
@@ -3134,7 +3134,7 @@ def open_review(w: Wallet, start, height=844):
     w.see("Verified person")
     page.evaluate("document.fonts.ready")
     w.expect("the wallet opens with Jordan’s cards", w.order(), ["passport", "license", "family", "veteran", "employee", "refund"])
-    w.see("Utah DWS: your family’s Medicaid review is due December 31.")
+    w.see("Utah DWS: A review is due soon")
     w.step("Login.gov review notification", 600)
     w.tap_label(REVIEW_ALERT, wait=400)
     w.see("Utah Medicaid review")
@@ -3255,7 +3255,7 @@ def review_approve(w: Wallet):
     w.tap_label("Account and settings")
     w.tap("Start this wallet over")
     w.see("Verified person")
-    w.see("Utah DWS: your family’s Medicaid review is due December 31.")
+    w.see("Utah DWS: A review is due soon")
     w.expect("starting over removes the coverage card", w.order(), ["passport", "license", "family", "veteran", "employee", "refund"])
     w.tap_label("Dismiss notification")
     w.expect("a dismissed notification leaves", w.held(REVIEW_ALERT), False)
@@ -3493,7 +3493,7 @@ def review_other_people(w: Wallet):
     w.see("No reviews due")
     w.tap("Wallet")
     page.goto(w.url + "?start=renewal")
-    w.see("Utah DWS: your family’s Medicaid review is due December 31.")
+    w.see("Utah DWS: A review is due soon")
     w.tap_label("Dismiss notification")
     w.tap_label("Account and settings")
     w.tap("Casey Morgan")
@@ -3506,7 +3506,7 @@ def review_other_people(w: Wallet):
     w.tap_label("Account and settings")
     w.tap("Jordan Rivera")
     w.tap_label("Close")
-    w.see("Utah DWS: your family’s Medicaid review is due December 31.")
+    w.see("Utah DWS: A review is due soon")
     w.step("the review returns with Jordan", 500)
     prove_utah(w)
     page.wait_for_timeout(2600)
@@ -3827,15 +3827,106 @@ def income(w: Wallet):
         w.step("income fresh request", 500)
 
 
+def notices(w: Wallet):
+    page = w.page
+    alert = "Login.gov now IRS: An update about your refund"
+
+    def switch(label):
+        return w.visible(page.get_by_role("switch", name=label, exact=True))
+
+    for height in (844, 664):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + "?start=notices")
+        w.see("Agencies reach you here through Login.gov.")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        page.evaluate("document.fonts.ready")
+        w.expect("the start lands on the inbox", w.at("/notifications"), True)
+        w.see("A review is due soon")
+        w.see("An update on your application")
+        w.expect("nothing arrives before its time", w.held(alert), False)
+        w.visible(page.get_by_label(alert)).wait_for()
+        w.expect("the static page registers no service worker", page.evaluate("navigator.serviceWorker.getRegistrations().then(r => r.length)"), 0)
+        w.step(f"notification arrives at {height}", 500)
+        w.tap_label(alert, wait=300)
+        w.see("The rest is sealed. Look at your phone to read it.")
+        w.expect("the words stay sealed until the face check", page.get_by_text("Your refund is ready to claim").count(), 0)
+        w.see("Your refund is ready to claim")
+        w.see("Signed by IRS and checked on this phone.")
+        w.see("IRS is not told whether you opened this.")
+        w.in_view("Choose an account")
+        w.in_view("I wasn’t expecting this")
+        w.step(f"notification opened at {height}", 500)
+        w.tap("I wasn’t expecting this", wait=600)
+        w.see("This goes to Login.gov, not to the sender.")
+        w.step(f"report reasons at {height}", 400)
+        w.tap("It asks for something it shouldn’t", wait=500)
+        w.see("Login.gov will look into it")
+        w.expect("IRS may still send", switch("Notifications from IRS").get_attribute("aria-checked"), "true")
+        switch("Notifications from IRS").click()
+        w.see("Off. IRS will reach you another way.")
+        w.step(f"notification reported at {height}", 400)
+        w.tap("Done", wait=600)
+        w.see("You reported this")
+        w.tap_label("Back", wait=600)
+        w.see("Earlier")
+        w.tap("Notification settings", wait=700)
+        w.see("Agencies are not told what you choose here.")
+        w.see("Always on, so a sign-in is never missed")
+        w.expect("security alerts have no switch", page.get_by_role("switch", name="Security alerts", exact=True).count(), 0)
+        w.expect("the report turned IRS off here too", switch("Notifications from IRS").get_attribute("aria-checked"), "false")
+        switch("Status updates").click()
+        w.expect("status updates are off", switch("Status updates").get_attribute("aria-checked"), "false")
+        switch("Quiet hours").click()
+        w.see("10 PM to 8 AM")
+        w.tap("10 PM to 8 AM", wait=300)
+        switch("Show who it’s from").click()
+        w.see("Only “You have a new message”")
+        w.see("A notification is never the only notice.")
+        w.step(f"notification settings at {height}", 400)
+        w.tap_label("Back", wait=600)
+        w.tap_label("State Department. An update on your application", wait=300)
+        w.see("Your passport renewal was approved")
+        w.see("State Department is not told whether you opened this.")
+        w.step(f"second notification at {height}", 400)
+        w.tap("See your passport", wait=700)
+        w.expect("a link to the sender’s own site opens the screen for it", w.at("/passport"), True)
+        w.tap_label("Back", wait=600)
+        w.tap_label("Back", wait=600)
+        w.tap_label("Utah DWS. A review is due soon", wait=700)
+        w.see("Utah Medicaid review")
+        w.expect("the review notice opens the request", w.at("/renewal"), True)
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(w.url + "?start=verified")
+    w.see("Verified person")
+    page.get_by_text("Hold to choose a person").wait_for(state="detached")
+    page.wait_for_timeout(2600)
+    w.expect("no notice arrives in another start", page.get_by_label("Login.gov now", exact=False).count(), 0)
+    w.tap_label("Account and settings", wait=500)
+    w.tap_label("Notifications, 1 new", wait=600)
+    w.see("A review is due soon")
+    w.expect("only the review is waiting", page.get_by_text("An update on your application").count(), 0)
+    w.step("inbox in an ordinary wallet", 400)
+
+    page.goto(w.url + "?start=ana-verified")
+    w.see("Verified person")
+    page.get_by_text("Hold to choose a person").wait_for(state="detached")
+    w.tap_label("Account and settings", wait=500)
+    w.tap_label("Notifications", wait=600)
+    w.see("Nothing yet. When an agency you use has news for you, it shows up here.")
+    w.step("empty inbox", 400)
+
+
 PEOPLE = [
     ("first", "First IRS sign-in", "", "Sign in to your account"),
     ("verified", "Already verified", "", "Addresses differ"),
-    ("renewal", "Medicaid review due", "", "Utah DWS: your family’s Medicaid review is due"),
-    ("mismatch", "Review where records disagree", "", "Utah DWS: your family’s Medicaid review is due"),
+    ("renewal", "Medicaid review due", "", "Utah DWS: A review is due soon"),
+    ("mismatch", "Review where records disagree", "", "Utah DWS: A review is due soon"),
     ("tow", "At the tow yard", "/tow", "Cinderwash Tow Yard"),
     ("income", "Income proof for a fee waiver", "/income-request", "Juniper Pool fee waiver"),
     ("refund", "Refund ready to claim", "/refund", "Where should it go?"),
     ("records", "Records to see and share", "/records", "See what agencies keep."),
+    ("notices", "Notifications from three agencies", "/notifications", "Agencies reach you here through Login.gov."),
     ("casey", "Passport first", "", "Sign in to your account"),
     ("casey-verified", "Name change and a military ID", "", "Names differ"),
     ("ana", "No Social Security number", "", "Sign in to your account"),
@@ -3899,6 +3990,9 @@ def personas(w: Wallet):
             w.tap_label("Back")
         elif path == "/records":
             w.tap("Wallet")
+        elif path == "/notifications":
+            w.tap_label("Dismiss notification", 400)
+            w.tap_label("Back", 500)
         if start in ("first", "casey", "ana"):
             continue
         if start in ("renewal", "mismatch"):
@@ -4240,6 +4334,7 @@ CASES = {
     "proofs": proof_cases,
     "income": income,
     "readers": readers,
+    "notices": notices,
     "api": api,
 }
 

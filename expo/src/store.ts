@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import type { Format } from './records/export';
+import type { Body } from './notify/directory';
+import { defaultAlerts, seedNotices, type Alerts, type Notice, type Reason } from './notify/model';
 import { scenario, scenarioFor, type Scenario, type ScenarioId } from './scenarios';
 import { activeShare, mailShares, origin, recordRequests, type Address, type Delivery, type RecordRequestId } from './records/routes';
 import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
@@ -93,6 +95,10 @@ type State = {
   deposit: Deposit | null;
   income: IncomeProof | null;
   renewal: Renewal | null;
+  /** What agencies sent through Login.gov, newest first, and the ones the person has looked at. */
+  notices: Notice[];
+  seen: string[];
+  alerts: Alerts;
   sound: boolean;
   haptics: boolean;
   /** Goes up by one to replay the wallet's opening. */
@@ -122,6 +128,9 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     renewal: proof && PERSONAS[personaId].review
       ? { records: keep?.renewal?.records ?? chosen.records ?? 'agree', change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && chosen.alert === true }
       : null,
+    notices: proof === 'preset' && chosen.id === 'notices' && !connected ? seedNotices(Date.now()) : [],
+    seen: [],
+    alerts: defaultAlerts(),
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
     opening: (keep?.opening ?? 0) + (keep ? 1 : 0),
@@ -130,6 +139,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
 
 const query = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
 const start = query?.get('authorization') ? 'api' : query?.get('start') ?? null;
+const connected = query?.has('notify') ?? false;
 let chosen = scenarioFor(start);
 let sequence = 0;
 let state: State = begin(chosen);
@@ -756,3 +766,35 @@ export function endAll() {
 
 /** Read outside React, for the sound and haptics helpers. */
 export const settings = () => ({ sound: state.sound, haptics: state.haptics });
+
+export function receiveNotice(notice: Notice) {
+  if (state.notices.some((n) => n.id === notice.id)) return false;
+  set({ ...state, notices: [notice, ...state.notices] });
+  return true;
+}
+
+export function seeNotice(id: string) {
+  if (!state.seen.includes(id)) set({ ...state, seen: [...state.seen, id] });
+}
+
+function changeNotice(id: string, change: Partial<Notice>) {
+  set({ ...state, notices: state.notices.map((n) => (n.id === id ? { ...n, ...change } : n)) });
+}
+
+export function unlockNotice(id: string, body: Body, removed?: string) {
+  changeNotice(id, { body, removed, acted: undefined, sealed: undefined });
+}
+
+export function failNotice(id: string) {
+  changeNotice(id, { failed: true });
+}
+
+export function reportNotice(id: string, reported: Reason) {
+  changeNotice(id, { reported });
+}
+
+export function setAlerts(change: (alerts: Alerts) => Alerts) {
+  set({ ...state, alerts: change(state.alerts) });
+}
+
+export const alertsNow = () => state.alerts;
