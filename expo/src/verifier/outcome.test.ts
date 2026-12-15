@@ -23,5 +23,7 @@ test('the entitlement is added only when asked for, under Apple’s name for it'
   assert.match(plugin, /if \(!enabled\) return config;/);
   const swift = readFileSync('modules/id-verifier/ios/IdVerifierModule.swift', 'utf8');
   assert.match(swift, /MobileDriversLicenseDisplayRequest\(/);
+  // A Digital ID made from a passport is a photo ID, so the request must allow one beside a license.
+  assert.match(swift, /allowedDocumentTypes: \[\.driversLicense, \.photoID\]/);
   assert.doesNotMatch(swift, /DataRequest/);
 });
