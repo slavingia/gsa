@@ -156,8 +156,8 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
     <div class="hero-copy">
       <h1>The Login.gov app</h1>
       <p class="lede">One place to see the records government holds about you, answer when an agency asks for something, and prove a fact to anyone you choose.</p>
-      <p><a class="try" href="prototype/?start=utah">Open the prototype</a></p>
-      <p class="hint">Start at the IRS with Jordan. You can also <a href="prototype/?start=verified">open a verified wallet</a>.</p>
+      <p><a class="try" href="prototype/">Open the prototype</a></p>
+      <p class="hint">Start at the IRS with Jordan, or <a href="prototype/?start=verified">open a verified wallet</a>. Hold the Login.gov screen as it opens to <a href="#people">choose another person</a>.</p>
       <p class="note">A design concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples.</p>
     </div>
     <figure class="hero-phone"><img src="assets/screens/main.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="Jordan Rivera’s verified wallet with a passport, Utah license, Family card, veteran ID, work badge and IRS refund."></figure>
@@ -235,7 +235,21 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <figure class="shot light"><img src="assets/screens/ways.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Login.gov lists a passport chip, a state ID, a Post Office visit and an option without an SSN."><figcaption><b>No driver’s license</b>A state photo ID could work, or the person could finish verification in person at a participating Post Office.</figcaption></figure>
       <figure class="shot light"><img src="assets/screens/agency.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The proposed review without an SSN uses separate identity evidence alongside an agency record."><figcaption><b>No Social Security number</b>I’d ask the service handling the request to review other evidence. A tax number alone can’t prove who’s holding the phone.</figcaption></figure>
     </div>
-    <p class="lead">Today the <a href="https://www.irs.gov/help/creating-an-account-for-irsgov">IRS directs ITIN holders to ID.me</a>. The review without an SSN is my proposal. The prototype doesn’t read a passport chip, arrange a visit, look up records or issue a tax number.</p>
+    <p class="lead">Today the <a href="https://www.irs.gov/help/creating-an-account-for-irsgov">IRS directs ITIN holders to ID.me</a>. The review without an SSN is my proposal. The prototype doesn’t arrange a visit, look up records or issue a tax number.</p>
+  </div>
+</section>
+
+<section class="sec" id="no-ssn">
+  <div class="wrap">
+    <h2>Verified without a Social Security number</h2>
+    <p class="lead">An identity check usually looks a person up by Social Security number. Someone who files taxes with an ITIN has no such number. They do have a record: the IRS looked at their passport before it issued the ITIN. What that record lacks is a photo, and the chip in a passport carries one that its country has signed. A phone app can read that chip, which a web page cannot. So I’d ask for three things: the chip, a face that matches it, and a yes from the IRS that the ITIN belongs to that person. <a href="prototype/?start=ana">Try Ana Lima’s first visit</a> and choose Other ways to verify.</p>
+    <div class="shots four" role="group" aria-label="Verifying with a passport chip and the IRS’s record of a taxpayer ID">
+      <figure class="shot"><img src="assets/screens/itin.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Verify without an SSN lists what Ana Lima will be asked for: a taxpayer ID, a passport with a chip and a face match."><figcaption><b><span class="n">1</span><span>Three things</span></b>Ana Lima files with an ITIN. The IRS sent her to Login.gov, and she chose the way without an SSN.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/itinchip.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Read your passport shows three checks: the chip is read, the issuing country’s signature is genuine, and the face matches."><figcaption><b><span class="n">2</span><span>The passport’s chip</span></b>The phone reads the chip and checks the signature of the country that issued it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/itincheck.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The IRS record check: the ITIN matches, the name, birth date and country match, and the passport number is marked Renewed."><figcaption><b><span class="n">3</span><span>The IRS answers</span></b>It holds the record, so it is the one asked. A passport renewed since the application doesn’t hold her up.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/itindone.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Ana Lima holds a Verified person card and a Taxpayer ID card, with a button to return to the IRS."><figcaption><b><span class="n">4</span><span>The same card as everyone</span></b>A Verified person card, a Taxpayer ID card from the IRS, and the way back to her account.</figcaption></figure>
+    </div>
+    <p class="after">The chip reader is real code and reads a sample chip here. The face match and the IRS’s answer are acted. The IRS hasn’t seen this or agreed to it.</p>
   </div>
 </section>
 
@@ -256,9 +270,10 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 <section class="sec">
   <div class="wrap">
     <h2>Cards in a pocket, records on a sheet</h2>
-    <p class="lead">Three screens carry most of the app.</p>
-    <div class="shots three" role="group" aria-label="Wallet, Share and Activity">
+    <p class="lead">Four screens carry most of the app.</p>
+    <div class="shots four" role="group" aria-label="Wallet, Records, Share and Activity">
       <figure class="shot"><img src="assets/screens/main.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan Rivera’s IAL2 card sits above six tucked cards. The IRS refund of $1,284 is ready to claim."><figcaption><b>Wallet</b>Your verified identity sits on top. A passport, a license, one Family card, two statuses and a tax refund tuck into the pocket below. In the prototype you can pick one up, move it, or carry it out of the pocket to open it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/records.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Your records lists 28 offices in six topics and a separate Documents view. Social Security is first."><figcaption><b>Records</b>See what each office holds and download a copy. The records you pull stay together in Documents.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/consent.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A tax preparer asks for four records. Three switches are on. The optional wage statements stay off."><figcaption><b>Share request</b>An app asks for named records. You switch each one on or off, see when access ends, then approve or decline. Here one record is optional and stays off.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/activity.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Active shares with the tax preparer and Medicare have separate End controls. Previous requests are listed below."><figcaption><b>Activity</b>What you shared, with whom and until when. End one active share or all of them here. Undo it if your thumb slipped.</figcaption></figure>
     </div>
@@ -713,6 +728,31 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <figure class="shot"><img src="assets/screens/caseywallet.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey Morgan’s wallet has a passport, a North Carolina license, a Common Access Card and a $640 refund."><figcaption><b><span class="n">1</span><span>A second sample person</span></b>Casey serves in the Army. Choose Casey under the initials at the top of the wallet.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/cac.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey’s U.S. Army badge and a choice to include a DoD ID number, initially off."><figcaption><b><span class="n">2</span><span>Show it at a checkpoint</span></b>The proposal shares a name, photo and birth date. The DoD ID number stays hidden unless you choose to show it.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/ktn.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A Known Traveler Number card above the airline request. Casey can share the number, name and birth date for this booking."><figcaption><b><span class="n">3</span><span>An airline asks for the number</span></b>You approve, DoD answers, and the booking has your Known Traveler Number. The request is logged.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="handoff">
+  <div class="wrap">
+    <h2>Sign in from another app, with your face</h2>
+    <p class="lead">Signing in with Login.gov today means an email address, a password and <a href="https://www.login.gov/help/get-started/authentication-methods/">a second step such as a texted code or a security key</a>, usually in a browser page the other app opens. If the Login.gov app is already on the phone, could the IRS hand off to it instead? Try it from <a href="prototype/?start=first">the IRS sign-in</a>.</p>
+    <div class="shots four" role="group" aria-label="The IRS hands off to the Login.gov app and the phone checks a face">
+      <figure class="shot light"><img src="assets/screens/signin-irs.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The IRS sign-in page with one button, Continue with Login.gov."><figcaption><b><span class="n">1</span><span>Start at the IRS</span></b>One button. It opens the Login.gov app on the same phone.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/splash.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The Login.gov app opening, with its mark on denim."><figcaption><b><span class="n">2</span><span>Login.gov opens</span></b>The app itself, not a web page that could be imitated.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/signin-faceid.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The phone’s Face ID check over the Login.gov app."><figcaption><b><span class="n">3</span><span>The phone checks your face</span></b>Nothing is typed.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/signin-home.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The IRS account home for Jordan Rivera, signed in with Login.gov, with a Login.gov alert asking whether the sign-in was theirs."><figcaption><b><span class="n">4</span><span>Back at the IRS</span></b>The first time, Login.gov verifies who you are before this. After that, the account opens and Login.gov asks whether it was you.</figcaption></figure>
+    </div>
+    <p class="after">With no password or code typed, a look-alike page has nothing to collect. For that to hold, the phone would have to open only the real Login.gov app, and Login.gov would have to answer only the service registered with it. This is my proposal. The IRS and Login.gov haven’t seen it or agreed to it. The prototype draws both sides and acts out the face check. It reads no face and signs in to nothing.</p>
+  </div>
+</section>
+
+<section class="sec" id="people">
+  <div class="wrap">
+    <h2>Try it as someone else</h2>
+    <p class="lead">Each example on this page belongs to a sample person at a particular moment. Hold the Login.gov screen as the prototype opens and pick one. The same list is under your initials. Each choice starts fresh.</p>
+    <div class="shots two" role="group" aria-label="The Login.gov opening screen and the list of people">
+      <figure class="shot"><img src="assets/screens/splash.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The Login.gov opening screen with a quiet line at the bottom: Hold to choose a person."><figcaption><b>Hold to choose</b>On a keyboard, press P while it shows.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/chooser.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Choose a person lists eight starts for Jordan Rivera and more for Casey Morgan and Ana Lima."><figcaption><b>Twelve places to start</b>Jordan Rivera: <a href="prototype/?start=first">first IRS sign-in</a>, <a href="prototype/?start=verified">already verified</a>, <a href="prototype/?start=renewal">Medicaid review due</a>, <a href="prototype/?start=mismatch">records that disagree</a>, <a href="prototype/?start=tow">the tow yard</a>, <a href="prototype/?start=income">income proof</a>, <a href="prototype/?start=refund">a refund to claim</a>, <a href="prototype/?start=records">records</a>. Casey Morgan: <a href="prototype/?start=casey">passport first</a>, <a href="prototype/?start=casey-verified">a name change and a military ID</a>. Ana Lima: <a href="prototype/?start=ana">no Social Security number</a>, <a href="prototype/?start=ana-verified">verified with a taxpayer ID</a>.</figcaption></figure>
     </div>
   </div>
 </section>

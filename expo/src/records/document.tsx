@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { FullCard, Stamp } from '../components/cards';
+import { Stamp } from '../components/cards';
 import { Heading, Icon, Note, Row, Seal, Sheet, Txt } from '../components/ui';
 import { useShort } from '../frame';
 import { C, type } from '../theme';

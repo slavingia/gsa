@@ -51,12 +51,12 @@ export default function ItinChip() {
     <Screen
       title="Read your passport"
       nav="close"
-      lead={done ? 'A signed chip cannot be edited or copied.' : 'A real phone reads the chip. This is a sample.'}
+      lead={done ? 'A signed chip cannot be edited or copied.' : 'A real phone reads the chip in the passport.'}
       actions={<Button primary label={done && genuine ? 'Check with the IRS' : 'Reading the chip'} busy={!done || !genuine} onPress={() => router.replace('/itin-check')} sound="send" />}>
       <View style={{ marginTop: 18 }}>
         <Answers sources={sources} step={read === null ? 0 : step} />
       </View>
-      {done && opened ? <Note>{`The sample chip was read with the real passport protocol: ${read.encrypted} encrypted commands, ${read.files} files, one signature.`}</Note> : null}
+      {done && opened ? <Note>{`The chip was read with the real passport protocol: ${read.encrypted} encrypted commands, ${read.files} files, one signature.`}</Note> : null}
     </Screen>
   );
 }

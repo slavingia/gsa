@@ -6,19 +6,21 @@ import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800Extra
 import { useFonts } from 'expo-font';
 import { router, SplashScreen, Stack, usePathname, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { agencyFonts } from '../agency-fonts';
+import { FaceId } from '../components/faceid';
 import { Tap } from '../components/motion';
 import { RefundTransfer } from '../components/refund-transfer';
+import { Splash } from '../components/splash';
 import { RecordTransfer } from '../records/transfer';
 import { loadSounds } from '../feel';
 import { FrameContext } from '../frame';
-import { clearShowing, useWallet } from '../store';
+import { advanceHandoff, clearShowing, replayOpening, useWallet } from '../store';
 import { C } from '../theme';
 
 // Keep the splash up until the typeface is ready, so the first frame is the real one.
@@ -74,12 +76,37 @@ function WalletFrame() {
         }>
         <FrameContext.Provider value={{ width, height, framed }}>
           <Routes />
+          <Opening />
           <RefundTransfer />
           <RecordTransfer />
         </FrameContext.Provider>
       </View>
     </View>
   );
+}
+
+function Opening() {
+  const { handoff } = useWallet();
+  const [opened, setOpened] = useState(false);
+  const choose = () => {
+    setOpened(true);
+    if (handoff) advanceHandoff();
+    router.push('/personas');
+  };
+  if (!opened) {
+    return (
+      <Splash
+        onChoose={choose}
+        onDone={() => {
+          setOpened(true);
+          replayOpening();
+        }}
+      />
+    );
+  }
+  if (handoff === 'opening') return <Splash onChoose={choose} onDone={advanceHandoff} />;
+  if (handoff === 'face') return <FaceId onPassed={advanceHandoff} />;
+  return null;
 }
 
 function Routes() {
@@ -94,6 +121,7 @@ function Routes() {
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
       <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
+      <Stack.Screen name="personas" options={{ title: 'Choose a person', animation: sheet }} />
       <Stack.Protected guard={!proof}>
         <Stack.Screen name="alternative" options={{ title: 'Verify your identity' }} />
         <Stack.Protected guard={personaId === 'jordan'}>

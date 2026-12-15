@@ -1,6 +1,6 @@
 // The denim wallet interior every screen sits in: content above, the stitched pocket below.
 import { LinearGradient } from 'expo-linear-gradient';
-import { Children, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Children, useEffect, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -18,7 +18,7 @@ import { useFrame, useShort } from '../../frame';
 import { difference } from '../../records/compare';
 import { openRecord } from '../../records/directory';
 import { dateInReview } from '../../records/routes';
-import { dismissReviewAlert, takeTowStart, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
+import { dismissReviewAlert, takeLanding, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
 export default function Wallet() {
@@ -50,8 +50,9 @@ function ReviewAlert() {
 function VerifiedWallet() {
   const { opening, order, children, files, copies, log } = useWallet();
   useEffect(() => {
-    if (takeTowStart()) router.push('/tow');
-  }, []);
+    const to = takeLanding();
+    if (to) router.navigate(to);
+  }, [opening]);
   const person = usePersona();
   const delegates = useDelegates();
   const mismatch = difference(files);

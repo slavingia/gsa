@@ -31,7 +31,7 @@ export default function Itin() {
         <Row minHeight={62} left={<IconTile name="person" />} title="Your face" sub="Matched to the photo on the chip" right={<Status color={C.ink2}>2</Status>} />
         <Row minHeight={62} left={<IconTile name="calc" />} title="Your ITIN" sub="The IRS confirms it" right={dots} />
       </Sheet>
-      <Note>A real version would ask for these. This prototype has nothing to type and takes no photo.</Note>
+      <Note>A real version would ask for these. Here there’s nothing to type and no photo is taken.</Note>
       <Heading>Not asked for</Heading>
       <Sheet>
         <Row first minHeight={58} title="A Social Security number" sub="You do not need one to be verified" right={<Status color={C.ink2}>No</Status>} />

@@ -23,26 +23,68 @@ npm install
 npx expo start
 ```
 
-Press `w` for the browser. Expo Go and native iOS and Android builds are untested. The round button with initials in Login.gov switches people and controls sound and haptics.
+Press `w` for the browser. On a phone or a simulator it needs a native build (`npx expo run:ios` or `run:android`), because the NFC library is not in Expo Go. It has been run in a browser and in an iOS simulator. The Android build is untested. Set `EXPO_PUBLIC_START_AT` to a route such as `/chip?read=sample` when building, and the app opens on that screen. The round button at the top right of the wallet switches between three sample people and turns sound and haptics off. The round button with initials in Login.gov opens Account, with the people, the readers, sound and haptics.
 
-### Choose a start
+### Choose a person
 
-On the exported site, use the directory ending in `/prototype/` with one of these queries. Link to the start of the prototype. Refreshing an inner route on a static host may give a 404. The Pages links below will show these starts once this branch is published. The same paths work on a branch preview.
+Hold the Login.gov splash that shows as the app opens, or press `p` while it shows, to choose a sample person and where they start. The same list is under your initials, at **Choose a person**. Each choice starts fresh and lands on its first screen. A link can open one directly with `?start=` and its id, on the directory ending in `/prototype/`. Refreshing an inner route on a static host may give a 404.
 
-| Start | Example |
-| --- | --- |
-| [Jordan in Utah](https://slavingia.github.io/gsa/prototype/?start=utah) | The default. Start at the IRS with a Utah state-endorsed digital identity in the phone’s wallet and a Login.gov account that still needs identity verification. |
-| [Casey in North Carolina](https://slavingia.github.io/gsa/prototype/?start=casey) | Start at the IRS. Login.gov offers a passport book in Casey’s current name. |
-| [Already verified](https://slavingia.github.io/gsa/prototype/?start=verified) | The original opening with Jordan’s filled wallet. A Medicaid review waits under Share. |
-| `?start=income` | Review a swim lesson fee waiver and see another way to prove income. The [local demonstration and message format](expo/INCOME.md) cover the signed round trip. |
-| [A Medicaid review](https://slavingia.github.io/gsa/prototype/?start=renewal) | Jordan’s verified wallet, with a Login.gov notification that Utah’s review of the children’s Medicaid is due. |
-| [A review with a wage mismatch](https://slavingia.github.io/gsa/prototype/?start=mismatch) | The same review, where Utah’s wage records list a second employer. |
+| Person | Start | `?start=` | Lands on |
+| --- | --- | --- | --- |
+| Jordan Rivera | First IRS sign-in | [`first`](https://slavingia.github.io/gsa/prototype/?start=first) (the default; `utah` still works) | IRS sign-in, not verified, with a Utah digital identity in the phone’s wallet |
+| Jordan Rivera | Already verified | [`verified`](https://slavingia.github.io/gsa/prototype/?start=verified) | The wallet |
+| Jordan Rivera | Medicaid review due | [`renewal`](https://slavingia.github.io/gsa/prototype/?start=renewal) | The wallet, with a notification from Utah |
+| Jordan Rivera | Review where records disagree | [`mismatch`](https://slavingia.github.io/gsa/prototype/?start=mismatch) | The same, where wage records list a second employer |
+| Jordan Rivera | At the tow yard | [`tow`](https://slavingia.github.io/gsa/prototype/?start=tow) | The yard’s request |
+| Jordan Rivera | Income proof for a fee waiver | [`income`](https://slavingia.github.io/gsa/prototype/?start=income) | The pool’s question. The [local demonstration and message format](expo/INCOME.md) cover the signed round trip. |
+| Jordan Rivera | Refund ready to claim | [`refund`](https://slavingia.github.io/gsa/prototype/?start=refund) | The refund card |
+| Jordan Rivera | Records to see and share | [`records`](https://slavingia.github.io/gsa/prototype/?start=records) | Records |
+| Casey Morgan | Passport first | [`casey`](https://slavingia.github.io/gsa/prototype/?start=casey) | IRS sign-in, not verified. Login.gov offers a passport book in Casey’s current name. |
+| Casey Morgan | Name change and a military ID | [`casey-verified`](https://slavingia.github.io/gsa/prototype/?start=casey-verified) | The wallet |
+| Ana Lima | No Social Security number | [`ana`](https://slavingia.github.io/gsa/prototype/?start=ana) | IRS sign-in, not verified. Other ways to verify leads to a passport chip and the IRS’s record of a taxpayer ID. |
+| Ana Lima | Verified with a taxpayer ID | [`ana-verified`](https://slavingia.github.io/gsa/prototype/?start=ana-verified) | The wallet |
+
+The Pages links show these starts once this branch is published. Continue with Login.gov on the IRS page opens the Login.gov app, the phone checks your face, and Login.gov takes it from there. The face check is acted: it reads nothing.
 
 Utah’s [State-Endorsed Digital Identity program](https://sedi.utah.gov/what-is-sedi/) is law, but [Utah had not issued one to residents](https://sedi.utah.gov/faq/) when this was written, and [the mobile driver license program ends January 1, 2027](https://dld.utah.gov/utah-mdl/). The sign-in imagines a resident who holds one. Utah has not chosen a credential format. The prototype models an ISO mobile document. The Utah, IRS, TSA and CBP interactions here are proposals. [See the sources and the assumptions behind the screens](.github/pr/verify/SOURCES.md).
 
 On a short screen, such as a phone browser with its bars showing, inner screens move their title into the top bar so the fullest ones still fit.
 
-After changing the app, run `npm run lint`, `npm run typecheck`, `npm run export:web` and `python3 scripts/check_web.py` in `expo/`, in that order. Commit the new `prototype/` with your change. The last check taps and drags through the web build as both people. The [script](expo/scripts/check_web.py) lists the commands to install Playwright and Chromium. Run `node --test scripts/mdl.test.mjs` with a Node version that can load TypeScript directly to check the signed test data. The browser uses Web Crypto to verify the fixture on HTTPS or localhost. If the signature fails or Web Crypto is unavailable, try another document. The web test uses a browser test camera for the permission, capture and cleanup checks.
+After changing the app, run `npm run lint`, `npm run typecheck`, `npm test`, `npm run export:web` and `python3 scripts/check_web.py` in `expo/`, in that order. Commit the new `prototype/` with your change. The last check taps and drags through the web build as each person. The [script](expo/scripts/check_web.py) lists the commands to install Playwright and Chromium. Run `node --test scripts/mdl.test.mjs` with a Node version that can load TypeScript directly to check the signed test data. The browser uses Web Crypto to verify the fixture on HTTPS or localhost. If the signature fails or Web Crypto is unavailable, try another document. The web test uses a browser test camera for the permission, capture and cleanup checks.
+
+The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there and run `npm run sfx` to regenerate them.
+
+## The passport chip reader
+
+`expo/src/chip/` is a working reader for the chip in a passport, written to ICAO Doc 9303. It derives the access keys from the photo page, opens the chip with PACE when the chip offers it and with Basic Access Control when it does not, reads the files over secure messaging, and checks the country's signature on them (passive authentication) against the country signing certificates in the German Master List. `npm test` in `expo/` checks it against the worked example in the standard and against a sample chip, including a changed file, a changed signature, an untrusted signer and a reply altered on the way.
+
+The prototype's story reads a sample chip in software, so the step works in a browser. No browser can reach a real passport's chip, and neither can a simulator: that takes a phone's NFC radio in a native build.
+
+"Read a passport chip" on the Account screen is the reader on its own. In a browser or a simulator it reads the sample chip. In a native build on a phone with NFC it reads a real passport: type the passport number, date of birth and date of expiry from the photo page, which are the key to the chip, and hold the phone to the passport. What it reads is shown on that screen and nowhere else. It is not saved or sent.
+
+To put it on an iPhone, connect the phone and run this in `expo/`. It needs an Apple developer team that has the NFC Tag Reading capability:
+
+```
+npx expo prebuild -p ios
+npx expo run:ios --device --configuration Release
+```
+
+What has and has not been checked:
+
+- The native iOS build was run in a simulator, where the story's passport step and the reader screen both read the sample chip correctly. A simulator has no NFC.
+- The reader is checked against the standard's worked example, a sample chip, and security objects signed by OpenSSL with RSA (PKCS #1 v1.5), RSA-PSS and ECDSA over NIST and Brainpool curves.
+- It has not been run against a real passport. The radio code in `expo/src/chip/nfc.ts` is checked only through a stand-in for the radio.
+- PACE (ECDH with the generic mapping and AES, on the standard NIST and Brainpool curves) is checked command by command against the worked example in Doc 9303 Part 11, Appendix G.1, and by reading the sample chip over each protocol and curve. It has not been run against a real chip. Chips that offer only the integrated mapping, Chip Authentication Mapping or classic Diffie-Hellman PACE fall back to Basic Access Control.
+- For a real passport, the document signer must have been issued by a country signing certificate of the issuing state in the German Master List, which the BSI publishes. `npm run masterlist` downloads it again, checks its signature, and rewrites `expo/src/chip/masterlist.ts`. The bundled copy is the one dated in that file. Certificate revocation lists are not checked.
+- Reads past 32 KB in one file use a different command, which is checked only against the sample chip.
+
+## Checking a mobile ID
+
+`expo/src/mdoc/` checks a mobile driver's license as ISO/IEC 18013-5 describes it. `verifyDeviceResponse` takes the response a phone sent and the session it answered, and checks the issuer's signature, each detail against the digest the issuer signed, the dates, the issuer's certificate against a trust list, and the phone's own signature or MAC over the session. It reports each check, so a screen can say which one failed.
+
+The prototype's sample people hold sample licenses: Jordan's from a sample Ohio issuer and Casey's from a sample Texas one. Ana has none. `npm run mdoc` writes their keys. `npm test` checks the sample licenses, each way of cheating (a changed detail, a changed signature, an untrusted issuer, an expired license, a response made for another session or by another phone), and the worked example in Annex D of the standard, whose issuer signature, digests and MAC all check.
+
+AAMVA publishes the list of states whose mobile licenses it vouches for (its Verified Issuer Certificate Authority List, at https://vical.dts.aamva.org). Its terms do not allow republishing the list or fetching it with automated tools, so this repo does not include it, nothing here downloads it, and the web build trusts only the sample issuers. To check real licenses in a local build, download the list yourself and run `npm run vical -- <file>` (add AAMVA's root and intermediate certificates to check the chain). It checks the list's signature and writes `expo/src/mdoc/vical.local.ts`, which git ignores and the app loads only when it is there.
 
 The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there and run `npm run sfx` to regenerate them.
 

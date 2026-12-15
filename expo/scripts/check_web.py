@@ -93,6 +93,7 @@ CARDS = {
     "parks": "National parks pass, National Park Service",
     "medicaid": "Utah Medicaid, DWS",
     "income": "Income proof, IRS",
+    "itin": "Taxpayer ID, Internal Revenue Service",
 }
 
 
@@ -116,6 +117,7 @@ class Wallet:
         self.page.set_viewport_size({"width": 390, "height": height})
         self.page.goto(self.url + "?start=verified")
         self.see("Verified person")
+        self.page.get_by_text("Hold to choose a person").wait_for(state="detached")
         self.page.evaluate("document.fonts.ready")
         self.page.wait_for_timeout(1800)
 
@@ -1165,6 +1167,7 @@ def short_cases(w: Wallet):
     w.page.set_viewport_size({"width": 390, "height": 664})
     w.page.wait_for_timeout(500)
     w.tap_label("Account and settings", wait=600)
+    w.visible(w.page.get_by_text("Changes last until you close this wallet.")).scroll_into_view_if_needed()
     w.in_view("Changes last until you close this wallet.", one_line=True)
     w.tap("Arrange cards", wait=600)
     w.in_view("Changes show up in your pocket right away.", one_line=True)
@@ -1180,6 +1183,7 @@ def arrange_cases(w: Wallet):
     w.start(664)
     initial = ["passport", "license", "family", "veteran", "employee", "refund"]
     w.tap_label("Account and settings", wait=600)
+    w.visible(page.get_by_text("Arrange cards")).scroll_into_view_if_needed()
     w.in_view("Arrange cards")
     w.tap("Arrange cards")
     w.see("Use the arrows")
@@ -1368,9 +1372,11 @@ def keyboard_cases(w: Wallet):
     focus("Share")
     selected("Share")
     w.expect("no wallet behind Share", page.get_by_role("button", name="Account and settings").count(), 0)
+    review = "Utah Medicaid review. Due December 31, 2026. Review and approve."
+    press("Tab")
+    focus(review)
     press("Tab")
     focus(IRS_REQUEST)
-    press("Tab")
     press("Tab")
     press("Tab")
     press("Tab")
@@ -1393,7 +1399,10 @@ def keyboard_cases(w: Wallet):
     focus(request)
     press("Shift+Tab")
     press("Shift+Tab")
-    focus("Utah Medicaid review. Due December 31, 2026. Review and approve.")
+    press("Shift+Tab")
+    focus(IRS_REQUEST)
+    press("Shift+Tab")
+    focus(review)
     press("Shift+Tab")
     focus("Share")
     press("End")
@@ -1502,6 +1511,8 @@ def keyboard_cases(w: Wallet):
     press("ArrowRight")
     selected("Share")
     press("Tab")
+    focus(review)
+    press("Tab")
     focus(IRS_REQUEST)
     press("Enter")
     tab_to("2025")
@@ -1540,7 +1551,7 @@ RECORDS = {
         ("Small Business Administration", "$2,460", None),
     ],
     "Identity and addresses": [
-        ("U.S. Postal Service", "34 Example Ave, Brooklyn", "78 Example Ct, Fayetteville"),
+        ("U.S. Postal Service", "68 Elkstone Dr, Ogden, UT 84403", "56 Pinewind Ct, Fayetteville, NC 28303"),
         ("State birth records office", "Apr 25, 1988", None),
         ("Census Bureau", "31", "23"),
         ("Marriage records office", "Ohio", "Texas"),
@@ -1886,7 +1897,7 @@ def check_one_time_receipt(w: Wallet, source, jordan):
     service = ["Branch", "Navy", "Service began", "Sep 1, 2008", "Service ended", "Aug 31, 2014"] if jordan else ["Status", "Active duty", "Service began", "Jul 10, 2017"]
     expected = {
         "SSA": ["Name", person],
-        "USPS": ["Mailing address", "34 Example Ave, Brooklyn" if jordan else "78 Example Ct, Fayetteville"],
+        "USPS": ["Mailing address", "68 Elkstone Dr, Ogden, UT 84403" if jordan else "56 Pinewind Ct, Fayetteville, NC 28303"],
         "IRS": ["Tax year", "2025", "Adjusted gross income", "$72,410" if jordan else "$45,050"],
         "Defense": ["Name", person] + service,
         "Medicare": ["Part A · hospital", "Jul 1, 2022", "Part B · medical", "Jul 1, 2022", "Coverage", "Active"],
@@ -1907,7 +1918,8 @@ def approvals(w: Wallet):
                 record_tab(w, "Wallet")
                 choose_casey(w)
             record_tab(w, "Share")
-            w.expect("IRS first in the inbox", page.get_by_role("tabpanel").get_by_role("button").first.get_attribute("aria-label"), IRS_REQUEST)
+            inbox = page.get_by_role("tabpanel").get_by_role("button").evaluate_all("items => items.map(item => item.ariaLabel)")
+            w.expect("IRS first in the inbox", [label for label in inbox if not label.startswith("Utah Medicaid review")][0], IRS_REQUEST)
             w.tap_label(IRS_REQUEST)
             w.see("IRS request")
             w.see("From Social Security")
@@ -2078,8 +2090,8 @@ def mismatch_cases(w: Wallet):
                 choose_casey(w)
             label = "Addresses differ" if jordan else "Names differ"
             source = "USPS" if jordan else "SSA"
-            old = "12 Sample St, Columbus" if jordan else "Casey Whitfield"
-            current = "34 Example Ave, Brooklyn" if jordan else "Casey Morgan"
+            old = "419 Flintleaf Ln, Provo, UT 84604" if jordan else "Casey Whitfield"
+            current = "68 Elkstone Dr, Ogden, UT 84403" if jordan else "Casey Morgan"
             other = "VA" if jordan else "Education"
             w.in_view(label, one_line=True)
             record_tab(w, "Records")
@@ -2209,8 +2221,8 @@ def update_cases(w: Wallet):
             if not jordan:
                 choose_casey(w)
             recipient = "VA" if jordan else "IRS"
-            first = "90 Sample Blvd, Queens" if jordan else "15 Sample Way, Tacoma"
-            second = "21 Example Ln, Jersey City" if jordan else "40 Example Dr, El Paso"
+            first = "31 Bluffpine Rd, Logan, UT 84321" if jordan else "121 Salalwood Pl, Tacoma, WA 98402"
+            second = "127 Sagehill Ct, Sandy, UT 84092" if jordan else "793 Mesa Cove Dr, El Paso, TX 79902"
             record_tab(w, "Records")
             open_file(w, "U.S. Postal Service")
             leave_file(w)
@@ -2275,7 +2287,7 @@ def update_cases(w: Wallet):
             leave_file(w)
             if jordan:
                 open_file(w, "Internal Revenue Service")
-                w.see("34 Example Ave, Brooklyn")
+                w.see("68 Elkstone Dr, Ogden, UT 84403")
                 leave_file(w)
             record_tab(w, "Wallet")
             w.step(f"{person} updates and stops forwarding")
@@ -3806,7 +3818,180 @@ def income(w: Wallet):
         w.step("income fresh request", 500)
 
 
+PEOPLE = [
+    ("first", "First IRS sign-in", "", "Sign in to your account"),
+    ("verified", "Already verified", "", "Addresses differ"),
+    ("renewal", "Medicaid review due", "", "Utah DWS: your family’s Medicaid review is due"),
+    ("mismatch", "Review where records disagree", "", "Utah DWS: your family’s Medicaid review is due"),
+    ("tow", "At the tow yard", "/tow", "Cinderwash Tow Yard"),
+    ("income", "Income proof for a fee waiver", "/income-request", "Juniper Pool fee waiver"),
+    ("refund", "Refund ready to claim", "/refund", "Where should it go?"),
+    ("records", "Records to see and share", "/records", "See what agencies keep."),
+    ("casey", "Passport first", "", "Sign in to your account"),
+    ("casey-verified", "Name change and a military ID", "", "Names differ"),
+    ("ana", "No Social Security number", "", "Sign in to your account"),
+    ("ana-verified", "Verified with a taxpayer ID", "", "2 cards · last checked today"),
+]
+
+
+def personas(w: Wallet):
+    page = w.page
+
+    def splash(start="verified"):
+        page.goto(w.url + "?start=" + start)
+        w.see("Hold to choose a person")
+
+    def hold():
+        box = page.get_by_role("button", name="Login.gov", exact=True).bounding_box()
+        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.mouse.down()
+        page.wait_for_timeout(700)
+        page.mouse.up()
+
+    for height in (844, 664):
+        page.set_viewport_size({"width": 390, "height": height})
+        splash()
+        page.evaluate("document.fonts.ready")
+        w.in_view("Hold to choose a person", one_line=True)
+        w.expect("the splash is one named control", page.get_by_role("button", name="Login.gov", exact=True).count(), 1)
+        if w.shots:
+            page.wait_for_timeout(300)
+            page.screenshot(path=w.shots / f"splash-{height}.png")
+        hold()
+        w.see("Each one starts fresh at the beginning.")
+        listed = [page.get_by_role("button", name=re.compile("^" + re.escape(title) + r"\. ")).count() for _, title, _, _ in PEOPLE]
+        w.expect("every start is listed", listed, [1] * len(PEOPLE))
+        w.expect("the current start is marked", page.get_by_role("button", name=re.compile(r"^Already verified\. .* Showing now\.$")).count(), 1)
+        w.step(f"chooser from a hold, {height}", 700)
+        w.tap_label("Close")
+        w.see("Verified person")
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    splash()
+    page.mouse.move(195, 400)
+    page.mouse.down()
+    page.wait_for_timeout(150)
+    page.mouse.up()
+    w.see("Verified person")
+    w.expect("a short press opens nothing", page.get_by_text("Each one starts fresh at the beginning.").count(), 0)
+
+    for start, title, path, first in PEOPLE:
+        splash("casey-verified" if start == "verified" else "verified")
+        page.keyboard.press("p")
+        w.see("Each one starts fresh at the beginning.")
+        page.wait_for_timeout(500)
+        w.visible(page.get_by_role("button", name=re.compile("^" + re.escape(title) + r"\. "))).click()
+        w.see(first)
+        w.expect(f"{start} lands on its first screen", w.at(path), True)
+        w.step(f"{start} starts", 1500)
+        if path in ("/tow", "/income-request"):
+            w.tap_label("Close")
+        elif path == "/refund":
+            w.tap_label("Back")
+        elif path == "/records":
+            w.tap("Wallet")
+        if start in ("first", "casey", "ana"):
+            continue
+        if start in ("renewal", "mismatch"):
+            w.tap_label("Dismiss notification", 500)
+        w.tap_label("Account and settings")
+        w.see("Now: " + title)
+        w.tap_label("Close")
+
+    for start in ("utah", "irs", "jordan", "first"):
+        splash(start)
+        w.see("Sign in to your account")
+        page.wait_for_load_state("networkidle")
+    splash("verified")
+    w.see("Verified person")
+    w.tap_label("Account and settings")
+    w.see("Now: Already verified")
+    w.step("account names the start", 400)
+    w.tap("Choose a person")
+    w.see("Each one starts fresh at the beginning.")
+    for _ in range(40):
+        page.keyboard.press("Tab")
+        if page.evaluate("document.activeElement?.getAttribute('aria-label') || ''").startswith("At the tow yard"):
+            break
+    page.keyboard.press("Enter")
+    w.see("Cinderwash Tow Yard")
+    w.expect("the keyboard chooses a start", w.at("/tow"), True)
+    page.wait_for_load_state("networkidle")
+
+    for height in (844, 664):
+        page.set_viewport_size({"width": 390, "height": height})
+        splash("first")
+        w.see("Sign in to your account")
+        page.wait_for_timeout(1300)
+        w.tap_label("Continue with Login.gov")
+        w.see("Hold to choose a person")
+        page.get_by_label("Face ID", exact=True).wait_for()
+        if w.shots:
+            page.screenshot(path=w.shots / f"face-check-{height}.png")
+        page.get_by_label("Face ID passed", exact=True).wait_for()
+        w.see("Verify your identity")
+        page.wait_for_timeout(900)
+        w.expect("the face check leaves", page.get_by_label("Face ID passed", exact=True).count(), 0)
+        w.step(f"first visit reaches the identity step, {height}", 300)
+
+    splash("verified")
+    w.see("Verified person")
+    page.wait_for_timeout(1300)
+    w.tap_label("Account and settings")
+    w.tap("Start unverified")
+    w.see("Sign in to your account")
+    w.tap_label("Continue with Login.gov")
+    page.get_by_label("Face ID passed", exact=True).wait_for()
+    w.see("Verify your identity")
+
+    splash("verified")
+    w.see("Verified person")
+    page.wait_for_timeout(1300)
+    w.tap_label("Account and settings")
+    w.tap("Replay the opening")
+    w.see("Verified person")
+
+    splash("ana")
+    w.see("Sign in to your account")
+    page.wait_for_timeout(1300)
+    w.tap_label("Continue with Login.gov")
+    page.get_by_label("Face ID passed", exact=True).wait_for()
+    w.see("Verify your identity")
+    page.wait_for_timeout(900)
+    w.tap("Other ways to verify")
+    w.tap("Without an SSN")
+    w.see("Agree and start")
+    w.step("verifying without an SSN", 700)
+    w.tap("Agree and start")
+    page.get_by_role("button", name="Check with the IRS", disabled=False).wait_for(timeout=20000)
+    w.step("passport read for the taxpayer ID", 500)
+    w.tap("Check with the IRS")
+    page.get_by_role("button", name="Finish verifying", disabled=False).wait_for(timeout=20000)
+    w.step("the IRS record check", 500)
+    w.tap("Finish verifying")
+    w.see("Return to the IRS")
+    w.step("verified with a taxpayer ID", 900)
+    w.tap("Return to the IRS")
+    w.see("Welcome, Ana Lima")
+    w.step("Ana at the IRS", 700)
+    w.tap_label("Signed in with Login.gov View sign-in activity")
+    w.see("Passport chip, face, taxpayer ID on record")
+    w.tap("Wallet")
+    w.tap_label(CARDS["itin"], card=True)
+    w.see("Checked with the IRS today")
+    w.step("taxpayer ID card", 900)
+    w.tap_label("Back")
+    w.tap("Share")
+    w.see("Prove your taxpayer ID")
+    w.tap("Wallet")
+    w.tap_label("Account and settings")
+    w.see("Read a passport chip")
+    w.see("Read a license barcode")
+    w.step("account with readers", 400)
+
+
 CASES = {
+    "personas": personas,
     "renewal": renewal,
     "tow": tow,
     "preview": preview,

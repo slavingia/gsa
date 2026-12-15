@@ -363,11 +363,11 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     asks: [],
     itin: { number: '900-00-0000', masked: '•••-••-0000', country: 'Brazil', passportThru: '05 / 2034', since: '2019' },
     identity: {
-      idAddress: '18 Sample St, Newark',
+      idAddress: '18 Kestrelwood St, Newark, NJ 07102',
       idSource: 'On your IRS record',
       nameSource: 'your passport and the IRS',
-      currentAddress: '62 Example Ave, Queens',
-      moves: ['7 Sample Ct, Elizabeth', '33 Example Rd, Yonkers'],
+      currentAddress: '62 Marrowbrook Ave, Queens, NY 11375',
+      moves: ['7 Dunlowe Ct, Elizabeth, NJ 07201', '33 Harrowgate Rd, Yonkers, NY 10701'],
     },
     delegation: {
       agency: 'the IRS',

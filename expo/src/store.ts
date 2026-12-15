@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import type { Format } from './records/export';
+import { scenario, scenarioFor, type Scenario, type ScenarioId } from './scenarios';
 import { activeShare, mailShares, origin, recordRequests, type Address, type Delivery, type RecordRequestId } from './records/routes';
 import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
@@ -61,6 +62,8 @@ export type Renewal = {
 
 type State = {
   surface: 'irs' | 'login' | 'wallet' | 'review';
+  scenario: ScenarioId | null;
+  handoff: 'opening' | 'face' | null;
   sessions: Session[];
   proof: Proof | 'preset' | null;
   personaId: PersonaId;
@@ -91,6 +94,8 @@ type State = {
 function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'preset'): State {
   return {
     surface: proof === 'preset' ? 'wallet' : 'irs',
+    scenario: keep && keep.personaId === personaId ? keep.scenario : null,
+    handoff: null,
     sessions: [],
     proof,
     personaId,
@@ -107,7 +112,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     deposit: null,
     income: null,
     renewal: proof && PERSONAS[personaId].review
-      ? { records: keep?.renewal?.records ?? records, change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && alerts }
+      ? { records: keep?.renewal?.records ?? chosen.records ?? 'agree', change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && chosen.alert === true }
       : null,
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
@@ -116,10 +121,29 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
 }
 
 const start = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('start');
-const alerts = start === 'renewal' || start === 'mismatch';
-const records: Renewal['records'] = start === 'mismatch' ? 'differ' : 'agree';
+let chosen = scenarioFor(start);
 let sequence = 0;
-let state: State = fresh(start === 'casey' ? 'casey' : 'jordan', undefined, start === 'verified' || start === 'tow' || start === 'income' || alerts ? 'preset' : null);
+let state: State = begin(chosen);
+let landing = chosen.lands && chosen.id !== 'income' ? chosen.lands : null;
+
+function begin(to: Scenario, keep?: State): State {
+  chosen = to;
+  return { ...fresh(to.person, keep, to.verified ? 'preset' : null), scenario: to.id };
+}
+
+export function chooseScenario(id: ScenarioId) {
+  const to = scenario(id);
+  const kept = state.renewal ? { ...state, renewal: null } : state;
+  landing = to.lands ?? null;
+  set(begin(to, kept));
+}
+
+export function takeLanding() {
+  const to = landing;
+  landing = null;
+  return to;
+}
+
 let receipt: Promise<IncomeProof | Outcome> | undefined;
 {
   const received = receiveIncome<{ wallet: State; sequence: number }>();
@@ -135,14 +159,6 @@ let receipt: Promise<IncomeProof | Outcome> | undefined;
   } else if (received) {
     receipt = Promise.resolve('invalid');
   }
-}
-
-let asked = start === 'tow';
-
-export function takeTowStart() {
-  const first = asked;
-  asked = false;
-  return first;
 }
 
 export function takeIncomeReply() {
@@ -267,8 +283,12 @@ function newSession(confirmation: Session['confirmation']): Session {
 
 export function continueWithLogin() {
   if (state.surface !== 'irs' || state.sessions.some((s) => !s.ended)) return;
-  if (state.proof) set({ ...state, sessions: [newSession('pending'), ...state.sessions] });
-  else set({ ...state, surface: 'login' });
+  if (state.proof) set({ ...state, handoff: 'opening', sessions: [newSession('pending'), ...state.sessions] });
+  else set({ ...state, handoff: 'opening', surface: 'login' });
+}
+
+export function advanceHandoff() {
+  if (state.handoff) set({ ...state, handoff: state.handoff === 'opening' ? 'face' : null });
 }
 
 export function goToIRS() {

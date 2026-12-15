@@ -15,6 +15,7 @@ const PROVE: { card: Exclude<Copyable, 'person'>; icon: IconName; title: string;
   { card: 'employee', icon: 'building', title: 'Show your federal ID', sub: 'Prove you work for an agency.' },
   { card: 'cac', icon: 'id', title: 'Show your CAC', sub: 'At a checkpoint, or anywhere else.' },
   { card: 'parks', icon: 'doc', title: 'Show your parks pass', sub: 'At a park gate.' },
+  { card: 'itin', icon: 'calc', title: 'Prove your taxpayer ID', sub: 'Valid or not, without the number.' },
 ];
 
 function Benefits() {
