@@ -21,7 +21,7 @@ export function Start({ handoff }: { handoff?: Handoff }) {
     </Tap>
   );
   return (
-    <Page title={title} header={<LoginHeader right={handoff ? null : account} />}>
+    <Page title={title} header={<LoginHeader right={handoff ? null : account} />} systemPrompt={handoff?.step === 'face'}>
       <View style={{ paddingHorizontal: 22, paddingTop: short ? 18 : 32, paddingBottom: 15, gap: short ? 12 : 20 }}>
         <View style={{ gap: 10 }}>
           <Title>{title}</Title>
@@ -107,7 +107,7 @@ function SignInDecision({ handoff }: { handoff: Handoff }) {
   if (step === 'retry' || step === 'different') {
     return (
       <>
-        <Body>{step === 'retry' ? 'We couldn’t check Face ID. Nothing was shared.' : 'This request needs Jordan’s verified wallet. Choose Already verified and start again in the IRS app.'}</Body>
+        <Body>{step === 'retry' ? 'Nothing was shared. You can try again or return to the IRS.' : 'This request needs Jordan’s verified wallet. Choose Already verified and start again in the IRS app.'}</Body>
         {step === 'retry' && <Action label="Try again" onPress={() => advanceHandoff(handoff)} />}
         <Action label="Cancel" onPress={cancel} outline />
       </>
