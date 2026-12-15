@@ -103,7 +103,12 @@ type State = {
   haptics: boolean;
   /** Goes up by one to replay the wallet's opening. */
   opening: number;
+  /** America.gov's connection: the agencies it may ask for this person, its entry in Activity, and where it updated the address. */
+  america: America | null;
 };
+
+export type AmericaAgency = 'irs' | 'ssa' | 'va' | 'state';
+export type America = { allowed: AmericaAgency[]; entry: string; updated: AmericaAgency[] };
 
 function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'preset'): State {
   return {
@@ -134,6 +139,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
     opening: (keep?.opening ?? 0) + (keep ? 1 : 0),
+    america: null,
   };
 }
 
@@ -763,6 +769,36 @@ export function endShare(id: string) {
 export function endAll() {
   const active = state.log.filter((e) => e.status === 'Active');
   if (active.length) return end(active, active.length === 1 ? 'Ended 1 share' : `Ended all ${active.length} shares`);
+}
+
+const AMERICA_NAMES: Record<AmericaAgency, string> = { irs: 'IRS', ssa: 'Social Security', va: 'VA', state: 'State Department' };
+
+/** America.gov signs in with Login.gov and may ask the agencies the person chose. It shows in Activity until it is ended. */
+export function connectAmerica(allowed: AmericaAgency[]) {
+  if (!state.proof || !allowed.length) return;
+  const entry: LogEntry = {
+    id: 'america-' + ++sequence, title: 'America.gov', icon: 'building', status: 'Active',
+    what: 'Verified name · summaries from ' + allowed.map((a) => AMERICA_NAMES[a]).join(', '),
+    meta: 'Today · until you end it',
+  };
+  set({ ...state, america: { allowed, entry: entry.id, updated: [] }, log: [entry, ...state.log] });
+}
+
+/** America.gov while its access is still active in Activity. */
+export function useAmerica() {
+  const { america, log } = useWallet();
+  return america && log.some((e) => e.id === america.entry && e.status === 'Active') ? america : null;
+}
+
+/** America.gov changed the address at these agencies, after the person confirmed. Each one is its own line in Activity. */
+export function americaUpdated(agencies: AmericaAgency[], address: string) {
+  const america = state.america;
+  if (!america || !state.log.some((e) => e.id === america.entry && e.status === 'Active')) return;
+  const entries: LogEntry[] = agencies.map((a) => ({
+    id: 'america-' + a + '-' + ++sequence, title: AMERICA_NAMES[a], icon: 'building', status: 'Shared',
+    what: 'Mailing address changed to ' + address, meta: 'Today · asked by America.gov, sent from this phone',
+  }));
+  set({ ...state, america: { ...america, updated: [...america.updated, ...agencies] }, log: [...entries, ...state.log] });
 }
 
 /** Read outside React, for the sound and haptics helpers. */

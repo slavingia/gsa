@@ -74,10 +74,10 @@ export function LoginHeader({ right, partner = true }: { right?: ReactNode; part
   );
 }
 
-export function Close({ onPress }: { onPress: () => void }) {
+export function Close({ onPress, light }: { onPress: () => void; light?: boolean }) {
   return (
     <Tap accessibilityRole="button" accessibilityLabel="Close" sound="back" onPress={onPress} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 }}>
-      <Icon name="close" color={blue} size={27} />
+      <Icon name="close" color={light ? '#FFFFFF' : blue} size={27} />
     </Tap>
   );
 }

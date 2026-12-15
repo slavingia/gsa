@@ -4325,6 +4325,54 @@ def api(w: Wallet):
             mock.wait(timeout=5)
 
 
+def america(w: Wallet):
+    """America.gov's assistant asks; Login.gov shows what goes where; the phone sends it. The assistant gets facts, not records."""
+    page = w.page
+    for height in (844, 664):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + "?start=america")
+        w.see("Ask the federal government anything")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        page.evaluate("document.fonts.ready")
+        w.expect("the start lands on America.gov", w.at("/america"), True)
+        w.see("I never see your Social Security number")
+        w.step(f"america signed out at {height}", 500)
+        w.tap_label("Connect with Login.gov", wait=700)
+        w.see("America.gov’s assistant is asking to use your Login.gov account.")
+        w.see("Your Social Security number, birth date, ID documents and agency records")
+        w.step(f"america connect at {height}", 500)
+        if height == 664:
+            page.get_by_role("switch", name="Let it ask State Department", exact=True).click()
+            page.wait_for_timeout(200)
+        w.tap_label("Allow with Face ID", wait=2600)
+        w.expect("back on America.gov after connecting", w.at("/america"), True)
+        w.see("You’re connected through Login.gov.")
+        w.tap_label("Where’s my refund?", wait=400)
+        w.see("Approved · $1,284")
+        w.step(f"america refund at {height}", 300)
+        w.tap_label("I moved. Can you tell everyone?", wait=400)
+        w.see("WAITING FOR YOU IN LOGIN.GOV")
+        w.expect("the assistant never shows a Social Security number", page.get_by_text("Social Security number:").count(), 0)
+        w.step(f"america approval waiting at {height}", 300)
+        w.tap_label("Review in Login.gov", wait=700)
+        w.see("Send your new mailing address to Social Security and VA?")
+        w.step(f"america move review at {height}", 500)
+        w.tap_label("Send with Face ID", wait=4200)
+        w.see("Social Security and VA have your new address.")
+        w.step(f"america move sent at {height}", 300)
+        w.tap_label("Back to America.gov", wait=700)
+        w.see("CONFIRMED IN LOGIN.GOV")
+        w.expect("the approval card is gone", page.get_by_text("WAITING FOR YOU IN LOGIN.GOV").count(), 0)
+        if height == 664:
+            w.tap_label("When does my passport expire?", wait=400)
+            w.see("You didn’t allow me to ask")
+        w.step(f"america receipt at {height}", 300)
+        w.tap_label("See what America.gov can do in Login.gov", wait=900)
+        w.expect("Activity opens", w.at("/activity"), True)
+        w.see("Mailing address changed to 68 Elkstone Dr, Ogden")
+        w.step(f"america activity at {height}", 300)
+
+
 CASES = {
     "chip": chip_reader,
     "personas": personas,
@@ -4362,6 +4410,7 @@ CASES = {
     "readers": readers,
     "notices": notices,
     "api": api,
+    "america": america,
 }
 
 
