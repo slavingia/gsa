@@ -83,7 +83,7 @@ export default function Account() {
       </Sheet> : null}
       <Heading>Sign-in API</Heading>
       <Sheet>
-        <Row first minHeight={58} left={<IconTile name="lock" />} title="Sign in against the API" sub="Typed sign-in, account and second step" right={chevron} onPress={() => router.push('/idp')} />
+        <Row first minHeight={58} left={<IconTile name="lock" />} title="Sign in against the API" sub="Typed sign-in and account screens" right={chevron} onPress={() => router.push('/idp')} />
       </Sheet>
       <Heading>Readers</Heading>
       <Sheet>
