@@ -82,32 +82,33 @@ function SegmentLabel({ label, i, pos, selected, onPress }: { label: string; i: 
 }
 
 /** A row of choices where the selection slides from one to the next. */
-export function Segmented({ options, index, onChange, label }: { options: string[]; index: number; onChange: (i: number) => void; label: string }) {
+export function Segmented({ options, index, onChange, label, inset }: { options: string[]; index: number; onChange: (i: number) => void; label: string; inset?: boolean }) {
   const pos = useSharedValue(index);
   useEffect(() => {
     pos.set(withSpring(index, SPRING.slide));
   }, [pos, index]);
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: `${pos.value * 100}%` as const }] }));
-  return (
-    <Sheet style={{ padding: 4 }}>
-      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', height: 44 }}>
-        <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${100 / options.length}%`, borderRadius: 14, backgroundColor: C.blue }, pill]} />
-        {options.map((label, i) => (
-          <SegmentLabel
-            key={label}
-            label={label}
-            i={i}
-            pos={pos}
-            selected={i === index}
-            onPress={() => {
-              if (i === index) return;
-              onChange(i);
-            }}
-          />
-        ))}
-      </View>
-    </Sheet>
+  const group = (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', height: 44 }}>
+      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${100 / options.length}%`, borderRadius: 14, backgroundColor: C.blue }, pill]} />
+      {options.map((label, i) => (
+        <SegmentLabel
+          key={label}
+          label={label}
+          i={i}
+          pos={pos}
+          selected={i === index}
+          onPress={() => {
+            if (i === index) return;
+            onChange(i);
+          }}
+        />
+      ))}
+    </View>
   );
+  return inset
+    ? <View style={{ padding: 4, borderRadius: 18, backgroundColor: '#E8EDF5' }}>{group}</View>
+    : <Sheet style={{ padding: 4 }}>{group}</Sheet>;
 }
 
 export function Waiting({ color }: { color: string }) {

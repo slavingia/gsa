@@ -14,6 +14,7 @@ import { geometry, type Design } from './faces/geometry';
 import { stock } from './faces/stock';
 import { FocusRegion } from './focus';
 import { NavButton } from './glass';
+import { useScrollKeys } from './keys';
 import { Rise, useArrival, useShake } from './motion';
 import { Texture } from './texture';
 import { Txt } from './ui';
@@ -69,6 +70,7 @@ function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boole
 
 type ScreenProps = {
   title: string;
+  besideTitle?: ReactNode;
   /** Left control in the top bar. Tab screens have none. */
   nav?: 'back' | 'close';
   /** Sound for going back, when the default does not fit (a card sliding back into the pocket, say). */
@@ -76,7 +78,7 @@ type ScreenProps = {
   /** Right control in the top bar. */
   right?: ReactNode;
   /** This screen sits above the tab bar, which carries the bottom safe area for it. */
-  tabs?: boolean;
+  tabs?: boolean | string;
   /** Small line above the pocket. */
   lead?: string;
   after?: ReactNode;
@@ -108,7 +110,7 @@ function denimAt(at: number, alpha: number) {
   return `rgba(${mix(43, 5)},${mix(65, 12)},${mix(108, 34)},${alpha})`;
 }
 
-export function Screen({ title, nav, backSound, right, tabs, lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, overlay, mark = 'Concept, sample data', children }: ScreenProps) {
+export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, overlay, mark = 'Concept, sample data', children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
@@ -117,7 +119,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, after, notice
   const still = useReducedMotion();
   // A long title on a narrow screen drops a size rather than wrap onto a second line.
   const narrow = !tabs && frame.width < 390;
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scroller = useScrollKeys();
   const y = useSharedValue(0);
   const seen = useSharedValue(0);
   const all = useSharedValue(0);
@@ -127,14 +129,14 @@ export function Screen({ title, nav, backSound, right, tabs, lead, after, notice
   // The hint line explains a disabled button. If it has scrolled out of sight, bring it back before it shakes.
   useEffect(() => {
     if (nudge > 0 && short) scroller.current?.scrollToEnd({ animated: !still });
-  }, [nudge, short, still]);
+  }, [nudge, short, still, scroller]);
   useEffect(() => {
     if (!reveal) return;
     const id = requestAnimationFrame(() => {
       if (all.value - seen.value > END) scroller.current?.scrollToEnd({ animated: !still });
     });
     return () => cancelAnimationFrame(id);
-  }, [reveal, all, seen, still]);
+  }, [reveal, all, seen, still, scroller]);
 
   // The small title in the bar: always there on a short screen, otherwise it appears once the large one has scrolled away.
   const small = useAnimatedStyle(() => ({ opacity: short ? 1 : interpolate(y.value, [26, 44], [0, 1], Extrapolation.CLAMP) }));
@@ -144,7 +146,7 @@ export function Screen({ title, nav, backSound, right, tabs, lead, after, notice
   const below = useAnimatedStyle(() => ({ opacity: interpolate(all.value - seen.value - y.value - END, [0, 14], [0, 1], Extrapolation.CLAMP) }));
 
   return (
-    <FocusRegion title={title} tabs={tabs}>
+    <FocusRegion title={typeof tabs === 'string' ? tabs : title} tabs={!!tabs}>
       <Texture source={DENIM} style={styles.interior}>
         <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
         {/* The mark sits above everything on the screen, a carried card included. */}
@@ -155,12 +157,13 @@ export function Screen({ title, nav, backSound, right, tabs, lead, after, notice
         </View>
         {overlay}
         <View style={styles.bar}>
-          {nav ? <NavButton kind={nav} sound={backSound} /> : <View style={styles.barSide} />}
-          <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, small]}>
+          {nav ? <NavButton kind={nav} sound={backSound} /> : short && besideTitle ? null : <View style={styles.barSide} />}
+          <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, short && besideTitle ? { paddingHorizontal: 0, alignItems: 'flex-start' } : null, small]}>
             <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} aria-level={short ? 1 : undefined} style={[type(tabs ? 20 : 18, 24, 700, '#FFFFFF'), onDenim, { letterSpacing: -0.2 }]}>
               {title}
             </Txt>
           </Animated.View>
+          {short && besideTitle ? <View style={{ marginRight: 12 }}>{besideTitle}</View> : null}
           {right ?? <View style={styles.barSide} />}
         </View>
         <View
@@ -186,10 +189,11 @@ export function Screen({ title, nav, backSound, right, tabs, lead, after, notice
               all.set(height);
             }}>
             {short ? null : (
-              <Rise>
+              <Rise style={besideTitle ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 20 } : undefined}>
                 <Txt accessibilityRole="header" aria-level={1} style={[narrow ? type(30, 36, 800, '#FFFFFF') : type(34, 40, 800, '#FFFFFF'), onDenim, { letterSpacing: -0.8, marginHorizontal: 20 }]}>
                   {title}
                 </Txt>
+                {besideTitle}
               </Rise>
             )}
             {card}

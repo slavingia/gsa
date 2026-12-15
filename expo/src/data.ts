@@ -1,6 +1,8 @@
 // The sample people and cards the prototype can show. Every name and record here is made up.
 import { sample as wed } from './proof/marriage.json';
 import { sample } from './proof/utah.json';
+import type { Receipt, RecordRequestId } from './records/routes';
+import type { RecordId } from './records/files';
 
 export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund' | 'medicaid' | 'itin';
 
@@ -108,10 +110,12 @@ export type LogEntry = {
   title: string;
   what: string;
   meta: string;
-  status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Verified';
+  status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Verified' | 'Pulled' | 'Exported' | 'Refused' | 'Blocked' | 'In review';
+  receipt?: Receipt;
+  pull?: RecordId;
   copy?: Copyable;
   delegate?: Delegate;
-  request?: AskId;
+  request?: AskId | RecordRequestId;
 };
 
 export type PersonaId = 'jordan' | 'casey' | 'ana';

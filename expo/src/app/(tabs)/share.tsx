@@ -4,7 +4,8 @@ import { Mark } from '../../components/marks';
 import { Screen } from '../../components/screen';
 import { chevron, Heading, IconTile, Intro, Row, Sheet, type IconName } from '../../components/ui';
 import { CARDS, type Copyable } from '../../data';
-import { useAsks, usePersona, useReview, useWallet } from '../../store';
+import { openRequest } from '../../records/directory';
+import { useAsks, usePersona, useRecordRequests, useReview, useWallet } from '../../store';
 
 /** Something each card can prove face to face, in the order the rows are listed. */
 const PROVE: { card: Exclude<Copyable, 'person'>; icon: IconName; title: string; sub: string }[] = [
@@ -39,20 +40,33 @@ function Benefits() {
 }
 
 export default function Share() {
-  const { order } = useWallet();
+  const { order, files } = useWallet();
   const asks = useAsks();
+  const records = useRecordRequests();
+  const requests = records.map((plan) => ({
+    id: plan.id,
+    icon: plan.blocked ? 'lock' as const : 'building' as const,
+    title: files[plan.to]!.agency,
+    sub: plan.summary + (plan.blocked ? ' · Blocked' : ''),
+    open: () => openRequest(plan.id),
+  }));
+  const inbox = [
+    ...requests.slice(0, 2),
+    ...asks.map((ask) => ({ ...ask, open: () => router.push(`/${ask.id}`) })),
+    ...requests.slice(2),
+  ];
   const prove = PROVE.filter((p) => order.includes(p.card));
   const { marriage } = usePersona();
   return (
     <Screen title="Share" tabs>
-      <Intro>Answer a request, prove something in person, or let someone act for you.</Intro>
+      <Intro>See who’s asking and why. Approve only what you want to share, or decline.</Intro>
       <Heading>Benefits</Heading>
       <Benefits />
-      <Heading>Requests</Heading>
+      <Heading>{inbox.length ? `Requests · ${inbox.length}` : 'Requests'}</Heading>
       <Sheet>
-        {asks.length === 0 ? <Row first minHeight={68} left={<IconTile name="check" />} title="No open requests" sub="Agencies and apps that ask will appear here." /> : null}
-        {asks.map((a, i) => (
-          <Row key={a.id} first={i === 0} minHeight={68} left={<IconTile name={a.icon} />} title={a.title} sub={a.sub} right={chevron} onPress={() => router.push(`/${a.id}`)} />
+        {inbox.length === 0 ? <Row first minHeight={68} left={<IconTile name="check" />} title="No open requests" sub="Agencies and apps that ask will appear here." /> : null}
+        {inbox.map((a, i) => (
+          <Row key={a.id} first={i === 0} minHeight={68} left={<IconTile name={a.icon} />} title={a.title} sub={a.sub} right={chevron} onPress={a.open} />
         ))}
       </Sheet>
       <Heading>Travel</Heading>

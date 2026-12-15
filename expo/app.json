@@ -71,7 +71,8 @@
           "modes": [],
           "bluetoothAlwaysPermission": "Connects to the phone showing an ID, over Bluetooth, to read it. Nothing is saved or sent."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "baseUrl": "/gsa/prototype"

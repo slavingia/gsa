@@ -6,7 +6,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { SPRING } from '../feel';
-import { useWallet } from '../store';
+import { useAsks, useRecordRequests, useWallet } from '../store';
 import { onDenim, type } from '../theme';
 import { Glass } from './glass';
 import { Tap } from './motion';
@@ -14,9 +14,9 @@ import { STEEL } from './screen';
 import { Texture } from './texture';
 import { Icon, Txt, type IconName } from './ui';
 
-const ICON: Record<string, IconName> = { index: 'wallet', share: 'share', activity: 'activity' };
+const ICON: Record<string, IconName> = { index: 'wallet', records: 'folder', share: 'share', activity: 'activity' };
 
-function Item({ label, icon, focused, waiting, onPress }: { label: string; icon: IconName; focused: boolean; waiting: boolean; onPress: () => void }) {
+function Item({ label, icon, focused, waiting, count, onPress }: { label: string; icon: IconName; focused: boolean; waiting: boolean; count: number; onPress: () => void }) {
   const bounce = useSharedValue(1);
   useEffect(() => {
     if (focused) bounce.set(withSequence(withTiming(0.84, { duration: 90 }), withSpring(1, SPRING.pop)));
@@ -26,6 +26,7 @@ function Item({ label, icon, focused, waiting, onPress }: { label: string; icon:
     <Tap
       accessibilityRole="tab"
       accessibilityLabel={label}
+      accessibilityHint={count ? `${count} open requests` : undefined}
       nativeID={`tab-${label}`}
       controls={`panel-${label}`}
       accessibilityState={{ selected: focused }}
@@ -44,6 +45,7 @@ function Item({ label, icon, focused, waiting, onPress }: { label: string; icon:
 }
 
 export function WalletTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const requests = useAsks().length + useRecordRequests().length;
   const [width, setWidth] = useState(0);
   const { renewal } = useWallet();
   const due = renewal?.status === 'due';
@@ -66,6 +68,7 @@ export function WalletTabBar({ state, descriptors, emitter, navigateToTab, inset
               <Item
                 key={route.name}
                 label={label}
+                count={route.name === 'share' ? requests : 0}
                 icon={ICON[route.name] ?? 'wallet'}
                 focused={focused}
                 waiting={due && route.name === 'share'}

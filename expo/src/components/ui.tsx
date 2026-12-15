@@ -16,10 +16,14 @@ export function Txt(props: TextProps) {
 // ---------------------------------------------------------------- icons
 const ICONS = {
   wallet: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h4"/>',
+  folder: '<path d="M3 18.5V6.7a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 11h18"/>',
   share: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8"/>',
   activity: '<path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2zM9.5 8.5h5M9.5 12.5h5"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
+  info: '<circle cx="12" cy="12" r="9.3"/><path d="M12 7v.1M10.5 11h1.5v6m-1.7 0h3.4"/>',
   close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  export: '<path d="M7.5 10H5a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 5 21h14a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 19 10h-2.5M12 15V2.5m-4 4 4-4 4 4"/>',
+  download: '<path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3M12 3v12m-5-5 5 5 5-5"/>',
   up: '<path d="M12 20V4m-7 7 7-7 7 7"/>',
   down: '<path d="M12 4v16m-7-7 7 7 7-7"/>',
   next: '<path d="M9 5l7 7-7 7"/>',
@@ -115,6 +119,14 @@ export function IconTile({ name, size = 40 }: { name: IconName; size?: number })
   );
 }
 
+export function MiniCard({ icon, bg, fg = '#FFFFFF' }: { icon: IconName; bg: string; fg?: string }) {
+  return (
+    <View style={{ width: 46, height: 31, borderRadius: 6, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.35)' }}>
+      <Icon name={icon} size={19} color={fg} />
+    </View>
+  );
+}
+
 type RowProps = {
   label?: string;
   left?: ReactNode;
@@ -135,9 +147,9 @@ export function Row({ label, left, title, sub, right, first, onPress, checked, t
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }}>
       {left}
-      <View style={{ flex: 1, minHeight: short ? Math.max(48, minHeight - 10) : minHeight, paddingVertical: short ? 4 : 8, paddingRight: 16, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flex: 1, minHeight: short ? Math.max(44, minHeight - 10) : minHeight, paddingVertical: short ? 4 : 8, paddingRight: 16, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1, gap: 1 }}>
-          <Txt style={type(16, 21, 600)}>{title}{sub ? ' ' : null}</Txt>
+          <Txt style={type(16, 21, 600)}>{title}{sub || right ? ' ' : null}</Txt>
           {sub ? <Txt style={type(13.5, 18, 400, C.ink2)}>{sub}{right ? ' ' : null}</Txt> : null}
         </View>
         {right}

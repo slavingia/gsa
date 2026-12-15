@@ -7,8 +7,10 @@ import { Button } from '../components/glass';
 import { Flash } from '../components/motion';
 import { ToPhone } from '../components/phone';
 import { Screen } from '../components/screen';
-import { Heading, Row, Sheet, Status } from '../components/ui';
-import { confirmMove, usePersona, useWallet } from '../store';
+import { chevron, Heading, Row, Sheet, Status } from '../components/ui';
+import { useShort } from '../frame';
+import { openRequest } from '../records/directory';
+import { confirmMove, usePersona, useRecordRequests, useWallet } from '../store';
 import { C } from '../theme';
 
 /**
@@ -24,6 +26,9 @@ export default function Person() {
   const { address: { current: home, pending }, proof } = useWallet();
   const { oldName, idAddress, idSource = 'On your driver’s license', nameSource = 'Social Security' } = person.identity;
   const byState = person.id === 'jordan' && (proof === 'utah' || proof === 'preset');
+  const short = useShort();
+  const offer = useRecordRequests().find((entry) => entry.from === 'verified');
+  const full = !!oldName && !!(pending || offer);
   // An address row that changed while another screen was on top glows when this one comes back.
   const seen = useRef(`${home}|${pending}`);
   const [fresh, setFresh] = useState<'current' | 'pending' | null>(null);
@@ -47,7 +52,7 @@ export default function Person() {
       reveal={reveal}
       lead={pending ? 'Confirm your new address when the letter arrives.' : 'Your ID and current address can differ.'}
       actions={pending ? <Button primary label="Confirm with the letter" onPress={confirmMove} sound="success" hap="success" /> : <Button label="Change your current address" onPress={() => router.push('/address')} />}
-      card={<FullCard design="person" />}>
+      card={<FullCard design="person" compact={full && short} height={full ? (short ? 104 : 156) : undefined} />}>
       <Heading mt={16}>Name</Heading>
       <Sheet>
         <Row first minHeight={58} title={person.name} sub={proof === 'agency' ? 'Confirmed in agency review' : `Matches ${nameSource}`} right={<Status>Current</Status>} />
@@ -64,6 +69,10 @@ export default function Person() {
             <Flash key={pending} on={fresh === 'pending'} />
             <Row minHeight={58} title={pending} sub="Letter sent today · awaiting code" right={<Status color={C.blue}>Pending</Status>} />
           </View>
+        ) : null}
+        {offer ? (
+          <Row minHeight={58} title="USPS request" sub="Review a mail forwarding order." right={chevron}
+            onPress={() => openRequest(offer.id)} />
         ) : null}
         <Row minHeight={58} title={idAddress} sub={idSource} right={<Status color={C.ink2}>{person.itin ? 'On file' : 'On ID'}</Status>} />
       </Sheet>

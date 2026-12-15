@@ -1,7 +1,9 @@
 // A tiny in-memory store so the prototype remembers what you do while it is open.
-// Nothing is saved or sent anywhere.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
+import type { Format } from './records/export';
+import { activeShare, mailShares, origin, recordRequests, type Address, type Delivery, type RecordRequestId } from './records/routes';
+import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 import { options, type Method } from './proof/options';
 
@@ -68,7 +70,10 @@ type State = {
   /** What the code on screen is showing. */
   showing: (Showing & { expiresAt: number }) | null;
   /** Where the person lives now, and an address that is waiting for its letter to be confirmed. */
-  address: { current: string; pending: string | null };
+  address: Address;
+  files: Files;
+  copies: Files;
+  sending: { delivery: Delivery; step: number } | null;
   log: LogEntry[];
   deposit: Deposit | null;
   renewal: Renewal | null;
@@ -89,7 +94,10 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     childNew: false,
     fresh: null,
     showing: null,
-    address: { current: PERSONAS[personaId].identity.currentAddress, pending: null },
+    address: { current: PERSONAS[personaId].identity.currentAddress, pending: null, version: 0 },
+    files: sampleFiles(PERSONAS[personaId]),
+    copies: {},
+    sending: null,
     log: proof ? PERSONAS[personaId].log : [],
     deposit: null,
     renewal: proof && PERSONAS[personaId].review
@@ -262,6 +270,102 @@ export function addDelegate(delegate: Delegate) {
       meta: `${agency} · ${until}`, status: 'Active', delegate,
     }, ...state.log],
   });
+}
+
+export function pullRecord(id: RecordId, file: AgencyFile) {
+  if (state.files[id] !== file || state.copies[id] === file) return;
+  set({
+    ...state,
+    copies: { ...state.copies, [id]: file },
+    log: [{
+      id: `pull-${++sequence}`, icon: 'doc', title: file.agency, what: file.title,
+      meta: `Your wallet only · ${TODAY}`, status: 'Pulled', pull: id,
+    }, ...state.log],
+  });
+}
+
+export function exportRecord(id: RecordId, copy: AgencyFile, format: Format) {
+  if (state.copies[id] !== copy) return;
+  set({
+    ...state,
+    log: [{
+      id: `export-${++sequence}`, icon: 'doc', title: `${copy.short} · ${format}`,
+      what: 'Your wallet can’t see where the file went.',
+      meta: `${copy.title} · ${TODAY}`, status: 'Exported',
+    }, ...state.log],
+  });
+}
+
+function waitingForAnswer({ files, log, address, sending }: State) {
+  return recordRequests(files, log, address).filter((request) => request.id !== sending?.delivery.plan.id);
+}
+
+export function useRecordRequests() {
+  return waitingForAnswer(useWallet());
+}
+
+export function dismissRecordRequest(id: RecordRequestId) {
+  const request = waitingForAnswer(state).find((item) => item.id === id);
+  if (!request) return;
+  const title = state.files[request.to]!.short;
+  set({
+    ...state,
+    log: [{
+      id: `decision-${++sequence}`, request: id, title: `${title} request`, icon: 'building',
+      what: 'Nothing shared', meta: `${request.summary} · ${TODAY}`,
+      status: request.blocked ? 'Blocked' : 'Declined',
+    }, ...state.log],
+  });
+}
+
+export function approveDelivery(id: RecordRequestId, chosen: string[], ongoing: boolean) {
+  if (state.sending) return;
+  const plan = waitingForAnswer(state).find((item) => item.id === id);
+  if (!plan || plan.blocked) return;
+  const file = origin(plan.from, state.files, state.address.current);
+  if (!file || chosen.some((key) => !plan.fields.includes(key))) return;
+  if (ongoing && (!plan.ongoing || activeShare(plan, state.log))) return;
+  if (chosen.filter(isEarnings).length > 1) return;
+  if (plan.fields.some((key) => !plan.optional?.includes(key) && !chosen.includes(key))) return;
+  const facts: Delivery['facts'] = plan.fields.filter((key) => chosen.includes(key)).map((key) => [key, file.fields[key]]);
+  if (!facts.length || facts.some(([, value]) => !value)) return;
+  const updates = plan.from === 'verified' ? mailShares(state.log) : [];
+  const delivery = { id: `approval-${++sequence}`, plan, facts: plan.refusal ? [] : facts, ongoing, updates };
+  set({ ...state, sending: { delivery, step: 0 } });
+  return delivery;
+}
+
+export function advanceDelivery(delivery: Delivery, step: number) {
+  if (state.sending?.delivery !== delivery || state.sending.step >= step) return;
+  const { plan, ongoing, facts, updates } = delivery;
+  if (step < 3 + updates.length) {
+    set({ ...state, sending: { delivery, step } });
+    return;
+  }
+  const { refusal, correction, update } = plan;
+  const files = { ...state.files };
+  const direct = { to: plan.to, purpose: plan.purpose, from: plan.from, automatic: false };
+  const later = updates.filter((share) => state.log.some((e) => e.id === share.id && e.status === 'Active'))
+    .map((share) => ({ ...share, from: 'usps' as const, automatic: true }));
+  const entries = [direct, ...later].map(({ to, purpose, from, automatic }): LogEntry => {
+    const agency = files[to]!;
+    const value = facts.find(([key]) => key === update)?.[1];
+    if (!refusal && update && value && value !== agency.fields[update]) {
+      const forwarding: AgencyFile['fields'] = to === 'usps' ? { From: agency.fields[update], 'Start date': TODAY } : {};
+      files[to] = { ...agency, fields: { ...agency.fields, ...forwarding, [update]: value }, updated: TODAY };
+    }
+    const access = refusal ? 'No access' : correction ? 'Correction requested' : ongoing ? 'Ongoing' : automatic ? 'Automatic update' : 'Once';
+    const sender = origin(from, files, state.address.current)!.short;
+    return {
+      id: `${delivery.id}-${to}`, title: `${sender}${automatic ? ' update' : ''} to ${agency.short}`, icon: 'doc',
+      what: refusal ? 'Nothing shared' : facts.map(([key]) => key === 'Parent of' ? 'Family link' : key).join(', '),
+      meta: `${access} · Requested by ${agency.short} · ${TODAY}`,
+      status: refusal ? 'Refused' : correction ? 'In review' : ongoing ? 'Active' : 'Shared',
+      request: automatic ? undefined : plan.id,
+      receipt: { from, to, purpose, facts, refusal, correction, updated: from === 'verified' ? TODAY : files[from]?.updated },
+    };
+  });
+  set({ ...state, files, sending: null, log: [...entries, ...state.log] });
 }
 
 export function approveRefund(account: BankAccount) {
@@ -468,10 +572,13 @@ export function addPass() {
 export function addChild() {
   const child = PERSONAS[state.personaId].nextChild;
   if (state.children.includes(child)) return;
+  const children = [...state.children, child];
+  const ssa = state.files.ssa;
   set({
     ...state,
     childNew: true,
-    children: [...state.children, child],
+    children,
+    files: ssa ? { ...state.files, ssa: { ...ssa, title: 'Earnings and family', updated: TODAY, fields: { ...ssa.fields, ...familyFields(children) } } } : state.files,
     order: state.order.includes('family') ? state.order : [...state.order, 'family'],
     fresh: state.order.includes('family') ? state.fresh : 'family',
     log: [{ id: 'child', icon: 'person', title: 'Records check', what: `Parent of ${child.name}: two sources agree`, meta: 'SSA, IRS, State · today', status: 'Shared' }, ...state.log],
@@ -496,11 +603,11 @@ export function moveTo(address: string) {
 export function confirmMove() {
   const { pending } = state.address;
   if (!pending) return;
-  set({ ...state, address: { current: pending, pending: null } });
+  set({ ...state, address: { current: pending, pending: null, version: state.address.version + 1 } });
 }
 
 function end(entries: LogEntry[], text: string): Ended {
-  const ended = entries.map((e): LogEntry => ({ ...e, status: 'Ended', meta: `${e.meta.split(' · ')[0]} · ended today` }));
+  const ended = entries.map((e): LogEntry => ({ ...e, status: 'Ended', meta: e.receipt ? 'Updates ended today · Earlier copies remain' : `${e.meta.split(' · ')[0]} · ended today` }));
   const originals = new Map(ended.map((e, i) => [e, entries[i]]));
   set({ ...state, log: [...ended, ...state.log.filter((e) => !entries.includes(e))] });
   return { text, undo: () => set({ ...state, log: state.log.map((e) => originals.get(e) ?? e) }) };
