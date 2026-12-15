@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { feel, SPRING, timeline } from '../feel';
 import { type } from '../theme';
-import { PrintedMark } from './marks';
+import { Mark, PrintedMark, type Emblem } from './marks';
 import { Txt } from './ui';
 
 const HOLD = 950;
@@ -13,6 +13,7 @@ const LEAVE = 240;
 const PRESS = 500;
 const NAVY = '#002B5C';
 const BLUE = '#0A6FC2';
+const AGENCIES: Emblem[] = ['ssa', 'va', 'irs', 'state'];
 
 export function Splash({ wait, onDone, onChoose }: { wait: boolean; onDone: () => void; onChoose: () => void }) {
   const insets = useSafeAreaInsets();
@@ -89,7 +90,12 @@ export function Splash({ wait, onDone, onChoose }: { wait: boolean; onDone: () =
             <Txt style={type(14, 18, 500, 'rgba(255,255,255,0.78)')}>or</Txt>
             <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.28)' }} />
           </View>
-          <Choice label="Create an account" about="One account for the agencies you use." onPress={go} onHold={pick} />
+          <Choice label="Create an account" about="One account for" onPress={go} onHold={pick} />
+          <View accessible accessibilityRole="image" accessibilityLabel="Social Security, Veterans Affairs, the IRS and the State Department" style={{ flexDirection: 'row', justifyContent: 'center', gap: 18, marginTop: 14 }}>
+            {AGENCIES.map((name) => (
+              <Mark key={name} name={name} size={46} />
+            ))}
+          </View>
         </Animated.View>
         <View style={{ alignItems: 'center', paddingHorizontal: 28, paddingBottom: Math.max(insets.bottom, 14) + 14 }}>
           <Txt style={[type(13, 18, 500, 'rgba(255,255,255,0.78)'), { textAlign: 'center' }]}>Hold either button to choose a person</Txt>
