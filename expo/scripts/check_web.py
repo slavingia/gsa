@@ -16,6 +16,8 @@ import argparse
 import csv
 import io
 import os
+import subprocess
+import shutil
 import re
 import sys
 import tempfile
@@ -4083,6 +4085,126 @@ def readers(w: Wallet):
         w.tap_label("Close")
 
 
+def api(w: Wallet):
+    page = w.page
+    node = shutil.which("node") or sys.exit("The sign-in screens are checked against idp-mock, which needs node on the PATH.")
+    agency = "http://127.0.0.1:4190/"
+    env = {**os.environ, "IDP_PORT": "4180", "AGENCY_PORT": "4190", "IDP_FRONTEND": w.url, "IDP_ORIGINS": ""}
+    mock = subprocess.Popen([node, os.path.join(os.path.dirname(BUILD), "idp-mock", "server.mjs")], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def step(name, settle=300):
+        page.wait_for_timeout(settle if w.shots else 100)
+        w.see("Concept, sample data")
+        unnamed = page.locator('[role="button"], [role="switch"], input').evaluate_all(
+            "items => items.filter(item => !item.ariaLabel?.trim() && !item.textContent.trim()).length"
+        )
+        w.expect(f"{name} has named controls", unnamed, 0)
+        page.evaluate("window.__sfx && window.__sfx.splice(0)")
+        print(f"{name:34s} -", flush=True)
+        if w.shots:
+            w.count += 1
+            page.screenshot(path=w.shots / f"{w.count:02d}-{name.replace(' ', '-')}.png")
+
+    def fill(label, text):
+        w.visible(page.get_by_label(label, exact=True)).fill(text)
+
+    def press(label):
+        w.tap_label(label, exact=True, wait=300)
+
+    def refused(act):
+        marks = len(w.errors), len(w.failed)
+        act()
+        page.wait_for_timeout(500)
+        del w.errors[marks[0]:], w.failed[marks[1]:]
+
+    def use_code():
+        w.visible(page.get_by_text("Use code", exact=False)).click()
+        page.wait_for_timeout(200)
+
+    def arrive():
+        w.see("Office of Trail Permits is using Login.gov to sign you in.")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        page.wait_for_timeout(600)
+
+    jordan = "Fill in Jordan Rivera · authentication app"
+    casey = "Fill in Casey Morgan · text message"
+    try:
+        page.wait_for_timeout(800)
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.goto(w.url + "?start=api")
+        w.see("Invented accounts in the mock")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        page.evaluate("document.fonts.ready")
+        step("sign-in start", 900)
+        w.tap("Sign in"); w.see("Forgot your password?"); step("sign in")
+        fill("Email address", "jordan.rivera@example.com"); fill("Password", "not the password")
+        refused(lambda: press("Sign in")); w.see("The email or password didn’t match."); step("wrong password")
+        w.tap(jordan); press("Sign in"); w.see("Mock API inbox"); step("authentication app code")
+        fill("Code from your authentication app", "000000")
+        refused(lambda: press("Continue")); w.see("2 tries left"); step("wrong code")
+        use_code(); press("Remember this browser"); press("Continue")
+        w.see("This browser is remembered for 30 days"); step("signed in")
+        w.tap("Manage your account"); w.see("Sign-in methods"); w.see("Benefits Desk"); w.see("1 remembered"); step("account")
+        w.tap_label("Disconnect Benefits Desk"); w.see("Agencies you sign in to appear here")
+        w.tap_label("Forget all remembered browsers"); w.see("Skip the second step for 30 days")
+        w.tap_label("Change email address"); fill("New email address", "j.rivera@example.org"); w.tap("Send a code to the new address")
+        w.see("Changing to j.rivera@example.org"); use_code(); w.tap("Confirm the new address"); w.see("Email changed"); step("account, email changed")
+        press("Sign out"); w.see("Invented accounts in the mock")
+
+        w.tap("Create an account"); fill("Email address", "sam.okafor@example.com"); press("Send the code")
+        w.see("Check your email"); step("confirm email")
+        use_code(); press("Continue"); w.see("Create a password")
+        fill("New password", "short"); refused(lambda: press("Continue")); w.see("Use at least 12 characters.")
+        fill("New password", "a long enough passphrase"); w.see("Long enough"); step("create password")
+        press("Continue"); w.see("Add a second step"); step("choose a second step")
+        w.tap("Backup codes"); w.see("Each works once. Keep them somewhere safe."); step("backup codes")
+        w.tap("Choose another way"); w.tap("Authentication app"); w.see("Key to add to your app"); step("add an authentication app")
+        use_code(); press("Continue"); w.see("Signed in on this device until you sign out."); step("account created")
+        w.tap("Manage your account"); w.see("Not verified yet"); w.tap("Get new backup codes"); w.see("The old codes stopped working."); step("account, new backup codes")
+        press("Sign out"); w.see("Invented accounts in the mock")
+
+        w.tap("Reset a password"); w.tap("Fill in Casey Morgan"); press("Send the code"); w.see("Check your email"); use_code()
+        press("Continue"); w.see("Choose a new password"); fill("New password", "paper lantern over water"); press("Continue")
+        w.see("Other devices were signed out."); step("password reset")
+        press("Sign in"); w.see("Forgot your password?")
+
+        page.goto(agency); w.see("Reserve a backcountry permit"); step("agency entry")
+        refused(lambda: w.tap("Try to start a sign-in from this page", wait=400)); w.see("Refused."); step("agency cannot take a password")
+        w.tap("Continue with Login.gov"); arrive(); step("sign in for an agency")
+        fill("Email address", "j.rivera@example.org"); fill("Password", "correct horse battery staple"); press("Sign in")
+        w.see("Enter your code"); w.tap("Use a backup code instead"); w.see("Each code works once."); step("backup code")
+        fill("Backup code", "quiet-harbor-7730"); press("Continue")
+        w.see("Nothing is sent until you agree."); w.see("j.rivera@example.org"); step("consent")
+        press("Agree and continue"); w.see("Next: back to Office of Trail Permits."); step("hand-off")
+        press("Continue to Office of Trail Permits"); w.see("Permit reserved"); w.see("Signed in, not verified"); step("back at the agency")
+
+        w.tap("Back to the start"); w.tap("Reserve a named permit (verified identity)"); arrive()
+        w.tap(casey); press("Sign in"); w.see("Text message to +1 919-555-0117"); step("text message code")
+        use_code(); press("Continue"); w.see("Office of Trail Permits needs a verified identity."); step("verify identity")
+        w.tap("Read your passport’s chip"); w.see("A sample is read here."); step("verify, read a chip")
+        w.tap_label("Read the sample chip", exact=True, wait=1500); w.see("Is this you?"); w.see("Ana Lima"); step("verify, review")
+        press("Yes, continue"); w.see("Date of birth"); w.see("Nothing is sent until you agree."); step("consent with identity")
+        press("Don’t share"); w.see("Nothing was shared"); step("declined")
+        press("Continue to Office of Trail Permits"); w.see("No permit reserved"); step("agency told no")
+        w.tap("Back to the start"); w.tap("Reserve a named permit (verified identity)"); arrive()
+        w.tap(casey); press("Sign in"); w.see("Text message to +1 919-555-0117"); use_code(); press("Continue")
+        w.see("Nothing is sent until you agree."); press("Agree and continue"); press("Continue to Office of Trail Permits")
+        w.see("Permit reserved for Ana Lima"); w.see("Verified by Login.gov"); step("agency gets a verified person")
+
+        mock.terminate(); mock.wait(timeout=5)
+        page.set_viewport_size({"width": 390, "height": 664})
+        marks = len(w.errors), len(w.failed)
+        page.goto(w.url + "?start=api"); w.see("Nothing answered at http://127.0.0.1:4180."); w.see("node idp-mock/server.mjs")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        del w.errors[marks[0]:], w.failed[marks[1]:]
+        step("API not running", 900)
+        page.set_viewport_size({"width": 390, "height": 844})
+    finally:
+        if mock.poll() is None:
+            mock.terminate()
+            mock.wait(timeout=5)
+
+
 CASES = {
     "chip": chip_reader,
     "personas": personas,
@@ -4118,6 +4240,7 @@ CASES = {
     "proofs": proof_cases,
     "income": income,
     "readers": readers,
+    "api": api,
 }
 
 

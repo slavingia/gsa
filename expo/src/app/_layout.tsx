@@ -209,6 +209,8 @@ function Routes() {
       <Stack.Screen name="nearby" options={{ title: 'Read an ID nearby' }} />
       <Stack.Screen name="piv" options={{ title: 'Read a federal ID card' }} />
       <Stack.Screen name="license-scan" options={{ title: 'Read a license barcode' }} />
+      <Stack.Screen name="idp" options={{ title: 'Login.gov account', animation: sheet }} />
+      <Stack.Screen name="idp-account" options={{ title: 'Your account' }} />
       <Stack.Screen name="account" options={{ title: 'Account', animation: sheet }} />
       <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
     </Stack>

@@ -128,7 +128,8 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
   };
 }
 
-const start = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('start');
+const query = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
+const start = query?.get('authorization') ? 'api' : query?.get('start') ?? null;
 let chosen = scenarioFor(start);
 let sequence = 0;
 let state: State = begin(chosen);
