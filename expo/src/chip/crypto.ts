@@ -2,6 +2,7 @@
 // mode with a zero IV, the ISO 9797-1 "retail" MAC, and SHA-1 key derivation. Under PACE with AES: AES in CBC
 // mode, AES-CMAC, and keys derived with SHA-1 or SHA-256.
 import { cbc, cmac, ecb } from '@noble/ciphers/aes.js';
+import { sha224 as nobleSha224, sha384 as nobleSha384, sha512 as nobleSha512 } from '@noble/hashes/sha2.js';
 import forge from 'node-forge';
 
 import { concat, fromBinary, toBinary, type Bytes } from './bytes';
@@ -53,6 +54,10 @@ export function sha256(data: Bytes): Bytes {
   return fromBinary(forge.md.sha256.create().update(toBinary(data)).digest().getBytes());
 }
 
+export const sha224 = (data: Bytes): Bytes => nobleSha224(data);
+export const sha384 = (data: Bytes): Bytes => nobleSha384(data);
+export const sha512 = (data: Bytes): Bytes => nobleSha512(data);
+
 function parity(key: Bytes): Bytes {
   return key.map((b) => {
     let ones = 0;
@@ -62,7 +67,7 @@ function parity(key: Bytes): Bytes {
 }
 
 /** Derives a 3DES key from a seed. Counter 1 gives the encryption key and 2 the MAC key. */
-export function deriveKey(seed: Bytes, counter: 1 | 2): Bytes {
+export function deriveKey(seed: Bytes, counter: 1 | 2 | 3): Bytes {
   return parity(sha1(concat(seed, Uint8Array.of(0, 0, 0, counter))).subarray(0, 16));
 }
 
@@ -84,6 +89,44 @@ export function deriveAesKey(secret: Bytes, counter: 1 | 2 | 3, length: 16 | 24 
   const input = concat(secret, Uint8Array.of(0, 0, 0, counter));
   return (length === 16 ? sha1(input) : sha256(input)).subarray(0, length);
 }
+
+export type CipherName = '3DES' | 'AES-128' | 'AES-192' | 'AES-256';
+
+/** One of the four ciphers a chip may name for PACE or Chip Authentication, with everything that hangs off the choice. */
+export type Cipher = {
+  name: CipherName;
+  /** Strength in bits: two-key 3DES is counted as 112. */
+  bits: number;
+  keyLength: 16 | 24 | 32;
+  block: 8 | 16;
+  aes: boolean;
+  /** KDF(K, c) of Part 11, section 9.7.1. */
+  derive: (secret: Bytes, counter: 1 | 2 | 3) => Bytes;
+  /** CBC with a zero IV over whole blocks. */
+  encrypt: (key: Bytes, data: Bytes) => Bytes;
+  decrypt: (key: Bytes, data: Bytes) => Bytes;
+  /** The 8-byte authentication code: the retail MAC for 3DES, CMAC for AES. It pads for itself. */
+  mac: (key: Bytes, data: Bytes) => Bytes;
+};
+
+const aesCipher = (keyLength: 16 | 24 | 32): Cipher => ({
+  name: `AES-${keyLength * 8}` as CipherName,
+  bits: keyLength * 8,
+  keyLength,
+  block: 16,
+  aes: true,
+  derive: (secret, counter) => deriveAesKey(secret, counter, keyLength),
+  encrypt: (key, data) => encryptAes(key, new Uint8Array(16), data),
+  decrypt: (key, data) => decryptAes(key, new Uint8Array(16), data),
+  mac: cmac8,
+});
+
+export const CIPHERS: Record<CipherName, Cipher> = {
+  '3DES': { name: '3DES', bits: 112, keyLength: 16, block: 8, aes: false, derive: deriveKey, encrypt: encrypt3des, decrypt: decrypt3des, mac: (key, data) => mac(key, pad(data)) },
+  'AES-128': aesCipher(16),
+  'AES-192': aesCipher(24),
+  'AES-256': aesCipher(32),
+};
 
 export function randomBytes(n: number): Bytes {
   return fromBinary(forge.random.getBytesSync(n));

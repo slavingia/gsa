@@ -4084,6 +4084,56 @@ def personas(w: Wallet):
     w.step("account with readers", 400)
 
 
+def chip_reader(w: Wallet):
+    """The chip reader on its own: the sample passport, then the sample identity card."""
+
+    def shot(name, heading=None):
+        w.see("Concept, sample data")
+        if heading:
+            w.page.get_by_text(heading, exact=True).scroll_into_view_if_needed()
+            w.page.wait_for_timeout(300)
+        print(f"{name:34s} -", flush=True)
+        if w.shots:
+            w.count += 1
+            w.page.screenshot(path=w.shots / f"{w.count:02d}-{name.replace(' ', '-')}.png")
+
+    w.start()
+    w.tap_label("Account and settings")
+    w.tap("Read a passport chip")
+    w.see("The keys to the sample chips")
+    w.see("Read the sample card")
+    shot("chip reader")
+    w.tap("Read the sample passport")
+    w.see("Opened with PACE")
+    w.see("Encrypted with AES-128")
+    w.see("PACE with the generic mapping on Brainpool P256r1")
+    w.see("ECDH on Brainpool P256r1, AES-128")
+    w.see("ECDSA, SHA-256")
+    w.see("6 of 6 read match the signed list · data structure 1.7")
+    w.see("no revocation list to check")
+    w.see("By the sample country certificate")
+    w.expect("the passport's checks for a copy pass", w.page.get_by_text("Passed", exact=True).count(), 2)
+    w.expect("nothing failed on the passport", w.page.get_by_text("Failed", exact=True).count(), 0)
+    shot("chip reader passport opened", "How it was opened")
+    shot("chip reader passport signed", "Is it what the country signed?")
+    w.tap("Read the sample card")
+    w.see("Key: the card access number")
+    w.see("Encrypted with AES-256")
+    w.see("PACE with the Chip Authentication mapping on Brainpool P256r1 · strongest of 2 on offer")
+    w.see("Brainpool P256r1, static key from EF.CardSecurity")
+    w.see("RSA, SHA-256")
+    w.see("NIA OKAFOR")
+    w.see("Card · issued by · number")
+    w.see("4 of 4 read match the signed list · data structure 1.8")
+    w.expect("the card's checks for a copy pass", w.page.get_by_text("Passed", exact=True).count(), 2)
+    shot("chip reader card opened", "How it was opened")
+    w.page.set_viewport_size({"width": 390, "height": 667})
+    w.page.wait_for_timeout(300)
+    w.see("Read the sample passport")
+    shot("chip reader card short screen", "Is it the original chip?")
+    w.page.set_viewport_size({"width": 390, "height": 844})
+
+
 def readers(w: Wallet):
     page = w.page
     page.add_init_script("Object.defineProperty(window, 'DigitalCredential', { value: undefined })")
@@ -4121,6 +4171,7 @@ def readers(w: Wallet):
 
 
 CASES = {
+    "chip": chip_reader,
     "personas": personas,
     "renewal": renewal,
     "tow": tow,

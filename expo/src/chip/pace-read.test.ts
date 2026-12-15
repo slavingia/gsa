@@ -1,34 +1,65 @@
-// Reads the sample chip over PACE, for each protocol and curve the reader speaks, then checks that PACE refuses
+// Reads the sample chip over PACE, for every protocol in the standard on every standardized curve and group,
+// with the machine readable zone and with a card access number, then checks that PACE refuses
 // the wrong photo page, catches a reply altered on the way, and gives way to Basic Access Control when it must.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { unhex, type Bytes } from './bytes';
 import { SoftChip, type ChipPace } from './emulator';
-import { SAMPLE_PACE, readSample } from './index';
+import { standardGroup } from './group';
+import { SAMPLE_PACE, readSample, samplePassportFiles, samplePassportOptions } from './index';
 import { mrzInformation } from './mrz';
-import { PACE_CURVES, PACE_PROTOCOLS } from './pace';
+import { PACE_PARAMETERS, PACE_PROTOCOLS } from './pace';
 import { readPassport } from './reader';
-import { SAMPLE_ANCHOR, SAMPLE_FILES, SAMPLE_KEY } from './sample';
+import { SAMPLE_ANCHOR, SAMPLE_KEY } from './sample';
 import { ChipError } from './session';
 
-const files = () => Object.fromEntries(Object.entries(SAMPLE_FILES).map(([id, h]) => [id, unhex(h)])) as Record<number, Bytes>;
-const chip = (pace: ChipPace = SAMPLE_PACE, bac = true) => new SoftChip(files(), mrzInformation(SAMPLE_KEY), undefined, { pace, bac });
+const files = samplePassportFiles;
+const chip = (pace: ChipPace = SAMPLE_PACE, bac = true) => new SoftChip(files(), mrzInformation(SAMPLE_KEY), undefined, { ...samplePassportOptions(), pace, bac });
 
-for (const [protocol, { name, cipher }] of Object.entries(PACE_PROTOCOLS)) {
-  for (const [id, curve] of Object.entries(PACE_CURVES)) {
-    test(`reads the sample passport over PACE: ${name}, ${curve.name}`, async () => {
-      const c = chip({ protocol, parameterId: Number(id) }, false);
-      const read = await readPassport(c.transceive, SAMPLE_KEY, [SAMPLE_ANCHOR]);
-      assert.equal(read.access.method, 'PACE');
-      assert.equal(read.access.detail, `${cipher}, ${curve.name}`);
-      assert.equal(read.mrz.surname, 'LIMA');
-      assert.equal(read.genuine, true);
-      // Reading EF.CardAccess (select and two reads), MSE:Set AT and four General Authenticate steps.
-      assert.equal(c.commands - c.protectedCommands, 8);
-    });
+for (const [protocol, { name, cipher, agreement, mapping }] of Object.entries(PACE_PROTOCOLS)) {
+  for (const [id, parameters] of Object.entries(PACE_PARAMETERS)) {
+    const group = standardGroup(Number(id));
+    if (group.kind !== agreement) continue;
+    // The integrated mapping's point encoding needs a prime that is 3 modulo 4, which NIST P-224's is not.
+    if (mapping === 'integrated' && group.kind === 'ECDH' && group.p % 4n !== 3n) continue;
+    // The sample chip's static key is on Brainpool P256r1, and the Chip Authentication mapping runs on the key's curve.
+    if (mapping === 'chip authentication' && Number(id) !== 13) continue;
+    for (const password of mapping === 'generic' && Number(id) !== 13 ? (['MRZ'] as const) : (['MRZ', 'CAN'] as const)) {
+      test(`reads the sample passport over PACE: ${name}, ${parameters.name}, ${password}`, async () => {
+        const c = new SoftChip(files(), mrzInformation(SAMPLE_KEY), undefined, { ...samplePassportOptions(), pace: { protocol, parameterId: Number(id) }, bac: false, can: '135790' });
+        const read = await readPassport(c.transceive, password === 'CAN' ? { can: '135790' } : SAMPLE_KEY, [SAMPLE_ANCHOR]);
+        assert.equal(read.access.method, 'PACE');
+        assert.equal(read.access.detail, `${cipher}, ${parameters.name}`);
+        assert.deepEqual([read.access.mapping, read.access.agreement, read.access.password], [mapping, agreement, password]);
+        assert.equal(read.mrz.surname, 'LIMA');
+        assert.equal(read.genuine, true);
+        assert.equal(read.clone.checks[0].method, mapping === 'chip authentication' ? 'Chip Authentication mapping' : 'Chip Authentication');
+        assert.equal(read.clone.ok, true);
+        // Selecting the top of the card, reading EF.CardAccess (select and two reads), MSE:Set AT and four General Authenticate steps.
+        assert.equal(c.commands - c.protectedCommands, 9);
+      });
+    }
   }
 }
+
+test('the wrong card access number is refused', async () => {
+  const c = new SoftChip(files(), mrzInformation(SAMPLE_KEY), undefined, { ...samplePassportOptions(), can: '135790' });
+  await assert.rejects(readPassport(c.transceive, { can: '135791' }, [SAMPLE_ANCHOR]), (e) => e instanceof ChipError && /card access number is wrong/.test(e.message));
+});
+
+test('a card access number cannot open a chip that only speaks Basic Access Control', async () => {
+  const c = new SoftChip(files(), mrzInformation(SAMPLE_KEY));
+  await assert.rejects(readPassport(c.transceive, { can: '135790' }, [SAMPLE_ANCHOR]), /only works with PACE/);
+});
+
+test('the strongest protocol the chip offers is the one used', async () => {
+  const offers = [SAMPLE_PACE, { protocol: '0.4.0.127.0.7.2.2.4.1.1', parameterId: 0 }, { protocol: '0.4.0.127.0.7.2.2.4.2.4', parameterId: 17 }];
+  const c = new SoftChip(files(), mrzInformation(SAMPLE_KEY), undefined, { ...samplePassportOptions(), pace: offers });
+  const read = await readPassport(c.transceive, SAMPLE_KEY, [SAMPLE_ANCHOR]);
+  assert.equal(read.access.detail, 'AES-256, Brainpool P512r1');
+  assert.equal(read.access.offered.length, 3);
+});
 
 test('the story’s sample chip opens with PACE', async () => {
   const read = await readSample();

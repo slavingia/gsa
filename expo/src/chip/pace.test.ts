@@ -7,7 +7,8 @@ import { test } from 'node:test';
 import { ascii, hex, unhex, type Bytes } from './bytes';
 import { sha1 } from './crypto';
 import { mrzInformation } from './mrz';
-import { authToken, choosePace, decryptNonce, mapGenerator, pace, paceCurve, parseCardAccess, passwordKey, publicKey, sharedSecret } from './pace';
+import { standardGroup } from './group';
+import { authToken, choosePace, decryptNonce, mapGeneric, pace, parseCardAccess, passwordKey } from './pace';
 
 const INFO = mrzInformation({ documentNumber: 'T22000129', birthDate: '640812', expiryDate: '101031' });
 const PACE_INFO = '3012060A04007F0007020204020202010202010D';
@@ -43,23 +44,24 @@ test('EF.CardAccess and the choice of protocol', () => {
   const infos = parseCardAccess(unhex('3114' + PACE_INFO));
   assert.deepEqual(infos, [{ protocol: PROTOCOL, version: 2, parameterId: 13 }]);
   assert.deepEqual(choosePace(infos), infos[0]);
-  assert.equal(choosePace([{ protocol: '0.4.0.127.0.7.2.2.4.1.2', version: 2, parameterId: 0 }]), null);
+  assert.equal(choosePace([{ protocol: '0.4.0.127.0.7.2.2.4.9.2', version: 2, parameterId: 0 }]), null);
 });
 
 test('each step of the ECDH generic mapping', () => {
-  const curve = paceCurve(13);
+  const group = standardGroup(13);
+  const n = (h: string) => BigInt('0x' + h);
   const s = decryptNonce(passwordKey(INFO, 16), unhex(X.z));
   assert.equal(hex(s), X.s);
-  assert.equal(hex(publicKey(curve.G, BigInt('0x' + X.terminalMapKey))), X.terminalMapPublic);
-  assert.equal(hex(publicKey(curve.G, BigInt('0x' + X.chipMapKey))), X.chipMapPublic);
-  const { h, mapped } = mapGenerator(curve, s, BigInt('0x' + X.terminalMapKey), unhex(X.chipMapPublic));
-  assert.equal(hex(h.toBytes(false)), X.h);
-  assert.equal(hex(mapped.toBytes(false)), X.mapped);
-  assert.equal(hex(mapGenerator(curve, s, BigInt('0x' + X.chipMapKey), unhex(X.terminalMapPublic)).mapped.toBytes(false)), X.mapped);
-  assert.equal(hex(publicKey(mapped, BigInt('0x' + X.terminalKey))), X.terminalPublic);
-  assert.equal(hex(publicKey(mapped, BigInt('0x' + X.chipKey))), X.chipPublic);
-  assert.equal(hex(sharedSecret(curve, BigInt('0x' + X.terminalKey), unhex(X.chipPublic))), X.secret);
-  assert.equal(hex(sharedSecret(curve, BigInt('0x' + X.chipKey), unhex(X.terminalPublic))), X.secret);
+  assert.equal(hex(group.power(group.generator, n(X.terminalMapKey))), X.terminalMapPublic);
+  assert.equal(hex(group.power(group.generator, n(X.chipMapKey))), X.chipMapPublic);
+  const { h, mapped } = mapGeneric(group, s, n(X.terminalMapKey), unhex(X.chipMapPublic));
+  assert.equal(hex(h), X.h);
+  assert.equal(hex(mapped), X.mapped);
+  assert.equal(hex(mapGeneric(group, s, n(X.chipMapKey), unhex(X.terminalMapPublic)).mapped), X.mapped);
+  assert.equal(hex(group.power(mapped, n(X.terminalKey))), X.terminalPublic);
+  assert.equal(hex(group.power(mapped, n(X.chipKey))), X.chipPublic);
+  assert.equal(hex(group.secret(group.power(unhex(X.chipPublic), n(X.terminalKey)))), X.secret);
+  assert.equal(hex(group.secret(group.power(unhex(X.terminalPublic), n(X.chipKey)))), X.secret);
   assert.equal(hex(authToken(unhex(X.ksMac), PROTOCOL, unhex(X.chipPublic))), X.tIfd);
   assert.equal(hex(authToken(unhex(X.ksMac), PROTOCOL, unhex(X.terminalPublic))), X.tIc);
 });

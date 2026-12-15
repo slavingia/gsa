@@ -4,17 +4,17 @@ import { hex, type Bytes } from './bytes';
 
 export type Curve = { p: bigint; a: bigint; b: bigint; gx: bigint; gy: bigint; n: bigint };
 
-type Point = [x: bigint, y: bigint, z: bigint];
+export type Point = [x: bigint, y: bigint, z: bigint];
 const INFINITY: Point = [0n, 1n, 0n];
 
 export const big = (b: Bytes) => (b.length ? BigInt('0x' + hex(b)) : 0n);
 
-const mod = (v: bigint, m: bigint) => {
+export const mod = (v: bigint, m: bigint) => {
   const r = v % m;
   return r < 0n ? r + m : r;
 };
 
-function inverse(v: bigint, m: bigint): bigint {
+export function inverse(v: bigint, m: bigint): bigint {
   let [a, b, x, y] = [mod(v, m), m, 1n, 0n];
   while (b) {
     const q = a / b;
@@ -36,7 +36,7 @@ function double(c: Curve, [x, y, z]: Point): Point {
   return [x3, mod(m * (s - x3) - 8n * yy * yy, p), mod(2n * y * z, p)];
 }
 
-function add(c: Curve, one: Point, two: Point): Point {
+export function add(c: Curve, one: Point, two: Point): Point {
   if (!one[2]) return two;
   if (!two[2]) return one;
   const { p } = c;
@@ -58,7 +58,7 @@ function add(c: Curve, one: Point, two: Point): Point {
   return [x3, mod(r * (v - x3) - s1 * hhh, p), mod(h * z1 * z2, p)];
 }
 
-function multiply(c: Curve, k: bigint, point: Point): Point {
+export function multiply(c: Curve, k: bigint, point: Point): Point {
   let out = INFINITY;
   let base = point;
   for (let e = k; e > 0n; e >>= 1n) {
@@ -68,7 +68,7 @@ function multiply(c: Curve, k: bigint, point: Point): Point {
   return out;
 }
 
-const onCurve = (c: Curve, x: bigint, y: bigint) => mod(y * y - (x * x * x + c.a * x + c.b), c.p) === 0n;
+export const onCurve = (c: Curve, x: bigint, y: bigint) => mod(y * y - (x * x * x + c.a * x + c.b), c.p) === 0n;
 
 const bits = (v: bigint) => v.toString(2).length;
 
