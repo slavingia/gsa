@@ -4,14 +4,14 @@
 import { unhex } from '../chip/bytes';
 import { decode, embedded, Tagged } from './cbor';
 import { readSign1, verifySign1 } from './cose';
-import { SAMPLE_ISSUERS } from './sample-keys';
+import { SAMPLE_ID_PASS_ISSUER, SAMPLE_ISSUERS } from './sample-keys';
 import type { TrustAnchor, TrustList } from './types';
 import { ecKey, jurisdiction, readCert } from './x509';
 
 /** The sample issuers' IACA roots. They vouch only for the sample IDs the prototype makes. */
 export const SAMPLE_TRUST: TrustList = {
   source: 'sample',
-  anchors: Object.entries(SAMPLE_ISSUERS).map(([code, i]) => ({ certificate: unhex(i.root), name: i.name, country: 'US', state: `US-${code}` })),
+  anchors: [...Object.entries(SAMPLE_ISSUERS).map(([code, i]) => ({ certificate: unhex(i.root), name: i.name, country: 'US', state: `US-${code}` })), { certificate: unhex(SAMPLE_ID_PASS_ISSUER.root), name: SAMPLE_ID_PASS_ISSUER.name, country: 'US' }],
 };
 
 export type ParsedVical = TrustList & { provider: string; signatureOk: boolean; signer?: Uint8Array };

@@ -13,7 +13,7 @@ export const pageOrigin = () => (typeof window === 'undefined' ? 'https://slavin
 export async function protocolsHere(): Promise<Protocol[]> {
   const dc = (globalThis as { DigitalCredential?: DigitalCredentialStatic }).DigitalCredential;
   if (!dc || typeof navigator === 'undefined' || !navigator.credentials) return [];
-  const all: Protocol[] = ['org-iso-mdoc', 'openid4vp-v1-unsigned'];
+  const all: Protocol[] = ['org-iso-mdoc', 'openid4vp-v1-signed', 'openid4vp-v1-unsigned'];
   // Safari 26 knows only org-iso-mdoc and has no userAgentAllowsProtocol; Chrome has it.
   if (typeof dc.userAgentAllowsProtocol !== 'function') return ['org-iso-mdoc'];
   return all.filter((p) => dc.userAgentAllowsProtocol!(p));

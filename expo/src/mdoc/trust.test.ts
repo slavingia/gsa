@@ -57,7 +57,8 @@ test('an ID whose root is on a VICAL is trusted through it', async () => {
 });
 
 test('the sample trust list holds the sample roots', () => {
-  assert.deepEqual(SAMPLE_TRUST.anchors.map((a) => a.state), ['US-OH', 'US-TX']);
+  assert.deepEqual(SAMPLE_TRUST.anchors.map((a) => a.state), ['US-OH', 'US-TX', undefined]);
+  assert.equal(SAMPLE_TRUST.anchors[2].name, 'Sample ID pass issuer');
 });
 
 // Never committed: AAMVA's terms do not allow republishing the list. Run from expo/, as npm test does.
