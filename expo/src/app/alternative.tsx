@@ -87,7 +87,7 @@ function RealPassport() {
               <ChipField label="Date of expiry" hint="YYMMDD" value={expires} onChange={setExpires} numeric />
             </View>
             {failed ? <View accessibilityLiveRegion="polite"><Body>{`${failed} Nothing was read.`}</Body></View> : null}
-            <Action label={busy ?? (failed ? 'Try again' : 'Read passport chip')} disabled={!ready || !!busy} onPress={read} />
+            <Action label={busy ?? (failed ? 'Try again' : 'Read passport chip')} busy={!!busy} disabled={!ready} onPress={read} />
             <Body small>{`The three details are kept on this phone for next time. What the chip holds is not saved or sent. This concept then signs in as the sample person, ${person.name}.`}</Body>
           </>
         )}

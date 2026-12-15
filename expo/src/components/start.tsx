@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { AppState, View } from 'react-native';
 
 import { useNfc } from '../chip/use-nfc';
@@ -60,11 +61,13 @@ export function Start({ handoff, cancel = goToIRS }: { handoff?: Handoff; cancel
 }
 
 const titles = {
-  opening: 'Sign in to the IRS',
+  // Drawn under the splash in the app: the same words as the step that follows, so the title does not change twice.
+  opening: 'Check it’s you',
   face: 'Check it’s you',
   review: 'Sign in to the IRS',
   retry: 'Try Face ID again',
-  sending: 'Returning to the IRS',
+  // The review stays up while the answer goes back, with its button busy, so nothing jumps.
+  sending: 'Sign in to the IRS',
   rejected: 'Request not accepted',
   failed: 'IRS app unavailable',
   expired: 'Request expired',
@@ -74,11 +77,17 @@ const titles = {
 function SignInDecision({ handoff }: { handoff: Handoff }) {
   const { step } = handoff;
   const person = usePersona();
-  const cancel = () => void finishHandoff(handoff);
-  if (step === 'face' || step === 'sending' || step === 'opening') {
-    return <Body>{step === 'sending' ? 'Opening the IRS app…' : 'Use Face ID to continue with Login.gov.'}</Body>;
+  // Which button was pressed, so that one shows the work while the answer goes back to the IRS app.
+  const [chose, setChose] = useState<'confirm' | 'cancel' | null>(null);
+  const cancel = () => {
+    setChose('cancel');
+    void finishHandoff(handoff);
+  };
+  if (step === 'face' || step === 'opening') {
+    return <Body>Use Face ID to continue with Login.gov.</Body>;
   }
-  if (step === 'review') {
+  if (step === 'review' || step === 'sending') {
+    const sending = step === 'sending';
     return (
       <>
         <Body>The IRS app wants to sign you in. If you confirm, it will receive these two things.</Body>
@@ -100,10 +109,12 @@ function SignInDecision({ handoff }: { handoff: Handoff }) {
           </View>
         </View>
         <View style={{ gap: 12 }}>
-          <Action label="Confirm and return to IRS" onPress={() => {
-            if (AppState.currentState === 'active') void finishHandoff(handoff, true);
+          <Action label={sending && chose !== 'cancel' ? 'Returning to the IRS…' : 'Confirm and return to IRS'} busy={sending && chose !== 'cancel'} disabled={sending && chose === 'cancel'} onPress={() => {
+            if (AppState.currentState !== 'active') return;
+            setChose('confirm');
+            void finishHandoff(handoff, true);
           }} />
-          <Action label="Cancel" onPress={cancel} outline />
+          <Action label="Cancel" busy={sending && chose === 'cancel'} disabled={sending && chose !== 'cancel'} onPress={cancel} outline />
         </View>
       </>
     );

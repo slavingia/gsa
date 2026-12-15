@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShort } from '../../frame';
 import { type } from '../../theme';
 import { FocusRegion } from '../focus';
+import { Waiting } from '../controls';
 import { PrintedMark } from '../marks';
 import { Tap, useArrival } from '../motion';
 import { Icon, Txt } from '../ui';
@@ -91,12 +92,15 @@ export function Body({ children, small, center }: { children: ReactNode; small?:
   return <Txt style={[type(small ? 14 : 16, small ? 20 : 23, 400, small ? gray : ink), { textAlign: center ? 'center' : 'left' }]}>{children}</Txt>;
 }
 
-export function Action({ label, onPress, disabled, outline, danger }: { label: string; onPress: () => void; disabled?: boolean; outline?: boolean; danger?: boolean }) {
+export function Action({ label, onPress, disabled, outline, danger, busy }: { label: string; onPress: () => void; disabled?: boolean; outline?: boolean; danger?: boolean; busy?: boolean }) {
   const color = danger ? '#B50909' : disabled ? '#63676B' : blue;
+  const text = outline ? color : '#FFFFFF';
+  // A busy button keeps its place and its colour, shows that work is under way and ignores presses.
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled} scale={0.986} highlight="#00000022"
-      style={{ backgroundColor: outline ? '#FFFFFF' : color, borderColor: color, borderWidth: 2, minHeight: 50, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 5, justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
-      <Txt style={[type(17, 22, 700, outline ? color : '#FFFFFF'), { textAlign: 'center' }]}>{label}</Txt>
+    <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={busy ? { busy: true } : undefined} onPress={onPress} disabled={disabled} scale={busy ? 1 : 0.986} highlight="#00000022"
+      style={{ backgroundColor: outline ? '#FFFFFF' : color, borderColor: color, borderWidth: 2, minHeight: 50, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 5, flexDirection: 'row', gap: 10, justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
+      {busy ? <Waiting color={text} /> : null}
+      <Txt style={[type(17, 22, 700, text), { textAlign: 'center', flexShrink: 1 }]}>{label}</Txt>
     </Tap>
   );
 }
