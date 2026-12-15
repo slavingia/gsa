@@ -87,7 +87,7 @@ export default function Account() {
       </Sheet>
       <Heading>Readers</Heading>
       <Sheet>
-        <Row first minHeight={58} left={<IconTile name="doc" />} title="Read a passport chip" sub="The reader behind the passport step" right={chevron} onPress={() => router.push('/chip')} />
+        <Row first minHeight={58} left={<IconTile name="doc" />} title="Read a passport chip" sub="Passports and identity cards, and whether the chip is a copy" right={chevron} onPress={() => router.push('/chip')} />
         <Row minHeight={58} left={<IconTile name="id" />} title="Ask for a mobile ID" sub="How a website checks a license" right={chevron} onPress={() => router.push('/mobile-id')} />
         <Row minHeight={58} left={<IconTile name="qr" />} title="Read an ID nearby" sub="The reader a checkpoint points at a phone" right={chevron} onPress={() => router.push('/nearby')} />
         {Platform.OS === 'ios' ? <Row minHeight={58} left={<IconTile name="id" />} title="Check an age in person" sub="The iPhone’s own reader, which shows only yes or no" right={chevron} onPress={() => router.push('/id-verifier')} /> : null}

@@ -89,9 +89,12 @@ export function protect(session: Session, header: Bytes, data?: Bytes, le?: numb
   increment(session.ssc);
   const sealed = data?.length ? smEncrypt(session, data) : null;
   const do87 = sealed ? (odd ? tlv(0x85, sealed) : tlv(0x87, concat(Uint8Array.of(0x01), sealed))) : new Uint8Array(0);
-  const do97 = le === undefined ? new Uint8Array(0) : Uint8Array.of(0x97, 0x01, le);
+  // An answer longer than a short command can carry, such as a 2048-bit signature, is asked for in extended length.
+  const extended = (le !== undefined && le > 0x100) || do87.length > 0xe0;
+  const do97 = le === undefined ? new Uint8Array(0) : extended ? Uint8Array.of(0x97, 0x02, (le >> 8) & 0xff, le & 0xff) : Uint8Array.of(0x97, 0x01, le & 0xff);
   const cc = smMac(session, concat(smPad(session, masked), do87, do97));
   const body = concat(do87, do97, tlv(0x8e, cc));
+  if (extended) return concat(masked, Uint8Array.of(0x00, body.length >> 8, body.length & 0xff), body, Uint8Array.of(0x00, 0x00));
   return concat(masked, Uint8Array.of(body.length), body, Uint8Array.of(0x00));
 }
 
@@ -132,7 +135,8 @@ export async function exchange(send: Transceive, session: Session, header: Bytes
   return answer;
 }
 
-const CHUNK = 0xa0;
+/** The most a short protected answer carries once it is padded and wrapped, so a photo takes the fewest round trips. */
+const CHUNK = 0xdf;
 
 /** Past this offset a plain read cannot say where to start, so the read with an odd instruction byte is used. */
 const FAR = 0x8000;
@@ -165,7 +169,18 @@ export async function readFile(send: Transceive, session: Session, fileId: numbe
   return concat(...parts).subarray(0, total);
 }
 
-export const FILE = { cardAccess: 0x011c, com: 0x011e, dg1: 0x0101, dg2: 0x0102, sod: 0x011d } as const;
+export const FILE = { cardAccess: 0x011c, cardSecurity: 0x011d, com: 0x011e, dg1: 0x0101, dg2: 0x0102, dg11: 0x010b, dg12: 0x010c, dg14: 0x010e, dg15: 0x010f, sod: 0x011d } as const;
+
+/** The file each data group lives in. Data groups 3 and 4, the fingerprints and irises, need Terminal Authentication and are never asked for. */
+export const dataGroupFile = (dataGroup: number) => 0x0100 + dataGroup;
+
+/**
+ * Selects the top of the card. A phone may have selected the passport application already when it found the chip,
+ * as iOS does, and EF.CardAccess and PACE live above it. A chip that refuses is left as it was.
+ */
+export async function selectMasterFile(send: Transceive): Promise<void> {
+  await send(Uint8Array.of(0x00, 0xa4, 0x00, 0x0c, 0x02, 0x3f, 0x00));
+}
 
 /** Selects the passport application over a session PACE opened. */
 export async function selectApplication(send: Transceive, session: Session): Promise<void> {

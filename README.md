@@ -77,7 +77,44 @@ These are the only screens that take a typed password or code. Never type a real
 
 The prototype's story reads a sample chip in software, so the step works in a browser. No browser can reach a real passport's chip, and neither can a simulator: that takes a phone's NFC radio in a native build.
 
-"Read a passport chip" on the Account screen is the reader on its own. In a browser or a simulator it reads the sample chip. In a native build on a phone with NFC it reads a real passport: type the passport number, date of birth and date of expiry from the photo page, which are the key to the chip, and hold the phone to the passport. What it reads is shown on that screen and nowhere else. It is not saved or sent.
+"Read a passport chip" on the Account screen is the reader on its own. In a browser or a simulator it reads a sample passport or a sample identity card. In a native build on a phone with NFC it reads a real passport, identity card or residence permit: type the document number, date of birth and date of expiry printed on it, or the six-digit card access number on the front of a card, and hold the phone to the document. What it reads is shown on that screen and nowhere else. It is not saved or sent.
+
+The screen says, in plain words, how the chip was opened (PACE or Basic Access Control, the cipher, the curve or group, and how the key was mapped), whether the chip proved it is the original and not a copy of its files and by which check, and whether the files are the ones the issuing country signed and which list vouched for that country's certificate.
+
+### What the reader does
+
+| Step | What is covered | How it is checked |
+| --- | --- | --- |
+| Basic Access Control | 3DES, the fallback when a chip has no PACE | Doc 9303 Part 11, Appendix D, and the software chip |
+| PACE, generic mapping, ECDH | 3DES, AES-128, AES-192, AES-256 on all eleven standardized curves | Appendix G.1 command by command (AES-128, Brainpool P256r1). Every other cipher and curve: software chip only |
+| PACE, generic mapping, DH | The same ciphers on the three standardized groups | Appendix G.2 command by command (AES-128, 1024-bit group). The rest: software chip only |
+| PACE, integrated mapping | ECDH and DH, the same ciphers. Not on NIST P-224, whose prime the point encoding does not fit | Appendix H.1 and H.2 value by value (AES-128). The rest, and the command flow: software chip only |
+| PACE, Chip Authentication mapping | ECDH with AES-128, AES-192, AES-256 | Appendix I command by command, with the check on the chip's static key. Other ciphers: software chip only |
+| PACE password | The machine readable zone, or a card access number | The zone: the appendices. Card access number: software chip only |
+| Choosing a protocol | Reads every PACEInfo and PACEDomainParameterInfo in EF.CardAccess and runs the strongest | Unit tests. Domain parameters spelled out by the chip rather than standardized are parsed but tested on no chip |
+| Chip Authentication | Version 1, ECDH and DH, 3DES and AES | Software chip only. The standard has no worked example |
+| Active Authentication | RSA (ISO/IEC 9796-2, SHA-1 to SHA-512) and ECDSA | The message format against Appendix F. The signatures: software chip only |
+| Passive authentication | RSA PKCS #1 v1.5 and RSA-PSS, ECDSA on named and spelled-out curves, SHA-1 to SHA-512 | Security objects signed by OpenSSL, 25 variants |
+| The signer's certificate | Its dates, the country certificate's dates, and a revocation list when one is given | OpenSSL fixtures. No revocation list is bundled or fetched |
+| Files | Data groups 1, 2, 11, 12, 14 and 15, EF.COM, EF.SOD, EF.CardAccess, EF.CardSecurity. Logical data structure 1.7 and 1.8 | Software chip |
+| Documents | Passports (two lines of 44), cards with three lines of 30 or two of 36, long document numbers | Specimen zones in the form Doc 9303 gives, and a sample card |
+
+Terminal Authentication, and so the fingerprints and irises in data groups 3 and 4, is out of scope. A chip releases those only to a reader that shows a certificate chain issued by the document's own country, and countries give those to border and police systems, not to apps. The screen says when a chip holds them and that they were left unread.
+
+RSA-PSS with SHA-224, PACE over a 2048-bit Diffie-Hellman group on a phone or chip without extended-length commands, and DSA signatures are not implemented.
+
+### Which countries
+
+A real document's signer must have been issued by a country signing certificate of its issuing state. Those come from master lists that countries publish: `npm run masterlist` downloads each, checks its signature and its signer, merges them, and rewrites `expo/src/chip/masterlist.ts` and the table in [expo/src/chip/COVERAGE.md](expo/src/chip/COVERAGE.md).
+
+- Bundled: the German Master List from the BSI, and the Dutch Master List from npkd.nl, whose terms allow passing it on under CC BY 4.0 with the source and date named. Together, 660 certificates from 132 issuing states.
+- Not bundled: the Italian Master List. Italy publishes it openly but states no terms for passing it on. `npm run masterlist -- it` downloads and merges it on your machine, which adds seven more states. Do not commit the result.
+- Not bundled: the ICAO Public Key Directory. It is downloaded by hand from ICAO after accepting its terms. `npm run masterlist -- pkd=<file.ldif>` merges the master lists in a download.
+- No openly published master list was found for France, Spain or Switzerland.
+
+A master list is one country's record of the certificates it has checked. It is not a statement by any country in it, and no country, and not ICAO, has reviewed or endorsed this concept. Among larger issuers, South Africa, Pakistan and Hong Kong are in neither bundled list.
+
+### On a phone
 
 To put it on an iPhone, connect the phone and run this in `expo/`. It needs an Apple developer team that has the NFC Tag Reading capability:
 
@@ -86,14 +123,29 @@ npx expo prebuild -p ios
 npx expo run:ios --device --configuration Release
 ```
 
-What has and has not been checked:
+On Android, `npx expo prebuild -p android` and `npx expo run:android --device --variant release`, on a phone with NFC switched on.
 
-- The native iOS build was run in a simulator, where the story's passport step and the reader screen both read the sample chip correctly. A simulator has no NFC.
-- The reader is checked against the standard's worked example, a sample chip, and security objects signed by OpenSSL with RSA (PKCS #1 v1.5), RSA-PSS and ECDSA over NIST and Brainpool curves.
-- It has not been run against a real passport. The radio code in `expo/src/chip/nfc.ts` is checked only through a stand-in for the radio.
-- PACE (ECDH with the generic mapping and AES, on the standard NIST and Brainpool curves) is checked command by command against the worked example in Doc 9303 Part 11, Appendix G.1, and by reading the sample chip over each protocol and curve. It has not been run against a real chip. Chips that offer only the integrated mapping, Chip Authentication Mapping or classic Diffie-Hellman PACE fall back to Basic Access Control.
-- For a real passport, the document signer must have been issued by a country signing certificate of the issuing state in the German Master List, which the BSI publishes. `npm run masterlist` downloads it again, checks its signature, and rewrites `expo/src/chip/masterlist.ts`. The bundled copy is the one dated in that file. Certificate revocation lists are not checked.
+- iOS finds a chip by the application identifiers in Info.plist, which `app.json` sets, and selects the passport application as it does. The reader selects the top of the card again before it looks for EF.CardAccess, or PACE would never be offered.
+- Some identity cards answer only to PACE polling, which iOS 16 added. The NFC library this app uses does not ask for it, so those cards are not found on an iPhone. Passports and most cards are.
+- An iPhone gives a read about 20 seconds once the chip is found. Files are read in the largest pieces a short command carries to stay inside that.
+- On Android the reader uses IsoDep, which covers both kinds of chip, and raises the reply timeout to 10 seconds, because a chip working out a key can take longer than the default.
+- A signature of 2048 bits or more needs an extended-length command. Phones and chips that lack them will fail that one check, and the screen will say so.
+- Apple's review asks what the NFC reader is for and to see it working. The usage text is in `app.json`.
+
+### Passport-derived IDs in Apple Wallet and Google Wallet
+
+Apple Wallet and Google Wallet can each hold an ID made from a U.S. passport. Those are not chip reads. The wallet reads the chip once, when the ID is made, and what a verifier later receives is a mobile document (ISO/IEC 18013-5) signed with an issuer certificate the wallet provider names, not the country's signature from the chip. So the two have different roots of trust: a chip read here rests on the issuing country's certificate from a master list, and a passport-derived wallet ID rests on that issuer certificate, which the mobile ID checker in `expo/src/mdoc/` needs in its trust list. Which certificates those are, and the document types the wallets use, are tracked with the rest of the Apple and Google work in [issue 13](https://github.com/slavingia/gsa/issues/13). A chip read proves more about the document, and a wallet ID is far easier to present.
+
+### What has and has not been checked
+
+- **Nothing here has been run against a real passport, card or chip.** Every result comes from the standard's worked examples, OpenSSL, or a chip written in software in this repo. Real chips differ from the standard in small ways, and the first real read will likely find some.
+- The radio code in `expo/src/chip/nfc.ts` is checked only through a stand-in for the radio. The native iOS build was last run in a simulator, before this work, and a simulator has no NFC. No native build was made for this change.
+- The table above says, for each protocol, whether it is checked against a worked example or only against the software chip. The software chip and the reader share their arithmetic, so a mistake in both would not show.
+- The arithmetic is plain BigInt and does not run in constant time. That is acceptable for a concept that reads a document its holder is holding. It is not how a product should do it.
+- Revocation lists are checked when given, and none is given: the screen says "no revocation list to check".
+- Identity cards and residence permits were tested with one sample card. Two-line cards (TD2) are parsed and tested as text only.
 - Reads past 32 KB in one file use a different command, which is checked only against the sample chip.
+- The sample chips' private keys are in `expo/src/chip/sample.ts`, because a software chip needs them to answer. They protect nothing.
 
 ## Checking a mobile ID
 
