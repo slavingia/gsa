@@ -71,7 +71,8 @@
     "vical": "tsx scripts/make_vical.ts",
     "iaca": "tsx scripts/make_iaca.ts",
     "piv": "tsx scripts/make_piv.ts",
-    "fpki": "NODE_OPTIONS=--use-system-ca tsx scripts/make_fpki.ts"
+    "fpki": "NODE_OPTIONS=--use-system-ca tsx scripts/make_fpki.ts",
+    "piv:signin": "NODE_OPTIONS=--use-system-ca tsx scripts/piv_signin.ts"
   },
   "private": true
 }
