@@ -83,5 +83,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   });
   console.log(`Reference issuer on ${running.origin} (${running.service.demo ? 'demo: browser wallets accepted' : 'strict: hardware-bound keys and a verified app only'}).`);
   console.log('Every signing key here is a demo key. No verifier outside this service trusts it.');
-  for (const [id, tenant] of Object.entries(running.service.tenants)) console.log(`  ${tenant.name}: ${running.origin}/${id}/offers/new`);
+  for (const [id, tenant] of Object.entries(running.service.tenants)) console.log(`  Stand-in for ${tenant.name}: ${running.origin}/${id}/offers/new`);
 }

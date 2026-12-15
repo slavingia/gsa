@@ -119,6 +119,16 @@ See [measurements, assumptions and marks](.github/pr/verify/SOURCES.md#shape-and
 - Native push is written and has never run: `notify/native.mjs`, `expo/src/notify/native.ts` and `plugins/with-notify.js`, on only with `NOTIFY_NATIVE=1` and `EXPO_PUBLIC_NOTIFY_NATIVE=1`.
 - A notification is never the only notice of a deadline, and nothing may say or imply that Login.gov, GSA, an agency, Apple or Google has agreed to any of this. Sample notices are about a refund to claim, a passport and a benefit review. Check with `--case notices`.
 
+### Open issuance
+
+- `issuer/` is a Node service with no dependencies that issues credentials over OpenID4VCI 1.0 with the HAIP choices. `docs/issuance/` is the plan around it: the checklist of what a wallet must prove, a page for each state, proposed AAMVA wording and `SOURCES.md`. Keep the service dependency-free and its tests passing (`node --test issuer/`, also run by `npm test` in `expo/`).
+- Everything in `issuer/` except `server.mjs` and `sync.mjs` must run in a browser: Web Crypto and `Uint8Array` only, no `node:` imports. `expo/src/issuance/kit/` is a copy made by `node issuer/sync.mjs`, and a test fails when the copies differ. Edit the files in `issuer/` and sync.
+- The issuers are stand-ins for Login.gov, the California DMV and Utah's digital identity program. Nothing may say or imply that any of them, AAMVA, DHS, TSA, the OpenID Foundation, Apple or Google agreed to, issued, piloted or was asked about anything. The pitch pages are unsent drafts with blanks written `[[LIKE THIS]]`. Do not send anything, submit a conformance result, or request a credential from a real state system.
+- Never write "certified" or "conformant" about the issuer or the app unless a conformance run in the repo shows it. The suite has not been run. `mdoc.mjs` was written from memory of ISO 18013-5, and the READMEs say so.
+- Every key is made at start and says in its certificate that it is a demo key. The browser wallet's attestation says it is a browser, and `ISSUER_MODE=strict` refuses it. Keep both true. Never commit a key, and `ISSUER_DATA_DIR` must sit outside the repo.
+- In the app, the `move` start is Riley Okafor, who holds a California ID card (not a license) and moves to Utah. `engine.ts` talks to the kit in the page, or to a running issuer with `?issuer=<URL>`, where the issuer's page opens in its own window and `public/issued.html` passes the answer back. `issued` in the store holds what arrived. A canceled card stays in the wallet and says canceled. Do not call out from the static build.
+- A claim about a state, a rule or a count goes in `docs/issuance/SOURCES.md` marked verified, corrected or unverified, with a section number only where the text was read. Check with `--case states` and `--case issuer`.
+
 ## Pull requests
 
 Any PR that changes how a screen or the page looks puts before and after screenshots in the PR description itself, not only in the diff.

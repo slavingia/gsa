@@ -11,10 +11,6 @@ import { closeFlow } from '../navigation';
 import { useIssued } from '../store';
 import { C } from '../theme';
 
-/**
- * Someone who moved from California to Utah. Each issuer puts its own credential in the wallet over the open
- * issuance protocol, and Utah asks to see the first two before it issues the third.
- */
 export default function States() {
   const { calid, person, sedi } = useIssued();
   const [nudge, setNudge] = useState(0);

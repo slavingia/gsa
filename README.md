@@ -15,6 +15,7 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 - `expo/` is the prototype, an Expo Router app with motion, sound and haptics.
 - `prototype/` is the prototype's web build, committed so GitHub Pages can serve it.
 - `notify/` is a notification service agencies could share, with [its design](docs/notifications/README.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
+- `issuer/` is a reference credential issuer a state could read in an afternoon, with [the plan it belongs to](docs/issuance/README.md): what an app must prove before a state issues to it, and what a pilot would look like in California and in Utah. `node issuer/server.mjs` runs it. It stands in for those issuers and is run by none of them.
 - `docs/idp-api/`, `idp-mock/` and `examples/agency-ui/` are a sketch of the app as the identity provider's own front end: a design, an API contract, a mock of it, and an invented agency's pages around it.
 
 ## Running the prototype
@@ -47,6 +48,7 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Casey Morgan | Name change and a military ID | [`casey-verified`](https://slavingia.github.io/gsa/prototype/?start=casey-verified) | The wallet |
 | Ana Lima | No Social Security number | [`ana`](https://slavingia.github.io/gsa/prototype/?start=ana) | IRS sign-in, not verified. Other ways to verify leads to a passport chip and the IRS’s record of a taxpayer ID. |
 | Ana Lima | Verified with a taxpayer ID | [`ana-verified`](https://slavingia.github.io/gsa/prototype/?start=ana-verified) | The wallet |
+| Riley Okafor | Moved from California to Utah | [`move`](https://slavingia.github.io/gsa/prototype/?start=move) | The move: a California ID card, then Utah’s digital identity, each sent by a stand-in issuer over the open issuance protocol |
 
 The Pages links show these starts once this branch is published. Continue with Login.gov on the IRS page opens the Login.gov app, the phone checks your face, and Login.gov takes it from there. The face check is acted: it reads nothing.
 

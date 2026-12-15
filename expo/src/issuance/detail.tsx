@@ -34,7 +34,6 @@ const COPY = {
   },
 };
 
-/** A state credential this wallet received over the issuance protocol, and what its issuer says about it now. */
 export function IssuedDetail({ id }: { id: 'calid' | 'sedi' }) {
   const held = useIssued()[id];
   const [checking, setChecking] = useState(false);

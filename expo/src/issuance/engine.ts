@@ -16,7 +16,6 @@ const LOCAL = 'https://issuer.login-wallet-concept.example';
 
 const query = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
 const asked = query?.get('issuer')?.replace(/\/+$/, '') ?? null;
-/** The address of a running reference issuer, when the page was opened with one. Otherwise the same code runs here. */
 export const remote = asked && /^https?:\/\//.test(asked) ? asked : null;
 
 type Wallet = Awaited<ReturnType<typeof createWallet>>;
@@ -58,7 +57,6 @@ function engine() {
 
 export type Opened = { source: Source; read: ReadOffer; session: Session | null; request: PresentationRequest | null };
 
-/** Fetches a fresh offer from the issuer, reads its metadata, and pushes the authorization request. */
 export async function open(source: Source, onStep: (step: Step) => void): Promise<Opened> {
   listener = onStep;
   const { wallet, origin, transport } = await engine();
@@ -71,7 +69,6 @@ export async function open(source: Source, onStep: (step: Step) => void): Promis
   return { source, read, session, request };
 }
 
-/** Shows the issuer the credentials it asked for. Only Utah asks. */
 export async function showHeld(opened: Opened) {
   if (!opened.session || !opened.request) return null;
   const { wallet } = await engine();
@@ -108,7 +105,6 @@ function inWindow(url: string, state: string) {
   });
 }
 
-/** The person's answer on the issuer's page, then the token, nonce, key attestation and credential requests. */
 export async function finish(opened: Opened, approve: boolean, onStep: (step: Step) => void) {
   listener = onStep;
   const { wallet } = await engine();
@@ -124,7 +120,6 @@ export async function finish(opened: Opened, approve: boolean, onStep: (step: St
   return credential;
 }
 
-/** Fetches the issuer's signed status list and reads this credential's entry. */
 export async function recheck(card: IssuedId) {
   const credential = held.get(card);
   if (!credential) return null;

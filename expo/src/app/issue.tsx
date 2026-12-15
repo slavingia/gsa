@@ -35,7 +35,6 @@ function IssuerMark({ source, size }: { source: Source; size: number }) {
   return <StateTile size={size} code={source === 'ca' ? 'CA' : 'UT'} color={source === 'ca' ? '#1D3F73' : '#181B3F'} />;
 }
 
-/** The issuer's own page, where the person says yes. With a running issuer this is that server's page in its own window. */
 function IssuerSite({ source, page, onAnswer }: { source: Source; page: IssuerPage; onAnswer: (approve: boolean) => void }) {
   const { issuer, title } = SOURCES[source];
   return (
