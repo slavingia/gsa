@@ -4,6 +4,7 @@ import { Image, TextInput, View } from 'react-native';
 
 import { MASTER_LIST, masterListAnchors, readSample, readSampleCard, type ChipKey, type ChipRead } from '../chip';
 import { nfcAvailable, readOverNfc } from '../chip/nfc';
+import { proofing } from '../chip/proofing';
 import type { Progress } from '../chip/reader';
 import { SAMPLE_CARD, SAMPLE_KEY } from '../chip/sample';
 import { Button } from '../components/glass';
@@ -118,6 +119,7 @@ export default function Chip() {
 
   const read = result?.read;
   const p = read?.passive;
+  const proof = read ? proofing(read) : null;
   const vouch = p?.vouchedBy;
   // A real read whose country is in the master lists, so a missing link means something.
   const listed = !!p && masterListAnchors().some((a) => a.country === p.issuingCountry);
@@ -241,6 +243,23 @@ export default function Chip() {
               right={vouch ? <Status>Yes</Status> : listed ? <Status color={C.red}>No</Status> : <Status color={C.ink2}>Not checked</Status>}
             />
           </Sheet>
+          <Heading>Enough to verify you?</Heading>
+          <Sheet>
+            <Row first minHeight={58} title="A genuine passport chip" sub="The strongest kind of evidence: signed by the country, checked on this phone" right={proof?.genuine ? <Status>Yes</Status> : <Status color={C.red}>No</Status>} />
+            <Row minHeight={58} title="In date" sub={`Expires ${date(read.mrz.expiryDate)}`} right={proof?.current ? <Status>Yes</Status> : <Status color={C.red}>No</Status>} />
+            <Row minHeight={58} title="A photo to match your face" sub={proof?.photo ? 'Read from the chip' : 'The chip gave no photo this reader can use'} right={proof?.photo ? <Status>Read</Status> : <Status color={C.red}>No</Status>} />
+            <Row
+              minHeight={58}
+              title="Evidence for IAL2"
+              sub={proof?.evidence ? 'What the federal identity standard asks a passport to show' : 'Not all three above, so this read would not count'}
+              right={proof?.evidence ? <Status>Met</Status> : <Status color={C.red}>Not met</Status>}
+            />
+          </Sheet>
+          <Note>
+            {proof?.evidence
+              ? 'One step is left before a person is verified at IAL2: matching a live face to the photo on the chip. This reader does not do that.'
+              : 'IAL2 needs a genuine, in-date document and a photo to match a live face against.'}
+          </Note>
           <Note>
             {result.real
               ? `Country certificates come from the ${MASTER_LIST.source}, last signed ${MASTER_LIST.issued}. Together they cover ${MASTER_LIST.countries} issuing states.`
