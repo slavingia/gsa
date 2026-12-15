@@ -52,6 +52,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "export:web": "expo export --platform web --output-dir ../prototype",
+    "postexport:web": "node scripts/portable-web.mjs",
     "typecheck": "tsc --noEmit",
     "sfx": "python3 scripts/make_sfx.py",
     "chip": "tsx scripts/make_chip.ts",

@@ -17,6 +17,8 @@ export type { Sfx } from './sfx';
 export const SPRING = {
   /** Finger down: quick, no bounce. */
   press: { duration: 150, dampingRatio: 1 },
+  follow: { duration: 130, dampingRatio: 1 },
+  open: { duration: 290, dampingRatio: 1 },
   /** Finger up: springs back with a little life. */
   release: { duration: 320, dampingRatio: 0.6 },
   /** Switch thumbs and check marks. */

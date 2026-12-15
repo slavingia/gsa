@@ -1,11 +1,11 @@
 // Switches, radio marks and the segmented choice, each with its own small motion.
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 
-import { feel, SPRING } from '../feel';
+import { SPRING } from '../feel';
 import { C, type } from '../theme';
-import { Pop } from './motion';
+import { Pop, Tap } from './motion';
 import { Icon, Sheet } from './ui';
 
 const clamp01 = (v: number) => {
@@ -15,37 +15,38 @@ const clamp01 = (v: number) => {
 
 /** A switch. The thumb stretches a little under the finger and springs across. */
 export function Toggle({ value, onChange, label, disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  const still = useReducedMotion();
   const on = useSharedValue(value ? 1 : 0);
   const pressed = useSharedValue(0);
   useEffect(() => {
     on.set(withSpring(value ? 1 : 0, SPRING.toggle));
   }, [on, value]);
-  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(clamp01(on.value), [0, 1], ['#C9CED8', C.blue]) }));
+  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(clamp01(on.value), [0, 1], ['#737F93', C.blue]) }));
   const thumb = useAnimatedStyle(() => {
-    const stretch = clamp01(pressed.value) * 6;
+    const stretch = still ? 0 : clamp01(pressed.value) * 6;
     return { width: 32 + stretch, transform: [{ translateX: on.value * (18 - stretch) }] };
   });
   return (
-    <Pressable
+    <Tap
       accessibilityRole="switch"
+      sound={value ? 'toggleOff' : 'toggleOn'}
+      hap={value ? 'soft' : 'light'}
+      scale={1}
+      disabled={disabled}
       accessibilityLabel={label}
-      accessibilityState={{ checked: value, disabled: !!disabled }}
-      hitSlop={8}
+      accessibilityState={{ checked: value }}
+      style={{ minHeight: 44, justifyContent: 'center' }}
       onPressIn={() => {
-        if (!disabled) pressed.set(withSpring(1, SPRING.press));
+        pressed.set(withSpring(1, SPRING.press));
       }}
       onPressOut={() => {
         pressed.set(withSpring(0, SPRING.release));
       }}
-      onPress={() => {
-        if (disabled) return;
-        feel(value ? 'toggleOff' : 'toggleOn', value ? 'soft' : 'light');
-        onChange(!value);
-      }}>
+      onPress={() => onChange(!value)}>
       <Animated.View style={[{ width: 54, height: 30, borderRadius: 15, padding: 2, opacity: disabled ? 0.5 : 1 }, track]}>
         <Animated.View style={[{ height: 26, borderRadius: 13, backgroundColor: '#FFFFFF', shadowColor: '#030A1E', shadowOpacity: 0.28, shadowRadius: 2.5, shadowOffset: { width: 0, height: 2 }, elevation: 2 }, thumb]} />
       </Animated.View>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -53,7 +54,7 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
 export function Radio({ on }: { on: boolean }) {
   return (
     <View style={{ width: 24, height: 24 }}>
-      <View style={{ position: 'absolute', left: 0, top: 0, width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: '#C3C9D4' }} />
+      <View style={{ position: 'absolute', left: 0, top: 0, width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#758197' }} />
       <Pop show={on} style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="check" size={15} sw={3} color="#FFFFFF" />
       </Pop>
@@ -64,27 +65,33 @@ export function Radio({ on }: { on: boolean }) {
 function SegmentLabel({ label, i, pos, selected, onPress }: { label: string; i: number; pos: SharedValue<number>; selected: boolean; onPress: () => void }) {
   const ink = useAnimatedStyle(() => ({ color: interpolateColor(clamp01(Math.abs(pos.value - i)), [0, 1], ['#FFFFFF', C.ink]) }));
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+    <Tap
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: selected }}
+      tabIndex={selected ? 0 : -1}
+      sound={selected ? null : 'select'}
+      hap={selected ? null : 'select'}
+      onPress={onPress}
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.Text maxFontSizeMultiplier={1.3} style={[type(15, 20, 600), ink]}>
         {label}
       </Animated.Text>
-    </Pressable>
+    </Tap>
   );
 }
 
 /** A row of choices where the selection slides from one to the next. */
-export function Segmented({ options, index, onChange, label }: { options: string[]; index: number; onChange: (i: number) => void; /** What is being chosen, for a screen reader. */ label?: string }) {
-  const [width, setWidth] = useState(0);
+export function Segmented({ options, index, onChange, label }: { options: string[]; index: number; onChange: (i: number) => void; label: string }) {
   const pos = useSharedValue(index);
   useEffect(() => {
     pos.set(withSpring(index, SPRING.slide));
   }, [pos, index]);
-  const seg = width / options.length;
-  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: pos.value * seg }] }));
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: `${pos.value * 100}%` as const }] }));
   return (
     <Sheet style={{ padding: 4 }}>
-      <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', height: 44 }}>
-        {width > 0 ? <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: seg, borderRadius: 14, backgroundColor: C.blue }, pill]} /> : null}
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', height: 44 }}>
+        <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${100 / options.length}%`, borderRadius: 14, backgroundColor: C.blue }, pill]} />
         {options.map((label, i) => (
           <SegmentLabel
             key={label}
@@ -94,7 +101,6 @@ export function Segmented({ options, index, onChange, label }: { options: string
             selected={i === index}
             onPress={() => {
               if (i === index) return;
-              feel('select', 'select');
               onChange(i);
             }}
           />
@@ -104,11 +110,15 @@ export function Segmented({ options, index, onChange, label }: { options: string
   );
 }
 
-/** One step of a records check: waiting, working, then a green check that pops in. */
+export function Waiting({ color }: { color: string }) {
+  const still = useReducedMotion();
+  return still ? <Icon name="clock" color={color} size={20} /> : <ActivityIndicator aria-hidden accessible={false} size="small" color={color} />;
+}
+
 export function StepMark({ state }: { state: 'idle' | 'busy' | 'done' }) {
   return (
-    <View style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center' }}>
-      {state === 'busy' ? <ActivityIndicator size="small" color={C.blue} /> : null}
+    <View accessible accessibilityRole="image" accessibilityLabel={state === 'done' ? 'Confirmed' : state === 'busy' ? 'Checking' : 'Waiting'} style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center' }}>
+      {state === 'busy' ? <Waiting color={C.blue} /> : null}
       <Pop show={state === 'done'} style={{ position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="check" size={15} sw={3} color="#FFFFFF" />
       </Pop>

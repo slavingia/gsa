@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Heading, IconTile, Intro, Note, Row, Sheet, Status, Txt } from '../components/ui';
-import { usePersona, useWallet } from '../store';
+import { usePersona } from '../store';
 import { C, type } from '../theme';
 
 /**
@@ -16,7 +16,6 @@ import { C, type } from '../theme';
  */
 export default function Itin() {
   const person = usePersona();
-  const { verified } = useWallet();
   const itin = person.itin;
   const dots = <Txt style={[type(15, 20, 700, C.ink2), { letterSpacing: 1 }]}>{itin?.masked ?? ''}</Txt>;
   return (
@@ -24,7 +23,7 @@ export default function Itin() {
       title="Verify without an SSN"
       nav="close"
       lead="Three checks. No Social Security number."
-      actions={verified ? <Button label="You are already verified" icon="check" disabled /> : <Button primary label="Agree and start" onPress={() => router.replace('/itin-chip')} sound="send" />}>
+      actions={<Button primary label="Agree and start" onPress={() => router.replace('/itin-chip')} sound="send" />}>
       <Intro>The IRS checked your passport when it gave you an ITIN. The wallet builds on that record.</Intro>
       <Heading>What stands in for it</Heading>
       <Sheet>

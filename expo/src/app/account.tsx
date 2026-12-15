@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { View } from 'react-native';
 
 import { Radio, Toggle } from '../components/controls';
 import { Button } from '../components/glass';
@@ -6,61 +7,57 @@ import { Screen } from '../components/screen';
 import { chevron, Heading, IconTile, Note, Row, Sheet } from '../components/ui';
 import { PERSONAS, type PersonaId } from '../data';
 import { feel } from '../feel';
-import { replayOpening, setHaptics, setPersona, setSound, startOver, useWallet } from '../store';
+import { useShort } from '../frame';
+import { closeFlow } from '../navigation';
+import { openPreset, replayOpening, startReview, startUnverified, setHaptics, setPersona, setSound, startOver, useWallet } from '../store';
 
 const PEOPLE = Object.keys(PERSONAS) as PersonaId[];
 
 /** Who the prototype is showing, and how it sounds and feels. */
 export default function Account() {
-  const { personaId, sound, haptics } = useWallet();
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const short = useShort();
+  const { proof, personaId, sound, haptics, renewal } = useWallet();
   return (
     <Screen
       title="Account"
       nav="close"
-      lead="A design concept. Nothing you do here is saved or sent."
-      actions={
+      lead="Changes last until you close this wallet."
+      actions={proof ? (
         <>
           <Button
             label="Replay the opening"
             icon="replay"
             onPress={() => {
               replayOpening();
-              close();
+              closeFlow();
             }}
           />
           <Button
             label="Start this wallet over"
             onPress={() => {
               startOver();
-              close();
+              closeFlow();
             }}
           />
         </>
-      }>
-      <Heading>Viewing as</Heading>
+      ) : <Button label="Open an already verified wallet" onPress={() => { openPreset(); closeFlow(); }} />}>
+      <Heading>{short ? 'Viewing as · Switching resets the wallet' : 'Viewing as'}</Heading>
       <Sheet>
-        {PEOPLE.map((id, i) => (
-          <Row key={id} first={i === 0} minHeight={64} left={<IconTile name="person" />} title={PERSONAS[id].name} sub={PERSONAS[id].about} right={<Radio on={personaId === id} />} onPress={() => setPersona(id)} sound="select" hap="select" />
-        ))}
+        <View accessibilityRole="radiogroup" accessibilityLabel="Person">
+          {PEOPLE.map((id, i) => (
+            <Row key={id} first={i === 0} minHeight={54} left={<IconTile name="person" />} title={PERSONAS[id].name} sub={PERSONAS[id].about} checked={personaId === id} right={<Radio on={personaId === id} />} onPress={() => setPersona(id)} sound="select" hap="select" />
+          ))}
+        </View>
       </Sheet>
-      <Note>These are sample people. Switching starts that person’s wallet fresh, and so does starting over.</Note>
-      <Heading>Readers</Heading>
-      <Sheet>
-        <Row first minHeight={64} left={<IconTile name="doc" />} title="Read a passport chip" sub="The reader behind the passport step" right={chevron} onPress={() => router.push('/chip')} />
-        <Row minHeight={64} left={<IconTile name="id" />} title="Ask for a mobile ID" sub="How a website checks a license" right={chevron} onPress={() => router.push('/mobile-id')} />
-        <Row minHeight={64} left={<IconTile name="qr" />} title="Read an ID nearby" sub="The reader a checkpoint points at a phone" right={chevron} onPress={() => router.push('/nearby')} />
-        <Row minHeight={64} left={<IconTile name="building" />} title="Read a federal ID card" sub="A PIV or CAC, checked without its PIN" right={chevron} onPress={() => router.push('/piv')} />
-        <Row minHeight={64} left={<IconTile name="id" />} title="Read a license barcode" sub="A fallback that reads but cannot verify" right={chevron} onPress={() => router.push('/license-scan')} />
-      </Sheet>
-      <Heading>Sound and touch</Heading>
-      <Sheet>
+      {short ? null : <Note>Switching people resets the wallet.</Note>}
+      {short ? null : <Heading>Sound and touch</Heading>}
+      <Sheet mt={short ? 8 : 0}>
         <Row
           first
-          minHeight={58}
+          minHeight={54}
           left={<IconTile name="sound" />}
           title="Sound effects"
-          sub="Quiet when your phone is on silent"
+          sub="Play sounds as you tap"
           right={
             <Toggle
               label="Sound effects"
@@ -73,8 +70,13 @@ export default function Account() {
             />
           }
         />
-        <Row minHeight={58} left={<IconTile name="haptic" />} title="Haptics" sub="Small taps you can feel" right={<Toggle label="Haptics" value={haptics} onChange={setHaptics} />} />
+        <Row minHeight={54} left={<IconTile name="haptic" />} title="Haptics" sub="Small taps you can feel" right={<Toggle label="Haptics" value={haptics} onChange={setHaptics} />} />
       </Sheet>
+      {proof ? <Sheet mt={10}>
+        <Row first minHeight={50} left={<IconTile name="wallet" size={32} />} title="Arrange cards" right={chevron} onPress={() => router.push('/arrange')} />
+        <Row minHeight={50} left={<IconTile name="id" size={32} />} title="Start unverified" right={chevron} onPress={() => { startUnverified(); closeFlow(); }} />
+        {renewal && !short ? <Row minHeight={50} left={<IconTile name="health" size={32} />} title={renewal.records === 'differ' ? 'Start with matching wage records' : 'Start with a wage mismatch'} right={chevron} onPress={() => { startReview(renewal.records !== 'differ'); closeFlow(); }} /> : null}
+      </Sheet> : null}
     </Screen>
   );
 }

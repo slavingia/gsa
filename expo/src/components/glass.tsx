@@ -1,12 +1,13 @@
 // Glass controls. On iOS 26 this is the system's Liquid Glass; everywhere else it is drawn to match.
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { Haptic, Sfx } from '../feel';
+import { closeFlow } from '../navigation';
 import { onDenim, type } from '../theme';
+import { Waiting } from './controls';
 import { Tap } from './motion';
 import { Icon, Txt, type IconName } from './ui';
 
@@ -43,7 +44,7 @@ type ButtonProps = {
   hap?: Haptic | null;
 };
 
-export function Button({ label, onPress, primary, icon, disabled, onDisabledPress, busy, sound = 'tap', hap }: ButtonProps) {
+export function Button({ label, onPress, primary, icon, disabled, onDisabledPress, busy, sound = 'tap', hap = primary && sound !== 'back' && sound !== 'cardIn' ? 'medium' : 'light' }: ButtonProps) {
   return (
     <Tap
       accessibilityRole="button"
@@ -53,10 +54,9 @@ export function Button({ label, onPress, primary, icon, disabled, onDisabledPres
       disabled={disabled}
       onDisabledPress={onDisabledPress}
       sound={busy ? null : sound}
-      hap={busy ? null : (hap ?? (primary ? 'medium' : 'light'))}
-      style={disabled ? { opacity: 0.5 } : undefined}>
-      <Glass radius={primary ? 27 : 25} tint={primary} style={{ height: primary ? 54 : 50, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-        {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : icon ? <Icon name={icon} size={18} sw={2.4} color="#FFFFFF" /> : null}
+      hap={busy ? null : hap}>
+      <Glass radius={primary ? 27 : 25} tint={primary && !disabled} style={{ height: primary ? 54 : 50, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+        {busy ? <Waiting color="#FFFFFF" /> : disabled ? <Icon name="lock" size={18} color="#FFFFFF" /> : icon ? <Icon name={icon} size={18} sw={2.4} color="#FFFFFF" /> : null}
         <Txt style={[type(primary ? 17 : 16, 22, 600, '#FFFFFF'), onDenim]}>{label}</Txt>
       </Glass>
     </Tap>
@@ -65,9 +65,8 @@ export function Button({ label, onPress, primary, icon, disabled, onDisabledPres
 
 /** The round control at the top left of an inner screen. */
 export function NavButton({ kind, sound = 'back' }: { kind: 'back' | 'close'; sound?: Sfx }) {
-  const go = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={kind === 'back' ? 'Back' : 'Close'} onPress={go} hitSlop={8} scale={0.9} sound={sound} hap="light">
+    <Tap accessibilityRole="button" accessibilityLabel={kind === 'back' ? 'Back' : 'Close'} onPress={closeFlow} hitSlop={8} scale={0.9} sound={sound} hap="light">
       <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={kind} size={20} sw={2.3} color="#FFFFFF" />
       </Glass>
@@ -78,7 +77,7 @@ export function NavButton({ kind, sound = 'back' }: { kind: 'back' | 'close'; so
 /** The account circle on the wallet, showing the sample person's initials. */
 export function Avatar({ initials, onPress }: { initials: string; onPress: () => void }) {
   return (
-    <Tap accessibilityRole="button" accessibilityLabel="Account and settings" onPress={onPress} hitSlop={8} scale={0.9}>
+    <Tap accessibilityRole="button" accessibilityLabel={`Account and settings, ${initials}`} onPress={onPress} hitSlop={8} scale={0.9}>
       <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
         <Txt style={[type(14, 18, 700, '#FFFFFF'), onDenim]}>{initials}</Txt>
       </Glass>

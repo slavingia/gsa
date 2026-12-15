@@ -1,48 +1,71 @@
 import { router } from 'expo-router';
 
+import { Mark } from '../../components/marks';
 import { Screen } from '../../components/screen';
-import { chevron, Heading, IconTile, Intro, Note, Row, Sheet, type IconName } from '../../components/ui';
-import type { CardId } from '../../data';
-import { useAsks, useWallet } from '../../store';
+import { chevron, Heading, IconTile, Intro, Row, Sheet, type IconName } from '../../components/ui';
+import { CARDS, type Copyable } from '../../data';
+import { useAsks, usePersona, useReview, useWallet } from '../../store';
 
 /** Something each card can prove face to face, in the order the rows are listed. */
-const PROVE: { card: CardId; icon: IconName; title: string; sub: string; href: string }[] = [
-  { card: 'license', icon: 'id', title: 'Prove your age', sub: 'Over 21, without your birth date.', href: '/license' },
-  { card: 'passport', icon: 'doc', title: 'Prove you are a citizen', sub: 'Without your passport number.', href: '/passport' },
-  { card: 'veteran', icon: 'qr', title: 'Prove you served', sub: 'Veteran status, yes or no.', href: '/veteran' },
-  { card: 'employee', icon: 'building', title: 'Show your federal ID', sub: 'Prove you work for an agency.', href: '/employee' },
-  { card: 'cac', icon: 'id', title: 'Show your CAC', sub: 'At a checkpoint, or anywhere else.', href: '/cac' },
-  { card: 'parks', icon: 'doc', title: 'Show your parks pass', sub: 'At a park gate.', href: '/parks' },
-  { card: 'itin', icon: 'calc', title: 'Prove your taxpayer ID', sub: 'Valid or not, without the number.', href: '/taxid' },
+const PROVE: { card: Exclude<Copyable, 'person'>; icon: IconName; title: string; sub: string }[] = [
+  { card: 'license', icon: 'id', title: 'Prove your age', sub: 'Over 21, without your birth date.' },
+  { card: 'passport', icon: 'doc', title: 'Prove you are a citizen', sub: 'Without your passport number.' },
+  { card: 'veteran', icon: 'qr', title: 'Prove you served', sub: 'Veteran status, yes or no.' },
+  { card: 'employee', icon: 'building', title: 'Show your federal ID', sub: 'Prove you work for an agency.' },
+  { card: 'cac', icon: 'id', title: 'Show your CAC', sub: 'At a checkpoint, or anywhere else.' },
+  { card: 'parks', icon: 'doc', title: 'Show your parks pass', sub: 'At a park gate.' },
 ];
 
+function Benefits() {
+  const found = useReview();
+  if (!found) {
+    return (
+      <Sheet>
+        <Row first minHeight={68} left={<IconTile name="health" />} title="No reviews due" sub="A state’s benefit review appears here." />
+      </Sheet>
+    );
+  }
+  const { renewal: { status }, review } = found;
+  const open = status === 'due' || status === 'declined';
+  const sub = status === 'due' ? `Due ${review.due}. Review and approve.`
+    : status === 'declined' ? `Declined. Due ${review.due}.`
+    : status === 'follow' ? `DWS needs one thing by ${review.followUp.due}.`
+    : `Renewed through ${review.through}.`;
+  return (
+    <Sheet>
+      <Row first minHeight={68} left={<Mark name="dws" />} title={open ? 'Utah Medicaid review' : 'Utah Medicaid'} sub={sub} right={chevron} onPress={() => router.push(open ? '/renewal' : '/medicaid')} />
+    </Sheet>
+  );
+}
+
 export default function Share() {
-  const { order, verified } = useWallet();
+  const { order } = useWallet();
   const asks = useAsks();
   const prove = PROVE.filter((p) => order.includes(p.card));
+  const { marriage } = usePersona();
   return (
     <Screen title="Share" tabs>
       <Intro>Answer a request, prove something in person, or let someone act for you.</Intro>
+      <Heading>Benefits</Heading>
+      <Benefits />
       <Heading>Requests</Heading>
       <Sheet>
         {asks.length === 0 ? <Row first minHeight={68} left={<IconTile name="check" />} title="No open requests" sub="Agencies and apps that ask will appear here." /> : null}
         {asks.map((a, i) => (
-          <Row key={a.id} first={i === 0} minHeight={68} left={<IconTile name={a.icon} />} title={a.title} sub={a.sub} right={chevron} onPress={() => router.push(a.href)} />
+          <Row key={a.id} first={i === 0} minHeight={68} left={<IconTile name={a.icon} />} title={a.title} sub={a.sub} right={chevron} onPress={() => router.push(`/${a.id}`)} />
         ))}
       </Sheet>
-      {verified ? <Rest prove={prove} /> : <Note>Once you are verified, you can prove things in person and let someone act for you.</Note>}
-    </Screen>
-  );
-}
-
-function Rest({ prove }: { prove: typeof PROVE }) {
-  return (
-    <>
-      {prove.length ? <Heading>Face to face</Heading> : null}
+      <Heading>Travel</Heading>
+      <Sheet>
+        <Row first minHeight={68} left={<Mark name="tsa" />} title="TSA checkpoint" sub="Show your verified identity by QR or tap." right={chevron} onPress={() => router.push('/checkpoint')} />
+        {order.includes('passport') ? <Row minHeight={68} left={<IconTile name="plane" />} title="Coming home" sub="Travel with your physical passport." right={chevron} onPress={() => router.push('/arrival')} /> : null}
+      </Sheet>
+      <Heading>Face to face</Heading>
       <Sheet>
         {prove.map((p, i) => (
-          <Row key={p.card} first={i === 0} minHeight={68} left={<IconTile name={p.icon} />} title={p.title} sub={p.sub} right={chevron} onPress={() => router.push(p.href as never)} />
+          <Row first={i === 0} key={p.card} minHeight={68} left={<IconTile name={p.icon} />} title={p.title} sub={p.sub} right={chevron} onPress={() => router.push(CARDS[p.card].href)} />
         ))}
+        {marriage ? <Row first={prove.length === 0} minHeight={68} left={<IconTile name="spouse" />} title="Prove you’re married" sub="At a tow yard, without the certificate." right={chevron} onPress={() => router.push('/marriage')} /> : null}
       </Sheet>
       <Heading>Other people</Heading>
       <Sheet>
@@ -52,6 +75,6 @@ function Rest({ prove }: { prove: typeof PROVE }) {
       <Sheet>
         <Row first minHeight={68} left={<IconTile name="wallet" />} title="Your phone’s wallet" sub="Apple, Google or Samsung Wallet." right={chevron} onPress={() => router.push('/phone-wallet')} />
       </Sheet>
-    </>
+    </Screen>
   );
 }

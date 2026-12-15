@@ -4,6 +4,7 @@ import { StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle 
 import Svg, { Path, SvgXml } from 'react-native-svg';
 
 import type { Haptic, Sfx } from '../feel';
+import { useShort } from '../frame';
 import { C, onDenim, type } from '../theme';
 import { Tap } from './motion';
 
@@ -19,6 +20,8 @@ const ICONS = {
   activity: '<path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2zM9.5 8.5h5M9.5 12.5h5"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  up: '<path d="M12 20V4m-7 7 7-7 7 7"/>',
+  down: '<path d="M12 4v16m-7-7 7 7 7-7"/>',
   next: '<path d="M9 5l7 7-7 7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -35,15 +38,19 @@ const ICONS = {
   id: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16c.4-1.6 1.5-2.4 3-2.4s2.6.8 3 2.4M14.5 10h3.5M14.5 13.5h3.5"/>',
   sound: '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
   haptic: '<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 10.5v3M22 10.5v3"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.8 2.6"/>',
   replay: '<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5v4h4"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  phone: '<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>',
+  mail: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.500 6.5L20.5 7"/>',
+  print: '<path d="M7 8V3.5h10V8M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v6.5H7z"/>',
   towallet: '<path d="M12.5 7H5.5A2.5 2.5 0 0 0 3 9.5v7A2.5 2.5 0 0 0 5.5 19h11a2.5 2.5 0 0 0 2.5-2.5V13"/><path d="M3 11.5h9.5M7 15.5h3"/><path d="M18.5 3.5v6M15.5 6.5h6"/>',
 } as const;
 export type IconName = keyof typeof ICONS;
 
 export function Icon({ name, size = 24, color = C.ink, sw = 1.9 }: { name: IconName; size?: number; color?: string; sw?: number }) {
   const xml = `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
-  return <SvgXml xml={xml} width={size} height={size} />;
+  return <SvgXml aria-hidden accessible={false} xml={xml} style={{ position: 'relative' }} width={size} height={size} />;
 }
 
 const ROSETTE =
@@ -71,9 +78,10 @@ export function Intro({ children }: { children: ReactNode }) {
 }
 
 export function Heading({ children, right, mt = 18 }: { children: string; right?: ReactNode; mt?: number }) {
+  const short = useShort();
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 24, marginTop: mt, marginBottom: 7 }}>
-      <Txt accessibilityRole="header" style={[type(12, 16, 600, C.soft), onDenim, { letterSpacing: 1.1, textTransform: 'uppercase' }]}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 24, marginTop: short ? Math.min(mt, 8) : mt, marginBottom: short ? 5 : 7 }}>
+      <Txt accessibilityRole="header" aria-level={2} style={[type(12, 16, 600, C.soft), onDenim, { letterSpacing: 1.1, textTransform: 'uppercase' }]}>
         {children}
       </Txt>
       {right}
@@ -107,35 +115,30 @@ export function IconTile({ name, size = 40 }: { name: IconName; size?: number })
   );
 }
 
-/** A small card shape, used to show a card that lives inside another. */
-export function MiniCard({ icon, bg, fg = '#FFFFFF' }: { icon: IconName; bg: string; fg?: string }) {
-  return (
-    <View style={{ width: 46, height: 31, borderRadius: 6, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.35)' }}>
-      <Icon name={icon} size={19} color={fg} />
-    </View>
-  );
-}
-
 type RowProps = {
+  label?: string;
   left?: ReactNode;
   title: string;
   sub?: string;
   right?: ReactNode;
   first?: boolean;
   onPress?: () => void;
+  checked?: boolean;
+  tabStop?: boolean;
   minHeight?: number;
   sound?: Sfx | null;
   hap?: Haptic | null;
 };
 
-export function Row({ left, title, sub, right, first, onPress, minHeight = 64, sound, hap }: RowProps) {
+export function Row({ label, left, title, sub, right, first, onPress, checked, tabStop = checked, minHeight = 64, sound, hap }: RowProps) {
+  const short = useShort();
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16 }}>
       {left}
-      <View style={{ flex: 1, minHeight, paddingVertical: 10, paddingRight: 16, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flex: 1, minHeight: short ? Math.max(48, minHeight - 10) : minHeight, paddingVertical: short ? 4 : 8, paddingRight: 16, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1, gap: 1 }}>
-          <Txt style={type(16, 21, 600)}>{title}</Txt>
-          {sub ? <Txt style={type(13.5, 18, 400, C.ink2)}>{sub}</Txt> : null}
+          <Txt style={type(16, 21, 600)}>{title}{sub ? ' ' : null}</Txt>
+          {sub ? <Txt style={type(13.5, 18, 400, C.ink2)}>{sub}{right ? ' ' : null}</Txt> : null}
         </View>
         {right}
       </View>
@@ -143,7 +146,16 @@ export function Row({ left, title, sub, right, first, onPress, minHeight = 64, s
   );
   if (!onPress) return body;
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={sub ? `${title}. ${sub}` : title} onPress={onPress} scale={1} highlight="rgba(20,33,61,0.07)" sound={sound} hap={hap}>
+    <Tap
+      accessibilityRole={checked === undefined ? 'button' : 'radio'}
+      accessibilityState={checked === undefined ? undefined : { checked }}
+      tabIndex={tabStop === false ? -1 : 0}
+      accessibilityLabel={label ?? (sub ? `${title}. ${sub}` : title)}
+      onPress={onPress}
+      scale={1}
+      highlight="rgba(20,33,61,0.07)"
+      sound={sound}
+      hap={hap}>
       {body}
     </Tap>
   );
@@ -153,7 +165,7 @@ export function Status({ children, color = C.green }: { children: string; color?
   return <Txt style={type(13.5, 18, 600, color)}>{children}</Txt>;
 }
 
-export const chevron = <Icon name="next" size={18} sw={2.2} color="#A7AFBD" />;
+export const chevron = <Icon name="next" size={18} sw={2.2} color="#718096" />;
 
 const styles = StyleSheet.create({
   sheet: { borderRadius: 18, marginHorizontal: 20, backgroundColor: '#FFFFFF', shadowColor: '#030A1E', shadowOpacity: 0.4, shadowRadius: 13, shadowOffset: { width: 0, height: 10 }, elevation: 6 },

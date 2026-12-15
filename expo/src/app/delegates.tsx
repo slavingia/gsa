@@ -2,19 +2,20 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { EndShare, useEnding } from '../components/end-share';
 import { Button } from '../components/glass';
-import { Flash, Leaving, Rise, Tap } from '../components/motion';
+import { Flash, Leaving, Rise } from '../components/motion';
 import { Screen } from '../components/screen';
 import { chevron, Heading, IconTile, Intro, Row, Sheet, Status } from '../components/ui';
 import { listNames } from '../data';
-import { feel } from '../feel';
-import { endAccess, usePersona, useWallet } from '../store';
-import { C } from '../theme';
+import { useDelegates, usePersona, useWallet } from '../store';
 
 export default function Delegates() {
   const person = usePersona();
-  const { delegates, children } = useWallet();
-  const [leaving, setLeaving] = useState<string | null>(null);
+  const { rows: delegates, leaving, end, onGone, notice } = useEnding(useDelegates());
+  const { children, log } = useWallet();
+  const actFor = person.delegation.actFor.filter((a) => log.some((e) => e.id === a.shareId && e.status === 'Active'));
+  const more = delegates.length < person.delegation.people.length;
   // A delegate added since you last saw this list glows briefly when you come back to it.
   const seen = useRef(new Set(delegates.map((d) => d.id)));
   const [fresh, setFresh] = useState<string[]>([]);
@@ -26,7 +27,7 @@ export default function Delegates() {
     }, [delegates]),
   );
   return (
-    <Screen title="Delegates" nav="back" lead="Nobody shares a password. Each person signs in as themselves." actions={<Button primary label="Let someone act for you" onPress={() => router.push('/delegate-new')} />}>
+    <Screen title="Delegates" nav="back" notice={notice} lead="Each person signs in with their own account." actions={more ? <Button primary label="Let someone act for you" onPress={() => router.push('/delegate-new')} /> : undefined}>
       <Intro>Who acts for you, and who you act for.</Intro>
       <Heading>Acting for you</Heading>
       <Sheet>
@@ -36,14 +37,7 @@ export default function Delegates() {
           </Rise>
         ) : null}
         {delegates.map((d, i) => (
-          <Leaving
-            key={d.id}
-            gone={leaving === d.id}
-            onGone={() => {
-              // Clear the mark first: if this is undone, the row must come back at rest, not folding again.
-              setLeaving(null);
-              endAccess(d.id);
-            }}>
+          <Leaving key={d.id} gone={leaving === d.id} onGone={onGone}>
             <View>
               <Flash on={fresh.includes(d.id)} />
               <Row
@@ -51,20 +45,7 @@ export default function Delegates() {
                 left={<IconTile name="person" />}
                 title={d.name}
                 sub={`${d.agency} · ${d.until}`}
-                right={
-                  <Tap
-                    accessibilityRole="button"
-                    accessibilityLabel={`End access for ${d.name}`}
-                    hitSlop={14}
-                    sound={null}
-                    hap={null}
-                    onPress={() => {
-                      feel('end', 'warning');
-                      setLeaving(d.id);
-                    }}>
-                    <Status color={C.red}>End</Status>
-                  </Tap>
-                }
+                right={<EndShare label={`End access for ${d.name}`} onPress={() => end(d.id)} />}
               />
             </View>
           </Leaving>
@@ -73,10 +54,10 @@ export default function Delegates() {
       <Heading>You act for</Heading>
       <Sheet>
         {children.length ? <Row first left={<IconTile name="person" />} title={listNames(children.map((c) => c.first))} sub={`Your ${children.length === 1 ? 'child' : 'children'} · Family card`} right={chevron} onPress={() => router.push('/family')} /> : null}
-        {person.delegation.actFor.map((a, i) => (
+        {actFor.map((a, i) => (
           <Row key={a.title} first={i === 0 && !children.length} left={<IconTile name="person" />} title={a.title} sub={a.sub} right={<Status>Active</Status>} />
         ))}
-        {children.length + person.delegation.actFor.length === 0 ? <Row first left={<IconTile name="person" />} title="No one yet" sub="People who name you will appear here." /> : null}
+        {children.length + actFor.length === 0 ? <Row first left={<IconTile name="person" />} title="No one yet" sub="People who name you will appear here." /> : null}
       </Sheet>
     </Screen>
   );

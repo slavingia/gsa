@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
-import { Fragment, useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { Fragment, useCallback, useRef, useState } from 'react';
 
+import { CredentialCard } from '../components/credential';
+import { FamilyRow } from '../components/family-row';
 import { Button } from '../components/glass';
-import { Flash, PopIn } from '../components/motion';
+import { Flash } from '../components/motion';
 import { Screen } from '../components/screen';
-import { Heading, IconTile, Intro, MiniCard, Row, Sheet, Status, Txt } from '../components/ui';
-import type { Child } from '../data';
-import { sawChild, usePersona, useWallet } from '../store';
+import { chevron, Heading, IconTile, Intro, Row, Sheet, Txt } from '../components/ui';
+import { closeFlow } from '../navigation';
+import { sawChild, useAnswer, useFamily } from '../store';
 import { C, onDenim, type } from '../theme';
 
 const age = (n: number) => <Txt style={[type(13, 18, 400, C.soft), onDenim]}>Age {n}</Txt>;
@@ -17,14 +18,18 @@ const age = (n: number) => <Txt style={[type(13, 18, 400, C.soft), onDenim]}>Age
  * for some a Trump Account to claim or manage.
  */
 export default function Family() {
-  const person = usePersona();
-  const { claimed, children, childAdded, childNew } = useWallet();
+  const { person, children, childAdded, childNew } = useFamily();
+  const answer = useAnswer('claim');
+  const claimed = answer === 'Shared';
   // True only if the account was claimed while this screen was open, so the change can announce itself.
-  const [before] = useState(claimed);
-  const justClaimed = claimed && !before;
+  const before = useRef(claimed);
+  const [justClaimed, setJustClaimed] = useState(false);
+  useFocusEffect(useCallback(() => {
+    setJustClaimed(claimed && !before.current);
+    before.current = claimed;
+  }, [claimed]));
   // A child added since this card was last looked at is pointed out once, when the card comes back into view.
   const [fresh, setFresh] = useState<string | null>(null);
-  const [nudge, setNudge] = useState(0);
   useFocusEffect(
     useCallback(() => {
       if (!childNew) return;
@@ -33,56 +38,41 @@ export default function Family() {
     }, [childNew, person]),
   );
 
-  const trump = (c: Child) => {
-    if (c.trump === 'active') return <Row left={<MiniCard icon="bank" bg={C.gold} />} title="Trump Account" sub="Treasury · you manage it" right={<Status>Active</Status>} />;
-    if (c.trump !== 'claim') return null;
-    if (!claimed) return <Row left={<MiniCard icon="bank" bg={C.gold} />} title="Trump Account" sub="Treasury · $1,000 seed" right={<Status color={C.blue}>Claim</Status>} onPress={() => router.push('/claim')} />;
-    return (
-      <View>
-        <Flash on={justClaimed} color="rgba(26,127,71,0.16)" />
-        <Row
-          left={<MiniCard icon="bank" bg={C.gold} />}
-          title="Trump Account"
-          sub="Treasury · you manage it"
-          right={
-            justClaimed ? (
-              <PopIn delay={380}>
-                <Status>Active</Status>
-              </PopIn>
-            ) : (
-              <Status>Active</Status>
-            )
-          }
-        />
-      </View>
-    );
-  };
-
   return (
     <Screen
       title="Family"
       nav="back"
       backSound="cardIn"
-      nudge={nudge}
+      card={<CredentialCard id="family" compact />}
       reveal={fresh ? 1 : 0}
-      lead={childAdded ? 'That is every child in this sample family.' : 'At 18, each child’s cards move to their own wallet.'}
-      actions={<Button label="Add a child" icon="plus" disabled={childAdded} onDisabledPress={() => setNudge((n) => n + 1)} onPress={() => router.push('/child')} />}>
-      <Intro>One card for all your children. Each child’s own cards sit inside it.</Intro>
+      lead={childAdded ? 'Your family is up to date.' : 'At 18, they get their own wallet.'}
+      actions={childAdded
+        ? <Button primary label="Done" sound="cardIn" onPress={closeFlow} />
+        : <Button label="Add a child" icon="plus" onPress={() => router.push('/child')} />}>
+      <Intro>One card for all your children.</Intro>
       {children.length === 0 ? (
         <Sheet mt={16}>
           <Row first left={<IconTile name="heart" />} title="No children yet" sub="Add a child and their cards appear here." />
         </Sheet>
       ) : null}
-      {children.map((c) => (
+      {children.map((c, index) => (
         <Fragment key={c.name}>
           <Heading right={age(c.age)}>{c.name}</Heading>
           <Sheet>
             <Flash on={fresh === c.name} color="rgba(26,127,71,0.16)" />
-            <Row first left={<MiniCard icon="doc" bg={C.ssa} fg="#1B3A6B" />} title="Social Security card" sub="From SSA" right={<Status>Added</Status>} />
-            {trump(c)}
+            <FamilyRow child={c} index={index} />
+            {c.trump ? <FamilyRow child={c} index={index} account fresh={justClaimed && c.trump === 'claim'} /> : null}
           </Sheet>
         </Fragment>
       ))}
+      {person.marriage ? (
+        <>
+          <Heading>Marriage</Heading>
+          <Sheet>
+            <Row first left={<IconTile name="spouse" />} title={`Married to ${person.marriage.spouse}`} sub={`${person.marriage.clerk} · signed record`} right={chevron} onPress={() => router.push('/marriage')} />
+          </Sheet>
+        </>
+      ) : null}
     </Screen>
   );
 }
