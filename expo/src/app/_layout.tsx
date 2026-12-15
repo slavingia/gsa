@@ -7,7 +7,7 @@ import { useFonts } from 'expo-font';
 import { router, SplashScreen, Stack, usePathname, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Linking, Platform, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -17,11 +17,12 @@ import { FaceId } from '../components/faceid';
 import { Tap } from '../components/motion';
 import { RefundTransfer } from '../components/refund-transfer';
 import { Splash } from '../components/splash';
+import { Start } from '../components/start';
 import { RecordTransfer } from '../records/transfer';
 import { loadSounds } from '../feel';
 import { Arrivals } from '../notify/inbox';
 import { FrameContext } from '../frame';
-import { advanceHandoff, clearShowing, replayOpening, useWallet } from '../store';
+import { advanceHandoff, changeHandoff, clearShowing, replayOpening, resumingIncome, useWallet } from '../store';
 import { C } from '../theme';
 
 // Keep the splash up until the typeface is ready, so the first frame is the real one.
@@ -89,26 +90,44 @@ function WalletFrame() {
 
 function Opening() {
   const { handoff } = useWallet();
-  const [opened, setOpened] = useState(false);
-  const choose = () => {
-    setOpened(true);
-    if (handoff) advanceHandoff();
-    router.push('/personas');
-  };
-  if (!opened) {
+  const [opened, setOpened] = useState(resumingIncome);
+  useEffect(() => {
+    if (!handoff?.request || ['sending', 'expired', 'failed'].includes(handoff.step)) return;
+    const timer = setTimeout(() => changeHandoff(handoff, 'expired'), (handoff.request.iat + 300) * 1000 - Date.now());
+    return () => clearTimeout(timer);
+  }, [handoff]);
+  useEffect(() => {
+    if (handoff?.step !== 'review') return;
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'background') changeHandoff(handoff, 'retry');
+    });
+    return () => listener.remove();
+  }, [handoff]);
+  if (!opened || handoff?.step === 'opening') {
     return (
       <Splash
-        onChoose={choose}
+        onChoose={() => {
+          setOpened(true);
+          if (handoff) changeHandoff(handoff, null);
+          router.push('/personas');
+        }}
         onDone={() => {
           setOpened(true);
-          replayOpening();
+          if (handoff) advanceHandoff(handoff);
+          else replayOpening();
         }}
       />
     );
   }
-  if (handoff === 'opening') return <Splash onChoose={choose} onDone={advanceHandoff} />;
-  if (handoff === 'face') return <FaceId onPassed={advanceHandoff} />;
-  return null;
+  if (!handoff) return null;
+  const face = handoff.step === 'face';
+  if (face && Platform.OS === 'web') return <FaceId handoff={handoff} />;
+  return (
+    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 60 }]}>
+      <Start handoff={handoff} />
+      {face && <FaceId handoff={handoff} />}
+    </View>
+  );
 }
 
 function Routes() {
@@ -196,6 +215,8 @@ function Routes() {
       <Stack.Screen name="nearby" options={{ title: 'Read an ID nearby' }} />
       <Stack.Screen name="piv" options={{ title: 'Read a federal ID card' }} />
       <Stack.Screen name="license-scan" options={{ title: 'Read a license barcode' }} />
+      <Stack.Screen name="idp" options={{ title: 'Login.gov account', animation: sheet }} />
+      <Stack.Screen name="idp-account" options={{ title: 'Your account' }} />
       <Stack.Screen name="account" options={{ title: 'Account', animation: sheet }} />
       <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
     </Stack>

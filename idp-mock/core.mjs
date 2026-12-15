@@ -1,0 +1,870 @@
+import { createHash, generateKeyPairSync, randomBytes, randomInt, scryptSync, sign, timingSafeEqual } from 'node:crypto';
+
+import { newSecret, otpauthUri, totp, verifyTotp } from './totp.mjs';
+
+const MINUTE = 60_000;
+
+export const LIMITS = {
+  passwordAttempts: 5,
+  passwordLockMs: 10 * MINUTE,
+  otpAttempts: 3,
+  otpLockMs: 10 * MINUTE,
+  messagesPerHour: 5,
+  flowsPerMinute: 30,
+  flowTtlMs: 15 * MINUTE,
+  codeTtlMs: 10 * MINUTE,
+  recentAuthMs: 10 * MINUTE,
+  rememberDeviceMs: 30 * 24 * 60 * MINUTE,
+  minPasswordLength: 12,
+};
+
+export class ApiError extends Error {
+  constructor(status, code, message, extra = {}) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.extra = extra;
+  }
+}
+
+const fail = (status, code, message, extra) => {
+  throw new ApiError(status, code, message, extra);
+};
+
+const token = (bytes = 24) => randomBytes(bytes).toString('base64url');
+const digits = (n = 6) => String(randomInt(0, 10 ** n)).padStart(n, '0');
+const b64url = (value) => Buffer.from(value).toString('base64url');
+
+function hashPassword(password, salt = randomBytes(16)) {
+  return { salt, hash: scryptSync(password.normalize('NFKC'), salt, 32) };
+}
+
+function passwordMatches(stored, password) {
+  return timingSafeEqual(stored.hash, scryptSync(String(password).normalize('NFKC'), stored.salt, 32));
+}
+
+const backupCode = () => `${token(3).replace(/[-_]/g, 'x').slice(0, 4)}-${token(3).replace(/[-_]/g, 'x').slice(0, 4)}-${token(3).replace(/[-_]/g, 'x').slice(0, 4)}`.toLowerCase();
+
+const maskPhone = (phone) => `***-***-${phone.replace(/\D/g, '').slice(-4)}`;
+const validEmail = (email) => typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+
+export const SEED = {
+  jordan: {
+    email: 'jordan.rivera@example.com',
+    password: 'correct horse battery staple',
+    totpSecret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+    backupCodes: ['maple-dune-4821', 'quiet-harbor-7730', 'amber-field-1056'],
+    phone: '+1 801-555-0142',
+  },
+  casey: {
+    email: 'casey.morgan@example.com',
+    password: 'paper lantern over water',
+    phone: '+1 919-555-0117',
+    backupCodes: ['north-pine-3391', 'slow-river-6612'],
+  },
+};
+
+export const CLIENTS = {
+  'urn:example:agency:trail-permits': {
+    name: 'Office of Trail Permits',
+    redirectUris: ['http://127.0.0.1:4190/callback.html', 'http://localhost:4190/callback.html'],
+    tier: 'entry_and_exit',
+  },
+  'urn:example:agency:benefits-desk': {
+    name: 'Benefits Desk',
+    redirectUris: ['http://127.0.0.1:4190/callback.html'],
+    tier: 'redirect_only',
+  },
+};
+
+const SCOPE_ATTRIBUTES = {
+  openid: [],
+  email: ['email'],
+  profile: ['given_name', 'family_name', 'birthdate'],
+  address: ['address'],
+};
+
+const ATTRIBUTE_LABELS = {
+  email: 'Email address',
+  given_name: 'First name',
+  family_name: 'Last name',
+  birthdate: 'Date of birth',
+  address: 'Mailing address',
+};
+
+const VERIFIED_SCOPES = ['profile', 'address'];
+
+export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4180', frontend = 'http://localhost:8081/', origins = [] } = {}) {
+  const accounts = new Map();
+  const flows = new Map();
+  const sessions = new Map();
+  const authorizations = new Map();
+  const codes = new Map();
+  const accessTokens = new Map();
+  const devices = new Map();
+  const inbox = [];
+  const events = [];
+  const counters = new Map();
+  const signing = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const kid = 'concept-demo-key-1';
+  const allowedOrigins = new Set([new URL(frontend).origin, ...origins]);
+
+  const emit = (name, properties = {}) => events.push({ name, at: now(), ...properties });
+
+  function addAccount({ email, password, totpSecret = null, backupCodes = [], phone = null, verified = false, profile = null, connected = [] }) {
+    const account = {
+      id: token(9),
+      email,
+      password: hashPassword(password),
+      totp: totpSecret ? { id: token(6), secret: totpSecret, lastStep: -1, name: 'Authentication app' } : null,
+      backupCodes: new Set(backupCodes),
+      phone: phone ? { id: token(6), number: phone } : null,
+      passkeys: [],
+      verified,
+      profile,
+      connected,
+      pendingEmail: null,
+      failedPasswords: 0,
+      failedCodes: 0,
+      lockedUntil: 0,
+      codeLockedUntil: 0,
+      history: [{ event: 'Account created', at: now() }],
+    };
+    accounts.set(email.toLowerCase(), account);
+    return account;
+  }
+
+  addAccount({
+    ...SEED.jordan,
+    verified: true,
+    profile: { given_name: 'Jordan', family_name: 'Rivera', birthdate: '1988-04-12', address: '68 Elkstone Dr, Ogden, UT 84403' },
+    connected: [{ client_id: 'urn:example:agency:benefits-desk', name: 'Benefits Desk', attributes: ['email'], at: now() - 40 * 24 * 60 * MINUTE }],
+  });
+  addAccount({ ...SEED.casey });
+
+  const byId = (id) => [...accounts.values()].find((a) => a.id === id);
+
+  function limit(key, max, windowMs) {
+    const at = now();
+    const hits = (counters.get(key) ?? []).filter((t) => at - t < windowMs);
+    if (hits.length >= max) {
+      const retry = Math.ceil((windowMs - (at - hits[0])) / 1000);
+      emit('rate_limited', { key: key.split(':')[0] });
+      fail(429, 'rate_limited', 'Too many attempts. Try again later.', { retry_after: retry });
+    }
+    hits.push(at);
+    counters.set(key, hits);
+  }
+
+  function send(kind, to, text, code) {
+    limit(`message:${to}`, LIMITS.messagesPerHour, 60 * MINUTE);
+    inbox.unshift({ kind, to, text, code, at: now() });
+    if (inbox.length > 50) inbox.pop();
+  }
+
+  function methodsOf(account) {
+    const list = [];
+    for (const key of account.passkeys) list.push({ id: key.id, method: 'webauthn', label: key.name, phishing_resistant: true });
+    if (account.totp) list.push({ id: account.totp.id, method: 'totp', label: account.totp.name, phishing_resistant: false });
+    if (account.phone) list.push({ id: account.phone.id, method: 'sms', label: `Text message to ${maskPhone(account.phone.number)}`, phishing_resistant: false });
+    if (account.backupCodes.size) list.push({ id: 'backup_codes', method: 'backup_code', label: `Backup codes (${account.backupCodes.size} left)`, phishing_resistant: false });
+    return list;
+  }
+
+  function mfaStep(flow, account, method) {
+    const available = methodsOf(account);
+    const chosen = available.find((m) => m.method === method) ?? available[0];
+    const alternatives = available.filter((m) => m.method !== chosen.method);
+    if (chosen.method === 'sms') {
+      const code = digits();
+      flow.data.sms = { code, expires: now() + LIMITS.codeTtlMs };
+      send('sms', account.phone.number, `${code} is your Login.gov concept code. It expires in 10 minutes. Don't share it.`, code);
+      return { kind: 'mfa_sms', phone: maskPhone(account.phone.number), alternatives, can_remember_device: true };
+    }
+    if (chosen.method === 'webauthn') {
+      flow.data.challenge = token(32);
+      return {
+        kind: 'mfa_webauthn',
+        public_key: { challenge: flow.data.challenge, rp_id: new URL(frontend).hostname, allow_credentials: account.passkeys.map((k) => ({ id: k.id, type: 'public-key' })), user_verification: 'preferred', timeout: 120_000 },
+        alternatives,
+        can_remember_device: true,
+      };
+    }
+    if (chosen.method === 'backup_code') return { kind: 'mfa_backup_code', remaining: account.backupCodes.size, alternatives, can_remember_device: false };
+    return { kind: 'mfa_totp', alternatives, can_remember_device: true };
+  }
+
+  function requested(authorization) {
+    const attributes = [...new Set(authorization.scopes.flatMap((s) => SCOPE_ATTRIBUTES[s] ?? []))];
+    return attributes.map((name) => ({ name, label: ATTRIBUTE_LABELS[name] }));
+  }
+
+  function afterAuthentication(flow, account) {
+    if (flow.kind === 'add_authenticator') return { kind: 'complete', next: 'account' };
+    const authorization = flow.authorization ? authorizations.get(flow.authorization) : null;
+    if (authorization) {
+      const needsVerified = authorization.acr === 'verified' || authorization.scopes.some((s) => VERIFIED_SCOPES.includes(s));
+      if (needsVerified && !account.verified) {
+        return { kind: 'verify_start', reason: `${authorization.client.name} needs a verified identity.`, evidence: ['passport_chip', 'mobile_id'], other_ways: ['document_capture', 'in_person', 'by_mail'] };
+      }
+      const attributes = requested(authorization);
+      const prior = account.connected.find((c) => c.client_id === authorization.client_id);
+      const covered = prior && attributes.every((a) => prior.attributes.includes(a.name));
+      if (!covered) {
+        return {
+          kind: 'consent',
+          service_provider: { client_id: authorization.client_id, name: authorization.client.name },
+          attributes: attributes.map((a) => ({ ...a, value: a.name === 'email' ? account.email : account.profile?.[a.name] ?? null })),
+          first_time: !prior,
+        };
+      }
+    }
+    return finish(flow, account);
+  }
+
+  function finish(flow, account) {
+    const authorization = flow.authorization ? authorizations.get(flow.authorization) : null;
+    const session = { token: token(32), account: account.id, authenticatedAt: now(), createdAt: now() };
+    sessions.set(session.token, session);
+    account.history.unshift({ event: authorization ? `Signed in to ${authorization.client.name}` : 'Signed in', at: now() });
+    emit('sign_in_complete', { flow: flow.kind, sp: authorization?.client_id ?? null });
+    const step = { kind: 'complete', session_token: session.token };
+    if (flow.data.remember) {
+      const device = token(32);
+      devices.set(device, { account: account.id, expires: now() + LIMITS.rememberDeviceMs });
+      step.device_token = device;
+    }
+    if (authorization) {
+      const code = token(24);
+      codes.set(code, { authorization, account: account.id, expires: now() + 5 * MINUTE });
+      const target = new URL(authorization.redirect_uri);
+      target.searchParams.set('code', code);
+      if (authorization.state) target.searchParams.set('state', authorization.state);
+      step.redirect_to = target.toString();
+      step.service_provider = { client_id: authorization.client_id, name: authorization.client.name };
+      authorization.used = true;
+    }
+    return step;
+  }
+
+  function checkPasswordStrength(password) {
+    if (typeof password !== 'string' || password.length < LIMITS.minPasswordLength) {
+      fail(422, 'password_too_short', `Use at least ${LIMITS.minPasswordLength} characters.`, { field: 'password' });
+    }
+    if (/^(.)\1+$/.test(password) || ['passwordpassword', '123456789012'].includes(password.toLowerCase())) {
+      fail(422, 'password_too_common', 'Choose a password that is harder to guess.', { field: 'password' });
+    }
+  }
+
+  function wrongCode(flow, account) {
+    account.failedCodes += 1;
+    emit('mfa_failed', { flow: flow.kind });
+    if (account.failedCodes >= LIMITS.otpAttempts) {
+      account.failedCodes = 0;
+      account.codeLockedUntil = now() + LIMITS.otpLockMs;
+      account.history.unshift({ event: 'Locked after wrong codes', at: now() });
+      fail(429, 'mfa_locked', 'Too many wrong codes. Wait 10 minutes and try again.', { retry_after: LIMITS.otpLockMs / 1000 });
+    }
+    fail(422, 'code_invalid', 'That code didn’t match. Check it and try again.', { field: 'code', attempts_remaining: LIMITS.otpAttempts - account.failedCodes });
+  }
+
+  function checkClientData(encoded, type, challenge) {
+    let data;
+    try {
+      data = JSON.parse(Buffer.from(String(encoded), 'base64url').toString('utf8'));
+    } catch {
+      fail(422, 'webauthn_invalid', 'The passkey response could not be read.');
+    }
+    if (data.type !== type || data.challenge !== challenge) fail(422, 'webauthn_invalid', 'The passkey response was for a different request.');
+    if (!allowedOrigins.has(data.origin)) fail(403, 'origin_not_allowed', 'Passkeys only work on Login.gov’s own address.');
+  }
+
+  const handlers = {
+    email_password(flow, input) {
+      const email = String(input.email ?? '').trim().toLowerCase();
+      limit(`signin:${email}:${flow.ip}`, 10, 10 * MINUTE);
+      const account = accounts.get(email);
+      if (account && account.lockedUntil > now()) {
+        fail(429, 'account_locked', 'Too many wrong passwords. Try again later or reset your password.', { retry_after: Math.ceil((account.lockedUntil - now()) / 1000) });
+      }
+      if (!account || !passwordMatches(account.password, input.password ?? '')) {
+        emit('password_failed');
+        if (account) {
+          account.failedPasswords += 1;
+          if (account.failedPasswords >= LIMITS.passwordAttempts) {
+            account.failedPasswords = 0;
+            account.lockedUntil = now() + LIMITS.passwordLockMs;
+            account.history.unshift({ event: 'Locked after wrong passwords', at: now() });
+            fail(429, 'account_locked', 'Too many wrong passwords. Try again later or reset your password.', { retry_after: LIMITS.passwordLockMs / 1000 });
+          }
+        }
+        fail(422, 'credentials_invalid', 'The email or password didn’t match.', { field: 'password' });
+      }
+      account.failedPasswords = 0;
+      flow.account = account.id;
+      const device = input.device_token ? devices.get(input.device_token) : null;
+      if (device && device.account === account.id && device.expires > now()) {
+        emit('mfa_skipped_remembered_device');
+        return afterAuthentication(flow, account);
+      }
+      if (account.codeLockedUntil > now()) {
+        fail(429, 'mfa_locked', 'Too many wrong codes. Wait and try again.', { retry_after: Math.ceil((account.codeLockedUntil - now()) / 1000) });
+      }
+      return mfaStep(flow, account);
+    },
+
+    mfa_totp(flow, input) {
+      const account = byId(flow.account);
+      const step = verifyTotp(account.totp.secret, String(input.code ?? '').replace(/\s/g, ''), now(), { lastStep: account.totp.lastStep });
+      if (step === null) wrongCode(flow, account);
+      account.totp.lastStep = step;
+      return mfaPassed(flow, account, input);
+    },
+
+    mfa_sms(flow, input) {
+      const account = byId(flow.account);
+      const sent = flow.data.sms;
+      if (!sent || sent.expires < now()) fail(422, 'code_expired', 'That code expired. Ask for a new one.', { field: 'code' });
+      if (String(input.code ?? '').replace(/\s/g, '') !== sent.code) wrongCode(flow, account);
+      flow.data.sms = null;
+      return mfaPassed(flow, account, input);
+    },
+
+    mfa_backup_code(flow, input) {
+      const account = byId(flow.account);
+      const code = String(input.code ?? '').trim().toLowerCase();
+      if (!account.backupCodes.has(code)) wrongCode(flow, account);
+      account.backupCodes.delete(code);
+      account.history.unshift({ event: 'Backup code used', at: now() });
+      return mfaPassed(flow, account, { ...input, remember_device: false });
+    },
+
+    mfa_webauthn(flow, input) {
+      const account = byId(flow.account);
+      checkClientData(input.client_data_json, 'webauthn.get', flow.data.challenge);
+      if (!account.passkeys.some((k) => k.id === input.credential_id)) wrongCode(flow, account);
+      flow.data.challenge = null;
+      return mfaPassed(flow, account, input);
+    },
+
+    enter_email(flow, input) {
+      const email = String(input.email ?? '').trim().toLowerCase();
+      if (!validEmail(email)) fail(422, 'email_invalid', 'Enter an email address like name@example.com.', { field: 'email' });
+      const code = digits();
+      flow.data.email = email;
+      flow.data.emailCode = { code, expires: now() + LIMITS.codeTtlMs, exists: accounts.has(email) };
+      send('email', email, accounts.has(email) ? 'You already have an account. Sign in, or reset your password if you forgot it.' : `Confirm your email with this code: ${code}`, accounts.has(email) ? null : code);
+      return { kind: 'confirm_email', email };
+    },
+
+    confirm_email(flow, input) {
+      const sent = flow.data.emailCode;
+      if (!sent || sent.expires < now()) fail(422, 'code_expired', 'That code expired. Start again to get a new one.', { field: 'code' });
+      limit(`confirm:${flow.id}`, 5, LIMITS.codeTtlMs);
+      if (sent.exists || String(input.code ?? '').replace(/\s/g, '') !== sent.code) fail(422, 'code_invalid', 'That code didn’t match. Check your email and try again.', { field: 'code' });
+      flow.data.emailConfirmed = true;
+      return { kind: 'create_password', email: flow.data.email, min_length: LIMITS.minPasswordLength };
+    },
+
+    create_password(flow, input) {
+      if (!flow.data.emailConfirmed) fail(409, 'step_out_of_order', 'Confirm your email first.');
+      checkPasswordStrength(input.password);
+      const account = addAccount({ email: flow.data.email, password: input.password });
+      flow.account = account.id;
+      emit('account_created');
+      return setupChoice(account);
+    },
+
+    setup_mfa(flow, input) {
+      const account = byId(flow.account);
+      if (input.method === 'totp') {
+        flow.data.newTotp = newSecret();
+        return { kind: 'setup_totp', secret: flow.data.newTotp, otpauth_uri: otpauthUri(flow.data.newTotp, account.email) };
+      }
+      if (input.method === 'backup_codes') {
+        flow.data.newCodes = Array.from({ length: 10 }, backupCode);
+        return { kind: 'setup_backup_codes', codes: flow.data.newCodes };
+      }
+      if (input.method === 'sms') return { kind: 'setup_phone' };
+      if (input.method === 'webauthn') {
+        flow.data.challenge = token(32);
+        return {
+          kind: 'setup_webauthn',
+          public_key: {
+            challenge: flow.data.challenge,
+            rp: { id: new URL(frontend).hostname, name: 'Login.gov concept' },
+            user: { id: b64url(account.id), name: account.email, display_name: account.email },
+            pub_key_cred_params: [{ type: 'public-key', alg: -7 }],
+            authenticator_selection: { resident_key: 'preferred', user_verification: 'preferred' },
+            timeout: 120_000,
+          },
+        };
+      }
+      return fail(422, 'method_unknown', 'Choose one of the listed methods.', { field: 'method' });
+    },
+
+    setup_totp(flow, input) {
+      const account = byId(flow.account);
+      const step = verifyTotp(flow.data.newTotp, String(input.code ?? '').replace(/\s/g, ''), now());
+      if (step === null) fail(422, 'code_invalid', 'That code didn’t match. Check the time on your phone and try again.', { field: 'code' });
+      account.totp = { id: token(6), secret: flow.data.newTotp, lastStep: step, name: 'Authentication app' };
+      account.history.unshift({ event: 'Authentication app added', at: now() });
+      flow.data.newTotp = null;
+      return afterSetup(flow, account);
+    },
+
+    setup_backup_codes(flow, input) {
+      const account = byId(flow.account);
+      if (!input.saved) fail(422, 'not_acknowledged', 'Save your codes before you continue.', { field: 'saved' });
+      account.backupCodes = new Set(flow.data.newCodes);
+      account.history.unshift({ event: 'Backup codes created', at: now() });
+      flow.data.newCodes = null;
+      return afterSetup(flow, account);
+    },
+
+    setup_phone(flow, input) {
+      const phone = String(input.phone ?? '').trim();
+      if (phone.replace(/\D/g, '').length < 10) fail(422, 'phone_invalid', 'Enter a phone number with its area code.', { field: 'phone' });
+      const code = digits();
+      flow.data.newPhone = { phone, code, expires: now() + LIMITS.codeTtlMs };
+      send('sms', phone, `${code} is your Login.gov concept code.`, code);
+      return { kind: 'setup_phone_confirm', phone: maskPhone(phone) };
+    },
+
+    setup_phone_confirm(flow, input) {
+      const account = byId(flow.account);
+      const sent = flow.data.newPhone;
+      if (!sent || sent.expires < now()) fail(422, 'code_expired', 'That code expired. Ask for a new one.', { field: 'code' });
+      limit(`phone:${flow.id}`, 5, LIMITS.codeTtlMs);
+      if (String(input.code ?? '').replace(/\s/g, '') !== sent.code) fail(422, 'code_invalid', 'That code didn’t match.', { field: 'code' });
+      account.phone = { id: token(6), number: sent.phone };
+      account.history.unshift({ event: 'Phone added', at: now() });
+      return afterSetup(flow, account);
+    },
+
+    setup_webauthn(flow, input) {
+      const account = byId(flow.account);
+      checkClientData(input.client_data_json, 'webauthn.create', flow.data.challenge);
+      if (!input.credential_id) fail(422, 'webauthn_invalid', 'The passkey response could not be read.');
+      account.passkeys.push({ id: String(input.credential_id), name: String(input.name ?? 'Passkey').slice(0, 40), verifiedSignature: false });
+      account.history.unshift({ event: 'Passkey added', at: now() });
+      flow.data.challenge = null;
+      return afterSetup(flow, account);
+    },
+
+    reset_request(flow, input) {
+      const email = String(input.email ?? '').trim().toLowerCase();
+      if (!validEmail(email)) fail(422, 'email_invalid', 'Enter an email address like name@example.com.', { field: 'email' });
+      const code = digits();
+      flow.data.reset = { email, code, expires: now() + LIMITS.codeTtlMs, exists: accounts.has(email) };
+      send('email', email, accounts.has(email) ? `Reset your password with this code: ${code}` : 'Someone asked to reset a password for this address, which has no account.', accounts.has(email) ? code : null);
+      return { kind: 'reset_confirm', email };
+    },
+
+    reset_confirm(flow, input) {
+      const reset = flow.data.reset;
+      if (!reset || reset.expires < now()) fail(422, 'code_expired', 'That code expired. Start again to get a new one.', { field: 'code' });
+      limit(`reset:${flow.id}`, 5, LIMITS.codeTtlMs);
+      if (!reset.exists || String(input.code ?? '').replace(/\s/g, '') !== reset.code) fail(422, 'code_invalid', 'That code didn’t match. Check your email and try again.', { field: 'code' });
+      reset.confirmed = true;
+      return { kind: 'new_password', min_length: LIMITS.minPasswordLength };
+    },
+
+    new_password(flow, input) {
+      const reset = flow.data.reset;
+      if (!reset?.confirmed) fail(409, 'step_out_of_order', 'Confirm the code from your email first.');
+      checkPasswordStrength(input.password);
+      const account = accounts.get(reset.email);
+      account.password = hashPassword(input.password);
+      account.failedPasswords = 0;
+      account.lockedUntil = 0;
+      account.history.unshift({ event: 'Password reset', at: now() });
+      for (const [key, session] of sessions) if (session.account === account.id) sessions.delete(key);
+      for (const [key, device] of devices) if (device.account === account.id) devices.delete(key);
+      emit('password_reset');
+      return { kind: 'complete', next: 'sign_in', email: account.email };
+    },
+
+    verify_start(flow, input) {
+      if (!['passport_chip', 'mobile_id'].includes(input.evidence)) fail(422, 'evidence_unsupported', 'The mock accepts a passport chip or a mobile ID. Other ways are in the contract only.', { field: 'evidence' });
+      flow.data.evidence = input.evidence;
+      flow.data.nonce = token(16);
+      return { kind: 'verify_evidence', evidence: input.evidence, nonce: flow.data.nonce };
+    },
+
+    verify_evidence(flow, input) {
+      const claims = input.claims ?? {};
+      if (!input.checks_passed || !claims.given_name || !claims.family_name || !claims.birthdate) {
+        fail(422, 'evidence_rejected', 'That document didn’t pass its checks. Try again or choose another way.');
+      }
+      flow.data.claims = { given_name: String(claims.given_name), family_name: String(claims.family_name), birthdate: String(claims.birthdate), address: claims.address ? String(claims.address) : null };
+      return { kind: 'verify_review', evidence: flow.data.evidence, claims: flow.data.claims, test_mode: true };
+    },
+
+    verify_review(flow, input) {
+      const account = byId(flow.account);
+      if (!input.confirmed) fail(422, 'not_acknowledged', 'Confirm the details are yours to continue.', { field: 'confirmed' });
+      account.verified = true;
+      account.profile = flow.data.claims;
+      account.history.unshift({ event: 'Identity verified', at: now() });
+      emit('identity_verified', { evidence: flow.data.evidence });
+      return afterAuthentication(flow, account);
+    },
+
+    consent(flow, input) {
+      const account = byId(flow.account);
+      const authorization = authorizations.get(flow.authorization);
+      if (!input.agree) {
+        emit('consent_declined', { sp: authorization.client_id });
+        const target = new URL(authorization.redirect_uri);
+        target.searchParams.set('error', 'access_denied');
+        if (authorization.state) target.searchParams.set('state', authorization.state);
+        return { kind: 'complete', declined: true, redirect_to: target.toString(), service_provider: { client_id: authorization.client_id, name: authorization.client.name } };
+      }
+      const attributes = requested(authorization).map((a) => a.name);
+      account.connected = account.connected.filter((c) => c.client_id !== authorization.client_id);
+      account.connected.unshift({ client_id: authorization.client_id, name: authorization.client.name, attributes, at: now() });
+      return finish(flow, account);
+    },
+  };
+
+  function mfaPassed(flow, account, input) {
+    account.failedCodes = 0;
+    flow.data.remember = Boolean(input.remember_device);
+    emit('mfa_passed', { flow: flow.kind });
+    return afterAuthentication(flow, account);
+  }
+
+  function setupChoice(account) {
+    return {
+      kind: 'setup_mfa',
+      methods: [
+        { method: 'webauthn', label: 'Passkey', hint: 'Face, fingerprint or screen lock. Can’t be phished.', phishing_resistant: true },
+        { method: 'totp', label: 'Authentication app', hint: 'A six-digit code from an app on your phone.', phishing_resistant: false },
+        { method: 'sms', label: 'Text message', hint: 'A code sent to your phone. Easiest to intercept.', phishing_resistant: false },
+        { method: 'backup_codes', label: 'Backup codes', hint: 'Ten single-use codes to print or save.', phishing_resistant: false },
+      ],
+      configured: methodsOf(account).map((m) => m.method),
+    };
+  }
+
+  function afterSetup(flow, account) {
+    flow.data.remember = false;
+    return afterAuthentication(flow, account);
+  }
+
+  const FIRST_STEP = {
+    sign_in: () => ({ kind: 'email_password' }),
+    create_account: () => ({ kind: 'enter_email' }),
+    reset_password: () => ({ kind: 'reset_request' }),
+  };
+
+  function present(flow) {
+    const authorization = flow.authorization ? authorizations.get(flow.authorization) : null;
+    return {
+      id: flow.id,
+      kind: flow.kind,
+      step: flow.step,
+      expires_at: new Date(flow.expires).toISOString(),
+      service_provider: authorization ? { client_id: authorization.client_id, name: authorization.client.name } : null,
+    };
+  }
+
+  function loadFlow(id, secret) {
+    const flow = flows.get(id);
+    if (!flow) fail(404, 'flow_not_found', 'That sign-in was not found. Start again.');
+    if (!secret || secret.length !== flow.secret.length || !timingSafeEqual(Buffer.from(secret), Buffer.from(flow.secret))) fail(401, 'flow_secret_invalid', 'That sign-in belongs to another browser.');
+    if (flow.expires < now()) {
+      flows.delete(id);
+      fail(410, 'flow_expired', 'That took too long, so we stopped for your security. Start again.');
+    }
+    return flow;
+  }
+
+  function loadSession(bearer) {
+    const session = bearer ? sessions.get(bearer) : null;
+    if (!session) fail(401, 'session_invalid', 'Sign in to continue.');
+    return { session, account: byId(session.account) };
+  }
+
+  function recent(session) {
+    if (now() - session.authenticatedAt > LIMITS.recentAuthMs) fail(403, 'reauthentication_required', 'Sign in again to make this change.');
+  }
+
+  function presentAccount(account) {
+    return {
+      email: account.email,
+      pending_email: account.pendingEmail?.email ?? null,
+      identity_verified: account.verified,
+      profile: account.verified ? account.profile : null,
+      authenticators: methodsOf(account),
+      connected_services: account.connected.map((c) => ({ client_id: c.client_id, name: c.name, attributes: c.attributes.map((name) => ATTRIBUTE_LABELS[name] ?? name), connected_at: new Date(c.at).toISOString() })),
+      remembered_devices: [...devices.values()].filter((d) => d.account === account.id && d.expires > now()).length,
+      history: account.history.slice(0, 20).map((h) => ({ event: h.event, at: new Date(h.at).toISOString() })),
+    };
+  }
+
+  return {
+    allowedOrigins,
+    issuer,
+    frontend,
+    inbox,
+    events,
+
+    createFlow({ kind, authorization = null, ip = 'local' }) {
+      limit(`flows:${ip}`, LIMITS.flowsPerMinute, MINUTE);
+      if (!FIRST_STEP[kind]) fail(422, 'kind_unknown', 'Use sign_in, create_account or reset_password.', { field: 'kind' });
+      if (authorization) {
+        const request = authorizations.get(authorization);
+        if (!request || request.used || request.expires < now()) fail(422, 'authorization_invalid', 'That request from the agency expired. Go back to the agency and start again.', { field: 'authorization' });
+      }
+      const flow = { id: token(12), secret: token(32), kind, authorization, ip, account: null, data: {}, step: FIRST_STEP[kind](), expires: now() + LIMITS.flowTtlMs };
+      flows.set(flow.id, flow);
+      emit('flow_started', { flow: kind, sp: authorization ? authorizations.get(authorization).client_id : null });
+      return { ...present(flow), secret: flow.secret };
+    },
+
+    addAuthenticator(bearer) {
+      const { session, account } = loadSession(bearer);
+      recent(session);
+      const flow = { id: token(12), secret: token(32), kind: 'add_authenticator', authorization: null, ip: 'local', account: account.id, data: {}, step: setupChoice(account), expires: now() + LIMITS.flowTtlMs };
+      flows.set(flow.id, flow);
+      emit('flow_started', { flow: flow.kind, sp: null });
+      return { ...present(flow), secret: flow.secret };
+    },
+
+    getFlow(id, secret) {
+      return present(loadFlow(id, secret));
+    },
+
+    submit(id, secret, step, input = {}) {
+      const flow = loadFlow(id, secret);
+      if (step === 'switch_mfa') {
+        if (!flow.step.kind.startsWith('mfa_')) fail(409, 'step_out_of_order', 'There is no sign-in method to switch right now.', { current: flow.step.kind });
+        const account = byId(flow.account);
+        if (!methodsOf(account).some((m) => m.method === input.method)) fail(422, 'method_unknown', 'Choose one of the listed methods.', { field: 'method' });
+        flow.step = mfaStep(flow, account, input.method);
+        return present(flow);
+      }
+      if (step === 'back') {
+        const account = byId(flow.account);
+        if (flow.step.kind.startsWith('setup_') && flow.step.kind !== 'setup_mfa') flow.step = setupChoice(account);
+        else if (flow.step.kind === 'verify_evidence' || flow.step.kind === 'verify_review') flow.step = afterAuthentication(flow, account);
+        else fail(409, 'step_out_of_order', 'There is nothing to go back to from here.', { current: flow.step.kind });
+        return present(flow);
+      }
+      if (step === 'resend' && flow.step.kind === 'mfa_sms') {
+        flow.step = mfaStep(flow, byId(flow.account), 'sms');
+        return present(flow);
+      }
+      if (step !== flow.step.kind) fail(409, 'step_out_of_order', 'That step isn’t next. Ask for the flow to see where it is.', { current: flow.step.kind });
+      if (flow.step.kind === 'complete') fail(409, 'flow_complete', 'This sign-in already finished.');
+      flow.step = handlers[step](flow, input);
+      flow.expires = now() + LIMITS.flowTtlMs;
+      return present(flow);
+    },
+
+    cancelFlow(id, secret) {
+      const flow = loadFlow(id, secret);
+      flows.delete(flow.id);
+      emit('flow_cancelled', { flow: flow.kind, at_step: flow.step.kind });
+    },
+
+    session(bearer) {
+      const { session, account } = loadSession(bearer);
+      return { email: account.email, authenticated_at: new Date(session.authenticatedAt).toISOString(), identity_verified: account.verified };
+    },
+
+    signOut(bearer) {
+      const { account } = loadSession(bearer);
+      sessions.delete(bearer);
+      account.history.unshift({ event: 'Signed out', at: now() });
+      emit('sign_out');
+    },
+
+    account(bearer) {
+      return presentAccount(loadSession(bearer).account);
+    },
+
+    changeEmail(bearer, { email }) {
+      const { session, account } = loadSession(bearer);
+      recent(session);
+      const next = String(email ?? '').trim().toLowerCase();
+      if (!validEmail(next)) fail(422, 'email_invalid', 'Enter an email address like name@example.com.', { field: 'email' });
+      const code = digits();
+      account.pendingEmail = { email: next, code, expires: now() + LIMITS.codeTtlMs, taken: accounts.has(next) };
+      send('email', next, accounts.has(next) ? 'This address already has an account.' : `Confirm your new email with this code: ${code}`, accounts.has(next) ? null : code);
+      return presentAccount(account);
+    },
+
+    confirmEmail(bearer, { code }) {
+      const { account } = loadSession(bearer);
+      const pending = account.pendingEmail;
+      if (!pending || pending.expires < now()) fail(422, 'code_expired', 'That code expired. Enter the new address again.', { field: 'code' });
+      limit(`email-change:${account.id}`, 5, LIMITS.codeTtlMs);
+      if (pending.taken || String(code ?? '').replace(/\s/g, '') !== pending.code) fail(422, 'code_invalid', 'That code didn’t match.', { field: 'code' });
+      accounts.delete(account.email);
+      account.email = pending.email;
+      account.pendingEmail = null;
+      accounts.set(account.email, account);
+      account.history.unshift({ event: 'Email changed', at: now() });
+      return presentAccount(account);
+    },
+
+    changePassword(bearer, { current_password, new_password }) {
+      const { session, account } = loadSession(bearer);
+      recent(session);
+      limit(`password-change:${account.id}`, 5, 10 * MINUTE);
+      if (!passwordMatches(account.password, current_password ?? '')) fail(422, 'credentials_invalid', 'Your current password didn’t match.', { field: 'current_password' });
+      checkPasswordStrength(new_password);
+      account.password = hashPassword(new_password);
+      account.history.unshift({ event: 'Password changed', at: now() });
+      for (const [key, other] of sessions) if (other.account === account.id && key !== bearer) sessions.delete(key);
+      return presentAccount(account);
+    },
+
+    removeAuthenticator(bearer, id) {
+      const { session, account } = loadSession(bearer);
+      recent(session);
+      const methods = methodsOf(account);
+      const target = methods.find((m) => m.id === id);
+      if (!target) fail(404, 'authenticator_not_found', 'That sign-in method was not found.');
+      if (methods.length <= 1) fail(409, 'last_authenticator', 'Add another sign-in method before you remove this one.');
+      if (target.method === 'totp') account.totp = null;
+      if (target.method === 'sms') account.phone = null;
+      if (target.method === 'backup_code') account.backupCodes = new Set();
+      if (target.method === 'webauthn') account.passkeys = account.passkeys.filter((k) => k.id !== id);
+      account.history.unshift({ event: `${target.label.split(' (')[0]} removed`, at: now() });
+      for (const [key, device] of devices) if (device.account === account.id) devices.delete(key);
+      return presentAccount(account);
+    },
+
+    regenerateBackupCodes(bearer) {
+      const { session, account } = loadSession(bearer);
+      recent(session);
+      const fresh = Array.from({ length: 10 }, backupCode);
+      account.backupCodes = new Set(fresh);
+      account.history.unshift({ event: 'Backup codes replaced', at: now() });
+      return { codes: fresh, account: presentAccount(account) };
+    },
+
+    revokeService(bearer, clientId) {
+      const { account } = loadSession(bearer);
+      const before = account.connected.length;
+      account.connected = account.connected.filter((c) => c.client_id !== clientId);
+      if (account.connected.length === before) fail(404, 'service_not_found', 'That connected service was not found.');
+      account.history.unshift({ event: `Disconnected ${CLIENTS[clientId]?.name ?? clientId}`, at: now() });
+      return presentAccount(account);
+    },
+
+    forgetDevices(bearer) {
+      const { account } = loadSession(bearer);
+      for (const [key, device] of devices) if (device.account === account.id) devices.delete(key);
+      account.history.unshift({ event: 'Forgot all remembered browsers', at: now() });
+      return presentAccount(account);
+    },
+
+    authorize(params) {
+      const client = CLIENTS[params.client_id];
+      if (!client) fail(400, 'client_unknown', 'That agency is not registered.');
+      if (!client.redirectUris.includes(params.redirect_uri)) fail(400, 'redirect_uri_mismatch', 'That return address is not registered for the agency.');
+      const bounce = (error) => {
+        const target = new URL(params.redirect_uri);
+        target.searchParams.set('error', error);
+        if (params.state) target.searchParams.set('state', params.state);
+        return { redirect: target.toString() };
+      };
+      if (params.response_type !== 'code') return bounce('unsupported_response_type');
+      if (params.code_challenge_method !== 'S256' || !params.code_challenge) return bounce('invalid_request');
+      const scopes = String(params.scope ?? '').split(/\s+/).filter(Boolean);
+      if (!scopes.includes('openid')) return bounce('invalid_scope');
+      const id = token(16);
+      authorizations.set(id, {
+        id,
+        client_id: params.client_id,
+        client,
+        redirect_uri: params.redirect_uri,
+        state: params.state ?? null,
+        nonce: params.nonce ?? null,
+        scopes,
+        acr: String(params.acr_values ?? '').includes('verified') ? 'verified' : 'auth-only',
+        challenge: params.code_challenge,
+        expires: now() + LIMITS.flowTtlMs,
+        used: false,
+      });
+      emit('authorization_requested', { sp: params.client_id });
+      const target = new URL(frontend);
+      target.searchParams.set('authorization', id);
+      if (params.prompt === 'create') target.searchParams.set('flow', 'create_account');
+      if (params.login_hint) target.searchParams.set('login_hint', params.login_hint);
+      return { redirect: target.toString() };
+    },
+
+    authorization(id) {
+      const request = authorizations.get(id);
+      if (!request || request.expires < now()) fail(404, 'authorization_invalid', 'That request from the agency expired.');
+      return { id, service_provider: { client_id: request.client_id, name: request.client.name, tier: request.client.tier }, scopes: request.scopes, acr: request.acr, attributes: requested(request) };
+    },
+
+    exchange({ grant_type, code, code_verifier, client_id, redirect_uri }) {
+      const fault = (error, description) => fail(400, error, description);
+      if (grant_type !== 'authorization_code') fault('unsupported_grant_type', 'Only authorization_code is supported. Passwords are never sent to an agency.');
+      const grant = codes.get(code);
+      codes.delete(code);
+      if (!grant || grant.expires < now()) fault('invalid_grant', 'The code is unknown, used or expired.');
+      const { authorization } = grant;
+      if (authorization.client_id !== client_id || authorization.redirect_uri !== redirect_uri) fault('invalid_grant', 'The code was issued to another client.');
+      const challenge = createHash('sha256').update(String(code_verifier ?? '')).digest('base64url');
+      if (challenge !== authorization.challenge) fault('invalid_grant', 'The PKCE verifier did not match.');
+      const account = byId(grant.account);
+      const claims = { sub: createHash('sha256').update(`${account.id}:${client_id}`).digest('hex').slice(0, 32) };
+      for (const { name } of requested(authorization)) claims[name] = name === 'email' ? account.email : account.profile?.[name] ?? null;
+      const access = token(32);
+      accessTokens.set(access, { claims, expires: now() + 15 * MINUTE });
+      const header = { alg: 'ES256', typ: 'JWT', kid };
+      const body = { iss: issuer, aud: client_id, iat: Math.floor(now() / 1000), exp: Math.floor(now() / 1000) + 900, nonce: authorization.nonce, acr: authorization.acr, ...claims };
+      const signingInput = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(body))}`;
+      const signature = sign('sha256', Buffer.from(signingInput), { key: signing.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+      return { access_token: access, token_type: 'Bearer', expires_in: 900, id_token: `${signingInput}.${signature}` };
+    },
+
+    userinfo(bearer) {
+      const grant = bearer ? accessTokens.get(bearer) : null;
+      if (!grant || grant.expires < now()) fail(401, 'invalid_token', 'The access token is unknown or expired.');
+      return grant.claims;
+    },
+
+    jwks() {
+      return { keys: [{ ...signing.publicKey.export({ format: 'jwk' }), kid, use: 'sig', alg: 'ES256' }] };
+    },
+
+    configuration() {
+      return {
+        issuer,
+        authorization_endpoint: `${issuer}/openid_connect/authorize`,
+        token_endpoint: `${issuer}/api/openid_connect/token`,
+        userinfo_endpoint: `${issuer}/api/openid_connect/userinfo`,
+        jwks_uri: `${issuer}/api/openid_connect/certs`,
+        end_session_endpoint: `${issuer}/openid_connect/logout`,
+        response_types_supported: ['code'],
+        grant_types_supported: ['authorization_code'],
+        code_challenge_methods_supported: ['S256'],
+        scopes_supported: Object.keys(SCOPE_ATTRIBUTES),
+        acr_values_supported: ['auth-only', 'verified'],
+        id_token_signing_alg_values_supported: ['ES256'],
+        subject_types_supported: ['pairwise'],
+      };
+    },
+
+    mockInbox() {
+      return {
+        notice: 'Mock only. A real identity provider never returns messages or codes over its API.',
+        messages: inbox.slice(0, 10).map((m) => ({ ...m, at: new Date(m.at).toISOString() })),
+        authenticator_codes: [
+          ...[...accounts.values()].filter((a) => a.totp).map((a) => ({ email: a.email, code: totp(a.totp.secret, now()) })),
+          ...[...flows.values()].filter((f) => f.data.newTotp).map((f) => ({ email: byId(f.account).email, code: totp(f.data.newTotp, now()) })),
+        ],
+      };
+    },
+  };
+}

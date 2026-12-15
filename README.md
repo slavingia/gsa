@@ -15,6 +15,7 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 - `expo/` is the prototype, an Expo Router app with motion, sound and haptics.
 - `prototype/` is the prototype's web build, committed so GitHub Pages can serve it.
 - `notify/` is a notification service agencies could share, with [its design](docs/notifications/README.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
+- `docs/idp-api/`, `idp-mock/` and `examples/agency-ui/` are a sketch of the app as the identity provider's own front end: a design, an API contract, a mock of it, and an invented agency's pages around it.
 
 ## Running the prototype
 
@@ -41,6 +42,7 @@ Hold the Login.gov splash that shows as the app opens, or press `p` while it sho
 | Jordan Rivera | Refund ready to claim | [`refund`](https://slavingia.github.io/gsa/prototype/?start=refund) | The refund card |
 | Jordan Rivera | Records to see and share | [`records`](https://slavingia.github.io/gsa/prototype/?start=records) | Records |
 | Jordan Rivera | Notifications from three agencies | [`notices`](https://slavingia.github.io/gsa/prototype/?start=notices) | The inbox, with a notice from the IRS arriving. [The design and the service behind it](docs/notifications/README.md). |
+| Jordan Rivera | Sign in against the API | [`api`](https://slavingia.github.io/gsa/prototype/?start=api) | Typed sign-in screens. They need the mock API running on your computer, and say so when it is not. See [the sign-in API](#the-sign-in-api). |
 | Casey Morgan | Passport first | [`casey`](https://slavingia.github.io/gsa/prototype/?start=casey) | IRS sign-in, not verified. Login.gov offers a passport book in Casey’s current name. |
 | Casey Morgan | Name change and a military ID | [`casey-verified`](https://slavingia.github.io/gsa/prototype/?start=casey-verified) | The wallet |
 | Ana Lima | No Social Security number | [`ana`](https://slavingia.github.io/gsa/prototype/?start=ana) | IRS sign-in, not verified. Other ways to verify leads to a passport chip and the IRS’s record of a taxpayer ID. |
@@ -55,6 +57,21 @@ On a short screen, such as a phone browser with its bars showing, inner screens 
 After changing the app, run `npm run lint`, `npm run typecheck`, `npm test`, `npm run export:web` and `python3 scripts/check_web.py` in `expo/`, in that order. Commit the new `prototype/` with your change. The last check taps and drags through the web build as each person. The [script](expo/scripts/check_web.py) lists the commands to install Playwright and Chromium. Run `node --test scripts/mdl.test.mjs` with a Node version that can load TypeScript directly to check the signed test data. The browser uses Web Crypto to verify the fixture on HTTPS or localhost. If the signature fails or Web Crypto is unavailable, try another document. The web test uses a browser test camera for the permission, capture and cleanup checks.
 
 The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there and run `npm run sfx` to regenerate them.
+
+## The sign-in API
+
+Could the identity provider serve an API, with this app as its pages, in place of HTML from Rails? [`docs/idp-api/`](docs/idp-api/README.md) works through it against [GSA-TTS/identity-idp](https://github.com/GSA-TTS/identity-idp): what moves, what stays on the server, what an agency could build itself and what it could not. It is one person's sketch. No agency has asked for it.
+
+```
+node idp-mock/server.mjs
+cd expo && npm run web
+```
+
+The first line starts a mock of the API on `127.0.0.1:4180` and an invented agency's page on `127.0.0.1:4190`. It needs Node 22 and nothing else. Then choose **Sign in against the API** on the splash's list, or start from the agency page. Sign in, create an account, reset a password, add and remove sign-in methods, and go to the agency and back. The accounts are invented and the screens offer to fill them in. The mock shows the codes it would have sent.
+
+These are the only screens that take a typed password or code. Never type a real one.
+
+`node --test` in `idp-mock/` runs its tests. `python3 scripts/check_web.py --case api` in `expo/` drives the screens against it.
 
 ## The passport chip reader
 

@@ -1,5 +1,6 @@
 // A tiny in-memory store so the prototype remembers what you do while it is open.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
 
 import type { Format } from './records/export';
 import type { Body } from './notify/directory';
@@ -10,6 +11,8 @@ import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Fil
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 import { incomeAnswer, program, returnStatus, type IncomeProof, type Outcome } from './proof/income';
 import { askForIncome, receiveIncome } from './proof/income-link';
+import { freshSignIn, type SignIn } from './proof/app-link';
+import { returnSignIn } from './proof/simulator';
 import { options, type Method } from './proof/options';
 
 export type Ended = { text: string; undo: () => void };
@@ -62,10 +65,15 @@ export type Renewal = {
   alert: boolean;
 };
 
+export type Handoff = {
+  step: 'opening' | 'face' | 'retry' | 'review' | 'sending' | 'failed' | 'expired' | 'rejected' | 'different';
+  request?: SignIn;
+};
+
 type State = {
   surface: 'irs' | 'login' | 'wallet' | 'review';
   scenario: ScenarioId | null;
-  handoff: 'opening' | 'face' | null;
+  handoff: Handoff | null;
   sessions: Session[];
   proof: Proof | 'preset' | null;
   personaId: PersonaId;
@@ -129,8 +137,9 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
   };
 }
 
-const start = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('start');
-const connected = typeof location !== 'undefined' && new URLSearchParams(location.search).has('notify');
+const query = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
+const start = query?.get('authorization') ? 'api' : query?.get('start') ?? null;
+const connected = query?.has('notify') ?? false;
 let chosen = scenarioFor(start);
 let sequence = 0;
 let state: State = begin(chosen);
@@ -170,6 +179,8 @@ let receipt: Promise<IncomeProof | Outcome> | undefined;
     receipt = Promise.resolve('invalid');
   }
 }
+
+export const resumingIncome = !!receipt;
 
 export function takeIncomeReply() {
   const reply = receipt;
@@ -292,13 +303,63 @@ function newSession(confirmation: Session['confirmation']): Session {
 }
 
 export function continueWithLogin() {
-  if (state.surface !== 'irs' || state.sessions.some((s) => !s.ended)) return;
-  if (state.proof) set({ ...state, handoff: 'opening', sessions: [newSession('pending'), ...state.sessions] });
-  else set({ ...state, handoff: 'opening', surface: 'login' });
+  if (state.surface !== 'irs' || state.handoff || state.sessions.some((s) => !s.ended)) return;
+  const handoff: Handoff = { step: 'opening' };
+  if (Platform.OS !== 'web') set({ ...state, handoff });
+  else if (state.proof) set({ ...state, handoff, sessions: [newSession('pending'), ...state.sessions] });
+  else set({ ...state, handoff, surface: 'login' });
 }
 
-export function advanceHandoff() {
-  if (state.handoff) set({ ...state, handoff: state.handoff === 'opening' ? 'face' : null });
+export function beginAppSignIn(request: SignIn | undefined, initial: boolean) {
+  if (state.handoff?.step === 'sending' || (!request && state.handoff)) return;
+  if (!request) return set({ ...state, handoff: { step: 'rejected' } });
+  const first = state.scenario === 'first' && state.surface === 'irs' && !state.proof;
+  const wallet = initial || first ? begin(scenario('verified'), state) : state;
+  const eligible = wallet.proof && wallet.personaId === 'jordan';
+  set({ ...wallet, handoff: { step: eligible ? 'opening' : 'different', request } });
+}
+
+export function changeHandoff(current: Handoff, step: Handoff['step'] | null) {
+  if (state.handoff !== current) return;
+  const next = step && { ...current, step };
+  set({ ...state, handoff: next });
+  return next;
+}
+
+export function advanceHandoff(current: Handoff) {
+  if (current !== state.handoff) return;
+  if (current.request && !freshSignIn(current.request)) return changeHandoff(current, 'expired');
+  if (current.step === 'opening' || current.step === 'retry') return changeHandoff(current, 'face');
+  if (current.step !== 'face') return;
+  if (current.request) return changeHandoff(current, 'review');
+  if (Platform.OS === 'web') return changeHandoff(current, null);
+  if (state.proof) set({ ...state, handoff: null, sessions: [newSession('pending'), ...state.sessions] });
+  else set({ ...state, handoff: null, surface: 'login' });
+}
+
+export async function finishHandoff(current: Handoff, confirm = false) {
+  if (current !== state.handoff || current.step === 'sending') return;
+  const { request } = current;
+  if (!request || current.step === 'expired' || current.step === 'failed') {
+    changeHandoff(current, null);
+    return;
+  }
+  if (confirm && (current.step !== 'review' || !state.proof || state.personaId !== 'jordan')) return;
+  const sending = changeHandoff(current, 'sending');
+  if (!sending) return;
+  try {
+    await returnSignIn(request, confirm ? PERSONAS[state.personaId].name : undefined);
+    if (state.handoff !== sending) return;
+    if (confirm) {
+      const entry: LogEntry = {
+        id: 'sign-in-' + ++sequence, title: 'IRS app', icon: 'id', status: 'Shared',
+        what: 'Verified name and account identifier', meta: 'Today · signed in with Face ID',
+      };
+      set({ ...state, handoff: null, log: [entry, ...state.log] });
+    } else changeHandoff(sending, null);
+  } catch {
+    changeHandoff(sending, freshSignIn(request) ? 'failed' : 'expired');
+  }
 }
 
 export function goToIRS() {

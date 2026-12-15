@@ -85,6 +85,10 @@ export default function Account() {
         <Row minHeight={50} left={<IconTile name="id" size={32} />} title="Start unverified" right={chevron} onPress={() => { startUnverified(); closeFlow(); }} />
         {renewal && !short ? <Row minHeight={50} left={<IconTile name="health" size={32} />} title={renewal.records === 'differ' ? 'Start with matching wage records' : 'Start with a wage mismatch'} right={chevron} onPress={() => { startReview(renewal.records !== 'differ'); closeFlow(); }} /> : null}
       </Sheet> : null}
+      <Heading>Sign-in API</Heading>
+      <Sheet>
+        <Row first minHeight={58} left={<IconTile name="lock" />} title="Sign in against the API" sub="Typed sign-in and account screens" right={chevron} onPress={() => router.push('/idp')} />
+      </Sheet>
       <Heading>Readers</Heading>
       <Sheet>
         <Row first minHeight={58} left={<IconTile name="doc" />} title="Read a passport chip" sub="Passports and identity cards, and whether the chip is a copy" right={chevron} onPress={() => router.push('/chip')} />

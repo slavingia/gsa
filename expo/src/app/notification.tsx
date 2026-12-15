@@ -2,7 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { FaceId } from '../components/faceid';
+import { FaceCheck } from '../components/face-check';
 import { Button } from '../components/glass';
 import { Mark } from '../components/marks';
 import { Screen } from '../components/screen';
@@ -58,7 +58,7 @@ export default function NotificationScreen() {
       nav="back"
       lead={locked ? 'Sealed until this phone unlocks it.' : notice.failed ? 'Nothing was opened.' : 'Only this phone could open this.'}
       scrollLabel="Notification"
-      overlay={locked && checking ? <FaceId onPassed={unlock} /> : null}
+      overlay={locked && checking ? <FaceCheck onPassed={unlock} /> : null}
       actions={
         locked ? null : (
           <>
