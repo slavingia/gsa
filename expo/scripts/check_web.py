@@ -25,8 +25,10 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import Locator, Page, expect, sync_playwright
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-BUILD = os.path.normpath(os.path.join(HERE, "..", "..", "prototype"))
+if __package__:
+    from .serve_wallet import BUILD, wallet_server
+else:
+    from serve_wallet import BUILD, wallet_server
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -35,18 +37,24 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 @contextmanager
+def running(server):
+    with server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+@contextmanager
 def serve():
     with tempfile.TemporaryDirectory(prefix="wallet-") as root:
         os.mkdir(os.path.join(root, "gsa"))
         os.symlink(BUILD, os.path.join(root, "gsa", "prototype"))
-        with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=root)) as server:
-            thread = Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            try:
-                yield f"http://127.0.0.1:{server.server_port}/gsa/prototype/"
-            finally:
-                server.shutdown()
-                thread.join()
+        with running(ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=root))) as origin:
+            yield origin + "/gsa/prototype/"
 
 
 # Names each decoded sound after the file it came from, and logs every time one is started.
@@ -2517,6 +2525,7 @@ def income(w: Wallet):
     entry = wallet + "/?start=income"
     nonces = set()
     offline = False
+    presenting = False
 
     signer = page.context.browser.new_page()
     signer.route(issuer + "/**", lambda route: route.fulfill(content_type="text/html", body="<title>Test</title>"))
@@ -2540,6 +2549,7 @@ def income(w: Wallet):
             route.fulfill(content_type="text/html", body="<title>Test issuer</title>")
 
     def local_only(request):
+        w.expect("no network request while presenting", presenting, False)
         if request.url.startswith((wallet, issuer)):
             w.expect("GET only", request.method, "GET")
             w.expect("proof outside HTTP", any(term in request.url for term in ("#", "request=", "nonce=", "proof=", "eyJ")), False)
@@ -2620,6 +2630,8 @@ def income(w: Wallet):
             w.expect("income added once", w.order().count("income"), 1)
             w.check_strips(40 if height == 664 else 44)
             w.step(f"income wallet {height}")
+            page.context.set_offline(True)
+            presenting = True
             w.drag(CARDS["income"], 0, -360)
             w.see("Show to Juniper Pool")
             w.step(f"income open {height}", 1100)
@@ -2640,6 +2652,8 @@ def income(w: Wallet):
             w.see("2025 AGI under $55,000? Yes")
             w.see("Juniper Pool fee waiver")
             w.step(f"income Activity {height}")
+            presenting = False
+            page.context.set_offline(False)
             w.tap("Wallet")
             w.tap("Add a credential or relationship")
             w.tap("Proof of income")
@@ -2709,10 +2723,21 @@ def income(w: Wallet):
         w.tap("Done")
         w.expect("no missing issuer card", w.held(CARDS["income"]), False)
     finally:
+        page.context.set_offline(False)
         signer.close()
         page.unroute(wallet + "/**", route_wallet)
         page.unroute(issuer + "/**", route_issuer)
         page.remove_listener("request", local_only)
+
+    with running(wallet_server(0)) as origin:
+        page.goto(origin + "/?start=verified")
+        w.see("Verified person")
+        w.tap("Activity", wait=500)
+        w.expect("activity route", urlsplit(page.url).path, "/activity")
+        page.reload()
+        w.see("Open IRS app")
+        w.in_view("Concept, sample data")
+        w.step("income fresh request", 500)
 
 
 CASES = {

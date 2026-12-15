@@ -9,7 +9,7 @@ A parent asks for a swim lesson fee waiver. They can review a single question, k
 From this repository’s root, serve the committed web export.
 
 ```sh
-python3 -m http.server 4173 --bind 127.0.0.1 --directory prototype
+python3 expo/scripts/serve_wallet.py
 ```
 
 Open [the request](http://127.0.0.1:4173/?start=income) in a top-level tab. You can also open **Add a credential or relationship** in a verified wallet, then **Proof of income**. On a crowded short screen, use **+**.
@@ -21,7 +21,7 @@ The round trip requires a separate local test issuer implementing the contract b
 3. The wallet checks the signature and the request, then adds a card and an Activity entry. A new valid proof replaces the old one in place. Declining keeps the earlier proof.
 4. Close the card. Reopen it from the pocket and choose **Show to Juniper Pool**. The wallet verifies it again. **See what they see** previews the reader. Activity records the showing. The illustrated code cannot scan. No pool service receives anything.
 
-The card lasts for this wallet visit, at most 30 days. Refreshing, resetting or changing people starts over. A single handoff uses this tab’s `sessionStorage` for a pending request, the public key and the existing sample wallet. The wallet removes the entry when it loads again. Closing the tab clears the session. The card stays out of other phone wallets and agency lookups.
+The card lasts for this wallet visit, at most 30 days. Resetting or changing people starts over. The local server sends a refresh of an inner screen back to a new request. It never restores a previous answer. A single handoff uses this tab’s `sessionStorage` for a pending request, the public key and the existing sample wallet. The wallet removes the entry when it loads again. Closing the tab clears the session. The card stays out of other phone wallets and agency lookups.
 
 ## Version 1 on loopback
 
