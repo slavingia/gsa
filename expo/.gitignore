@@ -46,3 +46,6 @@ yarn-error.*
 
 # AAMVA's VICAL, loaded by hand with npm run vical. Its terms do not allow republishing it.
 src/mdoc/vical.local.ts
+
+# State issuer roots missing from AAMVA's list, loaded with npm run iaca. Their terms do not say they may be republished.
+src/mdoc/iaca.local.ts

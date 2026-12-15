@@ -301,6 +301,16 @@ def main():
             # The reader on its own. A browser has no NFC, so it reads the sample chip.
             tap_label("Account and settings"); tap("Read a passport chip"); see("No NFC here, so the sample chip stands in."); step("chip reader", 500)
             tap("Read the sample chip"); see("Sample Document Signer"); see("2 of 2 read match the signed list"); see("ANA LIMA"); step("sample chip read", 500)
+            tap_label("Close")
+            if page.get_by_text("Check an age in person", exact=True).count():
+                sys.exit("The iPhone-only reader is offered in a browser")
+            tap("Ask for a mobile ID"); see("No wallet here, so the sample wallet answers."); step("mobile ID reader", 500)
+            tap("Ask the sample wallet"); see("Request signed"); see("No signing service is set up, so the request went out unsigned"); see("Nothing"); step("mobile ID, nobody to answer", 500)
+            tap_label("Close")
+            tap("Read an ID nearby"); see("No Bluetooth here, so a sample phone stands in.")
+            if page.get_by_text("Tap the phones together instead", exact=True).count():
+                sys.exit("A tap is offered in a browser, which has no NFC")
+            step("nearby reader", 400)
             tap_label("Close"); tap_label("Close")
             tap_label("Account and settings"); tap("Start this wallet over"); see("agencies cannot rely on it yet"); step("Ana started over", 2200)
             expect("Ana's cards after starting over", order(), [])

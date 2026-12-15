@@ -58,10 +58,11 @@
     "curves": "tsx scripts/make_curves.ts",
     "fixtures": "tsx scripts/make_fixtures.ts",
     "masterlist": "NODE_OPTIONS=--use-system-ca tsx scripts/make_masterlist.ts",
-    "test": "tsx --test src/chip/*.test.ts src/mdoc/*.test.ts src/online/*.test.ts src/nearby/*.test.ts src/barcode/*.test.ts src/piv/*.test.ts",
+    "test": "tsx --test src/chip/*.test.ts src/mdoc/*.test.ts src/online/*.test.ts src/nearby/*.test.ts src/barcode/*.test.ts src/piv/*.test.ts src/verifier/*.test.ts && node --test ../signer/*.test.mjs",
     "lint": "expo lint",
     "mdoc": "tsx scripts/make_mdoc.ts",
     "vical": "tsx scripts/make_vical.ts",
+    "iaca": "tsx scripts/make_iaca.ts",
     "piv": "tsx scripts/make_piv.ts",
     "fpki": "NODE_OPTIONS=--use-system-ca tsx scripts/make_fpki.ts"
   },

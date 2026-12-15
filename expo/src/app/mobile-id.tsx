@@ -7,6 +7,7 @@ import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Heading, Intro, Note, Row, Sheet, Status } from '../components/ui';
 import { feel } from '../feel';
+import { DOC_TYPE_NAME } from '../mdoc/types';
 import { askOnline, LABELS, PROTOCOL_NAME, protocolsHere, shown, USES, type Online, type Protocol, type Use } from '../online';
 import { useWallet } from '../store';
 import { C } from '../theme';
@@ -105,6 +106,7 @@ export default function MobileId() {
           <Sheet>
             <Row first minHeight={56} title={Object.values(result.asked.nameSpaces).flatMap(Object.keys).map(label).join(', ')} sub="Asked for, to keep none of it" />
             <Row minHeight={56} title={PROTOCOL_NAME[result.protocol]} sub={`Encrypted to a key made on this page · ${(result.sizes.sealed / 1024).toFixed(1)} KB`} />
+            <Row minHeight={56} title="Request signed" sub={result.signed ? 'By this site’s reader certificate, for this page and this request only' : 'No signing service is set up, so the request went out unsigned'} right={result.signed ? <Status>Yes</Status> : <Status color={C.ink2}>No</Status>} />
           </Sheet>
           <Heading>Came back</Heading>
           <Sheet>
@@ -119,11 +121,11 @@ export default function MobileId() {
           </Sheet>
           <Heading>Signed by</Heading>
           <Sheet>
-            <Row first minHeight={58} title={v.issuer.name} sub={[v.issuer.state, v.issuer.country].filter(Boolean).join(' · ') || 'Issuing authority'} />
+            <Row first minHeight={58} title={v.issuer.name} sub={[DOC_TYPE_NAME[v.docType], v.issuer.state, v.issuer.country].filter(Boolean).join(' · ') || 'Issuing authority'} />
             <Row
               minHeight={58}
               title="Vouched for by AAMVA"
-              sub={vouched ? 'On AAMVA’s list of state issuers' : v.issuer.trustSource === 'sample' ? 'A sample issuer, made up for this concept' : 'Not on a trust list loaded here'}
+              sub={vouched ? 'On AAMVA’s list of state issuers' : v.issuer.trustSource === 'state' ? 'Not on AAMVA’s list. The root came from the issuer’s own site' : v.issuer.trustSource === 'sample' ? 'A sample issuer, made up for this concept' : 'Not on a trust list loaded here'}
               right={vouched ? <Status>Yes</Status> : <Status color={C.ink2}>{v.issuer.trustSource === 'sample' ? 'No' : 'Not checked'}</Status>}
             />
           </Sheet>

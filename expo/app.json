@@ -45,11 +45,12 @@
       [
         "react-native-nfc-manager",
         {
-          "nfcPermission": "Reads the chip in your passport or federal ID card. Nothing is saved or sent.",
+          "nfcPermission": "Reads the chip in your passport or federal ID card, or a tap from a phone showing an ID. Nothing is saved or sent.",
           "selectIdentifiers": [
             "A0000002471001",
             "A000000308000010000100",
-            "A00000030800001000"
+            "A00000030800001000",
+            "D2760000850101"
           ],
           "includeNdefEntitlement": false
         }
@@ -71,7 +72,8 @@
           "modes": [],
           "bluetoothAlwaysPermission": "Connects to the phone showing an ID, over Bluetooth, to read it. Nothing is saved or sent."
         }
-      ]
+      ],
+      "./plugins/with-id-verifier"
     ],
     "experiments": {
       "baseUrl": "/gsa/prototype"

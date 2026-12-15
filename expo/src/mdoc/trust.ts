@@ -4,6 +4,7 @@
 import { unhex } from '../chip/bytes';
 import { decode, embedded, Tagged } from './cbor';
 import { readSign1, verifySign1 } from './cose';
+import { stateTrust } from './iaca';
 import { SAMPLE_ID_PASS_ISSUER, SAMPLE_ISSUERS } from './sample-keys';
 import type { TrustAnchor, TrustList } from './types';
 import { ecKey, jurisdiction, readCert } from './x509';
@@ -101,5 +102,17 @@ function loadVical(): TrustList | undefined {
 /** AAMVA's list, when one was loaded into this build with `npm run vical`. Otherwise undefined. */
 export const VICAL: TrustList | undefined = loadVical();
 
-/** Every trust list this build has: AAMVA's when present, then the sample issuers. */
-export const TRUST_LISTS: TrustList[] = VICAL ? [VICAL, SAMPLE_TRUST] : [SAMPLE_TRUST];
+function localIaca(): { state?: string; name: string; hex: string }[] | undefined {
+  try {
+    // @ts-expect-error: require.context is Metro's, and the Require type from @types/node does not declare it.
+    const context: ReturnType<NonNullable<MetroRequire['context']>> = require.context('./', false, /iaca\.local\.ts$/);
+    const key = context.keys()[0];
+    return key ? (context(key) as { IACA_LOCAL?: { state?: string; name: string; hex: string }[] }).IACA_LOCAL : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export const STATE_TRUST: TrustList | undefined = stateTrust(localIaca());
+
+export const TRUST_LISTS: TrustList[] = [VICAL, STATE_TRUST, SAMPLE_TRUST].filter((l): l is TrustList => !!l);

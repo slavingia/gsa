@@ -10,7 +10,7 @@ import * as openid4vp from './openid4vp';
 import type { Prepared, Protocol } from './protocol';
 import type { PersonaId } from '../data';
 import { post, signAnnexC, signerUrl, signOpenid4vp, type Post } from './signer';
-import { alternativesFor, itemsFor, type Use } from './uses';
+import { alternativesFor, type Use } from './uses';
 
 export { protocolsHere } from './dcapi';
 export type { Protocol } from './protocol';

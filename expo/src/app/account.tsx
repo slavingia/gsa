@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Platform } from 'react-native';
 
 import { Radio, Toggle } from '../components/controls';
 import { Button } from '../components/glass';
@@ -50,6 +51,7 @@ export default function Account() {
         <Row first minHeight={64} left={<IconTile name="doc" />} title="Read a passport chip" sub="The reader behind the passport step" right={chevron} onPress={() => router.push('/chip')} />
         <Row minHeight={64} left={<IconTile name="id" />} title="Ask for a mobile ID" sub="How a website checks a license" right={chevron} onPress={() => router.push('/mobile-id')} />
         <Row minHeight={64} left={<IconTile name="qr" />} title="Read an ID nearby" sub="The reader a checkpoint points at a phone" right={chevron} onPress={() => router.push('/nearby')} />
+        {Platform.OS === 'ios' ? <Row minHeight={64} left={<IconTile name="id" />} title="Check an age in person" sub="The iPhone’s own reader, which shows only yes or no" right={chevron} onPress={() => router.push('/id-verifier')} /> : null}
         <Row minHeight={64} left={<IconTile name="building" />} title="Read a federal ID card" sub="A PIV or CAC, checked without its PIN" right={chevron} onPress={() => router.push('/piv')} />
         <Row minHeight={64} left={<IconTile name="id" />} title="Read a license barcode" sub="A fallback that reads but cannot verify" right={chevron} onPress={() => router.push('/license-scan')} />
       </Sheet>
