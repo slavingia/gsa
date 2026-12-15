@@ -2,15 +2,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { FullCard } from '../components/cards';
+import { CardTile } from '../components/cards';
 import { StepMark } from '../components/controls';
+import { CredentialCard } from '../components/credential';
 import { Button } from '../components/glass';
 import { Flash, PopIn } from '../components/motion';
 import { Screen } from '../components/screen';
-import { chevron, Heading, IconTile, Intro, MiniCard, Note, Row, Sheet, Status } from '../components/ui';
-import { ALL_CARDS, CARDS, isCopyable, listNames, PHONE_WALLETS, type CardId, type Copyable, type PhoneWallet } from '../data';
+import { chevron, Heading, IconTile, Intro, Row, Sheet, Status } from '../components/ui';
+import { CARDS, isCopyable, listNames, PHONE_WALLETS, type Copyable, type PhoneWallet } from '../data';
 import { feel, timeline } from '../feel';
-import { addCopy, useCard, useCopies, usePersona, useWallet } from '../store';
+import { closeFlow } from '../navigation';
+import { addCopy, useCopies, usePersona, useWallet } from '../store';
 import { C } from '../theme';
 
 /**
@@ -22,8 +24,10 @@ import { C } from '../theme';
  */
 export default function PhoneWalletScreen() {
   const { card } = useLocalSearchParams<{ card?: string }>();
-  if (!isCopyable(card)) return <Cards />;
-  return card === 'person' ? <Person /> : <Tucked id={card} />;
+  const { order } = useWallet();
+  const { license } = usePersona();
+  if (!isCopyable(card) || (card !== 'person' && !order.includes(card))) return <Cards />;
+  return card === 'person' ? <Person /> : <Add card={card} from={card === 'license' ? license.issuer : CARDS[card].from} face={<CredentialCard compact id={card} />} />;
 }
 
 /** "Also in Apple and Google Wallet". */
@@ -31,34 +35,27 @@ const where = (wallets: PhoneWallet[]) => (wallets.length ? `Also in ${listNames
 
 function CardRow({ id, first }: { id: Copyable; first?: boolean }) {
   const copies = useCopies(id);
-  const tile = id === 'person' ? <MiniCard icon="check" bg={C.cardWhite} fg={C.blue} /> : <MiniCard icon="id" bg={CARDS[id].bg} fg={CARDS[id].face.ink ? C.ink : '#FFFFFF'} />;
+  const tile = <CardTile id={id} />;
   return <Row first={first} minHeight={62} left={tile} title={id === 'person' ? 'Verified person' : CARDS[id].title} sub={where(copies)} right={chevron} onPress={() => router.push({ pathname: '/phone-wallet', params: { card: id } })} />;
 }
 
 function Cards() {
   const { order } = useWallet();
-  const tucked = ALL_CARDS.filter((c) => order.includes(c));
+  const tucked = order.filter((c) => c === 'family' || isCopyable(c));
   return (
-    <Screen title="Your phone’s wallet" nav="back" lead="Each copy is issued by the agency itself.">
-      <Intro>Any card here can also live in Apple Wallet, Google Wallet or Samsung Wallet.</Intro>
+    <Screen title="Your phone’s wallet" nav="back" lead="Each agency issues its own copy.">
+      <Intro>Choose a credential to copy to Apple Wallet, Google Wallet or Samsung Wallet.</Intro>
       <Heading>Your cards</Heading>
       <Sheet>
         <CardRow id="person" first />
-        {tucked.map((c) => (c === 'family' ? <Row key={c} minHeight={62} left={<MiniCard icon="heart" bg={CARDS.family.bg} />} title="Family" sub="Stays here. It holds your children’s cards." /> : <CardRow key={c} id={c} />))}
+        {tucked.map((c) => (c === 'family' ? <Row key={c} minHeight={62} left={<CardTile id={c} />} title="Family" sub="Stays here. It holds your children’s cards." /> : <CardRow key={c} id={c} />))}
       </Sheet>
     </Screen>
   );
 }
 
-function Tucked({ id }: { id: Exclude<CardId, 'family'> }) {
-  const person = usePersona();
-  const card = useCard(id);
-  return <Add card={id} from={card.from} face={<FullCard compact arrive="rise" bg={card.bg} ink={card.face.ink} title={card.title} label={card.face.label} value={person.name} labelColor={card.face.labelColor} fields={card.face.fields} />} />;
-}
-
 function Person() {
-  const person = usePersona();
-  return <Add card="person" from="GSA" face={<FullCard compact arrive="rise" bg={C.cardWhite} ink stripe title="Verified person" label="Name" value={person.name} labelColor={C.ink2} fields={[]} />} />;
+  return <Add card="person" from="GSA" face={<CredentialCard compact id="person" />} />;
 }
 
 function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNode }) {
@@ -69,6 +66,7 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
   const cancel = useRef<(() => void) | null>(null);
   useEffect(() => () => cancel.current?.(), []);
   const add = (wallet: PhoneWallet) => {
+    if (asking) return;
     setAsking(wallet);
     cancel.current = timeline([
       [
@@ -87,12 +85,11 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
     <Screen
       title="Add to phone wallet"
       nav="back"
-      lead={copies.length ? 'Take a copy back any time in Activity.' : 'Each copy is issued by the agency itself.'}
+      lead={copies.length ? 'Take a copy back any time in Activity.' : 'Manage copies in Activity.'}
       card={face}
-      actions={<Button primary label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} sound="back" />}>
-      <Intro>{`Keep this card in your phone’s own wallet too. It says the same thing there, because ${from} issues the copy.`}</Intro>
-      <Heading>Wallets</Heading>
-      <Sheet>
+      actions={<Button primary busy={!!asking} label={asking ? 'Adding the copy' : 'Done'} onPress={closeFlow} sound="back" />}>
+      <Intro>{`${From} issues a separate copy.`}</Intro>
+      <Sheet mt={12}>
         {PHONE_WALLETS.map((w, i) => {
           const added = copies.includes(w);
           const busy = asking === w;
@@ -101,9 +98,10 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
               <Flash on={arrived === w} color="rgba(26,127,71,0.16)" />
               <Row
                 first={i === 0}
-                minHeight={64}
+                minHeight={60}
                 left={<IconTile name="wallet" />}
                 title={w}
+                label={`${w}. Not added. Add a copy.`}
                 sub={added ? `${From} issued it today` : busy ? `Asking ${from}` : 'Not added'}
                 right={
                   added ? (
@@ -116,7 +114,7 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
                     )
                   ) : busy ? (
                     <StepMark state="busy" />
-                  ) : (
+                  ) : asking ? null : (
                     <Status color={C.blue}>Add</Status>
                   )
                 }
@@ -128,7 +126,6 @@ function Add({ card, from, face }: { card: Copyable; from: string; face: ReactNo
           );
         })}
       </Sheet>
-      <Note>A phone would list only the wallets it has. Apple, Google and Samsung decide which cards theirs accept.</Note>
     </Screen>
   );
 }

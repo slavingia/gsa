@@ -40,6 +40,9 @@ yarn-error.*
 /ios
 /android
 
+# Python
+__pycache__/
+
 # Generated native projects
 /ios
 /android

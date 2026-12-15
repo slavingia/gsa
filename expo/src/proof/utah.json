@@ -1,0 +1,35 @@
+{
+  "testKey": {
+    "key_ops": [
+      "verify"
+    ],
+    "ext": true,
+    "kty": "EC",
+    "x": "Lrz4tUBAUDXj4NCeBh2VFvOdBibJ6cQQqR3HQp7Xq60",
+    "y": "O01RMlugRzJLPtg3giCb5C-3glScApzUzIPCuVGUx_0",
+    "crv": "P-256"
+  },
+  "sample": {
+    "fields": {
+      "given_name": "Jordan",
+      "family_name": "Rivera",
+      "birth_date": "1988-04-12",
+      "document_number": "084723651",
+      "expiry_date": "2030-04-12"
+    },
+    "salts": [
+      "A9XDH9TkpAJF2w+OoJdHgw==",
+      "2fxFF6FkJMa7eSsdFRl7tQ==",
+      "kYhHq91I5wqSDOGDGPW5rw==",
+      "jRuV9uVDp0E9SqrWUVk1vQ==",
+      "n5uvo17On0DrdaKhi38JVw=="
+    ],
+    "device": {
+      "x": "/5yXX75KYtX2HPLlPQrjW4ux2oTfib1wyBsmHvuZhEM=",
+      "y": "utESSUpDtFhB24rn+rtUydSWXukrNkGgm102edIOhaM="
+    },
+    "signed": "2026-12-01T00:00:00Z",
+    "validUntil": "2027-01-01T00:00:00Z",
+    "signature": "ZDwNlpASYW2vsGfsTT19G8o5fnqWMoUGl+uiCBSIA1coP0FSXRqSbRt1y2qpRY4lP0/OZhAYEQ/r2Ie1rW++sg=="
+  }
+}

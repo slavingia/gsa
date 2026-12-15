@@ -7,7 +7,7 @@ import { Intro } from '../components/ui';
 export default function NotFound() {
   return (
     <Screen title="Not here" actions={<Button primary label="Back to the wallet" onPress={() => router.replace('/')} />}>
-      <Intro>That screen is not part of this prototype.</Intro>
+      <Intro>We couldn’t find that screen.</Intro>
     </Screen>
   );
 }

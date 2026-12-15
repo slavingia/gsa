@@ -12,9 +12,10 @@ building the transcript run the same either way.
 
 | File | What it does |
 | --- | --- |
-| `uses.ts` | The three uses (over 21; name and birth date; name and address) as `ItemsRequest`s |
+| `uses.ts` | The three uses (over 21; name and birth date; name and address) as `ItemsRequest`s, and the ID pass alternatives for the uses an ID pass can answer |
 | `annexc.ts` | ISO 18013-7 Annex C, protocol `org-iso-mdoc`: request, SessionTranscript, opening the answer |
-| `openid4vp.ts` | OpenID4VP 1.0 over the DC API, protocol `openid4vp-v1-unsigned`, DCQL, `dc_api.jwt` |
+| `openid4vp.ts` | OpenID4VP 1.0 over the DC API, protocols `openid4vp-v1-unsigned` and `openid4vp-v1-signed`, DCQL for one document or several alternatives, `dc_api.jwt` |
+| `signer.ts` | Asks the signing service (`../../../signer`) to sign a request when `EXPO_PUBLIC_READER_SIGNER` is set, and checks it signed what was asked |
 | `hpke.ts` | RFC 9180 base mode, DHKEM(P-256, HKDF-SHA256), HKDF-SHA256, AES-128-GCM |
 | `jwe.ts` | JWE compact, ECDH-ES direct key agreement, A128GCM or A256GCM |
 | `dcapi.web.ts`, `dcapi.ts` | Feature detection and `navigator.credentials.get` in a browser; nothing in a native build |
@@ -123,3 +124,39 @@ The real path is built and runs in any browser that has the API, but the two big
 signed request. Until the reader is registered with Apple Business Connect and with Google (or a Verifier
 Registrar), and a server signs requests, the screen will usually show that no ID came back, and then offer the
 sample. The sample path exercises every step but the signature on the request.
+
+## Signed requests and ID passes (added 2026-12-14)
+
+**Signing.** The key a wallet wants a request signed with cannot be in a static page, so `signer/` at the top of
+the repository holds it and signs one request per call. `signer/README.md` says what it signs, how it binds the
+origin and the nonce, and which encodings were checked against a source. When `EXPO_PUBLIC_READER_SIGNER` is set at
+build time, `askOnline` asks it first:
+
+- Annex C: the page sends its `encryptionInfo` and what it wants; the service returns a DeviceRequest 1.1 with
+  `readerAuthAll`. The page checks the returned request asks for exactly what it asked, then sends it.
+- OpenID4VP: the page sends its request object; the service returns a JWS. The page checks the nonce, the claims and
+  the encryption key inside, then offers `openid4vp-v1-signed` first and the unsigned request after it. Google says
+  its wallet processes the first request it is given.
+
+If the variable is not set, or the service refuses or cannot be reached, the unsigned request goes out as before.
+The screen says which happened in a "Request signed" row.
+
+No certificate from Apple or Google exists for this project. The signing path has been run only with a test CA
+(`signed.test.ts`), where the sample wallet checks the signature, the origin and the certificate hash as a wallet
+would. **It has not been run against Apple Wallet or Google Wallet.**
+
+**ID passes.** Google's attribute page (read 2026-12-14) lists two document types for an ID pass and says to ask
+for both while it moves from one to the other over six months:
+
+| Document type | Namespace | Elements |
+| --- | --- | --- |
+| `org.iso.23220.photoid.1` | `org.iso.23220.1` | family_name, given_name, birth_date, issue_date, expiry_date, issuing_country, issuing_authority, document_number, portrait, sex, age_over_18, age_over_21, nationality (and Latin-1 names) |
+| `com.google.wallet.idcard.1` | `org.iso.18013.5.1` | The same, without the Latin-1 names |
+
+An ID pass has no address. So "Over 21" and "Name and birth date" ask over OpenID4VP for a license or either ID
+pass type, as alternatives (`credential_sets`), and "Name and address" asks for a license only. Annex C still asks
+for a license alone. `verifyDeviceResponse` checks an ID pass the same way as a license; `../mdoc/sample.ts` issues
+a made-up one under a made-up issuer for the tests.
+
+Google's ID pass roots and its sandbox test root are import sources in `../mdoc/iaca.ts` (`npm run iaca`, and
+`-- --sandbox` for the test root). They are not in the repository.
