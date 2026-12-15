@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, TextInput, View } from 'react-native';
+import { Image, View } from 'react-native';
 
 import { MASTER_LIST, masterListAnchors, readSample, readSampleCard, type ChipKey, type ChipRead } from '../chip';
 import { nfcAvailable, readOverNfc } from '../chip/nfc';
@@ -8,6 +8,7 @@ import { proofing } from '../chip/proofing';
 import { forget, recall, remember } from '../chip/remember';
 import type { Progress } from '../chip/reader';
 import { SAMPLE_CARD, SAMPLE_KEY } from '../chip/sample';
+import { ChipField } from '../components/chip-field';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Heading, Intro, Note, Row, Sheet, Status, Txt } from '../components/ui';
@@ -35,26 +36,6 @@ function opening(access: ChipRead['access']): string {
 }
 
 const date = (d: string) => `${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4, 6)}`;
-
-function Field({ label, hint, value, onChange, first, numeric }: { label: string; hint: string; value: string; onChange: (v: string) => void; first?: boolean; numeric?: boolean }) {
-  return (
-    <View style={{ marginLeft: 16, paddingRight: 16, paddingVertical: 10, borderTopWidth: first ? 0 : 1, borderColor: C.hair, gap: 2 }}>
-      <Txt style={type(13.5, 18, 400, C.ink2)}>{label}</Txt>
-      <TextInput
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={(v) => onChange(v.toUpperCase().replace(numeric ? /[^0-9]/g : /[^A-Z0-9]/g, ''))}
-        placeholder={hint}
-        placeholderTextColor="#A7AFBD"
-        autoCapitalize="characters"
-        autoCorrect={false}
-        keyboardType={numeric ? 'number-pad' : 'default'}
-        maxLength={numeric ? 6 : 14}
-        style={[type(17, 22, 600), { paddingVertical: 2, letterSpacing: 1 }]}
-      />
-    </View>
-  );
-}
 
 /**
  * The reader on its own, outside the story. On a phone with NFC it reads a real passport or card: the three things
@@ -169,9 +150,9 @@ export default function Chip() {
         <>
           <Heading>From the photo page, or the back of a card</Heading>
           <Sheet>
-            <Field first label="Document number" hint="As printed" value={number} onChange={setNumber} />
-            <Field label="Date of birth" hint="YYMMDD" value={born} onChange={setBorn} numeric />
-            <Field label="Date of expiry" hint="YYMMDD" value={expires} onChange={setExpires} numeric />
+            <ChipField first label="Document number" hint="As printed" value={number} onChange={setNumber} />
+            <ChipField label="Date of birth" hint="YYMMDD" value={born} onChange={setBorn} numeric />
+            <ChipField label="Date of expiry" hint="YYMMDD" value={expires} onChange={setExpires} numeric />
           </Sheet>
           {kept ? (
             <Sheet mt={8}>
@@ -180,7 +161,7 @@ export default function Chip() {
           ) : null}
           <Heading>Or the six digits on the front of a card</Heading>
           <Sheet>
-            <Field first label="Card access number" hint="Printed near the photo" value={can} onChange={setCan} numeric />
+            <ChipField first label="Card access number" hint="Printed near the photo" value={can} onChange={setCan} numeric />
           </Sheet>
         </>
       ) : (
