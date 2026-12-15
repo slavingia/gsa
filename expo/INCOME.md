@@ -12,7 +12,7 @@ From this repository’s root, serve the committed web export.
 python3 expo/scripts/serve_wallet.py
 ```
 
-Open [the request](http://127.0.0.1:4173/?start=income) in a top-level tab. You can also open **Add a credential or relationship** in a verified wallet, then **Proof of income**. On a crowded short screen, use **+**.
+Open [the request](http://127.0.0.1:4173/?start=income) in a top-level tab or hold the Login.gov splash and choose **Income proof for a fee waiver**. You can also open **Add a credential or relationship** in a verified wallet, then **Proof of income**. On a crowded short screen, use **+**.
 
 The round trip requires a separate local test issuer implementing the contract below. No issuer ships in this repository. Other hosts and a missing issuer take you to the in-person alternative. Run the browser check below for an isolated walkthrough with an independent test double.
 
@@ -73,9 +73,11 @@ xcrun simctl install booted .expo/demo/Build/Products/Release-iphonesimulator/Wa
 
 Use a fresh demo P-256 key pair for each participant. Provision the wallet while stopped. Its simulator data container is `xcrun simctl get_app_container booted com.sahillavingia.walletconcept data`. Write `Library/Application Support/wallet-simulator-demo.pair` with permissions `0600`. The 97 bytes are the wallet’s own 32-byte private scalar followed by the peer’s 65-byte uncompressed public point (`04 || x || y` in hex). The issuer private key never enters the wallet. Exchange only public points. Replace both pairs to start over and discard the files after testing. CryptoKit reads these keys only in the simulator. No signing key ships here.
 
-1. Enroll Face ID in Simulator’s **Features** menu. Open a sign-in request from the paired test app. Allow Face ID and choose **Matching Face** during the iOS prompt. This exercises the system prompt with a simulated match. Only Jordan’s sample wallet can confirm.
+1. Enroll Face ID in Simulator’s **Features** menu. Open a sign-in request from the paired test app. Allow Face ID and choose **Matching Face** during the iOS prompt. This exercises the system prompt with a simulated match. Only Jordan’s verified sample wallet can confirm. A fresh sign-in request opens **Already verified** for Jordan. If you chose a different person, cancel, change the person from Account and start again.
 2. Review the verified name and account identifier. **Confirm and return to IRS** sends just those two sample fields with the signed reply. **Cancel** sends no identity.
 3. Return to the wallet with the iOS return control or open it from the Home Screen. Choose **Add a credential or relationship**, **Proof of income**, then **Open IRS app**. A verified answer appears in the same pocket and Activity as the web example. The card stays in memory on the device. Restarting the app clears it.
+
+You can also hold the splash on launch or use **Choose a person** in Account to start **Income proof for a fee waiver**. This starts a fresh wallet. Without a paired issuer the simulator offers the local browser flow when the wallet server is running. The proof stays in that browser visit. If neither app is available, the request explains the in-person option. The browser acts the face check. On iOS a local sign-in uses the same system check as an incoming request, and cancelling it leaves the sample session signed out.
 
 ### Simulator messages
 
@@ -98,7 +100,8 @@ Another app can claim a [custom scheme](https://developer.apple.com/documentatio
 In `expo/`, after `npm ci`, run the following. The wallet app never holds a private issuer key. Tests create disposable pairs for synthetic responses.
 
 ```sh
-node --test scripts/mdl.test.mjs scripts/income.test.mjs scripts/app-link.test.mjs
+npm test
+node --test scripts/*.test.mjs
 npm run lint
 npm run typecheck
 npm run export:web

@@ -79,6 +79,21 @@ Checked December 13, 2026. Utah has not seen or agreed to any of this. Neither h
 - Keeping coverage open through January 31 while one item is checked, the January 15 due date, the single follow-up question, the one-time consent and the reuse of the same facts for SNAP are design proposals. Utah’s real verification deadlines and SNAP interview rules would govern.
 - A real consent would need a legal basis for each lookup, a record the state can rely on, an appeal path and a way to act for someone who cannot use a phone.
 
+## A marriage shown at a tow yard
+
+Checked December 14, 2026. Utah, the Utah County Clerk and the towing industry have not seen or agreed to any of this.
+
+- The Utah DMV’s [Retrieving Impounded Vehicles](https://dmv.utah.gov/?p=483) page says an impounded vehicle may be released to the registered owner with valid ID, or to a representative with a statement signed by the owner. It gives a spouse no standing. Read through search results; the page was not opened directly.
+- Utah’s [Office of Vital Records](https://vitalrecords.utah.gov/?p=4000) sends people to the county clerk where the license was issued for a certified copy of a marriage record, and holds only some years itself.
+- The Utah County Clerk describes [digital certified copies](https://www.utahcounty.gov/Dept/Clerk/Marriage/digitalvspapercertcopy.html) of a marriage certificate, sealed with a cryptographic hash that a verification page checks. That is a whole document. We found no state or county that issues a marriage credential a wallet can present one fact from.
+
+### What is invented or assumed
+
+- The marriage credential, its fields, its `org.example.marriage.1` namespace, selective disclosure from it and a yard reader that accepts it are proposals. The mobile document structure is reused from the license example only to have something to sign and check.
+- Releasing a vehicle to a spouse on this proof would need a change to Utah’s rule or the owner’s authorization as well. The write-up says so.
+- Jordan and Alex Rivera, the 2014 wedding in Provo, the masked record number, Cinderwash Tow Yard, the 2019 Subaru Outback and plate F48 2RT are invented. Subaru is a real make used as a plausible car.
+- `expo/src/proof/marriage.json` holds a fictional record signed with a throwaway test key. `node scripts/sign-marriage.mjs` renews it. The private key is never written.
+
 ## A swim lesson fee waiver
 
 Checked December 14, 2026. The program, the name Juniper Pool, the year and limit together, and a card good for 30 days are Sahil Lavingia’s design choices. No agency has approved this concept. The artwork uses the existing statement shape and IRS mark.

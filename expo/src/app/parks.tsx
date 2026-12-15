@@ -27,7 +27,7 @@ const MODES: Mode[] = [
       { title: 'Kind of pass', sub: 'Which says how you qualified', says: 'Shown' },
       { title: 'Valid through', sub: 'As on the pass', says: 'Shown' },
     ],
-    facts: (p) => [['Name', p.name], ['Pass', p.pass.kind], ['Valid through', p.pass.thru], ['Admits', 'Holder and one vehicle']],
+    facts: (p) => [['Name', p.name], ['Pass', p.pass?.kind ?? 'Annual'], ['Valid through', p.pass?.thru ?? '12 / 2027'], ['Admits', 'Holder and one vehicle']],
   },
 ];
 
@@ -39,7 +39,7 @@ export default function Parks() {
   const { pass } = usePersona();
   return (
     <DiscloseScreen id="parks" title="National parks pass" by="the National Park Service" modes={MODES}>
-      <Note>{`${pass.why}. Covers park entrance fees. Bring photo ID.`}</Note>
+      <Note>{`${pass ? `${pass.why}. ` : ''}Covers park entrance fees. Bring photo ID.`}</Note>
     </DiscloseScreen>
   );
 }

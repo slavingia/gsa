@@ -1,9 +1,16 @@
+// A tiny in-memory store so the prototype remembers what you do while it is open.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
 
+import type { Format } from './records/export';
+import { scenario, scenarioFor, type Scenario, type ScenarioId } from './scenarios';
+import { activeShare, mailShares, origin, recordRequests, type Address, type Delivery, type RecordRequestId } from './records/routes';
+import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 import { incomeAnswer, program, returnStatus, type IncomeProof, type Outcome } from './proof/income';
 import { askForIncome, receiveIncome } from './proof/income-link';
-import { paired } from './proof/simulator';
+import { freshSignIn, type SignIn } from './proof/app-link';
+import { returnSignIn } from './proof/simulator';
 import { options, type Method } from './proof/options';
 
 export type Ended = { text: string; undo: () => void };
@@ -30,11 +37,15 @@ export type Showing = {
   facts: [label: string, value: string][];
   /** What stays in the wallet. */
   kept?: string;
+  /** Who it is shown to, when they asked for it. */
+  to?: string;
+  /** A credential whose issuer signature the reader checks. */
+  signed?: 'marriage';
 };
 
 export const CODE_SECONDS = 60;
 
-export type Proof = 'utah' | Method;
+export type Proof = 'utah' | 'itin' | Method;
 
 export type Session = {
   id: number;
@@ -52,8 +63,15 @@ export type Renewal = {
   alert: boolean;
 };
 
+export type Handoff = {
+  step: 'opening' | 'face' | 'retry' | 'review' | 'sending' | 'failed' | 'expired' | 'rejected' | 'different';
+  request?: SignIn;
+};
+
 type State = {
   surface: 'irs' | 'login' | 'wallet' | 'review';
+  scenario: ScenarioId | null;
+  handoff: Handoff | null;
   sessions: Session[];
   proof: Proof | 'preset' | null;
   personaId: PersonaId;
@@ -67,7 +85,10 @@ type State = {
   /** What the code on screen is showing. */
   showing: (Showing & { expiresAt: number }) | null;
   /** Where the person lives now, and an address that is waiting for its letter to be confirmed. */
-  address: { current: string; pending: string | null };
+  address: Address;
+  files: Files;
+  copies: Files;
+  sending: { delivery: Delivery; step: number } | null;
   log: LogEntry[];
   deposit: Deposit | null;
   income: IncomeProof | null;
@@ -81,6 +102,8 @@ type State = {
 function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'preset'): State {
   return {
     surface: proof === 'preset' ? 'wallet' : 'irs',
+    scenario: keep && keep.personaId === personaId ? keep.scenario : null,
+    handoff: null,
     sessions: [],
     proof,
     personaId,
@@ -89,12 +112,15 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     childNew: false,
     fresh: null,
     showing: null,
-    address: { current: PERSONAS[personaId].identity.currentAddress, pending: null },
+    address: { current: PERSONAS[personaId].identity.currentAddress, pending: null, version: 0 },
+    files: sampleFiles(PERSONAS[personaId]),
+    copies: {},
+    sending: null,
     log: proof ? PERSONAS[personaId].log : [],
     deposit: null,
     income: null,
     renewal: proof && PERSONAS[personaId].review
-      ? { records: keep?.renewal?.records ?? records, change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && alerts }
+      ? { records: keep?.renewal?.records ?? chosen.records ?? 'agree', change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && chosen.alert === true }
       : null,
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
@@ -102,11 +128,30 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
   };
 }
 
-const start = paired ? 'verified' : typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('start');
-const alerts = start === 'renewal' || start === 'mismatch';
-const records: Renewal['records'] = start === 'mismatch' ? 'differ' : 'agree';
+const start = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('start');
+let chosen = scenarioFor(start);
 let sequence = 0;
-let state: State = fresh(start === 'casey' ? 'casey' : 'jordan', undefined, start === 'verified' || start === 'income' || alerts ? 'preset' : null);
+let state: State = begin(chosen);
+let landing = chosen.lands && chosen.id !== 'income' ? chosen.lands : null;
+
+function begin(to: Scenario, keep?: State): State {
+  chosen = to;
+  return { ...fresh(to.person, keep, to.verified ? 'preset' : null), scenario: to.id };
+}
+
+export function chooseScenario(id: ScenarioId) {
+  const to = scenario(id);
+  const kept = state.renewal ? { ...state, renewal: null } : state;
+  landing = to.lands ?? null;
+  set(begin(to, kept));
+}
+
+export function takeLanding() {
+  const to = landing;
+  landing = null;
+  return to;
+}
+
 let receipt: Promise<IncomeProof | Outcome> | undefined;
 {
   const received = receiveIncome<{ wallet: State; sequence: number }>();
@@ -124,6 +169,8 @@ let receipt: Promise<IncomeProof | Outcome> | undefined;
   }
 }
 
+export const resumingIncome = !!receipt;
+
 export function takeIncomeReply() {
   const reply = receipt;
   receipt = undefined;
@@ -132,14 +179,6 @@ export function takeIncomeReply() {
 
 export function openIssuer(signal: AbortSignal) {
   return askForIncome(signal, () => ({ wallet: state, sequence }));
-}
-
-export function recordSignIn() {
-  const entry: LogEntry = {
-    id: 'sign-in-' + ++sequence, title: 'IRS app', icon: 'id', status: 'Shared',
-    what: 'Verified name and account identifier', meta: 'Today · signed in with Face ID',
-  };
-  set({ ...state, log: [entry, ...state.log] });
 }
 
 export function saveIncome(income: IncomeProof | 'declined') {
@@ -211,7 +250,7 @@ export function finishVerification(proof: Proof) {
     sessions: [newSession('verified')],
     log: [{
       id: 'proof', icon: 'id', title: 'Identity verified', status: 'Verified',
-      what: proof === 'utah' ? 'Utah digital identity · signature checked' : options[proof].title, meta: 'Login.gov · IAL2 · today',
+      what: proof === 'utah' ? 'Utah digital identity · signature checked' : proof === 'itin' ? 'Passport chip, face, taxpayer ID on record' : options[proof].title, meta: 'Login.gov · IAL2 · today',
     }, ...wallet.log],
   });
 }
@@ -253,9 +292,63 @@ function newSession(confirmation: Session['confirmation']): Session {
 }
 
 export function continueWithLogin() {
-  if (state.surface !== 'irs' || state.sessions.some((s) => !s.ended)) return;
-  if (state.proof) set({ ...state, sessions: [newSession('pending'), ...state.sessions] });
-  else set({ ...state, surface: 'login' });
+  if (state.surface !== 'irs' || state.handoff || state.sessions.some((s) => !s.ended)) return;
+  const handoff: Handoff = { step: 'opening' };
+  if (Platform.OS !== 'web') set({ ...state, handoff });
+  else if (state.proof) set({ ...state, handoff, sessions: [newSession('pending'), ...state.sessions] });
+  else set({ ...state, handoff, surface: 'login' });
+}
+
+export function beginAppSignIn(request: SignIn | undefined, initial: boolean) {
+  if (state.handoff?.step === 'sending' || (!request && state.handoff)) return;
+  if (!request) return set({ ...state, handoff: { step: 'rejected' } });
+  const first = state.scenario === 'first' && state.surface === 'irs' && !state.proof;
+  const wallet = initial || first ? begin(scenario('verified'), state) : state;
+  const eligible = wallet.proof && wallet.personaId === 'jordan';
+  set({ ...wallet, handoff: { step: eligible ? 'opening' : 'different', request } });
+}
+
+export function changeHandoff(current: Handoff, step: Handoff['step'] | null) {
+  if (state.handoff !== current) return;
+  const next = step && { ...current, step };
+  set({ ...state, handoff: next });
+  return next;
+}
+
+export function advanceHandoff(current: Handoff) {
+  if (current !== state.handoff) return;
+  if (current.request && !freshSignIn(current.request)) return changeHandoff(current, 'expired');
+  if (current.step === 'opening' || current.step === 'retry') return changeHandoff(current, 'face');
+  if (current.step !== 'face') return;
+  if (current.request) return changeHandoff(current, 'review');
+  if (Platform.OS === 'web') return changeHandoff(current, null);
+  if (state.proof) set({ ...state, handoff: null, sessions: [newSession('pending'), ...state.sessions] });
+  else set({ ...state, handoff: null, surface: 'login' });
+}
+
+export async function finishHandoff(current: Handoff, confirm = false) {
+  if (current !== state.handoff || current.step === 'sending') return;
+  const { request } = current;
+  if (!request || current.step === 'expired' || current.step === 'failed') {
+    changeHandoff(current, null);
+    return;
+  }
+  if (confirm && (current.step !== 'review' || !state.proof || state.personaId !== 'jordan')) return;
+  const sending = changeHandoff(current, 'sending');
+  if (!sending) return;
+  try {
+    await returnSignIn(request, confirm ? PERSONAS[state.personaId].name : undefined);
+    if (state.handoff !== sending) return;
+    if (confirm) {
+      const entry: LogEntry = {
+        id: 'sign-in-' + ++sequence, title: 'IRS app', icon: 'id', status: 'Shared',
+        what: 'Verified name and account identifier', meta: 'Today · signed in with Face ID',
+      };
+      set({ ...state, handoff: null, log: [entry, ...state.log] });
+    } else changeHandoff(sending, null);
+  } catch {
+    changeHandoff(sending, freshSignIn(request) ? 'failed' : 'expired');
+  }
 }
 
 export function goToIRS() {
@@ -304,6 +397,102 @@ export function addDelegate(delegate: Delegate) {
       meta: `${agency} · ${until}`, status: 'Active', delegate,
     }, ...state.log],
   });
+}
+
+export function pullRecord(id: RecordId, file: AgencyFile) {
+  if (state.files[id] !== file || state.copies[id] === file) return;
+  set({
+    ...state,
+    copies: { ...state.copies, [id]: file },
+    log: [{
+      id: `pull-${++sequence}`, icon: 'doc', title: file.agency, what: file.title,
+      meta: `Your wallet only · ${TODAY}`, status: 'Pulled', pull: id,
+    }, ...state.log],
+  });
+}
+
+export function exportRecord(id: RecordId, copy: AgencyFile, format: Format) {
+  if (state.copies[id] !== copy) return;
+  set({
+    ...state,
+    log: [{
+      id: `export-${++sequence}`, icon: 'doc', title: `${copy.short} · ${format}`,
+      what: 'Your wallet can’t see where the file went.',
+      meta: `${copy.title} · ${TODAY}`, status: 'Exported',
+    }, ...state.log],
+  });
+}
+
+function waitingForAnswer({ files, log, address, sending }: State) {
+  return recordRequests(files, log, address).filter((request) => request.id !== sending?.delivery.plan.id);
+}
+
+export function useRecordRequests() {
+  return waitingForAnswer(useWallet());
+}
+
+export function dismissRecordRequest(id: RecordRequestId) {
+  const request = waitingForAnswer(state).find((item) => item.id === id);
+  if (!request) return;
+  const title = state.files[request.to]!.short;
+  set({
+    ...state,
+    log: [{
+      id: `decision-${++sequence}`, request: id, title: `${title} request`, icon: 'building',
+      what: 'Nothing shared', meta: `${request.summary} · ${TODAY}`,
+      status: request.blocked ? 'Blocked' : 'Declined',
+    }, ...state.log],
+  });
+}
+
+export function approveDelivery(id: RecordRequestId, chosen: string[], ongoing: boolean) {
+  if (state.sending) return;
+  const plan = waitingForAnswer(state).find((item) => item.id === id);
+  if (!plan || plan.blocked) return;
+  const file = origin(plan.from, state.files, state.address.current);
+  if (!file || chosen.some((key) => !plan.fields.includes(key))) return;
+  if (ongoing && (!plan.ongoing || activeShare(plan, state.log))) return;
+  if (chosen.filter(isEarnings).length > 1) return;
+  if (plan.fields.some((key) => !plan.optional?.includes(key) && !chosen.includes(key))) return;
+  const facts: Delivery['facts'] = plan.fields.filter((key) => chosen.includes(key)).map((key) => [key, file.fields[key]]);
+  if (!facts.length || facts.some(([, value]) => !value)) return;
+  const updates = plan.from === 'verified' ? mailShares(state.log) : [];
+  const delivery = { id: `approval-${++sequence}`, plan, facts: plan.refusal ? [] : facts, ongoing, updates };
+  set({ ...state, sending: { delivery, step: 0 } });
+  return delivery;
+}
+
+export function advanceDelivery(delivery: Delivery, step: number) {
+  if (state.sending?.delivery !== delivery || state.sending.step >= step) return;
+  const { plan, ongoing, facts, updates } = delivery;
+  if (step < 3 + updates.length) {
+    set({ ...state, sending: { delivery, step } });
+    return;
+  }
+  const { refusal, correction, update } = plan;
+  const files = { ...state.files };
+  const direct = { to: plan.to, purpose: plan.purpose, from: plan.from, automatic: false };
+  const later = updates.filter((share) => state.log.some((e) => e.id === share.id && e.status === 'Active'))
+    .map((share) => ({ ...share, from: 'usps' as const, automatic: true }));
+  const entries = [direct, ...later].map(({ to, purpose, from, automatic }): LogEntry => {
+    const agency = files[to]!;
+    const value = facts.find(([key]) => key === update)?.[1];
+    if (!refusal && update && value && value !== agency.fields[update]) {
+      const forwarding: AgencyFile['fields'] = to === 'usps' ? { From: agency.fields[update], 'Start date': TODAY } : {};
+      files[to] = { ...agency, fields: { ...agency.fields, ...forwarding, [update]: value }, updated: TODAY };
+    }
+    const access = refusal ? 'No access' : correction ? 'Correction requested' : ongoing ? 'Ongoing' : automatic ? 'Automatic update' : 'Once';
+    const sender = origin(from, files, state.address.current)!.short;
+    return {
+      id: `${delivery.id}-${to}`, title: `${sender}${automatic ? ' update' : ''} to ${agency.short}`, icon: 'doc',
+      what: refusal ? 'Nothing shared' : facts.map(([key]) => key === 'Parent of' ? 'Family link' : key).join(', '),
+      meta: `${access} · Requested by ${agency.short} · ${TODAY}`,
+      status: refusal ? 'Refused' : correction ? 'In review' : ongoing ? 'Active' : 'Shared',
+      request: automatic ? undefined : plan.id,
+      receipt: { from, to, purpose, facts, refusal, correction, updated: from === 'verified' ? TODAY : files[from]?.updated },
+    };
+  });
+  set({ ...state, files, sending: null, log: [...entries, ...state.log] });
 }
 
 export function approveRefund(account: BankAccount) {
@@ -454,13 +643,18 @@ export function useAsks(): Ask[] {
 export function show(showing: Showing) {
   if (!state.proof) return;
   const what = `${showing.what} · ${showing.shown}`;
-  const title = showing.recipient ?? (showing.checkpoint ? 'TSA checkpoint' : 'Shown in person');
+  const title = showing.recipient ?? (showing.checkpoint ? 'TSA checkpoint' : showing.to ?? 'Shown in person');
   const meta = showing.checkpoint ? `${showing.checkpoint} · one check, today` : 'A code · today';
   set({
     ...state,
     showing: { ...showing, expiresAt: Math.min(Date.now() + CODE_SECONDS * 1000, showing.validUntil ?? Infinity) },
     log: [{ id: `shown-${++sequence}`, icon: 'qr', title, what, meta, status: 'Shared' }, ...state.log],
   });
+}
+
+export function declineInPerson(to: string, what: string) {
+  if (!state.proof) return;
+  set({ ...state, log: [{ id: `declined-${++sequence}`, icon: 'qr', title: to, what, meta: 'Nothing shared · today', status: 'Declined' }, ...state.log] });
 }
 
 export function clearShowing() {
@@ -492,6 +686,7 @@ export function useShowing() {
 export function addPass() {
   if (state.order.includes('parks')) return;
   const pass = PERSONAS[state.personaId].pass;
+  if (!pass) return;
   set({
     ...state,
     order: [...state.order, 'parks'],
@@ -504,10 +699,13 @@ export function addPass() {
 export function addChild() {
   const child = PERSONAS[state.personaId].nextChild;
   if (state.children.includes(child)) return;
+  const children = [...state.children, child];
+  const ssa = state.files.ssa;
   set({
     ...state,
     childNew: true,
-    children: [...state.children, child],
+    children,
+    files: ssa ? { ...state.files, ssa: { ...ssa, title: 'Earnings and family', updated: TODAY, fields: { ...ssa.fields, ...familyFields(children) } } } : state.files,
     order: state.order.includes('family') ? state.order : [...state.order, 'family'],
     fresh: state.order.includes('family') ? state.fresh : 'family',
     log: [{ id: 'child', icon: 'person', title: 'Records check', what: `Parent of ${child.name}: two sources agree`, meta: 'SSA, IRS, State · today', status: 'Shared' }, ...state.log],
@@ -532,11 +730,11 @@ export function moveTo(address: string) {
 export function confirmMove() {
   const { pending } = state.address;
   if (!pending) return;
-  set({ ...state, address: { current: pending, pending: null } });
+  set({ ...state, address: { current: pending, pending: null, version: state.address.version + 1 } });
 }
 
 function end(entries: LogEntry[], text: string): Ended {
-  const ended = entries.map((e): LogEntry => ({ ...e, status: 'Ended', meta: `${e.meta.split(' · ')[0]} · ended today` }));
+  const ended = entries.map((e): LogEntry => ({ ...e, status: 'Ended', meta: e.receipt ? 'Updates ended today · Earlier copies remain' : `${e.meta.split(' · ')[0]} · ended today` }));
   const originals = new Map(ended.map((e, i) => [e, entries[i]]));
   set({ ...state, log: [...ended, ...state.log.filter((e) => !entries.includes(e))] });
   return { text, undo: () => set({ ...state, log: state.log.map((e) => originals.get(e) ?? e) }) };

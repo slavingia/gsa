@@ -1,18 +1,19 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 
 import { useShort } from '../frame';
-import { goToIRS, usePersona } from '../store';
+import { advanceHandoff, finishHandoff, goToIRS, usePersona, type Handoff } from '../store';
 import { type } from '../theme';
 import { Mark, StateTile } from './marks';
 import { Tap } from './motion';
 import { Action, blue, Body, gray, ink, Link, LoginHeader, Page, Title } from './portal/page';
 import { Icon, Txt } from './ui';
 
-export function Start() {
+export function Start({ handoff }: { handoff?: Handoff }) {
   const person = usePersona();
   const utah = person.id === 'jordan';
   const short = useShort();
+  const title = handoff ? titles[handoff.step] : 'Verify your identity';
   const account = (
     <Tap accessibilityRole="button" accessibilityLabel={`Account and settings, ${person.initials}`} onPress={() => router.push('/account')}
       style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8F1FA' }}>
@@ -20,34 +21,102 @@ export function Start() {
     </Tap>
   );
   return (
-    <Page title="Verify your identity" header={<LoginHeader right={account} />}>
+    <Page title={title} header={<LoginHeader right={handoff ? null : account} />}>
       <View style={{ paddingHorizontal: 22, paddingTop: short ? 18 : 32, paddingBottom: 15, gap: short ? 12 : 20 }}>
         <View style={{ gap: 10 }}>
-          <Title>Verify your identity</Title>
-          <Body>Before you can access your IRS account, we need to make sure it’s you.</Body>
+          <Title>{title}</Title>
+          {!handoff && <Body>Before you can access your IRS account, we need to make sure it’s you.</Body>}
         </View>
-        <View style={{ borderWidth: 1, borderColor: '#B6C3D0', borderRadius: 7, padding: short ? 14 : 18, gap: short ? 10 : 15 }}>
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            {utah ? <StateTile size={45} /> : <Mark name="state" size={45} />}
-            <View style={{ flex: 1, gap: 3 }}>
-              <Txt style={type(18, 23, 700, ink)}>{utah ? 'Utah digital identity' : 'U.S. passport'}</Txt>
-              <Txt style={type(14, 19, 400, gray)}>{utah ? 'Endorsed by Utah · in your phone’s wallet' : 'Department of State'}</Txt>
+        {handoff ? <SignInDecision handoff={handoff} /> : <>
+          <View style={{ borderWidth: 1, borderColor: '#B6C3D0', borderRadius: 7, padding: short ? 14 : 18, gap: short ? 10 : 15 }}>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              {utah ? <StateTile size={45} /> : <Mark name="state" size={45} />}
+              <View style={{ flex: 1, gap: 3 }}>
+                <Txt style={type(18, 23, 700, ink)}>{utah ? 'Utah digital identity' : 'U.S. passport'}</Txt>
+                <Txt style={type(14, 19, 400, gray)}>{utah ? 'Endorsed by Utah · in your phone’s wallet' : 'Department of State'}</Txt>
+              </View>
+            </View>
+            <Body>{utah ? 'Present it from the wallet on your phone. No selfie or photo of your ID.' : 'North Carolina doesn’t issue mobile IDs yet. Your passport has your current name.'}</Body>
+            <Action label={utah ? 'Use Utah digital identity' : 'Use passport chip'} onPress={() => router.push(utah ? '/verify' : '/alternative?method=passport')} />
+            <View style={{ alignItems: 'center', marginBottom: -5 }}>
+              <Link label="Other ways to verify" onPress={() => router.push('/ways')} center />
             </View>
           </View>
-          <Body>{utah ? 'Present it from the wallet on your phone. No selfie or photo of your ID.' : 'North Carolina doesn’t issue mobile IDs yet. Your passport has your current name.'}</Body>
-          <Action label={utah ? 'Use Utah digital identity' : 'Use passport chip'} onPress={() => router.push(utah ? '/verify' : '/alternative?method=passport')} />
-          <View style={{ alignItems: 'center', marginBottom: -5 }}>
-            <Link label="Other ways to verify" onPress={() => router.push('/ways')} center />
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+            <Icon name="lock" size={19} color={blue} />
+            <View style={{ flex: 1 }}>
+              <Body small>{utah ? 'We ask only for what this sign-in needs. The IRS gets your verified name and an identifier for your account. It won’t see your ID.' : 'The IRS gets your verified name and an identifier for your account. It won’t see your ID or selfie.'}</Body>
+            </View>
           </View>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-          <Icon name="lock" size={19} color={blue} />
-          <View style={{ flex: 1 }}>
-            <Body small>{utah ? 'We ask only for what this sign-in needs. The IRS gets your verified name and an identifier for your account. It won’t see your ID.' : 'The IRS gets your verified name and an identifier for your account. It won’t see your ID or selfie.'}</Body>
-          </View>
-        </View>
-        <Link label="Cancel and return to IRS" onPress={goToIRS} center />
+          <Link label="Cancel and return to IRS" onPress={goToIRS} center />
+        </>}
       </View>
     </Page>
+  );
+}
+
+const titles = {
+  opening: 'Sign in to the IRS',
+  face: 'Check it’s you',
+  review: 'Sign in to the IRS',
+  retry: 'Try Face ID again',
+  sending: 'Returning to the IRS',
+  rejected: 'Request not accepted',
+  failed: 'IRS app unavailable',
+  expired: 'Request expired',
+  different: 'A different wallet is open',
+};
+
+function SignInDecision({ handoff }: { handoff: Handoff }) {
+  const { step } = handoff;
+  const person = usePersona();
+  const cancel = () => void finishHandoff(handoff);
+  if (step === 'face' || step === 'sending' || step === 'opening') {
+    return <Body>{step === 'sending' ? 'Opening the IRS app…' : 'Use Face ID to continue with Login.gov.'}</Body>;
+  }
+  if (step === 'review') {
+    return (
+      <>
+        <Body>The IRS app wants to sign you in. If you confirm, it will receive these two things.</Body>
+        <View style={{ borderColor: '#B6C3D0', borderWidth: 1, borderRadius: 7 }}>
+          {[
+            ['Verified name', person.name],
+            ['Account identifier', 'A number just for the IRS app'],
+          ].map(([label, value], index) => (
+            <View key={label} style={{ padding: 16, gap: 4, borderTopWidth: index, borderColor: '#D6D7D9' }}>
+              <Txt style={type(17, 22, 700, ink)}>{label}</Txt>
+              <Body>{value}</Body>
+            </View>
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Icon name="lock" size={19} color={blue} />
+          <View style={{ flex: 1 }}>
+            <Body small>Checked with Face ID on this phone. Your cards, address and photo stay here.</Body>
+          </View>
+        </View>
+        <View style={{ gap: 12 }}>
+          <Action label="Confirm and return to IRS" onPress={() => {
+            if (AppState.currentState === 'active') void finishHandoff(handoff, true);
+          }} />
+          <Action label="Cancel" onPress={cancel} outline />
+        </View>
+      </>
+    );
+  }
+  if (step === 'retry' || step === 'different') {
+    return (
+      <>
+        <Body>{step === 'retry' ? 'We couldn’t check Face ID. Nothing was shared.' : 'This request needs Jordan’s verified wallet. Choose Already verified and start again in the IRS app.'}</Body>
+        {step === 'retry' && <Action label="Try again" onPress={() => advanceHandoff(handoff)} />}
+        <Action label="Cancel" onPress={cancel} outline />
+      </>
+    );
+  }
+  return (
+    <>
+      <Body>{step === 'rejected' ? 'We couldn’t verify this sign-in request. ' : ''}Nothing was shared. Start again in the IRS app.</Body>
+      <Action label="Done" onPress={cancel} />
+    </>
   );
 }

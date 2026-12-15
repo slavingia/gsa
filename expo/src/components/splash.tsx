@@ -1,0 +1,98 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { feel, SPRING, timeline } from '../feel';
+import { type } from '../theme';
+import { PrintedMark } from './marks';
+import { DENIM } from './screen';
+import { Texture } from './texture';
+import { Txt } from './ui';
+
+const HOLD = 950;
+const LEAVE = 240;
+const PRESS = 500;
+
+export function Splash({ onDone, onChoose }: { onDone: () => void; onChoose: () => void }) {
+  const insets = useSafeAreaInsets();
+  const still = useReducedMotion();
+  const arrive = useSharedValue(0);
+  const leave = useSharedValue(1);
+  const [held, setHeld] = useState(false);
+  const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const done = useRef(onDone);
+  const choose = useRef(onChoose);
+  useEffect(() => {
+    done.current = onDone;
+    choose.current = onChoose;
+  });
+  useEffect(() => {
+    arrive.set(withSpring(1, SPRING.rise));
+  }, [arrive]);
+  useEffect(() => {
+    if (held) return;
+    if (still) return timeline([[HOLD, () => done.current()]]);
+    return timeline([
+      [HOLD, () => leave.set(withTiming(0, { duration: LEAVE }))],
+      [HOLD + LEAVE, () => done.current()],
+    ]);
+  }, [held, leave, still]);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'p' && !e.metaKey && !e.ctrlKey && !e.altKey) choose.current();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
+  useEffect(() => () => clearTimeout(press.current), []);
+  const down = () => {
+    setHeld(true);
+    clearTimeout(press.current);
+    press.current = setTimeout(() => {
+      feel('select', 'medium');
+      choose.current();
+    }, PRESS);
+  };
+  const up = () => {
+    clearTimeout(press.current);
+    setHeld(false);
+  };
+  const cover = useAnimatedStyle(() => ({ opacity: leave.value }));
+  const mark = useAnimatedStyle(() => ({ opacity: Math.min(1, arrive.value * 1.6), transform: [{ scale: 0.9 + 0.1 * arrive.value }] }));
+  return (
+    <Animated.View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 60 }, cover]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Login.gov"
+        accessibilityHint="Hold to choose a person"
+        accessibilityActions={[{ name: 'longpress', label: 'Choose a person' }]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'longpress') choose.current();
+        }}
+        onPressIn={down}
+        onPressOut={up}
+        style={{ flex: 1 }}>
+        <Texture source={DENIM} style={{ flex: 1 }}>
+          <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
+          <View style={{ paddingTop: Math.max(insets.top, 10), alignItems: 'center' }}>
+            <View style={{ height: 26, paddingHorizontal: 13, borderRadius: 13, backgroundColor: 'rgba(6,11,26,0.78)', justifyContent: 'center' }}>
+              <Txt style={type(11.5, 16, 600, '#FFFFFF')}>Concept, sample data</Txt>
+            </View>
+          </View>
+          <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 }, mark]}>
+            <View style={{ borderRadius: 19, overflow: 'hidden' }}>
+              <PrintedMark name="login" width={84} />
+            </View>
+            <PrintedMark name="white" width={185} height={25} />
+          </Animated.View>
+          <View style={{ alignItems: 'center', paddingBottom: Math.max(insets.bottom, 14) + 14 }}>
+            <Txt style={type(13, 18, 500, 'rgba(255,255,255,0.62)')}>Hold to choose a person</Txt>
+          </View>
+        </Texture>
+      </Pressable>
+    </Animated.View>
+  );
+}

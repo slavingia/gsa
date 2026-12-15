@@ -1,5 +1,6 @@
 import { Image, Text, View } from 'react-native';
 
+import type { PersonaId } from '../data';
 import { usePersona } from '../store';
 
 const marks = {
@@ -49,11 +50,11 @@ export function StateTile({ size }: { size: number }) {
   );
 }
 
-const portraits = {
+const portraits: Partial<Record<PersonaId, number>> = {
   jordan: require('../../assets/portraits/jordan.jpg'),
   casey: require('../../assets/portraits/casey.jpg'),
 };
-const selfies = {
+const selfies: Partial<Record<PersonaId, number>> = {
   jordan: require('../../assets/portraits/jordan-selfie.jpg'),
   casey: require('../../assets/portraits/casey-selfie.jpg'),
 };
@@ -67,7 +68,7 @@ export function Portrait({ size, ghost, selfie, square }: { size: number; ghost?
   return (
     <View accessible={!ghost} aria-hidden={!!ghost} accessibilityRole="image" accessibilityLabel={`${person.first}’s ${selfie ? 'selfie' : 'portrait'}`}
       style={{ height: square ? size * 208 / 180 : size, width: size, overflow: 'hidden', borderRadius: square ? 2 : size / 2, backgroundColor: '#63C3EB', opacity: ghost ? 0.17 : 1 }}>
-      {selfie ? <Selfie /> : <Image accessible={false} source={portraits[person.id]} style={{ width: '100%', height: '100%' }} />}
+      {!portraits[person.id] ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#35506E' }}><Text style={{ fontFamily: 'PublicSans_700Bold', fontSize: size * 0.36, color: '#FFFFFF' }}>{person.initials}</Text></View> : selfie ? <Selfie /> : <Image accessible={false} source={portraits[person.id]} style={{ width: '100%', height: '100%' }} />}
     </View>
   );
 }

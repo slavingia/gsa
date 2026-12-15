@@ -4,21 +4,24 @@ import { PublicSans_600SemiBold } from '@expo-google-fonts/public-sans/600SemiBo
 import { PublicSans_700Bold } from '@expo-google-fonts/public-sans/700Bold';
 import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800ExtraBold';
 import { useFonts } from 'expo-font';
-import { router, SplashScreen, Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
+import { router, SplashScreen, Stack, usePathname, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { Linking, Platform, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { agencyFonts } from '../agency-fonts';
+import { FaceId } from '../components/faceid';
 import { Tap } from '../components/motion';
 import { RefundTransfer } from '../components/refund-transfer';
+import { Splash } from '../components/splash';
+import { Start } from '../components/start';
+import { RecordTransfer } from '../records/transfer';
 import { loadSounds } from '../feel';
 import { FrameContext } from '../frame';
-import { useSignIn } from '../proof/simulator';
-import { clearShowing, useWallet } from '../store';
+import { advanceHandoff, changeHandoff, clearShowing, replayOpening, resumingIncome, useWallet } from '../store';
 import { C } from '../theme';
 
 // Keep the splash up until the typeface is ready, so the first frame is the real one.
@@ -32,6 +35,13 @@ export default function Layout() {
   useEffect(() => {
     if (ready || error) SplashScreen.hide();
   }, [ready, error]);
+
+  useEffect(() => {
+    const start = process.env.EXPO_PUBLIC_START_AT;
+    if (!ready || !start) return;
+    const timer = setTimeout(() => router.push(start as Href), 600);
+    return () => clearTimeout(timer);
+  }, [ready]);
 
   if (!ready && !error) {
     return (
@@ -67,9 +77,53 @@ function WalletFrame() {
         }>
         <FrameContext.Provider value={{ width, height, framed }}>
           <Routes />
+          <Opening />
           <RefundTransfer />
+          <RecordTransfer />
         </FrameContext.Provider>
       </View>
+    </View>
+  );
+}
+
+function Opening() {
+  const { handoff } = useWallet();
+  const [opened, setOpened] = useState(resumingIncome);
+  useEffect(() => {
+    if (!handoff?.request || ['sending', 'expired', 'failed'].includes(handoff.step)) return;
+    const timer = setTimeout(() => changeHandoff(handoff, 'expired'), (handoff.request.iat + 300) * 1000 - Date.now());
+    return () => clearTimeout(timer);
+  }, [handoff]);
+  useEffect(() => {
+    if (handoff?.step !== 'review') return;
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'background') changeHandoff(handoff, 'retry');
+    });
+    return () => listener.remove();
+  }, [handoff]);
+  if (!opened || handoff?.step === 'opening') {
+    return (
+      <Splash
+        onChoose={() => {
+          setOpened(true);
+          if (handoff) changeHandoff(handoff, null);
+          router.push('/personas');
+        }}
+        onDone={() => {
+          setOpened(true);
+          if (handoff) advanceHandoff(handoff);
+          else replayOpening();
+        }}
+      />
+    );
+  }
+  if (!handoff) return null;
+  const face = handoff.step === 'face';
+  if (face && Platform.OS === 'web') return <FaceId handoff={handoff} />;
+  return (
+    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 60 }]}>
+      <Start handoff={handoff} />
+      {face && <FaceId handoff={handoff} />}
     </View>
   );
 }
@@ -77,10 +131,6 @@ function WalletFrame() {
 function Routes() {
   const pathname = usePathname();
   const { proof, personaId } = useWallet();
-  const request = useSignIn();
-  useEffect(() => {
-    if (request && pathname !== '/sign-in') router.push('/sign-in');
-  }, [pathname, request]);
   const still = useReducedMotion();
   const sheet = still ? 'none' : 'slide_from_bottom';
   const result = still ? 'none' : 'fade';
@@ -90,7 +140,7 @@ function Routes() {
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
       <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
-      <Stack.Screen name="sign-in" options={{ title: 'Sign-in request', gestureEnabled: false, animation: result }} />
+      <Stack.Screen name="personas" options={{ title: 'Choose a person', animation: sheet }} />
       <Stack.Protected guard={!proof}>
         <Stack.Screen name="alternative" options={{ title: 'Verify your identity' }} />
         <Stack.Protected guard={personaId === 'jordan'}>
@@ -98,9 +148,16 @@ function Routes() {
           <Stack.Screen name="fields" options={{ title: 'Data fields' }} />
         </Stack.Protected>
         <Stack.Screen name="ways" options={{ title: 'Other ways to verify' }} />
+        <Stack.Screen name="itin" options={{ title: 'Verify without an SSN', animation: sheet }} />
+        <Stack.Screen name="itin-chip" options={{ title: 'Read your passport' }} />
+        <Stack.Screen name="itin-check" options={{ title: 'IRS record check' }} />
         <Stack.Screen name="coverage" options={{ title: 'Mobile IDs by state' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!proof}>
+        <Stack.Screen name="record-list" options={{ title: 'Agencies' }} />
+        <Stack.Screen name="record" options={{ title: 'Agency record' }} />
+        <Stack.Screen name="compare" options={{ title: 'Compare records' }} />
+        <Stack.Screen name="record-request" options={{ title: 'Record request', animation: sheet }} />
         <Stack.Screen name="income-request" options={{ title: 'Proof of income', animation: sheet }} />
         <Stack.Screen name="income" options={{ title: 'Income proof' }} />
         <Stack.Screen name="person" options={{ title: 'Verified person' }} />
@@ -113,6 +170,8 @@ function Routes() {
         <Stack.Screen name="passport" options={{ title: 'U.S. Passport' }} />
         <Stack.Screen name="license" options={{ title: 'Driver’s license' }} />
         <Stack.Screen name="parks" options={{ title: 'National parks pass' }} />
+        <Stack.Screen name="taxid" options={{ title: 'Taxpayer ID' }} />
+        <Stack.Screen name="itin-done" options={{ title: 'You are verified', animation: result }} />
         <Stack.Screen name="present" options={{ title: 'Show this code' }} />
         <Stack.Screen name="arrival" options={{ title: 'Coming home' }} />
         <Stack.Screen name="checkpoint" options={{ title: 'TSA checkpoint' }} />
@@ -134,6 +193,8 @@ function Routes() {
         <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: result }} />
         <Stack.Screen name="arrange" options={{ title: 'Arrange cards' }} />
         <Stack.Protected guard={personaId === 'jordan'}>
+          <Stack.Screen name="marriage" options={{ title: 'Marriage' }} />
+          <Stack.Screen name="tow" options={{ title: 'Release request', animation: sheet }} />
           <Stack.Screen name="renewal" options={{ title: 'Medicaid review', animation: sheet }} />
           <Stack.Screen name="renewal-change" options={{ title: 'What changed?', animation: sheet }} />
           <Stack.Screen name="renewal-check" options={{ title: 'Checking records' }} />
@@ -143,6 +204,11 @@ function Routes() {
           <Stack.Screen name="snap" options={{ title: 'SNAP review', animation: sheet }} />
         </Stack.Protected>
       </Stack.Protected>
+      <Stack.Screen name="chip" options={{ title: 'Read a passport chip' }} />
+      <Stack.Screen name="mobile-id" options={{ title: 'Ask for a mobile ID' }} />
+      <Stack.Screen name="nearby" options={{ title: 'Read an ID nearby' }} />
+      <Stack.Screen name="piv" options={{ title: 'Read a federal ID card' }} />
+      <Stack.Screen name="license-scan" options={{ title: 'Read a license barcode' }} />
       <Stack.Screen name="account" options={{ title: 'Account', animation: sheet }} />
       <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
     </Stack>

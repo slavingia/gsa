@@ -7,10 +7,12 @@ import { Icon, Txt } from '../components/ui';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
 import { methods, options } from '../proof/options';
+import { usePersona } from '../store';
 import { type } from '../theme';
 
 export default function Ways() {
   const short = useShort();
+  const { itin } = usePersona();
   return (
     <Page title="Other ways to verify" header={<LoginHeader right={<Close onPress={closeFlow} />} />} enter={false}>
       <View style={{ padding: 20, gap: short ? 10 : 18 }}>
@@ -20,7 +22,7 @@ export default function Ways() {
           {methods.map((method) => {
             const { title, sub, icon } = options[method];
             return (
-              <Tap key={method} accessibilityRole="button" accessibilityLabel={`${title} ${sub}`} onPress={() => router.push({ pathname: '/alternative', params: { method } })}
+              <Tap key={method} accessibilityRole="button" accessibilityLabel={`${title} ${sub}`} onPress={() => (itin && method === 'agency' ? router.push('/itin') : router.push({ pathname: '/alternative', params: { method } }))}
                 highlight="#E6F3FF" scale={0.99} style={{ flexDirection: 'row', gap: 13, alignItems: 'center', minHeight: short ? 69 : 82, borderBottomWidth: 1, borderColor: '#D6D7D9', paddingVertical: 9 }}>
                 <Icon name={icon} size={25} color={blue} />
                 <View style={{ flex: 1, gap: 3 }}>

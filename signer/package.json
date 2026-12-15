@@ -1,0 +1,12 @@
+{
+  "name": "reader-signer",
+  "private": true,
+  "type": "module",
+  "description": "Signs one mobile ID request per call with a reader key that never reaches the page.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "dev-ca": "node dev-ca.mjs"
+  }
+}

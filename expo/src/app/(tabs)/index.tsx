@@ -4,17 +4,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FullCard } from '../../components/cards';
 import { geometry } from '../../components/faces/geometry';
-import { Avatar, Button } from '../../components/glass';
+import { Avatar, Button, Glass } from '../../components/glass';
+import { Tap } from '../../components/motion';
 import { IRS } from '../../components/portal/irs';
 import { Notification, Review } from '../../components/portal/review';
 import { Screen } from '../../components/screen';
 import { Start } from '../../components/start';
 import { PeekStack } from '../../components/stack';
-import { Txt } from '../../components/ui';
+import { Icon, Txt } from '../../components/ui';
 import { heldFor } from '../../data';
 import { feel, timeline } from '../../feel';
 import { useFrame, useShort } from '../../frame';
-import { dismissReviewAlert, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
+import { difference } from '../../records/compare';
+import { openRecord } from '../../records/directory';
+import { dateInReview } from '../../records/routes';
+import { dismissReviewAlert, takeLanding, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
 export default function Wallet() {
@@ -44,9 +48,18 @@ function ReviewAlert() {
 }
 
 function VerifiedWallet() {
-  const { opening, order, children } = useWallet();
+  const { opening, order, children, files, copies, log } = useWallet();
+  useEffect(() => {
+    const to = takeLanding();
+    if (to) router.navigate(to);
+  }, [opening]);
   const person = usePersona();
   const delegates = useDelegates();
+  const mismatch = difference(files);
+  const birthDate = copies.dmv?.fields['Date of birth'];
+  const datesDiffer = birthDate && birthDate !== files.state?.fields['Date of birth'];
+  const dateStatus = dateInReview(log) ? 'Date in review' : 'Dates differ';
+  const comparison = mismatch?.label ?? (datesDiffer ? dateStatus : undefined);
   const frame = useFrame();
   const insets = useSafeAreaInsets();
   const count = order.length;
@@ -84,6 +97,14 @@ function VerifiedWallet() {
       nav={compact ? 'plus' : undefined}
       tabs
       overlay={<ReviewAlert key={playing} />}
+      besideTitle={comparison ? (
+        <Tap accessibilityRole="button" accessibilityLabel={comparison} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={() => mismatch ? router.push('/compare') : openRecord('dmv')}>
+          <Glass radius={18} style={{ height: 36, paddingLeft: 14, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>{comparison}</Txt>
+            <Icon name="next" size={16} color="#FFFFFF" />
+          </Glass>
+        </Tap>
+      ) : null}
       right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
       stack={<PeekStack key={playing} ids={order} step={step} />}
       card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp height={height} tilt="free" onPress={() => router.push('/person')} design="person" />}

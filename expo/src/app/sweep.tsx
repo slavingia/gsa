@@ -20,6 +20,7 @@ const HOLDER: Record<Exclude<CardId, 'refund' | 'medicaid' | 'income'>, string> 
   license: 'State DMV',
   family: 'Social Security',
   veteran: 'Veterans Affairs',
+  itin: 'Internal Revenue Service',
   employee: 'Treasury',
   cac: 'Defense Department',
   parks: 'National Park Service',
@@ -35,11 +36,12 @@ export default function Sweep() {
   const { order } = useWallet();
   // What was true when the screen opened, so the list does not change under the reader once the pass is added.
   const [cards] = useState(order);
-  const hasPass = cards.includes('parks');
+  const pass = person.pass;
+  const hasPass = cards.includes('parks') || !pass;
   const held = ALL_CARDS.filter((c): c is keyof typeof HOLDER => Object.hasOwn(HOLDER, c) && c !== 'parks' && cards.includes(c));
   const sources: Source[] = [
     ...held.map((c): Source => ({ left: <CardTile id={c} />, title: c === 'license' ? person.license.issuer : HOLDER[c], sub: CARDS[c].title, result: 'In wallet', tone: 'plain' })),
-    { title: HOLDER.parks, sub: CARDS.parks.title, left: <CardTile id="parks" />, result: hasPass ? 'In wallet' : 'New', tone: hasPass ? 'plain' : 'new' },
+    ...(pass ? [{ title: HOLDER.parks, sub: CARDS.parks.title, left: <CardTile id="parks" />, result: hasPass ? 'In wallet' : 'New', tone: hasPass ? 'plain' : 'new' } satisfies Source] : []),
   ];
   const [done, setDone] = useState(false);
   const step = useAnswers(sources.length, {
@@ -64,11 +66,11 @@ export default function Sweep() {
       <View style={{ marginTop: short ? 8 : 16 }}>
         <Answers sources={sources} step={step} />
       </View>
-      {found ? (
+      {found && pass ? (
         <Rise from={10}>
           <Heading>New for you</Heading>
           <Sheet>
-            <Row first minHeight={68} left={<CardTile id="parks" />} title={person.pass.kind} sub={short ? person.pass.why : `${person.pass.why} · ${person.pass.from} confirms it`} right={<Status>Free</Status>} />
+            <Row first minHeight={68} left={<CardTile id="parks" />} title={pass.kind} sub={short ? pass.why : `${pass.why} · ${pass.from} confirms it`} right={<Status>Free</Status>} />
           </Sheet>
         </Rise>
       ) : null}

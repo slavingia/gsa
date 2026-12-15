@@ -1,7 +1,10 @@
 // The sample people and cards the prototype can show. Every name and record here is made up.
+import { sample as wed } from './proof/marriage.json';
 import { sample } from './proof/utah.json';
+import type { Receipt, RecordRequestId } from './records/routes';
+import type { RecordId } from './records/files';
 
-export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund' | 'medicaid' | 'income';
+export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund' | 'medicaid' | 'itin' | 'income';
 
 export function moved(list: CardId[], from: number, to: number) {
   const next = list.slice();
@@ -16,7 +19,7 @@ export type CardDef = {
   /** Who issues it, as it reads after "from" or "asking". */
   from: string;
   /** Screen that opens when the card is tapped or carried out of the pocket. */
-  href: `/${CardId}`;
+  href: `/${Exclude<CardId, 'itin'>}` | '/taxid';
 };
 
 export const CARDS: Record<CardId, CardDef> = {
@@ -82,6 +85,12 @@ export const CARDS: Record<CardId, CardDef> = {
     from: 'DWS',
     href: '/medicaid',
   },
+  itin: {
+    title: 'Taxpayer ID',
+    issuer: 'Internal Revenue Service',
+    from: 'the IRS',
+    href: '/taxid',
+  },
 };
 
 /** Every card there is, in the order they are drawn. A person holds some of them. */
@@ -107,13 +116,15 @@ export type LogEntry = {
   title: string;
   what: string;
   meta: string;
-  status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Verified';
+  status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Verified' | 'Pulled' | 'Exported' | 'Refused' | 'Blocked' | 'In review';
+  receipt?: Receipt;
+  pull?: RecordId;
   copy?: Copyable;
   delegate?: Delegate;
-  request?: AskId;
+  request?: AskId | RecordRequestId;
 };
 
-export type PersonaId = 'jordan' | 'casey';
+export type PersonaId = 'jordan' | 'casey' | 'ana';
 
 export type IncomeChange = 'job' | 'hours' | 'lost';
 
@@ -173,8 +184,10 @@ export type Persona = {
   nextChild: Child;
   /** Open requests waiting for an answer. */
   asks: Ask[];
-  /** The pass that "Check for cards" finds. */
-  pass: Pass;
+  /** The pass that "Check for cards" finds, for someone who has earned one. */
+  pass?: Pass;
+  /** Someone with no Social Security number, verified from a passport chip and the record the IRS made when it issued the number. */
+  itin?: { number: string; masked: string; country: string; passportThru: string; since: string };
   /**
    * The facts behind the Verified person card. An ID goes out of date: people move and change their names.
    * The wallet keeps what the ID says apart from what is true now, so nobody has to retype an old address to pass a check.
@@ -183,6 +196,10 @@ export type Persona = {
     /** A name still printed on an ID after a legal name change. */
     oldName?: { name: string; where: string };
     idAddress: string;
+    /** Where that address is printed. Left out, it is the driver’s license. */
+    idSource?: string;
+    /** The record the legal name matches. Left out, it is Social Security. */
+    nameSource?: string;
     currentAddress: string;
     /** Sample addresses to move to. The prototype offers these instead of asking anyone to type one. */
     moves: string[];
@@ -196,7 +213,17 @@ export type Persona = {
     actFor: { shareId: string; title: string; sub: string }[];
   };
   review?: Review;
+  marriage?: Marriage;
   log: LogEntry[];
+};
+
+export type Marriage = {
+  spouse: string;
+  date: string;
+  clerk: string;
+  county: string;
+  record: `•••• ${string}`;
+  tow: { yard: string; vehicle: string; plate: string; lot: string };
 };
 
 export function cardholder(id: CardId, person: Persona) {
@@ -243,6 +270,14 @@ export const PERSONAS: Record<PersonaId, Persona> = {
         { name: 'Morgan Lee', sub: 'Caregiver · verified person', icon: 'heart' },
       ],
       actFor: [{ shareId: 'medicare', title: 'Elena Rivera', sub: 'Your mother · Medicare.gov' }],
+    },
+    marriage: {
+      spouse: `${wed.fields.spouse_given_name} ${wed.fields.spouse_family_name}`,
+      date: 'June 14, 2014',
+      clerk: 'Utah County Clerk',
+      county: 'Provo, Utah County',
+      record: '•••• 4182',
+      tow: { yard: 'Cinderwash Tow Yard', vehicle: '2019 Subaru Outback', plate: 'F48 2RT', lot: 'Ogden lot · row C' },
     },
     review: {
       caseNumber: '•••• 8317',
@@ -310,6 +345,40 @@ export const PERSONAS: Record<PersonaId, Persona> = {
       { id: 'dmv', icon: 'building', title: 'NCDMV', what: 'Verified person, address', meta: 'GSA · one-time, Nov 3', status: 'Shared' },
       { id: 'lease', icon: 'bank', title: 'Apartment application', what: 'Proof of service, income', meta: 'DoD · Oct 12', status: 'Declined' },
     ],
+  },
+  ana: {
+    id: 'ana',
+    passport: { number: 'FZ481207', expires: '14 MAY 2034' },
+    arrival: { code: 'EWR', city: 'Newark', goods: 'Nothing to declare' },
+    name: 'Ana Lima',
+    license: { category: 'D', state: 'New York', agency: 'New York Department of Motor Vehicles', issuer: 'NYDMV', number: '000000000', expires: '02/17/2030' },
+    first: 'Ana',
+    initials: 'AL',
+    about: 'Has an ITIN and no Social Security number',
+    born: '02/17/1991',
+    cards: ['itin'],
+    refund: { amount: '$0', accounts: [] },
+    children: [],
+    nextChild: { name: 'Luca Lima', first: 'Luca', age: 2, born: '06/04/2024' },
+    asks: [],
+    itin: { number: '900-00-0000', masked: '•••-••-0000', country: 'Brazil', passportThru: '05 / 2034', since: '2019' },
+    identity: {
+      idAddress: '18 Kestrelwood St, Newark, NJ 07102',
+      idSource: 'On your IRS record',
+      nameSource: 'your passport and the IRS',
+      currentAddress: '62 Marrowbrook Ave, Queens, NY 11375',
+      moves: ['7 Dunlowe Ct, Elizabeth, NJ 07201', '33 Harrowgate Rd, Yonkers, NY 10701'],
+    },
+    delegation: {
+      agency: 'the IRS',
+      can: ['Talk to the IRS for you', 'See your tax transcripts', 'Answer letters and notices', 'Check on a refund'],
+      people: [
+        { name: 'Rafa Lima', sub: 'Spouse · on your tax return', icon: 'spouse' },
+        { name: 'Dana Cruz', sub: 'Tax preparer · verified person', icon: 'person' },
+      ],
+      actFor: [],
+    },
+    log: [],
   },
 };
 

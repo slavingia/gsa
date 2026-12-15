@@ -11,6 +11,11 @@ export const C = {
   denim: '#283D6C',
   pocket: '#2C4274',
   stage: '#060B1A',
+  cardGreen: '#3B5A45',
+  cardPlum: '#4B3A6B',
+  cardTeal: '#1F5560',
+  cardKhaki: '#6A5B3C',
+  cardRust: '#9C4F1C',
 };
 
 const FAMILY = {

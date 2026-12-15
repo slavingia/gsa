@@ -38,7 +38,7 @@ export function Page({ title, header, background = '#FFFFFF', children, enter = 
   return (
     <FocusRegion title={title}>
       <View style={{ flex: 1, backgroundColor: '#16273D' }}>
-        <View style={{ alignItems: 'center', paddingTop: Math.max(8, safe.top), paddingBottom: 8, backgroundColor: '#F0F0F0' }}>
+        <View style={{ alignItems: 'center', paddingTop: Math.max(8, safe.top), paddingBottom: 8, backgroundColor: Platform.OS === 'web' ? '#F0F0F0' : '#16273D' }}>
           <View style={{ borderRadius: 14, paddingHorizontal: 13, backgroundColor: '#253147', paddingVertical: 4 }}>
             <Txt style={type(11.5, 16, 600, '#FFFFFF')}>Concept, sample data</Txt>
           </View>

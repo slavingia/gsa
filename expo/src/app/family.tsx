@@ -6,7 +6,7 @@ import { FamilyRow } from '../components/family-row';
 import { Button } from '../components/glass';
 import { Flash } from '../components/motion';
 import { Screen } from '../components/screen';
-import { Heading, IconTile, Intro, Row, Sheet, Txt } from '../components/ui';
+import { chevron, Heading, IconTile, Intro, Row, Sheet, Txt } from '../components/ui';
 import { closeFlow } from '../navigation';
 import { sawChild, useAnswer, useFamily } from '../store';
 import { C, onDenim, type } from '../theme';
@@ -65,6 +65,14 @@ export default function Family() {
           </Sheet>
         </Fragment>
       ))}
+      {person.marriage ? (
+        <>
+          <Heading>Marriage</Heading>
+          <Sheet>
+            <Row first left={<IconTile name="spouse" />} title={`Married to ${person.marriage.spouse}`} sub={`${person.marriage.clerk} · signed record`} right={chevron} onPress={() => router.push('/marriage')} />
+          </Sheet>
+        </>
+      ) : null}
     </Screen>
   );
 }

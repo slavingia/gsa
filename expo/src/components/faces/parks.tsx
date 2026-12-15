@@ -15,8 +15,10 @@ const trees = Array.from({ length: 39 }, (_, i) => {
   return `M${i * 9} ${155 + 14 * Math.sin(i / 5)}l8 -${h} 8 ${h}Z`;
 }).join('');
 
+const NONE = { kind: 'Annual Pass', short: 'Annual', thru: '12 / 2027', why: '', proof: '', from: '' };
+
 export function ParksFace({ frame: { unit: width }, pocket, stamp, delay = 0, quiet, details }: Print) {
-  const { pass, name } = usePersona();
+  const { pass = NONE, name } = usePersona();
   const annual = pass.short === 'Annual';
   const header = pocket ? pocket + TUCK : width * 0.153;
   const small = width < 288;
