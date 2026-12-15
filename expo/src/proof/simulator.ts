@@ -6,15 +6,17 @@ import { walletOrigin, walletScheme, type IncomeProof, type Outcome, type Simula
 
 const bridge = Platform.OS === 'ios' ? requireOptionalNativeModule<SimulatorKeys>('WalletDemo') : null;
 export const paired = bridge?.issuer?.() ? bridge : undefined;
-let receive: ((path: string) => void) | undefined;
+let pending: { accept: (path: string) => void; cancel: () => void; signIn?: SignIn } | undefined;
 
 export function incomingLink(path: string, initial: boolean, begin: (request: SignIn | undefined, initial: boolean) => void) {
   if (path.startsWith(walletScheme + 'sign-in')) {
-    begin(paired && readSignIn(paired, path), initial);
+    const request = paired && readSignIn(paired, path);
+    if (request && pending) pending.signIn = request;
+    begin(request, initial);
     return initial ? '/' : null;
   }
   if (paired && path.startsWith(walletScheme + 'income')) {
-    if (receive) receive(path);
+    if (pending) pending.accept(path);
     else return '/income-request?rejected=1';
     return initial ? '/' : null;
   }
@@ -23,6 +25,7 @@ export function incomingLink(path: string, initial: boolean, begin: (request: Si
 
 export async function returnSignIn(request: SignIn, name?: string) {
   if (!paired || !freshSignIn(request)) throw new Error('Unavailable sign-in');
+  if (!name && pending?.signIn === request) pending.cancel();
   await Linking.openURL(signInReply(paired, request, name));
 }
 
@@ -50,12 +53,12 @@ export async function installedIssuer() {
 
 export async function switchForProof(keys: SimulatorKeys, signal: AbortSignal): Promise<IncomeProof | Outcome> {
   try {
-    if (receive || signal.aborted) return 'back';
+    if (pending || signal.aborted) return 'back';
     const { challenge, url } = requestProof(keys);
     return await new Promise<IncomeProof | Outcome>((resolve) => {
       const finish = (result: IncomeProof | Outcome | Promise<IncomeProof | Outcome>) => {
-        if (receive !== accept) return;
-        receive = undefined;
+        if (pending?.accept !== accept) return;
+        pending = undefined;
         clearTimeout(timer);
         signal.removeEventListener('abort', cancel);
         resolve(result);
@@ -63,7 +66,7 @@ export async function switchForProof(keys: SimulatorKeys, signal: AbortSignal): 
       const accept = (path: string) => finish(readProof(keys, path, challenge));
       const cancel = () => finish('back');
       const timer = setTimeout(() => finish('invalid'), 300000);
-      receive = accept;
+      pending = { accept, cancel };
       signal.addEventListener('abort', cancel);
       Linking.openURL(url).catch(() => finish('offline'));
     });

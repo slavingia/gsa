@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, randomBytes, sign, verify } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
 import { readProof, readSignIn, requestProof, signInReply } from '../src/proof/app-link.ts';
@@ -103,4 +104,54 @@ test('signed refusal needs the original nonce and carries no reason or answer', 
   for (const change of [{ agi_under: false }, { status: 'missing' }, { aud: 'other://' }, { nonce: nonce() }]) {
     assert.equal(await readProof(keys, reply(change), challenge, now), 'invalid');
   }
+});
+
+const require = createRequire(import.meta.url);
+require('tsx/cjs');
+const sent = [];
+const stub = (id, exports) => { require.cache[require.resolve(id)] = { loaded: true, exports }; };
+stub('expo', { requireOptionalNativeModule: () => keys });
+stub('react-native', { Platform: { OS: 'ios' }, Linking: { openURL: async (url) => { sent.push(url); } } });
+const { incomingLink, returnSignIn, switchForProof } = require('../src/proof/simulator');
+
+function beginProof(t) {
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  const result = switchForProof(keys, controller.signal);
+  const issued = fromWallet(sent.shift(), 'irs://income#request=', 'income-request');
+  return { controller, result, issued };
+}
+
+function receiveSignIn() {
+  let ask;
+  incomingLink(signIn({ iat: Math.floor(Date.now() / 1000), nonce: nonce() }), false, (request) => { ask = request; });
+  assert.ok(ask);
+  return ask;
+}
+
+test('cancel during sign-in releases the waiting income request without a decision', async (t) => {
+  const { result } = beginProof(t);
+  const ask = receiveSignIn();
+  await returnSignIn(ask);
+  const reply = fromWallet(sent.shift(), 'irs://sign-in#reply=', 'sign-in-reply');
+  assert.equal(reply.status, 'cancelled');
+  assert.equal(reply.nonce, ask.nonce);
+  assert.equal(await Promise.race([result, new Promise((resolve) => setImmediate(resolve, 'waiting'))]), 'back');
+  assert.equal(sent.length, 0);
+});
+
+test('neither a stale cancellation nor successful sign-in closes a new proof request', async (t) => {
+  const old = beginProof(t);
+  const previous = receiveSignIn();
+  old.controller.abort();
+  assert.equal(await old.result, 'back');
+
+  const { result, issued } = beginProof(t);
+  await returnSignIn(previous);
+  assert.equal(fromWallet(sent.shift(), 'irs://sign-in#reply=', 'sign-in-reply').status, 'cancelled');
+  await returnSignIn(receiveSignIn(), 'Jordan Rivera');
+  assert.equal(fromWallet(sent.shift(), 'irs://sign-in#reply=', 'sign-in-reply').status, 'approved');
+  const answer = proof({ nonce: issued.nonce, iat: issued.iat, exp: issued.iat + 2592000 });
+  assert.equal(incomingLink(answer, false, assert.fail), null);
+  assert.deepEqual((await result).attribute, { ...fields, nonce: issued.nonce, iat: issued.iat, exp: issued.iat + 2592000 });
 });
