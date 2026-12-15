@@ -69,8 +69,7 @@ function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boole
 
 type ScreenProps = {
   title: string;
-  /** Left control in the top bar. Tab screens have none. */
-  nav?: 'back' | 'close';
+  nav?: 'back' | 'close' | 'plus';
   /** Sound for going back, when the default does not fit (a card sliding back into the pocket, say). */
   backSound?: Sfx;
   /** Right control in the top bar. */

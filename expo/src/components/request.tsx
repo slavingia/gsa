@@ -85,7 +85,20 @@ export function AccessTerm({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function RequestScreen({ id, title, ask, mark, card, confirmation, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
+type FixedRequest = Pick<RequestProps, 'title' | 'ask' | 'lead' | 'access'> & {
+  mark: ReactNode;
+  name: string;
+  actions: ReactNode;
+  children: ReactNode;
+  accessLabel?: string;
+  note?: ReactNode;
+};
+
+export function RequestScreen(props: RequestProps | FixedRequest) {
+  return 'actions' in props ? <RequestPage {...props} /> : <Choices {...props} />;
+}
+
+function Choices({ id, title, ask, mark, card, confirmation, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
   const short = useShort();
   const request = usePersona().asks.find((a) => a.id === id);
   const answer = useAnswer(id);
@@ -116,10 +129,14 @@ export function RequestScreen({ id, title, ask, mark, card, confirmation, items,
   };
 
   return (
-    <Screen
+    <RequestPage
       title={title}
+      name={done && confirmation ? confirmation : request.title}
+      ask={done && confirmation ? request.title : ask}
+      mark={done ? <Stamp size={48} fill={C.green} check="#FFFFFF" /> : mark ?? <IconTile name={request.icon} size={48} />}
+      accessLabel={id === 'tax' ? 'Access ends' : 'Access'}
+      access={access}
       card={card}
-      nav="close"
       nudge={nudge}
       lead={done ? doneLead : started ? 'Checking the items you chose.' : all ? lead : leadMissing}
       actions={
@@ -136,29 +153,40 @@ export function RequestScreen({ id, title, ask, mark, card, confirmation, items,
           {started ? null : <Button label="Decline" onPress={decline} sound="back" />}
         </>
       }>
+      {items.map((item, i) => (
+        <RecordChoice
+          key={item.title}
+          item={item}
+          compact={compact}
+          position={chosen.indexOf(item)}
+          step={started ? step : null}
+          onChange={(value) => setOn(on.map((x, j) => (j === i ? value : x)))}
+        />
+      ))}
+    </RequestPage>
+  );
+}
+
+function RequestPage({ title, mark, name, ask, card, nudge, lead, actions, children, accessLabel = 'Access', access, note }: FixedRequest & { card?: ReactNode; nudge?: number }) {
+  const short = useShort();
+  const compact = short && !!card;
+  return (
+    <Screen title={title} card={card} nav="close" nudge={nudge} lead={lead} actions={actions}>
       <Sheet mt={short ? 6 : 16} style={{ paddingHorizontal: 18, paddingTop: compact ? 8 : short ? 12 : 18, paddingBottom: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: compact ? 6 : short ? 10 : 16 }}>
-          <View style={{ width: 48, height: 48 }}>{done ? <Stamp size={48} fill={C.green} check="#FFFFFF" /> : mark ?? <IconTile name={request.icon} size={48} />}</View>
+          <View style={{ width: 48, height: 48 }}>{mark}</View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{done && confirmation ? confirmation : request.title}</Txt>
-            <Txt style={type(14, 19, 400, C.ink2)}>{done && confirmation ? request.title : ask}</Txt>
+            <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{name}</Txt>
+            <Txt style={type(14, 19, 400, C.ink2)}>{ask}</Txt>
           </View>
         </View>
-        {items.map((item, i) => (
-          <RecordChoice
-            key={item.title}
-            item={item}
-            compact={compact}
-            position={chosen.indexOf(item)}
-            step={started ? step : null}
-            onChange={(value) => setOn(on.map((x, j) => (j === i ? value : x)))}
-          />
-        ))}
+        {children}
         <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: compact ? 5 : short ? 8 : 14, marginTop: card ? 0 : 4 }}>
-          <AccessTerm label={id === 'tax' ? 'Access ends' : 'Access'} value={access} />
+          <AccessTerm label={accessLabel} value={access} />
           <AccessTerm label="Logged in" value="Activity" />
         </View>
       </Sheet>
+      {note}
     </Screen>
   );
 }

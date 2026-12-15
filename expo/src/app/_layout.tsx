@@ -95,6 +95,8 @@ function Routes() {
         <Stack.Screen name="coverage" options={{ title: 'Mobile IDs by state' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!proof}>
+        <Stack.Screen name="income-request" options={{ title: 'Proof of income', animation: sheet }} />
+        <Stack.Screen name="income" options={{ title: 'Income proof' }} />
         <Stack.Screen name="person" options={{ title: 'Verified person' }} />
         <Stack.Screen name="family" options={{ title: 'Family' }} />
         <Stack.Screen name="family-record" options={{ title: 'Child’s card' }} />

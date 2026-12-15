@@ -34,6 +34,7 @@ const ratios = {
   delegate: WALLET,
   refund: WALLET,
   medicaid: WALLET,
+  income: WALLET,
   passport: BOOK,
   license: ID,
   veteran: ID,

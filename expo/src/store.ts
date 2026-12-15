@@ -1,8 +1,8 @@
-// A tiny in-memory store so the prototype remembers what you do while it is open.
-// Nothing is saved or sent anywhere.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
+import { incomeAnswer, program, returnStatus, type IncomeProof, type Outcome } from './proof/income';
+import { askForIncome, receiveIncome } from './proof/income-link';
 import { options, type Method } from './proof/options';
 
 export type Ended = { text: string; undo: () => void };
@@ -12,6 +12,8 @@ export type Deposit = { account: BankAccount; step: number | 'deposited' };
 /** What a code is showing: the claim, what goes with it, and what the person checking it reads. */
 export type Showing = {
   source?: Copyable;
+  recipient?: string;
+  validUntil?: number;
   checkpoint?: 'QR' | 'Tap';
   /** The claim, as it reads before "confirmed". */
   what: string;
@@ -67,6 +69,7 @@ type State = {
   address: { current: string; pending: string | null };
   log: LogEntry[];
   deposit: Deposit | null;
+  income: IncomeProof | null;
   renewal: Renewal | null;
   sound: boolean;
   haptics: boolean;
@@ -88,6 +91,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     address: { current: PERSONAS[personaId].identity.currentAddress, pending: null },
     log: proof ? PERSONAS[personaId].log : [],
     deposit: null,
+    income: null,
     renewal: proof && PERSONAS[personaId].review
       ? { records: keep?.renewal?.records ?? records, change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && alerts }
       : null,
@@ -100,7 +104,48 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
 const start = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('start');
 const alerts = start === 'renewal' || start === 'mismatch';
 const records: Renewal['records'] = start === 'mismatch' ? 'differ' : 'agree';
-let state: State = fresh(start === 'casey' ? 'casey' : 'jordan', undefined, start === 'verified' || alerts ? 'preset' : null);
+let sequence = 0;
+let state: State = fresh(start === 'casey' ? 'casey' : 'jordan', undefined, start === 'verified' || start === 'income' || alerts ? 'preset' : null);
+let receipt: Promise<IncomeProof | Outcome> | undefined;
+{
+  const received = receiveIncome<{ wallet: State; sequence: number }>();
+  const saved = received?.snapshot;
+  const wallet = saved?.wallet;
+  if (saved && Number.isSafeInteger(saved.sequence) && wallet?.surface === 'wallet' && wallet.proof &&
+      Object.hasOwn(PERSONAS, wallet.personaId) && Array.isArray(wallet.sessions) && Array.isArray(wallet.log) &&
+      Array.isArray(wallet.children) && wallet.address && Array.isArray(wallet.order) &&
+      wallet.order.every((id) => Object.hasOwn(CARDS, id)) && wallet.order.includes('income') === !!wallet.income?.attribute) {
+    state = wallet;
+    sequence = saved.sequence;
+    receipt = received?.result;
+  } else if (received) {
+    receipt = Promise.resolve('invalid');
+  }
+}
+
+export function takeIncomeReply() {
+  const reply = receipt;
+  receipt = undefined;
+  return reply;
+}
+
+export function openIssuer(signal: AbortSignal) {
+  return askForIncome(signal, () => ({ wallet: state, sequence }));
+}
+
+export function saveIncome(income: IncomeProof | 'declined') {
+  if (!state.proof) return;
+  const entry: LogEntry = {
+    id: 'income-' + ++sequence, title: 'IRS income proof', icon: 'doc',
+    what: income === 'declined' ? 'Nothing shared' : '2025 AGI under $55,000? ' + incomeAnswer(income.attribute) + ' · ' + returnStatus(income.attribute),
+    meta: income === 'declined' ? 'Today' : program.purpose + ' · on this device',
+    status: income === 'declined' ? 'Declined' : 'Verified',
+  };
+  const log = [entry, ...state.log];
+  if (income === 'declined') return set({ ...state, log });
+  const held = state.order.includes('income');
+  set({ ...state, income, log, order: held ? state.order : [...state.order, 'income'], fresh: held ? state.fresh : 'income' });
+}
 
 const listeners = new Set<() => void>();
 function set(next: State) {
@@ -172,6 +217,7 @@ export function useCard(id: CardId): CardDef {
     return { ...card, issuer: `IRS · ${amount} · ${status}` };
   }
   if (id === 'family') return { ...card, issuer: childCount(children.length) };
+  if (id === 'income') return { ...card, issuer: 'IRS · 2025 AGI' };
   if (id === 'medicaid') return { ...card, issuer: renewal?.status === 'renewed' ? 'DWS · Renewed' : 'DWS · In review' };
   return card;
 }
@@ -192,8 +238,6 @@ export function setSound(sound: boolean) {
 export function setHaptics(haptics: boolean) {
   set({ ...state, haptics });
 }
-
-let sequence = 0;
 
 function newSession(confirmation: Session['confirmation']): Session {
   return { id: ++sequence, started: Date.now(), confirmation };
@@ -401,11 +445,11 @@ export function useAsks(): Ask[] {
 export function show(showing: Showing) {
   if (!state.proof) return;
   const what = `${showing.what} · ${showing.shown}`;
-  const title = showing.checkpoint ? 'TSA checkpoint' : 'Shown in person';
+  const title = showing.recipient ?? (showing.checkpoint ? 'TSA checkpoint' : 'Shown in person');
   const meta = showing.checkpoint ? `${showing.checkpoint} · one check, today` : 'A code · today';
   set({
     ...state,
-    showing: { ...showing, expiresAt: Date.now() + CODE_SECONDS * 1000 },
+    showing: { ...showing, expiresAt: Math.min(Date.now() + CODE_SECONDS * 1000, showing.validUntil ?? Infinity) },
     log: [{ id: `shown-${++sequence}`, icon: 'qr', title, what, meta, status: 'Shared' }, ...state.log],
   });
 }
@@ -415,7 +459,7 @@ export function clearShowing() {
 }
 
 export function renewCode() {
-  if (state.showing) set({ ...state, showing: { ...state.showing, expiresAt: Date.now() + CODE_SECONDS * 1000 } });
+  if (state.showing) set({ ...state, showing: { ...state.showing, expiresAt: Math.min(Date.now() + CODE_SECONDS * 1000, state.showing.validUntil ?? Infinity) } });
 }
 
 export function useShowing() {
@@ -432,7 +476,7 @@ export function useShowing() {
     return () => clearInterval(timer);
   }, [expiresAt]);
   const left = Math.min(CODE_SECONDS, Math.max(0, Math.ceil((expiresAt - now) / 1000)));
-  return { showing, left };
+  return { showing, left, expiredProof: !!showing?.validUntil && showing.validUntil <= now };
 }
 
 /** Adds the parks pass that "Check for cards" found. Getting it meant sharing one fact with the Park Service. */

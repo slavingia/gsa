@@ -32,6 +32,7 @@ On the exported site, use the directory ending in `/prototype/` with one of thes
 | [Jordan in Utah](https://slavingia.github.io/gsa/prototype/?start=utah) | The default. Start at the IRS with a Utah state-endorsed digital identity in the phone’s wallet and a Login.gov account that still needs identity verification. |
 | [Casey in North Carolina](https://slavingia.github.io/gsa/prototype/?start=casey) | Start at the IRS. Login.gov offers a passport book in Casey’s current name. |
 | [Already verified](https://slavingia.github.io/gsa/prototype/?start=verified) | The original opening with Jordan’s filled wallet. A Medicaid review waits under Share. |
+| `?start=income` | Review a swim lesson fee waiver and see another way to prove income. The [local demonstration and message format](expo/INCOME.md) cover the signed round trip. |
 | [A Medicaid review](https://slavingia.github.io/gsa/prototype/?start=renewal) | Jordan’s verified wallet, with a Login.gov notification that Utah’s review of the children’s Medicaid is due. |
 | [A review with a wage mismatch](https://slavingia.github.io/gsa/prototype/?start=mismatch) | The same review, where Utah’s wage records list a second employer. |
 

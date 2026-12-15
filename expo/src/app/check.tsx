@@ -71,8 +71,8 @@ export default function Check() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: short ? 10 : 16 }}>
               <Stamp size={48} fill={C.green} check="#FFFFFF" delay={260} />
               <View style={{ flex: 1, gap: 2 }}>
-                <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{what} confirmed</Txt>
-                <Txt style={type(14, 19, 400, C.ink2)}>Verified by {by}</Txt>
+                <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{showing.recipient ? 'Signature confirmed' : what + ' confirmed'}</Txt>
+                <Txt style={type(14, 19, 400, C.ink2)}>{showing.recipient ? 'Checked with the ' + by : 'Verified by ' + by}</Txt>
               </View>
             </View>
             {photo ? (

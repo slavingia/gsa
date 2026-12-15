@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 
-function webPaths({ document, location }) {
+function webPaths({ document, location, history }) {
+  if (location.search === '?start=income' && location.hash) {
+    window.__incomeReply = location.hash;
+    history.replaceState(history.state, '', location.pathname + location.search);
+  }
   const src = document.currentScript?.src;
   const base = src ? new URL('../../../../', src) : new URL('.', document.baseURI);
   if (base.origin === location.origin) {

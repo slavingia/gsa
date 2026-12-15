@@ -21,6 +21,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from urllib.parse import urlsplit
 
 from playwright.sync_api import Locator, Page, expect, sync_playwright
 
@@ -79,6 +80,7 @@ CARDS = {
     "refund": "Tax refund, IRS",
     "parks": "National parks pass, National Park Service",
     "medicaid": "Utah Medicaid, DWS",
+    "income": "Income proof, IRS",
 }
 
 
@@ -2508,6 +2510,211 @@ def renewal(w: Wallet):
     review_other_people(w)
 
 
+def income(w: Wallet):
+    page = w.page
+    wallet = "http://127.0.0.1:4173"
+    issuer = "http://127.0.0.1:4174"
+    entry = wallet + "/?start=income"
+    nonces = set()
+    offline = False
+
+    signer = page.context.browser.new_page()
+    signer.route(issuer + "/**", lambda route: route.fulfill(content_type="text/html", body="<title>Test</title>"))
+    signer.goto(issuer)
+    public_key = signer.evaluate("""async () => {
+        window.pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+        const { kty, crv, x, y } = await crypto.subtle.exportKey('jwk', pair.publicKey);
+        return { kty, crv, x, y };
+    }""")
+
+    def route_wallet(route):
+        path = urlsplit(route.request.url).path.lstrip("/") or "index.html"
+        asset = (Path(BUILD) / path).resolve()
+        assert asset.is_relative_to(Path(BUILD))
+        route.fulfill(path=asset)
+
+    def route_issuer(route):
+        if route.request.url == issuer + "/.well-known/income-demo.json":
+            route.fulfill(json={} if offline else public_key, headers={"Access-Control-Allow-Origin": wallet})
+        else:
+            route.fulfill(content_type="text/html", body="<title>Test issuer</title>")
+
+    def local_only(request):
+        if request.url.startswith((wallet, issuer)):
+            w.expect("GET only", request.method, "GET")
+            w.expect("proof outside HTTP", any(term in request.url for term in ("#", "request=", "nonce=", "proof=", "eyJ")), False)
+
+    def begin(height=844):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(entry)
+        w.see("Open IRS app")
+        page.evaluate("document.fonts.ready")
+        page.wait_for_timeout(600)
+
+    def answer(result):
+        if result == "expired":
+            page.evaluate("""() => {
+                const store = Storage.prototype.setItem;
+                Storage.prototype.setItem = function(key, value) {
+                    if (key === 'walletconcept.income.pending') {
+                        const record = JSON.parse(value);
+                        record.challenge.iat -= 300;
+                        value = JSON.stringify(record);
+                    }
+                    return store.call(this, key, value);
+                };
+            }""")
+        w.tap("Open IRS app")
+        page.wait_for_url(issuer + "/#request=*")
+        data = page.evaluate("""() => JSON.parse(atob(location.hash.slice(9).replaceAll('-', '+').replaceAll('_', '/')))""")
+        nonce = data["nonce"]
+        assert len(nonce) == 43 and nonce not in nonces
+        nonces.add(nonce)
+        assert data == {
+            "v": 1, "requester": "Login.gov app concept", "purpose": "Juniper Pool fee waiver",
+            "limit": 55000, "year": 2025, "nonce": nonce, "origin": wallet, "returnTo": entry, "iat": data["iat"],
+        }
+        if result in ("declined", "unavailable", "back"):
+            reply = result + "=" + nonce
+        else:
+            reply = signer.evaluate("""async ([r, result]) => {
+                const encode = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+                const json = value => encode(new TextEncoder().encode(JSON.stringify(value)));
+                const head = json({ alg: 'ES256', typ: 'income-proof+jwt', kid: 'irs-income-demo-v1' });
+                const body = json({
+                    iss: location.origin, aud: r.origin, nonce: result === 'wrong' ? encode(crypto.getRandomValues(new Uint8Array(32))) : r.nonce,
+                    purpose: r.purpose, limit: r.limit, year: r.year, agi_under: result !== 'over',
+                    filing_status: result === 'joint' ? 'joint' : 'single', iat: r.iat, exp: r.iat + 2592000,
+                });
+                const input = head + '.' + body;
+                const signature = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, new TextEncoder().encode(input)));
+                if (result === 'tampered') signature[0] ^= 1;
+                return 'proof=' + input + '.' + encode(signature);
+            }""", [data, result])
+        page.evaluate("url => location.replace(url)", entry + "#" + reply)
+        w.see("Concept, sample data")
+        page.wait_for_function("() => !location.hash && !window.__incomeReply && !sessionStorage.getItem('walletconcept.income.pending')")
+        return reply
+
+    page.route(wallet + "/**", route_wallet)
+    page.route(issuer + "/**", route_issuer)
+    page.on("request", local_only)
+    try:
+        for height in (844, 664):
+            begin(height)
+            w.in_view("Open IRS app")
+            w.in_view("Prove it another way")
+            w.in_view("30 days")
+            w.in_view("stays on this device")
+            w.step(f"income request {height}")
+            proof = answer("under")
+            w.see("IRS signature")
+            w.step(f"income check {height}", 500)
+            w.see("Show to Juniper Pool")
+            page.wait_for_timeout(800)
+            w.in_view("Saved to wallet")
+            w.in_view("Show to Juniper Pool")
+            w.in_view("No server gets your proof")
+            w.step(f"income saved {height}")
+            w.tap("Done", wait=1700)
+            w.expect("income added once", w.order().count("income"), 1)
+            w.check_strips(40 if height == 664 else 44)
+            w.step(f"income wallet {height}")
+            w.drag(CARDS["income"], 0, -360)
+            w.see("Show to Juniper Pool")
+            w.step(f"income open {height}", 1100)
+            w.tap("Show to Juniper Pool")
+            w.step(f"income code {height}", 500)
+            w.tap_label("QR code. Press for a new one.")
+            w.tap("See what they see", wait=600)
+            for line in ("Signature confirmed", "Juniper Pool fee waiver", "2025 AGI under $55,000?", "Single", "Expires"):
+                w.in_view(line)
+            w.step(f"income reader {height}")
+            w.tap("In a browser", wait=450)
+            w.in_view("Expires")
+            w.step(f"income browser {height}")
+            w.tap("Done")
+            w.tap("Done")
+            w.tap("Activity", wait=600)
+            w.see("IRS income proof")
+            w.see("2025 AGI under $55,000? Yes")
+            w.see("Juniper Pool fee waiver")
+            w.step(f"income Activity {height}")
+            w.tap("Wallet")
+            w.tap("Add a credential or relationship")
+            w.tap("Proof of income")
+            answer("declined")
+            w.see("Your earlier proof is unchanged")
+            w.step(f"income decline {height}", 600)
+            w.tap("Done", wait=1100)
+            w.expect("decline keeps earlier card", w.order().count("income"), 1)
+            w.tap("Activity")
+            w.see("Nothing shared")
+            w.tap("Wallet")
+            w.tap("Add a credential or relationship")
+            w.tap("A card from an agency")
+            w.see("Add the pass")
+            w.tap("Add the pass", wait=700)
+            w.tap_label("Back", wait=1800)
+            w.check_strips(40 if height == 664 else 44)
+            w.tap("Share")
+            w.tap("Your phone’s wallet")
+            w.see("Your cards")
+            w.expect("no phone copy of income", page.get_by_role("button", name="Income proof").count(), 0)
+            w.tap_label("Back")
+            w.tap("Utah Medicaid review")
+            w.tap("Approve and renew")
+            w.tap("See your coverage", wait=700)
+            w.tap("Done", wait=500)
+            w.tap("Wallet", wait=1900)
+            w.expect("nine cards fit", len(w.order()), 9)
+            w.check_strips(40 if height == 664 else 44)
+            w.in_view("Verified person")
+            w.step(f"income full pocket {height}")
+            w.tap_label("Add a credential or relationship")
+            w.tap("Proof of income")
+            answer("joint" if height == 664 else "over")
+            w.see("both spouses" if height == 664 else "under $55,000? No")
+            w.step(f"income replacement {height}", 1300)
+            w.tap("Done", wait=1400)
+            w.expect("replacement keeps order", w.order()[-3:], ["income", "parks", "medicaid"])
+
+        page.goto(issuer)
+        page.evaluate("url => location.replace(url)", entry + "#" + proof)
+        w.see("Proof not accepted")
+        w.step("income replay", 600)
+
+        for result, message in (
+            ("tampered", "Proof not accepted"), ("wrong", "Different request"), ("expired", "Proof not accepted"),
+            ("unavailable", "No proof available"), ("declined", "Nothing shared"),
+        ):
+            begin()
+            answer(result)
+            w.see(message)
+            w.step("income " + result, 600)
+            w.tap("Done", wait=1000)
+            w.expect("no unverified card", w.held(CARDS["income"]), False)
+
+        begin(664)
+        answer("back")
+        w.tap("Prove it another way")
+        w.see("What to bring")
+        w.tap("Review the request")
+        offline = True
+        w.tap("Open IRS app")
+        w.see("IRS app unavailable")
+        w.in_view("At the pool desk")
+        w.in_view("What to bring")
+        w.step("income offline", 700)
+        w.tap("Done")
+        w.expect("no missing issuer card", w.held(CARDS["income"]), False)
+    finally:
+        signer.close()
+        page.unroute(wallet + "/**", route_wallet)
+        page.unroute(issuer + "/**", route_issuer)
+        page.remove_listener("request", local_only)
+
+
 CASES = {
     "renewal": renewal,
     "preview": preview,
@@ -2529,6 +2736,7 @@ CASES = {
     "recovery": recovery,
     "motion": reduced_motion,
     "proofs": proof_cases,
+    "income": income,
 }
 
 
