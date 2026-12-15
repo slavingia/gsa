@@ -71,13 +71,25 @@ xcodebuild -workspace ios/Walletconcept.xcworkspace -scheme Walletconcept -confi
 xcrun simctl install booted .expo/demo/Build/Products/Release-iphonesimulator/Walletconcept.app
 ```
 
-Use a fresh demo P-256 key pair for each participant. Provision the wallet while stopped. Its simulator data container is `xcrun simctl get_app_container booted com.sahillavingia.walletconcept data`. Write `Library/Application Support/wallet-simulator-demo.pair` with permissions `0600`. The 97 bytes are the wallet’s own 32-byte private scalar followed by the peer’s 65-byte uncompressed public point (`04 || x || y` in hex). The issuer private key never enters the wallet. Exchange only public points. Replace both pairs to start over and discard the files after testing. CryptoKit reads these keys only in the simulator. No signing key ships here.
+Use a fresh demo P-256 key pair for each participant. Provision the wallet while stopped. Its simulator data container is `xcrun simctl get_app_container booted com.sahillavingia.walletconcept data`. Write `Library/Application Support/wallet-simulator-demo.pair` with permissions `0600`. The 97 bytes are the wallet’s own 32-byte private scalar followed by the peer’s 65-byte uncompressed public point (`04 || x || y` in hex). The issuer private key never enters the wallet. Exchange only public points. Replace both pairs to start over and discard the files after testing. CryptoKit reads these keys in the simulator, and on a phone only in a build made with the opt-in below. No signing key ships here.
 
 1. Enroll Face ID in Simulator’s **Features** menu. Open a sign-in request from the paired test app. Allow Face ID and choose **Matching Face** during the iOS prompt. This exercises the system prompt with a simulated match. Only Jordan’s verified sample wallet can confirm. A fresh sign-in request opens **Already verified** for Jordan. If you chose a different person, cancel, change the person from Account and start again.
 2. Review the verified name and account identifier. **Confirm and return to IRS** sends just those two sample fields with the signed reply. **Cancel** sends no identity.
 3. Return to the wallet with the iOS return control or open it from the Home Screen. Choose **Add a credential or relationship**, **Proof of income**, then **Open IRS app**. A verified answer appears in the same pocket and Activity as the web example. The card stays in memory on the device. Restarting the app clears it.
 
 You can also hold the splash on launch or use **Choose a person** in Account to start **Income proof for a fee waiver**. This starts a fresh wallet. Without a paired issuer the simulator offers the local browser flow when the wallet server is running. The proof stays in that browser visit. If neither app is available, the request explains the in-person option. The browser acts the face check. On iOS a local sign-in uses the same system check as an incoming request, and cancelling it leaves the sample session signed out.
+
+### On a phone
+
+A phone build leaves the demo keys out unless it is asked for them. Set `WALLET_DEMO_DEVICE=1` for both `pod install` and `xcodebuild`, and sign with a development profile so a computer can copy a file into the app.
+
+```sh
+WALLET_DEMO_DEVICE=1 pod install --project-directory=ios
+WALLET_DEMO_DEVICE=1 xcodebuild -workspace ios/Walletconcept.xcworkspace -scheme Walletconcept -configuration Release -destination 'id=<device id>' -allowProvisioningUpdates DEVELOPMENT_TEAM=<team> build
+xcrun devicectl device install app --device <device id> <path to Walletconcept.app>
+```
+
+The key file is the same 97 bytes at the same path. Copy it in with `xcrun devicectl device copy to --domain-type appDataContainer --domain-identifier com.sahillavingia.walletconcept`. The paired test app's own script does this for both apps. The steps and messages are the ones above, with the phone's real Face ID in place of the simulated match. Anyone who can sign a development build for the phone can replace these keys. Do not ship a build made this way.
 
 ### Simulator messages
 

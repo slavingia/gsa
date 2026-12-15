@@ -5,7 +5,7 @@ public class WalletDemoModule: Module {
   public func definition() -> ModuleDefinition {
     Name("WalletDemo")
 
-    #if targetEnvironment(simulator)
+    #if targetEnvironment(simulator) || WALLET_DEMO_DEVICE
     Function("issuer") { () -> [String: String]? in
       guard let pair = try? DemoPair() else { return nil }
       let point = pair.issuer.x963Representation
@@ -44,7 +44,7 @@ public class WalletDemoModule: Module {
   }
 }
 
-#if targetEnvironment(simulator)
+#if targetEnvironment(simulator) || WALLET_DEMO_DEVICE
 private func urlSafe(_ data: Data) -> String {
   data.base64EncodedString()
     .replacingOccurrences(of: "+", with: "-")
