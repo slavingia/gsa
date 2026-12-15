@@ -1,7 +1,7 @@
 // How the app feels: springs, sounds and haptics in one place, so every screen moves and answers the same way.
 import type { WithSpringConfig } from 'react-native-reanimated';
 
-import { settings } from '../store';
+import { settings } from './settings';
 import { playHaptic, type Haptic } from './haptics';
 import { playSound } from './sound';
 import type { Sfx } from './sfx';

@@ -73,6 +73,8 @@ export type ChipRead = {
   ldsVersion: string | null;
   /** The chip is what it says: the files are intact, signed, the signer is trusted, and no check for a copy failed. */
   genuine: boolean;
+  /** The security object and the files as the chip gave them, for a server that checks the signature itself. */
+  raw: { sod: Bytes; files: Record<number, Bytes> };
 };
 
 function zoneOf(dg1: Bytes): string {
@@ -302,5 +304,6 @@ export async function readPassport(send: Transceive, key: ChipKey, anchors: Anch
     dataGroups: { read, skipped: listed.filter((d) => !read.includes(d)) },
     ldsVersion: passive.ldsVersion ?? (com && comVersion(com)),
     genuine: passive.ok && matchesKey && clone.ok !== false,
+    raw: { sod, files },
   };
 }

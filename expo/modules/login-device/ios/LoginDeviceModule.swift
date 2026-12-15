@@ -1,0 +1,42 @@
+import ExpoModulesCore
+import Foundation
+
+public class LoginDeviceModule: Module {
+  public func definition() -> ModuleDefinition {
+    Name("LoginDevice")
+
+    Constants([
+      "platform": "ios",
+      "attestationSupported": AppAttest.supported,
+    ])
+
+    AsyncFunction("createKey") { (id: String, _: String) -> [String: Any] in
+      let point = try DeviceKey.create(id: id)
+      return ["publicKey": point.base64EncodedString(), "certificates": [String]()]
+    }
+
+    AsyncFunction("hasKey") { (id: String) -> Bool in
+      DeviceKey.exists(id: id)
+    }
+
+    AsyncFunction("removeKey") { (id: String) in
+      DeviceKey.remove(id: id)
+    }
+
+    AsyncFunction("sign") { (id: String, data: String, reason: String) -> String in
+      guard let bytes = Data(base64Encoded: data) else { throw DeviceKeyError.failed("The request could not be read.") }
+      return try DeviceKey.sign(id: id, data: bytes, reason: reason).base64EncodedString()
+    }
+
+    AsyncFunction("enrolAttestation") { (clientDataHash: String) async throws -> [String: Any] in
+      guard let hash = Data(base64Encoded: clientDataHash) else { throw DeviceKeyError.failed("The request could not be read.") }
+      let made = try await AppAttest.enrol(clientDataHash: hash)
+      return ["keyId": made.keyId, "attestation": made.attestation.base64EncodedString()]
+    }
+
+    AsyncFunction("assertAttestation") { (keyId: String, clientData: String) async throws -> String in
+      guard let bytes = Data(base64Encoded: clientData) else { throw DeviceKeyError.failed("The request could not be read.") }
+      return try await AppAttest.assert(keyId: keyId, clientData: bytes).base64EncodedString()
+    }
+  }
+}

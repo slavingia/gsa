@@ -2,6 +2,16 @@
 
 This repo is a static page (`index.html`) with its images, textures and fonts under `assets/`, and a clickable prototype of the same concept. GitHub Pages serves it at https://slavingia.github.io/gsa/. It is a personal design concept, not an official Login.gov or GSA product. The app no longer prints a "Concept, sample data" mark on its screens (Sahil, 2026-12-15: it is implied). The not-official statement stays on the site and in the README.
 
+## The production profile
+
+- `APP_PROFILE=production` with `EXPO_PUBLIC_APP_PROFILE=production` builds Login, a second app from the same code. Its routes are `expo/src/login/app/`, its flags are `expo/src/flags.ts`, and `docs/production/README.md` is its design. With neither variable set, everything is the concept, unchanged.
+- Nothing in the production profile is acted, and it has no sample people, no sample chip and no concept words. A screen talks to the server in `EXPO_PUBLIC_LOGIN_SERVER` or says it cannot.
+- A production screen may import only what `PRODUCTION_MODULES` in `flags.ts` lists. `src/flags.test.ts` walks the imports and fails otherwise. Do not import `store.ts`, `data.ts`, `components/screen.tsx` or anything under `src/app/`; use `Page` and `Button` in `src/login/ui.tsx`.
+- After changing it, run `EXPO_PUBLIC_LOGIN_SERVER=http://127.0.0.1:4180 npm run export:login`. It fails if a concept string is in the bundle. `expo/dist/` is not committed.
+- The app drives identity-idp’s own forms (`src/login/server.ts`, `steps.ts`). `idp-mock/rails.mjs` serves the same routes and field names for tests. When a route or field changes, change both and `docs/production/login-gov-changes.md`.
+- It never shows the Login.gov shield, and it must not imply that Login.gov, GSA, Apple or Google has agreed to it.
+- Say what has run where. The native module in `expo/modules/login-device` has never been compiled into an app; `attest/` has only seen chains made for its tests.
+
 ## The Expo prototype
 
 - `expo/` is the app (Expo Router, routes in `expo/src/app/`). `prototype/` is its web build, committed so GitHub Pages serves it at `/gsa/prototype/`.

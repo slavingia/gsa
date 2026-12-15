@@ -6,7 +6,8 @@ import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Heading, Intro, Note, Sheet, Status, Txt } from '../components/ui';
 import { idp, IdpError, keep, type Account } from '../idp/client';
-import { Fact, Field, LinkRow, MockInbox, Problem, TextTap } from '../idp/parts';
+import { MockInbox } from '../idp/mock-inbox';
+import { Fact, Field, LinkRow, Problem, TextTap } from '../idp/parts';
 import { C, type } from '../theme';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });

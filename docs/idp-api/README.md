@@ -4,6 +4,8 @@ A design sketch. It asks what it would take for the Login.gov identity provider 
 
 This is Sahil Lavingia's concept. Nobody at GSA, Login.gov or any agency has asked for it, reviewed it or decided any of it. Every account, agency and record here is invented.
 
+This API is the cleaner, later step. An app does not need it to start: [`../production/`](../production/README.md) is a small app that signs in against the pages identity-idp serves today, and lists what little the server would have to add.
+
 - [`openapi.yaml`](openapi.yaml) is the contract.
 - [`../../idp-mock/`](../../idp-mock/) is a dependency-free Node server that implements it with invented accounts.
 - `expo/src/app/idp.tsx` and `expo/src/app/idp-account.tsx` are the screens, driven by `expo/src/idp/client.ts`.
