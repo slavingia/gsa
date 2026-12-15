@@ -4,6 +4,7 @@ import { test } from 'node:test';
 
 import { concat, tlv, unhex, type Bytes } from './bytes';
 import { SoftChip } from './emulator';
+import { samplePassportOptions } from './index';
 import { mrzInformation } from './mrz';
 import { faceImage, readPassport } from './reader';
 import { SAMPLE_ANCHOR, SAMPLE_FILES, SAMPLE_KEY } from './sample';
@@ -27,9 +28,9 @@ function radio(os: Radio['os'], chip: SoftChip): Radio {
 for (const os of ['ios', 'android'] as const) {
   test(`reads the sample passport over the ${os} radio`, async () => {
     const steps: string[] = [];
-    const read = await readPassport(radioTransceive(radio(os, new SoftChip(files(), mrzInformation(SAMPLE_KEY)))), SAMPLE_KEY, [SAMPLE_ANCHOR], undefined, (s) => steps.includes(s) || steps.push(s));
+    const read = await readPassport(radioTransceive(radio(os, new SoftChip(files(), mrzInformation(SAMPLE_KEY), undefined, { ...samplePassportOptions(), pace: undefined }))), SAMPLE_KEY, [SAMPLE_ANCHOR], undefined, (s) => steps.includes(s) || steps.push(s));
     assert.equal(read.genuine, true);
-    assert.deepEqual(steps, ['opening', 'details', 'photo', 'signature', 'checking']);
+    assert.deepEqual(steps, ['opening', 'signature', 'copy', 'details', 'photo', 'checking']);
   });
 }
 
