@@ -14,6 +14,7 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 - `index.html` and `assets/` are the write-up. The [Public Sans license](assets/fonts/LICENSE.txt) and [Source Sans 3 license](expo/assets/fonts/OFL.txt) are included.
 - `expo/` is the prototype, an Expo Router app with motion, sound and haptics.
 - `prototype/` is the prototype's web build, committed so GitHub Pages can serve it.
+- `notify/` is a notification service agencies could share, with [its design](docs/notifications/README.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
 
 ## Running the prototype
 
@@ -39,6 +40,7 @@ Hold the Login.gov splash that shows as the app opens, or press `p` while it sho
 | Jordan Rivera | Income proof for a fee waiver | [`income`](https://slavingia.github.io/gsa/prototype/?start=income) | The pool’s question. The [local demonstration and message format](expo/INCOME.md) cover the signed round trip. |
 | Jordan Rivera | Refund ready to claim | [`refund`](https://slavingia.github.io/gsa/prototype/?start=refund) | The refund card |
 | Jordan Rivera | Records to see and share | [`records`](https://slavingia.github.io/gsa/prototype/?start=records) | Records |
+| Jordan Rivera | Notifications from three agencies | [`notices`](https://slavingia.github.io/gsa/prototype/?start=notices) | The inbox, with a notice from the IRS arriving. [The design and the service behind it](docs/notifications/README.md). |
 | Casey Morgan | Passport first | [`casey`](https://slavingia.github.io/gsa/prototype/?start=casey) | IRS sign-in, not verified. Login.gov offers a passport book in Casey’s current name. |
 | Casey Morgan | Name change and a military ID | [`casey-verified`](https://slavingia.github.io/gsa/prototype/?start=casey-verified) | The wallet |
 | Ana Lima | No Social Security number | [`ana`](https://slavingia.github.io/gsa/prototype/?start=ana) | IRS sign-in, not verified. Other ways to verify leads to a passport chip and the IRS’s record of a taxpayer ID. |

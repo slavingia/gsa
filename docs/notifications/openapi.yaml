@@ -1,0 +1,557 @@
+openapi: 3.1.0
+info:
+  title: Login.gov notifications (concept)
+  version: 0.1.0
+  summary: One API for an agency to reach a person's phone through the Login.gov app.
+  description: |
+    A design concept by Sahil Lavingia. It is not an official Login.gov or GSA API and no agency has agreed to it.
+    `notify/` in this repository implements every operation here. See `docs/notifications/README.md` for the design.
+
+    An agency addresses a person by the pairwise identifier (`sub`) it received when they signed in. It never
+    handles a device token. The words a person reads are sealed by the agency to the person's phones; this API
+    refuses plaintext.
+servers:
+  - url: http://127.0.0.1:8793
+    description: A local copy started with `node notify/server.mjs`
+tags:
+  - name: Agency
+    description: Called by an onboarded agency, authenticated with a signed assertion.
+  - name: Phone
+    description: Called by the Login.gov app on a person's phone.
+  - name: Public
+paths:
+  /v1/recipients/{recipient}/keys:
+    get:
+      tags: [Agency]
+      summary: The public keys of a person's phones
+      description: |
+        Returns one key per phone that would take a notification from this agency. The list is empty when the
+        person has no phone enrolled or has switched this agency off; the two are not distinguished.
+      security: [{ agencyAssertion: [] }]
+      parameters:
+        - $ref: '#/components/parameters/recipient'
+      responses:
+        '200':
+          description: The keys.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recipient, devices]
+                properties:
+                  recipient: { type: string }
+                  devices:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, key]
+                      properties:
+                        id: { type: string, examples: [dev_39Ox3FDec9Jd] }
+                        key: { $ref: '#/components/schemas/PublicKey' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /v1/notifications:
+    post:
+      tags: [Agency]
+      summary: Send or schedule a notification
+      security: [{ agencyAssertion: [] }]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: The same key with the same request returns the first answer with `200`. With a different request it is refused with `422`.
+          schema: { type: string, minLength: 8, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Send' }
+      responses:
+        '202':
+          description: Accepted. Delivery is reported by state, not by this answer.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Notification' }
+        '200':
+          description: A replay of an earlier request with the same Idempotency-Key.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Notification' }
+        '400':
+          description: |
+            Refused. `plaintext_refused` means the request carried `body`, `title`, `text`, `message`, `subject`,
+            `content`, `url` or `link`. Others: `unknown_template`, `bad_envelope`, `bad_send_at`,
+            `bad_expires_at`, `bad_reference`, `no_envelopes`, `no_idempotency_key`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '422': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Limited' }
+    get:
+      tags: [Agency]
+      summary: List this agency's notifications
+      security: [{ agencyAssertion: [] }]
+      parameters:
+        - { name: state, in: query, schema: { $ref: '#/components/schemas/State' } }
+        - { name: reference, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+      responses:
+        '200':
+          description: The most recent matches.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notifications:
+                    type: array
+                    items: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Refused' }
+  /v1/notifications/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, pattern: '^ntf_[0-9a-f]{32}$' } }
+    get:
+      tags: [Agency]
+      summary: The state of one notification
+      security: [{ agencyAssertion: [] }]
+      responses:
+        '200':
+          description: The notification.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+    delete:
+      tags: [Agency]
+      summary: Cancel a notification that has not been sent
+      security: [{ agencyAssertion: [] }]
+      responses:
+        '200':
+          description: Cancelled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Notification' }
+        '409': { $ref: '#/components/responses/Refused' }
+  /v1/webhook:
+    put:
+      tags: [Agency]
+      summary: Be told about state changes
+      description: |
+        Each change is a `POST` of `{ "type": "notification.state", "notification": Notification }` with the header
+        `Login-Notify-Signature: t=<unix seconds>,v1=<hex HMAC-SHA-256 of "<t>.<body>" with the secret>`. Delivery is
+        attempted once; poll for anything that matters. Send `{ "url": null }` to stop.
+      security: [{ agencyAssertion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: [string, 'null'], format: uri, description: Must be https. }
+      responses:
+        '200':
+          description: The URL and the secret that signs deliveries. The secret is shown once.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url: { type: [string, 'null'] }
+                  secret: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/Refused' }
+  /v1/reports:
+    get:
+      tags: [Agency]
+      summary: How many people reported each template
+      description: Counts only. An agency is never told who reported or which notification.
+      security: [{ agencyAssertion: [] }]
+      responses:
+        '200':
+          description: Counts by template.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reports:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        template: { type: string }
+                        count: { type: integer }
+  /v1/audit:
+    get:
+      tags: [Agency]
+      summary: This agency's entries in the log
+      description: Each entry carries the hash of the entry before it in the whole log, so a missing entry shows.
+      security: [{ agencyAssertion: [] }]
+      responses:
+        '200':
+          description: Entries, oldest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        seq: { type: integer }
+                        at: { type: string, format: date-time }
+                        actor: { type: string, examples: ['agency:irs', service, recipient] }
+                        action: { type: string, examples: [send, sent, pushed, delivered, held, reported] }
+                        notification: { type: string }
+                        template: { type: string }
+                        category: { $ref: '#/components/schemas/Category' }
+                        state: { type: string }
+                        hash: { type: string }
+  /v1/directory:
+    get:
+      tags: [Public]
+      summary: Agencies, their templates, domains and public keys
+      description: The app verifies every notification's signature against the sender's key here, and keeps links only to the domains listed.
+      responses:
+        '200':
+          description: The directory.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  agencies:
+                    type: array
+                    items: { $ref: '#/components/schemas/Agency' }
+                  categories:
+                    type: array
+                    items: { $ref: '#/components/schemas/Category' }
+                  quotas:
+                    type: object
+                    description: Notifications per person, per agency, per day, by category.
+                    additionalProperties: { type: integer }
+                  vapid_key: { type: string, description: The Web Push application server key. }
+                  audience: { type: string, description: The `aud` an agency's assertion must name. }
+  /v1/devices:
+    post:
+      tags: [Phone]
+      summary: Enrol a phone
+      description: |
+        In a real service this would be called by the app after a Login.gov sign-in on that phone. The prototype
+        takes the name of an invented account instead. A person keeps at most five phones; the oldest is dropped.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account, key]
+              properties:
+                account: { type: string, examples: [jordan] }
+                key: { $ref: '#/components/schemas/PublicKey' }
+                language: { type: string, enum: [en, es], default: en }
+                push: { $ref: '#/components/schemas/Push' }
+      responses:
+        '201':
+          description: Enrolled. The token is shown once.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  device_id: { type: string }
+                  token: { type: string }
+                  vapid_key: { type: string }
+                  preferences: { $ref: '#/components/schemas/Preferences' }
+  /v1/device:
+    delete:
+      tags: [Phone]
+      summary: Remove this phone
+      security: [{ deviceToken: [] }]
+      responses:
+        '200': { description: Removed. }
+  /v1/device/push:
+    put:
+      tags: [Phone]
+      summary: Set or clear where to push
+      security: [{ deviceToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                push:
+                  oneOf:
+                    - $ref: '#/components/schemas/Push'
+                    - type: 'null'
+      responses:
+        '200': { description: Set. }
+  /v1/device/inbox:
+    get:
+      tags: [Phone]
+      summary: Sealed notifications waiting for this phone
+      security: [{ deviceToken: [] }]
+      responses:
+        '200':
+          description: What was sent and not yet opened.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notifications:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        agency: { type: string }
+                        recipient: { type: string }
+                        category: { $ref: '#/components/schemas/Category' }
+                        template: { type: string }
+                        title: { type: string, description: The template's line in the phone's language. }
+                        receipt: { type: boolean }
+                        sent_at: { type: string, format: date-time }
+                        envelope: { $ref: '#/components/schemas/Envelope' }
+  /v1/device/notifications/{id}/ack:
+    post:
+      tags: [Phone]
+      summary: Say a notification was fetched or opened
+      description: The sealed message is deleted from the service when it is opened.
+      security: [{ deviceToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state]
+              properties:
+                state: { type: string, enum: [delivered, opened] }
+      responses:
+        '200': { description: Recorded. }
+  /v1/device/notifications/{id}/report:
+    post:
+      tags: [Phone]
+      summary: Report a notification that was not expected
+      security: [{ deviceToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, enum: [not_expected, asks_for_secrets, not_useful] }
+      responses:
+        '200': { description: Recorded. }
+  /v1/device/preferences:
+    get:
+      tags: [Phone]
+      summary: The person's choices
+      security: [{ deviceToken: [] }]
+      responses:
+        '200':
+          description: The choices.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Preferences' }
+    put:
+      tags: [Phone]
+      summary: Change the person's choices
+      description: Only the fields sent are changed. `categories.security` and `agencies.login` cannot be switched off.
+      security: [{ deviceToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Preferences' }
+      responses:
+        '200':
+          description: The choices after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Preferences' }
+components:
+  securitySchemes:
+    agencyAssertion:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        A JWT signed with the key registered for the agency's Login.gov integration (ES256 in the prototype). Claims:
+        `iss` and `sub` are the agency's identifier, `aud` is the directory's `audience`, `exp` is at most five
+        minutes away, and `jti` is at least 16 characters and is accepted once.
+    deviceToken:
+      type: http
+      scheme: bearer
+      description: The token returned when the phone enrolled.
+  parameters:
+    recipient:
+      name: recipient
+      in: path
+      required: true
+      description: The pairwise identifier (`sub`) this agency received for the person at sign-in.
+      schema: { type: string, format: uuid }
+  responses:
+    Refused:
+      description: Refused, with a code and a sentence that says what to change.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Limited:
+      description: A rate limit (`rate_limited`) or a per-person daily quota (`quota`).
+      headers:
+        Retry-After: { schema: { type: integer }, description: Seconds. }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Category:
+      type: string
+      enum: [security, action_required, status, general]
+    State:
+      type: string
+      enum: [accepted, scheduled, sent, delivered, opened, undelivered, cancelled]
+      description: |
+        `accepted`: taken, and waiting for nothing an agency is told about (quiet hours look like this).
+        `scheduled`: waiting for `send_at`. `sent`: available to the phone, and pushed if the person allows an alert.
+        `delivered`: a phone fetched it. `opened`: reported only for a template with a receipt; otherwise an opened
+        notification stays `delivered`. `undelivered`: no phone would take it, or none fetched it before it expired.
+        No reason is given. Use the channel you would have used without this service.
+    PublicKey:
+      type: object
+      description: A P-256 public key as a JWK.
+      required: [kty, crv, x, y]
+      properties:
+        kty: { const: EC }
+        crv: { const: P-256 }
+        x: { type: string }
+        y: { type: string }
+    Envelope:
+      type: object
+      description: |
+        A message sealed to one phone. `context` is the lines `login-notify/1`, agency, recipient, category, template
+        and device id joined by a newline. The key is HKDF-SHA-256 over the ECDH secret of `epk` and the phone's key,
+        with `salt` and with `context` as info. `ct` is AES-256-GCM of the JSON message with `iv` and with `context`
+        as additional data. `sig` is the agency's ECDSA P-256 SHA-256 signature, as raw r and s, over `context`, `epk`,
+        `salt`, `iv` and `ct` joined by newlines. Every value is base64url without padding.
+
+        The message inside is `{ "title": string, "text": string, "action"?: { "label": string, "url": string } }`.
+        The app drops an action whose URL is not https on one of the agency's registered domains.
+      required: [v, epk, salt, iv, ct, sig]
+      properties:
+        v: { const: 1 }
+        epk: { type: string, description: 65 bytes, an uncompressed P-256 point. }
+        salt: { type: string, description: 16 bytes. }
+        iv: { type: string, description: 12 bytes. }
+        ct: { type: string, maxLength: 6000 }
+        sig: { type: string, description: 64 bytes. }
+    Send:
+      type: object
+      required: [recipient, template, envelopes]
+      additionalProperties: false
+      properties:
+        recipient: { type: string, format: uuid }
+        template: { type: string, description: One of the agency's registered templates. It sets the category and the lock-screen line. }
+        envelopes:
+          type: object
+          description: One envelope per device id from the recipient's keys. `{}` when there were none.
+          additionalProperties: { $ref: '#/components/schemas/Envelope' }
+        send_at: { type: string, format: date-time, description: Within 30 days. Omit to send now. }
+        expires_at: { type: string, format: date-time, description: After `send_at` and within 30 days of it. Seven days by default. }
+        reference: { type: string, pattern: '^[A-Za-z0-9._-]{1,64}$', description: The agency's own handle for this send. It must not identify the person. }
+    Notification:
+      type: object
+      properties:
+        id: { type: string }
+        state: { $ref: '#/components/schemas/State' }
+        recipient: { type: string }
+        template: { type: string }
+        category: { $ref: '#/components/schemas/Category' }
+        reference: { type: string }
+        created_at: { type: string, format: date-time }
+        send_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              state: { $ref: '#/components/schemas/State' }
+              at: { type: string, format: date-time }
+    Agency:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        domains: { type: array, items: { type: string } }
+        key: { $ref: '#/components/schemas/PublicKey' }
+        templates:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              category: { $ref: '#/components/schemas/Category' }
+              receipt: { type: boolean, description: The agency is told when a notification from this template is opened, and the app says so. }
+              title:
+                type: object
+                description: The lock-screen line, by language.
+                additionalProperties: { type: string }
+    Push:
+      oneOf:
+        - type: object
+          required: [kind, endpoint, keys]
+          properties:
+            kind: { const: webpush }
+            endpoint: { type: string, format: uri }
+            keys:
+              type: object
+              properties:
+                p256dh: { type: string }
+                auth: { type: string }
+        - type: object
+          required: [kind, token]
+          properties:
+            kind: { enum: [apns, fcm] }
+            token: { type: string }
+    Preferences:
+      type: object
+      properties:
+        names: { type: boolean, description: Show the agency and its line on the lock screen. When false every notification reads "You have a new message". }
+        agencies:
+          type: object
+          description: false stops an agency. Absent means allowed.
+          additionalProperties: { type: boolean }
+        categories:
+          type: object
+          description: false delivers a category to the inbox without an alert.
+          additionalProperties: { type: boolean }
+        quiet:
+          type: object
+          properties:
+            on: { type: boolean }
+            start: { type: string, examples: ['21:00'] }
+            end: { type: string, examples: ['07:00'] }
+            zone: { type: string, examples: [America/Denver] }
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string }
+        message: { type: string }
+        retry_after: { type: integer }

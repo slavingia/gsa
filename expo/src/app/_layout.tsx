@@ -19,6 +19,7 @@ import { RefundTransfer } from '../components/refund-transfer';
 import { Splash } from '../components/splash';
 import { RecordTransfer } from '../records/transfer';
 import { loadSounds } from '../feel';
+import { Arrivals } from '../notify/inbox';
 import { FrameContext } from '../frame';
 import { advanceHandoff, clearShowing, replayOpening, useWallet } from '../store';
 import { C } from '../theme';
@@ -76,6 +77,7 @@ function WalletFrame() {
         }>
         <FrameContext.Provider value={{ width, height, framed }}>
           <Routes />
+          <Arrivals />
           <Opening />
           <RefundTransfer />
           <RecordTransfer />
@@ -173,6 +175,10 @@ function Routes() {
         <Stack.Screen name="delegate-new" options={{ title: 'Let someone act', animation: sheet }} />
         <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: result }} />
         <Stack.Screen name="arrange" options={{ title: 'Arrange cards' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+        <Stack.Screen name="notification" options={{ title: 'Notification' }} />
+        <Stack.Screen name="notification-settings" options={{ title: 'Notification settings' }} />
+        <Stack.Screen name="notification-report" options={{ title: 'Report a notification', animation: sheet }} />
         <Stack.Protected guard={personaId === 'jordan'}>
           <Stack.Screen name="marriage" options={{ title: 'Marriage' }} />
           <Stack.Screen name="tow" options={{ title: 'Release request', animation: sheet }} />

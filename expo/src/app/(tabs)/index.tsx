@@ -18,7 +18,9 @@ import { useFrame, useShort } from '../../frame';
 import { difference } from '../../records/compare';
 import { openRecord } from '../../records/directory';
 import { dateInReview } from '../../records/routes';
-import { dismissReviewAlert, takeLanding, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
+import { lockLine } from '../../notify/inbox';
+import { interrupts } from '../../notify/model';
+import { dismissReviewAlert, seeNotice, takeLanding, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
 export default function Wallet() {
@@ -31,10 +33,14 @@ export default function Wallet() {
   return <IRS />;
 }
 
+const REVIEW_NOTICE = { agency: 'utah-dws', category: 'action_required', title: 'A review is due soon' } as const;
+
 function ReviewAlert() {
   const found = useReview();
+  const { alerts } = useWallet();
   const insets = useSafeAreaInsets();
-  const waiting = !!found?.renewal.alert && found.renewal.status === 'due';
+  const [now] = useState(Date.now);
+  const waiting = !!found?.renewal.alert && found.renewal.status === 'due' && interrupts(alerts, REVIEW_NOTICE, now);
   const [arrived, setArrived] = useState(false);
   useEffect(() => {
     if (waiting) return timeline([[1500, () => { setArrived(true); feel('tick', 'light'); }]]);
@@ -42,9 +48,10 @@ function ReviewAlert() {
   if (!found || !waiting || !arrived) return null;
   const open = () => {
     dismissReviewAlert();
+    seeNotice('renewal');
     router.push('/renewal');
   };
-  return <Notification top={Math.max(insets.top, 10) + 34} message={`Utah DWS: your family’s Medicaid review is due ${found.review.due.split(',')[0]}.`} onPress={open} dismiss={dismissReviewAlert} />;
+  return <Notification top={Math.max(insets.top, 10) + 34} message={lockLine(REVIEW_NOTICE, alerts.names)} onPress={open} dismiss={dismissReviewAlert} />;
 }
 
 function VerifiedWallet() {
