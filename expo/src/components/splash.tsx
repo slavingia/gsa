@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -7,15 +6,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feel, SPRING, timeline } from '../feel';
 import { type } from '../theme';
 import { PrintedMark } from './marks';
-import { DENIM } from './screen';
-import { Texture } from './texture';
 import { Txt } from './ui';
 
 const HOLD = 950;
 const LEAVE = 240;
 const PRESS = 500;
+const NAVY = '#002B5C';
+const BLUE = '#0A6FC2';
 
-export function Splash({ onDone, onChoose }: { onDone: () => void; onChoose: () => void }) {
+export function Splash({ wait, onDone, onChoose }: { wait: boolean; onDone: () => void; onChoose: () => void }) {
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
   const arrive = useSharedValue(0);
@@ -32,13 +31,13 @@ export function Splash({ onDone, onChoose }: { onDone: () => void; onChoose: () 
     arrive.set(withSpring(1, SPRING.rise));
   }, [arrive]);
   useEffect(() => {
-    if (held) return;
+    if (wait || held) return;
     if (still) return timeline([[HOLD, () => done.current()]]);
     return timeline([
       [HOLD, () => leave.set(withTiming(0, { duration: LEAVE }))],
       [HOLD + LEAVE, () => done.current()],
     ]);
-  }, [held, leave, still]);
+  }, [wait, held, leave, still]);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const key = (e: KeyboardEvent) => {
@@ -48,20 +47,56 @@ export function Splash({ onDone, onChoose }: { onDone: () => void; onChoose: () 
     return () => window.removeEventListener('keydown', key);
   }, []);
   useEffect(() => () => clearTimeout(press.current), []);
+  const pick = () => {
+    feel('select', 'medium');
+    choose.current();
+  };
+  const go = () => {
+    if (still) return done.current();
+    leave.set(withTiming(0, { duration: LEAVE }));
+    clearTimeout(press.current);
+    press.current = setTimeout(() => done.current(), LEAVE);
+  };
   const down = () => {
     setHeld(true);
     clearTimeout(press.current);
-    press.current = setTimeout(() => {
-      feel('select', 'medium');
-      choose.current();
-    }, PRESS);
+    press.current = setTimeout(pick, PRESS);
   };
   const up = () => {
     clearTimeout(press.current);
     setHeld(false);
   };
   const cover = useAnimatedStyle(() => ({ opacity: leave.value }));
-  const mark = useAnimatedStyle(() => ({ opacity: Math.min(1, arrive.value * 1.6), transform: [{ scale: 0.9 + 0.1 * arrive.value }] }));
+  const mark = useAnimatedStyle(() => ({ opacity: Math.min(1, arrive.value * 1.6), transform: [{ scale: 0.94 + 0.06 * arrive.value }] }));
+  const top = (
+    <View style={{ paddingTop: Math.max(insets.top, 10), alignItems: 'center' }}>
+      <View style={{ height: 26, paddingHorizontal: 13, borderRadius: 13, backgroundColor: 'rgba(6,11,26,0.78)', justifyContent: 'center' }}>
+        <Txt style={type(11.5, 16, 600, '#FFFFFF')}>Concept, sample data</Txt>
+      </View>
+    </View>
+  );
+  if (wait) {
+    return (
+      <Animated.View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 60, backgroundColor: NAVY }, cover]}>
+        {top}
+        <Animated.View style={[{ flex: 1, justifyContent: 'center', paddingHorizontal: 28 }, mark]}>
+          <View accessible accessibilityRole="header" accessibilityLabel="Login.gov" style={{ alignItems: 'center', marginBottom: 40 }}>
+            <PrintedMark name="white" width={252} height={34} />
+          </View>
+          <Choice primary label="Sign in" about="Use Face ID on this phone. No password to type." onPress={go} onHold={pick} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginVertical: 18 }}>
+            <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.28)' }} />
+            <Txt style={type(14, 18, 500, 'rgba(255,255,255,0.78)')}>or</Txt>
+            <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.28)' }} />
+          </View>
+          <Choice label="Create an account" about="One account for the agencies you use." onPress={go} onHold={pick} />
+        </Animated.View>
+        <View style={{ alignItems: 'center', paddingHorizontal: 28, paddingBottom: Math.max(insets.bottom, 14) + 14 }}>
+          <Txt style={[type(13, 18, 500, 'rgba(255,255,255,0.78)'), { textAlign: 'center' }]}>Hold either button to choose a person</Txt>
+        </View>
+      </Animated.View>
+    );
+  }
   return (
     <Animated.View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 60 }, cover]}>
       <Pressable
@@ -74,25 +109,40 @@ export function Splash({ onDone, onChoose }: { onDone: () => void; onChoose: () 
         }}
         onPressIn={down}
         onPressOut={up}
-        style={{ flex: 1 }}>
-        <Texture source={DENIM} style={{ flex: 1 }}>
-          <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
-          <View style={{ paddingTop: Math.max(insets.top, 10), alignItems: 'center' }}>
-            <View style={{ height: 26, paddingHorizontal: 13, borderRadius: 13, backgroundColor: 'rgba(6,11,26,0.78)', justifyContent: 'center' }}>
-              <Txt style={type(11.5, 16, 600, '#FFFFFF')}>Concept, sample data</Txt>
-            </View>
-          </View>
-          <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 }, mark]}>
-            <View style={{ borderRadius: 19, overflow: 'hidden' }}>
-              <PrintedMark name="login" width={84} />
-            </View>
-            <PrintedMark name="white" width={185} height={25} />
-          </Animated.View>
-          <View style={{ alignItems: 'center', paddingBottom: Math.max(insets.bottom, 14) + 14 }}>
-            <Txt style={type(13, 18, 500, 'rgba(255,255,255,0.62)')}>Hold to choose a person</Txt>
-          </View>
-        </Texture>
+        style={{ flex: 1, backgroundColor: NAVY }}>
+        {top}
+        <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, mark]}>
+          <PrintedMark name="white" width={252} height={34} />
+        </Animated.View>
+        <View style={{ alignItems: 'center', paddingBottom: Math.max(insets.bottom, 14) + 14 }}>
+          <Txt style={type(13, 18, 500, 'rgba(255,255,255,0.78)')}>Hold to choose a person</Txt>
+        </View>
       </Pressable>
     </Animated.View>
+  );
+}
+
+function Choice({ primary, label, about, onPress, onHold }: { primary?: boolean; label: string; about: string; onPress: () => void; onHold: () => void }) {
+  return (
+    <View style={{ gap: 12 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Hold to choose a person"
+        accessibilityActions={[{ name: 'longpress', label: 'Choose a person' }]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'longpress') onHold();
+        }}
+        delayLongPress={PRESS}
+        onLongPress={onHold}
+        onPress={onPress}
+        style={({ pressed }) => ({
+          height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+          backgroundColor: primary ? BLUE : 'transparent', borderWidth: primary ? 0 : 2, borderColor: BLUE, opacity: pressed ? 0.82 : 1,
+        })}>
+        <Txt style={type(18, 24, 700, '#FFFFFF')}>{label}</Txt>
+      </Pressable>
+      <Txt style={[type(14, 20, 400, 'rgba(255,255,255,0.82)'), { textAlign: 'center' }]}>{about}</Txt>
+    </View>
   );
 }

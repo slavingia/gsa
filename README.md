@@ -29,7 +29,7 @@ Press `w` for the browser. On a phone or a simulator it needs a native build (`n
 
 ### Choose a person
 
-Hold the Login.gov splash that shows as the app opens, or press `p` while it shows, to choose a sample person and where they start. The same list is under your initials, at **Choose a person**. Each choice starts fresh and lands on its first screen. A link can open one directly with `?start=` and its id, on the directory ending in `/prototype/`. Refreshing an inner route on a static host may give a 404.
+Hold **Sign in** or **Create an account** on the opening screen, or press `p` while it shows, to choose a sample person and where they start. The same list is under your initials, at **Choose a person**. Each choice starts fresh and lands on its first screen. A link can open one directly with `?start=` and its id, which skips the two buttons, on the directory ending in `/prototype/`. Refreshing an inner route on a static host may give a 404.
 
 | Person | Start | `?start=` | Lands on |
 | --- | --- | --- | --- |
