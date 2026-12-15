@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { childCount, listNames } from '../../data';
 import { usePersona, useWallet } from '../../store';
 import { C, type } from '../../theme';
-import { Mark, PrintedMark } from '../marks';
+import { Mark, PrintedMark, StateTile } from '../marks';
 import { Stamp } from '../stamp';
 import { Icon, Seal, Txt } from '../ui';
 import type { Print } from './geometry';
@@ -30,6 +30,8 @@ function useRecord({ design, child, delegate }: Print) {
       const names = (renewal?.covered ?? []).map((name) => name.split(' ')[0]);
       return { subject: person.name, detail: `For ${listNames(names)} · case ${person.review?.caseNumber}`, tag: renewal?.status === 'renewed' ? 'Thru 12/2027' : 'In review' };
     }
+    case 'marriage':
+      return { subject: person.name, detail: `Married to ${person.marriage?.spouse} · ${person.marriage?.clerk.replace(' Clerk', '')}`, tag: 'Utah' };
     case 'payee':
       return { subject: person.name, detail: 'Verified by Login.gov · IAL2', tag: amount };
     case 'account':
@@ -67,7 +69,7 @@ export function StatementFace(props: Print & { design: Statement }) {
         </Svg>
       </Surface>
       <View style={{ height: pocket ?? height * 0.36, paddingHorizontal: pocket ? 16 : gap, flexDirection: 'row', gap: small ? 6 : 9, alignItems: 'center' }}>
-        <Mark name={mark} size={Math.round(Math.min(30, height * 0.218))} />
+        {design === 'marriage' ? <StateTile size={Math.round(Math.min(30, height * 0.218))} /> : <Mark name={mark} size={Math.round(Math.min(30, height * 0.218))} />}
         <Txt style={type(design === 'traveler' ? (small ? 12 : 14) : small ? 14 : 16, 20, 700, text)}>{title}</Txt>
         {pocket ? <Txt style={[type(13, 18, 600, accent), { flex: 1, textAlign: 'right' }]}>{tag}</Txt> : null}
       </View>
@@ -82,7 +84,7 @@ export function StatementFace(props: Print & { design: Statement }) {
           ? <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: accent, alignItems: 'center', justifyContent: 'center' }}><Icon name="clock" size={size * 0.6} color={accent} sw={2.1} /></View>
           : stamp
             ? <Stamp {...badge} quiet={quiet} delay={delay + 430} />
-            : design === 'family' || design === 'payee' || design === 'medicaid'
+            : design === 'family' || design === 'payee' || design === 'medicaid' || design === 'marriage'
               ? <Seal {...badge} />
               : <PrintedMark name={design === 'account' || design === 'refund' ? 'treasury' : design === 'traveler' ? 'army' : 'gsa'} width={size} />}
         {!pocket ? <Txt style={[type(design === 'delegate' ? 12 : small ? 11.5 : 13, 17, 700, text), { textAlign: 'center' }]}>{tag}</Txt> : null}

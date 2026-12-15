@@ -14,7 +14,7 @@ import { Txt } from '../../components/ui';
 import { heldFor } from '../../data';
 import { feel, timeline } from '../../feel';
 import { useFrame, useShort } from '../../frame';
-import { dismissReviewAlert, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
+import { dismissReviewAlert, takeTowStart, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
 export default function Wallet() {
@@ -43,6 +43,9 @@ function ReviewAlert() {
 
 function VerifiedWallet() {
   const { opening, order, children } = useWallet();
+  useEffect(() => {
+    if (takeTowStart()) router.push('/tow');
+  }, []);
   const person = usePersona();
   const delegates = useDelegates();
   const frame = useFrame();

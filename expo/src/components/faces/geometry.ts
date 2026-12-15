@@ -1,6 +1,6 @@
 import type { CardId } from '../../data';
 
-export type Design = CardId | 'person' | 'payee' | 'ssn' | 'account' | 'traveler' | 'delegate';
+export type Design = CardId | 'marriage' | 'person' | 'payee' | 'ssn' | 'account' | 'traveler' | 'delegate';
 export type Details = 'age' | 'driving' | 'full' | 'citizenship' | 'identity' | 'valid';
 export type Frame = ReturnType<typeof geometry>;
 export type Face = {
@@ -34,6 +34,7 @@ const ratios = {
   delegate: WALLET,
   refund: WALLET,
   medicaid: WALLET,
+  marriage: WALLET,
   passport: BOOK,
   license: ID,
   veteran: ID,

@@ -4,7 +4,7 @@ import { Mark } from '../../components/marks';
 import { Screen } from '../../components/screen';
 import { chevron, Heading, IconTile, Intro, Row, Sheet, type IconName } from '../../components/ui';
 import { CARDS, type Copyable } from '../../data';
-import { useAsks, useReview, useWallet } from '../../store';
+import { useAsks, usePersona, useReview, useWallet } from '../../store';
 
 /** Something each card can prove face to face, in the order the rows are listed. */
 const PROVE: { card: Exclude<Copyable, 'person'>; icon: IconName; title: string; sub: string }[] = [
@@ -42,6 +42,7 @@ export default function Share() {
   const { order } = useWallet();
   const asks = useAsks();
   const prove = PROVE.filter((p) => order.includes(p.card));
+  const { marriage } = usePersona();
   return (
     <Screen title="Share" tabs>
       <Intro>Answer a request, prove something in person, or let someone act for you.</Intro>
@@ -64,6 +65,7 @@ export default function Share() {
         {prove.map((p, i) => (
           <Row first={i === 0} key={p.card} minHeight={68} left={<IconTile name={p.icon} />} title={p.title} sub={p.sub} right={chevron} onPress={() => router.push(CARDS[p.card].href)} />
         ))}
+        {marriage ? <Row first={prove.length === 0} minHeight={68} left={<IconTile name="spouse" />} title="Prove you’re married" sub="At a tow yard, without the certificate." right={chevron} onPress={() => router.push('/marriage')} /> : null}
       </Sheet>
       <Heading>Other people</Heading>
       <Sheet>

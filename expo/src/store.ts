@@ -27,6 +27,10 @@ export type Showing = {
   facts: [label: string, value: string][];
   /** What stays in the wallet. */
   kept?: string;
+  /** Who it is shown to, when they asked for it. */
+  to?: string;
+  /** A credential whose issuer signature the reader checks. */
+  signed?: 'marriage';
 };
 
 export const CODE_SECONDS = 60;
@@ -100,7 +104,14 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
 const start = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('start');
 const alerts = start === 'renewal' || start === 'mismatch';
 const records: Renewal['records'] = start === 'mismatch' ? 'differ' : 'agree';
-let state: State = fresh(start === 'casey' ? 'casey' : 'jordan', undefined, start === 'verified' || alerts ? 'preset' : null);
+let state: State = fresh(start === 'casey' ? 'casey' : 'jordan', undefined, start === 'verified' || start === 'tow' || alerts ? 'preset' : null);
+let asked = start === 'tow';
+
+export function takeTowStart() {
+  const first = asked;
+  asked = false;
+  return first;
+}
 
 const listeners = new Set<() => void>();
 function set(next: State) {
@@ -401,13 +412,18 @@ export function useAsks(): Ask[] {
 export function show(showing: Showing) {
   if (!state.proof) return;
   const what = `${showing.what} · ${showing.shown}`;
-  const title = showing.checkpoint ? 'TSA checkpoint' : 'Shown in person';
+  const title = showing.checkpoint ? 'TSA checkpoint' : showing.to ?? 'Shown in person';
   const meta = showing.checkpoint ? `${showing.checkpoint} · one check, today` : 'A code · today';
   set({
     ...state,
     showing: { ...showing, expiresAt: Date.now() + CODE_SECONDS * 1000 },
     log: [{ id: `shown-${++sequence}`, icon: 'qr', title, what, meta, status: 'Shared' }, ...state.log],
   });
+}
+
+export function declineInPerson(to: string, what: string) {
+  if (!state.proof) return;
+  set({ ...state, log: [{ id: `declined-${++sequence}`, icon: 'qr', title: to, what, meta: 'Nothing shared · today', status: 'Declined' }, ...state.log] });
 }
 
 export function clearShowing() {

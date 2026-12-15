@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import type { Ask, Copyable, Persona } from '../data';
 import { useShort } from '../frame';
-import { show, useAnswer, usePersona } from '../store';
+import { show, useAnswer, usePersona, type Showing } from '../store';
 import { C } from '../theme';
 import { CredentialCard } from './credential';
 import { Segmented } from './controls';
@@ -57,7 +57,7 @@ export type Mode = {
 };
 
 type Props = {
-  id: Exclude<Copyable, 'person'>;
+  id: Exclude<Copyable, 'person'> | 'marriage';
   title: string;
   /** Who stands behind the answer, as it reads after "Verified by". */
   by: string;
@@ -67,9 +67,10 @@ type Props = {
   /** More about the card, under the list. */
   children?: ReactNode;
   after?: ReactNode;
+  signed?: Showing['signed'];
 };
 
-export function DiscloseScreen({ id, title, by, modes, ask, children, after }: Props) {
+export function DiscloseScreen({ id, title, by, modes, ask, children, after, signed }: Props) {
   const short = useShort();
   const person = usePersona();
   const [at, setAt] = useState(0);
@@ -81,7 +82,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children, after }: P
   const request = person.asks.find((a) => a.id === ask);
   const answer = useAnswer(ask);
   const code = () => {
-    show({ source: id, what: mode.what, shown: mode.shown, all: mode.all, by, photo: true, facts: mode.facts(person), kept: mode.kept });
+    show({ source: id === 'marriage' ? undefined : id, signed, what: mode.what, shown: mode.shown, all: mode.all, by, photo: true, facts: mode.facts(person), kept: mode.kept });
     router.push('/present');
   };
   return (
@@ -89,7 +90,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children, after }: P
       title={title}
       nav="back"
       backSound="cardIn"
-      right={<ToPhone card={id} />}
+      right={id === 'marriage' ? undefined : <ToPhone card={id} />}
       lead={mode.lead}
       after={after}
       card={<CredentialCard id={id} details={details} height={height} />}

@@ -29,14 +29,17 @@ export const dcql = {
   }],
 };
 
-export type Sample = {
-  fields: Record<keyof typeof requested, string>;
+export type Shape = { namespace: string; docType: string; elements: readonly string[]; expires?: string };
+export const license: Shape = { namespace, docType, elements, expires: 'expiry_date' };
+
+export type Sample<K extends string = keyof typeof requested> = {
+  fields: Record<K, string>;
   salts: string[];
   device: { x: string; y: string };
   signed: string;
   validUntil: string;
 };
-export type SignedSample = Sample & { signature: string };
+export type SignedSample<K extends string = keyof typeof requested> = Sample<K> & { signature: string };
 type Bytes = Uint8Array<ArrayBuffer>;
 const bytes = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 const join = (...parts: Bytes[]) => {
@@ -65,10 +68,10 @@ const encoded = (value: Bytes) => tag(24, binary(value));
 const map = (...entries: [string | number, Bytes][]) =>
   join(head(5, entries.length), ...entries.flatMap(([key, value]) => [typeof key === 'number' ? uint(key) : text(key), value]));
 
-export async function signatureInput(sample: Sample) {
+export async function signatureInput(sample: Sample<string>, shape: Shape = license) {
   const { fields, salts, device, signed, validUntil } = sample;
-  const digests = await Promise.all(elements.map(async (key, id): Promise<[number, Bytes]> => {
-    const value = key === 'birth_date' || key === 'expiry_date' ? tag(1004, text(fields[key])) : text(fields[key]);
+  const digests = await Promise.all(shape.elements.map(async (key, id): Promise<[number, Bytes]> => {
+    const value = key.endsWith('_date') ? tag(1004, text(fields[key])) : text(fields[key]);
     const item = encoded(map(
       ['digestID', uint(id)], ['random', binary(bytes(salts[id]))],
       ['elementIdentifier', text(key)], ['elementValue', value],
@@ -78,24 +81,25 @@ export async function signatureInput(sample: Sample) {
   const publicKey = map([1, uint(2)], [-1, uint(1)], [-2, binary(bytes(device.x))], [-3, binary(bytes(device.y))]);
   const mso = encoded(map(
     ['version', text('1.0')], ['digestAlgorithm', text('SHA-256')],
-    ['valueDigests', map([namespace, map(...digests)])],
+    ['valueDigests', map([shape.namespace, map(...digests)])],
     ['deviceKeyInfo', map(['deviceKey', publicKey])],
-    ['docType', text(docType)],
+    ['docType', text(shape.docType)],
     ['validityInfo', map(['signed', tag(0, text(signed))], ['validFrom', tag(0, text(signed))], ['validUntil', tag(0, text(validUntil))])],
   ));
   return join(head(4, 4), text('Signature1'), binary(map([1, uint(-7)])), binary(new Uint8Array()), binary(mso));
 }
 
-export async function checkSample(sample: SignedSample, testKey: JsonWebKey, when: string) {
+export async function checkSample(sample: SignedSample<string>, testKey: JsonWebKey, when: string, shape: Shape = license) {
   if (!globalThis.crypto?.subtle) return 'unavailable';
   try {
     const { fields, salts, signed, validUntil, signature } = sample;
+    const { elements, expires } = shape;
     if (Object.keys(fields).length !== elements.length || salts.length !== elements.length) return 'invalid';
     if (!elements.every((key) => typeof fields[key] === 'string' && fields[key])) return 'invalid';
     const date = Date.parse(when);
-    if (!(Date.parse(signed) <= date && date < Date.parse(validUntil) && when.slice(0, 10) <= fields.expiry_date)) return 'invalid';
+    if (!(Date.parse(signed) <= date && date < Date.parse(validUntil) && (!expires || when.slice(0, 10) <= fields[expires]))) return 'invalid';
     const key = await crypto.subtle.importKey('jwk', testKey, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
-    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, bytes(signature), await signatureInput(sample));
+    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, bytes(signature), await signatureInput(sample, shape));
     return ok ? 'verified' : 'invalid';
   } catch {
     return 'invalid';

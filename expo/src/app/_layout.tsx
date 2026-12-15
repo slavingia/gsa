@@ -126,6 +126,8 @@ function Routes() {
         <Stack.Screen name="delegate-done" options={{ title: 'Delegate accepted', animation: result }} />
         <Stack.Screen name="arrange" options={{ title: 'Arrange cards' }} />
         <Stack.Protected guard={personaId === 'jordan'}>
+          <Stack.Screen name="marriage" options={{ title: 'Marriage' }} />
+          <Stack.Screen name="tow" options={{ title: 'Release request', animation: sheet }} />
           <Stack.Screen name="renewal" options={{ title: 'Medicaid review', animation: sheet }} />
           <Stack.Screen name="renewal-change" options={{ title: 'What changed?', animation: sheet }} />
           <Stack.Screen name="renewal-check" options={{ title: 'Checking records' }} />

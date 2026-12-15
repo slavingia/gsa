@@ -1,4 +1,5 @@
 // The sample people and cards the prototype can show. Every name and record here is made up.
+import { sample as wed } from './proof/marriage.json';
 import { sample } from './proof/utah.json';
 
 export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund' | 'medicaid';
@@ -190,7 +191,17 @@ export type Persona = {
     actFor: { shareId: string; title: string; sub: string }[];
   };
   review?: Review;
+  marriage?: Marriage;
   log: LogEntry[];
+};
+
+export type Marriage = {
+  spouse: string;
+  date: string;
+  clerk: string;
+  county: string;
+  record: `•••• ${string}`;
+  tow: { yard: string; vehicle: string; plate: string; lot: string };
 };
 
 export function cardholder(id: CardId, person: Persona) {
@@ -237,6 +248,14 @@ export const PERSONAS: Record<PersonaId, Persona> = {
         { name: 'Morgan Lee', sub: 'Caregiver · verified person', icon: 'heart' },
       ],
       actFor: [{ shareId: 'medicare', title: 'Elena Rivera', sub: 'Your mother · Medicare.gov' }],
+    },
+    marriage: {
+      spouse: `${wed.fields.spouse_given_name} ${wed.fields.spouse_family_name}`,
+      date: 'June 14, 2014',
+      clerk: 'Utah County Clerk',
+      county: 'Provo, Utah County',
+      record: '•••• 4182',
+      tow: { yard: 'Cinderwash Tow Yard', vehicle: '2019 Subaru Outback', plate: 'F48 2RT', lot: 'Ogden lot · row C' },
     },
     review: {
       caseNumber: '•••• 8317',

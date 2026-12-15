@@ -9,6 +9,7 @@ export const statements = {
   account: { title: 'Trump Account', mark: 'accounts', base: '#705011', depth: '#3B2A0D', accent: '#FFEAB7' },
   traveler: { title: 'Known Traveler Number', mark: 'tsa', base: '#074375', depth: '#032848', accent: '#C4EDFF' },
   medicaid: { title: 'Utah Medicaid', mark: 'medicaid', base: '#17605E', depth: '#0D3D45', accent: '#D5F3EE' },
+  marriage: { title: 'Marriage', mark: 'flag', base: '#2C4B63', depth: '#1A3147', accent: '#DCEBF7' },
   delegate: { title: 'Delegate', mark: 'login', base: '#483763', depth: '#342344', accent: '#F4E6FF' },
 } satisfies Partial<Record<Design, { title: string; mark: Emblem; base: string; depth: string; accent: string }>>;
 
