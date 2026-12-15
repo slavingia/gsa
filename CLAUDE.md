@@ -122,9 +122,9 @@ See [measurements, assumptions and marks](.github/pr/verify/SOURCES.md#shape-and
 ### America.gov
 
 - `america.tsx` (`components/portal/america.tsx`) is an invented America.gov: an assistant you chat with by tapping suggested messages. Its look is made up here and is not the real site. The `america` start opens it as Jordan.
-- The assistant never holds a credential or a record. It connects through Login.gov (`america-connect.tsx`), where the person picks the agencies it may ask for summaries, and those questions just run. What an agency answers shows as a tool card that names the agency, what was asked and a short fact, never the record.
-- Anything that changes a record is one approval card in the chat that opens Login.gov (`america-move.tsx`). The person confirms with the face check and the phone sends the change to each agency. The chat gets only a receipt. Each agency's change is its own line in Activity, and ending America.gov's entry there signs the assistant out.
-- No screen on the America.gov side shows or asks for a Social Security number. `connectAmerica`, `useAmerica` and `americaUpdated` in the store hold its state. Check with `--case america`.
+- The assistant never holds a credential or a record. Consent is asked just in time, never up front. Connecting (`america-connect.tsx`) gives it only the verified name. The first time it needs an agency, the chat shows one "Waiting for you in Login.gov" card that opens `america-allow.tsx`, where the person allows it just this once or always for that agency (an Active line in Activity that can be ended). Only one request waits at a time, and the suggested messages hide while it does. What an agency answers shows as a tool card that names the agency, what was asked and a short fact, never the record.
+- Anything that changes a record is asked for as a whole task (`america-move.tsx`: check the address at each agency and update any that differ). The person confirms with the face check and the phone sends the change. "Always" is never offered for a change. The chat gets only what changed. Each agency's change is its own line in Activity, and ending America.gov's entry there signs the assistant out.
+- No screen on the America.gov side shows or asks for a Social Security number. `connectAmerica`, `useAmerica`, `askAmerica`, `answerAmerica` and `americaUpdated` in the store hold its state. Check with `--case america`.
 
 ## Pull requests
 

@@ -6,15 +6,14 @@ import { View } from 'react-native';
 
 import { feel } from '../../feel';
 import { useShort } from '../../frame';
-import { goToWallet, useAmerica, usePersona, useWallet, type AmericaAgency } from '../../store';
+import { askAmerica, goToWallet, useAmerica, usePersona, useWallet, type AmericaAgency, type AmericaTask } from '../../store';
 import { type } from '../../theme';
 import { Mark } from '../marks';
 import { Tap } from '../motion';
-import { Icon, Txt, type IconName } from '../ui';
+import { Txt, type IconName } from '../ui';
 import { Close, linkTarget, Page } from './page';
 
 export const navy = '#0B2545';
-export const red = '#B22234';
 export const blue = '#1A4480';
 export const ink = '#1B1B1B';
 export const gray = '#4A4F57';
@@ -25,7 +24,6 @@ export function AmericaHeader({ right }: { right?: ReactNode }) {
   const short = useShort();
   return (
     <View>
-      <View style={{ height: 4, backgroundColor: red }} />
       <View style={{ minHeight: short ? 56 : 64, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: navy }}>
         <View accessible accessibilityRole="image" accessibilityLabel="America.gov" style={{ flexDirection: 'row', alignItems: 'baseline' }}>
           <Txt style={type(22, 28, 700, '#FFFFFF')}>America</Txt>
@@ -84,12 +82,11 @@ export function useAddresses() {
 type Message =
   | { kind: 'agent'; text: string }
   | { kind: 'you'; text: string }
-  | { kind: 'tool'; agency: AmericaAgency; asked: string; answer: string; refused?: boolean }
-  | { kind: 'approval' }
+  | { kind: 'tool'; agency: AmericaAgency; asked: string; answer: string }
+  | { kind: 'approval'; task: AmericaTask }
   | { kind: 'done'; agencies: AmericaAgency[] };
 
-type Topic = 'refund' | 'moved' | 'passport';
-const ASK: Record<Topic, string> = { refund: 'Where’s my refund?', moved: 'I moved. Can you tell everyone?', passport: 'When does my passport expire?' };
+const ASK: Record<AmericaTask, string> = { refund: 'Where’s my refund?', address: 'I moved. Can you tell everyone?', passport: 'When does my passport expire?' };
 
 function Bubble({ message }: { message: Extract<Message, { kind: 'agent' | 'you' }> }) {
   const you = message.kind === 'you';
@@ -100,51 +97,55 @@ function Bubble({ message }: { message: Extract<Message, { kind: 'agent' | 'you'
   );
 }
 
-/** What an agency answered the assistant. It names the agency, what was asked and what came back: never the record. */
-function ToolCard({ message }: { message: Extract<Message, { kind: 'tool' }> }) {
-  const agency = AGENCIES[message.agency];
+/** A plain box in the conversation for anything that isn't the assistant talking. */
+function Note({ label, children, top }: { label: string; children: ReactNode; top?: string }) {
   return (
-    <View accessible accessibilityLabel={`${agency.long}. Asked: ${message.asked}. ${message.answer}`}
-      style={{ alignSelf: 'stretch', flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: message.refused ? '#F3F3F3' : '#EEF3F9', borderRadius: 8, borderLeftWidth: 4, borderLeftColor: message.refused ? '#8A8F96' : blue, paddingHorizontal: 12, paddingVertical: 9 }}>
-      <Icon name={message.refused ? 'lock' : agency.icon} size={18} color={message.refused ? gray : blue} />
-      <View style={{ flex: 1 }}>
-        <Txt style={type(13, 17, 700, gray)}>{agency.name.toUpperCase()} · {message.asked}</Txt>
-        <Txt style={type(15, 20, 600, ink)}>{message.answer}</Txt>
-      </View>
+    <View accessible accessibilityLabel={label} style={{ alignSelf: 'stretch', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, gap: 2 }}>
+      {top ? <Txt style={type(13.5, 18, 400, gray)}>{top}</Txt> : null}
+      {children}
     </View>
   );
 }
 
-function ApprovalCard({ agencies, address }: { agencies: AmericaAgency[]; address: string }) {
+/** What an agency answered the assistant. It names the agency, what was asked and what came back: never the record. */
+function ToolCard({ message }: { message: Extract<Message, { kind: 'tool' }> }) {
+  const agency = AGENCIES[message.agency];
   return (
-    <View style={{ alignSelf: 'stretch', backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: '#E5A000', borderRadius: 10, padding: 14, gap: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Icon name="clock" size={18} color="#8A5A00" />
-        <Txt style={type(13, 17, 700, '#8A5A00')}>WAITING FOR YOU IN LOGIN.GOV</Txt>
-      </View>
-      <Txt style={type(16, 22, 700, ink)}>Change your mailing address at {agencies.map((a) => AGENCIES[a].name).join(' and ')}</Txt>
-      <Txt style={type(14.5, 20, 400, gray)}>To {address}. Your phone sends it, so I never see your records.</Txt>
-      <Button label="Review in Login.gov" onPress={() => router.push('/america-move')}>
-        <Mark name="login" size={20} />
-        <Txt style={type(16, 21, 700, '#FFFFFF')}>Review in Login.gov</Txt>
-      </Button>
+    <Note label={`${agency.long}. ${message.asked}: ${message.answer}`} top={`${agency.name} · ${message.asked}`}>
+      <Txt style={type(15.5, 21, 600, ink)}>{message.answer}</Txt>
+    </Note>
+  );
+}
+
+const REQUEST: Record<AmericaTask, { title: string; sub: string }> = {
+  refund: { title: 'Ask the IRS about your refund', sub: 'I’d get whether it’s approved and the amount.' },
+  passport: { title: 'Ask the State Department about your passport', sub: 'I’d get whether it’s valid and when it expires.' },
+  address: { title: 'Check and update your address', sub: 'Your phone sends any change, so I never see your records.' },
+};
+
+/** The one thing that waits for the person. It always opens Login.gov, so a change is never approved in the chat. */
+function ApprovalCard({ task }: { task: AmericaTask }) {
+  const { title, sub } = REQUEST[task];
+  return (
+    <View style={{ alignSelf: 'stretch', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: line, borderRadius: 10, padding: 14, gap: 6 }}>
+      <Txt style={type(13.5, 18, 400, gray)}>Waiting for you in Login.gov</Txt>
+      <Txt style={type(16.5, 22, 700, ink)}>{title}</Txt>
+      <Txt style={[type(15, 21, 400, gray), { marginBottom: 6 }]}>{sub}</Txt>
+      <Button label="Review in Login.gov" onPress={() => router.push(task === 'address' ? '/america-move' : '/america-allow')} />
     </View>
   );
 }
 
 function DoneCard({ agencies }: { agencies: AmericaAgency[] }) {
+  const text = agencies.length ? `Address changed at ${agencies.map((a) => AGENCIES[a].name).join(' and ')}` : 'Every agency already had your address';
   return (
-    <View style={{ alignSelf: 'stretch', flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: '#ECF3EC', borderRadius: 8, borderLeftWidth: 4, borderLeftColor: '#216E46', paddingHorizontal: 12, paddingVertical: 9 }}>
-      <Icon name="check" size={18} sw={2.6} color="#216E46" />
-      <View style={{ flex: 1 }}>
-        <Txt style={type(13, 17, 700, '#216E46')}>CONFIRMED IN LOGIN.GOV</Txt>
-        <Txt style={type(15, 20, 600, ink)}>Address changed at {agencies.map((a) => AGENCIES[a].name).join(' and ')}</Txt>
-      </View>
-    </View>
+    <Note label={`Confirmed in Login.gov. ${text}`} top="Confirmed in Login.gov">
+      <Txt style={type(15.5, 21, 600, ink)}>{text}</Txt>
+    </Note>
   );
 }
 
-function Chips({ topics, onPick }: { topics: Topic[]; onPick: (t: Topic) => void }) {
+function Chips({ topics, onPick }: { topics: AmericaTask[]; onPick: (t: AmericaTask) => void }) {
   if (!topics.length) return null;
   return (
     <View accessibilityRole="toolbar" accessibilityLabel="Suggested messages" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }}>
@@ -169,14 +170,14 @@ function SignedOut() {
     <Page title="America.gov assistant" header={<AmericaHeader />} background={paper}>
       <Chat>
         {ended ? (
-          <View accessibilityLiveRegion="polite" style={{ backgroundColor: '#FFFFFF', borderLeftWidth: 6, borderLeftColor: red, padding: 14, gap: 2 }}>
+          <View accessibilityLiveRegion="polite" style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: line, borderRadius: 10, padding: 14, gap: 2 }}>
             <Txt style={type(17, 22, 700, ink)}>You ended America.gov’s access</Txt>
             <Txt style={type(15, 21, 400, gray)}>I can’t ask any agency for you until you connect again.</Txt>
           </View>
         ) : null}
-        <Txt accessibilityRole="header" aria-level={1} style={type(26, 32, 700, ink)}>Ask the federal government anything</Txt>
+        <Txt accessibilityRole="header" aria-level={1} style={type(26, 32, 700, ink)}>Get help with federal services</Txt>
         <Bubble message={{ kind: 'agent', text: 'Hi. I can check on refunds, benefits and passports, and pass changes to the agencies that need them.' }} />
-        <Bubble message={{ kind: 'agent', text: 'First, connect your Login.gov account. You choose which agencies I can ask, and anything that changes a record waits for you to confirm on your phone.' }} />
+        <Bubble message={{ kind: 'agent', text: 'First, connect your Login.gov account so I know who you are. I’ll ask before I go to any agency, and you answer in Login.gov.' }} />
         <View style={{ marginTop: 6 }}>
           <Button label="Connect with Login.gov" onPress={() => router.push('/america-connect')}>
             <Txt style={type(17, 22, 700, '#FFFFFF')}>Connect with</Txt>
@@ -190,61 +191,62 @@ function SignedOut() {
   );
 }
 
+const street = (address: string) => address.split(',').slice(0, 2).join(',');
+
+/** What the chat says once a request is answered, from the answers the agencies gave. */
+function useOutcome() {
+  const person = usePersona();
+  const { current } = useAddresses();
+  const america = useAmerica()!;
+  return (task: AmericaTask): Message[] => {
+    if (america.answered[task] === 'declined') return [{ kind: 'agent', text: task === 'address' ? 'OK. I didn’t check or change anything.' : `OK. I didn’t ask the ${AGENCIES[task === 'refund' ? 'irs' : 'state'].name}.` }];
+    if (task === 'refund') return [
+      { kind: 'tool', agency: 'irs', asked: 'Refund status for 2025', answer: `Approved · ${person.refund.amount}` },
+      { kind: 'agent', text: `The IRS approved your 2025 refund of ${person.refund.amount}. It goes to the account on your return, and you can claim it in the Login.gov app.` },
+    ];
+    if (task === 'passport') return [
+      { kind: 'tool', agency: 'state', asked: 'Passport book status', answer: `Valid until ${person.passport.expires}` },
+      { kind: 'agent', text: `Your passport is valid until ${person.passport.expires}. Nothing to do for years.` },
+    ];
+    const changed = america.updated;
+    return [
+      ...agenciesFor(person.cards.includes('veteran')).filter((a) => a !== 'state').map((a): Message => ({
+        kind: 'tool', agency: a, asked: 'Mailing address', answer: changed.includes(a) ? `Changed to ${street(current)}` : `Already had ${street(current)}`,
+      })),
+      { kind: 'done', agencies: changed },
+      { kind: 'agent', text: changed.length ? `Done. ${changed.map((a) => AGENCIES[a].name).join(' and ')} ${changed.length === 1 ? 'has' : 'have'} ${street(current)} now. Your phone sent each change.` : 'Every agency already had your current address.' },
+    ];
+  };
+}
+
 function SignedIn() {
   const person = usePersona();
   const america = useAmerica()!;
-  const { current, holds, stale } = useAddresses();
+  const outcome = useOutcome();
   const [messages, setMessages] = useState<Message[]>([{ kind: 'agent', text: `Hi ${person.name.split(' ')[0]}. You’re connected through Login.gov. What can I help with?` }]);
-  const [asked, setAsked] = useState<Topic[]>([]);
-  const allowed = (a: AmericaAgency) => america.allowed.includes(a);
-  const refused = (a: AmericaAgency, asked: string): Message => ({ kind: 'tool', agency: a, asked, answer: 'You didn’t allow me to ask', refused: true });
-  const street = (address: string) => address.split(',').slice(0, 2).join(',');
+  const [asked, setAsked] = useState<AmericaTask[]>([]);
 
-  // The update happens in Login.gov. When it comes back, the approval card turns into the receipt.
-  const updated = america.updated;
-  const receipt: Message[] = updated.length ? [{ kind: 'done', agencies: updated },
-    { kind: 'agent', text: `Done. ${updated.map((a) => AGENCIES[a].name).join(' and ')} ${updated.length === 1 ? 'has' : 'have'} ${street(current)} now. Each agency got the change from your phone, not from me.` }] : [];
-  const shown = updated.length ? messages.flatMap((m) => m.kind === 'approval' ? receipt : [m]) : messages;
-
-  const pick = (t: Topic) => {
+  const pick = (t: AmericaTask) => {
     setAsked((a) => [...a, t]);
-    const reply: Message[] = [{ kind: 'you', text: ASK[t] }];
-    if (t === 'refund') {
-      reply.push(allowed('irs')
-        ? { kind: 'tool', agency: 'irs', asked: 'Refund status for 2025', answer: `Approved · ${person.refund.amount}` }
-        : refused('irs', 'Refund status for 2025'));
-      reply.push({ kind: 'agent', text: allowed('irs')
-        ? `The IRS approved your 2025 refund of ${person.refund.amount}. It goes to the account on your return, and you can claim it in the Login.gov app.`
-        : 'I can’t ask the IRS. You can allow it in the Login.gov app under Activity, by connecting again.' });
-    } else if (t === 'passport') {
-      reply.push(allowed('state')
-        ? { kind: 'tool', agency: 'state', asked: 'Passport book status', answer: `Valid until ${person.passport.expires}` }
-        : refused('state', 'Passport book status'));
-      reply.push({ kind: 'agent', text: allowed('state') ? `Your passport is valid until ${person.passport.expires}. Nothing to do for years.` : 'I can’t ask the State Department.' });
-    } else {
-      const agencies = agenciesFor(person.cards.includes('veteran')).filter((a) => a !== 'state');
-      for (const a of agencies) reply.push(allowed(a) ? { kind: 'tool', agency: a, asked: 'Mailing address on file', answer: street(holds(a)) } : refused(a, 'Mailing address on file'));
-      const wanted = stale.filter(allowed);
-      if (wanted.length) {
-        reply.push({ kind: 'agent', text: `Login.gov says you live at ${street(current)}. ${wanted.map((a) => AGENCIES[a].name).join(' and ')} still ${wanted.length === 1 ? 'has' : 'have'} your old address. I can’t change records myself, so I’ve asked Login.gov. Confirm it on your phone.` });
-        reply.push({ kind: 'approval' });
-      } else reply.push({ kind: 'agent', text: 'Every agency I can ask already has your current address.' });
-    }
-    setMessages((m) => [...m, ...reply]);
+    const read = t !== 'address' && america.always.includes(t === 'refund' ? 'irs' : 'state');
+    if (!read) askAmerica(t);
+    setMessages((m) => [...m, { kind: 'you', text: ASK[t] }, ...(read ? outcome(t) : [{ kind: 'approval', task: t } as const])]);
     feel('tick', 'light');
   };
 
-  const left = (['refund', 'moved', 'passport'] as const).filter((t) => !asked.includes(t));
-  const wanted = stale.filter(allowed);
+  // A request waits in Login.gov. Once it is answered, its card turns into what the agencies said.
+  const shown = messages.flatMap((m) => m.kind === 'approval' && america.answered[m.task] ? outcome(m.task) : [m]);
+  const waiting = america.pending !== null;
+  const left = (['refund', 'address', 'passport'] as const).filter((t) => !asked.includes(t));
   return (
     <Page title="America.gov assistant" header={<AmericaHeader />} background={paper}>
       <Chat>
         {shown.map((m, i) =>
           m.kind === 'tool' ? <ToolCard key={i} message={m} />
-          : m.kind === 'approval' ? <ApprovalCard key={i} agencies={wanted} address={street(current)} />
+          : m.kind === 'approval' ? <ApprovalCard key={i} task={m.task} />
           : m.kind === 'done' ? <DoneCard key={i} agencies={m.agencies} />
           : <Bubble key={i} message={m} />)}
-        <Chips topics={left} onPick={pick} />
+        {waiting ? null : <Chips topics={left} onPick={pick} />}
         <TextLink label="See what America.gov can do in Login.gov" onPress={() => { goToWallet(); router.dismissAll(); router.navigate('/activity'); }} />
       </Chat>
     </Page>

@@ -108,7 +108,17 @@ type State = {
 };
 
 export type AmericaAgency = 'irs' | 'ssa' | 'va' | 'state';
-export type America = { allowed: AmericaAgency[]; entry: string; updated: AmericaAgency[] };
+/** What the assistant can ask for. Each is asked for when it is first needed, never up front. */
+export type AmericaTask = 'refund' | 'passport' | 'address';
+export type America = {
+  entry: string;
+  /** Agencies the person said the assistant may always ask, each with its own line in Activity. */
+  always: { agency: AmericaAgency; entry: string }[];
+  /** The request waiting for the person in Login.gov, and how each request was answered. */
+  pending: AmericaTask | null;
+  answered: Partial<Record<AmericaTask, 'allowed' | 'declined'>>;
+  updated: AmericaAgency[];
+};
 
 function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'preset'): State {
   return {
@@ -772,33 +782,63 @@ export function endAll() {
 }
 
 const AMERICA_NAMES: Record<AmericaAgency, string> = { irs: 'IRS', ssa: 'Social Security', va: 'VA', state: 'State Department' };
+export const AMERICA_READS: Record<Exclude<AmericaTask, 'address'>, { agency: AmericaAgency; what: string }> = {
+  refund: { agency: 'irs', what: 'Your 2025 refund status' },
+  passport: { agency: 'state', what: 'Your passport book status' },
+};
 
-/** America.gov signs in with Login.gov and may ask the agencies the person chose. It shows in Activity until it is ended. */
-export function connectAmerica(allowed: AmericaAgency[]) {
-  if (!state.proof || !allowed.length) return;
-  const entry: LogEntry = {
-    id: 'america-' + ++sequence, title: 'America.gov', icon: 'building', status: 'Active',
-    what: 'Verified name · summaries from ' + allowed.map((a) => AMERICA_NAMES[a]).join(', '),
-    meta: 'Today · until you end it',
-  };
-  set({ ...state, america: { allowed, entry: entry.id, updated: [] }, log: [entry, ...state.log] });
+function activeAmerica() {
+  const america = state.america;
+  return america && state.log.some((e) => e.id === america.entry && e.status === 'Active') ? america : null;
 }
 
-/** America.gov while its access is still active in Activity. */
+/** America.gov signs in with Login.gov. It learns who the person is, and asks again before it goes to any agency. */
+export function connectAmerica() {
+  if (!state.proof) return;
+  const entry: LogEntry = {
+    id: 'america-' + ++sequence, title: 'America.gov', icon: 'building', status: 'Active',
+    what: 'Verified name · asks you before each agency', meta: 'Today · until you end it',
+  };
+  set({ ...state, america: { entry: entry.id, always: [], pending: null, answered: {}, updated: [] }, log: [entry, ...state.log] });
+}
+
+/** America.gov while its access is still active in Activity, with the agencies it may still always ask. */
 export function useAmerica() {
   const { america, log } = useWallet();
-  return america && log.some((e) => e.id === america.entry && e.status === 'Active') ? america : null;
+  if (!america || !log.some((e) => e.id === america.entry && e.status === 'Active')) return null;
+  return { ...america, always: america.always.filter((a) => log.some((e) => e.id === a.entry && e.status === 'Active')).map((a) => a.agency) };
+}
+
+/** The assistant needs something. It waits in Login.gov until the person answers. */
+export function askAmerica(task: AmericaTask) {
+  const america = activeAmerica();
+  if (america && !america.pending) set({ ...state, america: { ...america, pending: task } });
+}
+
+/** The person answered a request to read from an agency, once or for good. */
+export function answerAmerica(task: AmericaTask, outcome: 'allowed' | 'declined', always = false) {
+  const america = activeAmerica();
+  if (!america || america.pending !== task) return;
+  const answered = { ...america.answered, [task]: outcome };
+  if (outcome === 'declined' || task === 'address') return set({ ...state, america: { ...america, pending: null, answered } });
+  const { agency, what } = AMERICA_READS[task];
+  const entry: LogEntry = {
+    id: 'america-' + task + '-' + ++sequence, title: AMERICA_NAMES[agency] + ' for America.gov', icon: 'building',
+    status: always ? 'Active' : 'Shared', what: always ? 'Answers the assistant whenever you ask' : what + ', once',
+    meta: 'Today · you allowed it in Login.gov',
+  };
+  set({ ...state, log: [entry, ...state.log], america: { ...america, pending: null, answered, always: always ? [...america.always, { agency, entry: entry.id }] : america.always } });
 }
 
 /** America.gov changed the address at these agencies, after the person confirmed. Each one is its own line in Activity. */
 export function americaUpdated(agencies: AmericaAgency[], address: string) {
-  const america = state.america;
-  if (!america || !state.log.some((e) => e.id === america.entry && e.status === 'Active')) return;
+  const america = activeAmerica();
+  if (!america || america.pending !== 'address') return;
   const entries: LogEntry[] = agencies.map((a) => ({
     id: 'america-' + a + '-' + ++sequence, title: AMERICA_NAMES[a], icon: 'building', status: 'Shared',
     what: 'Mailing address changed to ' + address, meta: 'Today · asked by America.gov, sent from this phone',
   }));
-  set({ ...state, america: { ...america, updated: [...america.updated, ...agencies] }, log: [...entries, ...state.log] });
+  set({ ...state, america: { ...america, pending: null, answered: { ...america.answered, address: 'allowed' }, updated: [...america.updated, ...agencies] }, log: [...entries, ...state.log] });
 }
 
 /** Read outside React, for the sound and haptics helpers. */

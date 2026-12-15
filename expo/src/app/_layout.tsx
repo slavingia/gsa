@@ -196,7 +196,8 @@ function Routes() {
         <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="america" options={{ title: 'America.gov' }} />
         <Stack.Screen name="america-connect" options={{ title: 'Connect America.gov', animation: sheet }} />
-        <Stack.Screen name="america-move" options={{ title: 'Address change', animation: sheet }} />
+        <Stack.Screen name="america-allow" options={{ title: 'America.gov request', animation: sheet }} />
+        <Stack.Screen name="america-move" options={{ title: 'Address check', animation: sheet }} />
         <Stack.Screen name="notification" options={{ title: 'Notification' }} />
         <Stack.Screen name="notification-settings" options={{ title: 'Notification settings' }} />
         <Stack.Screen name="notification-report" options={{ title: 'Report a notification', animation: sheet }} />

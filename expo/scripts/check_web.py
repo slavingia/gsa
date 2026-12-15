@@ -4326,12 +4326,12 @@ def api(w: Wallet):
 
 
 def america(w: Wallet):
-    """America.gov's assistant asks; Login.gov shows what goes where; the phone sends it. The assistant gets facts, not records."""
+    """America.gov's assistant asks Login.gov for each agency when it needs it. The phone sends any change. No SSN on its side."""
     page = w.page
     for height in (844, 664):
         page.set_viewport_size({"width": 390, "height": height})
         page.goto(w.url + "?start=america")
-        w.see("Ask the federal government anything")
+        w.see("Get help with federal services")
         page.get_by_text("Hold to choose a person").wait_for(state="detached")
         page.evaluate("document.fonts.ready")
         w.expect("the start lands on America.gov", w.at("/america"), True)
@@ -4339,37 +4339,49 @@ def america(w: Wallet):
         w.step(f"america signed out at {height}", 500)
         w.tap_label("Connect with Login.gov", wait=700)
         w.see("America.gov’s assistant is asking to use your Login.gov account.")
-        w.see("Your Social Security number, birth date, ID documents and agency records")
+        w.expect("connecting asks for no agency up front", page.get_by_role("switch").count(), 0)
         w.step(f"america connect at {height}", 500)
-        if height == 664:
-            page.get_by_role("switch", name="Let it ask State Department", exact=True).click()
-            page.wait_for_timeout(200)
         w.tap_label("Allow with Face ID", wait=2600)
         w.expect("back on America.gov after connecting", w.at("/america"), True)
         w.see("You’re connected through Login.gov.")
+
         w.tap_label("Where’s my refund?", wait=400)
-        w.see("Approved · $1,284")
-        w.step(f"america refund at {height}", 300)
-        w.tap_label("I moved. Can you tell everyone?", wait=400)
-        w.see("WAITING FOR YOU IN LOGIN.GOV")
-        w.expect("the assistant never shows a Social Security number", page.get_by_text("Social Security number:").count(), 0)
-        w.step(f"america approval waiting at {height}", 300)
+        w.see("Ask the IRS about your refund")
+        w.expect("no other chip while a request waits", page.get_by_label("When does my passport expire?").count(), 0)
+        w.step(f"america refund waiting at {height}", 300)
         w.tap_label("Review in Login.gov", wait=700)
-        w.see("Send your new mailing address to Social Security and VA?")
-        w.step(f"america move review at {height}", 500)
-        w.tap_label("Send with Face ID", wait=4200)
-        w.see("Social Security and VA have your new address.")
-        w.step(f"america move sent at {height}", 300)
+        w.see("America.gov’s assistant wants to ask the IRS for you.")
+        if height == 844:
+            w.tap("Always for IRS", wait=200)
+        w.step(f"america allow at {height}", 500)
+        w.tap_label("Allow with Face ID", wait=2600)
+        w.see("Approved · $1,284")
+        w.expect("the request card is gone", page.get_by_text("Waiting for you in Login.gov").count(), 0)
+        w.step(f"america refund answered at {height}", 300)
+
+        w.tap_label("I moved. Can you tell everyone?", wait=400)
+        w.see("Check and update your address")
+        w.tap_label("Review in Login.gov", wait=700)
+        w.see("Check your mailing address at IRS, Social Security and VA, and update any that differ?")
+        w.step(f"america address review at {height}", 500)
+        w.tap_label("Allow with Face ID", wait=4400)
+        w.see("Each agency answered this phone.")
+        w.step(f"america address sent at {height}", 300)
         w.tap_label("Back to America.gov", wait=700)
-        w.see("CONFIRMED IN LOGIN.GOV")
-        w.expect("the approval card is gone", page.get_by_text("WAITING FOR YOU IN LOGIN.GOV").count(), 0)
-        if height == 664:
-            w.tap_label("When does my passport expire?", wait=400)
-            w.see("You didn’t allow me to ask")
+        w.see("Confirmed in Login.gov")
+        w.see("Changed to 68 Elkstone Dr, Ogden")
+        w.see("Already had 68 Elkstone Dr, Ogden")
+
+        w.tap_label("When does my passport expire?", wait=400)
+        w.tap_label("Review in Login.gov", wait=700)
+        w.tap_label("Don’t allow", wait=700)
+        w.see("I didn’t ask the State Department.")
+        w.expect("the assistant never shows a Social Security number", page.get_by_text("Social Security number:").count(), 0)
         w.step(f"america receipt at {height}", 300)
         w.tap_label("See what America.gov can do in Login.gov", wait=900)
         w.expect("Activity opens", w.at("/activity"), True)
         w.see("Mailing address changed to 68 Elkstone Dr, Ogden")
+        w.see("Answers the assistant whenever you ask" if height == 844 else "Your 2025 refund status, once")
         w.step(f"america activity at {height}", 300)
 
 
