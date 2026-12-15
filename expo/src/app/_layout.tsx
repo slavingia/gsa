@@ -101,31 +101,37 @@ function Opening() {
     });
     return () => listener.remove();
   }, [handoff]);
-  if (!opened || handoff?.step === 'opening') {
-    return (
-      <Splash
-        wait={!opened && !handoff && !namedStart}
-        onChoose={() => {
-          setOpened(true);
-          if (handoff) changeHandoff(handoff, null);
-          router.push('/personas');
-        }}
-        onDone={() => {
-          setOpened(true);
-          if (handoff) advanceHandoff(handoff);
-          else replayOpening();
-        }}
-      />
-    );
-  }
-  if (!handoff) return null;
-  const face = handoff.step === 'face';
-  if (face && Platform.OS === 'web') return <FaceId handoff={handoff} />;
+  // The splash shows as the app opens and as a hand-off arrives. In the app, the Login.gov page it is about to
+  // leave is already drawn under it, so the splash fades to that page and never to the wallet behind.
+  const splashing = !opened || handoff?.step === 'opening';
+  const face = handoff?.step === 'face';
+  const web = Platform.OS === 'web';
+  const page = !!handoff && (web ? !splashing && !face : true);
   return (
-    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 60 }]}>
-      <Start handoff={handoff} />
-      {face && <FaceId handoff={handoff} />}
-    </View>
+    <>
+      {page ? (
+        <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 60 }]}>
+          <Start handoff={handoff} />
+          {face && <FaceId handoff={handoff} />}
+        </View>
+      ) : null}
+      {handoff && face && web ? <FaceId handoff={handoff} /> : null}
+      {splashing ? (
+        <Splash
+          wait={!opened && !handoff && !namedStart}
+          onChoose={() => {
+            setOpened(true);
+            if (handoff) changeHandoff(handoff, null);
+            router.push('/personas');
+          }}
+          onDone={() => {
+            setOpened(true);
+            if (handoff) advanceHandoff(handoff);
+            else replayOpening();
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 
