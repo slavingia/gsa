@@ -3637,7 +3637,8 @@ def income(w: Wallet):
         page.goto(entry)
         w.see("Open IRS app")
         page.evaluate("document.fonts.ready")
-        page.wait_for_timeout(600)
+        page.get_by_text("Hold to choose a person", exact=True).wait_for(state="hidden")
+        page.get_by_role("button", name="Open IRS app", exact=True).click(trial=True)
 
     def answer(result):
         if result == "expired":
@@ -3696,6 +3697,8 @@ def income(w: Wallet):
             w.in_view("stays on this device")
             w.step(f"income request {height}")
             proof = answer("under")
+            w.in_view("Checking proof")
+            w.expect("the splash leaves the signature check visible", page.get_by_text("Hold to choose a person", exact=True).count(), 0)
             w.see("IRS signature")
             w.step(f"income check {height}", 500)
             w.see("Show to Juniper Pool")
@@ -3808,7 +3811,11 @@ def income(w: Wallet):
         page.remove_listener("request", local_only)
 
     with running(wallet_server(0)) as origin:
-        page.goto(origin + "/?start=verified")
+        response = page.goto(origin + "/?start=verified")
+        w.expect("the wallet page stays out of the cache", response.headers.get("cache-control"), "no-store")
+        icon = page.request.get(origin + "/favicon.ico")
+        w.expect("the offline wallet icon loads", icon.status, 200)
+        w.expect("only the icon can be reused offline", icon.headers.get("cache-control"), "private, max-age=3600")
         w.see("Verified person")
         w.tap("Activity", wait=500)
         w.expect("activity route", urlsplit(page.url).path, "/activity")
