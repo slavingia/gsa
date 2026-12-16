@@ -4,6 +4,7 @@ import { SvgXml } from 'react-native-svg';
 
 import { feel, timeline } from '../feel';
 import { type } from '../theme';
+import { UNLOCK_TITLE } from '../unlock';
 import { Pop } from './motion';
 import { Icon, Txt } from './ui';
 
@@ -25,7 +26,7 @@ export function FaceCheck({ onPassed }: { onPassed: () => void }) {
   );
   return (
     <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 65, backgroundColor: 'rgba(4,8,20,0.5)', alignItems: 'center', justifyContent: 'center' }]}>
-      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={passed ? 'Face ID passed' : 'Face ID'} style={{ width: 156, height: 156, borderRadius: 28, backgroundColor: 'rgba(36,38,46,0.94)', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={passed ? `${UNLOCK_TITLE} passed` : UNLOCK_TITLE} style={{ width: 156, height: 156, borderRadius: 28, backgroundColor: 'rgba(36,38,46,0.94)', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
         <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
           {passed ? (
             <Pop show>
@@ -35,7 +36,7 @@ export function FaceCheck({ onPassed }: { onPassed: () => void }) {
             <SvgXml xml={FACE} width={64} height={64} />
           )}
         </View>
-        <Txt style={type(17, 22, 500, '#FFFFFF')}>Face ID</Txt>
+        <Txt style={type(17, 22, 500, '#FFFFFF')}>{UNLOCK_TITLE}</Txt>
       </View>
     </View>
   );

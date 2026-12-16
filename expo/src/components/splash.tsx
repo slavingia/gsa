@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { feel, SPRING, timeline } from '../feel';
 import { type } from '../theme';
+import { UNLOCK } from '../unlock';
 import { Mark, PrintedMark, type Emblem } from './marks';
 import { DENIM } from './screen';
 import { Texture } from './texture';
@@ -85,7 +86,7 @@ export function Splash({ wait, onDone, onChoose }: { wait: boolean; onDone: () =
           <View accessible accessibilityRole="header" accessibilityLabel="Login.gov" style={{ alignItems: 'center', marginBottom: 40 }}>
             <PrintedMark name="white" width={252} height={34} />
           </View>
-          <Choice primary label="Sign in" about="Use Face ID on this phone. No password to type." onPress={go} onHold={pick} />
+          <Choice primary label="Sign in" about={`Use ${UNLOCK} on this phone. No password to type.`} onPress={go} onHold={pick} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginVertical: 18 }}>
             <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.28)' }} />
             <Txt style={type(14, 18, 500, 'rgba(255,255,255,0.78)')}>or</Txt>
