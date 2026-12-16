@@ -102,7 +102,7 @@ A phone build has nothing acted in it. The browser build is a test harness: a br
 | `wallet`, `credentials`, `payments`, `records`, `sharing`, `family`, `benefitReview`, `incomeProof`, `notifications`, `readers` | off | on | The wallet concept |
 | `personaChooser`, `scenarios`, `handoffDemo`, `sampleAccounts`, `sampleChip`, `deepLinks` | off | on | Sample people, acted flows and the concept’s links |
 
-Leaving sign-in to the website takes two problems out of the first launch: the reCAPTCHA check on account creation, which an app cannot pass, and an app that depends on the website’s markup. Both come back with the next step, and [login-gov-changes.md](login-gov-changes.md#next-step-signing-in-inside-the-app) says what Login.gov would have to change for it.
+Leaving sign-in to the website takes two problems out of the first launch: the reCAPTCHA check on account creation, which an app cannot pass, and an app that depends on the website’s markup. Both come back with the next step, and [login-gov-changes.md](login-gov-changes.md#opened-cold-sign-up-sign-in-and-verify-inside-the-app) says what Login.gov would have to change for it.
 
 ## The name
 

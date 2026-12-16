@@ -203,9 +203,111 @@ A draft of this exists as code: [slavingia/identity-idp#2](https://github.com/sl
 
 Signing in from the app, creating an account in the app, and the account pages. Those need something in place of reCAPTCHA and depend on the website’s markup; the hand-off needs neither. They are the next step, below.
 
-## Next step: signing in inside the app
+## Opened cold: sign up, sign in and verify inside the app
 
-Built in this repo (`expo/src/login/server.ts`, `steps.ts`, `credential.ts`, the screens in `expo/src/login/later/`), tested against the mock, and switched off in the production profile. The app does what a browser does: it fetches the page, keeps the `_identity_idp_session` cookie, takes the authenticity token, posts the same form and follows the redirect.
+Most people will meet the app from the website, mid sign-in, through the hand-off above. Some will find it in a store and open it with nothing. For them the app is the signed-in client: it creates the account or signs in, then runs identity verification, start to finish.
+
+It does this without a screen per step. The app asks for a page with `X-Login-App: 1`, the server answers with a description of that page (the idea in [fork PR #1](https://github.com/slavingia/identity-idp/pull/1), `NativeAppPage`), and one native renderer draws whatever is described (`expo/src/login/pages.ts`, `render.tsx`, `app/page.tsx`). A step Login.gov adds or changes next year works without an app release. **None of this has run against a real Login.gov server**: the public sandbox refused account creation without a reCAPTCHA token (below), so in-app sign-up depends on the attestation exemption in fork PR #1 being adopted. Everything personal a person types goes to the same endpoints the website's own pages post to, and nowhere new.
+
+The app knows three addresses and no field names: `/` (sign in), `/sign_up/enter_email` (create an account) and `/verify` (verify identity). Everything else comes from the descriptions, redirects and links.
+
+### What the page description must carry (version 2)
+
+Version 1 in the fork draft carries the heading, alert, errors and each form's fields as `{name, type, value, checked}`. That is enough for a client that already knows every form. A renderer that knows none needs the rest. All additions are optional and additive; the app accepts `v` 1 or 2 and treats anything else as a page it cannot draw.
+
+```
+{ "v": 2, "screen": "idv_ssn", "path": "/verify/ssn", "csrf_token": "...",
+  "heading": "Enter your Social Security number",
+  "alert": null, "errors": [],
+  "step": { "current": 3, "total": 5, "label": "Verify your information" },
+  "body": [ { "type": "text", "text": "..." },
+            { "type": "list", "items": ["...", "..."] },
+            { "type": "code", "text": "ABCD-1234-..." }            or "items": [...]
+            { "type": "facts", "facts": [ { "label": "Name", "value": "..." } ] } ],
+  "forms": [ { "id": "", "action": "/verify/ssn", "method": "put", "legend": null,
+      "fields": [ { "name": "authenticity_token", "type": "hidden", "value": "..." },
+                  { "name": "doc_auth[ssn]", "type": "text", "value": "", "checked": false,
+                    "label": "Social Security number", "hint": "000-00-0000", "error": null,
+                    "mask": "ssn", "autocomplete": "off", "max_length": 11, "required": true } ],
+      "submits": [ { "label": "Continue", "primary": true }, { "label": "Send another code", "name": "resend", "value": "1" } ] } ],
+  "links": [ { "text": "Get a letter instead", "href": "/verify/by_mail/request_letter" },
+             { "text": "Privacy and security", "href": "https://www.login.gov/policy/", "external": true } ],
+  "script": false,
+  "capture": null,
+  "data": { "email": "...", "identity_verified": false } }
+```
+
+| Key | What the app does with it | Where the server would get it |
+| --- | --- | --- |
+| `fields[].label`, `hint`, `error` | The field's label, placeholder and the message under it | The `<label>`, `.usa-hint` and `.usa-error-message` tied to the input |
+| `fields[].type` | `text`, `email`, `password`, `tel`, `number`, `textarea`, `checkbox`, `radio`, `select`, `hidden`; anything else is drawn as text | The input's type |
+| `fields[].mask` | `ssn`, `phone`, `code`, `date`, `zip`: keyboard and formatting. The server still validates | Known per field; a data attribute on the input would do |
+| `fields[].options` | For `select`: `[{value, label}]`, drawn as a list of choices | The `<option>` elements |
+| A radio or checkbox's `label`, `hint` | The choice's words | Its `<label>` |
+| `fields[].autocomplete`, `max_length`, `required` | Passed to the system keyboard and password manager | The input's attributes |
+| `submits[]` | One button each. `primary` is the filled button at the foot of the screen; a `name` and `value` are posted with it | The form's `<button>`s; the first, or the one marked big, is primary |
+| `step` | "3 of 5" at the top | The step indicator component's current step |
+| `body` | Paragraphs, lists, a code to keep, and label and value pairs, in order | The page's main content outside its forms |
+| `links` | Inside links open as the next page; `external` ones leave the app | Anchors in the main content |
+| `script: true` | The app does not draw the page; it offers a browser sheet for that step | Any page whose work is done by its own script |
+| `capture` | The document step, below | |
+| `screen` | A name for the step. The app uses it only for `account` and for analytics; it draws from the rest | `NativeAppPage::SCREENS`, extended with the `idv/*` controllers |
+
+Version 1's map of screens stops at sign-in and account set-up. It needs the identity verification controllers adding (`idv/welcome`, `idv/agreement`, `idv/how_to_verify`, `idv/ssn`, `idv/verify_info`, `idv/phone`, `idv/otp_verification`, `idv/enter_password`, `idv/personal_key`, `idv/by_mail/request_letter`, and the error pages under `idv/session_errors` and `idv/phone_errors`), which means the concern that renders the description has to be included in `Idv` controllers too.
+
+### The document step
+
+The step where the website shows the camera or the hand-off code is the one step the app does natively. When the signed-in app reaches it, the description says so:
+
+```
+{ "v": 2, "screen": "idv_document", "path": "/verify/choose_id_type",
+  "capture": { "session": "<document capture session uuid>", "next": "/verify/ssn" } }
+```
+
+The server makes a document capture session for the signed-in user, as the hybrid hand-off does, and names it. The app then runs exactly the hand-off flow against it: the wallet ID at `/api/verify/digital_id`, or the passport chip at `/api/verify/passport_chip` with the face picture after it. When that is verified the app opens `next` and the rendered steps carry on. The server refuses the later steps until that capture session has a result. **Asked of the server draft:** `capture` on the document step for an app session, and `idv_session` picking up the capture session's result the way `link_sent` does for the hybrid flow.
+
+### The session
+
+The app is a browser in this respect and no other: the `_identity_idp_session` cookie the forms already use. It is held by the system's cookie store for the app (`NSHTTPCookieStorage` on iPhone, the platform cookie jar on Android), set by the server as `HttpOnly`. The app's JavaScript never reads it, stores it or sends it by hand; requests are made with credentials included and the system attaches it. Nothing about the session is written to the app's own storage. The only thing the app keeps on disk is still the attestation key identifier. The authenticity token comes from each page description and is posted back with the form.
+
+Every post carries the attestation header, which is what stands in for reCAPTCHA on account creation and sign-in.
+
+### Steps the renderer cannot draw
+
+Where a page says `script: true`, or the answer is not a description at all, the app shows one screen with one button that opens that step in a system browser sheet (`SFSafariViewController`, a Custom Tab). The sheet does not share the app's cookies, so the app first asks for a link:
+
+```
+POST /api/internal/app_session/browser_link      X-CSRF-Token, X-Login-App-Attestation
+{ "path": "/verify/in_person" }
+-> 200 { "url": "https://secure.login.gov/app_session/<one-time token>?to=%2Fverify%2Fin_person", "expires_in": 60 }
+```
+
+Opening it signs the sheet in to the same session and redirects to the step. The token works once, for a minute, for a path on the same origin. **This endpoint does not exist in any draft; it is asked for here.** When the sheet closes the app asks for its current page again and carries on from wherever the server now puts it.
+
+Which steps those are today, from reading the source (not from running it):
+
+| Step | Why |
+| --- | --- |
+| Face or touch unlock, set-up and sign-in (`/webauthn_setup`, `/login/two_factor/webauthn`) | The page's script calls WebAuthn. The app should do this natively once the associated domain exists; until then, the sheet |
+| PIV/CAC | A client certificate in the browser |
+| In-person verification (`/verify/in_person/*`) | Address search and location picker are script-driven |
+| Document capture with a camera (`/verify/document_capture`, Socure's hosted page) | Not needed: the app's own document step replaces it. If Login.gov requires it for an ID the app cannot read, it is a sheet |
+| Address entry with autocomplete, where enabled | Script-driven |
+| The sign-in reCAPTCHA and ThreatMetrix profiling | Scripts. Attestation is offered in their place; whether that is accepted is Login.gov's decision |
+
+Plain forms draw from the description: email, password, one-time codes, backup codes, choosing a second step, the authentication app key, the agreement, how to verify, the Social Security number, checking information, the phone number and its code, asking for a letter, the password again, the personal key.
+
+### Adding a passkey when the app is signed in
+
+The passkey endpoints in [fork PR #4](https://github.com/slavingia/identity-idp/pull/4) are for the hand-off: they are tied to a capture session, and they only hold the credential until the browser confirms it, because a hand-off link can be forwarded. When the app itself is signed in that reason is gone: the person has just given a password and a second step in the app. **Asked of the server draft:** when the request's own session is signed in as the capture session's user, `POST /api/verify/passport_chip/passkey` adds the passkey to the account and answers `{ "verified": true }` with no `pending`. The app already reads `pending`; today it has not been taught to offer the passkey on the signed-in path, so this is designed and not built.
+
+### Detecting a wallet ID
+
+The design rule is that the app cannot know what is in the wallet: always offer the choice, never depend on knowing. What the platforms allow: on iPhone, an app with Apple's entitlement can ask whether a request for a given document could be fulfilled (`PKIdentityAuthorizationController.canRequestDocument(_:)`), which is what the app uses to hide the button as Apple's guidelines require; it says yes or no and nothing about the person or the ID. Google's Digital Credentials documentation says the API cannot tell whether a wallet or a credential is present, and to always show an entry point.
+
+## The earlier forms client, and what the sandbox said
+
+The first version of sign-in inside the app (`expo/src/login/server.ts`, `later/steps.ts`, `credential.ts`, the screens in `expo/src/login/later/`) knew each form by its field names and could read the pages' HTML. It is tested against the mock and is not in the production build; the renderer above replaced it. The app does what a browser does: it fetches the page, keeps the `_identity_idp_session` cookie, takes the authenticity token, posts the same form and follows the redirect.
 
 ### What was tried against the public sandbox
 

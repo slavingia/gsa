@@ -58,7 +58,7 @@ test('the same page answers JSON to the app header, with the same fields', async
   const page = await fetch(`${base}/`, { headers: { 'X-Login-App': '1' } });
   assert.match(page.headers.get('content-type'), /application\/json/);
   const body = await page.json();
-  assert.equal(body.v, 1);
+  assert.equal(body.v, 2);
   assert.equal(body.screen, 'sign_in');
   assert.deepEqual(body.forms[0].fields.map((f) => f.name).sort(), ['authenticity_token', 'platform_authenticator_available', 'user[email]', 'user[password]']);
   assert.equal(body.csrf_token, body.forms[0].fields.find((f) => f.name === 'authenticity_token').value);

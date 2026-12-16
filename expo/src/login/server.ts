@@ -136,7 +136,7 @@ type Answer = { v: number; screen: Kind; path: string; csrf_token?: string | nul
 
 export function pageFromJson(url: string, body: string): Page | null {
   const answer = json<Answer>(body);
-  if (!answer || answer.v !== 1 || typeof answer.screen !== 'string') return null;
+  if (!answer || (answer.v !== 1 && answer.v !== 2) || typeof answer.screen !== 'string') return null;
   const forms = (answer.forms ?? []).map((f) => ({ id: f.id ?? '', action: f.action ?? '', method: (f.method ?? 'post').toLowerCase(), fields: (f.fields ?? []).map((x) => ({ name: x.name, type: x.type ?? 'text', value: x.value ?? '', checked: !!x.checked })) }));
   return { url, path: answer.path ?? new URL(url).pathname, kind: answer.screen, title: answer.heading ?? '', heading: answer.heading ?? '', alert: answer.alert ?? null, errors: answer.errors ?? [], forms, csrf: answer.csrf_token ?? null, html: '', data: answer.data ?? {} };
 }

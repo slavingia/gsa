@@ -27,6 +27,38 @@ const STEP_PATHS = {
 const SELECTION_TO_METHOD = { webauthn_platform: 'webauthn', auth_app: 'totp', backup_code: 'backup_codes', phone: 'sms', sms: 'sms' };
 const METHOD_TO_SELECTION = { webauthn: 'webauthn_platform', totp: 'auth_app', backup_code: 'backup_code', sms: 'sms' };
 
+const META = {
+  'user[email]': { label: 'Email address', autocomplete: 'email' },
+  'user[password]': { label: 'Password', autocomplete: 'current-password' },
+  code: { label: 'One-time code', mask: 'code', autocomplete: 'one-time-code' },
+  name: { label: 'Name for this app', hint: 'For example, Authenticator' },
+  remember_device: { label: 'Remember this phone' },
+  'backup_code_verification_form[backup_code]': { label: 'Backup code' },
+  'password_form[password]': { label: 'Password', hint: '12 characters or more', autocomplete: 'new-password' },
+  'password_form[password_confirmation]': { label: 'Password again', autocomplete: 'new-password' },
+  'user[terms_accepted]': { label: 'I agree to the rules of use.' },
+  'backup_code_accepted_form[backup_code_notice_accepted]': { label: 'I have saved these codes.' },
+};
+const CHOICES = {
+  webauthn_platform: { label: 'Face or touch unlock' },
+  auth_app: { label: 'Authentication app' },
+  phone: { label: 'Text message' },
+  sms: { label: 'Text message' },
+  backup_code: { label: 'Backup codes', hint: 'Ten codes to keep somewhere safe' },
+};
+const describe = (page) => ({
+  ...page,
+  body: page.body ?? [],
+  links: page.links ?? [],
+  forms: page.forms.map((f) => ({
+    ...f,
+    submits: f.submits ?? [{ label: page.submit ?? 'Continue', primary: true }],
+    fields: f.fields.map((x) => (x.type === 'hidden' ? x : { ...(x.type === 'radio' || (x.type === 'checkbox' && CHOICES[x.value] && !META[x.name]) ? CHOICES[x.value] : META[x.name]), ...x })),
+  })),
+});
+const TOTAL = 5;
+const at = (current, label) => ({ current, total: TOTAL, label });
+
 const DIGESTS = ['sha1', 'sha224', 'sha256', 'sha384', 'sha512'];
 
 const BOUND = 'login-passport-chip-active-authentication-v1:';
@@ -124,10 +156,11 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
 
   const submit = (session, name, values) => idp.submit(session.flow.id, session.flow.secret, name, values).step;
 
-  const form = (session, action, fields, { id = '', method = 'post' } = {}) => ({
+  const form = (session, action, fields, { id = '', method = 'post', submits } = {}) => ({
     id,
     action,
     method,
+    ...(submits ? { submits } : {}),
     fields: [hidden('authenticity_token', session.csrf), ...(method === 'post' ? [] : [hidden('_method', method)]), ...fields],
   });
 
@@ -135,7 +168,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const base = { path, alert: alert ?? null, errors: [], forms: [], data: {}, extra: '' };
     const remember = input('remember_device', 'checkbox', 'true');
     if (path === '/') {
-      return { ...base, screen: 'sign_in', heading: 'Sign in for existing users', forms: [form(session, '/', [input('user[email]', 'email'), input('user[password]', 'password'), hidden('platform_authenticator_available')], { id: 'new_user' })] };
+      return { ...base, screen: 'sign_in', heading: 'Sign in', submit: 'Sign in', links: [{ text: 'Create an account', href: '/sign_up/enter_email' }], forms: [form(session, '/', [input('user[email]', 'email'), input('user[password]', 'password'), hidden('platform_authenticator_available')], { id: 'new_user' })] };
     }
     if (path === '/sign_in_security_check_failed') return { ...base, screen: 'blocked', heading: 'Security check failed' };
     if (path === '/login/two_factor/authenticator' && current?.kind === 'mfa_totp') {
@@ -155,6 +188,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
         ...base,
         screen: 'webauthn',
         heading: 'Use face or touch unlock',
+        script: true,
         forms: [form(session, '/login/two_factor/webauthn', fields, { id: 'webauthn-form', method: 'patch' })],
         data: { user_challenge: challenge, credentials },
         extra: `<lg-webauthn-verify-button data-credentials="${escape(JSON.stringify(credentials))}" data-user-challenge="${escape(JSON.stringify(challenge))}"></lg-webauthn-verify-button>`,
@@ -163,29 +197,30 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     if (path === '/login/two_factor/options' && current?.kind?.startsWith('mfa_')) {
       const all = [current.kind.slice(4), ...current.alternatives.map((a) => a.method)];
       const fields = [...new Set(all)].map((m) => input('two_factor_options_form[selection]', 'radio', METHOD_TO_SELECTION[m] ?? m));
-      return { ...base, screen: 'options', heading: 'Choose your authentication method', forms: [form(session, path, fields)] };
+      return { ...base, screen: 'options', heading: 'Choose another way', forms: [form(session, path, fields)] };
     }
     if (path === '/sign_up/enter_email') {
       const fields = [input('user[email]', 'email'), hidden('user[email_language]', 'en'), hidden('user[terms_accepted]', '0'), input('user[terms_accepted]', 'checkbox', '1'), ...(recaptcha ? [hidden('user[recaptcha_token]')] : [])];
-      return { ...base, screen: 'enter_email', heading: 'Create an account for new users', forms: [form(session, path, fields, { id: 'new_user' })] };
+      return { ...base, screen: 'enter_email', heading: 'Create an account', links: [{ text: 'Rules of use', href: 'https://www.login.gov/policy/rules-of-use/', external: true }], forms: [form(session, path, fields, { id: 'new_user' })] };
     }
-    if (path === '/sign_up/verify_email' && current?.kind === 'confirm_email') return { ...base, screen: 'verify_email', heading: 'Check your email', data: { email: current.email } };
+    if (path === '/sign_up/verify_email' && current?.kind === 'confirm_email') return { ...base, screen: 'verify_email', heading: 'Check your email', body: [{ type: 'text', text: `Open the link sent to ${current.email} on this phone.` }], data: { email: current.email } };
     if (path === '/sign_up/enter_password' && current?.kind === 'create_password') {
       const fields = [input('password_form[password]', 'password'), input('password_form[password_confirmation]', 'password'), hidden('confirmation_token', session.confirmation ?? ''), hidden('platform_authenticator_available')];
       return { ...base, screen: 'enter_password', heading: 'Create a strong password', forms: [form(session, '/sign_up/create_password', fields)] };
     }
     if (path === '/authentication_methods_setup' && current?.kind === 'setup_mfa') {
       const fields = ['webauthn_platform', 'auth_app', 'phone', 'backup_code'].map((value) => input('two_factor_options_form[selection][]', 'checkbox', value));
-      return { ...base, screen: 'methods_setup', heading: 'Authentication method setup', forms: [form(session, path, [...fields, hidden('platform_authenticator_available')], { method: 'patch' })] };
+      return { ...base, screen: 'methods_setup', heading: 'Add a second step', forms: [form(session, path, [...fields, hidden('platform_authenticator_available')], { method: 'patch' })] };
     }
     if (path === '/authenticator_setup' && current?.kind === 'setup_totp') {
-      return { ...base, screen: 'totp_setup', heading: 'Add an authentication app', forms: [form(session, path, [input('name'), input('code'), remember], { method: 'patch' })], data: { totp_secret: current.secret }, extra: `<code id="qr-code">${escape(current.secret)}</code>` };
+      return { ...base, screen: 'totp_setup', heading: 'Add an authentication app', body: [{ type: 'text', text: 'Enter this key in your authentication app, then the code it shows.' }, { type: 'code', text: current.secret }], forms: [form(session, path, [input('name'), input('code'), remember], { method: 'patch' })], data: { totp_secret: current.secret }, extra: `<code id="qr-code">${escape(current.secret)}</code>` };
     }
     if (path === '/backup_code_setup' && current?.kind === 'setup_backup_codes') {
       return {
         ...base,
         screen: 'backup_codes',
         heading: 'Save these backup codes',
+        body: [{ type: 'code', items: current.codes }],
         forms: [form(session, '/backup_code_continue', [input('backup_code_accepted_form[backup_code_notice_accepted]', 'checkbox', '1')], { method: 'patch' })],
         data: { backup_codes: current.codes },
         extra: current.codes.map((code) => `<code>${escape(code)}</code>`).join(''),
@@ -194,7 +229,111 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     if (path === '/webauthn_setup' && current?.kind === 'setup_webauthn') {
       const challenge = [...Buffer.from(current.public_key.challenge, 'base64url')];
       const fields = [hidden('user_id', current.public_key.user.id), hidden('user_email', current.public_key.user.name), hidden('user_challenge', JSON.stringify(challenge)), hidden('exclude_credentials'), hidden('webauthn_id'), hidden('attestation_object'), hidden('client_data_json'), hidden('authenticator_data_value'), hidden('transports'), hidden('platform_authenticator', 'true'), remember];
-      return { ...base, screen: 'webauthn_setup', heading: 'Set up face or touch unlock', forms: [form(session, '/webauthn_setup', fields, { id: 'webauthn-form', method: 'patch' })], data: { user_challenge: challenge, user_id: current.public_key.user.id, exclude_credentials: [] } };
+      return { ...base, screen: 'webauthn_setup', heading: 'Set up face or touch unlock', script: true, forms: [form(session, '/webauthn_setup', fields, { id: 'webauthn-form', method: 'patch' })], data: { user_challenge: challenge, user_id: current.public_key.user.id, exclude_credentials: [] } };
+    }
+    return null;
+  }
+
+  function idvPages(session, path, alert) {
+    const idv = (session.idv ??= {});
+    const base = { path, alert: alert ?? null, errors: [], forms: [], data: {}, extra: '', body: [], links: [] };
+    const put = (fields, options = {}) => form(session, path, fields, { method: 'put', ...options });
+    const text = (value) => ({ type: 'text', text: value });
+    if (path === '/verify/welcome') {
+      return { ...base, screen: 'idv_welcome', heading: 'Verify your identity', step: at(1, 'Getting started'), body: [text('You need your passport or the ID in your phone’s wallet, your Social Security number and a phone number.')], forms: [put([])] };
+    }
+    if (path === '/verify/agreement') {
+      const agree = { ...input('doc_auth[idv_consent_given]', 'checkbox', '1'), label: 'I agree to share my information to verify my identity.' };
+      return { ...base, screen: 'idv_agreement', heading: 'How this works', step: at(1, 'Getting started'), body: [text('Login.gov checks your ID and your information against records.')], links: [{ text: 'Privacy and security', href: 'https://www.login.gov/policy/', external: true }], forms: [put([hidden('doc_auth[idv_consent_given]', '0'), agree])] };
+    }
+    if (path === '/verify/how_to_verify') {
+      const choice = (value, label, hint, checked) => ({ ...input('idv_how_to_verify_form[selection]', 'radio', value, checked), label, hint });
+      return { ...base, screen: 'idv_how_to_verify', heading: 'Choose how to verify', step: at(2, 'Verify your ID'), forms: [put([choice('remote', 'On this phone', 'Passport chip or wallet ID', true), choice('ipp', 'In person', 'At a participating Post Office')])] };
+    }
+    if (path === '/verify/in_person') return { ...base, screen: 'idv_in_person', heading: 'Verify in person', step: at(2, 'Verify your ID'), script: true };
+    if (path === '/verify/choose_id_type') {
+      if (!idv.capture || !captures.has(idv.capture) || captures.get(idv.capture).result) {
+        idv.capture = randomUUID();
+        captures.set(idv.capture, { bearer: session.bearer, requested: now(), cancelled: false, result: null, inApp: true });
+      }
+      return { ...base, screen: 'idv_document', heading: 'Verify your ID', step: at(2, 'Verify your ID'), capture: { session: idv.capture, next: '/verify/ssn' } };
+    }
+    if (path === '/verify/ssn') {
+      const ssn = { ...input('doc_auth[ssn]', 'text'), label: 'Social Security number', hint: '000-00-0000', mask: 'ssn', max_length: 11, required: true, ...(alert ? { error: alert } : {}) };
+      return { ...base, alert: null, errors: alert ? [alert] : [], screen: 'idv_ssn', heading: 'Enter your Social Security number', step: at(3, 'Verify your information'), forms: [put([ssn])] };
+    }
+    if (path === '/verify/verify_info') {
+      const claims = captures.get(idv.capture)?.claims;
+      const facts = [
+        { label: 'Name', value: claims ? `${claims.given_name} ${claims.family_name}` : 'From your wallet ID' },
+        { label: 'Date of birth', value: claims?.birthdate ?? 'From your wallet ID' },
+        { label: 'Social Security number', value: `***-**-${String(idv.ssn ?? '').slice(-4)}` },
+      ];
+      return { ...base, screen: 'idv_verify_info', heading: 'Check your information', step: at(3, 'Verify your information'), submit: 'Submit', body: [{ type: 'facts', facts }], links: [{ text: 'Change the number', href: '/verify/ssn' }], forms: [put([])] };
+    }
+    if (path === '/verify/phone') {
+      const phone = { ...input('idv_phone_form[phone]', 'tel'), label: 'Phone number', hint: 'A number in your name', mask: 'phone', autocomplete: 'tel', required: true };
+      const how = (value, label, checked) => ({ ...input('idv_phone_form[otp_delivery_preference]', 'radio', value, checked), label });
+      return { ...base, screen: 'idv_phone', heading: 'Verify your phone number', step: at(4, 'Verify your phone number'), links: [{ text: 'Get a letter instead', href: '/verify/by_mail/request_letter' }], forms: [put([phone, how('sms', 'Text message', true), how('voice', 'Phone call')], { submits: [{ label: 'Send code', primary: true }] })] };
+    }
+    if (path === '/verify/phone_confirmation' && idv.code) {
+      const resend = form(session, '/verify/phone/resend_code', [], { submits: [{ label: 'Send another code' }] });
+      return { ...base, screen: 'idv_phone_confirmation', heading: 'Enter your code', step: at(4, 'Verify your phone number'), body: [text(`Sent to ${idv.phone}.`)], forms: [put([{ ...input('code'), label: 'One-time code', mask: 'code', autocomplete: 'one-time-code', max_length: 6 }]), resend] };
+    }
+    if (path === '/verify/by_mail/request_letter') {
+      return { ...base, screen: 'idv_request_letter', heading: 'Get a letter', step: at(4, 'Verify your phone number'), body: [text('A letter with a code arrives in 5 to 10 days. You finish on the website.')], links: [{ text: 'Use a phone instead', href: '/verify/phone' }], forms: [put([], { submits: [{ label: 'Send a letter', primary: true }] })] };
+    }
+    if (path === '/verify/enter_password') {
+      return { ...base, screen: 'idv_enter_password', heading: 'Enter your password again', step: at(5, 'Re-enter your password'), body: [text('It encrypts your verified information.')], forms: [put([{ ...input('user[password]', 'password'), label: 'Password', autocomplete: 'current-password' }])] };
+    }
+    if (path === '/verify/personal_key' && idv.key) {
+      const kept = { ...input('acknowledgment', 'checkbox', '1'), label: 'I have saved my personal key.' };
+      return { ...base, screen: 'idv_personal_key', heading: 'Save your personal key', step: at(5, 'Re-enter your password'), body: [text('It is the only way to keep your verified information if you forget your password.'), { type: 'code', text: idv.key }], forms: [form(session, path, [kept])] };
+    }
+    return null;
+  }
+
+  function idvSubmit(session, path, params) {
+    const idv = (session.idv ??= {});
+    const capture = idv.capture ? captures.get(idv.capture) : null;
+    if (path === '/verify/welcome') return { to: '/verify/agreement' };
+    if (path === '/verify/agreement') return params.getAll('doc_auth[idv_consent_given]').pop() === '1' ? { to: '/verify/how_to_verify' } : { alert: 'Agree to continue.' };
+    if (path === '/verify/how_to_verify') return { to: params.get('idv_how_to_verify_form[selection]') === 'ipp' ? '/verify/in_person' : '/verify/choose_id_type' };
+    if (path === '/verify/ssn') {
+      const digits = String(params.get('doc_auth[ssn]') ?? '').replace(/\D/g, '');
+      if (digits.length !== 9) return { alert: 'Enter a 9-digit Social Security number.' };
+      idv.ssn = digits;
+      return { to: '/verify/verify_info' };
+    }
+    if (path === '/verify/verify_info') return { to: '/verify/phone' };
+    if (path === '/verify/phone' || path === '/verify/phone/resend_code') {
+      const phone = path === '/verify/phone' ? String(params.get('idv_phone_form[phone]') ?? '').trim() : idv.phone;
+      if (!phone || phone.replace(/\D/g, '').length < 10) return { back: '/verify/phone', alert: 'Enter a 10-digit phone number.' };
+      idv.phone = phone;
+      idv.code = String(100000 + (randomBytes(4).readUInt32BE() % 900000));
+      idp.inbox.unshift({ kind: 'sms', to: phone, text: `Your identity verification code is ${idv.code}.`, code: idv.code, at: now() });
+      return { to: '/verify/phone_confirmation' };
+    }
+    if (path === '/verify/phone_confirmation') {
+      if (!idv.code || params.get('code') !== idv.code) return { alert: 'That code is not right.' };
+      idv.phoneConfirmed = true;
+      return { to: '/verify/enter_password' };
+    }
+    if (path === '/verify/by_mail/request_letter') {
+      idv.letter = true;
+      return { to: '/verify/enter_password' };
+    }
+    if (path === '/verify/enter_password') {
+      if (!params.get('user[password]')) return { alert: 'Enter your password.' };
+      if (!capture?.result?.success || !idv.ssn) return { to: '/verify/welcome' };
+      idv.key = Array.from({ length: 4 }, () => randomBytes(2).toString('hex').toUpperCase()).join('-');
+      return { to: '/verify/personal_key' };
+    }
+    if (path === '/verify/personal_key' && idv.key) {
+      if (params.get('acknowledgment') !== '1') return { alert: 'Save your personal key to continue.' };
+      if (!idv.letter) idp.acceptChipEvidence(session.bearer, capture?.claims ?? { given_name: 'Alex', family_name: 'Sample', birthdate: '1991-02-17' });
+      session.idv = null;
+      return { to: '/account' };
     }
     return null;
   }
@@ -203,7 +342,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const account = idp.account(session.bearer);
     const signOut = form(session, '/logout', [], { method: 'delete' });
     if (path === '/account') {
-      return { path, screen: 'account', heading: 'Your account', alert: null, errors: [], forms: [signOut], data: { email: account.email, identity_verified: account.identity_verified }, extra: `<p id="account-email">${escape(account.email)}</p>${account.identity_verified ? '<span class="verified-badge">Verified</span>' : ''}` };
+      return { path, screen: 'account', heading: 'Your account', alert: null, errors: [], forms: [{ ...signOut, submits: [{ label: 'Sign out' }] }], data: { email: account.email, identity_verified: account.identity_verified }, extra: `<p id="account-email">${escape(account.email)}</p>${account.identity_verified ? '<span class="verified-badge">Verified</span>' : ''}` };
     }
     const keys = account.authenticators.filter((a) => a.method === 'webauthn');
     session.ids = new Map(keys.map((key, index) => [String(index + 1), key.id]));
@@ -230,7 +369,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const path = url.pathname.replace(/(.)\/$/, '$1');
     const known =
       path === '/' ||
-      /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify$|phone_setup|verify\/(hybrid_handoff|link_sent\/poll|passport_chip)$)/.test(path) ||
+      /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|app_session\/)/.test(path) ||
       /^\/api\/(internal|verify\/passport_chip|verify\/digital_id)/.test(path);
     if (!known) return false;
 
@@ -282,7 +421,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const render = (page, status = 200) => {
       if (wantsJson) {
         const { extra: _extra, ...rest } = page;
-        return sendJson(status, { v: 1, csrf_token: session.csrf, ...rest });
+        return sendJson(status, { v: 2, csrf_token: session.csrf, ...describe(rest) });
       }
       response.writeHead(status, { ...headers, 'Content-Type': 'text/html; charset=utf-8' });
       response.end(html(session, page));
@@ -300,6 +439,13 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
 
     try {
       if (path.startsWith('/api/')) {
+        if (path === '/api/internal/app_session/browser_link' && method === 'POST') {
+          if (!session.bearer) return sendJson(401, {});
+          const to = String(body.path ?? '/');
+          if (!to.startsWith('/') || to.startsWith('//')) return sendJson(422, {});
+          session.sheet = token(24);
+          return sendJson(200, { url: `http://${request.headers.host}/app_session/${session.sheet}?to=${encodeURIComponent(to)}`, expires_in: 60 });
+        }
         if (method === 'GET' && path === '/api/internal/sessions') {
           return sendJson(200, session.bearer ? { live: true, timeout: new Date(now() + 15 * 60_000).toISOString() } : { live: false, timeout: null });
         }
@@ -412,10 +558,21 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           if (!checks.length || !checks.every((c) => c.ok === true)) return refuse('clone_check');
           capture.result = { success: true, passive_authentication: 'not_checked' };
           capture.portrait = selfie;
-          idp.acceptChipEvidence(capture.bearer, claims);
+          capture.claims = claims;
+          if (!capture.inApp) idp.acceptChipEvidence(capture.bearer, claims);
           return sendJson(200, { verified: true, ...(portrait || selfie ? { next: 'selfie' } : {}) });
         }
         return sendJson(404, { error: 'Not found' });
+      }
+
+      if (path.startsWith('/app_session/') && method === 'GET') {
+        const sent = path.slice('/app_session/'.length);
+        const owner = [...sessions.values()].find((held) => held.sheet && held.sheet === sent);
+        const to = url.searchParams.get('to') ?? '/';
+        if (!owner || !to.startsWith('/') || to.startsWith('//')) return redirect('/');
+        owner.sheet = null;
+        headers['Set-Cookie'] = `${COOKIE}=${owner.id}; Path=/; HttpOnly; SameSite=Lax`;
+        return redirect(to);
       }
 
       if (path === '/logout' && method === 'DELETE') {
@@ -445,6 +602,20 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
         const link = `${app}${app.includes('?') ? '&' : '?'}document-capture-session=${uuid}`;
         const extra = `<div id="waiting"><p>Use the Login app to read your passport’s chip. Open this link on your phone, or scan it:</p><p><a class="button" id="app-link" href="${escape(link)}">Open the Login app</a></p><p><code>${escape(link)}</code></p><p class="note">The link works for 15 minutes. This page carries on by itself when the app has read your passport.</p><p class="note" id="status" role="status">Waiting for the app…</p></div><div id="done" class="done" hidden><p><strong>The app sent its result.</strong> On the real website the next step would be a photo of your face, to check the passport is yours. This mock stops here.</p></div><script>(function poll(){fetch('/verify/link_sent/poll',{credentials:'same-origin'}).then(function(r){if(r.status===200){document.getElementById('waiting').hidden=true;document.getElementById('done').hidden=false;document.querySelector('h1').textContent='Identity proved';}else if(r.status===202){setTimeout(poll,1500);}else{document.getElementById('status').textContent='This request has ended. Start again.';}}).catch(function(){setTimeout(poll,3000);});})();</script>`;
         return render({ path, screen: 'other', heading: 'Prove who you are with your passport', alert: null, errors: [], forms: [], data: { document_capture_session_uuid: uuid, link }, extra });
+      }
+
+      if (path === '/verify' || (path.startsWith('/verify/') && !/^\/verify\/(passport_chip|digital_id|hybrid_handoff|link_sent)/.test(path))) {
+        if (!session.bearer) return redirect('/');
+        if (path === '/verify') return redirect('/verify/welcome');
+        if (method === 'GET') {
+          const page = idvPages(session, path);
+          return page ? render(page) : redirect('/verify/welcome');
+        }
+        const moved = idvSubmit(session, path, params);
+        if (!moved) return redirect('/verify/welcome');
+        if (moved.to) return redirect(moved.to);
+        const page = idvPages(session, moved.back ?? path, moved.alert);
+        return page ? render(page) : redirect('/verify/welcome');
       }
 
       if (path === '/account' || path === '/account/two_factor_authentication') {

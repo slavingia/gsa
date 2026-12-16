@@ -9,6 +9,7 @@ import { Txt } from '../../components/ui';
 import { feel } from '../../feel';
 import { on } from '../../flags';
 import { useFrame } from '../../frame';
+import { leaveFor } from '../account';
 import { C, type } from '../../theme';
 import { here, present, ready, switchable, type Acting } from '../device';
 import { localRoute, localSession } from '../local';
@@ -54,6 +55,8 @@ export default function Start() {
   const still = useReducedMotion();
   const params = useLocalSearchParams();
   const uuid = reference((params[PARAM] as string | string[] | undefined) ?? localSession());
+  const sent = params.confirm;
+  const confirm = typeof sent === 'string' && /^[\w-]{8,200}$/.test(sent) ? sent : null;
   const [session, setSession] = useState<Arrival | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [checking, setChecking] = useState(!!uuid && !!server);
@@ -133,6 +136,16 @@ export default function Start() {
   }, [session, wallet, acting, key]);
   const state: Readiness = session && answer ? answer.state : 'not_offered';
 
+  const enter = (path: string) => {
+    leaveFor(path);
+    router.push('/page');
+  };
+  useEffect(() => {
+    if (!confirm || !on('createAccount')) return;
+    leaveFor(`/sign_up/email/confirm?confirmation_token=${confirm}`);
+    router.replace('/page');
+  }, [confirm]);
+
   const website = () => {
     if (server) Linking.openURL(server.origin);
   };
@@ -172,7 +185,7 @@ export default function Start() {
 
   const off = !server || checking || busy;
   const said = !server ? 'This build has no server set.' : failed;
-  const caption = !server || checking ? null : !session ? null : state === 'old' ? `A wallet ID needs a newer ${wallet.id === 'apple' ? 'iPhone or iOS' : 'Android phone'}.` : session.hint ? `For ${session.hint}` : null;
+  const caption = !server || checking ? null : !session ? (on('signIn') ? 'Passport chip. Digital ID in Apple Wallet. More coming soon.' : null) : state === 'old' ? `A wallet ID needs a newer ${wallet.id === 'apple' ? 'iPhone or iOS' : 'Android phone'}.` : session.hint ? `For ${session.hint}` : null;
   return (
     <View ref={root} testID="welcome" onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: C.navy }}>
       <Animated.View style={[StyleSheet.absoluteFill, material]}>
@@ -192,9 +205,23 @@ export default function Start() {
             </Animated.View>
           ) : null}
           {!session ? (
-            <Animated.View testID="welcome-scan" style={second}>
-              <Button label="Start on the website" disabled={!server} onPress={website} />
-            </Animated.View>
+            <>
+              {on('signIn') ? (
+                <Animated.View testID="welcome-sign-in" style={first}>
+                  <Button label="Sign in" disabled={!server} onPress={() => enter('/')} />
+                </Animated.View>
+              ) : (
+                <Animated.View testID="welcome-scan" style={second}>
+                  <Button label="Start on the website" disabled={!server} onPress={website} />
+                </Animated.View>
+              )}
+              {on('signIn') && on('createAccount') ? (
+                <Animated.View testID="welcome-create" style={[{ gap: 18 }, second]}>
+                  <Or />
+                  <Button outline label="Create an account" disabled={!server} onPress={() => enter('/sign_up/enter_email')} />
+                </Animated.View>
+              ) : null}
+            </>
           ) : (
             <>
               {state === 'ready' ? (

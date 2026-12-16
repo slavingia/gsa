@@ -9,10 +9,10 @@ export const FLAGS = {
   mrzCamera: { concept: false, production: true },
   selfie: { concept: false, production: true },
   passkey: { concept: false, production: true },
-  signIn: { concept: true, production: false },
-  createAccount: { concept: true, production: false },
+  signIn: { concept: true, production: true },
+  createAccount: { concept: true, production: true },
   accountManagement: { concept: true, production: false },
-  formsClient: { concept: false, production: false },
+  formsClient: { concept: false, production: true },
   deviceKey: { concept: false, production: false },
   wallet: { concept: true, production: false },
   credentials: { concept: true, production: false },
@@ -42,6 +42,7 @@ export const PRODUCTION_ROUTES: Record<string, Flag> = {
   passport: 'passportChip',
   done: 'appHandoff',
   selfie: 'selfie',
+  page: 'formsClient',
 };
 
 export const PRODUCTION_MODULES = [
@@ -49,7 +50,10 @@ export const PRODUCTION_MODULES = [
   'src/theme.ts',
   'src/frame.ts',
   'src/login/app/',
+  'src/login/account.ts',
   'src/login/attested.ts',
+  'src/login/pages.ts',
+  'src/login/render.tsx',
   'src/login/camera.tsx',
   'src/login/camera.web.tsx',
   'src/login/liveness.ts',

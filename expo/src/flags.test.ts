@@ -51,7 +51,7 @@ test('every flag says what it is in both profiles, and the concept keeps what it
   assert.deepEqual(offInConcept.sort(), ['appHandoff', 'boundActiveAuthentication', 'deviceAttestation', 'deviceKey', 'formsClient', 'mrzCamera', 'passkey', 'selfie', 'walletId']);
   assert.deepEqual(
     Object.keys(FLAGS).filter((name) => on(name as Flag, 'production')).sort(),
-    ['appHandoff', 'boundActiveAuthentication', 'deviceAttestation', 'mrzCamera', 'passkey', 'passportChip', 'selfie', 'walletId'],
+    ['appHandoff', 'boundActiveAuthentication', 'createAccount', 'deviceAttestation', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'selfie', 'signIn', 'walletId'],
   );
   assert.equal(profileOf(undefined), 'concept');
   assert.equal(profileOf('anything else'), 'concept');
@@ -79,7 +79,11 @@ test('a link from outside opens the first screen, and only a hand-off link carri
     assert.doesNotMatch(code, /useGlobalSearchParams|EXPO_PUBLIC_START_AT/, name);
     if (name !== 'index.tsx') assert.doesNotMatch(code, /useLocalSearchParams/, `${name} reads a parameter`);
   }
-  assert.equal(readFileSync(join(ROUTES, 'index.tsx'), 'utf8').match(/params\[/g)?.length, 1);
+  assert.equal(readFileSync(join(ROUTES, 'index.tsx'), 'utf8').match(/params[.[]/g)?.length, 2);
+  assert.equal(redirectSystemPath({ path: 'https://idp.example/sign_up/email/confirm?confirmation_token=aB3-_x9Qk2LmN', initial: true }), '/?confirm=aB3-_x9Qk2LmN');
+  for (const path of ['https://idp.example/sign_up/email/confirm?confirmation_token=../account', 'https://idp.example/sign_up/email/confirm?confirmation_token=a%2Fb', 'https://idp.example/sign_up/email/confirm']) {
+    assert.equal(redirectSystemPath({ path, initial: true }), '/', path);
+  }
 });
 
 test('the phone build reaches only the modules on its list: no wallet, no sign-in forms, no emulated chip', () => {
