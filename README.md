@@ -15,6 +15,7 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 - `expo/` is the prototype, an Expo Router app with motion, sound and haptics.
 - `prototype/` is the prototype's web build, committed so GitHub Pages can serve it.
 - `notify/` is a notification service agencies could share, with [its design](docs/notifications/README.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
+- `docs/production/` and `expo/src/login/` are a second, small app built from the same code: **Login**, which signs in against a real identity-idp server, keeps a sign-in key on the phone and reads a passport chip. Everything else is flagged off in it. `attest/` checks the app attestation it sends. Start at [`docs/production/README.md`](docs/production/README.md). It has not run on a phone.
 - `docs/idp-api/`, `idp-mock/` and `examples/agency-ui/` are a sketch of the app as the identity provider's own front end: a design, an API contract, a mock of it, and an invented agency's pages around it.
 
 ## Running the prototype
@@ -72,6 +73,18 @@ The first line starts a mock of the API on `127.0.0.1:4180` and an invented agen
 These are the only screens that take a typed password or code. Never type a real one.
 
 `node --test` in `idp-mock/` runs its tests. `python3 scripts/check_web.py --case api` in `expo/` drives the screens against it.
+
+## Login, the production profile
+
+`APP_PROFILE=production EXPO_PUBLIC_APP_PROFILE=production` builds a different app from the same code: no wallet, no sample people, no sign-in. The website is where a person signs in and manages their account; the app reads their passport's chip when the website asks, and hands the result back.
+
+```
+IDP_PORT=4380 IDP_ORIGINS=http://127.0.0.1:8399 LOGIN_APP_URL=http://127.0.0.1:8399/ node idp-mock/server.mjs   # the mock plays the website
+cd expo
+EXPO_PUBLIC_LOGIN_SERVER=http://127.0.0.1:4380 npm run export:login
+```
+
+Serve `expo/dist/login` on `http://127.0.0.1:8399`, sign in to the mock at `http://127.0.0.1:4380/` with one of its invented accounts, and open `/verify/hybrid_handoff` there. A browser cannot reach a chip, so the browser build reads an emulated test chip and says so. [`docs/production/README.md`](docs/production/README.md) has the scope, the flags, the security design and what has and has not been run. [`docs/production/login-gov-changes.md`](docs/production/login-gov-changes.md) lists what Login.gov would have to change. Nobody at Login.gov has seen either.
 
 ## The passport chip reader
 

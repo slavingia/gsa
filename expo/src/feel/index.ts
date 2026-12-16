@@ -1,14 +1,17 @@
 // How the app feels: springs, sounds and haptics in one place, so every screen moves and answers the same way.
 import type { WithSpringConfig } from 'react-native-reanimated';
 
-import { settings } from '../store';
+import { settings } from './settings';
 import { playHaptic, type Haptic } from './haptics';
-import { playSound } from './sound';
 import type { Sfx } from './sfx';
 
-export { loadSounds } from './sound';
 export type { Haptic } from './haptics';
 export type { Sfx } from './sfx';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const player: typeof import('./sound') | null = process.env.EXPO_PUBLIC_APP_PROFILE === 'production' ? null : require('./sound');
+
+export const loadSounds = () => player?.loadSounds();
 
 /**
  * Spring presets. `duration` is how long the move reads as taking; `dampingRatio` below 1 lets it overshoot and settle.
@@ -38,7 +41,7 @@ export const SPRING = {
 /** Plays a sound and a haptic together, each only if the person has left it on. */
 export function feel(sound?: Sfx | null, haptic?: Haptic | null) {
   const s = settings();
-  if (sound && s.sound) playSound(sound);
+  if (sound && s.sound) player?.playSound(sound);
   if (haptic && s.haptics) playHaptic(haptic);
 }
 

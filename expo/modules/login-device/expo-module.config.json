@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["LoginDeviceModule"] },
+  "android": { "modules": ["expo.modules.logindevice.LoginDeviceModule"] }
+}

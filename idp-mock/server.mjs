@@ -1,9 +1,11 @@
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { createAttestation } from '../attest/header.mjs';
 import { ApiError, createIdp } from './core.mjs';
+import { createRails } from './rails.mjs';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
@@ -12,6 +14,8 @@ const AGENCY_ONLY = [/^\/api\/openid_connect\/(token|userinfo|certs)$/, /^\/\.we
 export function createApp(options = {}) {
   const agencyOrigins = options.agencyOrigins ?? ['http://127.0.0.1:4190', 'http://localhost:4190'];
   const idp = options.idp ?? createIdp(options);
+  const attestation = options.attestation ?? createAttestation(options.attest ?? {});
+  const rails = createRails({ idp, attestation, recaptcha: options.recaptcha ?? false, origins: [...idp.allowedOrigins], app: options.app, portrait: options.portrait, fixtures: options.fixtures ?? false, selfie: options.selfie, selfieOutcome: options.selfieOutcome, selfieVendor: options.selfieVendor, livenessJudged: options.livenessJudged, passkey: options.passkey, digitalId: options.digitalId });
 
   async function body(request) {
     const chunks = [];
@@ -79,6 +83,7 @@ export function createApp(options = {}) {
 
   return async function handle(request, response) {
     const url = new URL(request.url, idp.issuer);
+    if (!url.pathname.startsWith('/api/v1/') && (await rails(request, response, url))) return;
     const origin = request.headers.origin;
     const front = origin && idp.allowedOrigins.has(origin);
     const agency = origin && agencyOrigins.includes(origin) && AGENCY_ONLY.some((p) => p.test(url.pathname));
@@ -142,8 +147,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const agencyPort = Number(process.env.AGENCY_PORT ?? 4190);
   const frontend = process.env.IDP_FRONTEND ?? 'http://localhost:8081/';
   const origins = (process.env.IDP_ORIGINS ?? 'http://127.0.0.1:8081').split(',').filter(Boolean);
-  const issuer = `http://127.0.0.1:${port}`;
-  createServer(createApp({ issuer, frontend, origins })).listen(port, '127.0.0.1', () => {
+  const issuer = process.env.IDP_ISSUER ?? `http://127.0.0.1:${port}`;
+  const file = (name) => (process.env[name] ? [readFileSync(process.env[name], 'utf8')] : []);
+  const attest = {
+    apple: process.env.ATTEST_APPLE_APP_ID ? { appId: process.env.ATTEST_APPLE_APP_ID, roots: file('ATTEST_APPLE_ROOT'), allowDevelopment: process.env.ATTEST_APPLE_DEVELOPMENT === '1' } : null,
+    android: process.env.ATTEST_ANDROID_PACKAGE ? { packageName: process.env.ATTEST_ANDROID_PACKAGE, signingDigests: (process.env.ATTEST_ANDROID_DIGESTS ?? '').split(',').filter(Boolean), roots: file('ATTEST_ANDROID_ROOTS') } : null,
+  };
+  createServer(createApp({ issuer, frontend, origins, attest, androidAttestation: attest.android, recaptcha: process.env.MOCK_RECAPTCHA === '1', app: process.env.LOGIN_APP_URL, digitalId: process.env.MOCK_DIGITAL_ID === '1', fixtures: process.env.MOCK_FIXTURES === '1', portrait: process.env.MOCK_CHIP_PORTRAIT === '1', selfie: process.env.MOCK_SELFIE === '1', selfieOutcome: process.env.MOCK_SELFIE_OUTCOME || 'match', passkey: process.env.MOCK_PASSKEY === '1' })).listen(port, '127.0.0.1', () => {
     console.log(`Mock identity provider API on ${issuer} (invented accounts, nothing real)`);
     console.log(`Login.gov front end expected at ${frontend}`);
     console.log(`Messages and codes: ${issuer}/mock/inbox`);
