@@ -69,6 +69,8 @@ export const PRODUCTION_MODULES = [
   'src/login/handoff.ts',
   'src/login/http.ts',
   'src/login/marks.tsx',
+  'src/login/messages.ts',
+  'src/notify/envelope.ts',
   'src/login/kept.ts',
   'src/login/kept.web.ts',
   'src/login/local.ts',

@@ -83,3 +83,55 @@ test('without a session there is no account page, no chip endpoint and no attest
   assert.equal((await (await fetch(`${base}/api/internal/sessions`)).json()).live, false);
   assert.equal((await fetch(`${base}/mock/session?to=/account`, { redirect: 'manual' })).status, 404);
 });
+
+test('the chat page gives turns, a composer and the menu; a question adds two turns; messages are offered only when a service is named', async () => {
+  const base = await start({ fixtures: true, notify: 'http://127.0.0.1:8793' });
+  const cookie = cookieOf(await fetch(`${base}/mock/session?to=/app/chat`, { redirect: 'manual' }));
+  const app = { Cookie: cookie, 'X-Login-App': '1' };
+  const page = await (await fetch(`${base}/app/chat`, { headers: app })).json();
+  assert.equal(page.screen, 'chat');
+  assert.deepEqual(page.data.turns.map((turn) => turn.from), ['assistant']);
+  assert.match(page.data.turns[0].text, /mock/);
+  assert.deepEqual(page.data.messages, { service: 'http://127.0.0.1:8793', account: 'jordan' });
+  assert.deepEqual(page.links.map((link) => link.text), ['Profile', 'Memory']);
+  const [ask, leave] = page.forms;
+  assert.deepEqual(ask.fields.filter((field) => field.type !== 'hidden').map((field) => field.label), ['Message']);
+  assert.deepEqual([leave.id, leave.method], ['sign_out', 'delete']);
+  const sent = await post(`${base}/app/chat`, cookie, { authenticity_token: page.csrf_token, 'chat[text]': 'How do I delete my account?' }, { 'X-Login-App': '1' });
+  assert.equal(sent.status, 302);
+  const after = await (await fetch(`${base}/app/chat`, { headers: app })).json();
+  assert.deepEqual(after.data.turns.map((turn) => turn.from), ['assistant', 'person', 'assistant']);
+  assert.deepEqual(after.data.turns[2].actions.map((link) => link.href), ['/account/delete']);
+  const account = await (await fetch(`${base}/account`, { headers: app })).json();
+  assert.equal(account.data.chat.path, '/app/chat');
+  const quiet = await start({ fixtures: true });
+  const other = cookieOf(await fetch(`${quiet}/mock/session?to=/app/chat`, { redirect: 'manual' }));
+  assert.equal((await (await fetch(`${quiet}/app/chat`, { headers: { Cookie: other, 'X-Login-App': '1' } })).json()).data.messages, undefined);
+  assert.equal((await fetch(`${quiet}/app/chat`, { headers: { 'X-Login-App': '1' }, redirect: 'manual' })).status, 302);
+});
+
+test('memory is a page of rows with a forget button each, a destructive clear, and a switch; nothing with digits is kept', async () => {
+  const base = await start({ fixtures: true });
+  const cookie = cookieOf(await fetch(`${base}/mock/session?to=/app/chat`, { redirect: 'manual' }));
+  const app = { Cookie: cookie, 'X-Login-App': '1' };
+  const chat = await (await fetch(`${base}/app/chat`, { headers: app })).json();
+  await post(`${base}/app/chat`, cookie, { authenticity_token: chat.csrf_token, 'chat[text]': 'Remember that I use a screen reader' });
+  await post(`${base}/app/chat`, cookie, { authenticity_token: chat.csrf_token, 'chat[text]': 'Remember that my number is 900123456' });
+  const read = async () => (await fetch(`${base}/app/chat/memory`, { headers: app })).json();
+  let memory = await read();
+  const kept = () => memory.body.find((block) => block.type === 'facts')?.facts.map((fact) => fact.value) ?? [];
+  assert.deepEqual(kept(), ['Prefers messages in English', 'I use a screen reader']);
+  assert.deepEqual(memory.forms.map((form) => [form.method, form.submits[0].label, !!form.submits[0].destructive]).slice(0, 4), [['delete', 'Forget: Prefers messages in English', false], ['delete', 'Forget: I use a screen reader', false], ['post', 'Forget everything', true], ['post', 'Turn memory off', false]]);
+  const fields = (form) => Object.fromEntries(form.fields.map((field) => [field.name, field.value]));
+  await post(`${base}/app/chat/memory`, cookie, { ...fields(memory.forms[0]), _method: 'delete' });
+  memory = await read();
+  assert.deepEqual(kept(), ['I use a screen reader']);
+  await post(`${base}/app/chat/memory`, cookie, fields(memory.forms.find((form) => form.submits[0].label === 'Turn memory off')));
+  await post(`${base}/app/chat`, cookie, { authenticity_token: chat.csrf_token, 'chat[text]': 'Remember that I like large text' });
+  memory = await read();
+  assert.match(memory.body[0].text, /Memory is off/);
+  assert.deepEqual(kept(), ['I use a screen reader']);
+  await post(`${base}/app/chat/memory`, cookie, fields(memory.forms.find((form) => form.submits[0].label === 'Forget everything')));
+  memory = await read();
+  assert.deepEqual(kept(), []);
+});

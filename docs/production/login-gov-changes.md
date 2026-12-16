@@ -341,7 +341,38 @@ Memory is a described page like any other (`/app/chat/memory` in the mock): a li
 
 The app keeps one continuing conversation, which is whatever the server returns; there is no history list or "new chat" in the app.
 
-Messages from agencies are not part of this contract. They are sealed to the phone and signed by the agency ([the notification design](../notifications/messages.md)), so they cannot arrive as turns the sign-in server can read. They are not yet shown in the production conversation; when they are, each must be drawn as a card naming the agency, shown only after its signature checks, and never styled as the assistant's own turn. A form described by a published schema would open from an action in the same way; that is not built here.
+Memory is drawn from two general rules, not from knowing the page. A form whose one button names a fact row (`Forget: <the row's value>`) is folded into that row as a small button carrying the rest of the label. A button on a form with method `delete`, or a submit marked `destructive: true` (a new key; the mock sets it on "Forget everything" and on "Delete account"), is drawn as a destructive button and never as the filled primary one.
+
+##### Messages from agencies: one thread each, beside the assistant
+
+An agency's message is not a turn, and it is not shown in the assistant's conversation (Sahil, 2026-12-16: "a thread like a persistent chat with each agency"). It is sealed to this phone's key and signed by the agency ([the notification design](../notifications/messages.md)), so the sign-in server cannot read it and does not carry it. Each agency that has written to the person has its own thread, and the app has two sources that never mix:
+
+| Source | Comes from | Drawn as |
+| --- | --- | --- |
+| The assistant's conversation | The sign-in server's `chat` description | The unnamed home: the assistant's bubbles captioned "Assistant", the person's own, one-line updates |
+| One thread per agency | The notification service, fetched by the phone with its own device token | A thread headed with the agency's name and one line at the top: "Every message here is signed by <agency> and was checked on this phone." It never contains an assistant turn |
+
+Moving between them: when at least one agency thread exists, a second round button appears at the top left of the conversation. It opens a list with Assistant first and then each agency with its last line and a dot when something is unread. There is still no tab bar and no title on the home. The agency's row shows its initial, not a seal: the app holds no agency artwork and reads names from the service's directory.
+
+When a message arrives while the person is in the assistant's conversation, the app itself adds one line at the end, "<agency> sent you a message.", with a button that opens the thread. The line is drawn by the phone from the directory name only. Nothing from the sealed message, and not the fact that one arrived, goes to the sign-in server or into the turns it supplies; the assistant is not shown agency messages and never speaks as an agency.
+
+What the server adds for this is one key on the `chat` description: `data.messages = { service, account }`. `service` is the notification service's address (https only; the app refuses anything else outside the local test switch). `account` is what the phone presents to that service to enrol. In the mock it is the demo service's invented account name. For real it would have to be a short-lived, single-use token the sign-in server issues and the notification service checks, so that only a signed-in person can enrol a phone for their account; that token does not exist in any draft and is an open question below. So the sign-in server knows that the person's phone was offered the service; it does not know which agencies have threads, or that any message exists.
+
+What the app does (`expo/src/login/messages.ts`, which uses only `expo/src/notify/envelope.ts` and none of the concept's store or its list of agencies):
+
+- It makes a key pair and a signing key in memory, enrols, and reads the agencies' names, keys and sites from the service's directory. No agency name is in the app.
+- For each waiting message it checks the agency's signature and opens the envelope with the phone's key. A message that fails either is not shown anywhere; the app says only "A message could not be checked, so it is not shown."
+- A link in a message is shown as its words and its address, never opened, and only when it is on one of that agency's own sites; otherwise it is removed and the message says so.
+- Replies are bot-like where the agency made them so: choices the agency put in its message appear as quick-reply buttons above the composer, and the composer in that thread writes to that agency ("Reply to <agency>, sealed"). A reply is sealed to the agency's key, signed by the phone, and sent to the notification service, not the sign-in server. A closed conversation has no composer and says it is closed.
+- On sign-out the phone unenrols and drops the keys and the messages.
+
+Persistence, stated plainly: a thread lasts for the signed-in session and is held in memory only. It does not yet come back after signing out and in, or on another phone. For that three things are missing, none built: the phone's key kept in the keychain so old envelopes can still be opened (or the service re-sealing to a new phone), a history endpoint on the service (today the inbox returns only undelivered messages), and a copy of the person's own replies sealed to their own key (today a reply is sealed only to the agency). #36's concept keeps its history in the sample store in memory as well; nothing durable exists there either.
+
+An action in an agency message that opens one of the app's built steps (verify, add a passkey) is not built: a message's link is shown as text. It would need an agreed list of in-app targets in the template, as the concept's `SCREENS` has.
+
+What the notification service never sees: the turns, and the words of any message or reply (it stores envelopes). Not built: push for these in the production profile (the phone asks every three seconds while the conversation is open, a test arrangement); reporting a message; per-agency switches; any real enrolment token.
+
+A form described by a published schema would open from an action in the same way; that is not built here.
 
 Open questions, none of them answered here:
 
@@ -350,7 +381,9 @@ Open questions, none of them answered here:
 3. Whether a question from a signed-in person can be handled without being tied to their account.
 4. What an assistant may never do. At the least: decide or predict eligibility, give legal advice, change an account without the person completing the described page themselves, or ask for a password or a one-time code in the conversation.
 5. What may never be remembered. At the least: document numbers, Social Security numbers, face pictures, anything read from a chip, passwords and codes. Retention and records rules for memory are open.
-6. How a person tells an assistant's turn from an agency's message and from a notice the server wrote about their own account.
+6. How a person tells an assistant's turn from an agency's message and from a notice the server wrote about their own account. The app's answer is above; it has not been tested with people.
+7. The enrolment token in `data.messages.account`: who issues it, how long it lives, and how the notification service checks it without learning more about the account than a pairwise identifier.
+8. Whether earlier agency messages should be readable again after signing in on a new phone, which would mean the service keeps envelopes re-sealed to each phone, or an agency resends.
 
 #### `webauthn` on a description
 

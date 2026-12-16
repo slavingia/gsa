@@ -66,6 +66,7 @@ export type Page = {
   csrf: string | null;
   chat: string | null;
   turns: Turn[] | null;
+  messages: { service: string; account: string } | null;
 };
 
 export type Turn = { id: string; from: 'assistant' | 'person' | 'notice'; text: string; actions: Link[] };
@@ -94,7 +95,7 @@ type Answer = {
   script?: boolean;
   capture?: Capture | null;
   webauthn?: Webauthn | null;
-  data?: { email?: string; identity_verified?: boolean; pending?: string; in_person?: { path?: string }; chat?: { path?: string }; turns?: unknown };
+  data?: { email?: string; identity_verified?: boolean; pending?: string; in_person?: { path?: string }; chat?: { path?: string }; turns?: unknown; messages?: { service?: unknown; account?: unknown } };
 };
 
 export const VERSIONS = [1, 2];
@@ -103,7 +104,7 @@ const FALLBACK: Submit[] = [{ label: 'Continue', primary: true }];
 
 export function read(url: string, type: string | null | undefined, body: string): Page {
   const path = new URL(url).pathname;
-  const outside: Page = { url, path, screen: 'outside', heading: '', alert: null, errors: [], step: null, body: [], forms: [], links: [], drawable: false, capture: null, webauthn: null, pending: null, inPerson: null, chat: null, turns: null, signedIn: false, verified: false, email: null, csrf: null };
+  const outside: Page = { url, path, screen: 'outside', heading: '', alert: null, errors: [], step: null, body: [], forms: [], links: [], drawable: false, capture: null, webauthn: null, pending: null, inPerson: null, chat: null, turns: null, messages: null, signedIn: false, verified: false, email: null, csrf: null };
   if (!type?.includes('json')) return outside;
   let answer: Answer;
   try {
@@ -143,6 +144,7 @@ export function read(url: string, type: string | null | undefined, body: string)
     csrf: answer.csrf_token ?? null,
     chat: typeof answer.data?.chat?.path === 'string' ? answer.data.chat.path : null,
     turns: answer.screen === 'chat' ? turnsOf(answer.data?.turns) : null,
+    messages: answer.screen === 'chat' && typeof answer.data?.messages?.service === 'string' && typeof answer.data.messages.account === 'string' ? { service: answer.data.messages.service, account: answer.data.messages.account } : null,
   };
 }
 

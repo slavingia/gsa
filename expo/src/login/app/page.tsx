@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { feel } from '../../feel';
@@ -9,6 +9,7 @@ import { Chat } from '../chat';
 import { on } from '../../flags';
 import { webauthn } from '../device';
 import { PARAM } from '../handoff';
+import { mail, useMail } from '../messages';
 import { initial, shown, SIGN_OUT, type Form, type Submit, type Typed } from '../pages';
 import { Rendered } from '../render';
 import { pages } from '../session';
@@ -34,6 +35,29 @@ export default function Flow() {
       });
     } else if (!account().page) router.replace('/');
   }, []);
+
+  const letters = useMail();
+  const offer = page?.turns ? page.messages : null;
+  const [thread, setThread] = useState<string | null>(null);
+  const [service, holder] = [offer?.service, offer?.account];
+  useEffect(() => {
+    if (!service || !holder) return;
+    let live = true;
+    const look = async () => {
+      await mail.join({ service, account: holder });
+      if (live) await mail.collect();
+    };
+    look();
+    const timer = setInterval(look, 3000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [service, holder]);
+  const out = !!page && !page.signedIn;
+  useEffect(() => {
+    if (out && mail.now().status !== 'off') mail.leave();
+  }, [out]);
 
   const capture = page?.capture ?? null;
   useEffect(() => {
@@ -82,7 +106,7 @@ export default function Flow() {
   if (page.turns && on('chat')) {
     return (
       <Arrival play={arriving} front={page.email} onOpened={arrived}>
-        <Chat key={turn} page={page} turns={page.turns} busy={busy} error={error} onSend={send} onOpen={(link) => (to.inside(link.href) ? visit(link.href) : null)} />
+        <Chat key={turn} page={page} turns={page.turns} mail={letters} thread={thread} onThread={setThread} onSeen={mail.seen} onReply={mail.reply} busy={busy} error={error} onSend={(form, typed, pressed) => (form.id === SIGN_OUT && setThread(null), send(form, typed, pressed))} onOpen={(link) => (to.inside(link.href) ? visit(link.href) : null)} />
       </Arrival>
     );
   }

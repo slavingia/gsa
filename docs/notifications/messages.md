@@ -242,3 +242,7 @@ node examples/agency-sender/converse.mjs         # the State Department asks Jor
 Open the conversation in Chat and reply. The second command prints the reply once it has opened it, answers, and
 closes the conversation. `--agency utah-dws`, `--to casey` and `--poll` vary it, and
 `http://127.0.0.1:8793/sender/` has the same thing under "Ask and answer".
+
+## In the production profile
+
+The production app ("Login") shows each agency's messages as its own thread beside the assistant's conversation, using the same envelopes and the same device endpoints described here, through a client that holds no sample data (`expo/src/login/messages.ts`). What it does, what the sign-in server learns, and what is missing for a thread to persist across sign-ins are in [the production design](../production/login-gov-changes.md#messages-from-agencies-one-thread-each-beside-the-assistant).

@@ -122,7 +122,7 @@ const STYLE = 'body{margin:0;background:#f0f0f0;color:#1b1b1b;font:17px/1.5 syst
 
 const LABELS = { 'user[email]': 'Email address', 'user[password]': 'Password', code: 'One-time code', 'backup_code_verification_form[backup_code]': 'Backup code', 'password_form[password]': 'Password', name: 'Name' };
 
-export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, now = () => Date.now() }) {
+export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, notify = null, now = () => Date.now() }) {
   const sessions = new Map();
   const captures = new Map();
   const waiting = new Map();
@@ -444,7 +444,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
       }
       talk.seen = now;
       const ask = form(session, '/app/chat', [{ ...input('chat[text]', 'text', ''), label: 'Message', hint: 'Describe what you need', max_length: 300 }], { id: 'chat', submits: [{ label: 'Send' }] });
-      return { ...base, screen: 'chat', heading: 'Chat', data: { ...base.data, turns: talk.turns }, forms: [ask, signOut], links: [{ text: 'Profile', href: '/account' }, { text: 'Memory', href: '/app/chat/memory' }], extra: talk.turns.map((turn) => `<p>${escape(turn.text)}</p>`).join('') };
+      return { ...base, screen: 'chat', heading: 'Chat', data: { ...base.data, turns: talk.turns, ...(notify ? { messages: { service: notify, account: account.email.split(/[.@]/)[0] } } : {}) }, forms: [ask, signOut], links: [{ text: 'Profile', href: '/account' }, { text: 'Memory', href: '/app/chat/memory' }], extra: talk.turns.map((turn) => `<p>${escape(turn.text)}</p>`).join('') };
     }
     if (path === '/app/chat/memory') {
       const talk = chats.get(account.email) ?? { memory: [], remembers: true };
