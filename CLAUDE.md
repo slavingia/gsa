@@ -119,6 +119,12 @@ See [measurements, assumptions and marks](.github/pr/verify/SOURCES.md#shape-and
 - Native push is written and has never run: `notify/native.mjs`, `expo/src/notify/native.ts` and `plugins/with-notify.js`, on only with `NOTIFY_NATIVE=1` and `EXPO_PUBLIC_NOTIFY_NATIVE=1`.
 - A notification is never the only notice of a deadline, and nothing may say or imply that Login.gov, GSA, an agency, Apple or Google has agreed to any of this. Sample notices are about a refund to claim, a passport and a benefit review. Check with `--case notices`.
 
+### The face match
+
+- `facematch/` is a Python service that compares a chip portrait with a selfie for an identity provider's own server. `facematch/README.md` is its contract and its findings on model licences, accuracy, liveness and JPEG 2000. Keep the two in step and keep its tests passing (`uv run --with "pillow>=12.3" python -m unittest discover -s tests -t .` in that folder).
+- The rules the tests hold: no threshold is built in and comparisons are refused until one is set with the name of its evaluation; the test double loads only with `FACEMATCH_ALLOW_FIXTURE=1` and calls itself `not-a-face-model`; images are decoded in a confined child process; nothing is written to disk and the log has no picture, score or key.
+- No real model has been run and no accuracy has been measured. Never commit model weights or a photograph of a person: the tests draw their faces. Do not add weights licensed for research only, a default threshold, or a field that reads as liveness. Nothing may say or imply it meets a NIST requirement or an assurance level, or that anyone has evaluated or approved it.
+
 ## Pull requests
 
 Any PR that changes how a screen or the page looks puts before and after screenshots in the PR description itself, not only in the diff.
