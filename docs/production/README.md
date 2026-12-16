@@ -10,15 +10,29 @@ It is a design proposal. Login.gov, GSA, the State Department, Apple and Google 
 
 Reading a passport chip is the one thing a browser cannot do, and it works for a person in any state, whether or not that state issues a mobile driver’s license. A person has a reason to install the app before it holds anything else. The app has no sign-in of its own, so there is one place to sign in and nothing to keep in step. The wallet, credentials and payments stay in the concept profile for later.
 
-## What a person does
+## What a person sees
 
-1. On the website, signed in, they reach the page that asks which ID to use and choose the passport chip. The page shows a link and a code to scan, good for 15 minutes, and waits.
-2. The link opens the app. It carries only a short-lived session reference, the way the website’s existing phone hand-off does (`idv/hybrid_handoff`, `DocumentCaptureSession`).
-3. They type the passport number, date of birth and expiry date from the photo page, and hold the phone to the passport.
-4. The app sends the chip’s signed files and its signature to the server, with proof that the real app on a real phone sent them. It keeps nothing.
-5. The app says **Return to your browser**. The waiting page carries on by itself.
+The app is named **Login** and looks like Login.gov: the concept’s welcome on denim, the white Login.gov wordmark and the seals of Social Security, Veterans Affairs, the IRS and the State Department. Screens carry a title, at most one short line and one button; the explaining is in this document.
 
-Opened cold, with no link, the app says what it is for, shows these steps and sends the person to the website. A link that has expired, a refused read and a phone with no NFC all end with a way back to the website; no screen is a dead end.
+1. On the website, signed in, they reach the page that asks which ID to use and choose the app. The page shows a link and a code to scan, good for 15 minutes, and waits.
+2. The link opens the app on its welcome, with the session attached. It carries only a short-lived session reference, the way the website’s existing phone hand-off does (`idv/hybrid_handoff`, `DocumentCaptureSession`).
+3. Two buttons. **Verify with Apple Wallet** on an iPhone, **Verify with Google Wallet** on Android; and **Scan your passport**.
+4. Scanning: they type the passport number, date of birth and expiry date from the photo page and hold the phone to the passport. The drawn passport’s stitching turns gold as the chip is read.
+5. The app sends the chip’s signed files and its signature to the server, with proof that the real app on a real phone sent them. It keeps nothing.
+6. The passport is stamped and the app says **Return to your browser**. The waiting page carries on by itself.
+
+Opened cold, with no link, the app shows the same welcome and either button opens the website. A link that has expired, a refused read and a phone with no NFC all end with a way back to the website; no screen is a dead end.
+
+### The wallet button is designed and acted, not working
+
+It is the first button because that is the design the app is heading for. Nothing real backs it today: there is no Apple entitlement, no registration with Apple or Google, and the server draft’s verifiers refuse every presentation. Neither company has seen this or agreed to anything.
+
+So in a phone build the button is shown, and when the server has not advertised a format this phone can answer (always, today) it says in one line that the wallet isn’t available yet and goes on to the passport scan. It was kept visible, not hidden, because hiding it would hide the design, and because it never strands anyone: the chip read is one tap further. Where a server does advertise a format, the wallet’s answer rides along with the chip read and is recorded only. In the browser harness the step is acted and the screen says so.
+
+Button wording and assets:
+
+- Apple’s PassKit ships `PKIdentityButton`, whose labels include exactly “Verify with Apple Wallet” (iOS 26.5 SDK header). The app uses those words on its own button. A release would be expected to use Apple’s button itself; it is not used here, and no Apple logo is drawn.
+- Google’s brand guidelines page for this feature, as read on 2026-12-15, covers only the relying party’s own logo and gives no button asset or required wording. “Verify with Google Wallet” is the feature’s name in Google’s documentation. No Google logo is drawn.
 
 The exact requests are in [login-gov-changes.md](login-gov-changes.md).
 
@@ -40,7 +54,7 @@ APP_PROFILE=production EXPO_PUBLIC_APP_PROFILE=production EXPO_PUBLIC_LOGIN_SERV
 
 `APP_PROFILE` picks the config (`expo/app.config.ts`) and `EXPO_PUBLIC_APP_PROFILE` picks it in the bundle; the config refuses to build when they differ. With neither set, everything is the concept. `LOGIN_LINK_DOMAIN` adds the associated domain and the Android link filter for `/verify/passport_chip`.
 
-The production profile has its own route folder, `expo/src/login/app`, so the wallet’s screens are not in its bundle at all. What it may import is a list in `expo/src/flags.ts`, and `expo/src/flags.test.ts` walks the import graph and fails when a production screen reaches a module that is not on it, including the code kept for later. `npm run export:login` then searches the exported bundle for 17 strings that only the concept or the later code has and fails on any.
+The production profile has its own route folder, `expo/src/login/app`, so the wallet’s screens are not in its bundle at all. What it may import is a list in `expo/src/flags.ts`, and `expo/src/flags.test.ts` walks the import graph and fails when a production screen reaches a module that is not on it, including the code kept for later. `npm run export:login` then searches the exported bundle for 16 strings that only the concept or the later code has and fails on any.
 
 A phone build has nothing acted in it. The browser build is a test harness: a browser cannot reach a chip, so it reads an emulated test chip with the same reader and says so on the screen.
 
@@ -72,7 +86,7 @@ What was found about the name, and what was not:
 - Apple’s limit is also 30 characters, and Apple asks for a unique app name. That was confirmed only through secondary sources on 2026-12-15, not from the current text of the App Review Guidelines, and whether the single word “Login” is free in App Store Connect can only be learned by trying to reserve it there, which was not done.
 - A one-word generic name is hard to find by search in either store. Nothing read says it is forbidden. Expect the listing to need a subtitle that says what it is.
 - The Login.gov press kit says the Login.gov logo is an official mark of GSA and may not be used to imply endorsement. No record of a registered “LOGIN.GOV” word mark was found in a web search; the USPTO database was not searched. This is not legal advice. ([press kit](https://www.login.gov/docs/login-gov-press-kit.pdf))
-- For that reason the production profile does not show the Login.gov shield anywhere, and its bundle check fails if the shield’s path is in the build. The word “Login” next to a sign-in server run by Login.gov would still read as theirs to most people, which is a reason only GSA could publish an app under this name.
+- The production profile now uses the Login.gov wordmark and the four agency seals, as the concept does. That makes the point sharper: only GSA could publish an app that looks like this, and the agencies’ seals are theirs. In this repo it remains a design proposal that nobody at those agencies has seen.
 
 
 ## Security design

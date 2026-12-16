@@ -8,7 +8,7 @@ import { hardware, signer } from '../device';
 import { platformAuthenticators, type Authenticator } from '../server';
 import { open, run, useSession } from './session';
 import * as steps from './steps';
-import { Button, Page } from '../ui';
+import { Button, Page } from './ui';
 
 export default function Account() {
   const { page, busy, error, kept } = useSession();

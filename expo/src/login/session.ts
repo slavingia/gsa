@@ -1,6 +1,6 @@
 import { attested } from './attested';
 import { attestor } from './device';
-import { handoff, type Asked, type Handoff } from './handoff';
+import { handoff, type Asked, type Handoff, type Presentation } from './handoff';
 import { fetchTransport } from './http';
 import { EMPTY, load, save, type Kept } from './kept';
 
@@ -40,4 +40,15 @@ export const arrival = () => current;
 
 export const arrive = (next: Arrival | null) => {
   current = next;
+  carried = null;
+};
+
+export type Carried = { presentation: Presentation; added: string; acted: boolean } | { unavailable: string };
+
+let carried: Carried | null = null;
+
+export const carrying = () => carried;
+
+export const carry = (next: Carried | null) => {
+  carried = next;
 };

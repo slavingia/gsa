@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from 'expo';
+import { Platform } from 'react-native';
 
 import type { Attestor } from './attested';
 import type { Signer } from './credential';
@@ -49,16 +50,19 @@ export const removeKey = async (id: string) => {
 
 const MERCHANT = process.env.EXPO_PUBLIC_LOGIN_MERCHANT_ID ?? '';
 
-export type Wallet = { id: 'apple' | 'google'; name: string; credential: string; acted: boolean };
+export type Wallet = { id: 'apple' | 'google'; name: string; label: string; added: string; acted: boolean };
 
-export async function wallets(offered: Offered): Promise<Wallet[]> {
-  if (!native) return [];
-  if (native.platform === 'ios') {
-    const can = offered.apple && !!MERCHANT && !!native.presentDigitalID && (await native.digitalIDAvailable(MERCHANT).catch(() => false));
-    return can ? [{ id: 'apple', name: 'Apple Wallet', credential: 'Digital ID', acted: false }] : [];
-  }
-  const can = !!offered.openid4vp && !!native.presentDigitalCredential && (await native.digitalCredentialsAvailable?.().catch(() => false));
-  return can ? [{ id: 'google', name: 'your wallet', credential: 'ID', acted: false }] : [];
+const APPLE: Wallet = { id: 'apple', name: 'Apple Wallet', label: 'Verify with Apple Wallet', added: 'Digital ID added', acted: false };
+const GOOGLE: Wallet = { id: 'google', name: 'Google Wallet', label: 'Verify with Google Wallet', added: 'ID pass added', acted: false };
+
+export const switchable = false;
+
+export const here = (_platform?: 'ios' | 'android'): Wallet => (Platform.OS === 'ios' ? APPLE : GOOGLE);
+
+export async function ready(wallet: Wallet, offered: Offered): Promise<boolean> {
+  if (!native) return false;
+  if (wallet.id === 'apple') return offered.apple && !!MERCHANT && !!native.presentDigitalID && (await native.digitalIDAvailable(MERCHANT).catch(() => false));
+  return !!offered.openid4vp && !!native.presentDigitalCredential && ((await native.digitalCredentialsAvailable?.().catch(() => false)) ?? false);
 }
 
 export async function present(wallet: Wallet, offered: Offered, nonce: string): Promise<Presentation> {

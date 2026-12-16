@@ -62,13 +62,15 @@ export const removeKey = async (id: string) => {
   if (usable) await stored('readwrite', (store) => store.delete(id));
 };
 
-export type Wallet = { id: 'apple' | 'google'; name: string; credential: string; acted: boolean };
+export type Wallet = { id: 'apple' | 'google'; name: string; label: string; added: string; acted: boolean };
 
-const ACTED: Wallet[] = [
-  { id: 'apple', name: 'Apple Wallet', credential: 'Digital ID', acted: true },
-  { id: 'google', name: 'Google Wallet', credential: 'ID pass', acted: true },
-];
+const APPLE: Wallet = { id: 'apple', name: 'Apple Wallet', label: 'Verify with Apple Wallet', added: 'Digital ID added', acted: true };
+const GOOGLE: Wallet = { id: 'google', name: 'Google Wallet', label: 'Verify with Google Wallet', added: 'ID pass added', acted: true };
 
-export const wallets = async (offered: Offered): Promise<Wallet[]> => ACTED.filter((wallet) => (wallet.id === 'apple' ? offered.apple : !!offered.openid4vp));
+export const switchable = true;
+
+export const here = (platform: 'ios' | 'android' = 'ios'): Wallet => (platform === 'ios' ? APPLE : GOOGLE);
+
+export const ready = async (wallet: Wallet, offered: Offered): Promise<boolean> => (wallet.id === 'apple' ? offered.apple : !!offered.openid4vp);
 
 export const present = async (wallet: Wallet, _offered: Offered, nonce: string): Promise<Presentation> => ({ format: 'harness', response: `${wallet.id}:${nonce}` });

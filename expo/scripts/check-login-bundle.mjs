@@ -15,7 +15,6 @@ const MARKERS = [
   'sample data',
   '__incomeReply',
   'notify-sw',
-  'm11.38 25.34',
   'user[password]',
   '/webauthn_setup',
   'two_factor_options_form',
@@ -27,11 +26,10 @@ if (prune) {
   rmSync(join(root, 'notify-sw.js'), { force: true });
   const page = join(root, 'index.html');
   const html = readFileSync(page, 'utf8')
-    .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Login. Sign in, keep a sign-in key on this phone, and read a passport chip." />')
+    .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Login. Read your passport’s chip when the website asks." />')
     .replace(/\s*<meta (?:property="og:|name="twitter:)[^>]*>/g, '')
     .replace('content="Wallet concept"', 'content="Login"')
-    .replace(/<noscript>[\s\S]*?<\/noscript>/, '<noscript>This app needs JavaScript.</noscript>')
-    .replace(/<div id="boot"[\s\S]*?<\/svg>\s*<\/div>/, '<div id="boot" aria-label="Loading">Login</div>');
+    .replace(/<noscript>[\s\S]*?<\/noscript>/, '<noscript>This app needs JavaScript.</noscript>');
   writeFileSync(page, html);
 }
 const files = [];

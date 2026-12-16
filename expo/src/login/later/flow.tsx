@@ -10,7 +10,7 @@ import { signer } from '../device';
 import { backupCodes, choices, formWith, problem, ServerError, totpSecret, type Page as ServerPage } from '../server';
 import { keep, newKeyId, open, rememberKey, run, useSession } from './session';
 import * as steps from './steps';
-import { Button, Page, Words } from '../ui';
+import { Button, Page, Words } from './ui';
 
 const SIGN_IN_METHODS: Record<string, [string, string]> = {
   webauthn_platform: ['This phone', 'The key kept on this phone, with your face or fingerprint'],

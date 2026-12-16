@@ -1,19 +1,29 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Heading, Intro, Note, Row, Sheet } from '../../components/ui';
-import { Problem } from '../../idp/parts';
+import { Tap } from '../../components/motion';
+import { Txt } from '../../components/ui';
+import { feel } from '../../feel';
+import { on } from '../../flags';
+import { type } from '../../theme';
+import { here, present, ready, switchable } from '../device';
 import { PARAM, reference } from '../handoff';
-import { arrive, server, SERVER } from '../session';
-import { Button, Page } from '../ui';
+import { Seals, Wordmark } from '../marks';
+import { arrive, carry, server, type Arrival } from '../session';
+import { Alert, Button, Denim } from '../ui';
 import { ServerError } from '../wire';
 
 export default function Start() {
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
   const uuid = reference(params[PARAM] as string | string[] | undefined);
-  const [failed, setFailed] = useState<ServerError | null>(null);
+  const [session, setSession] = useState<Arrival | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const [checking, setChecking] = useState(!!uuid && !!server);
+  const [platform, setPlatform] = useState<'ios' | 'android'>('ios');
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!uuid || !server) return;
@@ -22,54 +32,81 @@ export default function Start() {
       .begin(uuid)
       .then((asked) => {
         if (!live) return;
-        arrive({ uuid, ...asked });
-        router.replace('/passport');
+        const next = { uuid, ...asked };
+        arrive(next);
+        setSession(next);
+        setChecking(false);
       })
       .catch((error) => {
         if (!live) return;
         setChecking(false);
-        setFailed(error instanceof ServerError ? error : new ServerError('unreachable', 'The app could not reach the server. Check your connection, then open the link again.'));
+        setFailed(error instanceof ServerError ? error.message : 'No connection. Open the link again.');
       });
     return () => {
       live = false;
     };
   }, [uuid]);
 
-  if (!server) {
-    return (
-      <Page title="Login">
-        <Intro>This build has no server set, so there is nothing it can do.</Intro>
-        <Note>{SERVER ? `“${SERVER}” is not a web address the app can use.` : 'Whoever built it sets the server’s address when they build the app.'}</Note>
-      </Page>
-    );
-  }
-  const { origin } = server;
-  const website = <Button primary label="Go to the website" onPress={() => Linking.openURL(origin)} />;
-  if (checking) {
-    return (
-      <Page title="Login">
-        <Intro>Checking the link from the website.</Intro>
-      </Page>
-    );
-  }
-  if (failed) {
-    return (
-      <Page title="Start again on the website" actions={website}>
-        <Problem error={failed} />
-        <Note>Nothing was read and nothing was sent.</Note>
-      </Page>
-    );
-  }
+  const wallet = here(platform);
+  const website = () => {
+    if (server) Linking.openURL(server.origin);
+  };
+  const scan = () => {
+    if (!session) return website();
+    carry(null);
+    router.push('/passport');
+  };
+  const verify = async () => {
+    if (!session) return website();
+    setBusy(true);
+    if (on('walletId') && (await ready(wallet, session.wallets))) {
+      try {
+        carry({ presentation: await present(wallet, session.wallets, session.nonce), added: wallet.added, acted: wallet.acted });
+        feel('success', 'success');
+      } catch {
+        carry({ unavailable: 'Nothing was shared from your wallet.' });
+      }
+    } else {
+      carry({ unavailable: `${wallet.name} isn’t available yet.` });
+    }
+    setBusy(false);
+    router.push('/passport');
+  };
+
+  const off = !server || checking || busy;
+  const said = !server ? 'This build has no server set.' : failed;
   return (
-    <Page title="Login" actions={website}>
-      <Intro>This app does one thing: it reads the chip in your passport to prove who you are.</Intro>
-      <Heading>How it works</Heading>
-      <Sheet>
-        <Row first title="1. Start on the website" sub="Sign in there. When it asks you to prove who you are, choose the Login app." />
-        <Row title="2. Come back here" sub="Open the link it shows you on this phone, or scan its code with your camera." />
-        <Row title="3. Read your passport" sub="Hold it to this phone. Then carry on in your browser." />
-      </Sheet>
-      <Note>{`You sign in and manage your account on the website, ${origin.replace(/^https?:\/\//, '')}. This app has no sign-in of its own.`}</Note>
-    </Page>
+    <Denim>
+      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 28 }}>
+        <View style={{ marginBottom: 40 }}>
+          <Wordmark />
+        </View>
+        {said ? (
+          <View style={{ marginTop: -22, marginBottom: 18 }}>
+            <Alert>{said}</Alert>
+          </View>
+        ) : null}
+        <View style={{ gap: 14 }}>
+          <Button label={wallet.label} disabled={off} onPress={verify} />
+          <Button stitched label="Scan your passport" disabled={off} onPress={scan} />
+        </View>
+        <View style={{ marginTop: 30 }}>
+          <Seals />
+        </View>
+      </View>
+      <View style={{ alignItems: 'center', gap: 8, paddingHorizontal: 28, paddingBottom: Math.max(insets.bottom, 14) + 14, minHeight: 46 }}>
+        {server && !session && !checking ? <Txt style={type(13, 18, 500, 'rgba(255,255,255,0.78)')}>Start on the website</Txt> : null}
+        {switchable ? (
+          <View accessibilityRole="radiogroup" accessibilityLabel="Browser harness: which phone to act" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Txt style={type(12, 16, 500, 'rgba(255,255,255,0.6)')}>Browser harness</Txt>
+            {(['ios', 'android'] as const).map((value) => (
+              <Tap key={value} accessibilityRole="radio" accessibilityLabel={value === 'ios' ? 'iPhone' : 'Android'} accessibilityState={{ checked: platform === value }} onPress={() => setPlatform(value)} style={{ minHeight: 28, paddingHorizontal: 8, justifyContent: 'center' }}>
+                <Txt style={[type(12, 16, 700, platform === value ? '#FFFFFF' : 'rgba(255,255,255,0.6)'), { textDecorationLine: platform === value ? 'underline' : 'none' }]}>{value === 'ios' ? 'iPhone' : 'Android'}</Txt>
+              </Tap>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    </Denim>
   );
 }

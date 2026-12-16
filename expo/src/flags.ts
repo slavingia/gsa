@@ -48,6 +48,7 @@ export const PRODUCTION_MODULES = [
   'src/login/device.web.ts',
   'src/login/handoff.ts',
   'src/login/http.ts',
+  'src/login/marks.tsx',
   'src/login/kept.ts',
   'src/login/kept.web.ts',
   'src/login/reader.ts',
@@ -62,8 +63,16 @@ export const PRODUCTION_MODULES = [
   'src/components/controls.tsx',
   'src/components/keys.ts',
   'src/components/chip-field.tsx',
-  'src/idp/parts.tsx',
+  'src/components/stamp.tsx',
+  'src/components/texture.tsx',
+  'src/components/texture.web.tsx',
   'assets/sfx/',
+  'assets/tex/',
+  'assets/marks/ssa.png',
+  'assets/marks/va.png',
+  'assets/marks/irs.png',
+  'assets/marks/state.png',
+  'assets/marks/login-white.png',
 ];
 
 export const PRODUCTION_LATER = ['src/login/server.ts', 'src/login/credential.ts', 'src/login/later/'];

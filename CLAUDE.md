@@ -10,7 +10,9 @@ This repo is a static page (`index.html`) with its images, textures and fonts un
 - A production screen may import only what `PRODUCTION_MODULES` in `flags.ts` lists. `src/flags.test.ts` walks the imports and fails otherwise. Do not import `store.ts`, `data.ts`, `components/screen.tsx` or anything under `src/app/`; use `Page` and `Button` in `src/login/ui.tsx`.
 - After changing it, run `EXPO_PUBLIC_LOGIN_SERVER=http://127.0.0.1:4380 npm run export:login`. It fails if a concept string is in the bundle. `expo/dist/` is not committed.
 - `idp-mock/rails.mjs` plays the website side of the hand-off for tests. When a route, field or error code changes, change the app, the mock and `docs/production/login-gov-changes.md` together.
-- It never shows the Login.gov shield, and it must not imply that Login.gov, GSA, Apple or Google has agreed to it. Wallets are named in words only.
+- Its name is “Login” and its look is Login.gov’s: the welcome is the concept’s (denim, white wordmark, four agency seals) from `src/login/marks.tsx` and `src/login/ui.tsx`. It must not imply that Login.gov, GSA, Apple or Google has agreed to it. Wallets are named in words only.
+- Production screens carry a title of a few words, at most one short line and one primary button. Explanations go in `docs/production/`, not on a screen.
+- The wallet button is the first button and nothing real backs it yet. It works only where the server advertises a format; otherwise it says in one line that the wallet is not available and goes on to the chip read. Keep that honest in code and docs.
 - Say what has run where. The native module in `expo/modules/login-device` has never been compiled into an app; `attest/` has only seen chains made for its tests.
 
 ## The Expo prototype

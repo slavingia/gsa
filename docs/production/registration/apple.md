@@ -26,6 +26,10 @@ Start from [`docs/approvals/apple-verify-with-wallet-in-app.md`](../../approvals
 | What the app does, and why an ID is needed | As in [the shared answers](README.md) |
 | Organization, Account Holder, Team ID, bundle ID, server location, privacy policy | `[[…]]` |
 
+## The button
+
+PassKit provides `PKIdentityButton` with the label “Verify with Apple Wallet”. The app draws its own button with those words and no logo; a release should use Apple’s.
+
 ## Not known
 
 - The exact fields of Apple’s current form. The draft follows Apple’s public documentation, not the form itself, which only an Account Holder can open.
