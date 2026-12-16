@@ -3,10 +3,10 @@ import { useEffect } from 'react';
 import { Linking } from 'react-native';
 
 import { feel } from '../../feel';
-import { account, fail, forget, leaveFor, open, park, send, useAccount } from '../account';
+import { account, fail, forget, leaveFor, open, park, send, signOut, useAccount } from '../account';
 import { webauthn } from '../device';
 import { PARAM } from '../handoff';
-import type { Form, Submit, Typed } from '../pages';
+import { initial, shown, type Form, type Submit, type Typed } from '../pages';
 import { Rendered } from '../render';
 import { pages } from '../session';
 import { Button, Screen } from '../ui';
@@ -17,17 +17,21 @@ export default function Flow() {
   useEffect(() => {
     const target = account().resume;
     if (target && pages?.inside(target)) {
+      const advance = account().advance;
       leaveFor(null);
-      open(target);
+      open(target).then((waiting) => {
+        const form = advance ? waiting?.forms.find((candidate) => !candidate.fields.some(shown)) : null;
+        if (waiting && form && !waiting.capture) send(form, initial(waiting), form.submits.find((submit) => submit.primary) ?? form.submits[0]);
+      });
     } else if (!account().page) router.replace('/');
   }, []);
 
   const capture = page?.capture ?? null;
   useEffect(() => {
     if (!capture) return;
-    park(capture.next);
+    park(capture.next, page?.inPerson ?? null);
     router.replace(`/?${PARAM}=${capture.session}`);
-  }, [capture]);
+  }, [capture, page?.inPerson]);
 
   const verified = page?.screen === 'account' && page.verified;
   const refused = !!page?.alert || !!page?.errors.length;
@@ -64,7 +68,7 @@ export default function Flow() {
     }
   };
 
-  const follow = (href: string) => (to.inside(href) ? open(href) : Linking.openURL(href));
+  const follow = (href: string) => (to.inside(href) ? open(href) : /^https?:/i.test(href) ? null : Linking.openURL(href));
 
-  return <Rendered key={turn} page={page} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
+  return <Rendered key={turn} page={page} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onSignOut={() => signOut(page.csrf)} onClose={close} />;
 }

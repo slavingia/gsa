@@ -4,9 +4,9 @@ import type { Form, Page, Pages, Submit, Typed } from './pages';
 import { pages } from './session';
 import { ServerError } from './wire';
 
-type State = { page: Page | null; turn: number; busy: boolean; error: string | null; resume: string | null };
+type State = { page: Page | null; turn: number; busy: boolean; error: string | null; resume: string | null; inPerson: string | null; advance: boolean };
 
-let state: State = { page: null, turn: 0, busy: false, error: null, resume: null };
+let state: State = { page: null, turn: 0, busy: false, error: null, resume: null, inPerson: null, advance: false };
 const listeners = new Set<() => void>();
 
 function set(next: Partial<State>) {
@@ -33,11 +33,13 @@ export const send = (form: Form, typed: Typed, submit?: Submit, over?: Record<st
 
 export const fail = (error: string) => set({ error });
 
-export const leaveFor = (resume: string | null) => set({ resume });
+export const leaveFor = (resume: string | null) => set({ resume, inPerson: null, advance: false });
 
-export const park = (resume: string) => set({ resume, page: null, error: null });
+export const park = (resume: string, inPerson: string | null) => set({ resume, inPerson, advance: true, page: null, error: null });
 
-export const forget = () => set({ page: null, error: null, resume: null });
+export const forget = () => set({ page: null, error: null, resume: null, inPerson: null, advance: false });
+
+export const signOut = (csrf: string | null) => run((to) => to.leave(csrf));
 
 export const account = () => state;
 

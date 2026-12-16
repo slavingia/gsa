@@ -9,13 +9,14 @@ import { Txt } from '../../components/ui';
 import { feel } from '../../feel';
 import { on } from '../../flags';
 import { useFrame } from '../../frame';
-import { leaveFor } from '../account';
+import { account, leaveFor } from '../account';
 import { C, type } from '../../theme';
 import { here, present, ready, switchable, type Acting } from '../device';
 import { localRoute, localSession } from '../local';
 import { PARAM, reference, WalletError, type Readiness } from '../handoff';
 import { Seals, Wordmark, WORDMARK } from '../marks';
 import { arrive, finish, server, type Arrival } from '../session';
+import { Tap } from '../../components/motion';
 import { Alert, Button, Denim, Pick } from '../ui';
 import { WalletButton } from '../wallet-button';
 import { ServerError } from '../wire';
@@ -191,6 +192,7 @@ export default function Start() {
   const third = usePart(content, 2);
   const last = usePart(content, 3);
 
+  const [inPerson] = useState(() => account().inPerson);
   const off = !server || checking || busy;
   const said = !server ? 'This build has no server set.' : failed;
   const caption = !server || checking ? null : !session ? (on('signIn') ? 'Passport chip, Digital ID in Apple Wallet, and more coming soon.' : null) : state === 'old' ? `A wallet ID needs a newer ${wallet.id === 'apple' ? 'iPhone or iOS' : 'Android phone'}.` : session.hint ? `For ${session.hint}` : null;
@@ -241,6 +243,13 @@ export default function Start() {
               {session.chip ? (
                 <Animated.View testID="welcome-scan" style={second}>
                   <Button outline={state === 'ready'} label="Scan your passport" disabled={off} onPress={scan} />
+                </Animated.View>
+              ) : null}
+              {inPerson ? (
+                <Animated.View testID="welcome-in-person" style={third}>
+                  <Tap accessibilityRole="link" accessibilityLabel="Verify in person instead" hitSlop={8} onPress={() => enter(inPerson)} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+                    <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline' }]}>Verify in person instead</Txt>
+                  </Tap>
                 </Animated.View>
               ) : null}
               {state === 'no_id' ? (

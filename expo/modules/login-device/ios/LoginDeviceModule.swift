@@ -62,17 +62,17 @@ public class LoginDeviceModule: Module {
       }
     }
 
-    AsyncFunction("assertPasskey") { (relyingParty: String, challenge: String, allowed: [String]) async throws -> [String: String] in
+    AsyncFunction("assertPasskey") { (relyingParty: String, challenge: String, allowed: [String], verification: String) async throws -> [String: String] in
       do {
-        return try await Passkey.assert(relyingParty: relyingParty, challenge: challenge, allowed: allowed)
+        return try await Passkey.assert(relyingParty: relyingParty, challenge: challenge, allowed: allowed, verification: verification)
       } catch DeviceKeyError.cancelled {
         throw Exception(name: "PasskeyCancelled", description: "No passkey was used.", code: "ERR_PASSKEY_CANCELLED")
       }
     }
 
-    AsyncFunction("createPasskey") { (relyingParty: String, challenge: String, userID: String, name: String) async throws -> [String: String] in
+    AsyncFunction("createPasskey") { (relyingParty: String, challenge: String, userID: String, name: String, excluded: [String], verification: String) async throws -> [String: String] in
       do {
-        return try await Passkey.create(relyingParty: relyingParty, challenge: challenge, userID: userID, name: name)
+        return try await Passkey.create(relyingParty: relyingParty, challenge: challenge, userID: userID, name: name, excluded: excluded, verification: verification)
       } catch DeviceKeyError.cancelled {
         throw Exception(name: "PasskeyCancelled", description: "No passkey was made.", code: "ERR_PASSKEY_CANCELLED")
       }

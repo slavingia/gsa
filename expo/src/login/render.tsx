@@ -7,7 +7,7 @@ import { Tap } from '../components/motion';
 import { Txt } from '../components/ui';
 import { C, type } from '../theme';
 import { code128c, runs } from './code128';
-import { initial, masked, shown, tick, type Block, type Field, type Form, type Link, type Option, type Page, type Submit, type Typed } from './pages';
+import { initial, masked, shown, tick, type Block, type Field, type Form, type Link, part, SIGN_OUT, type Found, type Option, type Page, type Submit, type Typed } from './pages';
 import { Alert, Button, Denim } from './ui';
 
 const SOFT = '#DCE5F6';
@@ -29,7 +29,7 @@ const CONTENT: Record<string, 'oneTimeCode' | 'username' | 'emailAddress' | 'pas
 };
 
 function keyboard(field: Field) {
-  if (field.mask && NUMERIC.has(field.mask)) return 'number-pad' as const;
+  if ((field.mask && NUMERIC.has(field.mask)) || field.input_mode === 'numeric') return 'number-pad' as const;
   if (field.type === 'email') return 'email-address' as const;
   if (field.type === 'tel' || field.mask === 'phone') return 'phone-pad' as const;
   if (field.type === 'number') return 'number-pad' as const;
@@ -38,17 +38,19 @@ function keyboard(field: Field) {
 
 function Box({ field, value, first, focus, onChange }: { field: Field; value: string; first: boolean; focus?: boolean; onChange: (text: string) => void }) {
   const label = field.label ?? field.name;
+  const long = (field.hint?.length ?? 0) > 28;
   return (
     <View style={{ marginLeft: 16, paddingRight: 16, paddingVertical: 10, borderTopWidth: first ? 0 : 1, borderColor: C.hair, gap: 2 }}>
       <Txt style={type(13.5, 18, 400, C.ink2)}>{label}</Txt>
+      {long ? <Txt style={type(13.5, 18, 400, C.ink2)}>{field.hint}</Txt> : null}
       <TextInput
         accessibilityLabel={label}
         accessibilityHint={field.hint}
         autoFocus={focus}
         maxFontSizeMultiplier={1.3}
         {...(field.mask ? { value } : { defaultValue: value })}
-        onChangeText={(text) => onChange(masked(field.mask, text))}
-        placeholder={field.hint}
+        onChangeText={(text) => onChange(masked(field.mask, text, part(field) ? (field.max_length ?? 4) : undefined))}
+        placeholder={long ? undefined : field.hint}
         placeholderTextColor="#A7AFBD"
         secureTextEntry={field.type === 'password'}
         autoCapitalize="none"
@@ -106,7 +108,7 @@ function Blocks({ body }: { body: Block[] }) {
             </Txt>
           );
         if (block.type === 'barcode') {
-          const modules = code128c(block.value ?? '');
+          const modules = !block.format || block.format === 'code128' ? code128c(block.value ?? '') : null;
           if (!modules) return null;
           return (
             <View key={index} accessible accessibilityRole="image" accessibilityLabel={`Barcode ${block.value}`} style={{ borderRadius: 18, backgroundColor: '#FFFFFF', padding: 18, alignItems: 'center', gap: 8 }}>
@@ -188,9 +190,9 @@ function Select({ field, value, first, onPick }: { field: Field; value: string; 
   );
 }
 
-function Lookup({ field, value, first, onPick, onLookup }: { field: Field; value: string; first: boolean; onPick: (value: string) => void; onLookup: (field: Field, query: string) => Promise<Option[]> }) {
+function Lookup({ field, value, first, onPick, onLookup }: { field: Field; value: string; first: boolean; onPick: (value: string) => void; onLookup: (field: Field, query: string) => Promise<Found> }) {
   const [query, setQuery] = useState('');
-  const [found, setFound] = useState<Option[] | null>(null);
+  const [found, setFound] = useState<Found | null>(null);
   const [busy, setBusy] = useState(false);
   const search = async () => {
     if (!query.trim() || busy) return;
@@ -208,19 +210,19 @@ function Lookup({ field, value, first, onPick, onLookup }: { field: Field; value
           <Txt style={type(16, 22, 700, C.blue)}>Search</Txt>
         </Tap>
       </View>
-      {found && !found.length ? (
+      {found && (found.message || !found.results.length) ? (
         <View style={{ marginLeft: 16, paddingRight: 16, paddingVertical: 12, borderTopWidth: 1, borderColor: C.hair }}>
-          <Txt accessibilityLiveRegion="polite" style={type(15, 20, 500, C.ink2)}>Nothing found.</Txt>
+          <Txt accessibilityLiveRegion="polite" style={type(15, 20, 500, C.ink2)}>{found.message ?? 'Nothing found.'}</Txt>
         </View>
       ) : null}
-      {(found ?? []).map((option) => (
+      {(found?.results ?? []).map((option) => (
         <Choice key={option.value} round first={false} label={option.label} hint={(option as Option & { hint?: string }).hint} checked={value === option.value} onPress={() => onPick(option.value)} />
       ))}
     </>
   );
 }
 
-function Fields({ form, typed, set, focus, onLookup }: { form: Form; typed: Typed; set: (next: Typed) => void; focus: boolean; onLookup: (field: Field, query: string) => Promise<Option[]> }) {
+function Fields({ form, typed, set, focus, onLookup }: { form: Form; typed: Typed; set: (next: Typed) => void; focus: boolean; onLookup: (field: Field, query: string) => Promise<Found> }) {
   const fields = form.fields.filter(shown);
   if (!fields.length) return null;
   return (
@@ -243,9 +245,9 @@ function Fields({ form, typed, set, focus, onLookup }: { form: Form; typed: Type
   );
 }
 
-type Props = { page: Page; busy: boolean; error: string | null; onSend: (form: Form, typed: Typed, submit: Submit) => void; onOpen: (link: Link) => void; onLookup: (field: Field, query: string) => Promise<Option[]>; onClose: () => void };
+type Props = { page: Page; busy: boolean; error: string | null; onSend: (form: Form, typed: Typed, submit: Submit) => void; onOpen: (link: Link) => void; onLookup: (field: Field, query: string) => Promise<Found>; onSignOut: () => void; onClose: () => void };
 
-export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose }: Props) {
+export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onSignOut, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const [typed, setTyped] = useState(() => initial(page));
   const main = page.forms.find((form) => form.fields.some(shown)) ?? page.forms[0] ?? null;
@@ -264,6 +266,10 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose 
               <Txt accessibilityLabel={`Step ${page.step.current} of ${page.step.total}${page.step.label ? `, ${page.step.label}` : ''}`} style={type(13, 18, 600, 'rgba(255,255,255,0.8)')}>
                 {`${page.step.current} of ${page.step.total}`}
               </Txt>
+            ) : page.signedIn && !page.forms.some((form) => form.action.split('?')[0] === SIGN_OUT) ? (
+              <Tap accessibilityRole="button" accessibilityLabel="Sign out" hitSlop={12} disabled={busy} onPress={onSignOut}>
+                <Txt style={type(15, 20, 600, 'rgba(255,255,255,0.8)')}>Sign out</Txt>
+              </Tap>
             ) : null}
           </View>
           <Txt accessibilityRole="header" aria-level={1} style={[type(28, 34, 700, '#FFFFFF'), { textAlign: 'center' }]}>
@@ -277,11 +283,18 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose 
           {others.map(({ form, submit }, index) => (
             <Button key={index} outline label={submit.label} disabled={busy} onPress={() => onSend(form, typed, submit)} />
           ))}
-          {page.links.map((link, index) => (
-            <Tap key={index} accessibilityRole="link" accessibilityLabel={link.text} hitSlop={8} onPress={() => (link.external ? Linking.openURL(link.href) : onOpen(link))} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-              <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline' }]}>{link.text}</Txt>
-            </Tap>
-          ))}
+          {page.links.map((link, index) =>
+            link.external && /^https?:/i.test(link.href) ? (
+              <View key={index} accessible accessibilityLabel={`${link.text}, at ${link.href.replace(/^https?:\/\//i, '')}`} style={{ alignItems: 'center', gap: 2, paddingVertical: 6 }}>
+                <Txt style={type(16, 22, 600, '#FFFFFF')}>{link.text}</Txt>
+                <Txt selectable style={[type(13.5, 18, 500, SOFT), { textAlign: 'center' }]}>{link.href.replace(/^https?:\/\//i, '')}</Txt>
+              </View>
+            ) : (
+              <Tap key={index} accessibilityRole="link" accessibilityLabel={link.text} hitSlop={8} onPress={() => (link.external ? Linking.openURL(link.href) : onOpen(link))} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+                <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline' }]}>{link.text}</Txt>
+              </Tap>
+            ),
+          )}
         </ScrollView>
         {main && primary ? (
           <View style={{ paddingHorizontal: 28, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 14) + 14 }}>

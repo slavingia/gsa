@@ -209,7 +209,7 @@ Most people will meet the app from the website, mid sign-in, through the hand-of
 
 It does this without a screen per step. The app asks for a page with `X-Login-App: 1`, the server answers with a description of that page (the idea in [fork PR #1](https://github.com/slavingia/identity-idp/pull/1), `NativeAppPage`), and one native renderer draws whatever is described (`expo/src/login/pages.ts`, `render.tsx`, `app/page.tsx`). A step Login.gov adds or changes next year works without an app release. **None of this has run against a real Login.gov server**: the public sandbox refused account creation without a reCAPTCHA token (below), so in-app sign-up depends on the attestation exemption in fork PR #1 being adopted. Everything personal a person types goes to the same endpoints the website's own pages post to, and nowhere new.
 
-The app knows three addresses and no field names: `/` (sign in), `/sign_up/enter_email` (create an account) and `/verify` (verify identity). Everything else comes from the descriptions, redirects and links.
+The app knows three addresses and no field names: `/` (sign in), `/sign_up/enter_email` (create an account) and `/verify` (verify identity), and for now a fourth, `/logout`, because no description carries sign-out (below). Everything else comes from the descriptions, redirects and links.
 
 ### What the page description must carry (version 2)
 
@@ -249,14 +249,17 @@ Version 1 in the fork draft carries the heading, alert, errors and each form's f
 | `step` | "3 of 5" at the top | The step indicator component's current step |
 | `body` | Paragraphs, lists, a code to keep, and label and value pairs, in order | The page's main content outside its forms |
 | `links` | Inside links open as the next page; `external` ones leave the app | Anchors in the main content |
-| `fields[].type: "lookup"` with `lookup: {path, param}` | A search box: the app posts `{<param>: <what was typed>}` as JSON to `path` (same origin only, with the CSRF and attestation headers), draws the `results: [{value, label, hint}]` as choices, and posts the chosen `value` under the field's name | Post Office search today (`/api/usps_locations`); address autocomplete if the site turns it on |
+| `fields[].type: "lookup"` with `lookup: {path, param}` | A search box: the app posts `{<param>: <what was typed>}` as JSON to `path` (same origin only, with the CSRF and attestation headers), draws `results: [{value, label, hint}]` as choices and shows `message` when there is one, and posts the chosen `value` under the field's name untouched | The Post Office search, `POST /verify/in_person/location/search` |
+| `fields[].group`, `input_mode`, `pattern` | `input_mode: numeric` picks the number pad. A `date` mask with a `pattern` is one part of a date (month, day or year): digits only, not MM/DD/YYYY | The fieldset legend and the input's attributes |
 | A long `select` | More than five options collapse to one row that opens the list (the states) | |
-| `submits[].primary: false` | Never the filled button (removing a sign-in method) | |
-| `body[].type: "heading"` | A second-level heading, for documents and instructions | `<h2>` in the main content |
-| `body[].type: "barcode"` with `value`, `text` | A Code 128 barcode drawn by the app from the digits, with the readable number under it | The enrollment code the site already renders as an image |
-| `webauthn` | A passkey, made or used by the system, below | The options the page's script reads today |
-| `data.pending` | `letter` or `in_person`: the account screen says what is still to do | The pending profile |
-| `script: true` | The app says the step is not in this version and offers the way back. It opens nothing | A page that has no description yet |
+| `submits[].primary: false` | Never the filled button (deleting a sign-in method) | The button's class |
+| `body[].type: "heading"` | A second-level heading | `<h2>`, `<h3>` |
+| `body[].type: "barcode"` with `format: "code128"`, `value`, `text` | A Code 128 barcode drawn by the app from the digits, with the readable number under it. Any other `format` is not drawn | The figure the site renders as an image |
+| `webauthn` | A passkey, made or used by the system, below | The options the page's script reads |
+| `data.pending` | `letter` or `in_person`: what is still to do | The pending profile or enrollment |
+| `data.in_person.path` | On the document step: where the Post Office search is. The app's own document screen shows "Verify in person instead" | `NativeAppInPersonConcern` |
+| `links[].external` | An `http(s)` link marked external is **not opened**: the app shows its words and its address as text. Another scheme (`otpauth:`) is handed to the app that owns it | Host differs from the request's |
+| `script: true` | The app says the step is not in this version and offers the way back. It opens nothing | `NativeAppPage::SCRIPT_CONTROLLERS` |
 | `capture` | The document step, below | |
 | `screen` | A name for the step. The app uses it only for `account` and for analytics; it draws from the rest | `NativeAppPage::SCREENS`, extended with the `idv/*` controllers |
 
@@ -281,21 +284,43 @@ Every post carries the attestation header, which is what stands in for reCAPTCHA
 
 ### No browser, for any step
 
-An earlier draft of this section asked for a one-time link (`POST /api/internal/app_session/browser_link`) so that a step with its own script could open in a browser sheet, signed in. **That request is withdrawn.** The app has no web view, opens no browser sheet, and no address exists that signs a browser in to the app's session. Login.gov controls both ends, so each step that is script-driven on the website is described as data and done by the phone itself. Where the server has not described a step yet, the app says "Not in this version" and goes back; that is a server change to make, not a sheet.
+An earlier draft of this section asked for a one-time link (`POST /api/internal/app_session/browser_link`) so that a step with its own script could open in a browser sheet, signed in. **That request is withdrawn.** The app has no web view, opens no browser sheet, and no address exists that signs a browser in to the app's session. Where the server has not described a step, the app says "Not in this version" and goes back.
 
-What each of those steps is in the app, and what the server must send. All of it runs against the mock and is walked by the tests (`expo/src/login/pages.test.ts`) and the browser harness; none of it has run against a real Login.gov server, and no native build has made or used a passkey.
+The server draft now describes these steps ([fork PR #1](https://github.com/slavingia/identity-idp/pull/1) at `8405df3`; `app/services/native_app_page.rb`, `spec/requests/native_app_journey_spec.rb`). The app, the mock and the tests follow the draft as built; where this repo's earlier shapes differed, the draft's won. The mock plays what the draft returns. None of it has run against a deployed Login.gov server, and no passkey has been made on a phone.
 
-| Step | In the app | What the server provides |
+| Step | In the app | As the server draft describes it |
 | --- | --- | --- |
-| Face or touch unlock, set-up (`/webauthn_setup`) and sign-in (`/login/two_factor/webauthn`) | The system's passkey sheet (`ASAuthorizationPlatformPublicKeyCredentialProvider` on iPhone; Credential Manager on Android, on paper), started by the page's main button | `webauthn` on the description, below. The associated domain (`webcredentials:`) must be served or the system refuses |
-| In-person verification | A Post Office search and choice, the state ID typed, the address typed, then the barcode page with what to bring. The account screen leads back to the barcode until the visit is done | Descriptions for `/verify/in_person/usps_locations`, `state_id`, `address` and `ready_to_verify`; the location field as a `lookup` on `/api/usps_locations` answering `results`; the enrollment code as a `barcode` block (the site draws it as Code 128, `BarcodeOutputter`); the pending state in `data.pending` |
-| Address entry | Plain fields with the system's own address autofill; the state is a `select` | The fields. If the site uses an address lookup service, the server proxies it as a `lookup`; the app never calls a third party |
-| Verify by mail | Asking for the letter, a "Your letter is on its way" page, and the code typed in the app when it arrives; the account screen leads to code entry meanwhile | Descriptions for `/verify/by_mail/request_letter`, `letter_enqueued` and `enter_code`; `data.pending` |
-| Rules of use, privacy and security | Drawn as text with headings | The documents as descriptions (`/app/documents/<name>` in the mock: `heading` and `text` blocks). Until Login.gov returns them as text they would be the only links that leave the app, to the system browser, and they are not steps |
-| Account: sign-in methods, delete account, sign out | Drawn from descriptions: methods listed with a button each to remove, a link to add face or touch unlock, deletion confirmed with the password | Descriptions for `/account`, `/account/two_factor_authentication`, `/account/delete` (`GET` and `POST`, as on the site); removal as a form per method rather than a script call |
-| Document capture with a camera, Socure's hosted page | Not offered. The app's own document step replaces it | Nothing. An ID the app cannot read goes in person or by the website |
-| reCAPTCHA and ThreatMetrix | Not run. Attestation is offered in their place | Whether that is accepted is Login.gov's decision |
-| PIV/CAC | Not offered in the app. The sign-in page says "PIV or CAC? Sign in on the website." | The one line on the sign-in description, and no PIV/CAC choice in the second-step list for app sessions |
+| Face or touch unlock, set-up (`/webauthn_setup`) and sign-in (`/login/two_factor/webauthn`) | The system's passkey sheet, started by the page's main button | `webauthn` on the description, below |
+| The document step | The app's own wallet or chip screen. When done the app opens `capture.next` (`/verify/link_sent`) and presses that page's one button for the person, once; if the result is not there yet the page comes back with its alert and the button | `capture: {session, next}`; `link_sent`'s Continue form picks the result up |
+| In person | Post Office search and choice, the ID and address in one form (date of birth as three number fields), then the barcode page; the account leads back to it | `GET /verify/in_person/usps_locations` (app requests only) with one `lookup` field; search at `POST /verify/in_person/location/search` taking `{address: "street, city, ST ZIP"}` on one line, answering `{results, message}` (an unparseable line answers no results and the hint as `message`); the choice to `PUT /verify/in_person/location` as an opaque JSON string; `barcode` block and `data.in_person` on `ready_to_verify`. Not `/api/usps_locations`, which is the public sessionless endpoint with another shape |
+| Verify by mail | Asking for the letter, "letter sent", and the code typed in the app | `idv_request_letter`, `idv_letter_sent`, `idv_enter_letter_code`; `data.pending` |
+| Sign-in methods | The list, a Manage link per method to its own page, whose Delete button is never the filled one | `methods`, with `data.authenticators`; each method's own described page with a `delete` form, `primary: false` |
+| Delete account | The password, then signed out | `delete_account` |
+| Authentication app key | The key as text, and a link that opens the person's authentication app | An `otpauth://` link, `external: true`; `data.totp_secret` |
+| PIV/CAC | Not offered | Left out of every description (`NOT_OFFERED_PATH`); the sign-in description carries "PIV or CAC? Sign in on the website." The app adds no line of its own |
+| Document capture with a camera, Socure's hosted page | Not offered. The app's own document step replaces it | `script: true` |
+| reCAPTCHA and ThreatMetrix | Not run. Attestation in their place | `native_app_attestation_satisfies_recaptcha` |
+
+#### Pages the draft's spec lists as not describable, and why the app never needs them
+
+`spec/requests/native_app_describable_pages_spec.rb` walks every route and lists three kinds of page it cannot describe. The app reaches none of them:
+
+- **The PIV/CAC pages** (`/login/piv_cac`, `/piv_cac`, their error pages). No description links to them and the second-step choices leave PIV/CAC out, so the app has no way in.
+- **`/verify/document_capture`.** The document step carries `capture`, and the app does that step itself and goes to `capture.next`; it never follows the page's own button to the camera page.
+- **`/verify/socure/document_capture_errors`.** Reached only from Socure's capture, which the app does not start.
+
+If one were ever returned, the app shows "Not in this version" and opens nothing.
+
+#### Open with the server draft
+
+Things found while bringing the app in line that are the server's to change, or that the app works around. Each is small.
+
+1. **Sign out is not in any description.** The website's sign-out button is in the page header, outside `<main>`, which is all `NativeAppPage` reads. The app therefore knows a fourth address, `DELETE /logout` (the draft's own spec calls it directly), and shows "Sign out" at the top of signed-in pages. If the draft adds the sign-out form to account descriptions the app uses that and drops the address.
+2. **The account's navigation is not in any description.** The links to sign-in methods and history are in the side navigation, also outside `<main>`, so from `/account` as described there is no way to `/account/two_factor_authentication`. **Asked:** include the navigation's links in `links` on account pages. The mock includes "Sign-in methods" on `/account`; that one link is the proposal, not the draft.
+3. **Every method's link reads "Manage".** `text_of` drops text meant for screen readers, which is where the website says which method a Manage link is for. **Asked:** keep the accessible name for links, or add a `label`. Until then the app shows as many identical "Manage" links as there are methods.
+4. **A date part carries `mask: "date"`.** Month, Day and Year fields each get it, so a client cannot tell a part from a whole date by the mask. The app treats a `date` mask with a `pattern` (or a `max_length` of four or less) as digits only. **Asked:** a distinct mask for a part, or `max_length` on each.
+5. **`user_verification: "discouraged"`** is the website's choice for security keys. The app passes it to the system as given; an iPhone passkey verifies the person regardless.
+6. **`platform: false`** (a security key) is not built in the app; it says to add a security key on the website. `algorithms` must include ES256 (`-7`), which is what a platform passkey is; `timeout` has no equivalent in the system request and is not used.
 
 #### `webauthn` on a description
 
@@ -304,16 +329,34 @@ What each of those steps is in the app, and what the server must send. All of it
               "rp_id": "secure.login.gov",
               "challenge": "<base64url>",
               "user": { "id": "<base64url>", "name": "ana.lima@example.com" },     create only
+              "exclude": ["<base64url credential id>"],                              create only
+              "platform": true, "algorithms": [-7, -35, ...],                        create only
               "allow": ["<base64url credential id>"],                                get only
-              "form": 0,
-              "fields": { "credential_id": "webauthn_id", "attestation_object": "attestation_object", "client_data_json": "client_data_json" } }
+              "user_verification": "discouraged", "timeout": 800000,
+              "form": 0, "encoding": "base64",
+              "fields": { "credential_id": "webauthn_id", "attestation_object": "attestation_object", "client_data_json": "client_data_json",
+                          "authenticator_data_flags": "authenticator_data_value", "transports": "transports" } }
 ```
 
-Pressing the page's main button runs the system request with those options, then posts the form with the results put under the field names the server gave in `fields` (`credential_id`, `attestation_object`, `client_data_json` for create; `credential_id`, `authenticator_data`, `client_data_json`, `signature` for get), base64 as the site's own script sends them. The app holds no field name of its own. This is the same data the page's script reads from the DOM today; the controllers and the verification do not change. The system, not the app, writes the client data. **Which origin it carries has not been observed on a phone.** Android's Credential Manager documentation describes an `android:apk-key-hash:` origin for apps, which the server's WebAuthn check would have to accept for the relying party; what an iPhone app's passkey carries is to be read off a real registration before anything is decided. If either differs from the website's origin, accepting it is a change to the server's verification, asked for here.
+Pressing the page's main button runs the system request with those options, then posts form number `form` with each result under the field name the server gave in `fields`, in standard base64 (`encoding`; any other value and the app refuses). On create that is the credential id, the attestation object, the client data, the flags byte read out of the attestation object's authenticator data as a decimal string, and the transports (`internal,hybrid` for a platform passkey on iPhone). On get it is the credential id, authenticator data, client data and signature. `exclude` goes to the system request (iOS 17.4 and later) and `user_verification` as given. The app holds no field name of its own.
+
+**The origin.** The system, not the app, writes the client data. The server draft's reading is that an iPhone app's passkey carries the web origin `https://<rp id>`, tied to the app's associated domains, so the server's verification needs no change for iPhone. Its source is Apple Developer Forums threads, not reference documentation, and **it is still to be read off a real registration.** Android's Credential Manager documentation describes an `android:apk-key-hash:` origin for apps, which the server would have to accept; that is unbuilt on both sides.
+
+**Swift.** `Passkey.swift` takes the exclusions and the verification preference as of this commit. That change **has not been compiled**; the simulator build predates it.
 
 ### Adding a passkey when the app is signed in
 
-With `webauthn` on the description this needs nothing separate: after verifying, the account's sign-in methods page links to `/webauthn_setup`, and the passkey is added to the signed-in account by the same form the website posts. The hand-off's passkey endpoint in [fork PR #4](https://github.com/slavingia/identity-idp/pull/4), which holds the credential until the browser confirms it, stays as it is for the hand-off door only.
+With `webauthn` on the description this needs nothing separate: the sign-in methods page links to `/webauthn_setup?platform=true`, and the passkey is added to the signed-in account by the same form the website posts (the draft's journey spec does exactly this). The hand-off's passkey endpoint in [fork PR #4](https://github.com/slavingia/identity-idp/pull/4) stays as it is for the hand-off door only.
+
+### Rules of use and privacy: the two links that would leave the app
+
+The rules of use and the privacy statement live on `www.login.gov`, outside the identity server's codebase, so the server draft marks those links `external`. Opening them would break the rule that the app opens no browser.
+
+**What the production build does today:** it does not open them. An external `http(s)` link is drawn as its words with its address under it as selectable text ("Rules of Use", `www.login.gov/policy/rules-of-use/`). The person can read the address and visit it themselves. That is honest and poor: a person is asked to agree to rules the app does not show.
+
+**Asked of Login.gov, the smallest thing that fixes it:** the site publishes those two documents as plain text or JSON at stable addresses (for example `https://www.login.gov/policy/rules-of-use.json`: a title and an ordered list of headings and paragraphs), or the identity server returns them as ordinary descriptions. The app fetches and draws them with the renderer it already has. No web view either way.
+
+**In this repo's mock, `/app/documents/rules-of-use` and `/app/documents/privacy` are that proposal, with mock text. They are not something the server draft built**, and the mock's sign-up and agreement pages link to `www.login.gov` as the draft does, not to them.
 
 ### PIV/CAC: what a phone app could do, and why it is not offered
 
@@ -322,11 +365,11 @@ Login.gov's PIV/CAC sign-in sends the browser to a separate service that asks fo
 - CryptoTokenKit's `TKSmartCardSlotManager` and `TKSmartCard` exist on iOS, for cards in a reader the system exposes as a slot.
 - `TKSmartCardSlotManager.createNFCSlot(message:completion:)` and `TKSmartCardSlotNFCSession` are documented from iOS 26: a card held to the phone, with the system's sheet.
 
-So a native path may exist: the app would send APDUs to the card's PIV application, have the card sign a server challenge with the PIV authentication key after the PIN, and post the certificate and signature. It is **designed here and not built**, for reasons the app cannot settle alone: the server would need a challenge-and-signature endpoint in place of the client-certificate handshake (and its certificate path validation and revocation checks moved behind it); whether a given PIV or CAC allows the authentication key over the contactless interface at all is a card-policy question to be checked against the PIV standard and with the issuing agencies; and none of it can be tried without real cards. Until then the app does not offer the method and says so in one line. People whose only method is PIV/CAC sign in on the website.
+So a native path may exist: the app would send APDUs to the card's PIV application, have the card sign a server challenge with the PIV authentication key after the PIN, and post the certificate and signature. It is **designed here and not built**, for reasons the app cannot settle alone: the server would need a challenge-and-signature endpoint in place of the client-certificate handshake (and its certificate path validation and revocation checks moved behind it); whether a given PIV or CAC allows the authentication key over the contactless interface at all is a card-policy question to be checked against the PIV standard and with the issuing agencies; and none of it can be tried without real cards. Until then the app does not offer the method, and the server's sign-in description says so in one line. People whose only method is PIV/CAC sign in on the website.
 
 ### Autofill, codes and the keyboard
 
-From the description alone, no per-step code: `autocomplete` picks the system content type (`one-time-code` brings the code from Messages above the keyboard; `current-password` and `new-password` bring the password manager and a suggested strong password, which need the `webcredentials:` associated domain; address and name parts autofill), `mask` picks the keyboard and the formatting, and the system's own paste and "Scan Text" work in every field. The authentication app page carries an `otpauth://` link marked `external`, which opens the person's authentication app, not a browser. The server should send `autocomplete: "username"` on the sign-in email field so the password manager pairs it.
+From the description alone, no per-step code: `autocomplete` picks the system content type (`one-time-code` brings the code from Messages above the keyboard; `current-password` and `new-password` bring the password manager and a suggested strong password, which need the `webcredentials:` associated domain; address and name parts autofill), `mask` and `input_mode` pick the keyboard and the formatting, and the system's own paste and "Scan Text" work in every field. A hint longer than a few words is shown as text over the field, not as a placeholder.
 
 ### Detecting a wallet ID
 

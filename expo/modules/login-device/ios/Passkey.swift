@@ -17,11 +17,14 @@ final class Passkey: NSObject, ASAuthorizationControllerDelegate, ASAuthorizatio
   }
 
   @MainActor
-  static func create(relyingParty: String, challenge: String, userID: String, name: String) async throws -> [String: String] {
+  static func create(relyingParty: String, challenge: String, userID: String, name: String, excluded: [String], verification: String) async throws -> [String: String] {
     guard let challenge = decode(challenge), let user = decode(userID) else { throw DeviceKeyError.failed("The request could not be read.") }
     let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: relyingParty)
     let request = provider.createCredentialRegistrationRequest(challenge: challenge, name: name, userID: user)
-    request.userVerificationPreference = .required
+    request.userVerificationPreference = ASAuthorizationPublicKeyCredentialUserVerificationPreference(rawValue: verification)
+    if #available(iOS 17.4, *) {
+      request.excludedCredentials = excluded.compactMap { decode($0) }.map { ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: $0) }
+    }
     let controller = ASAuthorizationController(authorizationRequests: [request])
     let passkey = Passkey()
     running = passkey
@@ -35,12 +38,12 @@ final class Passkey: NSObject, ASAuthorizationControllerDelegate, ASAuthorizatio
   }
 
   @MainActor
-  static func assert(relyingParty: String, challenge: String, allowed: [String]) async throws -> [String: String] {
+  static func assert(relyingParty: String, challenge: String, allowed: [String], verification: String) async throws -> [String: String] {
     guard let challenge = decode(challenge) else { throw DeviceKeyError.failed("The request could not be read.") }
     let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: relyingParty)
     let request = provider.createCredentialAssertionRequest(challenge: challenge)
     request.allowedCredentials = allowed.compactMap { decode($0) }.map { ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: $0) }
-    request.userVerificationPreference = .required
+    request.userVerificationPreference = ASAuthorizationPublicKeyCredentialUserVerificationPreference(rawValue: verification)
     let controller = ASAuthorizationController(authorizationRequests: [request])
     let passkey = Passkey()
     running = passkey

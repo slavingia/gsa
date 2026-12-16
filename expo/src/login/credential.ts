@@ -79,15 +79,16 @@ const fromUrl = (text: string) => unbase64(text.replace(/-/g, '+').replace(/_/g,
 
 export async function answerWebauthn(
   signer: Signer,
-  ask: { kind: 'create' | 'get'; challenge: string; allow?: string[] },
+  ask: { kind: 'create' | 'get'; challenge: string; allow?: string[]; exclude?: string[] },
   origin: string,
   holds: (id: string) => Promise<boolean>,
   fresh: () => Uint8Array,
 ): Promise<Record<string, string>> {
   const challenge = [...fromUrl(ask.challenge)];
   if (ask.kind === 'create') {
+    for (const id of ask.exclude ?? []) if (await holds(base64url(fromUrl(id)))) throw new Error('This device already has a passkey for this account.');
     const made = await register(signer, { origin, challenge, id: fresh() });
-    return { credential_id: made.webauthn_id, attestation_object: made.attestation_object, client_data_json: made.client_data_json };
+    return { credential_id: made.webauthn_id, attestation_object: made.attestation_object, client_data_json: made.client_data_json, authenticator_data_flags: String(made.authenticator_data_value), transports: made.transports };
   }
   for (const id of ask.allow ?? []) {
     const bytes = fromUrl(id);

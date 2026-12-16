@@ -6,7 +6,7 @@
 >
 > Account creation inside the app creates a Login.gov account, which is free and is the same account the website uses. The account can be deleted inside the app: after signing in, Delete account, then the password. App Store Review Guideline 5.1.1(v), Account Sign-In, reads “If your app supports account creation, you must also offer account deletion within the app” (read at developer.apple.com/app-store/review/guidelines on 16 December 2026). Sign-in methods can be seen, added and removed in the same place. `[[THE SERVER MUST RETURN THE ACCOUNT, SIGN-IN METHODS AND DELETE-ACCOUNT PAGES AS DESCRIPTIONS; SEE login-gov-changes.md. ON THIS BRANCH THEY RUN ONLY AGAINST THE MOCK]]`
 >
-> The app has no web views and opens no browser for any step. Rules of use and the privacy statement are shown as text in the app. `[[IF LOGIN.GOV DOES NOT RETURN THEM AS TEXT, THOSE TWO LINKS OPEN THE SYSTEM BROWSER]]`
+> The app has no web views and opens no browser for any step. `[[RULES OF USE AND THE PRIVACY STATEMENT: LOGIN.GOV MUST PUBLISH THEM AS TEXT FOR THE APP TO SHOW. UNTIL THEN THE APP SHOWS THEIR ADDRESS AS TEXT AND DOES NOT OPEN IT, WHICH IS NOT GOOD ENOUGH TO SHIP: A PERSON AGREES TO RULES THE APP DOES NOT SHOW]]`
 >
 > PIV and CAC sign-in is not offered in the app; the sign-in screen says to use the website for it.
 >

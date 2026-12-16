@@ -56,6 +56,7 @@ export const PRODUCTION_MODULES = [
   'src/login/code128.ts',
   'src/login/credential.ts',
   'src/login/pages.ts',
+  'src/login/passkey.ts',
   'src/login/render.tsx',
   'src/login/camera.tsx',
   'src/login/camera.web.tsx',

@@ -10,9 +10,10 @@ import { readSample } from '../chip';
 import { activeChallenge, evidenceFrom } from '../chip/evidence';
 import { PERSON as ACTED, ZONE } from './acted';
 import { code128c, runs } from './code128';
+import { flagsOf, unsupported } from './passkey';
 import { answerWebauthn, type Signer } from './credential';
 import { handoff } from './handoff';
-import { connect, filled, initial, masked, read, shown, tick, type Form, type Page, type Pages } from './pages';
+import { connect, filled, initial, masked, part, read, shown, SIGN_OUT, tick, type Form, type Page, type Pages } from './pages';
 
 const servers: HttpServer[] = [];
 after(() => servers.forEach((s) => s.close()));
@@ -91,11 +92,14 @@ test('a person who found the app creates an account, proves who they are with a 
   page = await say(to, page, { 'On this phone': true });
   assert.equal(page.screen, 'idv_document');
   assert.ok(page.capture);
-  assert.equal(page.capture.next, '/verify/ssn');
 
   const skipped = await to.open('/verify/enter_password');
   const early = await say(to, skipped, { Password: PERSON.password });
   assert.equal(early.screen, 'idv_welcome');
+
+  assert.deepEqual([page.capture.next, page.inPerson], ['/verify/link_sent', '/verify/in_person/usps_locations']);
+  const early2 = await say(to, await to.open(page.capture.next));
+  assert.deepEqual([early2.screen, !!early2.alert], ['idv_document_waiting', true]);
 
   const chip = handoff(base, nodeTransport());
   const asked = await chip.begin(page.capture.session);
@@ -109,7 +113,7 @@ test('a person who found the app creates an account, proves who they are with a 
   assert.equal(outcome.verified, true);
   assert.equal((await to.open('/account')).verified, false);
 
-  page = await to.open(page.capture.next);
+  page = await say(to, await to.open(page.capture.next));
   assert.deepEqual([page.screen, page.forms[0].fields.find(shown)?.mask], ['idv_ssn', 'ssn']);
   const short = await say(to, page, { 'Social Security number': '12345' });
   assert.equal(short.forms[0].fields.find(shown)?.error, 'Enter a 9-digit Social Security number.');
@@ -131,7 +135,8 @@ test('a person who found the app creates an account, proves who they are with a 
   page = await say(to, page, { 'I have saved my personal key.': true });
   assert.deepEqual([page.screen, page.verified, page.heading], ['account', true, 'Identity verified']);
 
-  page = await say(to, page, {}, 'Sign out');
+  assert.ok(!page.forms.some((form) => form.action === SIGN_OUT), 'the description has no sign-out form, as on the server');
+  page = await to.leave(page.csrf);
   assert.equal(page.screen, 'sign_in');
 });
 
@@ -208,13 +213,21 @@ test('a passkey is made and used natively from the description: no page script, 
   page = await say(to, page, { Password: PERSON.password, 'Password again': PERSON.password });
   page = await say(to, page, { 'Face or touch unlock': true });
   assert.deepEqual([page.screen, page.drawable, page.webauthn?.kind, page.webauthn?.user?.name], ['webauthn_setup', true, 'create', PERSON.email]);
+  assert.deepEqual([page.webauthn?.platform, page.webauthn?.encoding, page.webauthn?.user_verification, page.webauthn?.exclude, page.webauthn?.algorithms?.includes(-7)], [true, 'base64', 'discouraged', [], true]);
+  assert.deepEqual(Object.keys(page.webauthn?.fields ?? {}), ['credential_id', 'attestation_object', 'client_data_json', 'authenticator_data_flags', 'transports']);
+  assert.equal(unsupported({ ...page.webauthn!, platform: false }), 'This app adds face or touch unlock only. Add a security key on the website.');
+  assert.equal(unsupported({ ...page.webauthn!, encoding: 'hex' }), 'Update the app to use a passkey here.');
+  assert.equal(unsupported(page.webauthn!), null);
   page = await untilAccount(to, await passkey(to, page, phone));
   assert.equal(page.screen, 'account');
   assert.equal(phone.keys.size, 1);
 
   page = await to.open('/account/two_factor_authentication');
   assert.deepEqual([page.screen, page.body[0].facts?.map((f) => f.label)], ['methods', ['Passkey']]);
-  const stuck = await say(to, page, {}, page.forms[0].submits[0].label);
+  assert.equal(page.forms.length, 0);
+  const manage = await to.open(page.links.find((link) => link.text === 'Manage')!.href);
+  assert.deepEqual(manage.forms[0].submits, [{ label: 'Delete this method', primary: false }]);
+  const stuck = await to.send(manage.forms[0], initial(manage), manage.forms[0].submits[0]);
   assert.match(stuck.alert ?? '', /Add another sign-in method/);
 
   const again = connect(base, nodeTransport());
@@ -232,28 +245,27 @@ test('in person: a Post Office is found by a lookup, the ID and address are type
   let { page } = await signUp(base, to);
   page = await to.open('/verify/how_to_verify');
   page = await say(to, page, { 'In person': true });
-  assert.equal(page.screen, 'idv_in_person_location');
+  assert.deepEqual([page.screen, page.path], ['idv_in_person_location', '/verify/in_person/usps_locations']);
   const where = page.forms[0].fields.find(shown)!;
-  assert.deepEqual([where.type, where.lookup], ['lookup', { path: '/api/usps_locations', param: 'address' }]);
-  assert.deepEqual(await to.lookup(where, '20001', null), []);
-  assert.deepEqual(await to.lookup(where, '99999', page.csrf), []);
-  const found = await to.lookup(where, '20001', page.csrf);
-  assert.equal(found.length, 2);
-  const unchosen = await say(to, page);
-  assert.equal(unchosen.alert, 'Choose a Post Office.');
+  assert.deepEqual([where.type, where.name, where.lookup, page.forms[0].action, page.forms[0].method], ['lookup', 'usps_location', { path: '/verify/in_person/location/search', param: 'address' }, '/verify/in_person/location', 'put']);
+  assert.deepEqual(await to.lookup(where, '100 Example St, Sample City, DC 20001', null), { results: [], message: 'The search did not work. Try again.' });
+  assert.deepEqual(await to.lookup(where, '20001', page.csrf), { results: [], message: where.hint });
+  assert.match((await to.lookup(where, '1 Far St, Elsewhere, CA 99999', page.csrf)).message ?? '', /no participating Post Offices/);
+  const found = await to.lookup(where, '100 Example St, Sample City, DC 20001', page.csrf);
+  assert.deepEqual([found.results.length, found.message, Object.keys(found.results[0])], [2, null, ['value', 'label', 'hint']]);
+  const unchosen = await say(to, page, { 'Search for a Post Office': 'not a choice' });
+  assert.deepEqual([unchosen.screen, unchosen.alert], ['idv_in_person_location', where.hint]);
   const typed = initial(unchosen);
-  typed.values[where.name] = found[0].value;
+  typed.values[where.name] = found.results[0].value;
   page = await to.send(unchosen.forms[0], typed, unchosen.forms[0].submits[0]);
   assert.equal(page.screen, 'idv_in_person_state_id');
-  const state = page.forms[0].fields.find((f) => f.type === 'select')!;
-  assert.ok((state.options?.length ?? 0) > 5);
+  const parts = page.forms[0].fields.filter((f) => f.mask === 'date');
+  assert.deepEqual(parts.map((f) => [f.label, part(f)]), [['Month', true], ['Day', true], ['Year', true]]);
+  assert.deepEqual([masked('date', '1991', 4), masked('date', '2', 4), part({ mask: 'date' })], ['1991', '2', false]);
   const id = initial(page);
-  for (const field of page.forms[0].fields.filter(shown)) id.values[field.name] = { 'First name': 'Ana', 'Last name': 'Lima', 'Date of birth': masked('date', '02171991'), 'State that issued it': 'DC', 'ID number': 'D1234567' }[field.label ?? ''] ?? '';
+  const answers: Record<string, string> = { 'First name': 'Ana', 'Last name': 'Lima', Month: '2', Day: '17', Year: '1991', 'Issuing state': 'DC', 'ID number': 'D1234567', 'Address line 1': '1 Example Street', City: 'Sample City', State: 'DC', 'ZIP Code': '20001' };
+  for (const field of page.forms[0].fields.filter(shown)) id.values[field.name] = answers[field.label ?? ''] ?? '';
   page = await to.send(page.forms[0], id, page.forms[0].submits[0]);
-  assert.equal(page.screen, 'idv_in_person_address');
-  const home = initial(page);
-  for (const field of page.forms[0].fields.filter(shown)) home.values[field.name] = { 'Street address': '1 Example Street', City: 'Sample City', State: 'DC', 'ZIP code': '20001' }[field.label ?? ''] ?? '';
-  page = await to.send(page.forms[0], home, page.forms[0].submits[0]);
   page = await say(to, page, { 'Social Security number': '900123456' });
   assert.deepEqual(page.body[0].facts?.map((f) => f.value).slice(0, 2), ['ANA LIMA', '1991-02-17']);
   page = await say(to, page);
@@ -264,6 +276,8 @@ test('in person: a Post Office is found by a lookup, the ID and address are type
   assert.equal(page.screen, 'idv_in_person_ready');
   const barcode = page.body.find((b) => b.type === 'barcode');
   assert.match(barcode?.value ?? '', /^\d{16}$/);
+  assert.equal(barcode?.format, 'code128');
+  assert.equal(page.pending, 'in_person');
   assert.equal(code128c(barcode?.value ?? '')?.length, 11 * 10 + 13);
   page = await to.open('/account');
   assert.deepEqual([page.verified, page.pending, page.links[0].href], [false, 'in_person', '/verify/in_person/ready_to_verify']);
@@ -284,7 +298,7 @@ test('by mail: the letter is asked for, waits as a page, and its code is entered
   page = await say(to, page, {}, 'Send a letter');
   page = await say(to, page, { Password: PERSON.password });
   page = await say(to, page, { 'I have saved my personal key.': true });
-  assert.equal(page.screen, 'idv_letter_enqueued');
+  assert.equal(page.screen, 'idv_letter_sent');
   page = await to.open('/account');
   assert.deepEqual([page.verified, page.pending, page.heading], [false, 'letter', 'Almost verified']);
   page = await to.open(page.links[0].href);
@@ -298,7 +312,9 @@ test('an account made in the app can be deleted in the app, and documents come b
   const base = await mock();
   const to = connect(base, nodeTransport());
   let { page } = await signUp(base, to);
-  assert.deepEqual(page.links.map((l) => l.text), ['Sign-in methods', 'Delete account']);
+  assert.deepEqual(page.links.map((l) => l.text), ['Verify your identity', 'Sign-in methods', 'Delete account']);
+  const signUpPage = await connect(base, nodeTransport()).open('/sign_up/enter_email');
+  assert.deepEqual(signUpPage.links, [{ text: 'Rules of Use', href: 'https://www.login.gov/policy/rules-of-use/', external: true }]);
   const rules = await to.open('/app/documents/rules-of-use');
   assert.deepEqual([rules.screen, rules.heading, rules.body.filter((b) => b.type === 'heading').length], ['document', 'Rules of use', 2]);
   page = await to.open('/account/delete');
@@ -306,7 +322,7 @@ test('an account made in the app can be deleted in the app, and documents come b
   assert.equal(refused.forms[0].fields.find(shown)?.error, 'That password is not right.');
   page = await say(to, refused, { Password: PERSON.password });
   assert.equal(page.screen, 'sign_in');
-  assert.match(page.body[0].text ?? '', /PIV or CAC/);
+  assert.equal(page.body[0].text, 'PIV or CAC? Sign in on the website.');
   const gone = await say(to, page, { 'Email address': PERSON.email, Password: PERSON.password });
   assert.deepEqual([gone.screen, !!gone.alert], ['sign_in', true]);
 });
@@ -316,4 +332,12 @@ test('the barcode is Code 128 set C, bar for bar', () => {
   assert.equal(code128c('0042'), '110100111001101100110010110111000111101001001100011101011');
   assert.deepEqual([code128c('123'), code128c('12a4'), code128c('')], [null, null, null]);
   assert.deepEqual(runs('1101').map((r) => [r.at, r.width]), [[0, 2], [3, 1]]);
+});
+
+test('the flags byte is read out of an attestation object, wherever the authenticator data sits', () => {
+  const data = Uint8Array.from([...new Array(32).fill(7), 0x45, 0, 0, 0, 1]);
+  const head = [0xa3, 0x63, 0x66, 0x6d, 0x74, 0x64, 0x6e, 0x6f, 0x6e, 0x65, 0x68, 0x61, 0x75, 0x74, 0x68, 0x44, 0x61, 0x74, 0x61];
+  assert.equal(flagsOf(Uint8Array.from([...head, 0x58, data.length, ...data])), 0x45);
+  assert.equal(flagsOf(Uint8Array.from([...head, 0x59, 0, data.length, ...data])), 0x45);
+  assert.equal(flagsOf(Uint8Array.from([0xa1, 0x63, 0x66, 0x6d, 0x74])), null);
 });

@@ -50,16 +50,20 @@ const describe = (page) => ({
   ...page,
   body: page.body ?? [],
   links: page.links ?? [],
-  forms: page.forms.map((f) => ({
+  forms: page.forms.filter((f) => !f.chrome).map((f) => ({
     ...f,
     submits: f.submits ?? [{ label: page.submit ?? 'Continue', primary: true }],
     fields: f.fields.map((x) => (x.type === 'hidden' ? x : { ...(x.type === 'radio' || (x.type === 'checkbox' && CHOICES[x.value] && !META[x.name]) ? CHOICES[x.value] : META[x.name]), ...x })),
   })),
 });
-const LOCATIONS = [
-  { value: 'sample-station', label: 'Sample Station Post Office', hint: '100 Example St, Sample City, DC 20001. Weekdays 9 to 5' },
-  { value: 'example-annex', label: 'Example Annex Post Office', hint: '2500 Invented Ave, Sample City, DC 20002. Weekdays 8 to 6, Saturday 9 to 1' },
-];
+const office = (name, street, zip, distance) => {
+  const details = { name, street_address: street, formatted_city_state_zip: `SAMPLE CITY, DC, ${zip}-9998`, weekday_hours: '9:00 AM - 5:00 PM', saturday_hours: '9:00 AM - 1:00 PM', sunday_hours: 'Closed' };
+  return { value: JSON.stringify(details), label: name, hint: [street, details.formatted_city_state_zip, distance].join(' · ') };
+};
+const LOCATIONS = [office('SAMPLE STATION', '100 EXAMPLE ST', '20001', '0.4 mi'), office('EXAMPLE ANNEX', '2500 INVENTED AVE', '20002', '1.9 mi')];
+const ONE_LINE = /^([^,]+),\s*([^,]+),\s*([A-Za-z]{2}),?\s+(\d{5})(?:-\d{4})?$/;
+const ONE_LINE_HINT = 'Enter the street, city, state and ZIP Code. For example: 100 Main St, Helena, MT 59601';
+const WEBAUTHN = { user_verification: 'discouraged', timeout: 800000, form: 0, encoding: 'base64' };
 const STATES = [['AL', 'Alabama'], ['AK', 'Alaska'], ['AZ', 'Arizona'], ['CA', 'California'], ['CO', 'Colorado'], ['DC', 'District of Columbia'], ['FL', 'Florida'], ['GA', 'Georgia'], ['IL', 'Illinois'], ['MD', 'Maryland'], ['NY', 'New York'], ['TX', 'Texas'], ['VA', 'Virginia'], ['WA', 'Washington']];
 const TOTAL = 5;
 const at = (current, label) => ({ current, total: TOTAL, label });
@@ -197,7 +201,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
         heading: 'Use face or touch unlock',
         submit: 'Continue',
         links: [{ text: 'Choose another way', href: '/login/two_factor/options' }],
-        webauthn: { kind: 'get', rp_id: rpId, challenge: current.public_key.challenge, allow: credentials.map((c) => c.id), fields: { credential_id: 'credential_id', authenticator_data: 'authenticator_data', client_data_json: 'client_data_json', signature: 'signature' } },
+        webauthn: { kind: 'get', rp_id: rpId, challenge: current.public_key.challenge, allow: credentials.map((c) => c.id), ...WEBAUTHN, fields: { credential_id: 'credential_id', authenticator_data: 'authenticator_data', client_data_json: 'client_data_json', signature: 'signature' } },
         forms: [form(session, '/login/two_factor/webauthn', fields, { id: 'webauthn-form', method: 'patch' })],
         data: { user_challenge: challenge, credentials },
         extra: `<lg-webauthn-verify-button data-credentials="${escape(JSON.stringify(credentials))}" data-user-challenge="${escape(JSON.stringify(challenge))}"></lg-webauthn-verify-button>`,
@@ -210,7 +214,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     }
     if (path === '/sign_up/enter_email') {
       const fields = [input('user[email]', 'email'), hidden('user[email_language]', 'en'), hidden('user[terms_accepted]', '0'), input('user[terms_accepted]', 'checkbox', '1'), ...(recaptcha ? [hidden('user[recaptcha_token]')] : [])];
-      return { ...base, screen: 'enter_email', heading: 'Create an account', links: [{ text: 'Rules of use', href: '/app/documents/rules-of-use?from=/sign_up/enter_email' }], forms: [form(session, path, fields, { id: 'new_user' })] };
+      return { ...base, screen: 'enter_email', heading: 'Create an account', links: [{ text: 'Rules of Use', href: 'https://www.login.gov/policy/rules-of-use/', external: true }], forms: [form(session, path, fields, { id: 'new_user' })] };
     }
     if (path === '/sign_up/verify_email' && current?.kind === 'confirm_email') return { ...base, screen: 'verify_email', heading: 'Check your email', body: [{ type: 'text', text: `Open the link sent to ${current.email} on this phone.` }], data: { email: current.email } };
     if (path === '/sign_up/enter_password' && current?.kind === 'create_password') {
@@ -238,14 +242,15 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     if (path === '/webauthn_setup' && current?.kind === 'setup_webauthn') {
       const challenge = [...Buffer.from(current.public_key.challenge, 'base64url')];
       const fields = [hidden('user_id', current.public_key.user.id), hidden('user_email', current.public_key.user.name), hidden('user_challenge', JSON.stringify(challenge)), hidden('exclude_credentials'), hidden('webauthn_id'), hidden('attestation_object'), hidden('client_data_json'), hidden('authenticator_data_value'), hidden('transports'), hidden('platform_authenticator', 'true'), remember];
-      return { ...base, screen: 'webauthn_setup', heading: 'Set up face or touch unlock', submit: 'Add it', webauthn: { kind: 'create', rp_id: rpId, challenge: current.public_key.challenge, user: { id: current.public_key.user.id, name: current.public_key.user.name }, fields: { credential_id: 'webauthn_id', attestation_object: 'attestation_object', client_data_json: 'client_data_json' } }, forms: [form(session, '/webauthn_setup', fields, { id: 'webauthn-form', method: 'patch' })], data: { user_challenge: challenge, user_id: current.public_key.user.id, exclude_credentials: [] } };
+      return { ...base, screen: 'webauthn_setup', heading: 'Set up face or touch unlock', submit: 'Add it', webauthn: { kind: 'create', rp_id: rpId, challenge: current.public_key.challenge, user: { id: current.public_key.user.id, name: current.public_key.user.name }, exclude: [], platform: true, algorithms: [-7, -35, -36, -37, -38, -39, -257], ...WEBAUTHN, fields: { credential_id: 'webauthn_id', attestation_object: 'attestation_object', client_data_json: 'client_data_json', authenticator_data_flags: 'authenticator_data_value', transports: 'transports' } }, forms: [form(session, '/webauthn_setup', fields, { id: 'webauthn-form', method: 'patch' })], data: { user_challenge: challenge, user_id: current.public_key.user.id, exclude_credentials: [] } };
     }
     return null;
   }
 
   function idvPages(session, path, alert) {
     const idv = (session.idv ??= {});
-    const base = { path, alert: alert ?? null, errors: [], forms: [], data: {}, extra: '', body: [], links: [] };
+    const pending = waiting.get(session.email)?.kind;
+    const base = { path, alert: alert ?? null, errors: [], forms: [], data: { email: session.email, identity_verified: false, session_expires_in: 900, ...(pending ? { pending } : {}) }, extra: '', body: [], links: [] };
     const put = (fields, options = {}) => form(session, path, fields, { method: 'put', ...options });
     const text = (value) => ({ type: 'text', text: value });
     if (path === '/verify/welcome') {
@@ -253,25 +258,22 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     }
     if (path === '/verify/agreement') {
       const agree = { ...input('doc_auth[idv_consent_given]', 'checkbox', '1'), label: 'I agree to share my information to verify my identity.' };
-      return { ...base, screen: 'idv_agreement', heading: 'How this works', step: at(1, 'Getting started'), body: [text('Login.gov checks your ID and your information against records.')], links: [{ text: 'Privacy and security', href: '/app/documents/privacy?from=/verify/agreement' }], forms: [put([hidden('doc_auth[idv_consent_given]', '0'), agree])] };
+      return { ...base, screen: 'idv_agreement', heading: 'How this works', step: at(1, 'Getting started'), body: [text('Login.gov checks your ID and your information against records.')], links: [{ text: 'Privacy and security', href: 'https://www.login.gov/policy/', external: true }], forms: [put([hidden('doc_auth[idv_consent_given]', '0'), agree])] };
     }
     if (path === '/verify/how_to_verify') {
       const choice = (value, label, hint, checked) => ({ ...input('idv_how_to_verify_form[selection]', 'radio', value, checked), label, hint });
       return { ...base, screen: 'idv_how_to_verify', heading: 'Choose how to verify', step: at(2, 'Verify your ID'), forms: [put([choice('remote', 'On this phone', 'Passport chip or wallet ID', true), choice('ipp', 'In person', 'At a participating Post Office')])] };
     }
-    if (path === '/verify/in_person') {
-      const where = { name: 'in_person[selected_location]', type: 'lookup', value: '', checked: false, label: 'ZIP code or address', hint: '20001', lookup: { path: '/api/usps_locations', param: 'address' }, required: true };
-      return { ...base, screen: 'idv_in_person_location', heading: 'Find a Post Office', step: at(2, 'Verify your ID'), body: [text('You show your ID there within 30 days.')], forms: [put([where])] };
+    if (path === '/verify/in_person/usps_locations') {
+      const where = { name: 'usps_location', type: 'lookup', value: '', checked: false, label: 'Search for a Post Office', hint: ONE_LINE_HINT, autocomplete: 'street-address', lookup: { path: '/verify/in_person/location/search', param: 'address' }, required: true };
+      return { ...base, screen: 'idv_in_person_location', heading: 'Find a participating Post Office', step: at(2, 'Verify your ID'), body: [text('You show your ID there within 30 days.')], forms: [form(session, '/verify/in_person/location', [where], { method: 'put' })] };
     }
     if (path === '/verify/in_person/state_id') {
-      const field = (name, label, more = {}) => ({ ...input(`state_id[${name}]`), label, ...more });
-      const states = { name: 'state_id[state_id_jurisdiction]', type: 'select', value: '', checked: false, label: 'State that issued it', options: STATES.map(([value, label]) => ({ value, label })) };
-      return { ...base, screen: 'idv_in_person_state_id', heading: 'Enter your ID', step: at(2, 'Verify your ID'), body: [text('As it appears on your state-issued ID.')], forms: [put([field('first_name', 'First name', { autocomplete: 'given-name' }), field('last_name', 'Last name', { autocomplete: 'family-name' }), field('dob', 'Date of birth', { hint: 'MM/DD/YYYY', mask: 'date' }), states, field('state_id_number', 'ID number')])] };
-    }
-    if (path === '/verify/in_person/address') {
-      const field = (name, label, more = {}) => ({ ...input(`in_person_address[${name}]`), label, ...more });
-      const states = { name: 'in_person_address[state]', type: 'select', value: '', checked: false, label: 'State', options: STATES.map(([value, label]) => ({ value, label })) };
-      return { ...base, screen: 'idv_in_person_address', heading: 'Enter your address', step: at(2, 'Verify your ID'), forms: [put([field('address1', 'Street address', { autocomplete: 'street-address' }), field('city', 'City', { autocomplete: 'address-level2' }), states, field('zipcode', 'ZIP code', { mask: 'zip', autocomplete: 'postal-code' })])] };
+      const field = (name, label, more = {}) => ({ ...input(`identity_doc[${name}]`), label, ...more });
+      const piece = (name, label, pattern) => field(`dob][${name}`, label, { mask: 'date', input_mode: 'numeric', pattern, group: 'Date of birth' });
+      const states = (name, label) => ({ name: `identity_doc[${name}]`, type: 'select', value: '', checked: false, label, options: [{ value: '', label: '- Select -' }, ...STATES.map(([value, option]) => ({ value, label: option }))] });
+      const fields = [field('first_name', 'First name', { autocomplete: 'given-name' }), field('last_name', 'Last name', { autocomplete: 'family-name' }), piece('month', 'Month', '(1[0-2])|(0?[1-9])'), piece('day', 'Day', '(3[01])|([12][0-9])|(0?[1-9])'), piece('year', 'Year', '\\d{4}'), states('state_id_jurisdiction', 'Issuing state'), field('id_number', 'ID number'), field('address1', 'Address line 1', { autocomplete: 'street-address' }), field('city', 'City', { autocomplete: 'address-level2' }), states('identity_doc_address_state', 'State'), field('zipcode', 'ZIP Code', { mask: 'zip', autocomplete: 'postal-code' })];
+      return { ...base, screen: 'idv_in_person_state_id', heading: 'Enter the information on your ID', step: at(2, 'Verify your ID'), body: [text('As it appears on your state-issued ID.')], forms: [put(fields)] };
     }
     if (path === '/verify/in_person/ready_to_verify' && waiting.get(session.email)?.kind === 'in_person') {
       const held = waiting.get(session.email);
@@ -279,22 +281,26 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
         ...base,
         screen: 'idv_in_person_ready',
         heading: 'Take this to the Post Office',
-        body: [text(`Go by ${held.deadline}.`), { type: 'barcode', value: held.code, text: held.code.replace(/(\d{4})(?=\d)/g, '$1-') }, { type: 'facts', facts: [{ label: 'Post Office', value: held.location }] }, { type: 'heading', text: 'Bring' }, { type: 'list', items: ['This barcode', 'Your state-issued ID, not expired'] }],
+        data: { ...base.data, in_person: { enrollment_code: held.code, barcode_format: 'code128', due_date: held.deadline, location: held.details } },
+        body: [text(`Go by ${held.deadline}.`), { type: 'barcode', format: 'code128', value: held.code, text: held.code.replace(/(\d{4})(?=\d)/g, '$1-') }, { type: 'facts', facts: [{ label: 'Post Office', value: held.location }] }, { type: 'heading', text: 'Bring' }, { type: 'list', items: ['This barcode', 'Your state-issued ID, not expired'] }],
         links: [{ text: 'Your account', href: '/account' }],
       };
     }
     if (path === '/verify/by_mail/letter_enqueued' && waiting.get(session.email)?.kind === 'letter') {
-      return { ...base, screen: 'idv_letter_enqueued', heading: 'Your letter is on its way', body: [text('It arrives in 5 to 10 days. Enter its code here when it does.')], links: [{ text: 'Enter the code', href: '/verify/by_mail/enter_code' }, { text: 'Your account', href: '/account' }] };
+      return { ...base, screen: 'idv_letter_sent', heading: 'Your letter is on its way', body: [text('It arrives in 5 to 10 days. Enter its code here when it does.')], links: [{ text: 'Enter the code', href: '/verify/by_mail/enter_code' }, { text: 'Your account', href: '/account' }] };
     }
     if (path === '/verify/by_mail/enter_code' && waiting.get(session.email)?.kind === 'letter') {
-      return { ...base, screen: 'idv_enter_code', heading: 'Enter the code from your letter', forms: [form(session, path, [{ ...input('gpo_verify_form[otp]'), label: 'Code from your letter', max_length: 10, autocomplete: 'off' }])], links: [{ text: 'Your account', href: '/account' }] };
+      return { ...base, screen: 'idv_enter_letter_code', heading: 'Enter the code from your letter', forms: [form(session, path, [{ ...input('gpo_verify_form[otp]'), label: 'Code from your letter', max_length: 10, autocomplete: 'off' }])], links: [{ text: 'Your account', href: '/account' }] };
     }
     if (path === '/verify/choose_id_type') {
       if (!idv.capture || !captures.has(idv.capture) || captures.get(idv.capture).result) {
         idv.capture = randomUUID();
         captures.set(idv.capture, { bearer: session.bearer, requested: now(), cancelled: false, result: null, inApp: true });
       }
-      return { ...base, screen: 'idv_document', heading: 'Verify your ID', step: at(2, 'Verify your ID'), capture: { session: idv.capture, next: '/verify/ssn' } };
+      return { ...base, data: { ...base.data, in_person: { path: '/verify/in_person/usps_locations' } }, screen: 'idv_document', heading: 'Verify your ID', step: at(2, 'Verify your ID'), capture: { session: idv.capture, next: '/verify/link_sent' } };
+    }
+    if (path === '/verify/link_sent') {
+      return { ...base, screen: 'idv_document_waiting', heading: 'Finish checking your ID', step: at(2, 'Verify your ID'), body: [text('When your ID has been checked, continue.')], forms: [put([])] };
     }
     if (path === '/verify/ssn') {
       const ssn = { ...input('doc_auth[ssn]', 'text'), label: 'Social Security number', hint: '000-00-0000', mask: 'ssn', max_length: 11, required: true, ...(alert ? { error: alert } : {}) };
@@ -336,22 +342,22 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const capture = idv.capture ? captures.get(idv.capture) : null;
     if (path === '/verify/welcome') return { to: '/verify/agreement' };
     if (path === '/verify/agreement') return params.getAll('doc_auth[idv_consent_given]').pop() === '1' ? { to: '/verify/how_to_verify' } : { alert: 'Agree to continue.' };
-    if (path === '/verify/how_to_verify') return { to: params.get('idv_how_to_verify_form[selection]') === 'ipp' ? '/verify/in_person' : '/verify/choose_id_type' };
-    if (path === '/verify/in_person') {
-      const chosen = LOCATIONS.find((l) => l.value === params.get('in_person[selected_location]'));
-      if (!chosen) return { alert: 'Choose a Post Office.' };
-      idv.location = chosen.label;
+    if (path === '/verify/how_to_verify') return { to: params.get('idv_how_to_verify_form[selection]') === 'ipp' ? '/verify/in_person/usps_locations' : '/verify/choose_id_type' };
+    if (path === '/verify/link_sent') return captures.get(idv.capture)?.result?.success ? { to: '/verify/ssn' } : { alert: 'Finish checking your ID first.' };
+    if (path === '/verify/in_person/location') {
+      let chosen = null;
+      try {
+        chosen = JSON.parse(params.get('usps_location') ?? '');
+      } catch {}
+      if (!chosen || typeof chosen.name !== 'string' || !chosen.name) return { to: '/verify/in_person/usps_locations', flash: ONE_LINE_HINT };
+      idv.location = chosen;
       return { to: '/verify/in_person/state_id' };
     }
     if (path === '/verify/in_person/state_id') {
-      const sent = (name) => String(params.get(`state_id[${name}]`) ?? '').trim();
-      if (!sent('first_name') || !sent('last_name') || !/^\d\d\/\d\d\/\d{4}$/.test(sent('dob')) || !sent('state_id_jurisdiction') || !sent('state_id_number')) return { alert: 'Fill in every field.' };
-      const [month, day, year] = sent('dob').split('/');
-      idv.stateId = { given_name: sent('first_name').toUpperCase(), family_name: sent('last_name').toUpperCase(), birthdate: `${year}-${month}-${day}` };
-      return { to: '/verify/in_person/address' };
-    }
-    if (path === '/verify/in_person/address') {
-      if (!params.get('in_person_address[address1]') || !/^\d{5}$/.test(params.get('in_person_address[zipcode]') ?? '')) return { alert: 'Enter a street address and a 5-digit ZIP code.' };
+      const sent = (name) => String(params.get(`identity_doc[${name}]`) ?? '').trim();
+      const [month, day, year] = ['month', 'day', 'year'].map((name) => String(params.get(`identity_doc[dob][${name}]`) ?? '').trim());
+      if (!sent('first_name') || !sent('last_name') || !/^\d{1,2}$/.test(month) || !/^\d{1,2}$/.test(day) || !/^\d{4}$/.test(year) || !sent('state_id_jurisdiction') || !sent('id_number') || !sent('address1') || !/^\d{5}$/.test(sent('zipcode'))) return { alert: 'Fill in every field.' };
+      idv.stateId = { given_name: sent('first_name').toUpperCase(), family_name: sent('last_name').toUpperCase(), birthdate: `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}` };
       idv.inPerson = true;
       return { to: '/verify/ssn' };
     }
@@ -399,7 +405,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
       const digits = (n) => Array.from(randomBytes(n), (b) => b % 10).join('');
       session.idv = null;
       if (idv.inPerson) {
-        waiting.set(session.email, { kind: 'in_person', code: digits(16), location: idv.location, deadline: new Date(now() + 30 * 86400000).toISOString().slice(0, 10), claims });
+        waiting.set(session.email, { kind: 'in_person', code: digits(16), location: idv.location?.name, details: idv.location, deadline: new Date(now() + 30 * 86400000).toISOString().slice(0, 10), claims });
         return { to: '/verify/in_person/ready_to_verify' };
       }
       if (idv.letter) {
@@ -417,8 +423,8 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
   function accountPages(session, path, alert) {
     const account = idp.account(session.bearer);
     session.email = account.email;
-    const base = { path, alert: alert ?? null, errors: [], data: { email: account.email, identity_verified: account.identity_verified }, extra: '', body: [], links: [] };
-    const signOut = { ...form(session, '/logout', [], { method: 'delete' }), submits: [{ label: 'Sign out' }] };
+    const base = { path, alert: alert ?? null, errors: [], data: { email: account.email, identity_verified: account.identity_verified, session_expires_in: 900 }, extra: '', body: [], links: [] };
+    const signOut = { ...form(session, '/logout', [], { method: 'delete' }), submits: [{ label: 'Sign out' }], chrome: true };
     const held = waiting.get(account.email);
     const text = (value) => ({ type: 'text', text: value });
     if (path === '/account') {
@@ -429,12 +435,11 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
         const next = held.kind === 'letter' ? { text: 'Enter the code from your letter', href: '/verify/by_mail/enter_code' } : { text: 'Show the Post Office barcode', href: '/verify/in_person/ready_to_verify' };
         return { ...base, data: { ...base.data, pending: held.kind }, screen: 'account', heading: 'Almost verified', body: [text(account.email), text(held.kind === 'letter' ? 'A letter is on its way.' : `Go to the Post Office by ${held.deadline}.`)], forms: [signOut], links: [next, ...manage], extra };
       }
-      const verify = { id: '', action: '/verify', method: 'get', fields: [], submits: [{ label: 'Verify your identity', primary: true }] };
-      return { ...base, screen: 'account', heading: 'You’re signed in', body: [text(account.email)], forms: [verify, signOut], links: manage, extra };
+      return { ...base, screen: 'account', heading: 'You’re signed in', body: [text(account.email)], forms: [signOut], links: [{ text: 'Verify your identity', href: '/verify' }, ...manage], extra };
     }
     if (path === '/account/delete') {
       const password = { ...input('user[password]', 'password'), label: 'Password', autocomplete: 'current-password', ...(alert ? { error: alert } : {}) };
-      return { ...base, alert: null, errors: alert ? [alert] : [], screen: 'account_delete', heading: 'Delete your account', body: [text('This deletes your Login.gov account and your verified information. It cannot be undone.')], forms: [form(session, path, [password], { submits: [{ label: 'Delete account', primary: true }] })], links: [{ text: 'Keep my account', href: '/account' }] };
+      return { ...base, alert: null, errors: alert ? [alert] : [], screen: 'delete_account', heading: 'Delete your account', body: [text('This deletes your Login.gov account and your verified information. It cannot be undone.')], forms: [form(session, path, [password], { submits: [{ label: 'Delete account', primary: true }] })], links: [{ text: 'Keep my account', href: '/account' }] };
     }
     const keys = account.authenticators.filter((a) => a.method === 'webauthn');
     session.ids = new Map(keys.map((key, index) => [String(index + 1), key.id]));
@@ -443,14 +448,19 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const others = account.authenticators.filter((a) => a.method !== 'webauthn').map((a) => METHOD_TO_SELECTION[a.method]);
     const links = { auth_app: '/manage/auth_app/1', backup_code: '/backup_code_regenerate', sms: '/manage/phone/1' };
     const extra = authenticators.map((a) => `<lg-manageable-authenticator api-url="${a.remove}" configuration-name="${escape(a.name)}" unique-id="${a.id}"></lg-manageable-authenticator>`).join('') + others.map((o) => `<a href="${links[o]}">Manage</a>`).join('');
-    const removals = account.authenticators.map((a, index) => form(session, `/manage/method/${index + 1}`, [], { method: 'delete', submits: [{ label: `Remove ${a.label.split(' (')[0].toLowerCase()}`, primary: false }] }));
+    const managed = /^\/manage\/method\/(\d+)$/.exec(path);
+    if (managed) {
+      const method = account.authenticators[Number(managed[1]) - 1];
+      if (!method) return null;
+      return { ...base, screen: 'other', heading: method.label, forms: [form(session, path, [], { method: 'delete', submits: [{ label: 'Delete this method', primary: false }] })], links: [{ text: 'Cancel', href: '/account/two_factor_authentication' }] };
+    }
     return {
       ...base,
       screen: 'methods',
       heading: 'Sign-in methods',
       body: [{ type: 'facts', facts: account.authenticators.map((a) => ({ label: a.phishing_resistant ? 'Passkey' : 'Second step', value: a.label })) }],
-      forms: [...removals, { ...signOut, submits: [{ label: 'Sign out', primary: false }] }],
-      links: [...(keys.length ? [] : [{ text: 'Add face or touch unlock', href: '/webauthn_setup?platform=true' }]), { text: 'Your account', href: '/account' }],
+      forms: [signOut],
+      links: [...account.authenticators.map((a, index) => ({ text: 'Manage', href: `/manage/method/${index + 1}` })), ...(keys.length ? [] : [{ text: 'Add face or touch unlock', href: '/webauthn_setup?platform=true' }]), { text: 'Your account', href: '/account' }],
       data: { ...base.data, authenticators, methods: others.map((o) => links[o]) },
       extra,
     };
@@ -484,7 +494,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const known =
       path === '/' ||
       /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
-      /^\/api\/(internal|usps_locations|verify\/passport_chip|verify\/digital_id)/.test(path);
+      /^\/api\/(internal|verify\/passport_chip|verify\/digital_id)/.test(path);
     if (!known && !(fixtures && path === '/mock/session')) return false;
 
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -564,10 +574,6 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
       if (path.startsWith('/api/')) {
         if (method === 'GET' && path === '/api/internal/sessions') {
           return sendJson(200, session.bearer ? { live: true, timeout: new Date(now() + 15 * 60_000).toISOString() } : { live: false, timeout: null });
-        }
-        if (method === 'POST' && path === '/api/usps_locations') {
-          const asked = String(body.address ?? '').trim();
-          return sendJson(200, { results: /^9/.test(asked) || !asked ? [] : LOCATIONS });
         }
         if (method === 'GET' && path === '/api/internal/app_attestation/challenge') {
           return attestation.configured ? sendJson(200, attestation.challenge({ platform: url.searchParams.get('platform'), keyId: url.searchParams.get('key_id') })) : sendJson(404, { error: 'Not found' });
@@ -715,16 +721,26 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
         return render({ path, screen: 'other', heading: 'Prove who you are with your passport', alert: null, errors: [], forms: [], data: { document_capture_session_uuid: uuid, link }, extra });
       }
 
-      if (path === '/verify' || (path.startsWith('/verify/') && !/^\/verify\/(passport_chip|digital_id|hybrid_handoff|link_sent)/.test(path))) {
+      if (path === '/verify' || (path.startsWith('/verify/') && !/^\/verify\/(passport_chip|digital_id|hybrid_handoff|link_sent\/)/.test(path))) {
         if (!session.bearer) return redirect('/');
         session.email = idp.account(session.bearer).email;
         if (path === '/verify') return redirect('/verify/welcome');
         if (method === 'GET') {
-          const page = idvPages(session, path);
+          const flash = session.flash;
+          session.flash = null;
+          const page = idvPages(session, path, flash ?? undefined);
           return page ? render(page) : redirect('/verify/welcome');
+        }
+        if (path === '/verify/in_person/location/search' && method === 'POST') {
+          const asked = String(body.address ?? '').trim();
+          const address = ONE_LINE.exec(asked);
+          if (!address) return sendJson(200, { results: [], message: ONE_LINE_HINT });
+          if (address[4].startsWith('9')) return sendJson(200, { results: [], message: `Sorry, there are no participating Post Offices within 50 miles of ${asked}` });
+          return sendJson(200, { results: LOCATIONS });
         }
         const moved = idvSubmit(session, path, params);
         if (!moved) return redirect('/verify/welcome');
+        if (moved.flash) session.flash = moved.flash;
         if (moved.to) return redirect(moved.to);
         const page = idvPages(session, moved.back ?? path, moved.alert);
         return page ? render(page) : redirect('/verify/welcome');
@@ -745,7 +761,13 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           if (!(error instanceof ApiError)) throw error;
           return render(accountPages(session, '/account/two_factor_authentication', error.message));
         }
-        return redirect('/account/two_factor_authentication');
+        return redirect('/account');
+      }
+
+      if (path.startsWith('/manage/method/') && method === 'GET') {
+        if (!session.bearer) return redirect('/');
+        const page = accountPages(session, path);
+        return page ? render(page) : redirect('/account/two_factor_authentication');
       }
 
       if (path === '/account/delete' && method === 'POST') {

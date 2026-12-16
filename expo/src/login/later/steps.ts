@@ -58,6 +58,18 @@ export async function useDeviceKey(server: Server, page: Page, signer: Signer, i
   return server.send(asked.form, { ...made, platform: 'true', remember_device: null });
 }
 
-export const signOut = (server: Server, page: Page) => server.send(need(page.forms.find((f) => /\/logout$/.test(f.action)), 'the sign-out button'), {});
+export const signOut = (server: Server, page: Page) =>
+  server.send(
+    page.forms.find((f) => /\/logout$/.test(f.action)) ?? {
+      id: '',
+      action: '/logout',
+      method: 'delete',
+      fields: [
+        { name: '_method', type: 'hidden', value: 'delete', checked: false },
+        { name: 'authenticity_token', type: 'hidden', value: page.csrf ?? '', checked: false },
+      ],
+    },
+    {},
+  );
 
 export const removeKey = (server: Server, page: Page, key: Authenticator) => server.api<{ success?: boolean; error?: string }>('DELETE', key.remove, page.csrf);

@@ -10,6 +10,9 @@ export type Field = {
   hint?: string;
   error?: string;
   mask?: 'ssn' | 'phone' | 'code' | 'date' | 'zip';
+  group?: string;
+  input_mode?: string;
+  pattern?: string;
   autocomplete?: string;
   max_length?: number;
   required?: boolean;
@@ -18,11 +21,28 @@ export type Field = {
 };
 export type Submit = { label: string; name?: string; value?: string; primary?: boolean };
 export type Form = { id: string; action: string; method: string; legend?: string; fields: Field[]; submits: Submit[] };
-export type Block = { type: 'text' | 'heading' | 'list' | 'code' | 'facts' | 'barcode'; text?: string; items?: string[]; facts?: { label: string; value: string }[]; value?: string };
+export type Block = { type: 'text' | 'heading' | 'list' | 'code' | 'facts' | 'barcode'; text?: string; items?: string[]; facts?: { label: string; value: string }[]; value?: string; format?: string };
 export type Link = { text: string; href: string; external?: boolean };
 export type Step = { current: number; total: number; label?: string };
 export type Capture = { session: string; next: string };
-export type Webauthn = { kind: 'create' | 'get'; rp_id: string; challenge: string; user?: { id: string; name: string }; allow?: string[]; fields: Record<string, string>; form?: number };
+export type Webauthn = {
+  kind: 'create' | 'get';
+  rp_id: string;
+  challenge: string;
+  user?: { id: string; name: string };
+  allow?: string[];
+  exclude?: string[];
+  platform?: boolean;
+  algorithms?: number[];
+  user_verification?: string;
+  timeout?: number;
+  encoding?: string;
+  fields: Record<string, string>;
+  form?: number;
+};
+export type Found = { results: Option[]; message: string | null };
+
+export const SIGN_OUT = '/logout';
 
 export type Page = {
   url: string;
@@ -39,6 +59,7 @@ export type Page = {
   capture: Capture | null;
   webauthn: Webauthn | null;
   pending: string | null;
+  inPerson: string | null;
   signedIn: boolean;
   verified: boolean;
   email: string | null;
@@ -60,7 +81,7 @@ type Answer = {
   script?: boolean;
   capture?: Capture | null;
   webauthn?: Webauthn | null;
-  data?: { email?: string; identity_verified?: boolean; pending?: string };
+  data?: { email?: string; identity_verified?: boolean; pending?: string; in_person?: { path?: string } };
 };
 
 export const VERSIONS = [1, 2];
@@ -69,7 +90,7 @@ const FALLBACK: Submit[] = [{ label: 'Continue', primary: true }];
 
 export function read(url: string, type: string | null | undefined, body: string): Page {
   const path = new URL(url).pathname;
-  const outside: Page = { url, path, screen: 'outside', heading: '', alert: null, errors: [], step: null, body: [], forms: [], links: [], drawable: false, capture: null, webauthn: null, pending: null, signedIn: false, verified: false, email: null, csrf: null };
+  const outside: Page = { url, path, screen: 'outside', heading: '', alert: null, errors: [], step: null, body: [], forms: [], links: [], drawable: false, capture: null, webauthn: null, pending: null, inPerson: null, signedIn: false, verified: false, email: null, csrf: null };
   if (!type?.includes('json')) return outside;
   let answer: Answer;
   try {
@@ -102,7 +123,8 @@ export function read(url: string, type: string | null | undefined, body: string)
     capture,
     webauthn: answer.webauthn && (answer.webauthn.kind === 'create' || answer.webauthn.kind === 'get') && typeof answer.webauthn.challenge === 'string' && typeof answer.webauthn.rp_id === 'string' && answer.webauthn.fields ? answer.webauthn : null,
     pending: answer.data?.pending ?? null,
-    signedIn: answer.screen === 'account' || answer.screen === 'methods' || answer.screen.startsWith('idv_'),
+    inPerson: typeof answer.data?.in_person?.path === 'string' ? answer.data.in_person.path : null,
+    signedIn: typeof answer.data?.email === 'string' || answer.screen === 'account' || answer.screen === 'methods' || answer.screen.startsWith('idv_'),
     verified: !!answer.data?.identity_verified,
     email: answer.data?.email ?? null,
     csrf: answer.csrf_token ?? null,
@@ -146,8 +168,11 @@ export function filled(form: Form, typed: Typed, submit?: Submit, over: Record<s
   return pairs;
 }
 
-export function masked(mask: Field['mask'], text: string) {
+export const part = (field: Pick<Field, 'mask' | 'pattern' | 'max_length'>) => field.mask === 'date' && (!!field.pattern || (field.max_length ?? 10) <= 4);
+
+export function masked(mask: Field['mask'], text: string, limit?: number) {
   const digits = text.replace(/\D/g, '');
+  if (limit) return digits.slice(0, limit);
   if (mask === 'ssn') return [digits.slice(0, 3), digits.slice(3, 5), digits.slice(5, 9)].filter(Boolean).join('-');
   if (mask === 'code') return digits.slice(0, 10);
   if (mask === 'zip') return digits.slice(0, 5);
@@ -190,16 +215,21 @@ export function connect(base: string, transport: Transport) {
       form.method === 'get'
         ? page({ url: `${absolute(form.action || '/')}?${filled(form, typed, submit, over).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&')}`, method: 'GET', headers: APP })
         : page({ url: absolute(form.action || '/'), method: 'POST', form: filled(form, typed, submit, over), headers: APP }),
-    async lookup(field: Field, query: string, csrf: string | null): Promise<Option[]> {
-      if (!field.lookup || new URL(absolute(field.lookup.path)).origin !== origin) return [];
+    async lookup(field: Field, query: string, csrf: string | null): Promise<Found> {
+      const none: Found = { results: [], message: null };
+      if (!field.lookup || new URL(absolute(field.lookup.path)).origin !== origin) return none;
       try {
         const answer = await transport({ url: absolute(field.lookup.path), method: 'POST', json: { [field.lookup.param]: query }, headers: { ...APP, ...(csrf ? { 'X-CSRF-Token': csrf } : {}) } });
-        const found = answer.status === 200 ? (JSON.parse(answer.body) as { results?: Option[] }).results : null;
-        return Array.isArray(found) ? found.filter((o) => typeof o.value === 'string' && typeof o.label === 'string').slice(0, 20) : [];
+        if (answer.status !== 200) return { results: [], message: 'The search did not work. Try again.' };
+        const said = JSON.parse(answer.body) as { results?: Option[]; message?: string };
+        if (!Array.isArray(said.results)) return { results: [], message: 'The search did not work. Try again.' };
+        const results = said.results.filter((o) => typeof o.value === 'string' && typeof o.label === 'string').slice(0, 20);
+        return { results, message: typeof said.message === 'string' ? said.message : null };
       } catch {
-        return [];
+        return { results: [], message: 'No connection. Try again.' };
       }
     },
+    leave: (csrf: string | null) => page({ url: absolute(SIGN_OUT), method: 'POST', form: [['_method', 'delete'], ...(csrf ? ([['authenticity_token', csrf]] as [string, string][]) : [])], headers: APP }),
   };
 }
 
