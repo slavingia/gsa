@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { AGENCIES } from './directory.mjs';
 import { importBoxKey, makeBoxKey, makeDeviceKey, makeSigningKey, openFile, roomContext, seal, sealFile, signNote, b64u } from './envelope.mjs';
+import { apnsPayload } from './native.mjs';
 import { Rooms } from './rooms.mjs';
 import { Refused, Service } from './service.mjs';
 import { check, makeNote, quoteOf, readEntry } from './statement.mjs';
@@ -201,4 +202,38 @@ test('a file is sealed before it is sent, its hash is inside the signed message,
   const mine = await w.personSays({ kind: 'file', file: { name: 'pay-stub.pdf', type: 'application/pdf', size: sealed.size, sha256: sealed.sha256, blob, lock: sealed.lock } });
   const verdict = await check(mine.signed, { signers: w.signers(w.rooms.readMine(w.device, w.id)) });
   assert.deepEqual([verdict.ok, verdict.signer], [true, 'the person']);
+});
+
+test('a group message raises only a template line and an id, and obeys the person’s switches', async () => {
+  const w = await world();
+  const pushed = [];
+  w.service.push = async (device, lock) => (pushed.push(lock), { ok: true });
+  w.service.setPush(w.device, { kind: 'apns', token: 'simulator' });
+  await w.start();
+  await w.agencySays('irs', { kind: 'text', text: 'Your 2025 wages were $41,250.' });
+  assert.deepEqual(pushed, [{ id: `${w.id}.2`, from: 'IRS', text: 'Wrote in a conversation with you', category: 'general' }]);
+  assert.ok(!JSON.stringify(pushed).includes('41,250'));
+  assert.deepEqual(Object.keys(apnsPayload(pushed[0])).sort(), ['aps', 'category', 'id']);
+  await w.personSays({ kind: 'text', text: 'Thank you.' });
+  assert.equal(pushed.length, 1);
+  w.service.setPrefs(w.device, { muted: { irs: true } });
+  await w.agencySays('irs', { kind: 'text', text: 'Again.' });
+  assert.equal(pushed.length, 1);
+  w.service.setPrefs(w.device, { muted: { irs: false }, names: false });
+  await w.agencySays('irs', { kind: 'text', text: 'Again.' });
+  assert.deepEqual([pushed[1].from, pushed[1].text], ['Login.gov', 'You have a new message']);
+});
+
+test('an agency that was added can decline, signed by its own key, and then reads nothing', async () => {
+  const w = await world();
+  await w.start();
+  await w.add('utah-dws');
+  const decline = (by) => signNote(makeNote({ room: w.id, from: 'agency:utah-dws', kind: 'members', op: 'decline', agency: 'utah-dws', now: w.clock.at }), by);
+  await assert.rejects(w.rooms.leave(w.agency('utah-dws'), w.id, { change: await decline(w.signing.irs.privateJwk) }), refused('bad_signature'));
+  await w.rooms.leave(w.agency('utah-dws'), w.id, { change: await decline(w.signing['utah-dws'].privateJwk) });
+  assert.throws(() => w.rooms.readTheirs(w.agency('utah-dws'), w.id), refused('not_found'));
+  const mine = w.rooms.readMine(w.device, w.id);
+  assert.deepEqual(mine.agencies.map((a) => a.id), ['irs']);
+  assert.equal(mine.entries.at(-1).change.note.op, 'decline');
+  await w.agencySays('irs', { kind: 'text', text: 'Only the person reads this.' });
 });

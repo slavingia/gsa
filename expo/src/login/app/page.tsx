@@ -10,6 +10,7 @@ import { on } from '../../flags';
 import { webauthn } from '../device';
 import { PARAM } from '../handoff';
 import { mail, useMail } from '../messages';
+import { faceCheck, onPushOpened, pushOn, pushToken } from '../push';
 import { initial, shown, SIGN_OUT, type Form, type Submit, type Typed } from '../pages';
 import { Rendered } from '../render';
 import { pages } from '../session';
@@ -54,6 +55,29 @@ export default function Flow() {
       clearInterval(timer);
     };
   }, [service, holder]);
+  const joined = letters.status === 'on';
+  useEffect(() => {
+    if (pushOn && joined) pushToken().then((to) => to && mail.push(to));
+  }, [joined]);
+  const [tapped, setTapped] = useState<string | null>(null);
+  useEffect(() => {
+    let stop = () => {};
+    onPushOpened(setTapped).then((end) => (stop = end));
+    return () => stop();
+  }, []);
+  const target = tapped && joined ? mail.locate(tapped) : null;
+  useEffect(() => {
+    if (!target) return;
+    let live = true;
+    faceCheck().then((passed) => {
+      if (!live) return;
+      setTapped(null);
+      if (passed) setThread(target);
+    });
+    return () => {
+      live = false;
+    };
+  }, [target, letters.cards.length, letters.rooms.length]);
   const out = !!page && !page.signedIn;
   useEffect(() => {
     if (out && mail.now().status !== 'off') mail.leave();

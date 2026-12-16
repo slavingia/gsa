@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 
-import { ROOMS } from './directory.mjs';
+import { ROOM_LINE, ROOMS } from './directory.mjs';
 import { roomContext, signedBy, unb64u, verifyNote } from './envelope.mjs';
-import { Refused } from './service.mjs';
+import { inQuietHours, Refused } from './service.mjs';
 
 const iso = (ms) => new Date(ms).toISOString();
 const agencyKey = (id) => `agency:${id}`;
@@ -127,7 +127,7 @@ export class Rooms {
 
   async leave(agency, id, request) {
     const room = this.theirs(agency, id);
-    const signed = await this.change(id, request?.change, { from: agencyKey(agency.id), signer: agency.key, ops: ['leave'] });
+    const signed = await this.change(id, request?.change, { from: agencyKey(agency.id), signer: agency.key, ops: ['leave', 'decline'] });
     this.drop(room, agency.id);
     this.log(room, { type: 'members', signed });
     this.service.record(`agency:${agency.id}`, 'room_leave', { ...this.facts(room), agency: agency.id });
@@ -176,7 +176,20 @@ export class Rooms {
     const entry = this.log(room, { type: 'note', from, held, envelopes, via: {}, blob: request?.blob });
     this.service.record(isAgency ? `agency:${who.id}` : `device:${who.id}`, 'room_note', { ...this.facts(room), seq: entry.seq, held, bytes: Object.values(envelopes).reduce((sum, e) => sum + e.ct.length, 0) });
     for (const agency of room.agencies.keys()) if (envelopes[agencyKey(agency)] && agencyKey(agency) !== from) this.service.tell(this.service.agencies.get(agency), { type: 'room.note', room: id, seq: entry.seq });
+    if (isAgency) await this.announce(room, who, entry);
     return { seq: entry.seq, at: iso(entry.at), held };
+  }
+
+  async announce(room, agency, entry) {
+    const prefs = this.service.prefsOf(room.account);
+    if (prefs.categories.general === false || prefs.muted[agency.id] === true || inQuietHours(prefs.quiet, this.service.now())) return;
+    for (const device of this.devices(room)) {
+      if (!device.push || !entry.envelopes[deviceKey(device.id)]) continue;
+      const lock = { id: `${room.id}.${entry.seq}`, from: prefs.names ? agency.name : 'Login.gov', text: prefs.names ? ROOM_LINE[device.language] ?? ROOM_LINE.en : device.language === 'es' ? 'Tiene un mensaje nuevo' : 'You have a new message', category: 'general' };
+      const result = await this.service.push(device, lock, { expiresAt: this.service.now() + 86400000 }).catch(() => ({ ok: false }));
+      if (result.gone) device.push = null;
+      this.service.record('service', result.ok ? 'pushed' : result.gone ? 'push_gone' : 'push_failed', { ...this.facts(room), seq: entry.seq, channel: device.push?.kind ?? 'none' });
+    }
   }
 
   async share(device, id, seq, request) {

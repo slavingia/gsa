@@ -82,8 +82,8 @@ export function agencyClient({ base, agency, privateJwk, boxPrivateJwk, audience
     async fetchFile(id, file) {
       return openFile(file, await bytes('GET', `/v1/rooms/${id}/files/${file.blob}`));
     },
-    async leaveRoom(id) {
-      return call('POST', `/v1/rooms/${id}/leave`, { change: await signNote(makeNote({ room: id, from: me, kind: 'members', op: 'leave', agency }), privateJwk) });
+    async leaveRoom(id, op = 'leave') {
+      return call('POST', `/v1/rooms/${id}/leave`, { change: await signNote(makeNote({ room: id, from: me, kind: 'members', op: op === 'decline' ? 'decline' : 'leave', agency }), privateJwk) });
     },
     webhook: (url) => call('PUT', '/v1/webhook', { url }),
     reports: () => call('GET', '/v1/reports'),

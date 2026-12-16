@@ -30,7 +30,8 @@ export type Room = { id: string; members: Member[]; others: Member[]; lines: Lin
 export type Picked = { name: string; type: string; bytes: Uint8Array<ArrayBuffer> };
 export type Keep = { load: () => Promise<Saved | null>; save: (saved: Saved | null) => void };
 export type Saved = { base: string; account: string; device: string; token: string; box: { privateJwk?: Jwk; jwk: Jwk }; pen: { privateJwk?: Jwk; jwk: Jwk }; read?: Record<string, number> };
-export type Mail = { status: 'off' | 'connecting' | 'on' | 'down'; cards: Card[]; rooms: Room[]; refused: number };
+export type Switches = { muted: Record<string, boolean>; names: boolean };
+export type Mail = { status: 'off' | 'connecting' | 'on' | 'down'; cards: Card[]; rooms: Room[]; refused: number; switches: Switches | null };
 export type Call = (url: string, init: { method: string; headers: Record<string, string>; body?: string | Uint8Array<ArrayBuffer> }) => Promise<{ ok: boolean; json: () => Promise<unknown>; arrayBuffer: () => Promise<ArrayBuffer> }>;
 
 type Listed = { id: string; agency: string; recipient: string; category: string; template: string; thread?: string; title: string; sent_at: string; envelope: Envelope };
@@ -90,7 +91,7 @@ export function threadsOf(cards: Card[]): Thread[] {
 }
 
 export function messenger(call: Call, local: boolean, keep: Keep = NO_KEEP) {
-  let mail: Mail = { status: 'off', cards: [], rooms: [], refused: 0 };
+  let mail: Mail = { status: 'off', cards: [], rooms: [], refused: 0, switches: null };
   const listeners = new Set<() => void>();
   const set = (change: Partial<Mail>) => {
     mail = { ...mail, ...change };
@@ -148,7 +149,8 @@ export function messenger(call: Call, local: boolean, keep: Keep = NO_KEEP) {
           marks = {};
           keep.save(stored);
         }
-        set({ status: 'on' });
+        const prefs = await ask<Switches>(base, '/v1/device/preferences', held.token).catch(() => null);
+        set({ status: 'on', switches: prefs ? { muted: prefs.muted ?? {}, names: prefs.names !== false } : null });
       } catch {
         held = null;
         set({ status: 'down' });
@@ -239,7 +241,7 @@ export function messenger(call: Call, local: boolean, keep: Keep = NO_KEEP) {
       if (!change || !key || change.note.room !== id || !(await verifyNote(change, key))) return { seq: entry.seq, at, kind: 'unreadable', text: 'A change to who is in this conversation could not be checked.' };
       const note = change.note as Note & { op: string; agency?: string; agencies?: string[] };
       const who = nameOf(note.agency ?? '');
-      const text = note.op === 'create' ? `You started this conversation with ${listed((note.agencies ?? []).map(nameOf))}.` : note.op === 'add' ? `You added ${who}. It can read what is sent from here on.` : note.op === 'remove' ? `You removed ${who}. Nothing further reaches it.` : `${who} left this conversation.`;
+      const text = note.op === 'create' ? `You started this conversation with ${listed((note.agencies ?? []).map(nameOf))}.` : note.op === 'add' ? `You added ${who}. It can read what is sent from here on.` : note.op === 'remove' ? `You removed ${who}. Nothing further reaches it.` : note.op === 'decline' ? `${who} declined to join this conversation.` : `${who} left this conversation.`;
       return { seq: entry.seq, at, kind: 'members', text };
     }
     if (!entry.envelope || !entry.from) return { seq: entry.seq, at, kind: 'unreadable', text: 'A message sent before this phone was set up cannot be read here.' };
@@ -451,10 +453,37 @@ export function messenger(call: Call, local: boolean, keep: Keep = NO_KEEP) {
       keep.save(null);
       stored = null;
     }
-    set({ status: 'off', cards: [], rooms: [], refused: 0 });
+    set({ status: 'off', cards: [], rooms: [], refused: 0, switches: null });
+  }
+
+  async function quiet(agency: string, muted: boolean) {
+    const now = held;
+    if (!now || agency === 'login') return false;
+    try {
+      const prefs = await ask<Switches>(now.base, '/v1/device/preferences', now.token, 'PUT', { muted: { [agency]: muted } });
+      set({ switches: { muted: prefs.muted ?? {}, names: prefs.names !== false } });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function push(to: { kind: 'apns' | 'fcm'; token: string } | null) {
+    const now = held;
+    if (!now) return false;
+    return ask(now.base, '/v1/device/push', now.token, 'PUT', { push: to }).then(() => true, () => false);
+  }
+
+  function locate(notice: string) {
+    const card = mail.cards.find((each) => each.id === notice);
+    if (card) return card.agency;
+    return mail.rooms.find((room) => notice.startsWith(`${room.id}.`))?.id ?? null;
   }
 
   return {
+    quiet,
+    push,
+    locate,
     join,
     collect,
     reply,

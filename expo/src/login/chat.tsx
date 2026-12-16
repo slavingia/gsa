@@ -266,6 +266,7 @@ export function Chat({ page, turns, mail, act, thread, busy, error, onSend, onOp
     ...mail.rooms.map((each) => ({ key: each.id, members: each.members, name: each.members.length === 1 ? `${each.members[0].from}, started by you` : listed(each.members.map((member) => member.from)), last: each.last, unread: each.unread, at: each.lines.at(-1)?.at ?? 0 })),
     ...threads.map((each) => ({ key: each.agency, members: [{ agency: each.agency, from: each.from }], name: each.from, last: each.last, unread: each.unread, at: each.cards.at(-1)?.at ?? 0 })),
   ].sort((a, b) => b.at - a.at);
+  const senders = [...new Map(rows.flatMap((each) => each.members).filter((member) => member.agency !== 'login').map((member) => [member.agency, member])).values()];
   const waiting = rows.filter((each) => each.unread && each.key !== thread);
   const current = rows.find((each) => each.key === thread) ?? null;
   const leave = page.forms.find((form) => form.id === SIGN_OUT) ?? null;
@@ -488,6 +489,23 @@ export function Chat({ page, turns, mail, act, thread, busy, error, onSend, onOp
             {page.links.map((link, index) => (
               <Item key={index} first={index === 0} title={link.text} label={link.label ?? link.text} onPress={() => onOpen(link)} />
             ))}
+            {mail.switches && rows.length ? (
+              <View style={{ borderTopWidth: 1, borderColor: C.hair, paddingTop: 10 }}>
+                <Txt accessibilityRole="header" aria-level={2} style={[type(12, 16, 700, C.ink2), { paddingHorizontal: 16, letterSpacing: 0.6 }]}>NOTIFICATIONS</Txt>
+                {senders.map((sender) => {
+                  const off = mail.switches!.muted[sender.agency] === true;
+                  return (
+                    <Tap key={sender.agency} accessibilityRole="switch" accessibilityLabel={`Notifications from ${sender.from}`} accessibilityState={{ checked: !off }} scale={1} highlight="rgba(20,33,61,0.07)" onPress={() => act.quiet(sender.agency, !off)}>
+                      <View style={{ marginLeft: 16, paddingRight: 14, minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        <Txt style={[type(16, 21, 600), { flex: 1 }]}>{sender.from}</Txt>
+                        <Txt style={type(15, 20, 600, off ? C.ink2 : C.blue)}>{off ? 'Off' : 'On'}</Txt>
+                      </View>
+                    </Tap>
+                  );
+                })}
+                <Txt style={[type(13, 17, 400, C.ink2), { paddingHorizontal: 16, paddingBottom: 10 }]}>Security alerts are always on. A message still arrives here when its notification is off.</Txt>
+              </View>
+            ) : null}
             {leave ? <Item first={!page.links.length} danger title={leave.submits[0].label} onPress={() => onSend(leave, initial(page), leave.submits[0])} /> : null}
           </Popover>
         ) : null}

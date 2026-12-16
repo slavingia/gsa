@@ -12,7 +12,6 @@ public class LoginDeviceModule: Module {
       "cameraSupported": true,
       "passkeySupported": true,
       "mailSupported": true,
-      "launchArguments": Array(ProcessInfo.processInfo.arguments.dropFirst()),
     ])
 
     AsyncFunction("mailMake") { () -> [String: String] in try Mail.make() }

@@ -9,6 +9,7 @@ import { ACCOUNTS, AGENCIES, QUOTAS } from './directory.mjs';
 import { CATEGORIES, makeBoxKey, makeSigningKey } from './envelope.mjs';
 import { Rooms } from './rooms.mjs';
 import { Refused, Service } from './service.mjs';
+import { apnsPayload } from './native.mjs';
 import { makeVapid, pushHostAllowed, sendWebPush } from './webpush.mjs';
 
 const LIMIT = 64 * 1024;
@@ -34,8 +35,14 @@ export async function loadKeys(dir) {
   return keys;
 }
 
-export function pusher({ vapid, subject, origins = [], fetcher = fetch }) {
+export function pusher({ vapid, subject, origins = [], fetcher = fetch, drop = null }) {
+  let dropped = 0;
   return async (device, lock, notice) => {
+    if (device.push?.kind === 'apns' && drop) {
+      mkdirSync(drop, { recursive: true });
+      writeFileSync(join(drop, `${String(++dropped).padStart(3, '0')}.apns`), JSON.stringify(apnsPayload(lock), null, 2));
+      return { ok: true };
+    }
     if (device.push?.kind !== 'webpush') return { ok: false };
     if (!pushHostAllowed(device.push.endpoint, origins)) return { ok: false, gone: true };
     const ttl = Math.max(0, Math.floor((notice.expiresAt - Date.now()) / 1000));
@@ -167,7 +174,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     secret: keys.secret,
     audience: process.env.NOTIFY_AUDIENCE ?? 'login-notify',
     audit: (entry) => appendFileSync(trail, `${JSON.stringify(entry)}\n`),
-    push: pusher({ vapid: keys.vapid, subject: process.env.NOTIFY_CONTACT ?? 'https://slavingia.github.io/gsa/' }),
+    push: pusher({ vapid: keys.vapid, subject: process.env.NOTIFY_CONTACT ?? 'https://slavingia.github.io/gsa/', drop: process.env.NOTIFY_APNS_DROP || null }),
     webhook: (url, body, signature) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'login-notify-signature': signature }, body, signal: AbortSignal.timeout(5000) }),
   });
   setInterval(() => service.tick().catch(() => {}), 1000).unref?.();

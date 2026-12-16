@@ -1,5 +1,6 @@
 import type { Picked } from './messages';
 
+export const canDeliver = true;
 export const canPick = true;
 
 export function pick(): Promise<Picked | null> {

@@ -55,6 +55,8 @@ export const PLAINTEXT_FIELDS = ['body', 'title', 'text', 'message', 'subject', 
 
 export const THREADS = { waiting: 10, replyDays: 30, idleDays: 90 };
 
+export const ROOM_LINE = { en: 'Wrote in a conversation with you', es: 'Escribió en una conversación con usted' };
+
 export const ROOMS = { agencies: 4, open: 10, daily: 50, sealed: 16000, file: 1048576 + 16, files: 20 };
 
 export const STATEMENTS = {

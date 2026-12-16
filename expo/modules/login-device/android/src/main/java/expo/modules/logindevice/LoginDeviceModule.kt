@@ -79,7 +79,7 @@ class LoginDeviceModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("LoginDevice")
 
-    Constants("platform" to "android", "attestationSupported" to true, "mailSupported" to (Build.VERSION.SDK_INT >= 31), "launchArguments" to emptyList<String>())
+    Constants("platform" to "android", "attestationSupported" to true, "mailSupported" to (Build.VERSION.SDK_INT >= 31))
 
     AsyncFunction("mailMake") { -> Mail.make() }
     AsyncFunction("mailForget") { -> Mail.forget(appContext.reactContext!!) }

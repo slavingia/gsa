@@ -16,6 +16,7 @@ const { values } = parseArgs({
     to: { type: 'string', default: 'jordan' },
     out: { type: 'string' },
     wait: { type: 'string', default: '300' },
+    decline: { type: 'boolean', default: false },
   },
 });
 
@@ -92,6 +93,11 @@ if (!room) {
   process.exit(0);
 }
 say(`added to ${room.id} by the person. Members: ${room.agencies.map((a) => a.name).join(', ')}. Our identifier for them: ${room.recipient}`);
+if (values.decline) {
+  await client.leaveRoom(room.id, 'decline');
+  say('declined. This agency reads nothing further in that conversation.');
+  process.exit(0);
+}
 const out = values.out;
 if (out) mkdirSync(out, { recursive: true });
 const done = new Set();
