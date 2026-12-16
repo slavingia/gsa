@@ -7,23 +7,25 @@ The publisher is GSA. The name, the icon and every sentence here are for Login.g
 **Name:** Login `[[OR “Login.gov”: THE NAME IS GSA’S DECISION AND NEEDS A TRADEMARK CHECK]]`
 
 **Subtitle (App Store, 30 characters) / short description (Play, 80):**
-- App Store: `Prove who you are to Login.gov`
-- Play: `Use your passport or the ID in your phone’s wallet to prove who you are to Login.gov.`
+- App Store: `Sign in and verify for Login.gov`
+- Play: `Sign in to Login.gov and verify with your passport chip or Digital ID in Apple Wallet.` `[[ON PLAY, NAME GOOGLE WALLET INSTEAD]]`
 
 **Description:**
 
-> Login is a companion to the Login.gov website. When Login.gov asks you to prove who you are, it can hand you to this app.
+> Login is the Login.gov app. It supports passport chip scanning, Digital ID in Apple Wallet, and more coming soon.
 >
-> There are two ways:
+> Most people meet it while signing in to a government service: Login.gov asks you to verify your identity and offers the app. You can also start here: create a Login.gov account or sign in, and verify your identity without leaving the app.
+>
+> There are two ways to show your ID:
 >
 > • Share the ID in your phone’s wallet, if you have added one.
 > • Scan your U.S. passport. The app reads the two lines on the photo page with the camera, then reads the chip in the cover when you hold the phone to it. Login.gov may then ask for one picture of your face to compare with the passport photo.
 >
-> When it is done you go back to your browser and carry on.
+> If you came from the website, you go back to your browser and carry on. If you started in the app, it takes you through the rest: your Social Security number, a phone number, and a personal key to keep.
 >
-> What the app does not do: it is not a way to sign in, it does not keep your passport details or pictures on the phone, and it does nothing if you open it without a link from Login.gov.
+> The app does not keep your passport details, pictures or Social Security number on the phone.
 >
-> You need: a Login.gov account, a U.S. passport with a chip (the small gold camera symbol on the cover) or an ID in your phone’s wallet, and a phone that can read NFC.
+> You need: a U.S. passport with a chip (the small gold camera symbol on the cover) or an ID in your phone’s wallet, and a phone that can read NFC.
 >
 > Using the app is optional. Login.gov offers other ways to prove who you are, on the website and in person.
 
@@ -39,4 +41,4 @@ The publisher is GSA. The name, the icon and every sentence here are for Login.g
 
 ## Screenshots
 
-Take them from a signed build on a real phone against Login.gov’s staging server, not from this branch’s browser harness, whose screens say “Browser harness”. The set: the welcome with both buttons, the photo page step, the chip read in progress, the face step, the last screen. `[[THE WELCOME SHOWS FOUR AGENCY SEALS; EACH AGENCY’S PERMISSION IS NEEDED BEFORE THEY APPEAR IN A STORE LISTING]]`
+Take them from a signed build on a real phone against Login.gov’s staging server, not from this branch’s browser harness, whose screens say “Browser harness”. The set: the welcome with Sign in and Create an account, the welcome from the website with its buttons, the photo page step, the chip read in progress, the face step, the last screen. `[[THE WELCOME SHOWS FOUR AGENCY SEALS; EACH AGENCY’S PERMISSION IS NEEDED BEFORE THEY APPEAR IN A STORE LISTING]]`

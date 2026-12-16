@@ -1,6 +1,6 @@
 # Login: the production profile
 
-One codebase, two apps. The **concept** profile is the clickable wallet prototype this repo has always been, unchanged, still called “Wallet concept”. The **production** profile is a small app called **Login** that does one thing: it proves who a person is for the website, with the ID in their phone’s wallet or the chip in their passport, and hands the result back.
+One codebase, two apps. The **concept** profile is the clickable wallet prototype this repo has always been, unchanged, still called “Wallet concept”. The **production** profile is a small app called **Login** that proves who a person is to Login.gov, with the ID in their phone’s wallet or the chip in their passport. It has two front doors. Most people arrive from the website, part-way through signing in to something, and the app hands the result back. Someone who finds it in a store and opens it cold can create an account or sign in, and verify their identity, without leaving it.
 
 **Login.gov the website is where you sign in and manage your account. The app is how you prove who you are with your passport or your wallet ID.**
 
@@ -8,9 +8,23 @@ What this does not claim: the website can ask for the same wallet IDs directly i
 
 It is a design proposal. Login.gov, GSA, the State Department, Apple and Google have not seen it, agreed to it or shipped any part of it.
 
-## Why one feature
+## Two front doors
 
-Reading a passport chip is the one thing a browser cannot do, and it works for a person in any state, whether or not that state issues a mobile driver’s license. A person has a reason to install the app before it holds anything else. The app has no sign-in of its own, so there is one place to sign in and nothing to keep in step. The wallet, credentials and payments stay in the concept profile for later.
+| | Arriving from the website | Opened cold |
+| --- | --- | --- |
+| Who | Most people: they are signing in to an agency, Login.gov asks them to verify, and offers the app | Someone who found the app in a store |
+| Welcome | The wallet button where it can work, and **Scan your passport** | **Sign in**, “or”, **Create an account** |
+| Account | Already signed in, in the browser. The app never sees a password | Created or signed in to inside the app |
+| The other verification steps (agreement, Social Security number, checking information, phone or letter, password again, personal key) | On the website, as today | In the app, drawn from the server’s description of each page |
+| Ends | **Return to your browser** | **Identity verified** |
+
+The second door is drawn by one renderer from page descriptions the server sends, so the app holds no copy of Login.gov’s forms; [login-gov-changes.md](login-gov-changes.md#opened-cold-sign-up-sign-in-and-verify-inside-the-app) says what the descriptions must carry. **It has only run against this repo’s mock.** Login.gov’s public sandbox refused account creation from a client with no reCAPTCHA token, so in-app sign-up depends on Login.gov accepting attestation in its place. Everything a person types (email, password, phone number, Social Security number) goes to the same Login.gov endpoints its own pages post to.
+
+The app says what it does in one line on the cold welcome: passport chip, Digital ID in Apple Wallet, and more coming soon.
+
+## Why the passport chip
+
+Reading a passport chip is the one thing a browser cannot do, and it works for a person in any state, whether or not that state issues a mobile driver’s license. A person has a reason to install the app before it holds anything else. Its sign-in is Login.gov’s own pages, described as data and drawn natively, so there is still one place where sign-in is defined and nothing to keep in step. The wallet, credentials and payments stay in the concept profile for later.
 
 ## What a person sees
 
@@ -30,7 +44,7 @@ What that gave up from the earlier version of these screens: the stitched second
 
 Three paths come out of this, and what each proves is in [login-gov-changes.md](login-gov-changes.md#what-each-path-proves): a wallet ID alone; a chip read with a face picture; a chip read alone. No screen names a level.
 
-Opened cold, with no link, the app shows the same welcome with one button, **Start on the website**. A link that has expired, a refused read and a phone with no NFC all end with a way back to the website; no screen is a dead end.
+Opened cold, with no link, the app shows the same welcome with **Sign in** and **Create an account**. A link that has expired, a refused read and a phone with no NFC all end with a way back to the website; no screen is a dead end.
 
 ### The wallet button has never asked a real wallet
 
@@ -96,13 +110,14 @@ A phone build has nothing acted in it. The browser build is a test harness: a br
 | `mrzCamera` | on | off | Read the photo page’s two lines with the camera in place of typing. iPhone only; Android types |
 | `selfie` | on | off | Take one face picture after a chip read when the server asks. iPhone only |
 | `passkey` | on | off | Offer a passkey after verifying, held by the server until the browser confirms it. iPhone only |
-| `signIn`, `createAccount`, `accountManagement` | off | on | Signing in, creating an account and managing it inside the app. **Next step**; the code is in `expo/src/login/later/` |
-| `formsClient` | off | off | The client that drives the website’s own forms (`expo/src/login/server.ts`). Next step |
+| `signIn`, `createAccount` | on | on | Signing in and creating an account inside the app, for someone who opens it cold |
+| `formsClient` | on | off | The renderer that draws any page the server describes (`expo/src/login/pages.ts`, `render.tsx`): sign-in, sign-up and every verification step |
+| `accountManagement` | off | on | Changing email, password and sign-in methods. The app draws only **Sign out**; the rest is on the website |
 | `deviceKey` | off | off | A sign-in key that cannot leave the phone (`expo/src/login/credential.ts`). Next step |
 | `wallet`, `credentials`, `payments`, `records`, `sharing`, `family`, `benefitReview`, `incomeProof`, `notifications`, `readers` | off | on | The wallet concept |
 | `personaChooser`, `scenarios`, `handoffDemo`, `sampleAccounts`, `sampleChip`, `deepLinks` | off | on | Sample people, acted flows and the concept’s links |
 
-Leaving sign-in to the website takes two problems out of the first launch: the reCAPTCHA check on account creation, which an app cannot pass, and an app that depends on the website’s markup. Both come back with the next step, and [login-gov-changes.md](login-gov-changes.md#opened-cold-sign-up-sign-in-and-verify-inside-the-app) says what Login.gov would have to change for it.
+Sign-in inside the app brings back two problems the hand-off avoids: the reCAPTCHA check on account creation, which an app cannot pass, and the edge rules in front of the application, which are not in the repository. [login-gov-changes.md](login-gov-changes.md#the-list) says what Login.gov would have to change.
 
 ## The name
 
@@ -203,6 +218,7 @@ No associated-domains file was added, so there is nothing to deploy. A synced pa
 | Wallet step | Acted in the browser harness, labelled. No wallet was ever asked |
 | Server side | Three draft pull requests in a fork, linked from [login-gov-changes.md](login-gov-changes.md). Their new and changed specs pass under Rails (15 December 2026); the full suite, feature specs and the front-end script have not run |
 | Sign-in inside the app (later, flagged off) | Its client was tried against Login.gov’s public sandbox on 2026-12-15 and stopped at account creation, which needs a reCAPTCHA token. No account was created |
+| Opened cold: create an account, sign in, verify | Run in a browser at 390×844 against the mock, start to finish, and in tests that answer each page by its labels alone. **Never against a real Login.gov server**, where the page descriptions it needs do not exist yet and account creation needs reCAPTCHA. The native build of these screens has not been made |
 | A native build of the production profile | Done for the iPhone simulator, unsigned, on 2026-12-15, and launched there against the mock: the launch image, the welcome opened cold and from a hand-off, and the scan screen. **No build for a phone, no signed build, no Android build** |
 
 ## Launch checklist
@@ -214,6 +230,7 @@ What stands between this branch and a person using it, with who can do each. How
 | 1 | Decide to do it at all, the app’s name and icon, and which of the three paths to offer | Login.gov |
 | 2 | Which identity level a chip read alone lands at, and whether a wallet ID alone meets Login.gov’s policy for IAL2 | Login.gov policy |
 | 3 | Build the server side: the three fork drafts as a starting point, run their specs, security review | Login.gov engineering |
+| 3a | For the cold door: page descriptions (version 2) on sign-in, sign-up and the verification controllers; attestation accepted in place of reCAPTCHA; the capture session on the document step; the one-time browser-sheet link | Login.gov engineering and its security team |
 | 4 | Serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` (app links and passkeys) | Login.gov engineering |
 | 5 | Choose the face-match and liveness vendor, with a privacy impact assessment and counsel’s view on biometric laws and retention | Login.gov, GSA privacy office and counsel |
 | 6 | Country signing certificates and revocation lists from a source whose terms allow it | Login.gov engineering, with the State Department |

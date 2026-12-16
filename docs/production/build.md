@@ -47,7 +47,7 @@ Checked in the generated `Info.plist` and entitlements after `expo prebuild`:
 | `ITSAppUsesNonExemptEncryption` | `true`; see below |
 | `UIRequiredDeviceCapabilities` | `arm64`, `nfc` |
 | App Transport Security | No arbitrary loads; no local networking |
-| Privacy manifest | Not tracking; six collected data types; four required-reason API categories used by React Native and Expo |
+| Privacy manifest | Not tracking; eight collected data types; four required-reason API categories used by React Native and Expo |
 | Left out of the binary | Camera roll, microphone, notifications, Bluetooth, Face ID usage strings; the concept’s audio, BLE, sharing and reader modules |
 
 Not in the project until Apple grants it: the Verify with Wallet entitlement (`com.apple.developer.in-app-identity-presentment` and its merchant identifiers). `[[GSA’S APPLE ACCOUNT HOLDER REQUESTS IT]]`

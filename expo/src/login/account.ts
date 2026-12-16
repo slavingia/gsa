@@ -33,6 +33,8 @@ export const send = (form: Form, typed: Typed, submit?: Submit) => run((to) => t
 
 export const leaveFor = (resume: string | null) => set({ resume });
 
+export const park = (resume: string) => set({ resume, page: null, error: null });
+
 export const forget = () => set({ page: null, error: null, resume: null });
 
 export const account = () => state;

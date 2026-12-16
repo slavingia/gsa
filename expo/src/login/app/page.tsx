@@ -3,7 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect } from 'react';
 
 import { useShort } from '../../frame';
-import { account, forget, leaveFor, open, send, useAccount } from '../account';
+import { account, forget, leaveFor, open, park, send, useAccount } from '../account';
 import { PARAM } from '../handoff';
 import { Rendered } from '../render';
 import { pages } from '../session';
@@ -26,7 +26,7 @@ export default function Flow() {
   const capture = page?.capture ?? null;
   useEffect(() => {
     if (!capture) return;
-    leaveFor(capture.next);
+    park(capture.next);
     router.replace(`/?${PARAM}=${capture.session}`);
   }, [capture]);
 

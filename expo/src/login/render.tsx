@@ -39,7 +39,7 @@ function Box({ field, value, first, onChange }: { field: Field; value: string; f
         keyboardType={keyboard(field)}
         maxLength={field.max_length}
         multiline={field.type === 'textarea'}
-        style={[type(17, 22, 600), { paddingVertical: 2 }]}
+        style={[type(17, 22, 600), { paddingVertical: 2 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
       />
       {field.error ? <Txt accessibilityRole="alert" style={type(13.5, 18, 600, '#B3261E')}>{field.error}</Txt> : null}
     </View>

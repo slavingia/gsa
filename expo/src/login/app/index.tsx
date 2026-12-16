@@ -56,7 +56,7 @@ export default function Start() {
   const params = useLocalSearchParams();
   const uuid = reference((params[PARAM] as string | string[] | undefined) ?? localSession());
   const sent = params.confirm;
-  const confirm = typeof sent === 'string' && /^[\w-]{8,200}$/.test(sent) ? sent : null;
+  const confirm = typeof sent === 'string' && /^[\w-]{6,200}$/.test(sent) ? sent : null;
   const [session, setSession] = useState<Arrival | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [checking, setChecking] = useState(!!uuid && !!server);
@@ -185,7 +185,7 @@ export default function Start() {
 
   const off = !server || checking || busy;
   const said = !server ? 'This build has no server set.' : failed;
-  const caption = !server || checking ? null : !session ? (on('signIn') ? 'Passport chip. Digital ID in Apple Wallet. More coming soon.' : null) : state === 'old' ? `A wallet ID needs a newer ${wallet.id === 'apple' ? 'iPhone or iOS' : 'Android phone'}.` : session.hint ? `For ${session.hint}` : null;
+  const caption = !server || checking ? null : !session ? (on('signIn') ? 'Passport chip, Digital ID in Apple Wallet, and more coming soon.' : null) : state === 'old' ? `A wallet ID needs a newer ${wallet.id === 'apple' ? 'iPhone or iOS' : 'Android phone'}.` : session.hint ? `For ${session.hint}` : null;
   return (
     <View ref={root} testID="welcome" onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: C.navy }}>
       <Animated.View style={[StyleSheet.absoluteFill, material]}>
@@ -249,7 +249,7 @@ export default function Start() {
         </View>
       </View>
       <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 6, paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 14) + 10 }, last]}>
-        {caption ? <Txt style={type(13, 18, 500, 'rgba(255,255,255,0.8)')}>{caption}</Txt> : null}
+        {caption ? <Txt style={[type(13, 18, 500, 'rgba(255,255,255,0.8)'), { textAlign: 'center' }]}>{caption}</Txt> : null}
         {switchable ? (
           <View accessibilityRole="radiogroup" accessibilityLabel="Browser harness: which phone and wallet to act" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
             <Txt style={[type(12, 16, 500, 'rgba(255,255,255,0.6)'), { width: '100%', textAlign: 'center' }]}>Browser harness</Txt>

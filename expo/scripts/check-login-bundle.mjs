@@ -26,7 +26,7 @@ if (prune) {
   rmSync(join(root, 'notify-sw.js'), { force: true });
   const page = join(root, 'index.html');
   const html = readFileSync(page, 'utf8')
-    .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Login. Read your passport’s chip when the website asks." />')
+    .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Login. Sign in to Login.gov and verify with your passport chip or wallet ID." />')
     .replace(/\s*<meta (?:property="og:|name="twitter:)[^>]*>/g, '')
     .replace('content="Wallet concept"', 'content="Login"')
     .replace(/<noscript>[\s\S]*?<\/noscript>/, '<noscript>This app needs JavaScript.</noscript>')
