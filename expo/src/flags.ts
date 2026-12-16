@@ -43,6 +43,7 @@ export const PRODUCTION_ROUTES: Record<string, Flag> = {
   done: 'appHandoff',
   selfie: 'selfie',
   page: 'formsClient',
+  door: 'signIn',
 };
 
 export const PRODUCTION_MODULES = [
@@ -63,7 +64,11 @@ export const PRODUCTION_MODULES = [
   'src/login/liveness.ts',
   'src/login/device.ts',
   'src/login/device.web.ts',
+  'src/login/door.tsx',
+  'src/login/doorway.tsx',
+  'src/login/doorway.web.tsx',
   'src/login/handoff.ts',
+  'src/login/hinge.ts',
   'src/login/http.ts',
   'src/login/marks.tsx',
   'src/login/kept.ts',
@@ -98,7 +103,7 @@ export const PRODUCTION_MODULES = [
 
 export const PRODUCTION_LATER = ['src/login/server.ts', 'src/login/later/'];
 
-export const HARNESS_ONLY = ['src/login/credential.ts'];
+export const HARNESS_ONLY = ['src/login/credential.ts', 'src/login/doorway.web.tsx'];
 
 export const PRODUCTION_EXCLUDED = ['src/chip/index.ts', 'src/chip/emulator.ts', 'src/chip/sample.ts', 'src/chip/fixtures.ts'];
 
