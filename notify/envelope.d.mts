@@ -1,6 +1,6 @@
 export type Jwk = { kty: string; crv: string; x: string; y: string; d?: string };
 export type Envelope = { v: 1; epk: string; salt: string; iv: string; ct: string; sig: string };
-export type Context = { agency: string; recipient: string; category: string; template: string; device: string };
+export type Context = { agency: string; recipient: string; category: string; template: string; device: string; thread?: string };
 export const CATEGORIES: string[];
 export function b64u(bytes: ArrayBuffer | Uint8Array): string;
 export function unb64u(s: string): Uint8Array;
@@ -8,6 +8,10 @@ export function contextOf(context: Context): string;
 export function publicJwk(jwk: Jwk): Jwk;
 export function makeDeviceKey(extractable?: boolean): Promise<{ privateKey: CryptoKey; jwk: Jwk }>;
 export function makeSigningKey(): Promise<{ privateJwk: Jwk; jwk: Jwk }>;
+export function replyContext(input: { agency: string; recipient: string; device: string; thread: string }): Context;
+export function makeBoxKey(): Promise<{ privateJwk: Jwk; jwk: Jwk }>;
+export function importBoxKey(privateJwk: Jwk): Promise<CryptoKey>;
+export function signedBy(input: { envelope: Envelope; context: Context; signerJwk: Jwk }): Promise<boolean>;
 export function seal(input: { body: unknown; context: Context; deviceJwk: Jwk; signingJwk: Jwk }): Promise<Envelope>;
 export function open(input: { envelope: Envelope; context: Context; privateKey: CryptoKey; agencyJwk: Jwk }): Promise<unknown>;
 export function allowedLink(url: string, domains: string[]): boolean;

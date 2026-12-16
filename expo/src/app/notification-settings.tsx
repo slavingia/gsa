@@ -59,6 +59,23 @@ export default function NotificationSettings() {
           />
         ))}
       </Sheet>
+      <Heading>Muted</Heading>
+      <Sheet>
+        {AGENCIES.filter((a) => a.id !== 'login').map((a, i) => (
+          <Row
+            key={a.id}
+            first={i === 0}
+            minHeight={54}
+            title={a.name}
+            sub={alerts.muted[a.id] ? 'Arrives without a sound or a banner' : 'Can alert you'}
+            right={<Toggle label={`Mute ${a.name}`} value={alerts.muted[a.id] === true} onChange={(on) => change((n) => ({ ...n, muted: { ...n.muted, [a.id]: on } }))} />}
+          />
+        ))}
+      </Sheet>
+      <Heading>When you read a message</Heading>
+      <Sheet>
+        <Row first minHeight={60} title="Tell the agency I read it" sub={alerts.receipts ? 'In a conversation, the agency sees that you opened its message' : 'In a conversation, the agency is not told'} right={<Toggle label="Tell the agency I read it" value={alerts.receipts} onChange={(receipts) => change((a) => ({ ...a, receipts }))} />} />
+      </Sheet>
       <Heading>Quiet hours</Heading>
       <Sheet>
         <Row first minHeight={60} title="Hold notices overnight" sub="They arrive when quiet hours end" right={<Toggle label="Quiet hours" value={alerts.quiet.on} onChange={(on) => change((a) => ({ ...a, quiet: { ...a.quiet, on } }))} />} />

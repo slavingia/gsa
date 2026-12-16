@@ -126,6 +126,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
   const sessions = new Map();
   const captures = new Map();
   const waiting = new Map();
+  const chats = new Map();
   let rpId = 'localhost';
   const allowed = new Set(origins);
 
@@ -427,6 +428,32 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const signOut = { ...form(session, '/logout', [], { method: 'delete' }), submits: [{ label: 'Sign out' }], chrome: true };
     const held = waiting.get(account.email);
     const text = (value) => ({ type: 'text', text: value });
+    base.data.chat = { path: '/app/chat' };
+    if (path === '/app/chat') {
+      const talk = (chats.get(account.email) ?? chats.set(account.email, { turns: [], seen: null, memory: ['Prefers messages in English'], remembers: true }).get(account.email));
+      const add = (from, words, actions = []) => talk.turns.push({ id: `turn-${talk.turns.length + 1}`, from, text: words, actions });
+      const now = { verified: account.identity_verified, methods: account.authenticators.length, pending: held?.kind ?? null };
+      const verify = { text: 'Verify your identity', href: '/verify' };
+      const methods = { text: 'Sign-in methods', href: '/account/two_factor_authentication' };
+      if (!talk.seen) add('assistant', 'This is the mock server’s chat. Its answers are written into the mock; nobody is answering.', now.verified ? [methods] : [verify, methods]);
+      else {
+        if (now.verified && !talk.seen.verified) add('notice', 'Your identity is verified.');
+        if (now.pending && now.pending !== talk.seen.pending) add('notice', now.pending === 'letter' ? 'A letter with a code is on its way.' : 'Your Post Office barcode is ready.', [now.pending === 'letter' ? { text: 'Enter the code from your letter', href: '/verify/by_mail/enter_code' } : { text: 'Show the Post Office barcode', href: '/verify/in_person/ready_to_verify' }]);
+        if (now.methods > talk.seen.methods) add('notice', 'A sign-in method was added.');
+        if (now.methods < talk.seen.methods) add('notice', 'A sign-in method was removed.');
+      }
+      talk.seen = now;
+      const ask = form(session, '/app/chat', [{ ...input('chat[text]', 'text', ''), label: 'Message', hint: 'Describe what you need', max_length: 300 }], { id: 'chat', submits: [{ label: 'Send' }] });
+      return { ...base, screen: 'chat', heading: 'Chat', data: { ...base.data, turns: talk.turns }, forms: [ask, signOut], links: [{ text: 'Profile', href: '/account' }, { text: 'Memory', href: '/app/chat/memory' }], extra: talk.turns.map((turn) => `<p>${escape(turn.text)}</p>`).join('') };
+    }
+    if (path === '/app/chat/memory') {
+      const talk = chats.get(account.email) ?? { memory: [], remembers: true };
+      const kept = talk.memory ?? [];
+      const act = (name, label) => form(session, path, [hidden('memory[do]', name)], { submits: [{ label, primary: false }] });
+      const each = kept.map((item, index) => form(session, path, [hidden('memory[forget]', String(index))], { method: 'delete', submits: [{ label: `Forget: ${item}`, primary: false }] }));
+      const body = [text(talk.remembers === false ? 'Memory is off. Nothing new is kept.' : 'What the mock keeps about you between conversations. The mock wrote these; nobody chose them.'), ...(kept.length ? [{ type: 'list', items: kept }] : [text('Nothing is kept.')])];
+      return { ...base, screen: 'other', heading: 'Memory', body, forms: [...each, ...(kept.length ? [act('clear', 'Forget everything')] : []), act(talk.remembers === false ? 'on' : 'off', talk.remembers === false ? 'Turn memory on' : 'Turn memory off')], links: [{ text: 'Back', href: '/app/chat' }] };
+    }
     if (path === '/account') {
       const manage = [{ text: 'Sign-in methods', href: '/account/two_factor_authentication' }, { text: 'Delete account', href: '/account/delete' }];
       const extra = `<p id="account-email">${escape(account.email)}</p>${account.identity_verified ? '<span class="verified-badge">Verified</span>' : ''}`;
@@ -493,7 +520,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const path = url.pathname.replace(/(.)\/$/, '$1');
     const known =
       path === '/' ||
-      /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
+      /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents|app\/chat)/.test(path) ||
       /^\/api\/(internal|verify\/passport_chip|verify\/digital_id)/.test(path);
     if (!known && !(fixtures && path === '/mock/session')) return false;
 
@@ -785,7 +812,34 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
         return redirect('/');
       }
 
-      if (path === '/account' || path === '/account/two_factor_authentication' || path === '/account/delete') {
+      if (path === '/app/chat/memory' && method !== 'GET') {
+        if (!session.bearer) return redirect('/');
+        const talk = chats.get(session.email);
+        if (talk) {
+          const forget = params.get('memory[forget]');
+          if (forget !== null) talk.memory.splice(Number(forget), 1);
+          if (params.get('memory[do]') === 'clear') talk.memory = [];
+          if (params.get('memory[do]') === 'off') talk.remembers = false;
+          if (params.get('memory[do]') === 'on') talk.remembers = true;
+        }
+        return redirect('/app/chat/memory');
+      }
+      if (path === '/app/chat' && method === 'POST') {
+        if (!session.bearer) return redirect('/');
+        const said = String(params.get('chat[text]') ?? '').trim().slice(0, 300);
+        const talk = chats.get(session.email);
+        if (said && talk) {
+          const add = (from, words, actions = []) => talk.turns.push({ id: `turn-${talk.turns.length + 1}`, from, text: words, actions });
+          add('person', said);
+          if (talk.remembers !== false && /remember that (.{3,80})/i.test(said) && !/\d{4,}/.test(said)) talk.memory.push(said.match(/remember that (.{3,80})/i)[1]);
+          if (/verif|passport|identity|\bid\b/i.test(said)) add('assistant', 'Mock answer: you can verify your identity here.', [{ text: 'Verify your identity', href: '/verify' }]);
+          else if (/passkey|face|touch|sign.?in|method|password/i.test(said)) add('assistant', 'Mock answer: your sign-in methods are here.', [{ text: 'Sign-in methods', href: '/account/two_factor_authentication' }]);
+          else if (/delete|close/i.test(said)) add('assistant', 'Mock answer: you can delete your account here.', [{ text: 'Delete account', href: '/account/delete' }]);
+          else add('assistant', 'The mock has no answer written for that.');
+        }
+        return redirect('/app/chat');
+      }
+      if (path === '/account' || path === '/app/chat' || path === '/app/chat/memory' || path === '/account/two_factor_authentication' || path === '/account/delete') {
         if (!session.bearer) return redirect('/');
         return render(accountPages(session, path));
       }

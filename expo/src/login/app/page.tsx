@@ -3,7 +3,10 @@ import { useEffect } from 'react';
 import { Linking } from 'react-native';
 
 import { feel } from '../../feel';
-import { account, fail, forget, leaveFor, open, park, send, useAccount } from '../account';
+import { account, arrived, fail, forget, leaveFor, open, park, send, useAccount, visit } from '../account';
+import { Arrival } from '../arrival';
+import { Chat } from '../chat';
+import { on } from '../../flags';
 import { webauthn } from '../device';
 import { PARAM } from '../handoff';
 import { initial, shown, SIGN_OUT, type Form, type Submit, type Typed } from '../pages';
@@ -11,8 +14,14 @@ import { Rendered } from '../render';
 import { pages } from '../session';
 import { Button, Screen } from '../ui';
 
+const capture0 = (page: { capture: unknown }) => !!page.capture;
+
 export default function Flow() {
-  const { page, turn, busy, error } = useAccount();
+  const { page, turn, busy, error, kept, arriving } = useAccount();
+  const home = on('chat') && page?.screen === 'account' && !kept && !capture0(page) ? page.chat : null;
+  useEffect(() => {
+    if (home) open(home);
+  }, [home, turn]);
 
   useEffect(() => {
     const target = account().resume;
@@ -41,6 +50,8 @@ export default function Flow() {
   }, [verified, refused, turn]);
 
   const close = () => {
+    const chat = on('chat') ? account().chat : null;
+    if (chat && page?.signedIn && !page.turns) return void open(chat);
     forget();
     router.replace('/');
   };
@@ -67,6 +78,14 @@ export default function Flow() {
       return null;
     }
   };
+
+  if (page.turns && on('chat')) {
+    return (
+      <Arrival play={arriving} front={page.email} onOpened={arrived}>
+        <Chat key={turn} page={page} turns={page.turns} busy={busy} error={error} onSend={send} onOpen={(link) => (to.inside(link.href) ? visit(link.href) : null)} />
+      </Arrival>
+    );
+  }
 
   const follow = (href: string) => (to.inside(href) ? open(href) : /^https?:/i.test(href) ? null : Linking.openURL(href));
 

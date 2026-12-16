@@ -4,8 +4,9 @@ import { Platform } from 'react-native';
 
 import { provideSettings } from './feel/settings';
 import type { Format } from './records/export';
-import type { Body } from './notify/directory';
-import { defaultAlerts, seedNotices, type Alerts, type Notice, type Reason } from './notify/model';
+import type { AgencyId, Body } from './notify/directory';
+import type { Turn } from './notify/assistant';
+import { defaultAlerts, seedNotices, type Alerts, type Notice, type Reason, type Reply } from './notify/model';
 import { scenario, scenarioFor, type Scenario, type ScenarioId } from './scenarios';
 import { activeShare, mailShares, origin, recordRequests, type Address, type Delivery, type RecordRequestId } from './records/routes';
 import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
@@ -99,6 +100,10 @@ type State = {
   /** What agencies sent through Login.gov, newest first, and the ones the person has looked at. */
   notices: Notice[];
   seen: string[];
+  replies: Reply[];
+  closedThreads: string[];
+  unsealed: AgencyId[];
+  turns: Turn[];
   alerts: Alerts;
   sound: boolean;
   haptics: boolean;
@@ -131,6 +136,10 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
       : null,
     notices: proof === 'preset' && chosen.id === 'notices' && !connected ? seedNotices(Date.now()) : [],
     seen: [],
+    replies: [],
+    closedThreads: [],
+    unsealed: [],
+    turns: [],
     alerts: defaultAlerts(),
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
@@ -795,6 +804,32 @@ export function failNotice(id: string) {
 export function reportNotice(id: string, reported: Reason) {
   changeNotice(id, { reported });
 }
+
+export function unseal(agency: AgencyId) {
+  if (!state.unsealed.includes(agency)) set({ ...state, unsealed: [...state.unsealed, agency] });
+}
+
+export function addReply(reply: Reply) {
+  set({ ...state, replies: [...state.replies, reply] });
+}
+
+export function changeReply(id: string, change: Partial<Reply>) {
+  if (state.replies.some((r) => r.id === id && Object.entries(change).some(([k, v]) => r[k as keyof Reply] !== v))) set({ ...state, replies: state.replies.map((r) => (r.id === id ? { ...r, ...change } : r)) });
+}
+
+export function closeThread(thread: string) {
+  if (!state.closedThreads.includes(thread)) set({ ...state, closedThreads: [...state.closedThreads, thread] });
+}
+
+export function addTurn(turn: Turn) {
+  set({ ...state, turns: [...state.turns, turn] });
+}
+
+export function clearTurns() {
+  set({ ...state, turns: [] });
+}
+
+export const walletNow = () => state;
 
 export function setAlerts(change: (alerts: Alerts) => Alerts) {
   set({ ...state, alerts: change(state.alerts) });

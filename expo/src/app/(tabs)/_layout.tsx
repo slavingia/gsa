@@ -14,6 +14,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="records" options={{ title: 'Records' }} />
         <Tabs.Screen name="share" options={{ title: 'Share' }} />
         <Tabs.Screen name="activity" options={{ title: 'Activity' }} />
+        <Tabs.Screen name="chat" options={{ title: 'Chat' }} />
       </Tabs.Protected>
     </Tabs>
   );

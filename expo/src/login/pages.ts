@@ -64,7 +64,20 @@ export type Page = {
   verified: boolean;
   email: string | null;
   csrf: string | null;
+  chat: string | null;
+  turns: Turn[] | null;
 };
+
+export type Turn = { id: string; from: 'assistant' | 'person' | 'notice'; text: string; actions: Link[] };
+
+const FROM = ['assistant', 'person', 'notice'];
+
+function turnsOf(listed: unknown): Turn[] {
+  if (!Array.isArray(listed)) return [];
+  return listed
+    .filter((turn): turn is Turn => !!turn && typeof turn.text === 'string' && FROM.includes(turn.from))
+    .map((turn, index) => ({ id: typeof turn.id === 'string' ? turn.id : `turn-${index}`, from: turn.from, text: turn.text, actions: (Array.isArray(turn.actions) ? turn.actions : []).filter((link) => typeof link?.text === 'string' && typeof link?.href === 'string') }));
+}
 
 type Answer = {
   v?: number;
@@ -81,7 +94,7 @@ type Answer = {
   script?: boolean;
   capture?: Capture | null;
   webauthn?: Webauthn | null;
-  data?: { email?: string; identity_verified?: boolean; pending?: string; in_person?: { path?: string } };
+  data?: { email?: string; identity_verified?: boolean; pending?: string; in_person?: { path?: string }; chat?: { path?: string }; turns?: unknown };
 };
 
 export const VERSIONS = [1, 2];
@@ -90,7 +103,7 @@ const FALLBACK: Submit[] = [{ label: 'Continue', primary: true }];
 
 export function read(url: string, type: string | null | undefined, body: string): Page {
   const path = new URL(url).pathname;
-  const outside: Page = { url, path, screen: 'outside', heading: '', alert: null, errors: [], step: null, body: [], forms: [], links: [], drawable: false, capture: null, webauthn: null, pending: null, inPerson: null, signedIn: false, verified: false, email: null, csrf: null };
+  const outside: Page = { url, path, screen: 'outside', heading: '', alert: null, errors: [], step: null, body: [], forms: [], links: [], drawable: false, capture: null, webauthn: null, pending: null, inPerson: null, chat: null, turns: null, signedIn: false, verified: false, email: null, csrf: null };
   if (!type?.includes('json')) return outside;
   let answer: Answer;
   try {
@@ -128,6 +141,8 @@ export function read(url: string, type: string | null | undefined, body: string)
     verified: !!answer.data?.identity_verified,
     email: answer.data?.email ?? null,
     csrf: answer.csrf_token ?? null,
+    chat: typeof answer.data?.chat?.path === 'string' ? answer.data.chat.path : null,
+    turns: answer.screen === 'chat' ? turnsOf(answer.data?.turns) : null,
   };
 }
 

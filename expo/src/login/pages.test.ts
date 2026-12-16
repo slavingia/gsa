@@ -141,6 +141,33 @@ test('a person who found the app creates an account, proves who they are with a 
   assert.equal(page.screen, 'sign_in');
 });
 
+test('after signing in the server offers a conversation: its turns, actions, ask box, memory and sign-out all come from descriptions', async () => {
+  const base = await mock();
+  const to = connect(base, nodeTransport());
+  const { page: account } = await signUp(base, to);
+  assert.equal(account.chat, '/app/chat');
+  let page = await to.open(account.chat!);
+  assert.deepEqual([page.screen, page.drawable, page.signedIn], ['chat', true, true]);
+  assert.match(page.turns![0].text, /mock/i);
+  assert.deepEqual(page.turns![0].actions.map((link) => link.href), ['/verify', '/account/two_factor_authentication']);
+  assert.deepEqual(page.links.map((link) => link.text), ['Profile', 'Memory']);
+  const ask = page.forms.find((form) => form.id !== SIGN_OUT)!;
+  const box = ask.fields.find(shown)!;
+  const typed = initial(page);
+  page = await to.send(ask, { ...typed, values: { ...typed.values, [box.name]: 'How do I add a passkey? Remember that I use a screen reader' } }, ask.submits[0]);
+  assert.deepEqual(page.turns!.slice(-2).map((turn) => [turn.from, turn.actions.map((link) => link.text)]), [['person', []], ['assistant', ['Sign-in methods']]]);
+  let memory = await to.open(page.links[1].href);
+  assert.deepEqual(memory.body.find((block) => block.type === 'list')?.items, ['Prefers messages in English', 'I use a screen reader']);
+  const forget = memory.forms.find((form) => form.method === 'delete' && form.id !== SIGN_OUT)!;
+  memory = await to.send(forget, initial(memory), forget.submits[0]);
+  assert.deepEqual(memory.body.find((block) => block.type === 'list')?.items, ['I use a screen reader']);
+  const off = memory.forms.find((form) => form.submits[0].label === 'Turn memory off')!;
+  memory = await to.send(off, initial(memory), off.submits[0]);
+  assert.match(memory.body[0].text ?? '', /Memory is off/);
+  assert.deepEqual(read('https://x.example/app/chat', 'application/json', JSON.stringify({ v: 2, screen: 'chat', data: { turns: [{ from: 'agency', text: 'x' }, { from: 'assistant', text: 'y', actions: [{ text: 1 }] }, 'z'] } })).turns, [{ id: 'turn-0', from: 'assistant', text: 'y', actions: [] }]);
+  assert.equal(read('https://x.example/account', 'application/json', JSON.stringify({ v: 2, screen: 'account' })).turns, null);
+});
+
 test('the same person signs in again with a backup code, and no address signs a browser in to the app’s session', async () => {
   const base = await mock();
   const first = connect(base, nodeTransport());

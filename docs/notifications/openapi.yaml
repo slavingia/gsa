@@ -48,9 +48,133 @@ paths:
                       properties:
                         id: { type: string, examples: [dev_39Ox3FDec9Jd] }
                         key: { $ref: '#/components/schemas/PublicKey' }
+                        signing_key: { $ref: '#/components/schemas/PublicKey', description: The key this phone signs replies with. Absent for a phone that cannot reply. }
         '401': { $ref: '#/components/responses/Refused' }
         '404': { $ref: '#/components/responses/Refused' }
         '429': { $ref: '#/components/responses/Limited' }
+  /v1/threads:
+    post:
+      tags: [Agency]
+      summary: Open a conversation with a person
+      description: |
+        A conversation is about one matter. Send messages in it with `POST /v1/notifications` and its id as `thread`.
+        The person sees it once a message in it has been sent, and can reply while it is open. The agency must have
+        registered a key for replies to be sealed to. One person has at most five open conversations with one agency.
+      security: [{ agencyAssertion: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 128 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recipient]
+              additionalProperties: false
+              properties:
+                recipient: { type: string, format: uuid }
+                reference: { type: string, pattern: '^[A-Za-z0-9._-]{1,64}$', description: "The agency's own handle. It must not identify the person." }
+      responses:
+        '201':
+          description: The conversation, open and empty.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Thread' }
+        '200':
+          description: A replay of an earlier request with the same Idempotency-Key.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Thread' }
+        '400': { $ref: '#/components/responses/Refused' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { description: '`no_reply_key`: no key for replies is registered.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/Limited' }
+    get:
+      tags: [Agency]
+      summary: List this agency's conversations
+      security: [{ agencyAssertion: [] }]
+      parameters:
+        - { name: state, in: query, schema: { enum: [open, closed] } }
+        - { name: reference, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+      responses:
+        '200':
+          description: The most recent matches.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  threads: { type: array, items: { $ref: '#/components/schemas/Thread' } }
+  /v1/threads/{id}:
+    get:
+      tags: [Agency]
+      summary: A conversation, without its words
+      security: [{ agencyAssertion: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^thr_[0-9a-f]{32}$' } }
+      responses:
+        '200':
+          description: Who wrote when, and the state of each message.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Thread' }
+        '404': { $ref: '#/components/responses/Refused' }
+  /v1/threads/{id}/close:
+    post:
+      tags: [Agency]
+      summary: Close a conversation
+      description: Neither side can add to a closed conversation. A conversation nobody writes in for 90 days closes by itself.
+      security: [{ agencyAssertion: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^thr_[0-9a-f]{32}$' } }
+      responses:
+        '200':
+          description: The closed conversation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Thread' }
+        '404': { $ref: '#/components/responses/Refused' }
+  /v1/replies:
+    get:
+      tags: [Agency]
+      summary: Sealed replies waiting to be collected
+      description: |
+        Every reply the agency has not yet acknowledged, oldest first. Open each with the agency's reply key, check
+        its signature against `signing_key`, store it, then acknowledge it. A reply not acknowledged in 30 days is
+        deleted.
+      security: [{ agencyAssertion: [] }]
+      parameters:
+        - { name: thread, in: query, schema: { type: string }, description: Only replies in this conversation. }
+      responses:
+        '200':
+          description: The replies.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  replies: { type: array, items: { $ref: '#/components/schemas/Reply' } }
+  /v1/replies/{id}/ack:
+    post:
+      tags: [Agency]
+      summary: Confirm a reply was received
+      description: The service deletes its sealed copy, and the person's phone shows that the agency has the reply.
+      security: [{ agencyAssertion: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^rpl_[0-9a-f]{32}$' } }
+      responses:
+        '200':
+          description: Acknowledged.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  state: { enum: [received, expired] }
+        '404': { $ref: '#/components/responses/Refused' }
   /v1/notifications:
     post:
       tags: [Agency]
@@ -141,7 +265,8 @@ paths:
       tags: [Agency]
       summary: Be told about state changes
       description: |
-        Each change is a `POST` of `{ "type": "notification.state", "notification": Notification }` with the header
+        Each change is a `POST` of `{ "type": "notification.state", "notification": Notification }`, and each reply
+        from a person is a `POST` of `{ "type": "thread.reply", "reply": Reply }`, with the header
         `Login-Notify-Signature: t=<unix seconds>,v1=<hex HMAC-SHA-256 of "<t>.<body>" with the secret>`. Delivery is
         attempted once; poll for anything that matters. Send `{ "url": null }` to stop.
       security: [{ agencyAssertion: [] }]
@@ -256,6 +381,7 @@ paths:
               properties:
                 account: { type: string, examples: [jordan] }
                 key: { $ref: '#/components/schemas/PublicKey' }
+                signing_key: { $ref: '#/components/schemas/PublicKey', description: An ECDSA P-256 key this phone signs replies with. Without one the phone can read and cannot reply. }
                 language: { type: string, enum: [en, es], default: en }
                 push: { $ref: '#/components/schemas/Push' }
       responses:
@@ -318,10 +444,79 @@ paths:
                         recipient: { type: string }
                         category: { $ref: '#/components/schemas/Category' }
                         template: { type: string }
+                        thread: { type: string, description: "The conversation this message is in, if any. It is part of the envelope's context." }
                         title: { type: string, description: The template's line in the phone's language. }
                         receipt: { type: boolean }
                         sent_at: { type: string, format: date-time }
                         envelope: { $ref: '#/components/schemas/Envelope' }
+  /v1/device/threads:
+    get:
+      tags: [Phone]
+      summary: This person's conversations and what became of their replies
+      security: [{ deviceToken: [] }]
+      responses:
+        '200':
+          description: Conversations in which the person has been sent a message.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  threads:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        agency: { type: string }
+                        recipient: { type: string }
+                        state: { enum: [open, closed] }
+                        replies:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id: { type: string }
+                              device: { type: string }
+                              state: { enum: [sent, received, expired] }
+                              sent_at: { type: string, format: date-time }
+  /v1/device/threads/{id}/replies:
+    post:
+      tags: [Phone]
+      summary: Reply in a conversation
+      description: |
+        The envelope is sealed to the agency's reply key from the directory and signed with this phone's signing key.
+        Its context is the lines `login-notify/1`, agency, recipient, `reply`, `reply`, device id and conversation id.
+        The service checks the signature and cannot open the envelope. At most ten replies wait uncollected in one
+        conversation.
+      security: [{ deviceToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^thr_[0-9a-f]{32}$' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [envelope]
+              additionalProperties: false
+              properties:
+                envelope: { $ref: '#/components/schemas/Envelope' }
+      responses:
+        '201':
+          description: Held for the agency.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  state: { const: sent }
+                  sent_at: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { description: '`thread_closed`, or `no_signing_key` for a phone that enrolled without one.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/Limited' }
   /v1/device/notifications/{id}/ack:
     post:
       tags: [Phone]
@@ -446,13 +641,16 @@ components:
       type: object
       description: |
         A message sealed to one phone. `context` is the lines `login-notify/1`, agency, recipient, category, template
-        and device id joined by a newline. The key is HKDF-SHA-256 over the ECDH secret of `epk` and the phone's key,
+        and device id joined by a newline, followed by the conversation id for a message in a conversation. The key is HKDF-SHA-256 over the ECDH secret of `epk` and the phone's key,
         with `salt` and with `context` as info. `ct` is AES-256-GCM of the JSON message with `iv` and with `context`
         as additional data. `sig` is the agency's ECDSA P-256 SHA-256 signature, as raw r and s, over `context`, `epk`,
         `salt`, `iv` and `ct` joined by newlines. Every value is base64url without padding.
 
-        The message inside is `{ "title": string, "text": string, "action"?: { "label": string, "url": string } }`.
-        The app drops an action whose URL is not https on one of the agency's registered domains.
+        The message inside is `{ "title": string, "text": string, "action"?: { "label": string, "url": string },
+        "choices"?: string[] }`. The app drops an action whose URL is not https on one of the agency's registered
+        domains. `choices` are up to three short answers the person can tap instead of typing. A reply's envelope
+        has the same shape, sealed to the agency and signed by the phone, and holds `{ "text": string, "n": integer }`,
+        where `n` counts the person's replies in the conversation.
       required: [v, epk, salt, iv, ct, sig]
       properties:
         v: { const: 1 }
@@ -468,6 +666,7 @@ components:
       properties:
         recipient: { type: string, format: uuid }
         template: { type: string, description: One of the agency's registered templates. It sets the category and the lock-screen line. }
+        thread: { type: string, description: "A conversation this agency opened with this recipient. A message that answers the person's reply does not count against the daily quota. It cannot be scheduled." }
         envelopes:
           type: object
           description: One envelope per device id from the recipient's keys. `{}` when there were none.
@@ -483,6 +682,7 @@ components:
         recipient: { type: string }
         template: { type: string }
         category: { $ref: '#/components/schemas/Category' }
+        thread: { type: string }
         reference: { type: string }
         created_at: { type: string, format: date-time }
         send_at: { type: string, format: date-time }
@@ -494,6 +694,35 @@ components:
             properties:
               state: { $ref: '#/components/schemas/State' }
               at: { type: string, format: date-time }
+    Thread:
+      type: object
+      properties:
+        id: { type: string, examples: [thr_0123456789abcdef0123456789abcdef] }
+        state: { enum: [open, closed] }
+        recipient: { type: string }
+        reference: { type: string }
+        created_at: { type: string, format: date-time }
+        closed_at: { type: string, format: date-time }
+        awaiting_you: { type: boolean, description: The person wrote last. }
+        messages:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, description: "A notification id for the agency's messages, a reply id for the person's." }
+              from: { enum: [agency, person] }
+              at: { type: string, format: date-time }
+              state: { type: string, description: 'A notification state, or sent, received or expired for a reply.' }
+    Reply:
+      type: object
+      properties:
+        id: { type: string, examples: [rpl_0123456789abcdef0123456789abcdef] }
+        thread: { type: string }
+        recipient: { type: string }
+        device: { type: string }
+        signing_key: { $ref: '#/components/schemas/PublicKey' }
+        sent_at: { type: string, format: date-time }
+        envelope: { $ref: '#/components/schemas/Envelope' }
     Agency:
       type: object
       properties:
@@ -501,6 +730,9 @@ components:
         name: { type: string }
         domains: { type: array, items: { type: string } }
         key: { $ref: '#/components/schemas/PublicKey' }
+        box:
+          description: The key replies are sealed to. Null for an agency that has not registered one and so cannot open a conversation.
+          oneOf: [{ $ref: '#/components/schemas/PublicKey' }, { type: 'null' }]
         templates:
           type: object
           additionalProperties:
@@ -533,6 +765,11 @@ components:
       type: object
       properties:
         names: { type: boolean, description: Show the agency and its line on the lock screen. When false every notification reads "You have a new message". }
+        receipts: { type: boolean, description: Let an agency learn that a message in a conversation was opened. False to begin with. }
+        muted:
+          type: object
+          description: "true delivers an agency's messages without an alert. The agency is not told."
+          additionalProperties: { type: boolean }
         agencies:
           type: object
           description: false stops an agency. Absent means allowed.

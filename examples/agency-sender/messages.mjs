@@ -15,3 +15,18 @@ export const MESSAGES = {
 };
 
 export const OFF_SITE = { label: 'Confirm your details', url: 'https://irs-refunds.example.com/confirm' };
+
+export const CONVERSATIONS = {
+  state: {
+    question: { title: 'One question before we mail your passport', text: 'Your application lists two addresses: 419 Flintleaf Ln in Provo and 68 Elkstone Dr in Ogden. Which one should we mail your new passport to?', choices: ['419 Flintleaf Ln, Provo', '68 Elkstone Dr, Ogden'] },
+    answer: { title: 'Thanks, that’s all we needed', text: 'We’ll mail your new passport to the address you chose. It should arrive in about two weeks, and there is nothing else you need to do.' },
+  },
+  'utah-dws': {
+    question: { title: 'One question about your review', text: 'Your review lists a job that ended in March. Has anyone in your household started a new job since then? A yes or no is enough.', choices: ['Yes', 'No'] },
+    answer: { title: 'Thanks, that’s all we needed', text: 'We added your answer to your review. A paper notice with our decision is coming by mail too.' },
+  },
+  irs: {
+    question: { title: 'One question about your mailing address', text: 'A letter we mailed you came back. Is 68 Elkstone Dr in Ogden still the right address for paper mail?', choices: ['Yes, it is', 'No, I moved'] },
+    answer: { title: 'Thanks, that’s all we needed', text: 'We’ll keep that address on file. Nothing else is needed from you.' },
+  },
+};

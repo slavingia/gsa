@@ -6,9 +6,11 @@ export const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/
 
 export const CATEGORIES = ['security', 'action_required', 'status', 'general'];
 
-export function contextOf({ agency, recipient, category, template, device }) {
-  return ['login-notify/1', agency, recipient, category, template, device].join('\n');
+export function contextOf({ agency, recipient, category, template, device, thread }) {
+  return ['login-notify/1', agency, recipient, category, template, device, ...(thread ? [thread] : [])].join('\n');
 }
+
+export const replyContext = ({ agency, recipient, device, thread }) => ({ agency, recipient, category: 'reply', template: 'reply', device, thread });
 
 function signed(context, e) {
   return text.encode([context, e.epk, e.salt, e.iv, e.ct].join('\n'));
@@ -27,6 +29,20 @@ export async function makeDeviceKey(extractable = false) {
 export async function makeSigningKey() {
   const pair = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   return { privateJwk: await subtle.exportKey('jwk', pair.privateKey), jwk: publicJwk(await subtle.exportKey('jwk', pair.publicKey)) };
+}
+
+export async function makeBoxKey() {
+  const pair = await subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  return { privateJwk: await subtle.exportKey('jwk', pair.privateKey), jwk: publicJwk(await subtle.exportKey('jwk', pair.publicKey)) };
+}
+
+export function importBoxKey(privateJwk) {
+  return subtle.importKey('jwk', { ...privateJwk, key_ops: ['deriveBits'] }, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+}
+
+export async function signedBy({ envelope, context, signerJwk }) {
+  const verifier = await subtle.importKey('jwk', publicJwk(signerJwk), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  return subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, verifier, unb64u(envelope.sig), signed(contextOf(context), envelope));
 }
 
 export function publicJwk({ kty, crv, x, y }) {

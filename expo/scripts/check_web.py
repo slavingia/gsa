@@ -189,7 +189,7 @@ class Wallet:
         )
         extras = [term for term in ("sample", "simulated", "test key", "this demo", "prototype", "proposed") if term in copy]
         self.expect(f"{name} does not call itself a sample", extras, [])
-        fields = self.page.locator('input:visible, textarea:visible, [contenteditable="true"]:visible')
+        fields = self.page.locator('input:visible:not([aria-label="Describe what you need"]):not([aria-label="Ask anything"]):not([aria-label^="Reply to "]), textarea:visible, [contenteditable="true"]:visible')
         self.expect(f"{name} asks for no personal details", fields.count(), 0)
         unnamed = self.page.locator('[role="button"], [role="radio"], [role="switch"], [role="tab"]').evaluate_all(
             "items => items.filter(item => !item.ariaLabel?.trim() && !item.textContent.trim()).length"
@@ -1412,7 +1412,7 @@ def keyboard_cases(w: Wallet):
     press("Shift+Tab")
     focus("Share")
     press("End")
-    selected("Activity")
+    selected("Chat")
     press("Home")
     selected("Wallet")
     w.step("keyboard tabs, switches and Close")
@@ -3834,6 +3834,7 @@ def income(w: Wallet):
 def notices(w: Wallet):
     page = w.page
     alert = "Login.gov now IRS: An update about your refund"
+    reply = "The Ogden one, 68 Elkstone Dr"
 
     def switch(label):
         return w.visible(page.get_by_role("switch", name=label, exact=True))
@@ -3841,64 +3842,118 @@ def notices(w: Wallet):
     for height in (844, 664):
         page.set_viewport_size({"width": 390, "height": height})
         page.goto(w.url + "?start=notices")
-        w.see("Agencies reach you here through Login.gov.")
+        w.see("Whatever you need from government, start here.")
         page.get_by_text("Hold to choose a person").wait_for(state="detached")
         page.evaluate("document.fonts.ready")
-        w.expect("the start lands on the inbox", w.at("/notifications"), True)
+        w.expect("the start lands on Chat", w.at("/chat"), True)
+        w.expect("Chat is the selected tab", page.get_by_role("tab", name="Chat", selected=True).count(), 1)
         w.see("A review is due soon")
-        w.see("An update on your application")
+        w.see("A question about your application")
         w.expect("nothing arrives before its time", w.held(alert), False)
         w.visible(page.get_by_label(alert)).wait_for()
         w.expect("the static page registers no service worker", page.evaluate("navigator.serviceWorker.getRegistrations().then(r => r.length)"), 0)
-        w.step(f"notification arrives at {height}", 500)
+        w.step(f"chat with a message arriving at {height}", 500)
         w.tap_label(alert, wait=300)
+        w.expect("the banner opens the conversation", "/conversation" in page.url, True)
         w.see("The rest is sealed. Look at your phone to read it.")
         w.expect("the words stay sealed until the face check", page.get_by_text("Your refund is ready to claim").count(), 0)
         w.see("Your refund is ready to claim")
         w.see("Signed by IRS and checked on this phone.")
-        w.see("IRS is not told whether you opened this.")
-        w.in_view("Choose an account")
-        w.in_view("I wasn’t expecting this")
-        w.step(f"notification opened at {height}", 500)
+        w.see("You can reply when IRS asks you something.")
+        w.expect("nothing to reply to means no reply box", page.get_by_label("Reply to IRS").count(), 0)
+        w.step(f"agency conversation at {height}", 500)
         w.tap("I wasn’t expecting this", wait=600)
         w.see("This goes to Login.gov, not to the sender.")
-        w.step(f"report reasons at {height}", 400)
         w.tap("It asks for something it shouldn’t", wait=500)
         w.see("Login.gov will look into it")
-        w.expect("IRS may still send", switch("Notifications from IRS").get_attribute("aria-checked"), "true")
         switch("Notifications from IRS").click()
         w.see("Off. IRS will reach you another way.")
-        w.step(f"notification reported at {height}", 400)
         w.tap("Done", wait=600)
         w.see("You reported this")
         w.tap_label("Back", wait=600)
-        w.see("Earlier")
+
+        w.tap_label("State Department. A question about your application", wait=300)
+        w.see("Sealed until this phone unlocks it.")
+        w.expect("the question stays sealed until the face check", page.get_by_text("One question before we mail your passport").count(), 0)
+        w.step(f"conversation sealed at {height}", 300)
+        w.see("One question before we mail your passport")
+        w.see("Your passport renewal was approved")
+        w.see("Only you and State Department can read this.")
+        box = w.visible(page.get_by_label("Reply to State Department", exact=True))
+        expect(box, "the reply box fits on screen").to_be_in_viewport(ratio=1)
+        send = w.visible(page.get_by_role("button", name="Send reply", exact=True))
+        send.click()
+        w.expect("an empty reply is not sent", page.get_by_text("Sent, sealed to State Department").count(), 0)
+        w.see("68 Elkstone Dr, Ogden")
+        if height == 844:
+            box.fill(reply)
+            w.step(f"reply typed at {height}", 300)
+            send.click()
+        else:
+            reply = "68 Elkstone Dr, Ogden"
+            w.step(f"reply offered at {height}", 300)
+            w.tap_label("Reply: 68 Elkstone Dr, Ogden", wait=200, exact=True)
+        w.expect("answers on offer leave once one is sent", page.get_by_label("Reply: 419 Flintleaf Ln, Provo", exact=True).count(), 0)
+        w.see(reply)
+        w.see("Received by State Department")
+        w.expect("the box is empty again", box.input_value(), "")
+        w.step(f"reply sent at {height}", 300)
+        w.see("Thanks, that’s all we needed")
+        w.see("Never send a password or a sign-in code")
+        w.step(f"agency answered at {height}", 500)
+        switch("Mute State Department").click()
+        w.see("Messages arrive here without a sound or a banner")
+        w.tap_label("Back", wait=600)
+        w.visible(page.get_by_label("State Department. Thanks, that’s all we needed", exact=False)).wait_for()
+        w.tap_label("Utah DWS. A review is due soon", wait=600)
+        w.see("Start the review")
+        w.tap("Start the review", wait=700)
+        w.see("Utah Medicaid review")
+        w.expect("the review message opens the request", w.at("/renewal"), True)
+        w.tap_label("Close", wait=600)
+        w.tap_label("Back", wait=600)
+
+        w.visible(page.get_by_label("Describe what you need", exact=True)).fill("How do I renew my passport?")
+        w.visible(page.get_by_role("button", name="Ask", exact=True)).click()
+        w.see("Most adults can renew a passport online or by mail")
+        w.see("usa.gov: Renew an adult passport")
+        w.see("Open your conversation with the State Department")
+        w.step(f"an answer with its source at {height}", 500)
+        ask = w.visible(page.get_by_label("Ask anything", exact=True))
+        ask.fill("I moved. How do I update my address?")
+        ask.press("Enter")
+        w.see("usps.com: Change your address")
+        w.see("Update your address here")
+        ask.fill("What is the weather?")
+        ask.press("Enter")
+        w.see("I only have answers written for a few questions so far.")
+        w.step(f"a question with no written answer at {height}", 400)
+        w.tap_label("Update your address here", wait=700, exact=True)
+        w.expect("a step in an answer opens its flow", w.at("/address"), True)
+        w.tap_label("Close", wait=600)
+        w.tap("Clear these questions", wait=400)
+        w.see("Ask in your own words.")
+        w.tap_label("Back", wait=600)
+        w.expect("cleared questions leave the list", page.get_by_text("Your questions").count(), 0)
+
         w.tap("Notification settings", wait=700)
         w.see("Agencies are not told what you choose here.")
         w.see("Always on, so a sign-in is never missed")
         w.expect("security alerts have no switch", page.get_by_role("switch", name="Security alerts", exact=True).count(), 0)
         w.expect("the report turned IRS off here too", switch("Notifications from IRS").get_attribute("aria-checked"), "false")
+        w.expect("the conversation’s mute shows here too", switch("Mute State Department").get_attribute("aria-checked"), "true")
         switch("Status updates").click()
         w.expect("status updates are off", switch("Status updates").get_attribute("aria-checked"), "false")
         switch("Quiet hours").click()
         w.see("10 PM to 8 AM")
         w.tap("10 PM to 8 AM", wait=300)
+        switch("Tell the agency I read it").click()
+        w.see("In a conversation, the agency sees that you opened its message")
         switch("Show who it’s from").click()
         w.see("Only “You have a new message”")
         w.see("A notification is never the only notice.")
         w.step(f"notification settings at {height}", 400)
         w.tap_label("Back", wait=600)
-        w.tap_label("State Department. An update on your application", wait=300)
-        w.see("Your passport renewal was approved")
-        w.see("State Department is not told whether you opened this.")
-        w.step(f"second notification at {height}", 400)
-        w.tap("See your passport", wait=700)
-        w.expect("a link to the sender’s own site opens the screen for it", w.at("/passport"), True)
-        w.tap_label("Back", wait=600)
-        w.tap_label("Back", wait=600)
-        w.tap_label("Utah DWS. A review is due soon", wait=700)
-        w.see("Utah Medicaid review")
-        w.expect("the review notice opens the request", w.at("/renewal"), True)
 
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(w.url + "?start=verified")
@@ -3906,20 +3961,18 @@ def notices(w: Wallet):
     page.get_by_text("Hold to choose a person").wait_for(state="detached")
     page.wait_for_timeout(2600)
     w.expect("no notice arrives in another start", page.get_by_label("Login.gov now", exact=False).count(), 0)
-    w.tap_label("Account and settings", wait=500)
-    w.tap_label("Notifications, 1 new", wait=600)
+    w.tap("Chat", wait=600)
     w.see("A review is due soon")
-    w.expect("only the review is waiting", page.get_by_text("An update on your application").count(), 0)
-    w.step("inbox in an ordinary wallet", 400)
+    w.expect("only the review is waiting", page.get_by_text("A question about your application").count(), 0)
+    w.step("chat in an ordinary wallet", 400)
 
     page.goto(w.url + "?start=ana-verified")
     w.see("Verified person")
     page.get_by_text("Hold to choose a person").wait_for(state="detached")
-    w.tap_label("Account and settings", wait=500)
-    w.tap_label("Notifications", wait=600)
+    w.tap("Chat", wait=600)
+    w.see("Hello, Ana")
     w.see("Nothing yet. When an agency you use has news for you, it shows up here.")
-    w.step("empty inbox", 400)
-
+    w.step("empty chat", 400)
 
 PEOPLE = [
     ("first", "First IRS sign-in", "", "Sign in to your account"),
@@ -3930,7 +3983,7 @@ PEOPLE = [
     ("income", "Income proof for a fee waiver", "/income-request", "Juniper Pool fee waiver"),
     ("refund", "Refund ready to claim", "/refund", "Where should it go?"),
     ("records", "Records to see and share", "/records", "See what agencies keep."),
-    ("notices", "Notifications from three agencies", "/notifications", "Agencies reach you here through Login.gov."),
+    ("notices", "Chat with three agencies", "/chat", "Whatever you need from government, start here."),
     ("casey", "Passport first", "", "Sign in to your account"),
     ("casey-verified", "Name change and a military ID", "", "Names differ"),
     ("ana", "No Social Security number", "", "Sign in to your account"),
@@ -4020,9 +4073,9 @@ def personas(w: Wallet):
             w.tap_label("Back")
         elif path == "/records":
             w.tap("Wallet")
-        elif path == "/notifications":
+        elif path == "/chat":
             w.tap_label("Dismiss notification", 400)
-            w.tap_label("Back", 500)
+            w.tap("Wallet")
         if start in ("first", "casey", "ana"):
             continue
         if start in ("renewal", "mismatch"):

@@ -325,6 +325,33 @@ Five things were found while bringing the app in line. The draft fixed the first
 
 Still the app's own limits: `platform: false` (a security key) is not built, and the app says to add one on the website; `algorithms` must include ES256 (`-7`); `timeout` has no equivalent in the system request and is not used.
 
+#### A conversation after sign-in (a request; nothing here exists on the server)
+
+After signing in, the app shows one full-screen conversation instead of an account page, when the server offers one. The app holds no answers of its own, calls no model and names no vendor: every turn comes from the configured server, and where the server offers none the app shows the account page as before. `idp-mock` plays this so the browser checks can run; every answer it gives is written into the mock and says so on screen.
+
+The contract is the page description, with three additions:
+
+| Addition | What the app does with it |
+| --- | --- |
+| `data.chat.path` on any signed-in description | When the person lands on the `account` screen after signing in or finishing a step, the app opens this path instead. A link the person chose from the conversation's menu (Profile) still shows the account page |
+| A description with `screen: "chat"` and `data.turns` | Drawn as the conversation. A turn is `{ id, from, text, actions }`; `from` is `assistant`, `person` or `notice` (a line saying what happened, such as "Your identity is verified."); `actions` are links, each to a described page or to a step the app captures itself. Anything else in `from` is dropped |
+| The description's own `forms` and `links` | The one form with a single shown field is the composer: the app posts what was typed in that field, by the name the server gave. `links` (Profile, Memory) and the `sign_out` form are the only chrome, behind one button |
+
+Memory is a described page like any other (`/app/chat/memory` in the mock): a list of what is kept, a `delete` form for each item, one form to forget everything and one to turn memory off or on. The app stores none of it.
+
+The app keeps one continuing conversation, which is whatever the server returns; there is no history list or "new chat" in the app.
+
+Messages from agencies are not part of this contract. They are sealed to the phone and signed by the agency ([the notification design](../notifications/messages.md)), so they cannot arrive as turns the sign-in server can read. They are not yet shown in the production conversation; when they are, each must be drawn as a card naming the agency, shown only after its signature checks, and never styled as the assistant's own turn. A form described by a published schema would open from an action in the same way; that is not built here.
+
+Open questions, none of them answered here:
+
+1. Who answers: a person, a rules engine, a model, and which office is accountable for what it says.
+2. What is logged, for how long, and whether a typed question is a federal record.
+3. Whether a question from a signed-in person can be handled without being tied to their account.
+4. What an assistant may never do. At the least: decide or predict eligibility, give legal advice, change an account without the person completing the described page themselves, or ask for a password or a one-time code in the conversation.
+5. What may never be remembered. At the least: document numbers, Social Security numbers, face pictures, anything read from a chip, passwords and codes. Retention and records rules for memory are open.
+6. How a person tells an assistant's turn from an agency's message and from a notice the server wrote about their own account.
+
 #### `webauthn` on a description
 
 ```

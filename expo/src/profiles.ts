@@ -8,6 +8,7 @@ export const PROFILES: Record<Profile, { name: string; routes: string; about: st
 export const ABOUT: Record<Flag, string> = {
   appHandoff: 'Arrive from the website by a link that names a short-lived session, and hand the result back',
   formsClient: 'The client that drives the website’s own sign-in forms from the app',
+  chat: 'What a person sees after signing in: a conversation whose turns and actions come from the server.',
   signIn: 'Sign in with an email address, a password and a second step',
   createAccount: 'Create an account and set up a second step',
   accountManagement: 'The account page, its sign-in methods and sign out',

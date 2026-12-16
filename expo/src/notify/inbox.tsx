@@ -1,13 +1,13 @@
-import { router } from 'expo-router';
+import { router, useGlobalSearchParams, usePathname } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Notification } from '../components/portal/review';
 import { feel, timeline } from '../feel';
-import { alertsNow, dismissReviewAlert, receiveNotice, reviewSession, seeNotice, useReview, useWallet } from '../store';
+import { alertsNow, dismissReviewAlert, receiveNotice, reviewSession, useReview, useWallet } from '../store';
 import { collect, connect, onPush, useLink } from './device';
-import { agency } from './directory';
-import { ARRIVING, interrupts, type Notice } from './model';
+import { agency, type AgencyId } from './directory';
+import { ARRIVING, interrupts, type Notice, type Reply } from './model';
 
 export type Listed = Notice & { read: boolean };
 
@@ -30,8 +30,41 @@ export function useNotices(): Listed[] {
   }, [notices, seen, sessions, found?.renewal.status]);
 }
 
-export function openNotice(notice: Notice) {
-  seeNotice(notice.id);
+export type Conversation = { agency: AgencyId; name: string; notices: Listed[]; replies: Reply[]; last: number; line: string; unread: number };
+
+export function useConversations(): Conversation[] {
+  const notices = useNotices();
+  const { replies } = useWallet();
+  return useMemo(() => {
+    const found = new Map<AgencyId, Conversation>();
+    for (const n of [...notices].reverse()) {
+      const c = found.get(n.agency) ?? { agency: n.agency, name: agency(n.agency)?.name ?? 'Login.gov', notices: [], replies: [], last: 0, line: '', unread: 0 };
+      c.notices.push(n);
+      c.last = n.at;
+      c.line = n.body?.title ?? n.title;
+      if (!n.read) c.unread += 1;
+      found.set(n.agency, c);
+    }
+    for (const r of replies) {
+      const c = found.get(r.agency);
+      if (!c) continue;
+      c.replies.push(r);
+      if (r.at >= c.last) {
+        c.last = r.at;
+        c.line = `You: ${r.text}`;
+      }
+    }
+    return [...found.values()].sort((a, b) => b.last - a.last);
+  }, [notices, replies]);
+}
+
+export const useUnread = () => useNotices().filter((n) => !n.read).length;
+
+export function openNotice(notice: Pick<Notice, 'agency'>) {
+  router.push({ pathname: '/conversation', params: { with: notice.agency } });
+}
+
+export function actOn(notice: Notice) {
   if (notice.opens === 'session') {
     reviewSession(Number(notice.id.split('-')[1]));
     if (router.canDismiss()) router.dismissAll();
@@ -39,7 +72,7 @@ export function openNotice(notice: Notice) {
   } else if (notice.opens === 'renewal') {
     dismissReviewAlert();
     router.push('/renewal');
-  } else router.push({ pathname: '/notification', params: { id: notice.id } });
+  }
 }
 
 export function lockLine(notice: Pick<Notice, 'agency' | 'title'>, names: boolean) {
@@ -53,7 +86,10 @@ export function Arrivals() {
   const insets = useSafeAreaInsets();
   const [shown, setBanner] = useState<{ notice: Notice; wallet: string } | null>(null);
   const wallet = `${personaId}-${opening}`;
-  const banner = shown?.wallet === wallet ? shown.notice : null;
+  const path = usePathname();
+  const { with: talking } = useGlobalSearchParams<{ with?: string }>();
+  const reading = path === '/conversation' ? talking : null;
+  const banner = shown?.wallet === wallet && shown.notice.agency !== reading ? shown.notice : null;
   const live = surface === 'wallet' && !!proof && !handoff;
 
   const arrive = useCallback((fresh: Notice[]) => {

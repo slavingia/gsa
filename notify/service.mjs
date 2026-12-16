@@ -1,7 +1,7 @@
 import { createHash, createHmac, createPublicKey, randomBytes, randomUUID, timingSafeEqual, verify } from 'node:crypto';
 
-import { ACCOUNTS, AGENCIES, PLAINTEXT_FIELDS, QUOTAS } from './directory.mjs';
-import { publicJwk, unb64u } from './envelope.mjs';
+import { ACCOUNTS, AGENCIES, PLAINTEXT_FIELDS, QUOTAS, THREADS } from './directory.mjs';
+import { publicJwk, replyContext, signedBy, unb64u } from './envelope.mjs';
 
 export class Refused extends Error {
   constructor(status, code, message, extra) {
@@ -20,6 +20,8 @@ const iso = (ms) => new Date(ms).toISOString();
 export const DEFAULT_PREFS = () => ({
   names: true,
   agencies: {},
+  muted: {},
+  receipts: false,
   categories: { security: true, action_required: true, status: true, general: true },
   quiet: { on: false, start: '21:00', end: '07:00', zone: 'America/Denver' },
 });
@@ -43,15 +45,17 @@ function checkEnvelope(e) {
 }
 
 export class Service {
-  constructor({ keys, secret, now = Date.now, push = async () => ({ ok: false }), webhook = async () => {}, audit = () => {}, audience = 'login-notify', quotas = QUOTAS, perMinute = 120 }) {
+  constructor({ keys, boxes = {}, secret, now = Date.now, push = async () => ({ ok: false }), webhook = async () => {}, audit = () => {}, audience = 'login-notify', quotas = QUOTAS, perMinute = 120 }) {
     Object.assign(this, { secret, now, push, webhook, sink: audit, audience, quotas, perMinute });
-    this.agencies = new Map(AGENCIES.map((a) => [a.id, { ...a, key: keys[a.id] ? publicJwk(keys[a.id]) : null, webhook: null }]));
+    this.agencies = new Map(AGENCIES.map((a) => [a.id, { ...a, key: keys[a.id] ? publicJwk(keys[a.id]) : null, box: boxes[a.id] ? publicJwk(boxes[a.id]) : null, webhook: null }]));
     this.accounts = new Map(ACCOUNTS.map((a) => [a.id, a]));
     this.subs = new Map();
     for (const a of AGENCIES) for (const p of ACCOUNTS) this.subs.set(`${a.id}\n${this.sub(a.id, p.id)}`, p.id);
     this.devices = new Map();
     this.prefs = new Map();
     this.notices = new Map();
+    this.threads = new Map();
+    this.replies = new Map();
     this.idempotency = new Map();
     this.reports = [];
     this.seen = new Map();
@@ -79,7 +83,7 @@ export class Service {
   }
 
   directory() {
-    return [...this.agencies.values()].map(({ id, name, domains, templates, key }) => ({ id, name, domains, templates, key }));
+    return [...this.agencies.values()].map(({ id, name, domains, templates, key, box }) => ({ id, name, domains, templates, key, box }));
   }
 
   authenticate(header) {
@@ -126,10 +130,10 @@ export class Service {
 
   recipientKeys(agency, recipient) {
     const account = this.accountFor(agency, recipient);
-    return { recipient, devices: this.reachable(agency, account).map((d) => ({ id: d.id, key: d.key })) };
+    return { recipient, devices: this.reachable(agency, account).map((d) => ({ id: d.id, key: d.key, ...(d.signing ? { signing_key: d.signing } : {}) })) };
   }
 
-  send(agency, idempotencyKey, request) {
+  once(agency, idempotencyKey, request, again, make) {
     if (typeof idempotencyKey !== 'string' || idempotencyKey.length < 8 || idempotencyKey.length > 128) throw new Refused(400, 'no_idempotency_key', 'Send an Idempotency-Key header of 8 to 128 characters');
     if (!request || typeof request !== 'object') throw new Refused(400, 'bad_request', 'Send a JSON object');
     const plain = PLAINTEXT_FIELDS.find((f) => f in request);
@@ -139,11 +143,26 @@ export class Service {
     const before = this.idempotency.get(key);
     if (before) {
       if (before.fingerprint !== fingerprint) throw new Refused(422, 'idempotency_mismatch', 'This Idempotency-Key was used for a different request');
-      return { ...this.view(this.notices.get(before.id)), replayed: true };
+      return { ...again(before.id), replayed: true };
     }
+    const id = make();
+    this.idempotency.set(key, { fingerprint, id });
+    return again(id);
+  }
+
+  send(agency, idempotencyKey, request) {
+    return this.once(agency, idempotencyKey, request, (id) => this.view(this.notices.get(id)), () => this.accept(agency, request));
+  }
+
+  accept(agency, request) {
     const template = agency.templates[request.template];
     if (!template) throw new Refused(400, 'unknown_template', `Register the template first. Yours are: ${Object.keys(agency.templates).join(', ')}`);
     const account = this.accountFor(agency, request.recipient);
+    const thread = request.thread === undefined ? null : this.ownedThread(agency, request.thread);
+    if (thread && thread.recipient !== request.recipient) throw new Refused(400, 'wrong_recipient', 'This conversation is with someone else');
+    if (thread && thread.state !== 'open') throw new Refused(409, 'thread_closed', 'This conversation is closed. Open a new one');
+    if (thread && request.send_at !== undefined) throw new Refused(400, 'bad_send_at', 'A message in a conversation is sent now');
+    const answering = thread?.awaiting === true;
     const now = this.now();
     const sendAt = request.send_at === undefined ? now : Date.parse(request.send_at);
     if (Number.isNaN(sendAt) || sendAt > now + 30 * DAY) throw new Refused(400, 'bad_send_at', 'send_at must be a time within 30 days');
@@ -157,22 +176,27 @@ export class Service {
       if (this.devices.get(device)?.account === account) envelopes[device] = checkEnvelope(envelope);
     }
     const day = Math.floor(now / DAY);
-    const sent = [...this.notices.values()].filter((n) => n.agency === agency.id && n.account === account && n.category === template.category && Math.floor(n.created / DAY) === day && n.state !== 'cancelled').length;
-    if (sent >= this.quotas[template.category]) throw new Refused(429, 'quota', `One person gets at most ${this.quotas[template.category]} ${template.category} notifications a day from one agency`, { retry_after: Math.ceil(((day + 1) * DAY - now) / 1000) });
+    const sent = [...this.notices.values()].filter((n) => n.agency === agency.id && n.account === account && n.category === template.category && Math.floor(n.created / DAY) === day && n.state !== 'cancelled' && !n.answering).length;
+    if (!answering && sent >= this.quotas[template.category]) throw new Refused(429, 'quota', `One person gets at most ${this.quotas[template.category]} ${template.category} notifications a day from one agency`, { retry_after: Math.ceil(((day + 1) * DAY - now) / 1000) });
     const notice = {
       id: `ntf_${randomUUID().replaceAll('-', '')}`,
-      agency: agency.id, account, recipient: request.recipient, template: request.template, category: template.category, receipt: template.receipt === true,
+      agency: agency.id, account, recipient: request.recipient, template: request.template, category: template.category,
+      receipt: thread ? this.prefsOf(account).receipts === true : template.receipt === true, thread: thread?.id, answering,
       reference: request.reference, created: now, sendAt: start, expiresAt, envelopes, state: sendAt > now ? 'scheduled' : 'accepted', events: [], pushed: {},
     };
     notice.events.push({ state: notice.state, at: now });
     this.notices.set(notice.id, notice);
-    this.idempotency.set(key, { fingerprint, id: notice.id });
+    if (thread) {
+      thread.awaiting = false;
+      thread.touched = now;
+      thread.messages.push({ id: notice.id, from: 'agency', at: now });
+    }
     this.record(`agency:${agency.id}`, 'send', this.facts(notice));
-    return this.view(notice);
+    return notice.id;
   }
 
   facts(n) {
-    return { notification: n.id, agency: n.agency, recipient: n.recipient, template: n.template, category: n.category, state: n.state, bytes: Object.values(n.envelopes).reduce((sum, e) => sum + e.ct.length, 0) };
+    return { notification: n.id, thread: n.thread, agency: n.agency, recipient: n.recipient, template: n.template, category: n.category, state: n.state, bytes: Object.values(n.envelopes).reduce((sum, e) => sum + e.ct.length, 0) };
   }
 
   view(n) {
@@ -182,7 +206,7 @@ export class Service {
       const state = shown(e.state);
       if (events.at(-1)?.state !== state) events.push({ state, at: iso(e.at) });
     }
-    return { id: n.id, state: shown(n.state), recipient: n.recipient, template: n.template, category: n.category, reference: n.reference, created_at: iso(n.created), send_at: iso(n.sendAt), expires_at: iso(n.expiresAt), events };
+    return { id: n.id, state: shown(n.state), recipient: n.recipient, template: n.template, category: n.category, thread: n.thread, reference: n.reference, created_at: iso(n.created), send_at: iso(n.sendAt), expires_at: iso(n.expiresAt), events };
   }
 
   owned(agency, id) {
@@ -230,7 +254,7 @@ export class Service {
   }
 
   auditFor(agency) {
-    return this.entries.filter((e) => e.agency === agency.id).map(({ seq, at, actor, action, notification, template, category, state, hash }) => ({ seq, at, actor: actor.startsWith('device:') ? 'recipient' : actor, action, notification, template, category, state, hash }));
+    return this.entries.filter((e) => e.agency === agency.id).map(({ seq, at, actor, action, notification, thread, reply, template, category, state, hash }) => ({ seq, at, actor: actor.startsWith('device:') ? 'recipient' : actor, action, notification, thread, reply, template, category, state, hash }));
   }
 
   move(notice, state, actor = 'service') {
@@ -242,12 +266,128 @@ export class Service {
     this.record(actor, state, this.facts(notice));
     const after = this.view(notice);
     const agency = this.agencies.get(notice.agency);
-    if (after.state !== before && agency.webhook) {
-      const body = JSON.stringify({ type: 'notification.state', notification: after });
-      const at = Math.floor(this.now() / 1000);
-      const signature = createHmac('sha256', agency.webhookSecret).update(`${at}.${body}`).digest('hex');
-      Promise.resolve(this.webhook(agency.webhook, body, `t=${at},v1=${signature}`)).catch(() => {});
+    if (after.state !== before) this.tell(agency, { type: 'notification.state', notification: after });
+  }
+
+  tell(agency, event) {
+    if (!agency.webhook) return;
+    const body = JSON.stringify(event);
+    const at = Math.floor(this.now() / 1000);
+    const signature = createHmac('sha256', agency.webhookSecret).update(`${at}.${body}`).digest('hex');
+    Promise.resolve(this.webhook(agency.webhook, body, `t=${at},v1=${signature}`)).catch(() => {});
+  }
+
+  openThread(agency, idempotencyKey, request) {
+    return this.once(agency, idempotencyKey, request, (id) => this.threadView(this.threads.get(id)), () => {
+      if (!agency.box) throw new Refused(409, 'no_reply_key', 'Register a key for replies to be sealed to before opening a conversation');
+      const account = this.accountFor(agency, request.recipient);
+      if (request.reference !== undefined && !/^[A-Za-z0-9._-]{1,64}$/.test(request.reference)) throw new Refused(400, 'bad_reference', 'reference is up to 64 letters, digits, dots, dashes or underscores, and must not identify the person');
+      const now = this.now();
+      const open = [...this.threads.values()].filter((t) => t.agency === agency.id && t.account === account && t.state === 'open').length;
+      if (open >= 5) throw new Refused(429, 'too_many_threads', 'One person has at most five open conversations with one agency. Close one first');
+      const thread = { id: `thr_${randomUUID().replaceAll('-', '')}`, agency: agency.id, account, recipient: request.recipient, reference: request.reference, state: 'open', created: now, touched: now, awaiting: false, messages: [] };
+      this.threads.set(thread.id, thread);
+      this.record(`agency:${agency.id}`, 'thread_opened', this.threadFacts(thread));
+      return thread.id;
+    });
+  }
+
+  threadFacts(t) {
+    return { thread: t.id, agency: t.agency, recipient: t.recipient, state: t.state };
+  }
+
+  threadView(t) {
+    const messages = t.messages.map((m) => (m.from === 'agency' ? { id: m.id, from: 'agency', at: iso(m.at), state: this.view(this.notices.get(m.id)).state } : { id: m.id, from: 'person', at: iso(m.at), state: this.replies.get(m.id).state }));
+    return { id: t.id, state: t.state, recipient: t.recipient, reference: t.reference, created_at: iso(t.created), closed_at: t.closed ? iso(t.closed) : undefined, awaiting_you: t.awaiting, messages };
+  }
+
+  ownedThread(agency, id) {
+    const thread = this.threads.get(id);
+    if (!thread || thread.agency !== agency.id) throw new Refused(404, 'not_found', 'No conversation of yours has this id');
+    return thread;
+  }
+
+  thread(agency, id) {
+    return this.threadView(this.ownedThread(agency, id));
+  }
+
+  listThreads(agency, { state, reference, limit = 50 } = {}) {
+    return [...this.threads.values()].filter((t) => t.agency === agency.id && (!state || t.state === state) && (!reference || t.reference === reference)).map((t) => this.threadView(t)).slice(-Math.min(Number(limit) || 50, 200));
+  }
+
+  closeThread(agency, id) {
+    const thread = this.ownedThread(agency, id);
+    if (thread.state === 'open') this.shut(thread, `agency:${agency.id}`);
+    return this.threadView(thread);
+  }
+
+  shut(thread, actor) {
+    thread.state = 'closed';
+    thread.closed = this.now();
+    thread.awaiting = false;
+    this.record(actor, 'thread_closed', this.threadFacts(thread));
+  }
+
+  replyView(r) {
+    return { id: r.id, thread: r.thread, recipient: r.recipient, device: r.device, signing_key: r.signing, sent_at: iso(r.at), envelope: r.envelope };
+  }
+
+  waiting(agency, { thread } = {}) {
+    if (thread) this.ownedThread(agency, thread);
+    return { replies: [...this.replies.values()].filter((r) => r.agency === agency.id && r.state === 'sent' && (!thread || r.thread === thread)).map((r) => this.replyView(r)) };
+  }
+
+  received(agency, id) {
+    const reply = this.replies.get(id);
+    if (!reply || reply.agency !== agency.id) throw new Refused(404, 'not_found', 'No reply to you has this id');
+    if (reply.state === 'sent') {
+      reply.state = 'received';
+      reply.envelope = null;
+      this.record(`agency:${agency.id}`, 'reply_received', { ...this.threadFacts(this.threads.get(reply.thread)), reply: reply.id });
     }
+    return { id: reply.id, state: reply.state };
+  }
+
+  reached(thread) {
+    return thread.messages.some((m) => m.from === 'agency' && this.notices.get(m.id).events.some((e) => e.state === 'sent'));
+  }
+
+  myThread(device, id) {
+    const thread = this.threads.get(id);
+    const shown = thread && thread.account === device.account && this.reached(thread);
+    if (!shown) throw new Refused(404, 'not_found', 'No such conversation');
+    return thread;
+  }
+
+  myThreads(device) {
+    const threads = [];
+    for (const t of this.threads.values()) {
+      if (t.account !== device.account || !this.reached(t)) continue;
+      threads.push({ id: t.id, agency: t.agency, recipient: t.recipient, state: t.state, replies: t.messages.filter((m) => m.from === 'person').map((m) => ({ id: m.id, device: this.replies.get(m.id).device, state: this.replies.get(m.id).state, sent_at: iso(m.at) })) });
+    }
+    return { threads };
+  }
+
+  async reply(device, id, request) {
+    const thread = this.myThread(device, id);
+    if (thread.state !== 'open') throw new Refused(409, 'thread_closed', 'This conversation is closed');
+    if (!device.signing) throw new Refused(409, 'no_signing_key', 'This phone enrolled without a key to sign replies with');
+    const plain = request && typeof request === 'object' ? PLAINTEXT_FIELDS.find((f) => f in request) : null;
+    if (plain) throw new Refused(400, 'plaintext_refused', `Leave out "${plain}". A reply is sealed to the agency’s key`);
+    const envelope = checkEnvelope(request?.envelope);
+    const context = replyContext({ agency: thread.agency, recipient: thread.recipient, device: device.id, thread: thread.id });
+    if (!(await signedBy({ envelope, context, signerJwk: device.signing }).catch(() => false))) throw new Refused(400, 'bad_signature', 'The reply is not signed by this phone for this conversation');
+    const waiting = [...this.replies.values()].filter((r) => r.thread === thread.id && r.state === 'sent').length;
+    if (waiting >= THREADS.waiting) throw new Refused(429, 'too_many_waiting', `At most ${THREADS.waiting} replies can wait for the agency to collect them`);
+    const now = this.now();
+    const reply = { id: `rpl_${randomUUID().replaceAll('-', '')}`, thread: thread.id, agency: thread.agency, recipient: thread.recipient, device: device.id, signing: device.signing, at: now, state: 'sent', envelope };
+    this.replies.set(reply.id, reply);
+    thread.messages.push({ id: reply.id, from: 'person', at: now });
+    thread.awaiting = true;
+    thread.touched = now;
+    this.record(`device:${device.id}`, 'reply', { ...this.threadFacts(thread), reply: reply.id, bytes: envelope.ct.length });
+    this.tell(this.agencies.get(thread.agency), { type: 'thread.reply', reply: this.replyView(reply) });
+    return { id: reply.id, state: reply.state, sent_at: iso(now) };
   }
 
   lockScreen(notice, device) {
@@ -259,6 +399,16 @@ export class Service {
 
   async tick() {
     const now = this.now();
+    for (const reply of this.replies.values()) {
+      if (reply.state === 'sent' && now >= reply.at + THREADS.replyDays * DAY) {
+        reply.state = 'expired';
+        reply.envelope = null;
+        this.record('service', 'reply_expired', { ...this.threadFacts(this.threads.get(reply.thread)), reply: reply.id });
+      }
+    }
+    for (const thread of this.threads.values()) {
+      if (thread.state === 'open' && now >= thread.touched + THREADS.idleDays * DAY) this.shut(thread, 'service');
+    }
     for (const notice of this.notices.values()) {
       if (OPEN.includes(notice.state)) {
         if (now >= notice.expiresAt) this.move(notice, 'undelivered');
@@ -283,7 +433,7 @@ export class Service {
       return;
     }
     this.move(notice, 'sent');
-    if (notice.category !== 'security' && prefs.categories[notice.category] === false) return;
+    if (notice.category !== 'security' && (prefs.categories[notice.category] === false || prefs.muted[notice.agency] === true)) return;
     for (const device of devices) {
       if (!device.push || notice.pushed[device.id]) continue;
       notice.pushed[device.id] = true;
@@ -294,12 +444,12 @@ export class Service {
     }
   }
 
-  enrol({ account, key, language = 'en', push }) {
+  enrol({ account, key, signing_key, language = 'en', push }) {
     if (!this.accounts.has(account)) throw new Refused(404, 'unknown_account', 'No such account');
     const mine = [...this.devices.values()].filter((d) => d.account === account).sort((a, b) => a.enrolled - b.enrolled);
     while (mine.length >= 5) this.devices.delete(mine.shift().id);
     const token = randomBytes(32).toString('base64url');
-    const device = { id: `dev_${randomBytes(9).toString('base64url')}`, account, token: sha(token), key: publicJwk(key), language: language === 'es' ? 'es' : 'en', push: null, enrolled: this.now() };
+    const device = { id: `dev_${randomBytes(9).toString('base64url')}`, account, token: sha(token), key: publicJwk(key), signing: signing_key ? publicJwk(signing_key) : null, language: language === 'es' ? 'es' : 'en', push: null, enrolled: this.now() };
     this.devices.set(device.id, device);
     if (push) this.setPush(device, push);
     this.record(`device:${device.id}`, 'enrolled', {});
@@ -334,7 +484,7 @@ export class Service {
       if (n.account !== device.account || !['sent', 'delivered'].includes(n.state) || !n.envelopes[device.id]) continue;
       const agency = this.agencies.get(n.agency);
       const title = agency.templates[n.template].title;
-      items.push({ id: n.id, agency: n.agency, recipient: n.recipient, category: n.category, template: n.template, title: title[device.language] ?? title.en, receipt: n.receipt, sent_at: iso(n.events.find((e) => e.state === 'sent').at), envelope: n.envelopes[device.id] });
+      items.push({ id: n.id, agency: n.agency, recipient: n.recipient, category: n.category, template: n.template, thread: n.thread, title: title[device.language] ?? title.en, receipt: n.receipt, sent_at: iso(n.events.find((e) => e.state === 'sent').at), envelope: n.envelopes[device.id] });
     }
     return { notifications: items };
   }
@@ -364,6 +514,10 @@ export class Service {
   setPrefs(device, change) {
     const prefs = this.prefsOf(device.account);
     if (typeof change?.names === 'boolean') prefs.names = change.names;
+    if (typeof change?.receipts === 'boolean') prefs.receipts = change.receipts;
+    for (const [id, on] of Object.entries(change?.muted ?? {})) {
+      if (id !== 'login' && this.agencies.has(id) && typeof on === 'boolean') prefs.muted[id] = on;
+    }
     for (const [id, on] of Object.entries(change?.agencies ?? {})) {
       if (id !== 'login' && this.agencies.has(id) && typeof on === 'boolean') prefs.agencies[id] = on;
     }
