@@ -1,31 +1,26 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { Heading, Intro, Note, Row, Sheet, Status, chevron } from '../../components/ui';
+import { Heading, Intro, Row, Sheet, Status, chevron } from '../../components/ui';
 import { on } from '../../flags';
-import { nfcAvailable } from '../../chip/nfc';
 import { Fact, Problem } from '../../idp/parts';
 import { hardware, signer } from '../device';
 import { platformAuthenticators, type Authenticator } from '../server';
-import { open, run, server, useSession } from '../session';
-import * as steps from '../steps';
+import { open, run, useSession } from './session';
+import * as steps from './steps';
 import { Button, Page } from '../ui';
 
 export default function Account() {
   const { page, busy, error, kept } = useSession();
   const [keys, setKeys] = useState<Authenticator[] | null>(null);
-  const [chip, setChip] = useState<boolean | null>(null);
-  const [nfc, setNfc] = useState<boolean | null>(null);
 
   useEffect(() => {
     let live = true;
-    nfcAvailable().then((can) => live && setNfc(can));
     (async () => {
       const methods = await open('/account/two_factor_authentication');
       if (!live) return;
       if (!methods || methods.kind !== 'methods') return router.replace(methods ? '/flow' : '/');
       setKeys(platformAuthenticators(methods));
-      if (on('passportChip') && server) setChip((await steps.chipNonce(server, methods)) !== null);
     })();
     return () => {
       live = false;
@@ -73,19 +68,6 @@ export default function Account() {
               <Row key={key.id} first={index === 0} title={key.name} right={<Status>On</Status>} />
             ))}
           </Sheet>
-        </>
-      ) : null}
-      {on('passportChip') ? (
-        <>
-          <Heading>Prove who you are</Heading>
-          <Sheet>
-            {chip ? (
-              <Row first title="Read your passport’s chip" sub={nfc === false ? 'This device has no chip reader' : 'Hold your passport to this phone'} right={chevron} onPress={() => router.push('/passport')} />
-            ) : (
-              <Row first title="Read your passport’s chip" sub={chip === null ? 'Asking the server' : 'This server does not take a passport read yet'} />
-            )}
-          </Sheet>
-          {chip === false ? <Note>The app can read the chip, but the server has nowhere to send the result, so the step is left out.</Note> : null}
         </>
       ) : null}
     </Page>

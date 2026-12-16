@@ -7,13 +7,14 @@ import { after, test } from 'node:test';
 import { testAndroid, testApple } from '../../../attest/fixtures.mjs';
 import { createApp } from '../../../idp-mock/server.mjs';
 import { readSample } from '../chip';
-import { checkEvidence, evidenceFrom } from '../chip/evidence';
+import { checkEvidence, evidenceFrom, type Evidence } from '../chip/evidence';
 import { SAMPLE_ANCHOR } from '../chip/sample';
 import { nodeTransport } from '../../scripts/login-http';
 import { attested, type Attestor } from './attested';
 import { base64, unbase64, type Signer } from './credential';
 import { backupCodes, connect, decode, formWith, parsePage, platformAuthenticators, problem, totpSecret, type Page, type Transport } from './server';
-import * as steps from './steps';
+import { handoff, referenceIn } from './handoff';
+import * as steps from './later/steps';
 
 const servers: HttpServer[] = [];
 after(() => servers.forEach((s) => s.close()));
@@ -270,36 +271,110 @@ test('an Android key registers with its attestation when the server can check it
   assert.match(problem(refused) ?? '', /not accepted/);
 });
 
-test('a passport read is sent as evidence, and a changed file is refused by the server and by the check', async () => {
-  const base = await mock();
-  const server = connect(base, nodeTransport());
-  let page = await steps.signIn(server, await server.open('/'), JORDAN.email, JORDAN.password);
-  page = await steps.enterCode(server, page, await appCode(base, JORDAN.email));
+async function website(base: string) {
+  const browser = connect(base, nodeTransport());
+  let page = await steps.signIn(browser, await browser.open('/'), JORDAN.email, JORDAN.password);
+  page = await steps.enterCode(browser, page, await appCode(base, JORDAN.email));
+  assert.equal(page.kind, 'account');
+  const start = async () => {
+    const shown = await browser.open('/verify/hybrid_handoff');
+    const uuid = referenceIn(/id="app-link" href="([^"]+)"/.exec(shown.html)?.[1].replace(/&amp;/g, '&') ?? String((shown.data as { link?: string } | undefined)?.link ?? ''));
+    assert.ok(uuid);
+    return uuid;
+  };
+  const poll = async () => (await browser.api('GET', '/verify/link_sent/poll', null)).status;
+  return { start, poll };
+}
+
+test('the website hands off to the app, the app sends a chip read, and the website carries on', async () => {
+  const base = await mock({ app: 'https://app.example/' });
+  const site = await website(base);
+  const uuid = await site.start();
+  assert.equal(await site.poll(), 202);
+
+  const app = handoff(base, nodeTransport());
+  const asked = await app.begin(uuid);
+  assert.deepEqual({ portrait: asked.portrait, digitalId: asked.digitalId }, { portrait: true, digitalId: false });
   const read = await readSample();
-  const nonce = await steps.chipNonce(server, page);
-  assert.ok(nonce);
-  const evidence = evidenceFrom(read, nonce);
-  assert.deepEqual(Object.keys(evidence.data_groups).sort(), ['1', '14', '15']);
+  assert.deepEqual(Object.keys(evidenceFrom(read, asked.nonce).data_groups).sort(), ['1', '14', '15']);
+  const evidence = evidenceFrom(read, asked.nonce, asked.portrait);
+  assert.deepEqual(Object.keys(evidence.data_groups).sort(), ['1', '14', '15', '2']);
 
   const verdict = checkEvidence(evidence, [SAMPLE_ANCHOR]);
   assert.deepEqual(verdict.reasons, []);
   assert.equal(verdict.claims?.family_name, read.mrz.surname);
   assert.match(checkEvidence(evidence, []).reasons.join(' '), /No trusted country certificate/);
+  assert.equal(checkEvidence({ ...evidence, device: { access: 'PACE', clone_checks: [{ method: 'Active Authentication', ok: false }] } }, [SAMPLE_ANCHOR]).ok, false);
 
   const changed = unbase64(evidence.data_groups['1']);
   changed[changed.length - 20] ^= 1;
-  const tampered = { ...evidence, data_groups: { ...evidence.data_groups, '1': base64(changed) } };
+  const tampered: Evidence = { ...evidence, data_groups: { ...evidence.data_groups, '1': base64(changed) } };
   assert.equal(checkEvidence(tampered, [SAMPLE_ANCHOR]).ok, false);
-  assert.equal((await steps.sendChip(server, page, { ...tampered, nonce: (await steps.chipNonce(server, page))! })).body?.verified, false);
-  assert.equal(checkEvidence({ ...evidence, device: { access: 'PACE', clone_checks: [{ method: 'Active Authentication', ok: false }] } }, [SAMPLE_ANCHOR]).ok, false);
+  assert.equal((await app.submit(uuid, { ...tampered, nonce: (await app.begin(uuid)).nonce })).verified, false);
+  assert.equal(await site.poll(), 202);
 
-  const answer = await steps.sendChip(server, page, evidence);
-  assert.equal(answer.body?.verified, true);
-  assert.equal(answer.body?.test_mode, true);
-  assert.equal(answer.body?.checks?.passive_authentication, 'not_checked');
-  assert.equal(answer.body?.claims?.family_name, read.mrz.surname);
-  assert.equal((await steps.sendChip(server, page, evidence)).body?.verified, false);
-  assert.equal((await server.open('/account')).data?.identity_verified, true);
+  const stale = await app.submit(uuid, { ...evidence, nonce: 'not-a-nonce' });
+  assert.deepEqual(stale, { verified: false, error: 'That read took too long. Read the passport again.' });
+
+  const done = await app.submit(uuid, evidence);
+  assert.deepEqual(done, { verified: true, returnTo: `${base}/verify/hybrid_mobile/capture_complete`, next: 'selfie' });
+  assert.deepEqual(await app.submit(uuid, { nonce: (await app.begin(uuid)).nonce, digital_id: { format: 'harness', doc_type: 'org.iso.23220.photoid.1', response: 'x' } }), { verified: false, error: 'This request already has a passport read.' });
+  assert.equal(await site.poll(), 200);
+  assert.equal((await app.submit(uuid, { ...evidence, nonce: (await app.begin(uuid)).nonce })).verified, false);
+});
+
+test('a link that is unknown, malformed or from another session gets nowhere', async () => {
+  const base = await mock();
+  const app = handoff(base, nodeTransport());
+  await assert.rejects(app.begin('3f2b8c1e-6a4d-4e0b-9c57-1d2e3f4a5b6c'), /expired/);
+  assert.equal(referenceIn('https://idp.example/verify/passport_chip?document-capture-session=../../account'), null);
+  assert.equal(referenceIn('https://idp.example/verify/passport_chip?document-capture-session=3F2B8C1E-6A4D-4E0B-9C57-1D2E3F4A5B6C&request_id=x'), '3f2b8c1e-6a4d-4e0b-9c57-1d2e3f4a5b6c');
+
+  const site = await website(base);
+  const one = await site.start();
+  const { nonce } = await app.begin(one);
+  const two = await site.start();
+  const read = await readSample();
+  assert.equal((await app.submit(two, evidenceFrom(read, nonce))).verified, false);
+  assert.equal(await site.poll(), 202);
+});
+
+test('when the server checks attestation, a chip read from an unattested client is refused', async () => {
+  const phone = testApple();
+  const base = await mock({ attest: { apple: { appId: phone.appId, roots: phone.roots } } });
+  const site = await website(base);
+  const uuid = await site.start();
+  const read = await readSample();
+
+  const plain = handoff(base, nodeTransport());
+  const refused = await plain.submit(uuid, evidenceFrom(read, (await plain.begin(uuid)).nonce));
+  assert.deepEqual(refused, { verified: false, error: 'This copy of the app could not be checked.' });
+
+  let kept: string | null = null;
+  const genuine = handoff(base, attested(nodeTransport(), appleAttestor(phone), base, { get: () => kept, set: (value) => (kept = value) }));
+  assert.equal((await genuine.submit(uuid, evidenceFrom(read, (await genuine.begin(uuid)).nonce))).verified, true);
+  assert.equal(await site.poll(), 200);
+});
+
+test('a Digital ID is refused by a server that cannot check one, and the test server takes only the harness’s acted one', async () => {
+  const closed = await mock();
+  const one = await website(closed);
+  const first = await one.start();
+  const app = handoff(closed, nodeTransport());
+  const asked = await app.begin(first);
+  assert.equal(asked.digitalId, false);
+  assert.deepEqual(await app.submit(first, { nonce: asked.nonce, digital_id: { format: 'harness', doc_type: 'org.iso.23220.photoid.1', response: asked.nonce } }), { verified: false, error: 'This server cannot check a Digital ID.' });
+
+  const open = await mock({ digitalId: true });
+  const two = await website(open);
+  const second = await two.start();
+  const other = handoff(open, nodeTransport());
+  const again = await other.begin(second);
+  assert.equal(again.digitalId, true);
+  assert.equal((await other.submit(second, { nonce: again.nonce, digital_id: { format: 'apple_identity_document', doc_type: 'org.iso.23220.photoid.1', response: 'AAAA' } })).verified, false);
+  const real = await other.begin(second);
+  assert.deepEqual(await other.submit(second, { nonce: real.nonce, digital_id: { format: 'harness', doc_type: 'org.iso.23220.photoid.1', response: real.nonce } }), { verified: true, returnTo: `${open}/verify/hybrid_mobile/capture_complete`, next: null });
+  assert.equal(await two.poll(), 200);
 });
 
 test('the real sign-in page’s markup is read: the form, its token and the error', () => {

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Intro, Note, Sheet } from '../../components/ui';
 import { Fact } from '../../idp/parts';
 import { hardware, hasKey, removeKey } from '../device';
-import { keep, useSession } from '../session';
+import { keep, useSession } from './session';
 import { Button, Page } from '../ui';
 
 export default function Device() {

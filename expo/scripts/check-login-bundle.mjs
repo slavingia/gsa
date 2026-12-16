@@ -16,6 +16,9 @@ const MARKERS = [
   '__incomeReply',
   'notify-sw',
   'm11.38 25.34',
+  'user[password]',
+  '/webauthn_setup',
+  'two_factor_options_form',
 ];
 
 const prune = process.argv.includes('--prune');
@@ -53,7 +56,7 @@ if (!files.some((file) => file.endsWith('.js'))) {
   process.exit(1);
 }
 if (found.length) {
-  console.error(`Demo markers in the production bundle:\n${found.join('\n')}`);
+  console.error(`Strings that must not be in the production bundle:\n${found.join('\n')}`);
   process.exit(1);
 }
-console.log(`${files.length} files, ${(bytes / 1e6).toFixed(2)} MB of text, none of ${MARKERS.length} demo markers`);
+console.log(`${files.length} files, ${(bytes / 1e6).toFixed(2)} MB of text, none of ${MARKERS.length} strings that must not be there`);

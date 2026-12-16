@@ -28,6 +28,15 @@ public class LoginDeviceModule: Module {
       return try DeviceKey.sign(id: id, data: bytes, reason: reason).base64EncodedString()
     }
 
+    AsyncFunction("digitalIDAvailable") { (merchantIdentifier: String) async -> Bool in
+      await DigitalID.available(merchantIdentifier: merchantIdentifier)
+    }
+
+    AsyncFunction("presentDigitalID") { (nonce: String, merchantIdentifier: String) async throws -> String in
+      guard let bytes = Data(base64Encoded: nonce) else { throw DeviceKeyError.failed("The request could not be read.") }
+      return try await DigitalID.present(nonce: bytes, merchantIdentifier: merchantIdentifier).base64EncodedString()
+    }
+
     AsyncFunction("enrolAttestation") { (clientDataHash: String) async throws -> [String: Any] in
       guard let hash = Data(base64Encoded: clientDataHash) else { throw DeviceKeyError.failed("The request could not be read.") }
       let made = try await AppAttest.enrol(clientDataHash: hash)

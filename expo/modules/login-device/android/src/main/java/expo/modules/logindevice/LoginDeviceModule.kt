@@ -120,6 +120,8 @@ class LoginDeviceModule : Module() {
       }
     }
 
+    AsyncFunction("digitalIDAvailable") { _: String -> false }
+
     AsyncFunction("enrolAttestation") { clientDataHash: String ->
       val made = create("login.app-attestation", decode(clientDataHash), false)
       val keyId = encode(MessageDigest.getInstance("SHA-256").digest(decode(made["spki"] as String)))

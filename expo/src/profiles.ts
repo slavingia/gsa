@@ -2,10 +2,12 @@ import type { Flag, Profile } from './flags';
 
 export const PROFILES: Record<Profile, { name: string; routes: string; about: string }> = {
   concept: { name: 'Wallet concept', routes: './src/app', about: 'The clickable design concept. Sample people and sample data.' },
-  production: { name: 'Login', routes: './src/login/app', about: 'Sign in, manage the account and prove identity with a passport chip.' },
+  production: { name: 'Login', routes: './src/login/app', about: 'Read a passport chip for the website, and hand the result back.' },
 };
 
 export const ABOUT: Record<Flag, string> = {
+  appHandoff: 'Arrive from the website by a link that names a short-lived session, and hand the result back',
+  formsClient: 'The client that drives the website’s own sign-in forms from the app',
   signIn: 'Sign in with an email address, a password and a second step',
   createAccount: 'Create an account and set up a second step',
   accountManagement: 'The account page, its sign-in methods and sign out',

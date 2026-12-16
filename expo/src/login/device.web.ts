@@ -60,3 +60,12 @@ export const hasKey = async (id: string) => (usable ? (await stored<CryptoKey | 
 export const removeKey = async (id: string) => {
   if (usable) await stored('readwrite', (store) => store.delete(id));
 };
+
+export type Presentation = { format: 'apple_identity_document' | 'harness'; doc_type: string; response: string };
+
+export const digitalId = {
+  acted: true,
+  wallet: 'Apple Wallet',
+  available: async () => true,
+  present: async (nonce: string): Promise<Presentation> => ({ format: 'harness', doc_type: 'org.iso.23220.photoid.1', response: nonce }),
+};

@@ -8,8 +8,8 @@ import { on } from '../../flags';
 import { Field, Problem } from '../../idp/parts';
 import { signer } from '../device';
 import { backupCodes, choices, formWith, problem, ServerError, totpSecret, type Page as ServerPage } from '../server';
-import { keep, newKeyId, open, rememberKey, run, useSession } from '../session';
-import * as steps from '../steps';
+import { keep, newKeyId, open, rememberKey, run, useSession } from './session';
+import * as steps from './steps';
 import { Button, Page, Words } from '../ui';
 
 const SIGN_IN_METHODS: Record<string, [string, string]> = {

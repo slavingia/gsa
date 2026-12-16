@@ -1,7 +1,8 @@
 import { requireOptionalNativeModule } from 'expo';
 
 import type { Attestor } from './attested';
-import { base64, unbase64, type Signer } from './credential';
+import type { Signer } from './credential';
+import { base64, unbase64, utf8 } from './wire';
 
 type Native = {
   platform: 'ios' | 'android';
@@ -12,6 +13,8 @@ type Native = {
   sign(id: string, data: string, reason: string): Promise<string>;
   enrolAttestation(clientDataHash: string): Promise<{ keyId: string; attestation: string | string[] }>;
   assertAttestation(keyId: string, clientData: string): Promise<string>;
+  digitalIDAvailable(merchantIdentifier: string): Promise<boolean>;
+  presentDigitalID?(nonce: string, merchantIdentifier: string): Promise<string>;
 };
 
 const native = requireOptionalNativeModule<Native>('LoginDevice');
@@ -39,4 +42,18 @@ export const hasKey = async (id: string) => (native ? native.hasKey(id) : false)
 
 export const removeKey = async (id: string) => {
   await native?.removeKey(id);
+};
+
+const MERCHANT = process.env.EXPO_PUBLIC_LOGIN_MERCHANT_ID ?? '';
+
+export type Presentation = { format: 'apple_identity_document' | 'harness'; doc_type: string; response: string };
+
+export const digitalId = {
+  acted: false,
+  wallet: native?.platform === 'android' ? 'Google Wallet' : 'Apple Wallet',
+  available: async () => (native && MERCHANT ? native.digitalIDAvailable(MERCHANT).catch(() => false) : false),
+  async present(nonce: string): Promise<Presentation> {
+    if (!native?.presentDigitalID || !MERCHANT) throw new Error('This phone cannot present a Digital ID to this app.');
+    return { format: 'apple_identity_document', doc_type: 'org.iso.23220.photoid.1', response: await native.presentDigitalID(base64(utf8(nonce)), MERCHANT) };
+  },
 };

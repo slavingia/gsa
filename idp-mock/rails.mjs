@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 
 import { HEADER, RESULT } from '../attest/header.mjs';
 import { ApiError } from './core.mjs';
@@ -45,9 +45,16 @@ function passportClaims(dg1) {
   return { given_name: clean(given), family_name: clean(family), birthdate: date(zone.slice(57, 63), false), document_expires: date(zone.slice(65, 71), true), issuing_state: zone.slice(2, 5) };
 }
 
-export function createRails({ idp, attestation, recaptcha = false, origins = [], now = () => Date.now() }) {
+const CAPTURE_VALID_MS = 15 * 60_000;
+
+const STYLE = 'body{margin:0;background:#f0f0f0;color:#1b1b1b;font:17px/1.5 system-ui,sans-serif}main{max-width:30rem;margin:3rem auto;background:#fff;padding:2rem 2.25rem;border-radius:.5rem}h1{font-size:1.6rem;line-height:1.25;margin:0 0 1rem}input:not([type=hidden]):not([type=radio]):not([type=checkbox]){display:block;width:100%;box-sizing:border-box;font:inherit;padding:.55rem;margin:.35rem 0 1rem;border:1px solid #565c65;border-radius:.25rem}label{display:block;font-weight:600}button,.button{display:inline-block;font:inherit;font-weight:700;color:#fff;background:#005ea2;border:0;border-radius:.25rem;padding:.7rem 1.25rem;text-decoration:none;cursor:pointer}.usa-alert{border-left:.5rem solid #d54309;background:#f4e3db;padding:.75rem 1rem;margin-bottom:1rem}.usa-alert p{margin:0}.note{color:#565c65;font-size:.9rem}.done{border-left:.5rem solid #00a91c;background:#ecf3ec;padding:.75rem 1rem}code{word-break:break-all;font-size:.85rem}.mock{background:#1b1b1b;color:#fff;font-size:.8rem;padding:.3rem 1rem}';
+
+const LABELS = { 'user[email]': 'Email address', 'user[password]': 'Password', code: 'One-time code', 'backup_code_verification_form[backup_code]': 'Backup code', 'password_form[password]': 'Password', name: 'Name' };
+
+export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', binding = 'selfie', digitalId = false, now = () => Date.now() }) {
   const sessions = new Map();
   const nonces = new Map();
+  const captures = new Map();
   const allowed = new Set(origins);
 
   function sessionFor(request, headers) {
@@ -181,11 +188,11 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
   function html(session, page) {
     const fields = (f) =>
       f.fields
-        .map((x) => `<input type="${x.type}" name="${escape(x.name)}" value="${escape(x.value)}"${x.checked ? ' checked' : ''} />`)
+        .map((x) => `${LABELS[x.name] && x.type !== 'hidden' ? `<label for="${escape(x.name)}">${LABELS[x.name]}</label>` : ''}<input type="${x.type}" id="${escape(x.name)}" name="${escape(x.name)}" value="${escape(x.value)}"${x.checked ? ' checked' : ''} />`)
         .join('');
     const alert = page.alert ? `<div class="usa-alert usa-alert--error" role="alert"><div class="usa-alert__body"><p class="usa-alert__text">${escape(page.alert)}</p></div></div>` : '';
     const body = page.forms.map((f) => `<form${f.id ? ` id="${f.id}"` : ''} action="${f.action}" accept-charset="UTF-8" method="post">${fields(f)}<button name="button" type="submit">Submit</button></form>`).join('');
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>${escape(page.heading)} | Mock identity provider</title><meta name="csrf-param" content="authenticity_token" /><meta name="csrf-token" content="${session.csrf}" /></head><body><main>${alert}<h1>${escape(page.heading)}</h1>${page.extra ?? ''}${body}</main></body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>${escape(page.heading)} | Mock identity provider</title><meta name="csrf-param" content="authenticity_token" /><meta name="csrf-token" content="${session.csrf}" /><style>${STYLE}</style></head><body><div class="mock">A mock identity provider with invented accounts. Not Login.gov.</div><main>${alert}<h1>${escape(page.heading)}</h1>${page.extra ?? ''}${body}</main></body></html>`;
   }
 
   const safeEqual = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -194,7 +201,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const path = url.pathname.replace(/(.)\/$/, '$1');
     const known =
       path === '/' ||
-      /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify$|phone_setup)/.test(path) ||
+      /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify$|phone_setup|verify\/(hybrid_handoff|link_sent\/poll|passport_chip)$)/.test(path) ||
       /^\/api\/(internal|verify\/passport_chip)/.test(path);
     if (!known) return false;
 
@@ -254,7 +261,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     };
     const other = (heading) => render({ path, screen: 'other', heading, alert: null, errors: [], forms: [], data: {} });
 
-    if (method !== 'GET') {
+    if (method !== 'GET' && path !== '/api/verify/passport_chip') {
       const sent = params.get('authenticity_token') ?? request.headers['x-csrf-token'] ?? '';
       if (!safeEqual(String(sent), session.csrf)) {
         if (path.startsWith('/api/')) return sendJson(403, { error: 'Invalid authenticity token' });
@@ -278,28 +285,39 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           return sendJson(200, { success: true });
         }
         if (path === '/api/verify/passport_chip') {
-          if (!session.bearer) return sendJson(401, { error: 'Unauthorized' });
-          idp.account(session.bearer);
+          const uuid = String(method === 'GET' ? (url.searchParams.get('document-capture-session') ?? '') : (body.document_capture_session_uuid ?? ''));
+          const capture = captures.get(uuid);
+          if (!capture || capture.requested + CAPTURE_VALID_MS < now()) return sendJson(404, { error: 'That link has expired.' });
+          if (capture.cancelled) return sendJson(410, { error: 'That request was cancelled.' });
           if (method === 'GET') {
             const nonce = token(16);
-            nonces.set(nonce, { session: session.id, expires: now() + 300_000 });
-            return sendJson(200, { nonce, expires_in: 300 });
+            nonces.set(nonce, { uuid, expires: now() + 300_000 });
+            return sendJson(200, { nonce, expires_in: 300, portrait: binding === 'selfie', digital_id: digitalId });
           }
           if (method === 'POST') {
+            const refuse = (error) => sendJson(422, { verified: false, error });
+            if (capture.result) return refuse('This request already has a passport read.');
             const issued = nonces.get(String(body.nonce ?? ''));
             nonces.delete(String(body.nonce ?? ''));
-            if (!issued || issued.session !== session.id || issued.expires < now()) return sendJson(422, { verified: false, error: 'That read took too long. Read the passport again.' });
+            if (!issued || issued.uuid !== uuid || issued.expires < now()) return refuse('That read took too long. Read the passport again.');
+            if (attestation.configured && attested.result !== 'verified') return refuse('This copy of the app could not be checked.');
+            if (body.digital_id) {
+              if (!digitalId || body.digital_id.format !== 'harness' || body.digital_id.response !== body.nonce) return refuse('This server cannot check a Digital ID.');
+              capture.result = { success: true, attested: attested.result === 'verified', evidence: 'digital_id_acted' };
+              return sendJson(200, { verified: true, return_to: '/verify/hybrid_mobile/capture_complete' });
+            }
             const sod = Buffer.from(String(body.sod ?? ''), 'base64');
             const groups = Object.entries(body.data_groups ?? {}).map(([number, value]) => [number, Buffer.from(String(value), 'base64')]);
             const dg1 = groups.find(([number]) => number === '1')?.[1];
             const listed = groups.length > 0 && groups.every(([, bytes]) => DIGESTS.some((d) => sod.includes(createHash(d).update(bytes).digest())));
             const claims = dg1 ? passportClaims(dg1) : null;
-            if (!sod.length || !listed || !claims) return sendJson(422, { verified: false, error: 'That document didn’t pass its checks.' });
+            if (!sod.length || !listed || !claims) return refuse('That document didn’t pass its checks.');
             const current = new Date(`${claims.document_expires}T23:59:59Z`).getTime() >= now();
             const clone = (body.device?.clone_checks ?? []).length > 0 && body.device.clone_checks.every((c) => c.ok);
-            if (!current || !clone) return sendJson(422, { verified: false, error: current ? 'The chip could not prove it is not a copy.' : 'That passport has expired.' });
-            idp.acceptChipEvidence(session.bearer, claims);
-            return sendJson(200, { verified: true, test_mode: true, claims, checks: { passive_authentication: 'not_checked', data_groups: 'listed_in_security_object', clone: attested.result === 'verified' ? 'device_attested' : 'unattested', current } });
+            if (!current || !clone) return refuse(current ? 'The chip could not prove it is not a copy.' : 'That passport has expired.');
+            capture.result = { success: true, attested: attested.result === 'verified', passive_authentication: 'not_checked' };
+            idp.acceptChipEvidence(capture.bearer, claims);
+            return sendJson(200, { verified: true, return_to: '/verify/hybrid_mobile/capture_complete', ...(binding === 'selfie' ? { next: 'selfie' } : {}) });
           }
         }
         return sendJson(404, { error: 'Not found' });
@@ -310,6 +328,28 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
         session.bearer = null;
         session.flow = null;
         return redirect('/');
+      }
+
+      if (path === '/verify/passport_chip' && method === 'GET') {
+        return render({ path, screen: 'other', heading: 'Open this link on your phone, in the Login app', alert: null, errors: [], forms: [], data: {}, extra: '<p>The Login app reads the chip in your passport to prove who you are. Install it on a phone that can read a chip, then open this link again or scan the code on the page you came from.</p>' });
+      }
+
+      if (path === '/verify/link_sent/poll' && method === 'GET') {
+        const capture = session.bearer && session.capture ? captures.get(session.capture) : null;
+        if (!capture) return sendJson(401, {});
+        if (capture.cancelled) return sendJson(410, {});
+        return sendJson(capture.result ? 200 : 202, {});
+      }
+
+      if (path === '/verify/hybrid_handoff' && method === 'GET') {
+        if (!session.bearer) return redirect('/');
+        idp.account(session.bearer);
+        const uuid = randomUUID();
+        captures.set(uuid, { bearer: session.bearer, requested: now(), cancelled: false, result: null });
+        session.capture = uuid;
+        const link = `${app}${app.includes('?') ? '&' : '?'}document-capture-session=${uuid}`;
+        const extra = `<div id="waiting"><p>Use the Login app to read your passport’s chip. Open this link on your phone, or scan it:</p><p><a class="button" id="app-link" href="${escape(link)}">Open the Login app</a></p><p><code>${escape(link)}</code></p><p class="note">The link works for 15 minutes. This page carries on by itself when the app has read your passport.</p><p class="note" id="status" role="status">Waiting for the app…</p></div><div id="done" class="done" hidden><p><strong>The app sent its result.</strong> On the real website the next step would be a photo of your face, to check the passport is yours. This mock stops here.</p></div><script>(function poll(){fetch('/verify/link_sent/poll',{credentials:'same-origin'}).then(function(r){if(r.status===200){document.getElementById('waiting').hidden=true;document.getElementById('done').hidden=false;document.querySelector('h1').textContent='Identity proved';}else if(r.status===202){setTimeout(poll,1500);}else{document.getElementById('status').textContent='This request has ended. Start again.';}}).catch(function(){setTimeout(poll,3000);});})();</script>`;
+        return render({ path, screen: 'other', heading: 'Prove who you are with your passport', alert: null, errors: [], forms: [], data: { document_capture_session_uuid: uuid, link }, extra });
       }
 
       if (path === '/account' || path === '/account/two_factor_authentication') {

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { test } from 'node:test';
 
-import { FLAGS, on, PRODUCTION_EXCLUDED, PRODUCTION_MODULES, PRODUCTION_ROUTES, profileOf, type Flag } from './flags';
+import { FLAGS, on, PRODUCTION_EXCLUDED, PRODUCTION_LATER, PRODUCTION_MODULES, PRODUCTION_ROUTES, profileOf, type Flag } from './flags';
 import { ABOUT, PROFILES } from './profiles';
 
 const ROOT = resolve(__dirname, '..');
@@ -11,17 +11,18 @@ const ROUTES = join(ROOT, PROFILES.production.routes);
 
 const routeFiles = () => readdirSync(ROUTES).filter((name) => /\.tsx?$/.test(name));
 
-function resolveImport(from: string, spec: string): string[] {
+function resolveImport(from: string, spec: string, web: boolean): string[] {
   const base = resolve(dirname(from), spec);
   const found: string[] = [];
-  for (const end of ['.ts', '.tsx', '.web.ts', '.web.tsx', '.native.ts', '.native.tsx', '.ios.ts', '.ios.tsx', '.android.ts', '.android.tsx', '/index.ts', '/index.tsx']) {
+  const platform = (web ? ['.web.ts', '.web.tsx'] : ['.native.ts', '.native.tsx', '.ios.ts', '.ios.tsx', '.android.ts', '.android.tsx']).filter((end) => existsSync(base + end));
+  for (const end of platform.length && web ? platform : [...platform, '.ts', '.tsx', '/index.ts', '/index.tsx']) {
     if (existsSync(base + end)) found.push(base + end);
   }
   if (existsSync(base) && statSync(base).isFile()) found.push(base);
   return found;
 }
 
-function reach(entries: string[]) {
+function reach(entries: string[], web: boolean) {
   const seen = new Set<string>();
   const queue = [...entries];
   while (queue.length) {
@@ -32,7 +33,7 @@ function reach(entries: string[]) {
     const code = readFileSync(file, 'utf8');
     const specs = [...code.matchAll(/^\s*(?:import|export)\s+(?!type\b)[^'"]*?from\s+['"](\.[^'"]+)['"]/gm), ...code.matchAll(/^\s*import\s+['"](\.[^'"]+)['"]/gm), ...code.matchAll(/(?:require|import)\(\s*['"](\.[^'"]+)['"]\s*\)/g)].map((m) => m[1]);
     for (const spec of specs) {
-      const targets = resolveImport(file, spec);
+      const targets = resolveImport(file, spec, web);
       assert.ok(targets.length, `${relative(ROOT, file)} imports ${spec}, which was not found`);
       queue.push(...targets);
     }
@@ -47,10 +48,10 @@ test('every flag says what it is in both profiles, and the concept keeps what it
     assert.ok(ABOUT[name as Flag].length > 10, name);
   }
   const offInConcept = Object.keys(FLAGS).filter((name) => !on(name as Flag, 'concept'));
-  assert.deepEqual(offInConcept.sort(), ['deviceAttestation', 'deviceKey']);
+  assert.deepEqual(offInConcept.sort(), ['appHandoff', 'deviceAttestation', 'deviceKey', 'formsClient']);
   assert.deepEqual(
     Object.keys(FLAGS).filter((name) => on(name as Flag, 'production')).sort(),
-    ['accountManagement', 'createAccount', 'deviceAttestation', 'deviceKey', 'passportChip', 'signIn'],
+    ['appHandoff', 'deviceAttestation', 'passportChip'],
   );
   assert.equal(profileOf(undefined), 'concept');
   assert.equal(profileOf('anything else'), 'concept');
@@ -64,20 +65,36 @@ test('the production profile has only the routes on its list, each behind a flag
   for (const [route, flag] of Object.entries(PRODUCTION_ROUTES)) assert.ok(on(flag, 'production'), `${route} needs ${flag}`);
 });
 
-test('a link from outside the production app always lands on its first screen', async () => {
+test('a link from outside opens the first screen, and only a hand-off link carries anything in', async () => {
   const { redirectSystemPath } = await import('./login/app/+native-intent');
-  assert.equal(redirectSystemPath(), '/');
+  const uuid = '3f2b8c1e-6a4d-4e0b-9c57-1d2e3f4a5b6c';
+  assert.equal(redirectSystemPath({ path: `https://idp.example/verify/passport_chip?document-capture-session=${uuid}`, initial: true }), `/?document-capture-session=${uuid}`);
+  for (const path of ['/', '/wallet', '/passport', 'https://idp.example/account', `https://idp.example/account?document-capture-session=${uuid}`, 'https://idp.example/verify/passport_chip?document-capture-session=../../account', 'walletconcept://chip?read=sample']) {
+    assert.equal(redirectSystemPath({ path, initial: false }), '/', path);
+  }
   const config = readFileSync(join(ROOT, 'app.config.ts'), 'utf8');
   assert.match(config, /scheme: undefined/);
-  for (const name of routeFiles()) assert.doesNotMatch(readFileSync(join(ROUTES, name), 'utf8'), /useLocalSearchParams|useGlobalSearchParams|EXPO_PUBLIC_START_AT/, `${name} reads a start parameter`);
+  for (const name of routeFiles()) {
+    const code = readFileSync(join(ROUTES, name), 'utf8');
+    assert.doesNotMatch(code, /useGlobalSearchParams|EXPO_PUBLIC_START_AT/, name);
+    if (name !== 'index.tsx') assert.doesNotMatch(code, /useLocalSearchParams/, `${name} reads a parameter`);
+  }
+  assert.equal(readFileSync(join(ROUTES, 'index.tsx'), 'utf8').match(/params\[/g)?.length, 1);
 });
 
-test('the production app reaches only the modules on its list, and none of the wallet', () => {
-  const reached = reach(routeFiles().map((name) => join(ROUTES, name)));
+test('the phone build reaches only the modules on its list: no wallet, no sign-in forms, no emulated chip', () => {
+  const entries = routeFiles().map((name) => join(ROUTES, name));
   const allowed = (file: string) => PRODUCTION_MODULES.some((entry) => (entry.endsWith('/') ? file.startsWith(entry) : file === entry));
-  assert.deepEqual(reached.filter((file) => !allowed(file)), []);
-  assert.deepEqual(reached.filter((file) => PRODUCTION_EXCLUDED.includes(file)), []);
-  for (const banned of ['src/profiles.ts', 'src/store.ts', 'src/data.ts', 'src/scenarios.ts', 'src/idp/client.ts', 'src/idp/mock-inbox.tsx']) assert.ok(!reached.includes(banned), banned);
-  assert.ok(!reached.some((file) => file.startsWith('src/app/')), 'no concept route');
-  assert.ok(reached.includes('src/chip/nfc.ts') && reached.includes('src/login/credential.ts'));
+  const later = (file: string) => PRODUCTION_LATER.some((entry) => (entry.endsWith('/') ? file.startsWith(entry) : file === entry));
+  const phone = reach(entries, false);
+  assert.deepEqual(phone.filter((file) => !allowed(file)), []);
+  assert.deepEqual(phone.filter((file) => PRODUCTION_EXCLUDED.includes(file) || later(file)), []);
+  for (const banned of ['src/profiles.ts', 'src/store.ts', 'src/data.ts', 'src/scenarios.ts', 'src/idp/client.ts', 'src/idp/mock-inbox.tsx']) assert.ok(!phone.includes(banned), banned);
+  assert.ok(!phone.some((file) => file.startsWith('src/app/')), 'no concept route');
+  assert.ok(phone.includes('src/chip/nfc.ts') && phone.includes('src/login/handoff.ts') && phone.includes('src/login/attested.ts'));
+
+  const harness = reach(entries, true);
+  assert.deepEqual(harness.filter((file) => !allowed(file) || later(file)), []);
+  assert.ok(harness.includes('src/chip/index.ts'), 'the browser harness reads the emulated chip');
+  assert.ok(!harness.includes('src/chip/nfc.ts'));
 });

@@ -23,9 +23,9 @@ const SENT = [1, 14, 15];
 const encode = (bytes: Bytes) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
 const decode = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 
-export function evidenceFrom(read: Pick<ChipRead, 'raw' | 'access' | 'clone'>, nonce: string): Evidence {
+export function evidenceFrom(read: Pick<ChipRead, 'raw' | 'access' | 'clone'>, nonce: string, portrait = false): Evidence {
   const groups: Record<string, string> = {};
-  for (const number of SENT) if (read.raw.files[number]) groups[String(number)] = encode(read.raw.files[number]);
+  for (const number of portrait ? [...SENT, 2] : SENT) if (read.raw.files[number]) groups[String(number)] = encode(read.raw.files[number]);
   return { nonce, sod: encode(read.raw.sod), data_groups: groups, device: { access: read.access.method, clone_checks: read.clone.checks.map((c) => ({ method: c.method, ok: c.ok })) } };
 }
 

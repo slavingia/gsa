@@ -1,5 +1,5 @@
-import { assert, register, unbase64, type Signer } from './credential';
-import { formWith, setupChallenge, verifyChallenge, ServerError, type Authenticator, type Page, type Server } from './server';
+import { assert, register, unbase64, type Signer } from '../credential';
+import { formWith, setupChallenge, verifyChallenge, ServerError, type Authenticator, type Page, type Server } from '../server';
 
 const need = <T>(value: T | null | undefined, what: string): T => {
   if (value === null || value === undefined) throw new ServerError('page_changed', `The sign-in server’s page has changed and the app could not find ${what}. Continue in a browser.`);
@@ -61,25 +61,3 @@ export async function useDeviceKey(server: Server, page: Page, signer: Signer, i
 export const signOut = (server: Server, page: Page) => server.send(need(page.forms.find((f) => /\/logout$/.test(f.action)), 'the sign-out button'), {});
 
 export const removeKey = (server: Server, page: Page, key: Authenticator) => server.api<{ success?: boolean; error?: string }>('DELETE', key.remove, page.csrf);
-
-export type ChipEvidence = {
-  nonce: string;
-  sod: string;
-  data_groups: Record<string, string>;
-  device: { access: string; clone_checks: { method: string; ok: boolean }[] };
-};
-
-export type ChipAnswer = {
-  verified: boolean;
-  test_mode?: boolean;
-  error?: string;
-  claims?: { given_name: string; family_name: string; birthdate: string; document_expires: string };
-  checks?: { passive_authentication: string; clone: string; current: boolean };
-};
-
-export async function chipNonce(server: Server, page: Page) {
-  const answer = await server.api<{ nonce: string }>('GET', '/api/verify/passport_chip', page.csrf);
-  return answer.status === 200 && answer.body?.nonce ? answer.body.nonce : null;
-}
-
-export const sendChip = (server: Server, page: Page, evidence: ChipEvidence) => server.api<ChipAnswer>('POST', '/api/verify/passport_chip', page.csrf, evidence);

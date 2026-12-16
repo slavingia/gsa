@@ -1,17 +1,19 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Linking } from 'react-native';
 
-import { ChipField } from '../../components/chip-field';
-import { Heading, Intro, Note, Sheet } from '../../components/ui';
 import { evidenceFrom } from '../../chip/evidence';
-import { nfcAvailable, readOverNfc } from '../../chip/nfc';
 import type { Progress } from '../../chip/reader';
-import { masterListAnchors } from '../../chip/trust';
+import { ChipField } from '../../components/chip-field';
+import { Intro, Note, Sheet } from '../../components/ui';
 import { feel } from '../../feel';
-import { Fact, Problem } from '../../idp/parts';
-import { ServerError } from '../server';
-import { server, useSession } from '../session';
-import { chipNonce, sendChip, type ChipAnswer } from '../steps';
+import { Problem } from '../../idp/parts';
+import type { Outcome } from '../handoff';
+import { digitalId } from '../device';
+import { available, emulated, read } from '../reader';
+import { arrival, arrive, server } from '../session';
 import { Button, Page } from '../ui';
+import { ServerError } from '../wire';
 
 const STEP: Record<Parameters<Progress>[0], string> = {
   opening: 'Opening the chip',
@@ -23,34 +25,39 @@ const STEP: Record<Parameters<Progress>[0], string> = {
 };
 
 export default function Passport() {
-  const { page } = useSession();
-  const [nfc, setNfc] = useState<boolean | null>(null);
+  const [session] = useState(arrival);
+  const [reader, setReader] = useState<boolean | null>(null);
   const [number, setNumber] = useState('');
   const [born, setBorn] = useState('');
   const [expires, setExpires] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<ServerError | null>(null);
-  const [answer, setAnswer] = useState<ChipAnswer | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [wallet, setWallet] = useState(false);
 
   useEffect(() => {
-    nfcAvailable().then(setNfc);
-  }, []);
-  const ready = number.length >= 5 && born.length === 6 && expires.length === 6;
+    if (!session || !server) router.replace('/');
+    else {
+      available().then(setReader);
+      if (session.digitalId) digitalId.available().then(setWallet);
+    }
+  }, [session]);
+  if (!session || !server) return null;
+  const to = server;
 
-  const read = async () => {
-    if (!server || !page) return;
+  const website = () => Linking.openURL(to.origin);
+  const ready = emulated || (number.length >= 5 && born.length === 6 && expires.length === 6);
+
+  const go = async () => {
     setFailed(null);
     try {
-      setBusy('Asking the server');
-      const nonce = await chipNonce(server, page);
-      if (!nonce) throw new ServerError('unavailable', 'This server does not take a passport read.');
-      setBusy('Hold your passport to the phone');
-      const chip = await readOverNfc({ documentNumber: number, birthDate: born, expiryDate: expires }, masterListAnchors(), (step, fraction) => setBusy(fraction === undefined ? STEP[step] : `${STEP[step]} · ${Math.round(fraction * 100)}%`));
+      setBusy(emulated ? 'Reading the test chip' : 'Hold your passport to the phone');
+      const chip = await read(emulated ? null : { documentNumber: number, birthDate: born, expiryDate: expires }, (step, fraction) => setBusy(fraction === undefined ? STEP[step] : `${STEP[step]} · ${Math.round(fraction * 100)}%`));
       setBusy('Sending the result');
-      const sent = await sendChip(server, page, evidenceFrom(chip, nonce));
-      if (!sent.body) throw new ServerError('server', 'The server did not answer.');
-      setAnswer(sent.body);
-      feel(sent.body.verified ? 'success' : 'end', sent.body.verified ? 'success' : 'warning');
+      const result = await to.submit(session.uuid, evidenceFrom(chip, session.nonce, session.portrait));
+      if (result.verified) arrive(null);
+      setOutcome(result);
+      feel(result.verified ? 'success' : 'end', result.verified ? 'success' : 'warning');
     } catch (error) {
       setFailed(error instanceof ServerError ? error : new ServerError('chip', error instanceof Error && error.message ? error.message : 'The chip could not be read.'));
       feel('end', 'warning');
@@ -58,42 +65,79 @@ export default function Passport() {
     setBusy(null);
   };
 
-  if (nfc === false) {
+  const present = async () => {
+    setFailed(null);
+    try {
+      setBusy('Waiting for your Digital ID');
+      const presentation = await digitalId.present(session.nonce);
+      setBusy('Sending the result');
+      const result = await to.submit(session.uuid, { nonce: session.nonce, digital_id: presentation });
+      if (result.verified) arrive(null);
+      setOutcome(result);
+      feel(result.verified ? 'success' : 'end', result.verified ? 'success' : 'warning');
+    } catch (error) {
+      setFailed(error instanceof ServerError ? error : new ServerError('wallet', error instanceof Error && error.message ? error.message : 'Your Digital ID was not shared.'));
+    }
+    setBusy(null);
+  };
+  const other = wallet ? <Button label={`Use the Digital ID in ${digitalId.wallet} instead`} disabled={!!busy} onPress={present} /> : null;
+
+  if (outcome?.verified) {
+    const back = outcome.returnTo;
     return (
-      <Page title="Read your passport" back>
-        <Intro>This device has no reader for a passport chip, so this step cannot be done here.</Intro>
-        <Note>It needs a phone with NFC. Nothing was read and nothing was sent.</Note>
+      <Page title="Return to your browser" actions={back ? <Button primary label="Open my browser" onPress={() => Linking.openURL(back)} /> : null}>
+        <Intro>{outcome.next === 'selfie' ? 'Your passport was read and the server accepted it. Next, the website takes a photo of your face to check the passport is yours.' : 'The server accepted it. The page you started on carries on by itself.'}</Intro>
+        <Note>If you started on a computer, go back to it. If you started on this phone, open your browser again.</Note>
+        <Note>The app has not kept anything it read.</Note>
       </Page>
     );
   }
-  if (answer) {
+  if (outcome) {
     return (
-      <Page title={answer.verified ? 'Identity proved' : 'Not accepted'} back>
-        <Intro>{answer.verified ? 'The server accepted what the chip said.' : (answer.error ?? 'The server did not accept the passport read.')}</Intro>
-        {answer.claims ? (
+      <Page title="Not accepted" actions={<Button primary label="Go to the website" onPress={website} />}>
+        <Intro>{outcome.error}</Intro>
+        <Note>You can prove who you are another way on the website.</Note>
+      </Page>
+    );
+  }
+  if (reader === false) {
+    return (
+      <Page
+        title="This phone can’t read a chip"
+        actions={
           <>
-            <Heading>What the server kept</Heading>
-            <Sheet>
-              <Fact first label="Name" value={`${answer.claims.given_name} ${answer.claims.family_name}`} />
-              <Fact label="Date of birth" value={answer.claims.birthdate} />
-              <Fact label="Passport expires" value={answer.claims.document_expires} />
-            </Sheet>
+            {other}
+            <Button primary label="Go to the website" onPress={website} />
           </>
-        ) : null}
-        {answer.test_mode ? <Note>This is a test server. It did not check the country’s signature itself.</Note> : null}
+        }>
+        <Problem error={failed} />
+        <Intro>Reading a passport needs NFC, and this device has none or has it switched off.</Intro>
+        <Note>Nothing was read and nothing was sent. You can prove who you are another way on the website.</Note>
       </Page>
     );
   }
   return (
-    <Page title="Read your passport" back actions={<Button primary label={busy ?? 'Read the chip'} busy={false} disabled={!ready || !!busy || nfc === null} onPress={read} />}>
-      <Intro>Type three things from the photo page. They are the key that opens the chip.</Intro>
+    <Page
+      title="Read your passport"
+      actions={
+        <>
+          <Button primary label={busy ?? (emulated ? 'Read the test chip' : 'Read the chip')} disabled={!ready || !!busy || reader === null} onPress={go} />
+          {other}
+        </>
+      }>
+      <Intro>{emulated ? 'The website asked this app to read your passport.' : 'The website asked this app to read your passport. Type three things from the photo page. They are the key that opens the chip.'}</Intro>
       <Problem error={failed} />
-      <Sheet mt={16}>
-        <ChipField first label="Passport number" hint="As printed" value={number} onChange={setNumber} />
-        <ChipField label="Date of birth" hint="YYMMDD" value={born} onChange={setBorn} numeric />
-        <ChipField label="Expiry date" hint="YYMMDD" value={expires} onChange={setExpires} numeric />
-      </Sheet>
-      <Note>The app sends the server the chip’s signed details and its signature. It does not send the photo, and it does not keep what it reads.</Note>
+      {emulated ? (
+        <Note>This is the browser test harness. A browser cannot read a chip, so this reads an emulated test chip with the same reader. A phone build does not contain it.</Note>
+      ) : (
+        <Sheet mt={16}>
+          <ChipField first label="Passport number" hint="As printed" value={number} onChange={setNumber} />
+          <ChipField label="Date of birth" hint="YYMMDD" value={born} onChange={setBorn} numeric />
+          <ChipField label="Expiry date" hint="YYMMDD" value={expires} onChange={setExpires} numeric />
+        </Sheet>
+      )}
+      <Note>{session.portrait ? 'The app sends the server the chip’s signed details, its signature and the photo in the chip, so the website can check the passport is yours. It does not keep what it reads.' : 'The app sends the server the chip’s signed details and its signature. It does not send the photo, and it does not keep what it reads.'}</Note>
+      {wallet && digitalId.acted ? <Note>In this browser harness the Digital ID step is acted: no wallet is asked and nothing is signed.</Note> : null}
     </Page>
   );
 }

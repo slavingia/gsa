@@ -1,7 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 
-import { base64url, utf8 } from './credential';
-import { bodyOf, type Request, type Transport } from './server';
+import { base64url, bodyOf, utf8, type Request, type Transport } from './wire';
 
 export type Attestor = {
   platform: 'ios' | 'android';

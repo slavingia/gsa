@@ -1,4 +1,4 @@
-import { bodyOf, type Request, type Response, type Transport } from './server';
+import { bodyOf, type Request, type Response, type Transport } from './wire';
 
 export const fetchTransport: Transport = async (request: Request): Promise<Response> => {
   const sends = request.form || request.json !== undefined;

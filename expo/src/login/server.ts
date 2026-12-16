@@ -1,3 +1,5 @@
+import { ServerError, type Request, type Response, type Transport } from './wire';
+
 export type Field = { name: string; type: string; value: string; checked: boolean };
 export type Form = { id: string; action: string; method: string; fields: Field[] };
 
@@ -49,24 +51,7 @@ export type Data = {
   methods?: string[];
 };
 
-export type Request = { url: string; method: 'GET' | 'POST' | 'PUT' | 'DELETE'; form?: [string, string][]; json?: unknown; headers?: Record<string, string> };
-export type Response = { url: string; status: number; body: string; type?: string | null; attestation?: string | null };
-
-export const encodeForm = (pairs: [string, string][]) => pairs.map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`).join('&');
-
-export const bodyOf = (request: Request) => (request.form ? encodeForm(request.form) : request.json === undefined ? '' : JSON.stringify(request.json));
-export type Transport = (request: Request) => Promise<Response>;
-
-export class ServerError extends Error {
-  code: string;
-  field?: string;
-  retryAfter?: number;
-  attemptsRemaining?: number;
-  constructor(code: string, message: string) {
-    super(message);
-    this.code = code;
-  }
-}
+export { bodyOf, encodeForm, ServerError, type Request, type Response, type Transport } from './wire';
 
 const ENTITIES: Record<string, string> = { amp: '&', quot: '"', lt: '<', gt: '>', apos: "'", nbsp: ' ' };
 
