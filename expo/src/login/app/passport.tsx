@@ -8,8 +8,8 @@ import { ChipField } from '../../components/chip-field';
 import { Intro, Note, Sheet } from '../../components/ui';
 import { feel } from '../../feel';
 import { Problem } from '../../idp/parts';
-import type { Outcome } from '../handoff';
-import { digitalId } from '../device';
+import { present as presentWallet, wallets, type Wallet } from '../device';
+import type { Outcome, Presentation } from '../handoff';
 import { available, emulated, read } from '../reader';
 import { arrival, arrive, server } from '../session';
 import { Button, Page } from '../ui';
@@ -33,13 +33,14 @@ export default function Passport() {
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<ServerError | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [wallet, setWallet] = useState(false);
+  const [offers, setOffers] = useState<Wallet[]>([]);
+  const [shared, setShared] = useState<{ wallet: Wallet; presentation: Presentation } | null>(null);
 
   useEffect(() => {
     if (!session || !server) router.replace('/');
     else {
       available().then(setReader);
-      if (session.digitalId) digitalId.available().then(setWallet);
+      wallets(session.wallets).then(setOffers);
     }
   }, [session]);
   if (!session || !server) return null;
@@ -54,7 +55,7 @@ export default function Passport() {
       setBusy(emulated ? 'Reading the test chip' : 'Hold your passport to the phone');
       const chip = await read(emulated ? null : { documentNumber: number, birthDate: born, expiryDate: expires }, (step, fraction) => setBusy(fraction === undefined ? STEP[step] : `${STEP[step]} · ${Math.round(fraction * 100)}%`));
       setBusy('Sending the result');
-      const result = await to.submit(session.uuid, evidenceFrom(chip, session.nonce, session.portrait));
+      const result = await to.submit(session.uuid, { ...evidenceFrom(chip, session.nonce, session.portrait), ...(shared ? { digital_id: shared.presentation } : {}) });
       if (result.verified) arrive(null);
       setOutcome(result);
       feel(result.verified ? 'success' : 'end', result.verified ? 'success' : 'warning');
@@ -65,29 +66,21 @@ export default function Passport() {
     setBusy(null);
   };
 
-  const present = async () => {
+  const share = async (wallet: Wallet) => {
     setFailed(null);
     try {
-      setBusy('Waiting for your Digital ID');
-      const presentation = await digitalId.present(session.nonce);
-      setBusy('Sending the result');
-      const result = await to.submit(session.uuid, { nonce: session.nonce, digital_id: presentation });
-      if (result.verified) arrive(null);
-      setOutcome(result);
-      feel(result.verified ? 'success' : 'end', result.verified ? 'success' : 'warning');
+      setShared({ wallet, presentation: await presentWallet(wallet, session.wallets, session.nonce) });
     } catch (error) {
-      setFailed(error instanceof ServerError ? error : new ServerError('wallet', error instanceof Error && error.message ? error.message : 'Your Digital ID was not shared.'));
+      setFailed(new ServerError('wallet', error instanceof Error && error.message ? error.message : 'Nothing was shared from your wallet.'));
     }
-    setBusy(null);
   };
-  const other = wallet ? <Button label={`Use the Digital ID in ${digitalId.wallet} instead`} disabled={!!busy} onPress={present} /> : null;
+  const other = shared ? null : offers.map((wallet) => <Button key={wallet.id} label={`Also share the ${wallet.credential} in ${wallet.name}`} disabled={!!busy} onPress={() => share(wallet)} />);
 
   if (outcome?.verified) {
-    const back = outcome.returnTo;
     return (
-      <Page title="Return to your browser" actions={back ? <Button primary label="Open my browser" onPress={() => Linking.openURL(back)} /> : null}>
-        <Intro>{outcome.next === 'selfie' ? 'Your passport was read and the server accepted it. Next, the website takes a photo of your face to check the passport is yours.' : 'The server accepted it. The page you started on carries on by itself.'}</Intro>
-        <Note>If you started on a computer, go back to it. If you started on this phone, open your browser again.</Note>
+      <Page title="Return to your browser">
+        <Intro>Your passport was read and the server accepted it. The page you started on carries on by itself.</Intro>
+        <Note>If you started on a computer, go back to it. If you started on this phone, open your browser again. The website may ask for a photo of your face next, to check the passport is yours.</Note>
         <Note>The app has not kept anything it read.</Note>
       </Page>
     );
@@ -102,15 +95,7 @@ export default function Passport() {
   }
   if (reader === false) {
     return (
-      <Page
-        title="This phone can’t read a chip"
-        actions={
-          <>
-            {other}
-            <Button primary label="Go to the website" onPress={website} />
-          </>
-        }>
-        <Problem error={failed} />
+      <Page title="This phone can’t read a chip" actions={<Button primary label="Go to the website" onPress={website} />}>
         <Intro>Reading a passport needs NFC, and this device has none or has it switched off.</Intro>
         <Note>Nothing was read and nothing was sent. You can prove who you are another way on the website.</Note>
       </Page>
@@ -137,7 +122,8 @@ export default function Passport() {
         </Sheet>
       )}
       <Note>{session.portrait ? 'The app sends the server the chip’s signed details, its signature and the photo in the chip, so the website can check the passport is yours. It does not keep what it reads.' : 'The app sends the server the chip’s signed details and its signature. It does not send the photo, and it does not keep what it reads.'}</Note>
-      {wallet && digitalId.acted ? <Note>In this browser harness the Digital ID step is acted: no wallet is asked and nothing is signed.</Note> : null}
+      {shared ? <Note>{`The ${shared.wallet.credential} from ${shared.wallet.name} will be sent with the passport read.`}</Note> : null}
+      {offers.some((wallet) => wallet.acted) ? <Note>In this browser harness the wallet step is acted: no wallet is asked and nothing is signed.</Note> : null}
     </Page>
   );
 }

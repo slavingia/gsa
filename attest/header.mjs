@@ -13,7 +13,7 @@ export function createAttestation({ apple: ios = null, android: droid = null, no
   const challenges = new Map();
   const keys = new Map();
 
-  function check(header, request) {
+  function check(header, request, expected) {
     if (!header.startsWith('v1.')) refuse('header_version', 'The attestation header is of a kind this server does not read.');
     let sent;
     try {
@@ -31,9 +31,13 @@ export function createAttestation({ apple: ios = null, android: droid = null, no
     if (claimed.method !== request.method || claimed.path !== request.path) refuse('request_mismatch', 'The attestation is for a different request.');
     if (claimed.body_sha256 !== sha256(Buffer.from(request.body ?? '')).toString('hex')) refuse('body_mismatch', 'The request was changed after it was signed.');
     if (Math.abs(now() / 1000 - Number(claimed.iat)) > skewSeconds) refuse('stale', 'The attestation is too old.');
-    const issued = challenges.get(claimed.challenge);
-    if (!issued || issued < now()) refuse('challenge_unknown', 'The challenge is not one this server gave out, or it expired.');
-    challenges.delete(claimed.challenge);
+    if (expected !== undefined) {
+      if (claimed.challenge !== expected) refuse('challenge_unknown', 'The challenge is not the one this request was given.');
+    } else {
+      const issued = challenges.get(claimed.challenge);
+      if (!issued || issued < now()) refuse('challenge_unknown', 'The challenge is not one this server gave out, or it expired.');
+      challenges.delete(claimed.challenge);
+    }
 
     const id = `${sent.platform}:${sent.key_id}`;
     let key = keys.get(id);
@@ -72,10 +76,10 @@ export function createAttestation({ apple: ios = null, android: droid = null, no
       for (const [held, expires] of challenges) if (expires < now()) challenges.delete(held);
       return { challenge: value, expires_in: Math.floor(ttlMs / 1000), enrolled: keys.has(`${platform}:${keyId}`) };
     },
-    verify(header, request) {
+    verify(header, request, { challenge: expected } = {}) {
       if (!header) return { result: 'unverified', reason: 'no_header' };
       try {
-        return { result: 'verified', ...check(String(header), request) };
+        return { result: 'verified', ...check(String(header), request, expected) };
       } catch (error) {
         if (error instanceof Refused) return { result: 'rejected', reason: error.code };
         return { result: 'rejected', reason: 'unreadable' };

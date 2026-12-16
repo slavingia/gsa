@@ -4,7 +4,7 @@ The split, to start: **the website is where a person signs in, creates an accoun
 
 Nothing below has been asked of Login.gov or agreed to by anyone, and nobody there has seen it. File references are to GSA-TTS/identity-idp at `cfe211f` (2026-12-14).
 
-A draft of the server side of this list exists as code: [slavingia/identity-idp#1](https://github.com/slavingia/identity-idp/pull/1), a draft pull request inside a personal fork. It has not been sent upstream. Its Rails specs were not run (no Ruby 3.4.10 and no disk on the machine that wrote it); only 53 standalone examples ran. Where this page says “the draft”, it means that pull request.
+A draft of the server side of the later step exists as code: [slavingia/identity-idp#1](https://github.com/slavingia/identity-idp/pull/1), a draft pull request inside a personal fork. It has not been sent upstream. Its Rails specs were not run (no Ruby 3.4.10 and no disk on the machine that wrote it); only 53 standalone examples ran. Where this page says “the draft”, it means that pull request.
 
 ## First launch: the hand-off
 
@@ -12,7 +12,7 @@ identity-idp already hands a person from a desktop to a phone to photograph a do
 
 ### What the website does
 
-1. On the page where a person chooses how to verify (`idv/hybrid_handoff`, `idv/choose_id_type`), one more choice: **Use the Login app to read your passport chip.**
+1. On the page where a person chooses which ID to use (`idv/choose_id_type`), one more choice: **Use the Login app to read your passport chip.**
 2. Choosing it sets `requested_at` on the `DocumentCaptureSession`, as sending the text message does today, and shows a link and the same link as a QR code:
 
 ```
@@ -26,83 +26,89 @@ For the link to open the app, the host has to serve `/.well-known/apple-app-site
 
 ### What the app sends
 
-The app has no account session and no cookie that matters. The UUID in the link is the session reference, as it is for the phone browser today.
+The app has no account session. The UUID in the link is the session reference, as it is for the phone browser today.
 
 ```
 GET /api/verify/passport_chip?document-capture-session=<uuid>          X-Login-App: 1
--> 200 { "nonce": "<base64url>", "expires_in": 300, "portrait": true, "digital_id": false }
+-> 200 { "nonce": "<base64url>", "expires_in": 300 }          and a session cookie that holds the nonce
 -> 404 no such session, or it has expired        -> 410 cancelled        -> 429 rate limited
 ```
 
-`portrait` and `digital_id` are optional and false when absent. `portrait: true` asks the app to include data group 2, the photo in the chip, because the website will compare a selfie with it (see “Tying the person to the passport”). `digital_id: true` says this server can check a Digital ID presentation.
+The app keeps the cookie and sends it back with the `POST`; a nonce is only good from the client that asked for it. Two optional keys may ride on the `200`, both proposals the draft does not send yet: `"portrait": true` (include data group 2, see below) and `"digital_id": { … }` (which wallet presentations this server can check, see below).
 
 The app then reads the chip, and sends:
 
 ```
-POST /api/verify/passport_chip          Content-Type: application/json, X-Login-App: 1, X-Login-App-Attestation: v1.…
+POST /api/verify/passport_chip          Content-Type: application/json, X-Login-App: 1, X-Login-App-Attestation: v1.…, the cookie
 {
   "document_capture_session_uuid": "<uuid>",
   "nonce": "<from the GET>",
   "sod": "<base64 EF.SOD, the document security object>",
   "data_groups": { "1": "<base64 DG1>", "14": "<base64 DG14>", "15": "<base64 DG15>" },
-  "device": { "access": "PACE" | "BAC", "clone_checks": [ { "method": "Chip Authentication" | "Active Authentication", "ok": true } ] }
+  "device": { "access": "PACE" | "BAC", "clone_checks": [ { "method": "Chip Authentication" | "Active Authentication", "ok": true } ] },
+  "digital_id": { "format": "…", "response": "…" }          optional
 }
--> 200 { "verified": true,  "return_to": "/verify/hybrid_mobile/capture_complete", "next": "selfie" }
--> 422 { "verified": false, "error": "<a sentence for the person>" }
+-> 200 { "verified": true }
+-> 422 { "verified": false, "error": "<code>" }
 -> 404 / 410 / 429 as above
 ```
 
-- `data_groups` holds only the groups the chip has among 1, 14 and 15, and `"2"` only when the server asked with `portrait: true`.
-- `next: "selfie"`, when present, tells the app to say that the website will take a photo of the person’s face next.
-- The nonce works once and ties the read to this session. A session takes one successful read.
-- The answer carries no personal data. Whoever holds the link learns only whether the read was accepted. The name and date of birth go into the `DocumentCaptureSession` result (`store_result_from_response`’s `pii`), where the browser’s signed-in session reads them as it does after a photo upload.
-- `return_to`, when present, is a path on the same host that the app offers to open in the browser, for a person who started on the phone. A person who started on a desktop is told to go back to it.
-- The request is not protected by an authenticity token, because it does not act on a cookie session; the UUID and the nonce are what authorise it.
+- `data_groups` holds only the groups the chip has among 1, 14 and 15, and `"2"` (the photo) only when the server asked with `portrait: true`.
+- The answer carries no personal data and no address to go to. The app shows “Return to your browser” itself. The name and date of birth go into the `DocumentCaptureSession` result, where the browser’s signed-in session reads them as it does after a photo upload.
+- `error` is one of `attestation`, `nonce`, `clone_check`, `data_group_hash`, `signature`, `untrusted`, `expired_certificate`, `revoked`, `mrz`, `expired_document`, `unsupported_document`, `data_group_missing`, `malformed`, and this repo adds `digital_id`. The app has a sentence for each (`REFUSED` in `expo/src/login/handoff.ts`) and a general one for a code it does not know. A missing attestation header is `422` with `attestation`.
+- No authenticity token: the request does not act on an account session.
 
-The attestation header is the one described further down (`X-Login-App-Attestation`, challenge from `GET /api/internal/app_attestation/challenge`). Its `client_data` signs the method, the path `/api/verify/passport_chip` and the SHA-256 of the exact JSON body, so it covers the evidence. This is the request where it matters most: the server can check the country’s signature itself, but only the phone can check that the chip is not a copy, and attestation is how the server knows the genuine app on a genuine phone did.
+**Attestation.** The header is the one described further down, with one difference: `client_data.challenge` is the chip nonce itself, not a value from `/api/internal/app_attestation/challenge`. `client_data` also signs the method, the path and the SHA-256 of the exact JSON body, so it covers the evidence. This is the request where attestation matters most: the server can check the country’s signature itself, but only the phone can check that the chip is not a copy.
+
+**The copy check.** At least one clone check must be reported and all must be `ok`. The server cannot repeat Chip Authentication. It could check Active Authentication itself if the phone derived the chip’s eight-byte challenge from the nonce and forwarded the chip’s signature. The app does not do that yet: `activeAuthenticate` in `expo/src/chip/activeauth.ts` draws a random challenge, and threading the nonce through `readPassport` and returning the signature is a small change that was left for when it can be tried on a real passport. Until then the copy check rests on attestation.
+
+**Which passports.** The draft’s issuing-source check passes only U.S. passports today, and the choice appears only on the choose-your-ID page. The app reads any ICAO chip; the server decides.
 
 ### Tying the person to the passport
 
-A chip read proves the passport is genuine. It does not prove the person holding the phone is the person in it. Two ways to close that, and the app carries both:
+A chip read proves the passport is genuine. It does not prove the person holding the phone is the person in it. The website’s own selfie check stays, and does that. Two things the app can add:
 
-**A selfie against the chip’s photo (the default, works for everyone).** The server asks for `portrait: true`, the app includes data group 2, the server checks its hash against the security object like the other groups, and the website runs the selfie and liveness check it already has, comparing against the chip’s photo in place of a photo of a card. The app takes no selfie. The website already owns that step and its vendor.
+**The chip’s photo, for the selfie to be compared with.** If the server answers the `GET` with `portrait: true`, the app includes data group 2, the server checks its hash against the security object like the other groups, and the website’s selfie and liveness check compares against the photo the State Department signed, in place of a photograph of a page. The app takes no selfie. This is a proposal; the draft does not ask for it.
 
-**A Digital ID from the phone’s wallet, in place of the chip read.** On an iPhone the app asks for the person’s Digital ID through PassKit’s Verify with Wallet (`PKIdentityAuthorizationController`, `PKIdentityPhotoIDDescriptor`, iOS 26.0 and later per the SDK headers), with the nonce from the `GET`, and sends what PassKit returns untouched:
+**An ID from the phone’s wallet, sent along with the chip read.** Optional. The server says which presentations it can check:
 
 ```
-POST /api/verify/passport_chip          same headers, attestation included
-{
-  "document_capture_session_uuid": "<uuid>",
-  "nonce": "<from the GET>",
-  "digital_id": {
-    "format": "apple_identity_document",
-    "doc_type": "org.iso.23220.photoid.1",
-    "response": "<base64 of PKIdentityDocument.encryptedData>"
-  }
+"digital_id": {
+  "apple_identity_document": true,
+  "openid4vp_dc_api": { "request": "<the JSON to hand to Credential Manager, as a string>" },
+  "samsung_wallet_rp": true
 }
--> the same answers as a chip read
 ```
 
-- The app asks for given name, family name, date of birth, document number and document expiry, with `intentToStore: .willNotStore`. `PKIdentityElement` has all five. Whether a Digital ID made from a passport releases the document number through this descriptor is not confirmed: Apple’s Verify with Wallet page says the document number “can be a passport number”, and that is all that was found. If it does not, the server matches on name and date of birth only.
-- `response` is encrypted to the server by PassKit. The app cannot read it. The server decrypts it with the private key for its Apple merchant identifier, checks the nonce, and validates the mobile document as Apple’s “Verifying a mobile document from a passport” describes (ISO/IEC 23220-2 photo ID, issuer signature, validity).
-- The request’s nonce is the UTF-8 bytes of the `nonce` string.
-- Requesting it needs an entitlement that the developer account’s Account Holder asks Apple for, and a merchant identifier. Neither exists here. This call has never run.
-- Android: Google Wallet’s ID pass is requested with OpenID4VP through Credential Manager and a registered request certificate. Not built; the Android module answers “not available”.
+and the app adds to the `POST`:
 
-The mock takes a `digital_id` only when started with `MOCK_DIGITAL_ID=1`, and then only the acted one the browser harness sends (`"format": "harness"`). It cannot check a real one.
+```
+"digital_id": { "format": "apple_identity_document" | "openid4vp_dc_api" | "samsung_wallet_rp", "response": "<exactly what the platform returned>" }
+```
 
-A website can also ask for a Digital ID itself, in Safari on iOS 26, through the Digital Credentials API, with no app at all. [The README](README.md#who-the-app-is-for-once-digital-ids-exist) works through what that does to the app’s reason to exist.
+| `format` | Where | What the app does | `response` |
+| --- | --- | --- | --- |
+| `apple_identity_document` | iPhone, iOS 26.0 and later | PassKit’s Verify with Wallet: `PKIdentityAuthorizationController.requestDocument` with a `PKIdentityPhotoIDDescriptor` asking for given name, family name, date of birth, document number and document expiry, `intentToStore: .willNotStore`, the request nonce being the UTF-8 bytes of `nonce`, and the app’s Apple merchant identifier | base64 of `PKIdentityDocument.encryptedData`. Encrypted to the server by PassKit; the app cannot read it |
+| `openid4vp_dc_api` | Android | Hands the server’s `request` string, untouched, to Credential Manager (`GetDigitalCredentialOption`). The request is OpenID4VP 1.0 over the Digital Credentials API, signed by the server with the certificate Google issued it, with the same `nonce`. `expo/src/online/openid4vp.ts` and `signer/` in this repo already build and sign such requests for a web page | The `credentialJson` string Credential Manager returns: `{ "protocol": "openid4vp-v1-signed", "data": { "response": "<JWE>" } }` |
+| `samsung_wallet_rp` | Samsung phones | Not built. Samsung’s documentation describes its own relying-party SDK and a partner portal, not Credential Manager | Whatever that SDK returns, to be defined when it is built |
+
+The draft’s server takes `digital_id` as an optional field, its verifier is a stub that refuses every presentation (it needs HPKE and mdoc checks), and a match would only be recorded: **it does not count in place of the selfie.** So today this step changes nothing about the outcome, and the app only shows the button when the server’s `GET` says it can check that format, which the draft never does. The draft declared the field as a string; this page needs it to be the object above so the server can tell the three apart.
+
+What is and is not confirmed about each wallet is in [the README](README.md#ids-in-the-phones-wallet).
+
+The mock offers and takes a wallet presentation only when started with `MOCK_DIGITAL_ID=1`, and then only the acted one the browser harness sends (`"format": "harness"`). It cannot check a real one.
 
 ### What the server checks
 
-1. The session exists, is not expired or cancelled, and the nonce is the one it gave for it.
-2. Passive authentication: each data group’s hash is in the security object, the document signer’s signature over it holds, and the signer chains to a country signing certificate the server trusts. `expo/src/chip/evidence.ts` in this repo is that check, with tests.
-3. The machine readable zone’s check digits, and that the document has not expired.
-4. A verified attestation header, and every clone check the phone reports is `ok`.
+1. The session exists, is not expired or cancelled, and the nonce is the one it gave this client for it.
+2. The attestation header, with the nonce as its challenge.
+3. Passive authentication: each data group’s hash is in the security object, the document signer’s signature over it holds, and the signer chains to a country signing certificate the server trusts and has not revoked. `expo/src/chip/evidence.ts` in this repo is the same check, with tests.
+4. The machine readable zone’s check digits, the document type, and that the document has not expired.
+5. At least one clone check, all `ok`.
 
 Then it stores a result on the `DocumentCaptureSession` and the poll turns to 200.
 
-None of this is built on Login.gov. The draft’s author is adding it to the fork; until that is linked here, only the mock in this repo (`idp-mock/rails.mjs`) answers these routes, in a test mode that does not check the country’s signature and says so in its log.
+A draft of this exists as code: [slavingia/identity-idp#2](https://github.com/slavingia/identity-idp/pull/2), a draft pull request inside a personal fork, stacked on #1 and not sent upstream. Its Rails specs were not run; 23 standalone examples passed. Nobody at Login.gov has seen it. The mock in this repo (`idp-mock/rails.mjs`) answers the same routes in a test mode that does not check the country’s signature.
 
 ### What this leaves out of the first launch
 

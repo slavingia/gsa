@@ -2,6 +2,7 @@ import { requireOptionalNativeModule } from 'expo';
 
 import type { Attestor } from './attested';
 import type { Signer } from './credential';
+import type { Offered, Presentation } from './handoff';
 import { base64, unbase64, utf8 } from './wire';
 
 type Native = {
@@ -15,6 +16,8 @@ type Native = {
   assertAttestation(keyId: string, clientData: string): Promise<string>;
   digitalIDAvailable(merchantIdentifier: string): Promise<boolean>;
   presentDigitalID?(nonce: string, merchantIdentifier: string): Promise<string>;
+  digitalCredentialsAvailable?(): Promise<boolean>;
+  presentDigitalCredential?(request: string): Promise<string>;
 };
 
 const native = requireOptionalNativeModule<Native>('LoginDevice');
@@ -46,14 +49,20 @@ export const removeKey = async (id: string) => {
 
 const MERCHANT = process.env.EXPO_PUBLIC_LOGIN_MERCHANT_ID ?? '';
 
-export type Presentation = { format: 'apple_identity_document' | 'harness'; doc_type: string; response: string };
+export type Wallet = { id: 'apple' | 'google' | 'samsung'; name: string; credential: string; acted: boolean };
 
-export const digitalId = {
-  acted: false,
-  wallet: native?.platform === 'android' ? 'Google Wallet' : 'Apple Wallet',
-  available: async () => (native && MERCHANT ? native.digitalIDAvailable(MERCHANT).catch(() => false) : false),
-  async present(nonce: string): Promise<Presentation> {
-    if (!native?.presentDigitalID || !MERCHANT) throw new Error('This phone cannot present a Digital ID to this app.');
-    return { format: 'apple_identity_document', doc_type: 'org.iso.23220.photoid.1', response: await native.presentDigitalID(base64(utf8(nonce)), MERCHANT) };
-  },
-};
+export async function wallets(offered: Offered): Promise<Wallet[]> {
+  if (!native) return [];
+  if (native.platform === 'ios') {
+    const can = offered.apple && !!MERCHANT && !!native.presentDigitalID && (await native.digitalIDAvailable(MERCHANT).catch(() => false));
+    return can ? [{ id: 'apple', name: 'Apple Wallet', credential: 'Digital ID', acted: false }] : [];
+  }
+  const can = !!offered.openid4vp && !!native.presentDigitalCredential && (await native.digitalCredentialsAvailable?.().catch(() => false));
+  return can ? [{ id: 'google', name: 'your wallet', credential: 'ID', acted: false }] : [];
+}
+
+export async function present(wallet: Wallet, offered: Offered, nonce: string): Promise<Presentation> {
+  if (wallet.id === 'apple' && native?.presentDigitalID) return { format: 'apple_identity_document', response: await native.presentDigitalID(base64(utf8(nonce)), MERCHANT) };
+  if (wallet.id === 'google' && native?.presentDigitalCredential && offered.openid4vp) return { format: 'openid4vp_dc_api', response: await native.presentDigitalCredential(offered.openid4vp) };
+  throw new Error('This phone cannot share an ID from a wallet with this app.');
+}

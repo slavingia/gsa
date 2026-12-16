@@ -30,10 +30,10 @@ export function attested(transport: Transport, attestor: Attestor, base: string,
   }
 
   return async (request: Request) => {
-    if (request.method === 'GET' || offered === false) return transport(request);
+    if (request.method === 'GET' || (offered === false && !request.challenge)) return transport(request);
     let header: string | null = null;
     try {
-      const asked = await challenge();
+      const asked = request.challenge ? { challenge: request.challenge, enrolled: !!kept.get(), keyId: kept.get() } : await challenge();
       if (asked) {
         const clientData = utf8(JSON.stringify({ challenge: asked.challenge, method: request.method, path: new URL(request.url).pathname, body_sha256: hex(sha256(utf8(bodyOf(request)))), iat: Math.floor(now() / 1000) }));
         let keyId = asked.enrolled ? asked.keyId : null;

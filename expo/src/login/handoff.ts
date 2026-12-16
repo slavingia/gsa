@@ -1,5 +1,4 @@
 import type { Evidence } from '../chip/evidence';
-import type { Presentation } from './device';
 import { ServerError, type Transport } from './wire';
 
 export const PARAM = 'document-capture-session';
@@ -27,6 +26,25 @@ function ended(status: number): ServerError {
   return new ServerError(code, message);
 }
 
+const REFUSED: Record<string, string> = {
+  attestation: 'The server could not check that this is the real app on a real phone.',
+  nonce: 'That took too long. Open the link from the website again.',
+  clone_check: 'The chip could not prove it is not a copy.',
+  data_group_hash: 'What the chip sent does not match its own signature.',
+  signature: 'The signature in the chip does not hold.',
+  untrusted: 'The server does not recognise who signed this passport.',
+  expired_certificate: 'The certificate that signed this passport has expired.',
+  revoked: 'The certificate that signed this passport was withdrawn.',
+  mrz: 'The details in the chip do not add up.',
+  expired_document: 'This passport has expired.',
+  unsupported_document: 'The server does not take this kind of document. Today that means a U.S. passport.',
+  data_group_missing: 'The chip did not give everything the server needs.',
+  malformed: 'The server could not read what the app sent.',
+  digital_id: 'The server could not check the Digital ID.',
+};
+
+export const refusal = (code: string | undefined) => REFUSED[code ?? ''] ?? 'The server did not accept the passport read.';
+
 const read = <T>(body: string): T | null => {
   try {
     return JSON.parse(body) as T;
@@ -35,11 +53,15 @@ const read = <T>(body: string): T | null => {
   }
 };
 
-export type Outcome = { verified: true; returnTo: string | null; next: 'selfie' | null } | { verified: false; error: string };
+export type Outcome = { verified: true } | { verified: false; code: string; error: string };
 
-export type Asked = { nonce: string; portrait: boolean; digitalId: boolean };
+export type Offered = { apple: boolean; openid4vp: string | null; samsung: boolean };
 
-export type Sent = Evidence | { nonce: string; digital_id: Presentation };
+export type Asked = { nonce: string; portrait: boolean; wallets: Offered };
+
+export type Presentation = { format: 'apple_identity_document' | 'openid4vp_dc_api' | 'samsung_wallet_rp' | 'harness'; response: string };
+
+export type Sent = Evidence & { digital_id?: Presentation };
 
 export function handoff(base: string, transport: Transport) {
   const origin = new URL(base).origin;
@@ -53,19 +75,18 @@ export function handoff(base: string, transport: Transport) {
     async begin(uuid: string): Promise<Asked> {
       const answer = await transport({ url: `${origin}${path}?${PARAM}=${encodeURIComponent(uuid)}`, method: 'GET', headers });
       sameOrigin(answer.url);
-      const body = answer.status === 200 ? read<{ nonce?: string; portrait?: boolean; digital_id?: boolean }>(answer.body) : null;
+      const body = answer.status === 200 ? read<{ nonce?: string; portrait?: boolean; digital_id?: { apple_identity_document?: boolean; openid4vp_dc_api?: { request?: string }; samsung_wallet_rp?: boolean } }>(answer.body) : null;
       if (!body?.nonce) throw ended(answer.status === 200 ? 500 : answer.status);
-      return { nonce: body.nonce, portrait: body.portrait === true, digitalId: body.digital_id === true };
+      const offer = body.digital_id ?? {};
+      const request = offer.openid4vp_dc_api?.request;
+      return { nonce: body.nonce, portrait: body.portrait === true, wallets: { apple: offer.apple_identity_document === true, openid4vp: typeof request === 'string' ? request : null, samsung: offer.samsung_wallet_rp === true } };
     },
     async submit(uuid: string, evidence: Sent): Promise<Outcome> {
-      const answer = await transport({ url: `${origin}${path}`, method: 'POST', headers, json: { document_capture_session_uuid: uuid, ...evidence } });
+      const answer = await transport({ url: `${origin}${path}`, method: 'POST', headers, json: { document_capture_session_uuid: uuid, ...evidence }, challenge: evidence.nonce });
       sameOrigin(answer.url);
-      const body = read<{ verified?: boolean; error?: string; return_to?: string; next?: string }>(answer.body);
-      if (answer.status === 200 && body?.verified === true) {
-        const to = typeof body.return_to === 'string' && body.return_to.startsWith('/') && !body.return_to.startsWith('//') ? `${origin}${body.return_to}` : null;
-        return { verified: true, returnTo: to, next: body.next === 'selfie' ? 'selfie' : null };
-      }
-      if (answer.status === 422 && body) return { verified: false, error: body.error ?? 'The server did not accept the passport read.' };
+      const body = read<{ verified?: boolean; error?: string }>(answer.body);
+      if (answer.status === 200 && body?.verified === true) return { verified: true };
+      if (answer.status === 422 && body) return { verified: false, code: body.error ?? 'unknown', error: refusal(body.error) };
       throw ended(answer.status);
     },
   };

@@ -7,11 +7,20 @@ import android.security.keystore.StrongBoxUnavailableException
 import android.util.Base64
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.credentials.CredentialManager
+import androidx.credentials.DigitalCredential
+import androidx.credentials.ExperimentalDigitalCredentialApi
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetDigitalCredentialOption
+import androidx.credentials.exceptions.GetCredentialException
 import androidx.fragment.app.FragmentActivity
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -22,6 +31,7 @@ import java.security.spec.ECGenParameterSpec
 
 class LoginDeviceException(message: String) : CodedException(message)
 
+@OptIn(ExperimentalDigitalCredentialApi::class)
 class LoginDeviceModule : Module() {
   private val store: KeyStore by lazy { KeyStore.getInstance("AndroidKeyStore").apply { load(null) } }
 
@@ -121,6 +131,29 @@ class LoginDeviceModule : Module() {
     }
 
     AsyncFunction("digitalIDAvailable") { _: String -> false }
+
+    AsyncFunction("digitalCredentialsAvailable") {
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && appContext.currentActivity != null
+    }
+
+    AsyncFunction("presentDigitalCredential") { request: String, promise: Promise ->
+      val activity = appContext.currentActivity
+      if (activity == null) {
+        promise.reject(LoginDeviceException("The app is not on screen."))
+        return@AsyncFunction
+      }
+      CoroutineScope(Dispatchers.Main).launch {
+        try {
+          val option = GetDigitalCredentialOption(requestJson = request)
+          val result = CredentialManager.create(activity).getCredential(activity, GetCredentialRequest(listOf(option)))
+          val credential = result.credential
+          if (credential is DigitalCredential) promise.resolve(credential.credentialJson)
+          else promise.reject(LoginDeviceException("The wallet did not return an ID."))
+        } catch (e: GetCredentialException) {
+          promise.reject(LoginDeviceException("Nothing was shared from your wallet."))
+        }
+      }
+    }
 
     AsyncFunction("enrolAttestation") { clientDataHash: String ->
       val made = create("login.app-attestation", decode(clientDataHash), false)

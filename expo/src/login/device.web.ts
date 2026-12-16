@@ -1,5 +1,6 @@
 import type { Attestor } from './attested';
 import type { Signer } from './credential';
+import type { Offered, Presentation } from './handoff';
 
 const STORE = 'login-device-keys';
 
@@ -61,11 +62,14 @@ export const removeKey = async (id: string) => {
   if (usable) await stored('readwrite', (store) => store.delete(id));
 };
 
-export type Presentation = { format: 'apple_identity_document' | 'harness'; doc_type: string; response: string };
+export type Wallet = { id: 'apple' | 'google' | 'samsung'; name: string; credential: string; acted: boolean };
 
-export const digitalId = {
-  acted: true,
-  wallet: 'Apple Wallet',
-  available: async () => true,
-  present: async (nonce: string): Promise<Presentation> => ({ format: 'harness', doc_type: 'org.iso.23220.photoid.1', response: nonce }),
-};
+const ACTED: Wallet[] = [
+  { id: 'apple', name: 'Apple Wallet', credential: 'Digital ID', acted: true },
+  { id: 'google', name: 'Google Wallet', credential: 'ID pass', acted: true },
+  { id: 'samsung', name: 'Samsung Wallet', credential: 'ID', acted: true },
+];
+
+export const wallets = async (offered: Offered): Promise<Wallet[]> => ACTED.filter((wallet) => (wallet.id === 'apple' ? offered.apple : wallet.id === 'google' ? !!offered.openid4vp : offered.samsung));
+
+export const present = async (wallet: Wallet, _offered: Offered, nonce: string): Promise<Presentation> => ({ format: 'harness', response: `${wallet.id}:${nonce}` });
