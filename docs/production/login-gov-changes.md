@@ -4,7 +4,7 @@ The split, to start: **the website is where a person signs in, creates an accoun
 
 Nothing below has been asked of Login.gov or agreed to by anyone, and nobody there has seen it. File references are to GSA-TTS/identity-idp at `cfe211f` (2026-12-14).
 
-A draft of the server side of the later step exists as code: [slavingia/identity-idp#1](https://github.com/slavingia/identity-idp/pull/1), a draft pull request inside a personal fork. It has not been sent upstream. Its Rails specs were not run (no Ruby 3.4.10 and no disk on the machine that wrote it); only 53 standalone examples ran. Where this page says “the draft”, it means that pull request.
+A draft of the server side of the later step exists as code: [slavingia/identity-idp#1](https://github.com/slavingia/identity-idp/pull/1), a draft pull request inside a personal fork. It has not been sent upstream. Its new and changed specs pass under Rails (210 examples, 15 December 2026); the full suite has not run. Where this page says “the draft”, it means that pull request.
 
 ## First launch: the hand-off
 
@@ -74,7 +74,7 @@ POST /api/verify/passport_chip          Content-Type: application/json, X-Login-
 
 ### The server drafts this is matched to
 
-Three draft pull requests in a fork carry the server side: [the chip read](https://github.com/slavingia/identity-idp/pull/2), [wallet IDs](https://github.com/slavingia/identity-idp/pull/3) and [the face picture and passkey](https://github.com/slavingia/identity-idp/pull/4). Only standalone examples of that code have run; no Rails spec has. The app, the mock (`idp-mock/rails.mjs`) and this page follow their shapes.
+Three draft pull requests in a fork carry the server side: [the chip read](https://github.com/slavingia/identity-idp/pull/2), [wallet IDs](https://github.com/slavingia/identity-idp/pull/3) and [the face picture and passkey](https://github.com/slavingia/identity-idp/pull/4). Their new and changed specs pass under Rails (15 December 2026); the full suite, feature specs and the front-end script have not run, and no real chip, wallet answer or phone has been through them. The app, the mock (`idp-mock/rails.mjs`) and this page follow their shapes.
 
 Every `GET` below issues a single-use nonce that is also the challenge of the attestation over the `POST` that answers it, and the server keeps one such challenge per session. So the app asks immediately before each `POST`, and the `GET`’s cookie comes back with the `POST`.
 
@@ -197,7 +197,7 @@ POST /api/verify/passport_chip/passkey               X-Login-App-Attestation, ch
 
 Then it stores a result on the `DocumentCaptureSession` and the poll turns to 200.
 
-A draft of this exists as code: [slavingia/identity-idp#2](https://github.com/slavingia/identity-idp/pull/2), a draft pull request inside a personal fork, stacked on #1 and not sent upstream. Its Rails specs were not run; 35 standalone examples passed. Nobody at Login.gov has seen it. The mock in this repo (`idp-mock/rails.mjs`) answers the same routes in a test mode that does not check the country’s signature.
+A draft of this exists as code: [slavingia/identity-idp#2](https://github.com/slavingia/identity-idp/pull/2), a draft pull request inside a personal fork, stacked on #1 and not sent upstream. Its new and changed specs pass under Rails (424 examples, 15 December 2026); the full suite has not run. Nobody at Login.gov has seen it. The mock in this repo (`idp-mock/rails.mjs`) answers the same routes in a test mode that does not check the country’s signature.
 
 ### What this leaves out of the first launch
 

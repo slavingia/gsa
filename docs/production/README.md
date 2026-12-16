@@ -192,7 +192,7 @@ No associated-domains file was added, so there is nothing to deploy. A synced pa
 
 | Part | State |
 | --- | --- |
-| The hand-off loop: website page, link, app, chip read, attested send, website carries on | Run in a browser at 390×844 and 390×664 against this repo’s mock (`idp-mock/rails.mjs`), with an emulated chip. **No real server has these routes.** The server draft’s Rails specs were not run |
+| The hand-off loop: website page, link, app, chip read, attested send, website carries on | Run in a browser at 390×844 and 390×664 against this repo’s mock (`idp-mock/rails.mjs`), with an emulated chip. **No real server has these routes.** The server drafts’ own specs pass under Rails (changed files only, 15 December 2026); the drafts have not been run against this app |
 | Passport reader (`expo/src/chip`) | Tested against an emulated chip and the standard’s worked example. In the concept build it read one real U.S. passport on an iPhone on 2026-12-15 (issue #13). The production profile’s screens have never run on a phone |
 | The server-side check of a chip read (`expo/src/chip/evidence.ts`) | Tested with the emulated chip and its test country certificate. The mock itself does not check the country’s signature |
 | Attestation verifier (`attest/`) | Tested with certificate chains made for the tests. It has never seen an attestation from a real phone, or Apple’s or Google’s real roots |
@@ -201,7 +201,7 @@ No associated-domains file was added, so there is nothing to deploy. A synced pa
 | Face picture | The prompts and transcript are tested. The mock plays the server’s outcomes. In the browser harness the face is a drawing, labelled. No face was ever captured or compared |
 | Passkey | Acted in the browser harness. No passkey was ever made; it needs Login.gov’s domain and a phone |
 | Wallet step | Acted in the browser harness, labelled. No wallet was ever asked |
-| Server side | Three draft pull requests in a fork, linked from [login-gov-changes.md](login-gov-changes.md). Only standalone examples ran; no Rails spec has |
+| Server side | Three draft pull requests in a fork, linked from [login-gov-changes.md](login-gov-changes.md). Their new and changed specs pass under Rails (15 December 2026); the full suite, feature specs and the front-end script have not run |
 | Sign-in inside the app (later, flagged off) | Its client was tried against Login.gov’s public sandbox on 2026-12-15 and stopped at account creation, which needs a reCAPTCHA token. No account was created |
 | A native build of the production profile | Done for the iPhone simulator, unsigned, on 2026-12-15, and launched there against the mock: the launch image, the welcome opened cold and from a hand-off, and the scan screen. **No build for a phone, no signed build, no Android build** |
 
