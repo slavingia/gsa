@@ -27,8 +27,9 @@ function Header({ session }: { session?: Session }) {
     <View>
       {banner}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: short ? 56 : 66, paddingHorizontal: 20, backgroundColor: blue }}>
-        <View accessible accessibilityRole="image" accessibilityLabel="Internal Revenue Service">
-          <PrintedMark name="irs" width={short ? 78 : 88} height={32} />
+        <View accessible accessibilityRole="image" accessibilityLabel="Internal Revenue Service" style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+          <PrintedMark name="irs" width={short ? 38 : 42} />
+          <Txt style={font(24, 28, true, white)}>IRS</Txt>
         </View>
         {session ? (
           <Tap accessibilityRole="button" accessibilityLabel="Sign out" disabled={!!banner} onPress={() => endSession(session.id, 'signout')}

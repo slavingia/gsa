@@ -19,7 +19,6 @@ const marks = {
   tsa: require('../../assets/marks/tsa.png'),
   wordmark: require('../../assets/marks/login-wordmark.png'),
   white: require('../../assets/marks/login-white.png'),
-  irsBlue: require('../../assets/marks/irs-blue.png'),
   irs: require('../../assets/marks/irs.png'),
   login: require('../../assets/marks/login.png'),
   dws: require('../../assets/marks/dws.png'),
@@ -34,10 +33,9 @@ export function PrintedMark({ name, width, height = width }: { name: Emblem; wid
 }
 
 export function Mark({ name, size = 38 }: { name: Emblem; size?: number }) {
-  const wide = name === 'irs';
   return (
-    <View aria-hidden style={{ width: size, height: size, borderRadius: size * 0.22, backgroundColor: wide ? '#003C71' : 'transparent', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
-      <PrintedMark name={name} width={wide ? size * 0.86 : size} height={size} />
+    <View aria-hidden style={{ width: size, height: size, borderRadius: size * 0.22, justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
+      <PrintedMark name={name} width={size} />
     </View>
   );
 }

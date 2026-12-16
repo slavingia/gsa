@@ -67,7 +67,10 @@ export function LoginHeader({ right, partner = true }: { right?: ReactNode; part
       </View>
       {partner ? <>
         <View style={{ height: 28, width: 1, backgroundColor: '#B3B6BC' }} />
-        <View accessible accessibilityRole="image" accessibilityLabel="IRS"><PrintedMark name="irsBlue" width={64} height={24} /></View>
+        <View accessible accessibilityRole="image" accessibilityLabel="IRS" style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+          <PrintedMark name="irs" width={30} />
+          <Txt style={type(17, 22, 700, '#00568C')}>IRS</Txt>
+        </View>
       </> : null}
       <View style={{ flex: 1 }} />
       {right}
