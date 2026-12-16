@@ -81,7 +81,7 @@ const STYLE = 'body{margin:0;background:#f0f0f0;color:#1b1b1b;font:17px/1.5 syst
 
 const LABELS = { 'user[email]': 'Email address', 'user[password]': 'Password', code: 'One-time code', 'backup_code_verification_form[backup_code]': 'Backup code', 'password_form[password]': 'Password', name: 'Name' };
 
-export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, digitalId = false, now = () => Date.now() }) {
+export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, now = () => Date.now() }) {
   const sessions = new Map();
   const captures = new Map();
   const allowed = new Set(origins);
@@ -231,7 +231,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const known =
       path === '/' ||
       /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify$|phone_setup|verify\/(hybrid_handoff|link_sent\/poll|passport_chip)$)/.test(path) ||
-      /^\/api\/(internal|verify\/passport_chip)/.test(path);
+      /^\/api\/(internal|verify\/passport_chip|verify\/digital_id)/.test(path);
     if (!known) return false;
 
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -266,7 +266,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const method = (params.get('_method') ?? request.method).toUpperCase();
     const session = sessionFor(request, headers);
     const wantsJson = request.headers['x-login-app'] === '1';
-    const attested = request.method === 'GET' || url.pathname === '/api/verify/passport_chip' ? { result: 'unverified' } : attestation.verify(request.headers[HEADER], { method: request.method, path: url.pathname, body: raw });
+    const attested = request.method === 'GET' || /^\/api\/verify\/(passport_chip|digital_id)/.test(url.pathname) ? { result: 'unverified' } : attestation.verify(request.headers[HEADER], { method: request.method, path: url.pathname, body: raw });
     if (attested.result !== 'unverified') headers[RESULT] = attested.result;
 
     const redirect = (to) => {
@@ -290,7 +290,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     };
     const other = (heading) => render({ path, screen: 'other', heading, alert: null, errors: [], forms: [], data: {} });
 
-    if (method !== 'GET' && path !== '/api/verify/passport_chip') {
+    if (method !== 'GET' && !/^\/api\/verify\/(passport_chip|digital_id)/.test(path)) {
       const sent = params.get('authenticity_token') ?? request.headers['x-csrf-token'] ?? '';
       if (!safeEqual(String(sent), session.csrf)) {
         if (path.startsWith('/api/')) return sendJson(403, { error: 'Invalid authenticity token' });
@@ -313,52 +313,107 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           idp.removeAuthenticator(session.bearer, id);
           return sendJson(200, { success: true });
         }
-        if (path === '/api/verify/passport_chip') {
+        const native = /^\/api\/verify\/(passport_chip|digital_id|passport_chip\/selfie|passport_chip\/passkey)$/.exec(path)?.[1];
+        if (native && (method === 'GET' || method === 'POST')) {
           const uuid = String(method === 'GET' ? (url.searchParams.get('document-capture-session') ?? '') : (body.document_capture_session_uuid ?? ''));
           const capture = captures.get(uuid);
-          if (!capture || capture.requested + CAPTURE_VALID_MS < now()) return sendJson(404, { error: 'That link has expired.' });
-          if (capture.cancelled) return sendJson(410, { error: 'That request was cancelled.' });
+          if (!capture || capture.requested + CAPTURE_VALID_MS < now()) return sendJson(404, { error: 'not_found' });
+          if (capture.cancelled) return sendJson(410, { error: 'cancelled' });
+          if (native === 'digital_id' && !digitalId) return sendJson(404, { error: 'not_found' });
+          if (native === 'passport_chip/selfie' && !selfie) return sendJson(404, { error: 'not_found' });
+          if (native === 'passport_chip/passkey' && !passkey) return sendJson(404, { error: 'not_found' });
+          const refuse = (error) => sendJson(422, { verified: false, error });
           if (method === 'GET') {
-            const nonce = token(16);
-            session.chip = { nonce, uuid, expires: now() + 300_000 };
-            return sendJson(200, { nonce, expires_in: 300, account_hint: masked(idp.account(capture.bearer).email), ...(portrait ? { portrait: true } : {}), ...(digitalId ? { digital_id: { apple_identity_document: true, openid4vp_dc_api: { request: JSON.stringify({ requests: [{ protocol: 'openid4vp-v1-unsigned', data: { response_type: 'vp_token', response_mode: 'dc_api.jwt', nonce, mock: true } }] }) } } } : {}) });
-          }
-          if (method === 'POST') {
-            const refuse = (error) => sendJson(422, { verified: false, error });
-            const issued = session.chip;
-            session.chip = null;
-            if (capture.result || !issued || issued.uuid !== uuid || issued.expires < now() || !safeEqual(String(body.nonce ?? ''), issued.nonce)) return refuse('nonce');
-            if (attestation.configured && attestation.verify(request.headers[HEADER], { method: request.method, path: url.pathname, body: raw }, { challenge: issued.nonce }).result !== 'verified') return refuse('attestation');
-            const sod = Buffer.from(String(body.sod ?? ''), 'base64');
-            const groups = Object.entries(body.data_groups ?? {}).map(([number, value]) => [number, Buffer.from(String(value), 'base64')]);
-            const dg1 = groups.find(([number]) => number === '1')?.[1];
-            if (!sod.length && body.digital_id !== undefined) {
-              const alone = body.digital_id;
-              if (typeof alone?.format !== 'string' || typeof alone?.response !== 'string') return refuse('digital_id_format');
-              const [wallet, bound] = alone.response.split(':');
-              if (!digitalId || alone.format !== 'harness' || !/^(apple|google)$/.test(wallet) || bound !== issued.nonce) return refuse('digital_id_unsupported');
-              capture.result = { success: true, evidence: 'digital_id', digital_id: `acted:${wallet}` };
-              idp.acceptChipEvidence(capture.bearer, { given_name: 'Alex', family_name: 'Sample', birthdate: '1991-02-17' });
-              return sendJson(200, { verified: true });
+            const nonce = token(32);
+            session.chip = { nonce, uuid, kind: native, expires: now() + 300_000 };
+            const account = idp.account(capture.bearer);
+            if (native === 'passport_chip') return sendJson(200, { nonce, expires_in: 300, account: masked(account.email), ...(portrait || selfie ? { portrait: true } : {}) });
+            if (native === 'digital_id') {
+              return sendJson(200, { nonce, expires_in: 300, digital_id: { apple_identity_document: true, openid4vp_dc_api: { request: JSON.stringify({ requests: [{ protocol: 'openid4vp-v1-unsigned', data: { response_type: 'vp_token', response_mode: 'dc_api.jwt', nonce, mock: true } }] }) } } });
             }
-            if (!sod.length || !groups.length) return refuse('malformed');
-            if (!dg1) return refuse('data_group_missing');
-            if (portrait && !groups.some(([number]) => number === '2')) return refuse('portrait_missing');
-            if (!groups.every(([, bytes]) => DIGESTS.some((d) => sod.includes(createHash(d).update(bytes).digest())))) return refuse('data_group_hash');
-            const claims = passportClaims(dg1);
-            if (!claims) return refuse('unsupported_document');
-            if (new Date(`${claims.document_expires}T23:59:59Z`).getTime() < now()) return refuse('expired_document');
-            const dg15 = groups.find(([number]) => number === '15')?.[1];
-            if (dg15 && !chipSigned(dg15, body.active_authentication?.signature, issued.nonce)) return refuse('active_authentication');
-            const checks = body.device?.clone_checks ?? [];
-            if (!checks.length || !checks.every((c) => c.ok === true)) return refuse('clone_check');
-            const shown = body.digital_id;
-            if (shown !== undefined && (typeof shown?.format !== 'string' || typeof shown?.response !== 'string')) return refuse('digital_id_format');
-            const acted = digitalId && shown?.format === 'harness' && /^(apple|google):/.test(shown.response) && shown.response.split(':')[1] === issued.nonce;
-            capture.result = { success: true, passive_authentication: 'not_checked', digital_id: shown === undefined ? 'none' : acted ? `acted:${shown.response.split(':')[0]}` : 'digital_id_unsupported' };
-            idp.acceptChipEvidence(capture.bearer, claims);
-            return sendJson(200, { verified: true, ...(selfie ? { next: 'selfie' } : {}) });
+            if (native === 'passport_chip/selfie') return capture.portrait ? sendJson(200, { nonce, expires_in: 300, ...(selfieVendor ? { capture: { kind: selfieVendor, session_id: token(8) } } : {}) }) : refuse('chip_read_missing');
+            session.chip.challenge = token(32);
+            const hint = masked(account.email);
+            return sendJson(200, {
+              nonce,
+              expires_in: 300,
+              public_key: {
+                challenge: session.chip.challenge,
+                rp: { id: relyingParty, name: 'Login.gov' },
+                user: { id: createHash('sha256').update(String(account.email)).digest('base64url').slice(0, 22), name: hint, display_name: hint },
+                pub_key_cred_params: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+                exclude_credentials: [],
+                authenticator_selection: { authenticator_attachment: 'platform', resident_key: 'required', user_verification: 'required' },
+                attestation: 'none',
+              },
+            });
           }
+          const issued = session.chip;
+          session.chip = null;
+          const fresh = issued && issued.kind === native && issued.uuid === uuid && issued.expires >= now() && safeEqual(String(body.nonce ?? ''), issued.nonce);
+          const attestedHere = !attestation.configured || attestation.verify(request.headers[HEADER], { method: request.method, path: url.pathname, body: raw }, { challenge: issued?.nonce ?? '' }).result === 'verified';
+          if (native === 'passport_chip/passkey') {
+            if (!attestedHere) return refuse('attestation');
+            if (!fresh) return refuse('nonce');
+            let client = null;
+            try {
+              client = JSON.parse(Buffer.from(String(body.client_data_json ?? ''), 'base64').toString('utf8'));
+            } catch {
+              return refuse('passkey');
+            }
+            if (!String(body.attestation_object ?? '') || client?.type !== 'webauthn.create' || !safeEqual(String(client.challenge ?? ''), issued.challenge)) return refuse('passkey');
+            capture.pendingPasskey = { acted: client.origin === 'harness', device: String(body.device_name ?? '').slice(0, 80) };
+            return sendJson(200, { verified: true, pending: 'browser_confirmation' });
+          }
+          if (native === 'passport_chip/selfie') {
+            if (!attestedHere) return refuse('attestation');
+            if (!fresh) return refuse('nonce');
+            if (!capture.portrait) return refuse('chip_read_missing');
+            capture.faces = (capture.faces ?? 0) + 1;
+            const image = Buffer.from(String(body.selfie?.image ?? ''), 'base64');
+            if (!image.length || image.length > 4 * 1024 * 1024) return refuse('selfie_malformed');
+            const said = /^acted-face:(\w+)$/.exec(image.toString('latin1'))?.[1];
+            const outcome = said ?? selfieOutcome;
+            if (outcome === 'exhausted' || capture.faces > 3) return sendJson(429, { error: 'rate_limited' });
+            if (outcome === 'unavailable') return refuse('selfie_unavailable');
+            if (outcome === 'poor_quality') return refuse('selfie_quality');
+            if (outcome !== 'match') return refuse(outcome === 'not_live' ? 'selfie_not_live' : 'selfie_no_match');
+            if (!livenessJudged) return refuse('selfie_liveness_unavailable');
+            capture.portrait = false;
+            capture.result = { ...capture.result, selfie: said ? 'acted' : 'mock', prompts: body.selfie?.liveness?.provider ?? 'none' };
+            return sendJson(200, { verified: true });
+          }
+          if (native === 'digital_id') {
+            if (!attestedHere) return refuse('attestation');
+            if (!fresh || capture.result) return refuse('nonce');
+            const shown = body.digital_id;
+            if (typeof shown?.format !== 'string' || typeof shown?.response !== 'string') return refuse('digital_id_format');
+            const [wallet, bound] = shown.response.split(':');
+            if (shown.format !== 'harness' || !/^(apple|google)$/.test(wallet) || bound !== issued.nonce) return refuse('digital_id_unsupported');
+            capture.result = { success: true, evidence: 'digital_id', digital_id: `acted:${wallet}` };
+            idp.acceptChipEvidence(capture.bearer, { given_name: 'Alex', family_name: 'Sample', birthdate: '1991-02-17' });
+            return sendJson(200, { verified: true });
+          }
+          if (capture.result || !fresh) return refuse('nonce');
+          if (!attestedHere) return refuse('attestation');
+          const sod = Buffer.from(String(body.sod ?? ''), 'base64');
+          const groups = Object.entries(body.data_groups ?? {}).map(([number, value]) => [number, Buffer.from(String(value), 'base64')]);
+          const dg1 = groups.find(([number]) => number === '1')?.[1];
+          if (!sod.length || !groups.length) return refuse('malformed');
+          if (!dg1) return refuse('data_group_missing');
+          if ((portrait || selfie) && !groups.some(([number]) => number === '2')) return refuse('portrait_missing');
+          if (!groups.every(([, bytes]) => DIGESTS.some((d) => sod.includes(createHash(d).update(bytes).digest())))) return refuse('data_group_hash');
+          const claims = passportClaims(dg1);
+          if (!claims) return refuse('unsupported_document');
+          if (new Date(`${claims.document_expires}T23:59:59Z`).getTime() < now()) return refuse('expired_document');
+          const dg15 = groups.find(([number]) => number === '15')?.[1];
+          if (dg15 && !chipSigned(dg15, body.active_authentication?.signature, issued.nonce)) return refuse('active_authentication');
+          const checks = body.device?.clone_checks ?? [];
+          if (!checks.length || !checks.every((c) => c.ok === true)) return refuse('clone_check');
+          capture.result = { success: true, passive_authentication: 'not_checked' };
+          capture.portrait = selfie;
+          idp.acceptChipEvidence(capture.bearer, claims);
+          return sendJson(200, { verified: true, ...(portrait || selfie ? { next: 'selfie' } : {}) });
         }
         return sendJson(404, { error: 'Not found' });
       }

@@ -15,7 +15,7 @@ export function createApp(options = {}) {
   const agencyOrigins = options.agencyOrigins ?? ['http://127.0.0.1:4190', 'http://localhost:4190'];
   const idp = options.idp ?? createIdp(options);
   const attestation = options.attestation ?? createAttestation(options.attest ?? {});
-  const rails = createRails({ idp, attestation, recaptcha: options.recaptcha ?? false, origins: [...idp.allowedOrigins], app: options.app, portrait: options.portrait, digitalId: options.digitalId });
+  const rails = createRails({ idp, attestation, recaptcha: options.recaptcha ?? false, origins: [...idp.allowedOrigins], app: options.app, portrait: options.portrait, selfie: options.selfie, selfieOutcome: options.selfieOutcome, selfieVendor: options.selfieVendor, livenessJudged: options.livenessJudged, passkey: options.passkey, digitalId: options.digitalId });
 
   async function body(request) {
     const chunks = [];
@@ -153,7 +153,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     apple: process.env.ATTEST_APPLE_APP_ID ? { appId: process.env.ATTEST_APPLE_APP_ID, roots: file('ATTEST_APPLE_ROOT'), allowDevelopment: process.env.ATTEST_APPLE_DEVELOPMENT === '1' } : null,
     android: process.env.ATTEST_ANDROID_PACKAGE ? { packageName: process.env.ATTEST_ANDROID_PACKAGE, signingDigests: (process.env.ATTEST_ANDROID_DIGESTS ?? '').split(',').filter(Boolean), roots: file('ATTEST_ANDROID_ROOTS') } : null,
   };
-  createServer(createApp({ issuer, frontend, origins, attest, androidAttestation: attest.android, recaptcha: process.env.MOCK_RECAPTCHA === '1', app: process.env.LOGIN_APP_URL, digitalId: process.env.MOCK_DIGITAL_ID === '1', portrait: process.env.MOCK_CHIP_PORTRAIT === '1' })).listen(port, '127.0.0.1', () => {
+  createServer(createApp({ issuer, frontend, origins, attest, androidAttestation: attest.android, recaptcha: process.env.MOCK_RECAPTCHA === '1', app: process.env.LOGIN_APP_URL, digitalId: process.env.MOCK_DIGITAL_ID === '1', portrait: process.env.MOCK_CHIP_PORTRAIT === '1', selfie: process.env.MOCK_SELFIE === '1', selfieOutcome: process.env.MOCK_SELFIE_OUTCOME || 'match', passkey: process.env.MOCK_PASSKEY === '1' })).listen(port, '127.0.0.1', () => {
     console.log(`Mock identity provider API on ${issuer} (invented accounts, nothing real)`);
     console.log(`Login.gov front end expected at ${frontend}`);
     console.log(`Messages and codes: ${issuer}/mock/inbox`);

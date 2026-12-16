@@ -28,7 +28,8 @@ function build(): Handoff | null {
     const plain = handoff(SERVER, fetchTransport);
     if (!attestor) return plain;
     const signing = handoff(SERVER, attested(fetchTransport, attestor, SERVER, held));
-    return { ...plain, submit: async (uuid, evidence) => (await loaded, signing.submit(uuid, evidence)) };
+    const wait = <A extends unknown[], R>(call: (...args: A) => Promise<R>) => async (...args: A) => (await loaded, call(...args));
+    return { ...plain, submit: wait(signing.submit), present: wait(signing.present), selfie: wait(signing.selfie), passkey: wait(signing.passkey) };
   } catch {
     return null;
   }
@@ -36,7 +37,7 @@ function build(): Handoff | null {
 
 export const server = build();
 
-export type Arrival = Asked & { uuid: string; spent?: boolean };
+export type Arrival = Asked & { uuid: string };
 
 let current: Arrival | null = null;
 
@@ -46,18 +47,7 @@ export const arrive = (next: Arrival | null) => {
   current = next;
 };
 
-export const spend = () => {
-  if (current) current = { ...current, spent: true };
-};
-
-export async function renewed(): Promise<Arrival | null> {
-  if (!current || !server) return null;
-  if (!current.spent) return current;
-  current = { uuid: current.uuid, ...(await server.begin(current.uuid)) };
-  return current;
-}
-
-export type Finished = { outcome: Outcome; acted: boolean };
+export type Finished = { outcome: Outcome; acted: boolean; uuid: string; partial?: boolean };
 
 let finished: Finished | null = null;
 

@@ -148,3 +148,11 @@ export function Booklet({ width, progress = 0, reading, stamped }: BookletProps)
     </View>
   );
 }
+
+export function Pick({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
+  return (
+    <Tap accessibilityRole="radio" accessibilityLabel={`Browser harness: ${label}`} accessibilityState={{ checked }} onPress={onPress} style={{ minHeight: 28, paddingHorizontal: 6, justifyContent: 'center' }}>
+      <Txt style={[type(12, 16, 700, checked ? '#FFFFFF' : 'rgba(255,255,255,0.6)'), { textDecorationLine: checked ? 'underline' : 'none' }]}>{label}</Txt>
+    </Tap>
+  );
+}

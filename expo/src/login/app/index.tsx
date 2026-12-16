@@ -4,7 +4,7 @@ import { AppState, Linking, StyleSheet, View } from 'react-native';
 import Animated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Tap } from '../../components/motion';
+
 import { Txt } from '../../components/ui';
 import { feel } from '../../feel';
 import { on } from '../../flags';
@@ -14,8 +14,8 @@ import { here, present, ready, switchable, type Acting } from '../device';
 import { localRoute, localSession } from '../local';
 import { PARAM, reference, WalletError, type Readiness } from '../handoff';
 import { Seals, Wordmark, WORDMARK } from '../marks';
-import { arrive, finish, server, spend, type Arrival } from '../session';
-import { Alert, Button, Denim } from '../ui';
+import { arrive, finish, server, type Arrival } from '../session';
+import { Alert, Button, Denim, Pick } from '../ui';
 import { WalletButton } from '../wallet-button';
 import { ServerError } from '../wire';
 
@@ -45,14 +45,6 @@ function Or() {
       <Txt style={type(14, 18, 500, 'rgba(255,255,255,0.8)')}>or</Txt>
       <View style={rule} />
     </View>
-  );
-}
-
-function Pick({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
-  return (
-    <Tap accessibilityRole="radio" accessibilityLabel={`Browser harness: ${label}`} accessibilityState={{ checked }} onPress={onPress} style={{ minHeight: 28, paddingHorizontal: 6, justifyContent: 'center' }}>
-      <Txt style={[type(12, 16, 700, checked ? '#FFFFFF' : 'rgba(255,255,255,0.6)'), { textDecorationLine: checked ? 'underline' : 'none' }]}>{label}</Txt>
-    </Tap>
   );
 }
 
@@ -154,14 +146,12 @@ export default function Start() {
     setNote(null);
     setFailed(null);
     try {
-      const presentation = await present(wallet, session.wallets, session.nonce, acting);
-      spend();
-      const outcome = await server.submit(session.uuid, { nonce: session.nonce, digital_id: presentation });
-      if (outcome.verified) {
-        arrive(null);
-        feel('success', 'success');
-      }
-      finish({ outcome, acted: wallet.acted });
+      const fresh = await server.wallet(session.uuid);
+      if (!fresh) throw new WalletError('failed');
+      const presentation = await present(wallet, fresh.wallets, fresh.nonce, acting);
+      const outcome = await server.present(session.uuid, fresh.nonce, presentation);
+      if (outcome.verified) feel('success', 'success');
+      finish({ outcome, acted: wallet.acted, uuid: session.uuid });
       router.push('/done');
     } catch (error) {
       if (error instanceof WalletError && error.code === 'no_id') setAnswer({ key, state: 'no_id' });
@@ -210,15 +200,17 @@ export default function Start() {
               {state === 'ready' ? (
                 <Animated.View testID="welcome-actions" style={[{ gap: 18 }, first]}>
                   <WalletButton wallet={wallet} disabled={off} onPress={verify} />
-                  <Or />
+                  {session.chip ? <Or /> : null}
                 </Animated.View>
               ) : null}
-              <Animated.View testID="welcome-scan" style={second}>
-                <Button outline={state === 'ready'} label="Scan your passport" disabled={off} onPress={scan} />
-              </Animated.View>
+              {session.chip ? (
+                <Animated.View testID="welcome-scan" style={second}>
+                  <Button outline={state === 'ready'} label="Scan your passport" disabled={off} onPress={scan} />
+                </Animated.View>
+              ) : null}
               {state === 'no_id' ? (
                 <Animated.View testID="welcome-add" style={[{ gap: 18 }, second]}>
-                  <Or />
+                  {session.chip ? <Or /> : null}
                   <Button outline label={`Add an ID to ${wallet.name}`} onPress={() => Linking.openURL(wallet.help)} />
                 </Animated.View>
               ) : null}

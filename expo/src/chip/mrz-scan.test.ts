@@ -76,3 +76,13 @@ test('a reading counts only when the same one is seen on consecutive frames', ()
   assert.equal(accept(one), null);
   assert.equal(accept(one)?.documentNumber, 'L898902C3');
 });
+
+test('what Apple’s text recognition returned for drawn photo pages reads to the right three fields', async () => {
+  const { default: seen } = await import('./mrz-vision.fixture.json', { with: { type: 'json' } });
+  assert.equal(seen.length, 18);
+  for (const { case: name, lines } of seen as { case: string; lines: string[] }[]) {
+    const found = scanMrz(lines);
+    const expected = name.startsWith('specimen') ? { documentNumber: 'L898902C3', birthDate: '740812', expiryDate: '120415' } : { documentNumber: 'A01805123', birthDate: '910217', expiryDate: '340531' };
+    assert.deepEqual(found && { documentNumber: found.documentNumber, birthDate: found.birthDate, expiryDate: found.expiryDate }, expected, name);
+  }
+});

@@ -6,6 +6,9 @@ export const FLAGS = {
   deviceAttestation: { concept: false, production: true },
   boundActiveAuthentication: { concept: false, production: true },
   walletId: { concept: false, production: true },
+  mrzCamera: { concept: false, production: true },
+  selfie: { concept: false, production: true },
+  passkey: { concept: false, production: true },
   signIn: { concept: true, production: false },
   createAccount: { concept: true, production: false },
   accountManagement: { concept: true, production: false },
@@ -37,7 +40,8 @@ export const PRODUCTION_ROUTES: Record<string, Flag> = {
   '+not-found': 'appHandoff',
   index: 'appHandoff',
   passport: 'passportChip',
-  done: 'walletId',
+  done: 'appHandoff',
+  selfie: 'selfie',
 };
 
 export const PRODUCTION_MODULES = [
@@ -46,6 +50,9 @@ export const PRODUCTION_MODULES = [
   'src/frame.ts',
   'src/login/app/',
   'src/login/attested.ts',
+  'src/login/camera.tsx',
+  'src/login/camera.web.tsx',
+  'src/login/liveness.ts',
   'src/login/device.ts',
   'src/login/device.web.ts',
   'src/login/handoff.ts',

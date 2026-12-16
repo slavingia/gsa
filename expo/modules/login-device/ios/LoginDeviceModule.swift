@@ -9,6 +9,8 @@ public class LoginDeviceModule: Module {
       "platform": "ios",
       "attestationSupported": AppAttest.supported,
       "digitalIDSupported": DigitalID.supported,
+      "cameraSupported": true,
+      "passkeySupported": true,
     ])
 
     AsyncFunction("createKey") { (id: String, _: String) -> [String: Any] in
@@ -49,6 +51,23 @@ public class LoginDeviceModule: Module {
       Prop("label") { (view: WalletButtonView, value: String) in view.label = value }
       Prop("outline") { (view: WalletButtonView, value: Bool) in view.outline = value }
       Prop("cornerRadius") { (view: WalletButtonView, value: Double) in view.cornerRadius = value }
+    }
+
+    View(CaptureView.self) {
+      Events("onText", "onFace", "onState")
+      Prop("mode") { (view: CaptureView, value: String) in view.mode = value }
+      Prop("active") { (view: CaptureView, value: Bool) in view.active = value }
+      AsyncFunction("capture") { (view: CaptureView) -> String in
+        try view.capture()
+      }
+    }
+
+    AsyncFunction("createPasskey") { (relyingParty: String, challenge: String, userID: String, name: String) async throws -> [String: String] in
+      do {
+        return try await Passkey.create(relyingParty: relyingParty, challenge: challenge, userID: userID, name: name)
+      } catch DeviceKeyError.cancelled {
+        throw Exception(name: "PasskeyCancelled", description: "No passkey was made.", code: "ERR_PASSKEY_CANCELLED")
+      }
     }
 
     AsyncFunction("enrolAttestation") { (clientDataHash: String) async throws -> [String: Any] in

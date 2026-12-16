@@ -1,6 +1,6 @@
 import type { Attestor } from './attested';
 import type { Signer } from './credential';
-import { WalletError, type Offered, type Presentation, type Readiness } from './handoff';
+import { WalletError, type Offered, type PasskeyMade, type PasskeyOffer, type Presentation, type Readiness } from './handoff';
 
 const STORE = 'login-device-keys';
 
@@ -70,6 +70,16 @@ const APPLE: Wallet = { id: 'apple', name: 'Apple Wallet', label: 'Verify with A
 const GOOGLE: Wallet = { id: 'google', name: 'Google Wallet', label: 'Verify with Google Wallet', added: 'ID pass added', acted: true, help: 'https://support.google.com/wallet/answer/15284332' };
 
 export const switchable = true;
+
+export const passkeys = true;
+
+const url64 = (text: string) => btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+export const createPasskey = async (offer: PasskeyOffer): Promise<PasskeyMade | null> => ({
+  id: url64(`harness-${offer.user}`),
+  clientDataJSON: url64(JSON.stringify({ type: 'webauthn.create', challenge: offer.challenge, origin: 'harness' })),
+  attestationObject: url64('harness'),
+});
 
 export const here = (platform: 'ios' | 'android' = 'ios'): Wallet => (platform === 'ios' ? APPLE : GOOGLE);
 

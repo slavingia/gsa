@@ -399,61 +399,124 @@ test('when the server checks attestation, the chip nonce is the challenge and an
   assert.equal(await site.poll(), 200);
 });
 
-test('an ID from a wallet rides along with the chip read, is only recorded, and never decides the outcome', async () => {
-  const closed = await mock();
-  const one = await website(closed);
-  const first = await one.start();
-  const app = handoff(closed, nodeTransport());
-  const asked = await app.begin(first);
-  assert.equal(asked.wallets.apple, false);
-  assert.equal(refusal('digital_id_no_trusted_issuer'), refusal('digital_id_mismatch'));
-  const sent = await app.submit(first, { ...evidenceFrom(await signed(asked.nonce), asked.nonce), digital_id: { format: 'harness', response: `apple:${asked.nonce}` } });
-  assert.deepEqual(sent, { verified: true, next: null });
-
-  const open = await mock({ digitalId: true, portrait: true });
-  const two = await website(open);
-  const second = await two.start();
-  const other = handoff(open, nodeTransport());
-  const again = await other.begin(second);
-  assert.equal(again.portrait, true);
-  assert.equal(again.wallets.apple, true);
-  assert.equal(JSON.parse(again.wallets.openid4vp!).requests[0].data.nonce, again.nonce);
-  const missing = await other.submit(second, evidenceFrom(await signed(again.nonce), again.nonce));
-  assert.equal(missing.verified === false && missing.code, 'portrait_missing');
-  const real = await other.begin(second);
-  const bad = await other.submit(second, { ...evidenceFrom(await signed(real.nonce), real.nonce, true), digital_id: 'AAAA' as never });
-  assert.equal(bad.verified === false && bad.code, 'digital_id_format');
-  const final = await other.begin(second);
-  assert.deepEqual(await other.submit(second, { ...evidenceFrom(await signed(final.nonce), final.nonce, true), digital_id: { format: 'harness', response: `google:${final.nonce}` } }), { verified: true, next: null });
-  assert.equal(await two.poll(), 200);
-});
-
-test('a wallet ID alone is a path of its own: no chip read, one attested post, and an account hint to show first', async () => {
+test('a wallet ID is asked for and sent at its own address, bound to its own nonce, and the chip address knows nothing of it', async () => {
   const closed = await mock();
   const shut = await website(closed);
   const first = await shut.start();
   const plain = handoff(closed, nodeTransport());
   const asked = await plain.begin(first);
+  assert.deepEqual([asked.chip, asked.wallets], [true, { apple: false, openid4vp: null }]);
   assert.match(asked.hint ?? '', /^.\*\*\*@example\.com$/);
-  const refused = await plain.submit(first, { nonce: asked.nonce, digital_id: { format: 'harness', response: `apple:${asked.nonce}` } });
-  assert.equal(refused.verified === false && refused.code, 'digital_id_unsupported');
-  assert.equal(await shut.poll(), 202);
+  assert.equal(await plain.wallet(first), null);
+  assert.equal(refusal('digital_id_no_trusted_issuer'), refusal('digital_id_mismatch'));
 
   const open = await mock({ digitalId: true });
   const site = await website(open);
   const uuid = await site.start();
   const app = handoff(open, nodeTransport());
-  const stale = await app.begin(uuid);
-  const fresh = await app.begin(uuid);
-  const old = await app.submit(uuid, { nonce: stale.nonce, digital_id: { format: 'harness', response: `apple:${stale.nonce}` } });
+  const offered = await app.begin(uuid);
+  assert.equal(offered.wallets.apple, true);
+  const stale = await app.wallet(uuid);
+  const fresh = await app.wallet(uuid);
+  assert.ok(stale && fresh);
+  assert.equal(JSON.parse(fresh.wallets.openid4vp!).requests[0].data.nonce, fresh.nonce);
+  const old = await app.present(uuid, stale.nonce, { format: 'harness', response: `apple:${stale.nonce}` });
   assert.equal(old.verified === false && old.code, 'nonce');
-  const next = await app.begin(uuid);
-  assert.notEqual(next.nonce, fresh.nonce);
-  const borrowed = await app.submit(uuid, { nonce: next.nonce, digital_id: { format: 'harness', response: `apple:${fresh.nonce}` } });
+  const next = await app.wallet(uuid);
+  const borrowed = await app.present(uuid, next!.nonce, { format: 'harness', response: `apple:${fresh.nonce}` });
   assert.equal(borrowed.verified === false && borrowed.code, 'digital_id_unsupported');
-  const last = await app.begin(uuid);
-  assert.deepEqual(await app.submit(uuid, { nonce: last.nonce, digital_id: { format: 'harness', response: `google:${last.nonce}` } }), { verified: true, next: null });
+  const crossed = await app.chip(uuid);
+  const wrong = await app.present(uuid, crossed!.nonce, { format: 'harness', response: `apple:${crossed!.nonce}` });
+  assert.equal(wrong.verified === false && wrong.code, 'nonce');
+  const shaped = await app.wallet(uuid);
+  const bad = await app.present(uuid, shaped!.nonce, 'AAAA' as never);
+  assert.equal(bad.verified === false && bad.code, 'digital_id_format');
+  const last = await app.wallet(uuid);
+  assert.deepEqual(await app.present(uuid, last!.nonce, { format: 'harness', response: `google:${last!.nonce}` }), { verified: true, next: null });
   assert.equal(await site.poll(), 200);
+});
+
+test('after the chip, a face picture and the prompts it followed go to the server, which decides', async () => {
+  const base = await mock({ selfie: true });
+  const site = await website(base);
+  const uuid = await site.start();
+  const app = handoff(base, nodeTransport());
+  const asked = await app.begin(uuid);
+  assert.equal(asked.portrait, true);
+  const liveness = { provider: 'head-turn-v1', transcript: { steps: [{}, {}] } };
+  const send = async (said: string) => {
+    const check = await app.face(uuid);
+    assert.equal(check?.vendor, null);
+    return app.selfie(uuid, { nonce: check!.nonce, image: btoa(`acted-face:${said}`), liveness });
+  };
+  await assert.rejects(app.face(uuid), /could not take/);
+  const again = await app.chip(uuid);
+  assert.deepEqual(await app.submit(uuid, evidenceFrom(await signed(again!.nonce), again!.nonce, true)), { verified: true, next: 'selfie' });
+
+  const codes: unknown[] = [];
+  for (const said of ['no_match', 'not_live']) {
+    const answer = await send(said);
+    codes.push(answer.verified === false && answer.code);
+  }
+  assert.deepEqual(codes, ['selfie_no_match', 'selfie_not_live']);
+  const stale = await app.selfie(uuid, { nonce: again!.nonce, image: btoa('acted-face:match'), liveness });
+  assert.equal(stale.verified === false && stale.code, 'nonce');
+  assert.deepEqual(await send('match'), { verified: true, next: null });
+  await assert.rejects(app.face(uuid), /could not take/);
+});
+
+test('a fourth try at the face is turned away, a match with no liveness judgment does not pass, and a vendor capture is named', async () => {
+  const base = await mock({ selfie: true });
+  const site = await website(base);
+  const uuid = await site.start();
+  const app = handoff(base, nodeTransport());
+  const first = await app.chip(uuid);
+  await app.submit(uuid, evidenceFrom(await signed(first!.nonce), first!.nonce, true));
+  const send = async (target: typeof app, id: string, said: string) => {
+    const check = await target.face(id);
+    return target.selfie(id, { nonce: check!.nonce, image: btoa(`acted-face:${said}`), liveness: { provider: 'head-turn-v1', transcript: {} } });
+  };
+  for (const said of ['poor_quality', 'unavailable', 'no_match']) assert.equal((await send(app, uuid, said)).verified, false);
+  await assert.rejects(send(app, uuid, 'match'), /Too many tries/);
+
+  const unjudged = await mock({ selfie: true, livenessJudged: false });
+  const other = await website(unjudged);
+  const second = await other.start();
+  const phone = handoff(unjudged, nodeTransport());
+  const nonce = (await phone.chip(second))!.nonce;
+  await phone.submit(second, evidenceFrom(await signed(nonce), nonce, true));
+  const answer = await send(phone, second, 'match');
+  assert.equal(answer.verified === false && answer.code, 'selfie_liveness_unavailable');
+
+  const vendor = await mock({ selfie: true, selfieVendor: 'aws_face_liveness' });
+  const third = await (await website(vendor)).start();
+  const held = handoff(vendor, nodeTransport());
+  const read = (await held.chip(third))!.nonce;
+  await held.submit(third, evidenceFrom(await signed(read), read, true));
+  assert.equal((await held.face(third))?.vendor, 'aws_face_liveness');
+});
+
+test('a passkey answers the challenge it was offered, once, and is only held for the browser to confirm', async () => {
+  const none = await mock();
+  const off = handoff(none, nodeTransport());
+  assert.equal(await off.offer(await (await website(none)).start()), null);
+
+  const base = await mock({ passkey: true });
+  const uuid = await (await website(base)).start();
+  const app = handoff(base, nodeTransport());
+  const offer = await app.offer(uuid);
+  assert.ok(offer);
+  assert.equal(offer.rp, 'secure.login.gov');
+  assert.match(offer.name, /^j\*\*\*@example\.com$/);
+  const url64 = (text: string) => Buffer.from(text).toString('base64url');
+  const made = (challenge: string) => ({ id: url64('credential'), clientDataJSON: url64(JSON.stringify({ type: 'webauthn.create', challenge, origin: 'harness' })), attestationObject: url64('harness') });
+  assert.equal(await app.passkey(uuid, offer, made('someone-elses-challenge'), 'Test'), false);
+  assert.equal(await app.passkey(uuid, offer, made(offer.challenge), 'Test'), false);
+  const fresh = await app.offer(uuid);
+  assert.ok(fresh);
+  assert.notEqual(fresh.challenge, offer.challenge);
+  assert.equal(await app.passkey(uuid, fresh, made(fresh.challenge), 'Test'), true);
+  assert.equal(await app.passkey(uuid, fresh, made(fresh.challenge), 'Test'), false);
 });
 
 test('the real sign-in page’s markup is read: the form, its token and the error', () => {

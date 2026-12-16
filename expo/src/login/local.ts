@@ -10,3 +10,4 @@ const told = (key: string): string | null => {
 
 export const localSession = () => told('loginLocalSession');
 export const localRoute = () => told('loginLocalRoute');
+export const localReader = () => (told('loginLocalReader') === 'ready' ? ('ready' as const) : null);

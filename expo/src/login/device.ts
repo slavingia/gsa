@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import type { Attestor } from './attested';
 import type { Signer } from './credential';
-import { WalletError, type Offered, type Presentation, type Readiness } from './handoff';
+import { WalletError, type Offered, type PasskeyMade, type PasskeyOffer, type Presentation, type Readiness } from './handoff';
 import { base64, unbase64, utf8 } from './wire';
 
 type Native = {
@@ -20,6 +20,8 @@ type Native = {
   presentDigitalID?(nonce: string, merchantIdentifier: string): Promise<string>;
   digitalCredentialsAvailable?(): Promise<boolean>;
   presentDigitalCredential?(request: string): Promise<string>;
+  passkeySupported?: boolean;
+  createPasskey?(relyingParty: string, challenge: string, userID: string, name: string): Promise<PasskeyMade>;
 };
 
 const native = requireOptionalNativeModule<Native>('LoginDevice');
@@ -57,6 +59,18 @@ const APPLE: Wallet = { id: 'apple', name: 'Apple Wallet', label: 'Verify with A
 const GOOGLE: Wallet = { id: 'google', name: 'Google Wallet', label: 'Verify with Google Wallet', added: 'ID pass added', acted: false, help: 'https://support.google.com/wallet/answer/15284332' };
 
 export const switchable = false;
+
+export const passkeys = !!native?.passkeySupported && !!native.createPasskey;
+
+export async function createPasskey(offer: PasskeyOffer): Promise<PasskeyMade | null> {
+  if (!native?.createPasskey) return null;
+  try {
+    return await native.createPasskey(offer.rp, offer.challenge, offer.user, offer.name);
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ERR_PASSKEY_CANCELLED') return null;
+    throw error;
+  }
+}
 
 export const here = (_platform?: 'ios' | 'android'): Wallet => (Platform.OS === 'ios' ? APPLE : GOOGLE);
 
