@@ -25,7 +25,26 @@ npm install
 npx expo start
 ```
 
-Press `w` for the browser. On a phone or a simulator it needs a native build (`npx expo run:ios` or `run:android`), because the NFC library is not in Expo Go. It has been run in a browser, in an iOS simulator, on an iPhone, and on an Android 16 emulator (a Pixel 8 image with Google Play; it builds with JDK 17 and Android SDK 36). An emulator has no NFC or Bluetooth, so there the chip reader and the in-person reader use their sample chips and sample phone. Set `EXPO_PUBLIC_START_AT` to a route such as `/chip?read=sample` when building, and the app opens on that screen. The round button at the top right of the wallet switches between three sample people and turns sound and haptics off. The round button with initials in Login.gov opens Account, with the people, the readers, sound and haptics.
+Press `w` for the browser. On a phone or a simulator it needs a native build (`npx expo run:ios` or `run:android`), because the NFC library is not in Expo Go. It has been run in a browser, in an iOS simulator, on an iPhone, and on an Android 16 emulator (a Pixel 8 image with Google Play; it builds with JDK 17 and Android SDK 36). An emulator has no NFC, and its Bluetooth has no other phone to reach, so there the chip reader and the in-person reader use their sample chips and sample phone (see [Android on an emulator](#android-on-an-emulator)). Set `EXPO_PUBLIC_START_AT` to a route such as `/chip?read=sample` when building, and the app opens on that screen. The round button at the top right of the wallet switches between three sample people and turns sound and haptics off. The round button with initials in Login.gov opens Account, with the people, the readers, sound and haptics.
+
+### Android on an emulator
+
+On a Mac with Apple silicon, without Android Studio:
+
+```
+brew install openjdk@17 android-commandlinetools
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=~/Library/Android/sdk
+sdkmanager --sdk_root=$ANDROID_HOME "cmdline-tools;latest" "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" "system-images;android-36;google_apis_playstore;arm64-v8a"
+export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
+avdmanager create avd -n gsa36 -k "system-images;android-36;google_apis_playstore;arm64-v8a" -d pixel_8
+emulator -avd gsa36 &
+cd expo && npx expo run:android
+```
+
+- If a network filter on the Mac inspects HTTPS, Gradle fails with `PKIX path building failed`. Give Java a trust store that also holds the filter's root certificate, through `JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=… -Djavax.net.ssl.trustStorePassword=…"`, rather than changing the JDK's own.
+- Sign-in asks for a strong biometric. Set a screen lock with `adb shell locksettings set-pin 1234`, add a fingerprint in Settings, and touch the sensor with `adb emu finger touch 1`.
+- The emulator's Chrome is too old for the Digital Credentials API until it is updated from the Play Store, which takes a Google account.
 
 ### Choose a person
 
