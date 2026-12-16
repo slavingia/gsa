@@ -51,6 +51,7 @@ export const PRODUCTION_MODULES = [
   'src/frame.ts',
   'src/login/app/',
   'src/login/account.ts',
+  'src/login/acted.ts',
   'src/login/attested.ts',
   'src/login/pages.ts',
   'src/login/render.tsx',

@@ -331,7 +331,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     }
     if (path === '/verify/personal_key' && idv.key) {
       if (params.get('acknowledgment') !== '1') return { alert: 'Save your personal key to continue.' };
-      if (!idv.letter) idp.acceptChipEvidence(session.bearer, capture?.claims ?? { given_name: 'Alex', family_name: 'Sample', birthdate: '1991-02-17' });
+      if (!idv.letter) idp.acceptChipEvidence(session.bearer, capture?.claims ?? { given_name: 'ANA', family_name: 'LIMA', birthdate: '1991-02-17' });
       session.idv = null;
       return { to: '/account' };
     }
@@ -537,7 +537,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
             const [wallet, bound] = shown.response.split(':');
             if (shown.format !== 'harness' || !/^(apple|google)$/.test(wallet) || bound !== issued.nonce) return refuse('digital_id_unsupported');
             capture.result = { success: true, evidence: 'digital_id', digital_id: `acted:${wallet}` };
-            idp.acceptChipEvidence(capture.bearer, { given_name: 'Alex', family_name: 'Sample', birthdate: '1991-02-17' });
+            idp.acceptChipEvidence(capture.bearer, { given_name: 'ANA', family_name: 'LIMA', birthdate: '1991-02-17' });
             return sendJson(200, { verified: true });
           }
           if (capture.result || !fresh) return refuse('nonce');

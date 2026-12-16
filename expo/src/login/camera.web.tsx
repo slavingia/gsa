@@ -2,9 +2,8 @@ import { forwardRef, useEffect, useImperativeHandle } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
-import { buildMrz } from '../chip/mrz';
-import { SAMPLE_KEY } from '../chip/sample';
 import { Txt } from '../components/ui';
+import { PERSON, ZONE } from './acted';
 import type { CameraHandle, CameraProps } from './camera';
 
 export type { CameraHandle, CameraProps, CameraState } from './camera';
@@ -13,7 +12,6 @@ export const cameras = true;
 
 export const acted = true;
 
-const ZONE = buildMrz({ issuingState: 'UTO', surname: 'SAMPLE', givenNames: 'ALEX', nationality: 'UTO', sex: 'X', ...SAMPLE_KEY });
 const LINES = [ZONE.slice(0, 44), ZONE.slice(44)];
 const YAW = { left: -26, right: 26, straight: 0 };
 
@@ -59,11 +57,11 @@ export const Camera = forwardRef<CameraHandle, CameraProps>(function Camera({ mo
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Face size={62} />
         <View style={{ gap: 3 }}>
-          <Txt style={{ ...mono, fontSize: 8, color: '#5C5C5C' }}>PASSPORT · UTOPIA · INVENTED</Txt>
-          <Txt style={mono}>SAMPLE</Txt>
-          <Txt style={mono}>ALEX</Txt>
-          <Txt style={mono}>17 FEB 1991</Txt>
-          <Txt style={mono}>{SAMPLE_KEY.documentNumber}</Txt>
+          <Txt style={{ ...mono, fontSize: 8, color: '#5C5C5C' }}>PASSPORT · INVENTED TEST DOCUMENT</Txt>
+          <Txt style={mono}>{PERSON.surname}</Txt>
+          <Txt style={mono}>{PERSON.givenNames}</Txt>
+          <Txt style={mono}>{PERSON.born}</Txt>
+          <Txt style={mono}>{PERSON.number}</Txt>
         </View>
       </View>
       <View>

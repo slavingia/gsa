@@ -7,6 +7,7 @@ import { createApp } from '../../../idp-mock/server.mjs';
 import { nodeTransport } from '../../scripts/login-http';
 import { readSample } from '../chip';
 import { activeChallenge, evidenceFrom } from '../chip/evidence';
+import { PERSON as ACTED, ZONE } from './acted';
 import { handoff } from './handoff';
 import { connect, filled, initial, masked, read, shown, tick, type Form, type Page, type Pages } from './pages';
 
@@ -47,14 +48,14 @@ function answer(page: Page, said: Record<string, string | true>, press?: string)
 
 const say = (to: Pages, page: Page, said: Record<string, string | true> = {}, press?: string) => to.send(...answer(page, said, press));
 
-const PERSON = { email: 'alex.sample@example.com', password: 'tall green kettle sings' };
+const PERSON = { email: 'ana.lima@example.com', password: 'tall green kettle sings' };
 
 async function signUp(base: string, to: Pages) {
   let page = await to.open('/sign_up/enter_email');
   assert.equal(page.screen, 'enter_email');
   page = await say(to, page, { 'Email address': PERSON.email, 'I agree to the rules of use.': true });
   assert.equal(page.screen, 'verify_email');
-  assert.match(page.body[0].text ?? '', /alex\.sample@example\.com/);
+  assert.match(page.body[0].text ?? '', /ana\.lima@example\.com/);
   const token = (await inbox(base)).messages.find((m) => m.to === PERSON.email)?.code;
   assert.ok(token);
   page = await to.open(`/sign_up/email/confirm?confirmation_token=${encodeURIComponent(token)}`);
@@ -97,7 +98,11 @@ test('a person who found the app creates an account, proves who they are with a 
   const asked = await chip.begin(page.capture.session);
   assert.equal(asked.chip, true);
   const nonce = asked.nonce as string;
-  const outcome = await chip.submit(page.capture.session, evidenceFrom(await readSample({ activeChallenge: activeChallenge(nonce) }), nonce));
+  const evidence = evidenceFrom(await readSample({ activeChallenge: activeChallenge(nonce) }), nonce);
+  const dg1 = Buffer.from(evidence.data_groups['1'], 'base64').toString('latin1');
+  assert.ok(dg1.includes(ZONE), 'the acted photo page carries the two lines the chip holds');
+  assert.match(dg1, new RegExp(`P<${ACTED.state}${ACTED.surname}<<${ACTED.givenNames}<`));
+  const outcome = await chip.submit(page.capture.session, evidence);
   assert.equal(outcome.verified, true);
   assert.equal((await to.open('/account')).verified, false);
 
@@ -107,7 +112,7 @@ test('a person who found the app creates an account, proves who they are with a 
   assert.equal(short.forms[0].fields.find(shown)?.error, 'Enter a 9-digit Social Security number.');
   page = await say(to, short, { 'Social Security number': '900123456' });
   assert.equal(page.screen, 'idv_verify_info');
-  assert.deepEqual(page.body[0].facts?.map((f) => f.value).slice(-1), ['***-**-3456']);
+  assert.deepEqual(page.body[0].facts?.map((f) => f.value), [`${ACTED.givenNames} ${ACTED.surname}`, '1991-02-17', '***-**-3456']);
   page = await say(to, page);
   assert.equal(page.screen, 'idv_phone');
   page = await say(to, page, { 'Phone number': '(202) 555-0143' });
