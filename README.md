@@ -25,7 +25,7 @@ npm install
 npx expo start
 ```
 
-Press `w` for the browser. On a phone or a simulator it needs a native build (`npx expo run:ios` or `run:android`), because the NFC library is not in Expo Go. It has been run in a browser and in an iOS simulator. The Android build is untested. Set `EXPO_PUBLIC_START_AT` to a route such as `/chip?read=sample` when building, and the app opens on that screen. The round button at the top right of the wallet switches between three sample people and turns sound and haptics off. The round button with initials in Login.gov opens Account, with the people, the readers, sound and haptics.
+Press `w` for the browser. On a phone or a simulator it needs a native build (`npx expo run:ios` or `run:android`), because the NFC library is not in Expo Go. It has been run in a browser, in an iOS simulator, on an iPhone, and on an Android 16 emulator (a Pixel 8 image with Google Play; it builds with JDK 17 and Android SDK 36). An emulator has no NFC or Bluetooth, so there the chip reader and the in-person reader use their sample chips and sample phone. Set `EXPO_PUBLIC_START_AT` to a route such as `/chip?read=sample` when building, and the app opens on that screen. The round button at the top right of the wallet switches between three sample people and turns sound and haptics off. The round button with initials in Login.gov opens Account, with the people, the readers, sound and haptics.
 
 ### Choose a person
 
