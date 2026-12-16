@@ -318,7 +318,8 @@ export function beginAppSignIn(request: SignIn | undefined, initial: boolean) {
   const first = state.scenario === 'first' && state.surface === 'irs' && !state.proof;
   const wallet = initial || first ? begin(scenario('verified'), state) : state;
   const eligible = wallet.proof && wallet.personaId === 'jordan';
-  set({ ...wallet, handoff: { step: eligible ? 'opening' : 'different', request } });
+  // Straight to Face ID: the person has just chosen Login.gov in the IRS app, so the wallet skips its splash.
+  set({ ...wallet, handoff: { step: eligible ? 'face' : 'different', request } });
 }
 
 export function changeHandoff(current: Handoff, step: Handoff['step'] | null) {
