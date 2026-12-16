@@ -3,7 +3,13 @@ import type { ChipKey, ChipRead, Progress, ReadOptions } from '../chip/reader';
 
 export const emulated = true;
 
-export const available = async () => true;
+export type Reader = 'ready' | 'off' | 'none';
+
+export const available = async (): Promise<Reader> => 'ready';
+
+export const openSettings = async () => false;
+
+export const explain = (_error: unknown): string | null => 'The test chip could not be read. Try again.';
 
 const PACE: [Parameters<Progress>[0], number | undefined][] = [
   ['opening', 0.5],

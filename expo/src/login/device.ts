@@ -3,12 +3,13 @@ import { Platform } from 'react-native';
 
 import type { Attestor } from './attested';
 import type { Signer } from './credential';
-import type { Offered, Presentation } from './handoff';
+import { WalletError, type Offered, type Presentation, type Readiness } from './handoff';
 import { base64, unbase64, utf8 } from './wire';
 
 type Native = {
   platform: 'ios' | 'android';
   attestationSupported: boolean;
+  digitalIDSupported?: boolean;
   createKey(id: string, challenge: string): Promise<{ publicKey: string; certificates: string[] }>;
   hasKey(id: string): Promise<boolean>;
   removeKey(id: string): Promise<void>;
@@ -50,23 +51,35 @@ export const removeKey = async (id: string) => {
 
 const MERCHANT = process.env.EXPO_PUBLIC_LOGIN_MERCHANT_ID ?? '';
 
-export type Wallet = { id: 'apple' | 'google'; name: string; label: string; added: string; acted: boolean };
+export type Wallet = { id: 'apple' | 'google'; name: string; label: string; added: string; acted: boolean; help: string };
 
-const APPLE: Wallet = { id: 'apple', name: 'Apple Wallet', label: 'Verify with Apple Wallet', added: 'Digital ID added', acted: false };
-const GOOGLE: Wallet = { id: 'google', name: 'Google Wallet', label: 'Verify with Google Wallet', added: 'ID pass added', acted: false };
+const APPLE: Wallet = { id: 'apple', name: 'Apple Wallet', label: 'Verify with Apple Wallet', added: 'Digital ID added', acted: false, help: 'https://support.apple.com/en-us/123719' };
+const GOOGLE: Wallet = { id: 'google', name: 'Google Wallet', label: 'Verify with Google Wallet', added: 'ID pass added', acted: false, help: 'https://support.google.com/wallet/answer/15284332' };
 
 export const switchable = false;
 
 export const here = (_platform?: 'ios' | 'android'): Wallet => (Platform.OS === 'ios' ? APPLE : GOOGLE);
 
-export async function ready(wallet: Wallet, offered: Offered): Promise<boolean> {
-  if (!native) return false;
-  if (wallet.id === 'apple') return offered.apple && !!MERCHANT && !!native.presentDigitalID && (await native.digitalIDAvailable(MERCHANT).catch(() => false));
-  return !!offered.openid4vp && !!native.presentDigitalCredential && ((await native.digitalCredentialsAvailable?.().catch(() => false)) ?? false);
+export type Acting = 'id' | 'none' | 'declines';
+
+export async function ready(wallet: Wallet, offered: Offered, _acting?: Acting): Promise<Readiness> {
+  if (wallet.id === 'apple') {
+    if (!offered.apple || !native || !MERCHANT || !native.presentDigitalID) return 'not_offered';
+    if (!native.digitalIDSupported) return 'old';
+    return (await native.digitalIDAvailable(MERCHANT).catch(() => false)) ? 'ready' : 'no_id';
+  }
+  if (!offered.openid4vp || !native?.presentDigitalCredential) return 'not_offered';
+  return ((await native.digitalCredentialsAvailable?.().catch(() => false)) ?? false) ? 'ready' : 'old';
 }
 
-export async function present(wallet: Wallet, offered: Offered, nonce: string): Promise<Presentation> {
-  if (wallet.id === 'apple' && native?.presentDigitalID) return { format: 'apple_identity_document', response: await native.presentDigitalID(base64(utf8(nonce)), MERCHANT) };
-  if (wallet.id === 'google' && native?.presentDigitalCredential && offered.openid4vp) return { format: 'openid4vp_dc_api', response: await native.presentDigitalCredential(offered.openid4vp) };
-  throw new Error('This phone cannot share an ID from a wallet with this app.');
+const CODES: Record<string, WalletError['code']> = { ERR_WALLET_CANCELLED: 'cancelled', ERR_WALLET_NO_ID: 'no_id' };
+
+export async function present(wallet: Wallet, offered: Offered, nonce: string, _acting?: Acting): Promise<Presentation> {
+  try {
+    if (wallet.id === 'apple' && native?.presentDigitalID) return { format: 'apple_identity_document', response: await native.presentDigitalID(base64(utf8(nonce)), MERCHANT) };
+    if (wallet.id === 'google' && native?.presentDigitalCredential && offered.openid4vp) return { format: 'openid4vp_dc_api', response: await native.presentDigitalCredential(offered.openid4vp) };
+  } catch (error) {
+    throw new WalletError(CODES[(error as { code?: string })?.code ?? ''] ?? 'failed');
+  }
+  throw new WalletError('failed');
 }

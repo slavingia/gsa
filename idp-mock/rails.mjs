@@ -32,6 +32,8 @@ const DIGESTS = ['sha1', 'sha224', 'sha256', 'sha384', 'sha512'];
 const BOUND = 'login-passport-chip-active-authentication-v1:';
 const TRAILERS = { 0x33: 'sha1', 0x34: 'sha256', 0x35: 'sha512', 0x36: 'sha384', 0x38: 'sha224' };
 
+const masked = (email) => String(email ?? '').replace(/^(.)[^@]*(@.*)$/, '$1***$2').slice(0, 64);
+
 export function chipSigned(dg15, signature, nonce) {
   if (typeof signature !== 'string' || !signature) return false;
   try {
@@ -319,7 +321,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           if (method === 'GET') {
             const nonce = token(16);
             session.chip = { nonce, uuid, expires: now() + 300_000 };
-            return sendJson(200, { nonce, expires_in: 300, ...(portrait ? { portrait: true } : {}), ...(digitalId ? { digital_id: { apple_identity_document: true, openid4vp_dc_api: { request: JSON.stringify({ requests: [{ protocol: 'openid4vp-v1-unsigned', data: { response_type: 'vp_token', response_mode: 'dc_api.jwt', nonce, mock: true } }] }) } } } : {}) });
+            return sendJson(200, { nonce, expires_in: 300, account_hint: masked(idp.account(capture.bearer).email), ...(portrait ? { portrait: true } : {}), ...(digitalId ? { digital_id: { apple_identity_document: true, openid4vp_dc_api: { request: JSON.stringify({ requests: [{ protocol: 'openid4vp-v1-unsigned', data: { response_type: 'vp_token', response_mode: 'dc_api.jwt', nonce, mock: true } }] }) } } } : {}) });
           }
           if (method === 'POST') {
             const refuse = (error) => sendJson(422, { verified: false, error });
@@ -330,7 +332,15 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
             const sod = Buffer.from(String(body.sod ?? ''), 'base64');
             const groups = Object.entries(body.data_groups ?? {}).map(([number, value]) => [number, Buffer.from(String(value), 'base64')]);
             const dg1 = groups.find(([number]) => number === '1')?.[1];
-            if (!sod.length && body.digital_id !== undefined) return refuse('chip_read_missing');
+            if (!sod.length && body.digital_id !== undefined) {
+              const alone = body.digital_id;
+              if (typeof alone?.format !== 'string' || typeof alone?.response !== 'string') return refuse('digital_id_format');
+              const [wallet, bound] = alone.response.split(':');
+              if (!digitalId || alone.format !== 'harness' || !/^(apple|google)$/.test(wallet) || bound !== issued.nonce) return refuse('digital_id_unsupported');
+              capture.result = { success: true, evidence: 'digital_id', digital_id: `acted:${wallet}` };
+              idp.acceptChipEvidence(capture.bearer, { given_name: 'Alex', family_name: 'Sample', birthdate: '1991-02-17' });
+              return sendJson(200, { verified: true });
+            }
             if (!sod.length || !groups.length) return refuse('malformed');
             if (!dg1) return refuse('data_group_missing');
             if (portrait && !groups.some(([number]) => number === '2')) return refuse('portrait_missing');

@@ -367,7 +367,6 @@ test('a link that is unknown or malformed gets nowhere, and a nonce belongs to t
   const site = await website(base);
   const uuid = await site.start();
   const { nonce } = await app.begin(uuid);
-  const read = await readSample();
   const thief = handoff(base, nodeTransport());
   const taken = await thief.submit(uuid, evidenceFrom(await signed(nonce), nonce));
   assert.equal(taken.verified === false && taken.code, 'nonce');
@@ -380,7 +379,6 @@ test('when the server checks attestation, the chip nonce is the challenge and an
   const base = await mock({ attest: { apple: { appId: phone.appId, roots: phone.roots } } });
   const site = await website(base);
   const uuid = await site.start();
-  const read = await readSample();
 
   const plain = handoff(base, nodeTransport());
   const plainNonce = (await plain.begin(uuid)).nonce;
@@ -406,7 +404,6 @@ test('an ID from a wallet rides along with the chip read, is only recorded, and 
   const one = await website(closed);
   const first = await one.start();
   const app = handoff(closed, nodeTransport());
-  const read = await readSample();
   const asked = await app.begin(first);
   assert.equal(asked.wallets.apple, false);
   assert.equal(refusal('digital_id_no_trusted_issuer'), refusal('digital_id_mismatch'));
@@ -429,6 +426,34 @@ test('an ID from a wallet rides along with the chip read, is only recorded, and 
   const final = await other.begin(second);
   assert.deepEqual(await other.submit(second, { ...evidenceFrom(await signed(final.nonce), final.nonce, true), digital_id: { format: 'harness', response: `google:${final.nonce}` } }), { verified: true, next: null });
   assert.equal(await two.poll(), 200);
+});
+
+test('a wallet ID alone is a path of its own: no chip read, one attested post, and an account hint to show first', async () => {
+  const closed = await mock();
+  const shut = await website(closed);
+  const first = await shut.start();
+  const plain = handoff(closed, nodeTransport());
+  const asked = await plain.begin(first);
+  assert.match(asked.hint ?? '', /^.\*\*\*@example\.com$/);
+  const refused = await plain.submit(first, { nonce: asked.nonce, digital_id: { format: 'harness', response: `apple:${asked.nonce}` } });
+  assert.equal(refused.verified === false && refused.code, 'digital_id_unsupported');
+  assert.equal(await shut.poll(), 202);
+
+  const open = await mock({ digitalId: true });
+  const site = await website(open);
+  const uuid = await site.start();
+  const app = handoff(open, nodeTransport());
+  const stale = await app.begin(uuid);
+  const fresh = await app.begin(uuid);
+  const old = await app.submit(uuid, { nonce: stale.nonce, digital_id: { format: 'harness', response: `apple:${stale.nonce}` } });
+  assert.equal(old.verified === false && old.code, 'nonce');
+  const next = await app.begin(uuid);
+  assert.notEqual(next.nonce, fresh.nonce);
+  const borrowed = await app.submit(uuid, { nonce: next.nonce, digital_id: { format: 'harness', response: `apple:${fresh.nonce}` } });
+  assert.equal(borrowed.verified === false && borrowed.code, 'digital_id_unsupported');
+  const last = await app.begin(uuid);
+  assert.deepEqual(await app.submit(uuid, { nonce: last.nonce, digital_id: { format: 'harness', response: `google:${last.nonce}` } }), { verified: true, next: null });
+  assert.equal(await site.poll(), 200);
 });
 
 test('the real sign-in page’s markup is read: the form, its token and the error', () => {

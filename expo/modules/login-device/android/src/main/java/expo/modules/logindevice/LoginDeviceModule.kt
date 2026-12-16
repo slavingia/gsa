@@ -12,7 +12,9 @@ import androidx.credentials.DigitalCredential
 import androidx.credentials.ExperimentalDigitalCredentialApi
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetDigitalCredentialOption
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import androidx.fragment.app.FragmentActivity
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
@@ -149,6 +151,10 @@ class LoginDeviceModule : Module() {
           val credential = result.credential
           if (credential is DigitalCredential) promise.resolve(credential.credentialJson)
           else promise.reject(LoginDeviceException("The wallet did not return an ID."))
+        } catch (e: GetCredentialCancellationException) {
+          promise.reject("ERR_WALLET_CANCELLED", "Nothing was shared.", e)
+        } catch (e: NoCredentialException) {
+          promise.reject("ERR_WALLET_NO_ID", "There is no ID in a wallet to share.", e)
         } catch (e: GetCredentialException) {
           promise.reject(LoginDeviceException("Nothing was shared from your wallet."))
         }

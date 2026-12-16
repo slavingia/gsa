@@ -13,6 +13,11 @@ enum DigitalID {
     return request
   }
 
+  static var supported: Bool {
+    if #available(iOS 26.0, *) { return true }
+    return false
+  }
+
   static func available(merchantIdentifier: String) async -> Bool {
     guard #available(iOS 26.0, *) else { return false }
     let descriptor = PKIdentityPhotoIDDescriptor()
@@ -22,7 +27,15 @@ enum DigitalID {
 
   static func present(nonce: Data, merchantIdentifier: String) async throws -> Data {
     guard #available(iOS 26.0, *) else { throw DeviceKeyError.unavailable("This iPhone cannot present a Digital ID to an app.") }
-    let document = try await PKIdentityAuthorizationController().requestDocument(request(nonce: nonce, merchantIdentifier: merchantIdentifier))
-    return document.encryptedData
+    do {
+      let document = try await PKIdentityAuthorizationController().requestDocument(request(nonce: nonce, merchantIdentifier: merchantIdentifier))
+      return document.encryptedData
+    } catch let error as PKIdentityError {
+      switch error.code {
+      case .cancelled: throw DeviceKeyError.cancelled
+      case .notSupported: throw DeviceKeyError.noID
+      default: throw DeviceKeyError.failed("Wallet could not share an ID.")
+      }
+    }
   }
 }

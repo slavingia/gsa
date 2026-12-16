@@ -1,6 +1,6 @@
 import type { Attestor } from './attested';
 import type { Signer } from './credential';
-import type { Offered, Presentation } from './handoff';
+import { WalletError, type Offered, type Presentation, type Readiness } from './handoff';
 
 const STORE = 'login-device-keys';
 
@@ -62,15 +62,24 @@ export const removeKey = async (id: string) => {
   if (usable) await stored('readwrite', (store) => store.delete(id));
 };
 
-export type Wallet = { id: 'apple' | 'google'; name: string; label: string; added: string; acted: boolean };
+export type Wallet = { id: 'apple' | 'google'; name: string; label: string; added: string; acted: boolean; help: string };
 
-const APPLE: Wallet = { id: 'apple', name: 'Apple Wallet', label: 'Verify with Apple Wallet', added: 'Digital ID added', acted: true };
-const GOOGLE: Wallet = { id: 'google', name: 'Google Wallet', label: 'Verify with Google Wallet', added: 'ID pass added', acted: true };
+export type Acting = 'id' | 'none' | 'declines';
+
+const APPLE: Wallet = { id: 'apple', name: 'Apple Wallet', label: 'Verify with Apple Wallet', added: 'Digital ID added', acted: true, help: 'https://support.apple.com/en-us/123719' };
+const GOOGLE: Wallet = { id: 'google', name: 'Google Wallet', label: 'Verify with Google Wallet', added: 'ID pass added', acted: true, help: 'https://support.google.com/wallet/answer/15284332' };
 
 export const switchable = true;
 
 export const here = (platform: 'ios' | 'android' = 'ios'): Wallet => (platform === 'ios' ? APPLE : GOOGLE);
 
-export const ready = async (wallet: Wallet, offered: Offered): Promise<boolean> => (wallet.id === 'apple' ? offered.apple : !!offered.openid4vp);
+export const ready = async (wallet: Wallet, offered: Offered, acting: Acting = 'id'): Promise<Readiness> => {
+  if (!(wallet.id === 'apple' ? offered.apple : !!offered.openid4vp)) return 'not_offered';
+  return acting === 'none' && wallet.id === 'apple' ? 'no_id' : 'ready';
+};
 
-export const present = async (wallet: Wallet, _offered: Offered, nonce: string): Promise<Presentation> => ({ format: 'harness', response: `${wallet.id}:${nonce}` });
+export const present = async (wallet: Wallet, _offered: Offered, nonce: string, acting: Acting = 'id'): Promise<Presentation> => {
+  if (acting === 'declines') throw new WalletError('cancelled');
+  if (acting === 'none') throw new WalletError('no_id');
+  return { format: 'harness', response: `${wallet.id}:${nonce}` };
+};

@@ -37,6 +37,7 @@ export const PRODUCTION_ROUTES: Record<string, Flag> = {
   '+not-found': 'appHandoff',
   index: 'appHandoff',
   passport: 'passportChip',
+  done: 'walletId',
 };
 
 export const PRODUCTION_MODULES = [
@@ -52,6 +53,8 @@ export const PRODUCTION_MODULES = [
   'src/login/marks.tsx',
   'src/login/kept.ts',
   'src/login/kept.web.ts',
+  'src/login/local.ts',
+  'src/login/local.web.ts',
   'src/login/reader.ts',
   'src/login/reader.web.ts',
   'src/login/session.ts',

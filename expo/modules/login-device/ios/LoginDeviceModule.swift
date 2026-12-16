@@ -8,6 +8,7 @@ public class LoginDeviceModule: Module {
     Constants([
       "platform": "ios",
       "attestationSupported": AppAttest.supported,
+      "digitalIDSupported": DigitalID.supported,
     ])
 
     AsyncFunction("createKey") { (id: String, _: String) -> [String: Any] in
@@ -34,7 +35,13 @@ public class LoginDeviceModule: Module {
 
     AsyncFunction("presentDigitalID") { (nonce: String, merchantIdentifier: String) async throws -> String in
       guard let bytes = Data(base64Encoded: nonce) else { throw DeviceKeyError.failed("The request could not be read.") }
-      return try await DigitalID.present(nonce: bytes, merchantIdentifier: merchantIdentifier).base64EncodedString()
+      do {
+        return try await DigitalID.present(nonce: bytes, merchantIdentifier: merchantIdentifier).base64EncodedString()
+      } catch DeviceKeyError.cancelled {
+        throw Exception(name: "WalletCancelled", description: "Nothing was shared.", code: "ERR_WALLET_CANCELLED")
+      } catch DeviceKeyError.noID {
+        throw Exception(name: "WalletNoID", description: "There is no ID in Wallet to share.", code: "ERR_WALLET_NO_ID")
+      }
     }
 
     View(WalletButtonView.self) {

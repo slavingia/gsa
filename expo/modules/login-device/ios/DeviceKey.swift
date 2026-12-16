@@ -8,12 +8,16 @@ enum DeviceKeyError: Error, LocalizedError {
   case unavailable(String)
   case notFound
   case failed(String)
+  case cancelled
+  case noID
 
   var errorDescription: String? {
     switch self {
     case .unavailable(let why): return why
     case .notFound: return "This phone holds no sign-in key for this account."
     case .failed(let why): return why
+    case .cancelled: return "Nothing was shared."
+    case .noID: return "There is no ID in Wallet to share."
     }
   }
 }

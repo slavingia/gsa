@@ -1,17 +1,17 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Linking, View } from 'react-native';
 
 import { activeChallenge, evidenceFrom } from '../../chip/evidence';
-import type { Progress } from '../../chip/reader';
+import type { ChipRead, Progress } from '../../chip/reader';
 import { ChipField } from '../../components/chip-field';
 import { Sheet } from '../../components/ui';
 import { feel } from '../../feel';
 import { on } from '../../flags';
 import { useShort } from '../../frame';
 import type { Outcome } from '../handoff';
-import { available, emulated, read } from '../reader';
-import { arrival, arrive, carrying, server } from '../session';
+import { available, emulated, explain, openSettings, read, type Reader } from '../reader';
+import { arrival, arrive, renewed, server, spend } from '../session';
 import { Booklet, Button, Screen } from '../ui';
 import { ServerError } from '../wire';
 
@@ -35,46 +35,74 @@ const SPAN: Record<Step, [number, number]> = {
   checking: [0.8, 0.88],
 };
 
+function forget(chip: ChipRead) {
+  chip.raw.sod.fill(0);
+  chip.raw.activeSignature?.fill(0);
+  for (const file of Object.values(chip.raw.files)) file.fill(0);
+}
+
 export default function Passport() {
   const [session] = useState(arrival);
-  const [carried] = useState(carrying);
   const short = useShort();
-  const [reader, setReader] = useState<boolean | null>(null);
+  const [reader, setReader] = useState<Reader | null>(null);
   const [number, setNumber] = useState('');
   const [born, setBorn] = useState('');
   const [expires, setExpires] = useState('');
   const [busy, setBusy] = useState<{ line: string; progress: number } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [away, setAway] = useState(false);
+  const reading = useRef(false);
 
   useEffect(() => {
     if (!session || !server) router.replace('/');
     else available().then(setReader);
   }, [session]);
+  useEffect(() => {
+    const watching = AppState.addEventListener('change', (state) => {
+      setAway(state !== 'active' && !reading.current);
+      if (state === 'active') available().then(setReader);
+    });
+    return () => watching.remove();
+  }, []);
   if (!session || !server) return null;
   const to = server;
 
   const website = <Button label="Go to the website" onPress={() => Linking.openURL(to.origin)} />;
   const filled = emulated || (number.length >= 5 && born.length === 6 && expires.length === 6);
-  const shared = carried && 'presentation' in carried ? carried : null;
 
   const go = async () => {
     setFailed(null);
+    let chip: ChipRead | null = null;
     try {
+      setBusy({ line: 'Getting ready', progress: 0.01 });
+      const live = await renewed();
+      if (!live) throw new ServerError('expired', 'This link has expired. Go back to the website and ask for a new one.');
       setBusy({ line: emulated ? 'Reading the test chip' : 'Hold your passport to the phone', progress: 0.02 });
-      const chip = await read(emulated ? null : { documentNumber: number, birthDate: born, expiryDate: expires }, (step, fraction) => {
+      reading.current = true;
+      chip = await read(emulated ? null : { documentNumber: number, birthDate: born, expiryDate: expires }, (step, fraction) => {
         const [from, until] = SPAN[step];
         setBusy({ line: STEP[step], progress: from + (until - from) * (fraction ?? 0) });
-      }, on('boundActiveAuthentication') ? { activeChallenge: activeChallenge(session.nonce) } : undefined);
+      }, on('boundActiveAuthentication') ? { activeChallenge: activeChallenge(live.nonce) } : undefined);
+      reading.current = false;
       setBusy({ line: 'Sending', progress: 0.94 });
-      const result = await to.submit(session.uuid, { ...evidenceFrom(chip, session.nonce, session.portrait), ...(shared ? { digital_id: shared.presentation } : {}) });
-      if (result.verified) arrive(null);
+      spend();
+      const result = await to.submit(live.uuid, evidenceFrom(chip, live.nonce, live.portrait));
+      if (result.verified) {
+        arrive(null);
+        setNumber('');
+        setBorn('');
+        setExpires('');
+      }
       setOutcome(result);
       if (!result.verified) feel('end', 'warning');
     } catch (error) {
-      setFailed(error instanceof ServerError ? error.message : error instanceof Error && error.message ? error.message : 'The chip could not be read. Try again.');
-      feel('end', 'warning');
+      const said = error instanceof ServerError ? error.message : explain(error);
+      setFailed(said);
+      if (said) feel('end', 'warning');
     }
+    reading.current = false;
+    if (chip) forget(chip);
     setBusy(null);
   };
 
@@ -93,25 +121,29 @@ export default function Passport() {
       </Screen>
     );
   }
-  if (reader === false) {
+  if (reader === 'none') {
     return (
       <Screen title="No chip reader" line="This phone can’t read a passport chip." action={website}>
         <Booklet width={size} />
       </Screen>
     );
   }
-  const hint = shared
-    ? shared.acted ? `Acted. ${shared.added}; no wallet was asked.` : `${shared.added}. Now the passport.`
-    : carried && 'unavailable' in carried ? carried.unavailable
-    : emulated ? 'Browser harness: an emulated test chip.' : 'Type three things from the photo page.';
+  if (reader === 'off') {
+    return (
+      <Screen title="NFC is off" line="Turn on NFC, then come back." action={<Button label="Open settings" onPress={openSettings} />}>
+        <Booklet width={size} />
+      </Screen>
+    );
+  }
+  const typing = !emulated && !busy && !away;
   return (
     <Screen
       title="Scan your passport"
-      line={busy ? busy.line : hint}
+      line={busy ? busy.line : emulated ? 'Browser harness: an emulated test chip.' : 'Type three things from the photo page.'}
       alert={busy ? null : failed}
       action={busy ? null : <Button label={failed ? 'Try again' : emulated ? 'Read the test chip' : 'Read the chip'} disabled={!filled || reader === null} onPress={go} />}>
-      <Booklet width={emulated ? size : size - 80} progress={busy?.progress ?? 0} reading={!!busy} />
-      {emulated ? null : (
+      <Booklet width={typing ? size - 80 : size} progress={busy?.progress ?? 0} reading={!!busy} />
+      {typing ? (
         <View style={{ alignSelf: 'stretch', marginHorizontal: -28 }}>
           <Sheet mt={short ? 10 : 18}>
             <ChipField first label="Passport number" hint="As printed" value={number} onChange={setNumber} />
@@ -119,7 +151,7 @@ export default function Passport() {
             <ChipField label="Expiry date" hint="YYMMDD" value={expires} onChange={setExpires} numeric />
           </Sheet>
         </View>
-      )}
+      ) : null}
     </Screen>
   );
 }

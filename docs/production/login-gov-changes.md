@@ -49,7 +49,7 @@ POST /api/verify/passport_chip          Content-Type: application/json, X-Login-
   "active_authentication": { "signature": "<base64>" }     present when the chip has DG15
   "digital_id": { "format": "…", "response": "…" }          optional
 }
--> 200 { "verified": true }          may add "next": "selfie", "images_nonce": "…"
+-> 200 { "verified": true }          may add "next": "selfie"
 -> 422 { "verified": false, "error": "<code>" }
 -> 404 / 410 / 429 as above
 ```
@@ -72,52 +72,42 @@ POST /api/verify/passport_chip          Content-Type: application/json, X-Login-
 
 **Which passports.** The draft’s issuing-source check passes only U.S. passports today, and the choice appears only on the choose-your-ID page. The app reads any ICAO chip; the server decides.
 
-### After the chip: the photo page and the selfie
+### A wallet ID sent alone, and whose account this is
 
-The chip read is worth sending by itself: it is the strongest evidence that the passport is genuine, whether or not the session goes on to full verification. When the session needs a face match, the app can finish it without sending the person back to the browser (flag `selfie`, on in the production profile, iPhone only so far).
-
-How the website does this today (identity-idp at the reference commit, read 2026-12-15): the browser posts the document image and the selfie together to `POST /api/verify/images` (`Idv::ImageUploadsController`, `Idv::ApiImageUploadForm`), for a passport as `passport` and `selfie` with a `*_image_metadata` JSON string for each. The vendor (LexisNexis TrueID by default, per `config/application.yml.default`) checks the page image, judges liveness from the selfie and matches the face against the printed portrait. identity-idp compares nothing itself. When a face match is required the form also refuses images whose metadata does not say `"source": "acuant"`, which is the web capture SDK; that SDK and its native counterparts are proprietary and are not in this app.
-
-So the app acts as a native capture client for the same session. It asks for two photographs and sends them once:
+Two additions to the two requests above. Both are in the mock (`idp-mock/rails.mjs`) and its tests.
 
 ```
-POST /api/verify/passport_chip/images   Content-Type: application/json, X-Login-App: 1, X-Login-App-Attestation: v1.…, the cookie
-{
-  "document_capture_session_uuid": "<uuid>",
-  "nonce": "<images_nonce from the chip answer, or from the last refusal>",
-  "passport": "data:image/jpeg;base64,…",          the photo page, back camera
-  "selfie": "data:image/jpeg;base64,…",            front camera
-  "passport_image_metadata": "{\"width\":…,\"height\":…,\"mimeType\":\"image/jpeg\",\"source\":\"login_app\",\"size\":…,\"captureAttempts\":1,\"fingerprint\":\"<base64url SHA-256 of the bytes>\",\"failedImageResubmission\":false}",
-  "selfie_image_metadata": "{ the same keys }"
-}
--> 200 { "verified": true }
--> 422 { "verified": false, "error": "<code>", "remaining_attempts": 2, "images_nonce": "<fresh>" }
--> 404 / 410 / 429 as for the chip
+GET  /api/verify/passport_chip?document-capture-session=<uuid>
+-> 200 { "nonce": "...", "expires_in": 300, "account_hint": "j***@example.com" }
+
+POST /api/verify/passport_chip          X-Login-App-Attestation as before, challenge = nonce
+{ "document_capture_session_uuid": "<uuid>", "nonce": "...", "digital_id": { "format": "...", "response": "..." } }
+-> 200 { "verified": true }  |  422 { "verified": false, "error": "digital_id_..." }
 ```
 
-- The chip answer that leads here is `200 { "verified": true, "next": "selfie", "images_nonce": "…" }`. Without `next`, or with any other value, the app shows “Return to your browser” as before: a wallet ID was enough, or the server only wanted the chip.
-- The field names and the metadata keys are the existing form’s, so the route can hand its parameters to `Idv::ApiImageUploadForm` with `flow_path: "hybrid"`. The body is JSON with data URLs, which the form already reads (`Idv::DataUrlImage`), so that the attestation header can sign the exact bytes; its challenge is `nonce`.
-- The server would have to accept `"source": "login_app"` where it requires `"acuant"` today, and only on a request whose attestation verified. That is a policy decision for Login.gov and its vendor, not a code detail: the vendor’s liveness check was tuned on images from its own capture SDK.
-- `error` is one of `selfie_not_live`, `selfie_no_match`, `selfie_quality`, `document_image` (the page photo could not be read or did not pass), `document_mismatch` (the page’s machine readable zone is not the chip’s), `attempts` (none left), or `nonce`, `attestation`, `malformed` as for the chip. The app has a sentence for each.
-- `document_mismatch` is a check the server gains from having both: the zone the vendor reads off the page photo must equal data group 1 from the chip. It ties the photographed booklet to the chip that was read.
-- The app does no face matching. It runs the platform’s face detector on the selfie only to say “no face found” or “move closer” before sending (Vision on iPhone), keeps no template, and sends nothing but the two JPEGs. A match computed on the phone would prove nothing to the server.
-- Both photographs are taken straight into memory by the app’s own camera view (`expo/modules/login-device/ios/CameraView.swift`), never written to a file or the photo library, sent once, and dropped.
+- A wallet ID is a path of its own. The app posts it without `sod` or `data_groups`, and `chip_read_missing` no longer applies to it. The nonce and the attestation are checked exactly as for a chip read, and the wallet response has to be bound to the same nonce.
+- `account_hint` is a masked form of the account that started the hand-off, 3 to 64 printable ASCII characters. The app shows it as one line, “For j***@example.com”, before anything is read. It is there because a hand-off link can be forwarded: someone who starts a hand-off and sends the link to another person would otherwise have that person’s passport or wallet ID land in the sender’s session, and the app alone cannot tell. The hint lets the person see whose account they are about to prove. It does not close the hole. Login.gov would decide whether the website should also confirm, after the hand-off, a detail only the account holder knows, and how much of the address a hint may show.
+- What the app does when the wallet route is not there. The server not advertising a format: no wallet button, the scan alone. The phone or its system too old: the same, with one line saying so. No ID in the wallet yet: the scan first, and a second button that opens the wallet maker’s own help page on adding one (Apple and Google document no supported link into set-up that an app may open). The person declines the wallet sheet: “Nothing was shared.” and both buttons stay. The server refuses the response: a screen with the refusal in one line and the scan as the way on, with a fresh nonce.
 
-Nothing on the server side of this exists in this repo beyond the mock (`idp-mock/rails.mjs`), which acts the outcomes. The route above is a proposal for the fork draft; nobody at Login.gov has seen it.
+### What each path proves
 
-**What each path proves.** Read against NIST SP 800-63A-4, section 4.2 (IAL2), on 2026-12-15; only what that section says is cited.
+Two paths, and no selfie in the app. Read against NIST SP 800-63A-4, section 4 (the IAL1 and IAL2 requirements), on 2026-12-15. Only what those sections say is quoted.
 
-| Path | What it proves | Level reached |
+| Path | What it proves | Level |
 | --- | --- | --- |
-| Chip read alone | The document is genuine and unaltered: “SUPERIOR evidence SHALL be validated through the cryptographic verification of the evidence contents and the issuing source”. One piece of SUPERIOR evidence satisfies evidence collection for IAL2. It says nothing about who is holding it. | Evidence collected and validated for IAL2. Not IAL2: verification is missing. |
-| Chip read, then page photo and selfie | The above, and the vendor’s automated comparison of the applicant’s live face with the portrait on the evidence: the Biometric Pathway’s “automated means to compare a facial image represented on or stored in the identity evidence … to a live sample provided by the applicant”. | IAL2, if Login.gov and its assessor accept the capture source. The comparison is against the printed portrait, as on the website today, not the chip’s. |
-| Wallet ID, then chip read | Possession of a credential behind the phone’s own unlock. The section’s Digital Evidence Pathway allows this for SUPERIOR evidence “through the use of a local activation factor and the presentation of a cryptographically verifiable attribute bundle”, and notes that ePassports themselves do not support it and “must be verified through one of the other pathways”. | Would be IAL2 by the Digital Evidence Pathway once the server can verify the presentation. Today it cannot: recorded only. |
+| Passport chip read alone | The document is genuine and unaltered: “SUPERIOR evidence SHALL be validated through the cryptographic verification of the evidence contents and the issuing source”. It says nothing about who is holding it. | Evidence collection and validation for IAL1 (“One piece of … SUPERIOR evidence”). IAL1 also requires that the provider “SHALL verify the applicant’s ownership of one piece of evidence”, for example by “a confirmation code delivered to a validated address associated with the evidence”, and validate the core attributes against an authoritative source. A chip read does neither; the website’s later steps would have to. |
+| Wallet ID (Apple Wallet or Google Wallet) | Possession of a credential behind the phone’s own unlock, whose issuer compared a face with the passport when it was set up. For SUPERIOR evidence the IAL2 Digital Evidence Pathway allows “confirming the applicant’s possession of the evidence through the use of a local activation factor and the presentation of a cryptographically verifiable attribute bundle”, and notes that ePassports themselves do not support this and “must be verified through one of the other pathways”. | IAL2 by that pathway, subject to Login.gov’s own decision on whether a wallet issuer’s face match stands in for its facial match, and only once the server can verify the presentation. Today it cannot. |
 
-Whether a particular vendor result, capture source or wallet credential satisfies these is for Login.gov’s assessors to decide. The table is a reading of the text, not a conformance claim.
+Two cautions about the labels:
+
+- “IAL1” in NIST’s current text includes proofing. In Login.gov’s own request values the legacy `http://idmanagement.gov/ns/assurance/ial/1` means sign-in only, and its tiers are `urn:acr.login.gov:auth-only`, `urn:acr.login.gov:verified` and `urn:acr.login.gov:verified-facial-match-required` (`lib/saml_idp_constants.rb` in identity-idp). Which of those a chip-only read can support is Login.gov’s decision, not this document’s.
+- The table is a reading of the text, not a conformance claim. Nothing on a screen names a level.
+
+The app takes no photograph: no selfie, no picture of the photo page, no camera permission.
 
 ### Tying the person to the passport
 
-**A chip read proves the passport is genuine. It does not prove the person holding the phone is the person in it.** The section above is the route to that which exists today: the vendor’s face match against the photographed page. It is designed and acted here, and not built on any server.
+**A chip read proves the passport is genuine. It does not prove the person holding the phone is the person in it,** and nothing in this design or in the server draft does that for the chip path. The first launch accepts that: the chip read is evidence without a face match, and the wallet ID is the path that ties a person to the document.
 
 The obvious answer, comparing the website’s selfie with the photo in the chip, is not available today. identity-idp has no code that compares a selfie with a portrait: it sends the document images and the selfie to its vendor together and reads back a status. The options, and what each costs:
 
@@ -127,7 +117,7 @@ The obvious answer, comparing the website’s selfie with the photo in the chip,
 | An ID from the phone’s wallet, whose setup already tied a face to the passport | A server verifier for each wallet (HPKE, mdoc checks, trusted issuer certificates), and each vendor’s onboarding | The draft’s verifier refuses every presentation |
 | The chip read counts only as document evidence | Nothing new. The website’s existing photo-ID-and-selfie flow is still required afterwards | Works today, and makes the chip read an addition, not a shortcut |
 
-The photo-page-and-selfie step above is the third row done inside the app instead of the browser. The parts of the contract that prepare for the first two:
+The first launch is the second and third rows. The parts of the contract that prepare for them:
 
 **The chip’s photo.** If the server answers the `GET` with `portrait: true`, the app includes data group 2 and the server checks its hash against the security object; without it the answer is `422` `portrait_missing`. The draft keeps this off.
 
@@ -148,7 +138,7 @@ and the app adds to the `POST`:
 | `apple_identity_document` | iPhone, iOS 26.0 and later | PassKit’s Verify with Wallet: `PKIdentityAuthorizationController.requestDocument` with a `PKIdentityPhotoIDDescriptor` asking for given name, family name, date of birth, document number and document expiry, `intentToStore: .willNotStore`, the request nonce being the UTF-8 bytes of `nonce`, and the app’s Apple merchant identifier | base64 of `PKIdentityDocument.encryptedData`. Encrypted to the server by PassKit; the app cannot read it |
 | `openid4vp_dc_api` | Android | Hands the server’s `request` string, untouched, to Credential Manager (`GetDigitalCredentialOption`). The request would be OpenID4VP 1.0 over the Digital Credentials API, signed by the server with a certificate Google issued it, carrying the same `nonce` | The `credentialJson` string Credential Manager returns |
 
-The app shows a wallet button only for a format the `GET` advertises. The draft advertises `openid4vp_dc_api` never, because it does not write a signed request yet, so on Android the step cannot appear. Wallet errors are `digital_id_unsupported`, `digital_id_no_trusted_issuer`, `digital_id_format`, `digital_id_mismatch` and `chip_read_missing`; the app treats every code that starts with `digital_id` alike. A `200` may add `"next": "selfie"`; the iPhone app then takes the two photographs itself, and an Android build, which has no camera step yet, says a photo of the face comes next on the website.
+The app shows a wallet button only for a format the `GET` advertises. The draft advertises `openid4vp_dc_api` never, because it does not write a signed request yet, so on Android the step cannot appear. Wallet errors are `digital_id_unsupported`, `digital_id_no_trusted_issuer`, `digital_id_format`, `digital_id_mismatch` and `chip_read_missing`; the app treats every code that starts with `digital_id` alike. A `200` may add `"next": "selfie"`, and the app’s last screen then says a photo of the face comes next, on the website.
 
 Later, not in this version: Samsung Wallet. It holds U.S. state driver’s licenses, not an ID made from a passport, and this app is about the passport. It also answers through its own relying-party kit and partner onboarding, not Credential Manager.
 

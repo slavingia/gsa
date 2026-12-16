@@ -25,7 +25,9 @@ export default function Layout() {
     loadSounds();
   }, []);
   useEffect(() => {
-    if (ready || error) SplashScreen.hide();
+    if (!ready && !error) return;
+    const late = setTimeout(() => SplashScreen.hide(), 700);
+    return () => clearTimeout(late);
   }, [ready, error]);
   if (!ready && !error) return <View style={{ flex: 1, backgroundColor: C.navy }} />;
   const framed = Platform.OS === 'web' && window.width >= 560;

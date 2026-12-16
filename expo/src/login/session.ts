@@ -1,6 +1,6 @@
 import { attested } from './attested';
 import { attestor } from './device';
-import { handoff, type Asked, type Handoff, type Presentation } from './handoff';
+import { handoff, type Asked, type Handoff, type Outcome } from './handoff';
 import { fetchTransport } from './http';
 import { EMPTY, load, save, type Kept } from './kept';
 
@@ -11,9 +11,13 @@ const loaded = load().then((found) => {
   kept = found;
 });
 
+const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
+
 function build(): Handoff | null {
   if (!SERVER) return null;
   try {
+    const { origin, protocol } = new URL(SERVER);
+    if (protocol !== 'https:' && !(process.env.EXPO_PUBLIC_LOGIN_ALLOW_LOCAL === '1' && LOCAL.test(origin))) return null;
     const held = {
       get: () => kept.attestation,
       set: (attestation: string | null) => {
@@ -32,7 +36,7 @@ function build(): Handoff | null {
 
 export const server = build();
 
-export type Arrival = Asked & { uuid: string };
+export type Arrival = Asked & { uuid: string; spent?: boolean };
 
 let current: Arrival | null = null;
 
@@ -40,15 +44,25 @@ export const arrival = () => current;
 
 export const arrive = (next: Arrival | null) => {
   current = next;
-  carried = null;
 };
 
-export type Carried = { presentation: Presentation; added: string; acted: boolean } | { unavailable: string };
+export const spend = () => {
+  if (current) current = { ...current, spent: true };
+};
 
-let carried: Carried | null = null;
+export async function renewed(): Promise<Arrival | null> {
+  if (!current || !server) return null;
+  if (!current.spent) return current;
+  current = { uuid: current.uuid, ...(await server.begin(current.uuid)) };
+  return current;
+}
 
-export const carrying = () => carried;
+export type Finished = { outcome: Outcome; acted: boolean };
 
-export const carry = (next: Carried | null) => {
-  carried = next;
+let finished: Finished | null = null;
+
+export const finishing = () => finished;
+
+export const finish = (next: Finished | null) => {
+  finished = next;
 };

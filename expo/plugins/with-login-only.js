@@ -12,6 +12,7 @@ module.exports = function withLoginOnly(config) {
   });
   config = withInfoPlist(config, (next) => {
     for (const key of UNUSED_KEYS) delete next.modResults[key];
+    if (process.env.LOGIN_ALLOW_LOCAL === '1') next.modResults.CFBundleURLTypes = [{ CFBundleURLSchemes: ['login-proposal-local'] }];
     next.modResults.NSAppTransportSecurity = { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: process.env.LOGIN_ALLOW_LOCAL === '1' };
     next.modResults.UIRequiredDeviceCapabilities = ['arm64', 'nfc'];
     return next;

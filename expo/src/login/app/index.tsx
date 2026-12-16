@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, SplashScreen, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { AppState, Linking, StyleSheet, View } from 'react-native';
 import Animated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,10 +10,11 @@ import { feel } from '../../feel';
 import { on } from '../../flags';
 import { useFrame } from '../../frame';
 import { C, type } from '../../theme';
-import { here, present, ready, switchable } from '../device';
-import { PARAM, reference } from '../handoff';
+import { here, present, ready, switchable, type Acting } from '../device';
+import { localRoute, localSession } from '../local';
+import { PARAM, reference, WalletError, type Readiness } from '../handoff';
 import { Seals, Wordmark, WORDMARK } from '../marks';
-import { arrive, carry, server, type Arrival } from '../session';
+import { arrive, finish, server, spend, type Arrival } from '../session';
 import { Alert, Button, Denim } from '../ui';
 import { WalletButton } from '../wallet-button';
 import { ServerError } from '../wire';
@@ -36,18 +37,40 @@ function usePart(content: SharedValue<number>, index: number) {
   });
 }
 
+function Or() {
+  const rule = { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.28)' };
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={rule} />
+      <Txt style={type(14, 18, 500, 'rgba(255,255,255,0.8)')}>or</Txt>
+      <View style={rule} />
+    </View>
+  );
+}
+
+function Pick({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
+  return (
+    <Tap accessibilityRole="radio" accessibilityLabel={`Browser harness: ${label}`} accessibilityState={{ checked }} onPress={onPress} style={{ minHeight: 28, paddingHorizontal: 6, justifyContent: 'center' }}>
+      <Txt style={[type(12, 16, 700, checked ? '#FFFFFF' : 'rgba(255,255,255,0.6)'), { textDecorationLine: checked ? 'underline' : 'none' }]}>{label}</Txt>
+    </Tap>
+  );
+}
+
 export default function Start() {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const still = useReducedMotion();
   const params = useLocalSearchParams();
-  const uuid = reference(params[PARAM] as string | string[] | undefined);
+  const uuid = reference((params[PARAM] as string | string[] | undefined) ?? localSession());
   const [session, setSession] = useState<Arrival | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [checking, setChecking] = useState(!!uuid && !!server);
   const [platform, setPlatform] = useState<'ios' | 'android'>('ios');
   const [busy, setBusy] = useState(false);
-  const [answer, setAnswer] = useState<{ key: string; yes: boolean } | null>(null);
+  const [answer, setAnswer] = useState<{ key: string; state: Readiness } | null>(null);
+  const [acting, setActing] = useState<Acting>('id');
+  const [note, setNote] = useState<string | null>(null);
+  const [looked, setLooked] = useState(0);
   const [fly] = useState(() => !launched && !still);
 
   const root = useRef<ComponentRef<typeof View>>(null);
@@ -87,6 +110,7 @@ export default function Start() {
         arrive(next);
         setSession(next);
         setChecking(false);
+        if (localRoute() === 'passport') router.push('/passport');
       })
       .catch((error) => {
         if (!live) return;
@@ -98,42 +122,53 @@ export default function Start() {
     };
   }, [uuid]);
 
+  useEffect(() => {
+    const watching = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setLooked((n) => n + 1);
+    });
+    return () => watching.remove();
+  }, []);
+
   const wallet = here(platform);
-  const key = `${session?.nonce ?? ''}:${wallet.id}`;
+  const key = `${session?.nonce ?? ''}:${wallet.id}:${acting}:${looked}`;
   useEffect(() => {
     if (!session || !on('walletId')) return;
     let live = true;
-    ready(wallet, session.wallets).then((yes) => live && setAnswer({ key, yes }));
+    ready(wallet, session.wallets, acting).then((state) => live && setAnswer({ key, state }));
     return () => {
       live = false;
     };
-  }, [session, wallet, key]);
-  const can = answer?.key === key && answer.yes;
-  const offered = wallet.id === 'apple' ? can : true;
+  }, [session, wallet, acting, key]);
+  const state: Readiness = session && answer ? answer.state : 'not_offered';
 
   const website = () => {
     if (server) Linking.openURL(server.origin);
   };
   const scan = () => {
     if (!session) return website();
-    carry(null);
     router.push('/passport');
   };
   const verify = async () => {
-    if (!session) return website();
+    if (!session || !server) return website();
     setBusy(true);
-    if (can) {
-      try {
-        carry({ presentation: await present(wallet, session.wallets, session.nonce), added: wallet.added, acted: wallet.acted });
+    setNote(null);
+    setFailed(null);
+    try {
+      const presentation = await present(wallet, session.wallets, session.nonce, acting);
+      spend();
+      const outcome = await server.submit(session.uuid, { nonce: session.nonce, digital_id: presentation });
+      if (outcome.verified) {
+        arrive(null);
         feel('success', 'success');
-      } catch {
-        carry({ unavailable: 'Nothing was shared from your wallet.' });
       }
-    } else {
-      carry({ unavailable: `${wallet.name} isn’t available yet.` });
+      finish({ outcome, acted: wallet.acted });
+      router.push('/done');
+    } catch (error) {
+      if (error instanceof WalletError && error.code === 'no_id') setAnswer({ key, state: 'no_id' });
+      else if (error instanceof WalletError) setNote(error.code === 'cancelled' ? 'Nothing was shared.' : `${wallet.name} could not share an ID.`);
+      else setFailed(error instanceof ServerError ? error.message : 'No connection. Try again.');
     }
     setBusy(false);
-    router.push('/passport');
   };
 
   const material = useAnimatedStyle(() => ({ opacity: content.value }));
@@ -147,7 +182,7 @@ export default function Start() {
 
   const off = !server || checking || busy;
   const said = !server ? 'This build has no server set.' : failed;
-  const rule = { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.28)' };
+  const caption = !server || checking ? null : !session ? null : state === 'old' ? `A wallet ID needs a newer ${wallet.id === 'apple' ? 'iPhone or iOS' : 'Android phone'}.` : session.hint ? `For ${session.hint}` : null;
   return (
     <View ref={root} testID="welcome" onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: C.navy }}>
       <Animated.View style={[StyleSheet.absoluteFill, material]}>
@@ -161,39 +196,55 @@ export default function Start() {
               <Alert>{said}</Alert>
             </Animated.View>
           ) : null}
-          {offered ? (
-            <Animated.View testID="welcome-actions" style={[{ gap: 18 }, first]}>
-              <WalletButton wallet={wallet} disabled={off} onPress={verify} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={rule} />
-                <Txt style={type(14, 18, 500, 'rgba(255,255,255,0.8)')}>or</Txt>
-                <View style={rule} />
-              </View>
+          {note && !said ? (
+            <Animated.View style={first}>
+              <Txt accessibilityLiveRegion="polite" style={[type(16, 22, 500, '#DCE5F6'), { textAlign: 'center' }]}>{note}</Txt>
             </Animated.View>
           ) : null}
-          <Animated.View testID="welcome-scan" style={second}>
-            <Button outline={offered} label="Scan your passport" disabled={off} onPress={scan} />
-          </Animated.View>
+          {!session ? (
+            <Animated.View testID="welcome-scan" style={second}>
+              <Button label="Start on the website" disabled={!server} onPress={website} />
+            </Animated.View>
+          ) : (
+            <>
+              {state === 'ready' ? (
+                <Animated.View testID="welcome-actions" style={[{ gap: 18 }, first]}>
+                  <WalletButton wallet={wallet} disabled={off} onPress={verify} />
+                  <Or />
+                </Animated.View>
+              ) : null}
+              <Animated.View testID="welcome-scan" style={second}>
+                <Button outline={state === 'ready'} label="Scan your passport" disabled={off} onPress={scan} />
+              </Animated.View>
+              {state === 'no_id' ? (
+                <Animated.View testID="welcome-add" style={[{ gap: 18 }, second]}>
+                  <Or />
+                  <Button outline label={`Add an ID to ${wallet.name}`} onPress={() => Linking.openURL(wallet.help)} />
+                </Animated.View>
+              ) : null}
+            </>
+          )}
           <Animated.View style={[{ marginTop: 10 }, third]}>
             <Seals />
           </Animated.View>
         </View>
       </View>
       <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 6, paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 14) + 10 }, last]}>
-        {server && !session && !checking ? <Txt style={type(13, 18, 500, 'rgba(255,255,255,0.8)')}>Start on the website</Txt> : null}
+        {caption ? <Txt style={type(13, 18, 500, 'rgba(255,255,255,0.8)')}>{caption}</Txt> : null}
         {switchable ? (
-          <View accessibilityRole="radiogroup" accessibilityLabel="Browser harness: which phone to act" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Txt style={type(12, 16, 500, 'rgba(255,255,255,0.6)')}>Browser harness</Txt>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Browser harness: which phone and wallet to act" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
+            <Txt style={[type(12, 16, 500, 'rgba(255,255,255,0.6)'), { width: '100%', textAlign: 'center' }]}>Browser harness</Txt>
             {(['ios', 'android'] as const).map((value) => (
-              <Tap key={value} accessibilityRole="radio" accessibilityLabel={value === 'ios' ? 'iPhone' : 'Android'} accessibilityState={{ checked: platform === value }} onPress={() => setPlatform(value)} style={{ minHeight: 28, paddingHorizontal: 8, justifyContent: 'center' }}>
-                <Txt style={[type(12, 16, 700, platform === value ? '#FFFFFF' : 'rgba(255,255,255,0.6)'), { textDecorationLine: platform === value ? 'underline' : 'none' }]}>{value === 'ios' ? 'iPhone' : 'Android'}</Txt>
-              </Tap>
+              <Pick key={value} label={value === 'ios' ? 'iPhone' : 'Android'} checked={platform === value} onPress={() => setPlatform(value)} />
+            ))}
+            {(['id', 'none', 'declines'] as const).map((value) => (
+              <Pick key={value} label={value === 'id' ? 'Has ID' : value === 'none' ? 'No ID' : 'Declines'} checked={acting === value} onPress={() => setActing(value)} />
             ))}
           </View>
         ) : null}
       </Animated.View>
       <Animated.View testID="launch-mark" style={[{ position: 'absolute', left: size.width / 2 - REST / 2, top: size.height / 2 - (REST * WORDMARK) / 2, pointerEvents: 'none' }, mark]}>
-        <Wordmark width={REST} />
+        <Wordmark width={REST} onLoad={() => requestAnimationFrame(() => SplashScreen.hide())} />
       </Animated.View>
     </View>
   );

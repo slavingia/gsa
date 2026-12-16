@@ -12,16 +12,16 @@ type Name = keyof typeof marks;
 
 const SEALS: Name[] = ['ssa', 'va', 'irs', 'state'];
 
-function Printed({ name, width, height = width }: { name: Name; width: number; height?: number }) {
-  return <Image aria-hidden accessible={false} source={marks[name]} resizeMode="contain" style={{ width, height }} />;
+function Printed({ name, width, height = width, onLoad }: { name: Name; width: number; height?: number; onLoad?: () => void }) {
+  return <Image aria-hidden accessible={false} source={marks[name]} resizeMode="contain" fadeDuration={0} onLoad={onLoad} style={{ width, height }} />;
 }
 
 export const WORDMARK = 34 / 252;
 
-export function Wordmark({ width = 252 }: { width?: number }) {
+export function Wordmark({ width = 252, onLoad }: { width?: number; onLoad?: () => void }) {
   return (
     <View accessible accessibilityRole="header" accessibilityLabel="Login.gov" style={{ alignItems: 'center' }}>
-      <Printed name="white" width={width} height={width * WORDMARK} />
+      <Printed name="white" width={width} height={width * WORDMARK} onLoad={onLoad} />
     </View>
   );
 }

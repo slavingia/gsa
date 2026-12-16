@@ -43,7 +43,7 @@ const REFUSED: Record<string, string> = {
   malformed: 'The server could not read what the app sent.',
   portrait_missing: 'The chip did not give the photo the server asked for.',
   chip_read_missing: 'The server needs the passport read as well.',
-  digital_id: 'The server could not use the ID from your wallet. Try again without it.',
+  digital_id: 'The server could not use the ID from your wallet.',
 };
 
 export const refusal = (code: string | undefined) => REFUSED[code?.startsWith('digital_id') ? 'digital_id' : (code ?? '')] ?? 'The server did not accept the passport read.';
@@ -60,11 +60,23 @@ export type Outcome = { verified: true; next: 'selfie' | null } | { verified: fa
 
 export type Offered = { apple: boolean; openid4vp: string | null };
 
-export type Asked = { nonce: string; portrait: boolean; wallets: Offered };
+export type Asked = { nonce: string; portrait: boolean; wallets: Offered; hint: string | null };
+
+export type Readiness = 'ready' | 'no_id' | 'old' | 'not_offered';
+
+export class WalletError extends Error {
+  code: 'cancelled' | 'no_id' | 'failed';
+  constructor(code: 'cancelled' | 'no_id' | 'failed') {
+    super(code);
+    this.code = code;
+  }
+}
+
+const hintOf = (value: unknown) => (typeof value === 'string' && /^[\x20-\x7e]{3,64}$/.test(value) ? value : null);
 
 export type Presentation = { format: 'apple_identity_document' | 'openid4vp_dc_api' | 'harness'; response: string };
 
-export type Sent = Evidence & { digital_id?: Presentation };
+export type Sent = (Evidence & { digital_id?: Presentation }) | { nonce: string; digital_id: Presentation };
 
 export function handoff(base: string, transport: Transport) {
   const origin = new URL(base).origin;
@@ -78,11 +90,11 @@ export function handoff(base: string, transport: Transport) {
     async begin(uuid: string): Promise<Asked> {
       const answer = await transport({ url: `${origin}${path}?${PARAM}=${encodeURIComponent(uuid)}`, method: 'GET', headers });
       sameOrigin(answer.url);
-      const body = answer.status === 200 ? read<{ nonce?: string; portrait?: boolean; digital_id?: { apple_identity_document?: boolean; openid4vp_dc_api?: { request?: string } } }>(answer.body) : null;
+      const body = answer.status === 200 ? read<{ nonce?: string; portrait?: boolean; account_hint?: string; digital_id?: { apple_identity_document?: boolean; openid4vp_dc_api?: { request?: string } } }>(answer.body) : null;
       if (!body?.nonce) throw ended(answer.status === 200 ? 500 : answer.status);
       const offer = body.digital_id ?? {};
       const request = offer.openid4vp_dc_api?.request;
-      return { nonce: body.nonce, portrait: body.portrait === true, wallets: { apple: offer.apple_identity_document === true, openid4vp: typeof request === 'string' ? request : null } };
+      return { nonce: body.nonce, portrait: body.portrait === true, wallets: { apple: offer.apple_identity_document === true, openid4vp: typeof request === 'string' ? request : null }, hint: hintOf(body.account_hint) };
     },
     async submit(uuid: string, evidence: Sent): Promise<Outcome> {
       const answer = await transport({ url: `${origin}${path}`, method: 'POST', headers, json: { document_capture_session_uuid: uuid, ...evidence }, challenge: evidence.nonce });
