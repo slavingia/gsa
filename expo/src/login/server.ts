@@ -217,6 +217,9 @@ export const hasLink = (page: Page, test: RegExp) => (page.data?.methods ?? []).
 
 const APP = { 'X-Login-App': '1' };
 
+const overridden = (form: Form, pairs: [string, string][]): [string, string][] =>
+  form.method !== 'get' && form.method !== 'post' && !pairs.some(([name]) => name === '_method') ? [['_method', form.method], ...pairs] : pairs;
+
 export function connect(base: string, transport: Transport) {
   const origin = new URL(base).origin;
   const absolute = (target: string) => new URL(target, `${origin}/`).toString();
@@ -239,7 +242,7 @@ export function connect(base: string, transport: Transport) {
   return {
     origin,
     open: (path: string) => page({ url: absolute(path), method: 'GET', headers: APP }),
-    send: (form: Form, values: Record<string, string | string[] | null> = {}) => page({ url: absolute(form.action || '/'), method: 'POST', form: filled(form, values), headers: APP }),
+    send: (form: Form, values: Record<string, string | string[] | null> = {}) => page({ url: absolute(form.action || '/'), method: 'POST', form: overridden(form, filled(form, values)), headers: APP }),
     async api<T>(method: Request['method'], path: string, csrf: string | null, body?: unknown): Promise<{ status: number; body: T | null }> {
       let response: Response;
       try {

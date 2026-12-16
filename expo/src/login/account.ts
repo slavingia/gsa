@@ -39,8 +39,6 @@ export const park = (resume: string, inPerson: string | null) => set({ resume, i
 
 export const forget = () => set({ page: null, error: null, resume: null, inPerson: null, advance: false });
 
-export const signOut = (csrf: string | null) => run((to) => to.leave(csrf));
-
 export const account = () => state;
 
 export const useAccount = () =>

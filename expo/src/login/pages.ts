@@ -9,7 +9,7 @@ export type Field = {
   label?: string;
   hint?: string;
   error?: string;
-  mask?: 'ssn' | 'phone' | 'code' | 'date' | 'zip';
+  mask?: 'ssn' | 'phone' | 'code' | 'date' | 'month' | 'day' | 'year' | 'zip';
   group?: string;
   input_mode?: string;
   pattern?: string;
@@ -22,7 +22,7 @@ export type Field = {
 export type Submit = { label: string; name?: string; value?: string; primary?: boolean };
 export type Form = { id: string; action: string; method: string; legend?: string; fields: Field[]; submits: Submit[] };
 export type Block = { type: 'text' | 'heading' | 'list' | 'code' | 'facts' | 'barcode'; text?: string; items?: string[]; facts?: { label: string; value: string }[]; value?: string; format?: string };
-export type Link = { text: string; href: string; external?: boolean };
+export type Link = { text: string; label?: string; href: string; external?: boolean };
 export type Step = { current: number; total: number; label?: string };
 export type Capture = { session: string; next: string };
 export type Webauthn = {
@@ -42,7 +42,7 @@ export type Webauthn = {
 };
 export type Found = { results: Option[]; message: string | null };
 
-export const SIGN_OUT = '/logout';
+export const SIGN_OUT = 'sign_out';
 
 export type Page = {
   url: string;
@@ -165,14 +165,14 @@ export function filled(form: Form, typed: Typed, submit?: Submit, over: Record<s
     } else pairs.push([field.name, typed.values[field.name] ?? field.value]);
   }
   if (submit?.name) pairs.push([submit.name, submit.value ?? '']);
+  if (form.method !== 'get' && form.method !== 'post' && !pairs.some(([name]) => name === '_method')) pairs.unshift(['_method', form.method]);
   return pairs;
 }
 
-export const part = (field: Pick<Field, 'mask' | 'pattern' | 'max_length'>) => field.mask === 'date' && (!!field.pattern || (field.max_length ?? 10) <= 4);
-
-export function masked(mask: Field['mask'], text: string, limit?: number) {
+export function masked(mask: Field['mask'], text: string) {
   const digits = text.replace(/\D/g, '');
-  if (limit) return digits.slice(0, limit);
+  if (mask === 'month' || mask === 'day') return digits.slice(0, 2);
+  if (mask === 'year') return digits.slice(0, 4);
   if (mask === 'ssn') return [digits.slice(0, 3), digits.slice(3, 5), digits.slice(5, 9)].filter(Boolean).join('-');
   if (mask === 'code') return digits.slice(0, 10);
   if (mask === 'zip') return digits.slice(0, 5);
@@ -229,7 +229,6 @@ export function connect(base: string, transport: Transport) {
         return { results: [], message: 'No connection. Try again.' };
       }
     },
-    leave: (csrf: string | null) => page({ url: absolute(SIGN_OUT), method: 'POST', form: [['_method', 'delete'], ...(csrf ? ([['authenticity_token', csrf]] as [string, string][]) : [])], headers: APP }),
   };
 }
 

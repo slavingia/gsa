@@ -7,11 +7,11 @@ import { Tap } from '../components/motion';
 import { Txt } from '../components/ui';
 import { C, type } from '../theme';
 import { code128c, runs } from './code128';
-import { initial, masked, shown, tick, type Block, type Field, type Form, type Link, part, SIGN_OUT, type Found, type Option, type Page, type Submit, type Typed } from './pages';
+import { initial, masked, shown, tick, type Block, type Field, type Form, type Link, SIGN_OUT, type Found, type Option, type Page, type Submit, type Typed } from './pages';
 import { Alert, Button, Denim } from './ui';
 
 const SOFT = '#DCE5F6';
-const NUMERIC = new Set(['ssn', 'code', 'zip', 'date']);
+const NUMERIC = new Set(['ssn', 'code', 'zip', 'date', 'month', 'day', 'year']);
 
 const CONTENT: Record<string, 'oneTimeCode' | 'username' | 'emailAddress' | 'password' | 'newPassword' | 'telephoneNumber' | 'postalCode' | 'fullStreetAddress' | 'addressCity' | 'addressState' | 'givenName' | 'familyName'> = {
   'one-time-code': 'oneTimeCode',
@@ -49,7 +49,7 @@ function Box({ field, value, first, focus, onChange }: { field: Field; value: st
         autoFocus={focus}
         maxFontSizeMultiplier={1.3}
         {...(field.mask ? { value } : { defaultValue: value })}
-        onChangeText={(text) => onChange(masked(field.mask, text, part(field) ? (field.max_length ?? 4) : undefined))}
+        onChangeText={(text) => onChange(masked(field.mask, text))}
         placeholder={long ? undefined : field.hint}
         placeholderTextColor="#A7AFBD"
         secureTextEntry={field.type === 'password'}
@@ -245,14 +245,16 @@ function Fields({ form, typed, set, focus, onLookup }: { form: Form; typed: Type
   );
 }
 
-type Props = { page: Page; busy: boolean; error: string | null; onSend: (form: Form, typed: Typed, submit: Submit) => void; onOpen: (link: Link) => void; onLookup: (field: Field, query: string) => Promise<Found>; onSignOut: () => void; onClose: () => void };
+type Props = { page: Page; busy: boolean; error: string | null; onSend: (form: Form, typed: Typed, submit: Submit) => void; onOpen: (link: Link) => void; onLookup: (field: Field, query: string) => Promise<Found>; onClose: () => void };
 
-export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onSignOut, onClose }: Props) {
+export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const [typed, setTyped] = useState(() => initial(page));
-  const main = page.forms.find((form) => form.fields.some(shown)) ?? page.forms[0] ?? null;
+  const leave = page.forms.find((form) => form.id === SIGN_OUT) ?? null;
+  const drawn = page.forms.filter((form) => form !== leave);
+  const main = drawn.find((form) => form.fields.some(shown)) ?? drawn[0] ?? null;
   const primary = main ? (main.submits.find((s) => s.primary) ?? main.submits.find((s) => s.primary !== false) ?? null) : null;
-  const others = page.forms.flatMap((form) => form.submits.filter((submit) => !(form === main && submit === primary)).map((submit) => ({ form, submit })));
+  const others = drawn.flatMap((form) => form.submits.filter((submit) => !(form === main && submit === primary)).map((submit) => ({ form, submit })));
   const said = error ?? page.alert ?? (page.forms.some((f) => f.fields.some((x) => x.error)) ? null : (page.errors[0] ?? null));
   return (
     <Denim>
@@ -266,10 +268,13 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onSignOu
               <Txt accessibilityLabel={`Step ${page.step.current} of ${page.step.total}${page.step.label ? `, ${page.step.label}` : ''}`} style={type(13, 18, 600, 'rgba(255,255,255,0.8)')}>
                 {`${page.step.current} of ${page.step.total}`}
               </Txt>
-            ) : page.signedIn && !page.forms.some((form) => form.action.split('?')[0] === SIGN_OUT) ? (
-              <Tap accessibilityRole="button" accessibilityLabel="Sign out" hitSlop={12} disabled={busy} onPress={onSignOut}>
-                <Txt style={type(15, 20, 600, 'rgba(255,255,255,0.8)')}>Sign out</Txt>
+            ) : null}
+            {leave ? (
+              <Tap accessibilityRole="button" accessibilityLabel={leave.submits[0].label} hitSlop={12} disabled={busy} onPress={() => onSend(leave, typed, leave.submits[0])}>
+                <Txt style={type(15, 20, 600, 'rgba(255,255,255,0.8)')}>{leave.submits[0].label}</Txt>
               </Tap>
+            ) : page.step ? (
+              <View style={{ width: 40 }} />
             ) : null}
           </View>
           <Txt accessibilityRole="header" aria-level={1} style={[type(28, 34, 700, '#FFFFFF'), { textAlign: 'center' }]}>
@@ -277,7 +282,7 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onSignOu
           </Txt>
           {said ? <Alert>{said}</Alert> : null}
           <Blocks body={page.body} />
-          {page.forms.map((form, index) => (
+          {drawn.map((form, index) => (
             <Fields key={index} form={form} typed={typed} set={setTyped} focus={form === main && !said && form.fields.filter(shown).length <= 2} onLookup={onLookup} />
           ))}
           {others.map(({ form, submit }, index) => (
@@ -290,8 +295,8 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onSignOu
                 <Txt selectable style={[type(13.5, 18, 500, SOFT), { textAlign: 'center' }]}>{link.href.replace(/^https?:\/\//i, '')}</Txt>
               </View>
             ) : (
-              <Tap key={index} accessibilityRole="link" accessibilityLabel={link.text} hitSlop={8} onPress={() => (link.external ? Linking.openURL(link.href) : onOpen(link))} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-                <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline' }]}>{link.text}</Txt>
+              <Tap key={index} accessibilityRole="link" accessibilityLabel={link.label ?? link.text} hitSlop={8} onPress={() => (link.external ? Linking.openURL(link.href) : onOpen(link))} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+                <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline', textAlign: 'center' }]}>{link.label ?? link.text}</Txt>
               </Tap>
             ),
           )}

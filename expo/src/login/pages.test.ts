@@ -13,7 +13,7 @@ import { code128c, runs } from './code128';
 import { flagsOf, unsupported } from './passkey';
 import { answerWebauthn, type Signer } from './credential';
 import { handoff } from './handoff';
-import { connect, filled, initial, masked, part, read, shown, SIGN_OUT, tick, type Form, type Page, type Pages } from './pages';
+import { connect, filled, initial, masked, read, shown, SIGN_OUT, tick, type Form, type Page, type Pages } from './pages';
 
 const servers: HttpServer[] = [];
 after(() => servers.forEach((s) => s.close()));
@@ -135,8 +135,9 @@ test('a person who found the app creates an account, proves who they are with a 
   page = await say(to, page, { 'I have saved my personal key.': true });
   assert.deepEqual([page.screen, page.verified, page.heading], ['account', true, 'Identity verified']);
 
-  assert.ok(!page.forms.some((form) => form.action === SIGN_OUT), 'the description has no sign-out form, as on the server');
-  page = await to.leave(page.csrf);
+  const leave = page.forms.find((form) => form.id === SIGN_OUT)!;
+  assert.deepEqual([leave.action, leave.method, leave.submits], ['/logout', 'delete', [{ label: 'Sign out', primary: false }]]);
+  page = await to.send(leave, initial(page), leave.submits[0]);
   assert.equal(page.screen, 'sign_in');
 });
 
@@ -224,7 +225,8 @@ test('a passkey is made and used natively from the description: no page script, 
 
   page = await to.open('/account/two_factor_authentication');
   assert.deepEqual([page.screen, page.body[0].facts?.map((f) => f.label)], ['methods', ['Passkey']]);
-  assert.equal(page.forms.length, 0);
+  assert.deepEqual(page.forms.map((form) => form.id), [SIGN_OUT]);
+  assert.deepEqual(page.links.filter((link) => link.text === 'Manage').map((link) => link.label), ['Manage: Login app on this phone']);
   const manage = await to.open(page.links.find((link) => link.text === 'Manage')!.href);
   assert.deepEqual(manage.forms[0].submits, [{ label: 'Delete this method', primary: false }]);
   const stuck = await to.send(manage.forms[0], initial(manage), manage.forms[0].submits[0]);
@@ -259,9 +261,8 @@ test('in person: a Post Office is found by a lookup, the ID and address are type
   typed.values[where.name] = found.results[0].value;
   page = await to.send(unchosen.forms[0], typed, unchosen.forms[0].submits[0]);
   assert.equal(page.screen, 'idv_in_person_state_id');
-  const parts = page.forms[0].fields.filter((f) => f.mask === 'date');
-  assert.deepEqual(parts.map((f) => [f.label, part(f)]), [['Month', true], ['Day', true], ['Year', true]]);
-  assert.deepEqual([masked('date', '1991', 4), masked('date', '2', 4), part({ mask: 'date' })], ['1991', '2', false]);
+  assert.deepEqual(page.forms[0].fields.filter((f) => f.group === 'Date of birth').map((f) => [f.label, f.mask]), [['Month', 'month'], ['Day', 'day'], ['Year', 'year']]);
+  assert.deepEqual([masked('year', '19915'), masked('month', '2'), masked('day', '175'), masked('date', '02171991')], ['1991', '2', '17', '02/17/1991']);
   const id = initial(page);
   const answers: Record<string, string> = { 'First name': 'Ana', 'Last name': 'Lima', Month: '2', Day: '17', Year: '1991', 'Issuing state': 'DC', 'ID number': 'D1234567', 'Address line 1': '1 Example Street', City: 'Sample City', State: 'DC', 'ZIP Code': '20001' };
   for (const field of page.forms[0].fields.filter(shown)) id.values[field.name] = answers[field.label ?? ''] ?? '';

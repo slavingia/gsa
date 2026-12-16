@@ -270,7 +270,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     }
     if (path === '/verify/in_person/state_id') {
       const field = (name, label, more = {}) => ({ ...input(`identity_doc[${name}]`), label, ...more });
-      const piece = (name, label, pattern) => field(`dob][${name}`, label, { mask: 'date', input_mode: 'numeric', pattern, group: 'Date of birth' });
+      const piece = (name, label, pattern) => field(`dob][${name}`, label, { mask: name, input_mode: 'numeric', pattern, group: 'Date of birth' });
       const states = (name, label) => ({ name: `identity_doc[${name}]`, type: 'select', value: '', checked: false, label, options: [{ value: '', label: '- Select -' }, ...STATES.map(([value, option]) => ({ value, label: option }))] });
       const fields = [field('first_name', 'First name', { autocomplete: 'given-name' }), field('last_name', 'Last name', { autocomplete: 'family-name' }), piece('month', 'Month', '(1[0-2])|(0?[1-9])'), piece('day', 'Day', '(3[01])|([12][0-9])|(0?[1-9])'), piece('year', 'Year', '\\d{4}'), states('state_id_jurisdiction', 'Issuing state'), field('id_number', 'ID number'), field('address1', 'Address line 1', { autocomplete: 'street-address' }), field('city', 'City', { autocomplete: 'address-level2' }), states('identity_doc_address_state', 'State'), field('zipcode', 'ZIP Code', { mask: 'zip', autocomplete: 'postal-code' })];
       return { ...base, screen: 'idv_in_person_state_id', heading: 'Enter the information on your ID', step: at(2, 'Verify your ID'), body: [text('As it appears on your state-issued ID.')], forms: [put(fields)] };
@@ -460,7 +460,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
       heading: 'Sign-in methods',
       body: [{ type: 'facts', facts: account.authenticators.map((a) => ({ label: a.phishing_resistant ? 'Passkey' : 'Second step', value: a.label })) }],
       forms: [signOut],
-      links: [...account.authenticators.map((a, index) => ({ text: 'Manage', href: `/manage/method/${index + 1}` })), ...(keys.length ? [] : [{ text: 'Add face or touch unlock', href: '/webauthn_setup?platform=true' }]), { text: 'Your account', href: '/account' }],
+      links: [...account.authenticators.map((a, index) => ({ text: 'Manage', label: `Manage: ${a.label}`, href: `/manage/method/${index + 1}` })), ...(keys.length ? [] : [{ text: 'Add face or touch unlock', href: '/webauthn_setup?platform=true' }]), { text: 'Your account', href: '/account' }],
       data: { ...base.data, authenticators, methods: others.map((o) => links[o]) },
       extra,
     };
@@ -554,7 +554,9 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const render = (page, status = 200) => {
       if (wantsJson) {
         const { extra: _extra, ...rest } = page;
-        return sendJson(status, { v: 2, csrf_token: session.csrf, ...describe(rest) });
+        const described = describe(rest);
+        const leave = { id: 'sign_out', action: '/logout', method: 'delete', legend: null, fields: [hidden('authenticity_token', session.csrf)], submits: [{ label: 'Sign out', primary: false }] };
+        return sendJson(status, { v: 2, csrf_token: session.csrf, ...described, forms: session.bearer ? [...described.forms, leave] : described.forms });
       }
       response.writeHead(status, { ...headers, 'Content-Type': 'text/html; charset=utf-8' });
       response.end(html(session, page));

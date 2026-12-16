@@ -209,7 +209,7 @@ Most people will meet the app from the website, mid sign-in, through the hand-of
 
 It does this without a screen per step. The app asks for a page with `X-Login-App: 1`, the server answers with a description of that page (the idea in [fork PR #1](https://github.com/slavingia/identity-idp/pull/1), `NativeAppPage`), and one native renderer draws whatever is described (`expo/src/login/pages.ts`, `render.tsx`, `app/page.tsx`). A step Login.gov adds or changes next year works without an app release. **None of this has run against a real Login.gov server**: the public sandbox refused account creation without a reCAPTCHA token (below), so in-app sign-up depends on the attestation exemption in fork PR #1 being adopted. Everything personal a person types goes to the same endpoints the website's own pages post to, and nowhere new.
 
-The app knows three addresses and no field names: `/` (sign in), `/sign_up/enter_email` (create an account) and `/verify` (verify identity), and for now a fourth, `/logout`, because no description carries sign-out (below). Everything else comes from the descriptions, redirects and links.
+The app knows three addresses and no field names: `/` (sign in), `/sign_up/enter_email` (create an account) and `/verify` (verify identity). Everything else comes from the descriptions, redirects and links.
 
 ### What the page description must carry (version 2)
 
@@ -250,7 +250,9 @@ Version 1 in the fork draft carries the heading, alert, errors and each form's f
 | `body` | Paragraphs, lists, a code to keep, and label and value pairs, in order | The page's main content outside its forms |
 | `links` | Inside links open as the next page; `external` ones leave the app | Anchors in the main content |
 | `fields[].type: "lookup"` with `lookup: {path, param}` | A search box: the app posts `{<param>: <what was typed>}` as JSON to `path` (same origin only, with the CSRF and attestation headers), draws `results: [{value, label, hint}]` as choices and shows `message` when there is one, and posts the chosen `value` under the field's name untouched | The Post Office search, `POST /verify/in_person/location/search` |
-| `fields[].group`, `input_mode`, `pattern` | `input_mode: numeric` picks the number pad. A `date` mask with a `pattern` is one part of a date (month, day or year): digits only, not MM/DD/YYYY | The fieldset legend and the input's attributes |
+| `fields[].group`, `input_mode`, `pattern` | `input_mode: numeric` picks the number pad. Masks `month`, `day` and `year` are the parts of a date asked for as three fields | The fieldset legend and the input's attributes |
+| A form with `id: "sign_out"` | Drawn as "Sign out" at the top of the page, not among the page's buttons | Added to every signed-in description |
+| `links[].label` | Shown in place of `text`, and read by the screen reader | The link's accessible name, where it differs |
 | A long `select` | More than five options collapse to one row that opens the list (the states) | |
 | `submits[].primary: false` | Never the filled button (deleting a sign-in method) | The button's class |
 | `body[].type: "heading"` | A second-level heading | `<h2>`, `<h3>` |
@@ -286,7 +288,7 @@ Every post carries the attestation header, which is what stands in for reCAPTCHA
 
 An earlier draft of this section asked for a one-time link (`POST /api/internal/app_session/browser_link`) so that a step with its own script could open in a browser sheet, signed in. **That request is withdrawn.** The app has no web view, opens no browser sheet, and no address exists that signs a browser in to the app's session. Where the server has not described a step, the app says "Not in this version" and goes back.
 
-The server draft now describes these steps ([fork PR #1](https://github.com/slavingia/identity-idp/pull/1) at `8405df3`; `app/services/native_app_page.rb`, `spec/requests/native_app_journey_spec.rb`). The app, the mock and the tests follow the draft as built; where this repo's earlier shapes differed, the draft's won. The mock plays what the draft returns. None of it has run against a deployed Login.gov server, and no passkey has been made on a phone.
+The server draft now describes these steps ([fork PR #1](https://github.com/slavingia/identity-idp/pull/1) at `5df1559`; `app/services/native_app_page.rb`, `spec/requests/native_app_journey_spec.rb`). The app, the mock and the tests follow the draft as built; where this repo's earlier shapes differed, the draft's won. The mock plays what the draft returns. None of it has run against a deployed Login.gov server, and no passkey has been made on a phone.
 
 | Step | In the app | As the server draft describes it |
 | --- | --- | --- |
@@ -311,16 +313,17 @@ The server draft now describes these steps ([fork PR #1](https://github.com/slav
 
 If one were ever returned, the app shows "Not in this version" and opens nothing.
 
-#### Open with the server draft
+#### What was open with the server draft, and how it was settled
 
-Things found while bringing the app in line that are the server's to change, or that the app works around. Each is small.
+Five things were found while bringing the app in line. The draft fixed the first four at `5df1559`, and the app's workarounds are gone.
 
-1. **Sign out is not in any description.** The website's sign-out button is in the page header, outside `<main>`, which is all `NativeAppPage` reads. The app therefore knows a fourth address, `DELETE /logout` (the draft's own spec calls it directly), and shows "Sign out" at the top of signed-in pages. If the draft adds the sign-out form to account descriptions the app uses that and drops the address.
-2. **The account's navigation is not in any description.** The links to sign-in methods and history are in the side navigation, also outside `<main>`, so from `/account` as described there is no way to `/account/two_factor_authentication`. **Asked:** include the navigation's links in `links` on account pages. The mock includes "Sign-in methods" on `/account`; that one link is the proposal, not the draft.
-3. **Every method's link reads "Manage".** `text_of` drops text meant for screen readers, which is where the website says which method a Manage link is for. **Asked:** keep the accessible name for links, or add a `label`. Until then the app shows as many identical "Manage" links as there are methods.
-4. **A date part carries `mask: "date"`.** Month, Day and Year fields each get it, so a client cannot tell a part from a whole date by the mask. The app treats a `date` mask with a `pattern` (or a `max_length` of four or less) as digits only. **Asked:** a distinct mask for a part, or `max_length` on each.
-5. **`user_verification: "discouraged"`** is the website's choice for security keys. The app passes it to the system as given; an iPhone passkey verifies the person regardless.
-6. **`platform: false`** (a security key) is not built in the app; it says to add a security key on the website. `algorithms` must include ES256 (`-7`), which is what a platform passkey is; `timeout` has no equivalent in the system request and is not used.
+1. **Sign out.** Every signed-in description now ends with a form `id: "sign_out"` (`DELETE /logout`, one button, `primary: false`). The app draws that form's button at the top of the page and nowhere else, and no longer knows `/logout` itself. A described form whose `method` is not `get` or `post` and that has no `_method` field is posted with `_method` set to its method.
+2. **The account's navigation.** Links in the navigation beside an account page are appended to `links`, so `/account` leads to sign-in methods and deletion.
+3. **"Manage".** A link keeps `text` and gains `label` where the page has an accessible name ("Manage: Authentication app"). The app shows the label and uses it as the accessibility label.
+4. **Date parts.** Month, day and year fields carry `mask` `month`, `day` or `year`; `date` means a whole date. The app takes two, two and four digits.
+5. **`user_verification: "discouraged"`** is the website's own setting. The app passes it to the system as given; an iPhone passkey verifies the person regardless.
+
+Still the app's own limits: `platform: false` (a security key) is not built, and the app says to add one on the website; `algorithms` must include ES256 (`-7`); `timeout` has no equivalent in the system request and is not used.
 
 #### `webauthn` on a description
 
