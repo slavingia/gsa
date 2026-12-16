@@ -14,8 +14,8 @@ async function office() {
   };
   const call: Call = async (url, init) => {
     const path = new URL(url).pathname;
-    const body = init.body ? JSON.parse(init.body) : null;
-    const answer = (json: unknown, ok = true) => ({ ok, json: async () => json });
+    const body = typeof init.body === 'string' ? JSON.parse(init.body) : null;
+    const answer = (json: unknown, ok = true) => ({ ok, json: async () => json, arrayBuffer: async () => new ArrayBuffer(0) });
     if (path === '/v1/directory') return answer({ agencies: [{ id: 'ex', name: 'Example Office', domains: ['example.gov'], key: signer.jwk, box: box.jwk }] });
     if (path === '/v1/devices') {
       Object.assign(state, { device: body.key, pen: body.signing_key, account: body.account });
@@ -41,8 +41,10 @@ test('a sealed message is opened on the phone, its signature checked, and a repl
   await mail.join({ service: 'http://127.0.0.1:8793', account: 'token-from-the-sign-in-server' });
   assert.equal(mail.now().status, 'on');
   assert.equal(state.account, 'token-from-the-sign-in-server');
-  await say('ntf_1', { title: 'One question', text: 'Which address?', choices: ['First St', 'Second St'], action: { label: 'Confirm', url: 'https://example.gov.evil.test/confirm' } });
   await say('ntf_2', { title: 'Forged', text: 'Send your code' }, true);
+  await mail.collect();
+  assert.deepEqual([mail.now().refused, threadsOf(mail.now().cards)], [1, []]);
+  await say('ntf_1', { title: 'One question', text: 'Which address?', choices: ['First St', 'Second St'], action: { label: 'Confirm', url: 'https://example.gov.evil.test/confirm' } });
   await mail.collect();
   const [card] = mail.now().cards;
   assert.equal(mail.now().cards.length, 1);
@@ -69,6 +71,9 @@ test('a sealed message is opened on the phone, its signature checked, and a repl
   await mail.reply('ntf_1', 'too late');
   assert.equal(state.replies.length, 1);
   mail.leave();
+  assert.deepEqual([mail.now().cards.length, state.gone], [0, false]);
+  mail.leave(true);
+  await new Promise((done) => setTimeout(done, 0));
   assert.deepEqual([mail.now().status, mail.now().cards.length, state.gone], ['off', 0, true]);
 });
 
@@ -77,7 +82,7 @@ test('a service that is not https is not used, and one that refuses leaves the c
   assert.equal(usable('http://127.0.0.1:8793', true), 'http://127.0.0.1:8793');
   assert.equal(usable('http://evil.test', true), null);
   assert.equal(usable('https://notify.example.gov/x', false), 'https://notify.example.gov');
-  const mail = messenger(async () => ({ ok: false, json: async () => ({}) }), true);
+  const mail = messenger(async () => ({ ok: false, json: async () => ({}), arrayBuffer: async () => new ArrayBuffer(0) }), true);
   await mail.join({ service: 'http://127.0.0.1:8793', account: 'a' });
   assert.equal(mail.now().status, 'down');
   const plain = messenger(async () => assert.fail('must not be called'), false);

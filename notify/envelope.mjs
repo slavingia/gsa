@@ -87,3 +87,45 @@ export function allowedLink(url, domains) {
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
   return domains.some((d) => parsed.hostname === d || parsed.hostname.endsWith(`.${d}`));
 }
+
+export function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (value && typeof value === 'object') return `{${Object.keys(value).filter((k) => value[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}`;
+  return JSON.stringify(value);
+}
+
+const NOTE = 'login-notify-note/1\n';
+
+export async function signNote(note, signingJwk) {
+  const signer = await subtle.importKey('jwk', signingJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  return { note, sig: b64u(await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signer, text.encode(NOTE + canonical(note)))) };
+}
+
+export async function verifyNote(signedNote, signerJwk) {
+  try {
+    const verifier = await subtle.importKey('jwk', publicJwk(signerJwk), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    return await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, verifier, unb64u(signedNote.sig), text.encode(NOTE + canonical(signedNote.note)));
+  } catch {
+    return false;
+  }
+}
+
+export const digest = async (bytes) => b64u(await subtle.digest('SHA-256', typeof bytes === 'string' ? text.encode(bytes) : bytes));
+
+export const noteDigest = (signedNote) => digest(canonical({ note: signedNote.note, sig: signedNote.sig }));
+
+export const roomContext = ({ room, to, from }) => ({ agency: room, recipient: to, category: 'room', template: 'note', device: from });
+
+export async function sealFile(bytes) {
+  const key = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes));
+  return { ct, lock: { key: b64u(await subtle.exportKey('raw', key)), iv: b64u(iv) }, sha256: await digest(bytes), size: bytes.byteLength };
+}
+
+export async function openFile(file, ct) {
+  const key = await subtle.importKey('raw', unb64u(file.lock.key), 'AES-GCM', false, ['decrypt']);
+  const bytes = new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv: unb64u(file.lock.iv) }, key, ct));
+  if (bytes.byteLength !== file.size || (await digest(bytes)) !== file.sha256) throw new Error('The file is not the one that was signed');
+  return bytes;
+}

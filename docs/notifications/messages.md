@@ -243,6 +243,81 @@ Open the conversation in Chat and reply. The second command prints the reply onc
 closes the conversation. `--agency utah-dws`, `--to casey` and `--poll` vary it, and
 `http://127.0.0.1:8793/sender/` has the same thing under "Ask and answer".
 
+## Conversations with more than one agency
+
+Sahil, 2026-12-16: two agencies in the same conversation, "even without building all of the APIs, just by building secure messaging and each agency knowing it is verified coming from the other agency"; and "agencies wouldn't have to build crazy APIs; they would just have to be able to verify files in messages". This section is that, as small as it could be made. It is built in `notify/rooms.mjs`, `notify/statement.mjs`, `notify/verify.mjs`, the production app and two sample agency scripts, and runs on localhost. No agency has seen it, agreed to it or said it would accept a statement made this way.
+
+The example throughout: a person whose benefit review asks for proof of income adds the agency running the review (the sample Utah DWS) to their conversation with the sample IRS. The IRS sends the person a signed income statement; the person passes it on; the other agency checks the IRS's signature itself and answers in the same conversation. Nothing here is about a tax return, and nothing is prepared or filed for anyone.
+
+### Who can do what
+
+| Action | Who | How the service enforces it |
+| --- | --- | --- |
+| Start a conversation with several agencies | The person only, from a conversation an agency already opened with them | The request carries a membership change signed by the phone's key; the service checks the signature and that one of the named agencies has a thread that reached this person |
+| Add or remove an agency | The person only | Same: a signed change, checked against the phone's key. There is no agency route that changes members, and a change signed by an agency's key is refused |
+| Ask for another agency to be added | An agency, in words, in the conversation | Nothing to enforce: the person decides |
+| Leave | An agency, for itself | A change signed by that agency's key |
+| Read and write | The person and the current agencies | Every read and write checks membership at that moment |
+
+A membership change is not sealed: the service has to know who is in a conversation to deliver to them. It is a signed record that every member receives and can check, and the app shows it as a plain line ("You added Utah DWS. It can read what is sent from here on.").
+
+### The envelope, in the terms already used here
+
+- A message is a **signed note**: `{ v, room, id, kind, from, at, ... }` signed by its sender over `"login-notify-note/1\n"` and the note's canonical JSON (keys sorted). `from` is `agency:<id>` or `person:<device>`. `kind` is `text`, `statement` or `file`.
+- The signed note is then **sealed once per member** with the existing envelope (ECDH P-256, HKDF, AES-GCM, and the sender's signature over the ciphertext), to each agency's reply key and each of the person's phones. The service stores envelopes and sees no words.
+- Because the signature is inside the envelope and covers the words, not the ciphertext, **every member checks the same signature**, against the sender's key in the directory. That is the whole of "each agency knowing it is verified coming from the other agency": Utah DWS does not trust the service or the person for what the IRS said, it checks the IRS's key.
+- The service also checks the outer signature on each envelope, so it knows which member sent it without reading it, and refuses a message that is not sealed to every current agency (`missing_member`), so a sender cannot quietly leave one out.
+
+### Earlier messages, and holding a statement
+
+An agency that joins gets what is sent from then on. Earlier messages are not delivered to it. The person can share any earlier message in the conversation, one at a time: the phone opens its own copy and seals the same signed note to the new member. The original sender's signature is untouched, so the new member verifies it exactly as if it had been there. The service marks such a message as passed on by the person.
+
+The same mechanism is the **hold**. An agency may send a message to the person only (`hold: true`). The sample IRS script sends its statement and its letter this way. The person reads it first and chooses "Send to Utah DWS", or does not. So the answer to "does the person see it before the other agency acts on it" is yes, when the sending agency holds it; an agency that does not hold seals to everyone at once. Whether holding should be required for statements is an open question.
+
+Messages from the one-agency thread that came before the group are not carried into it. Those were signed over their ciphertext, not their words, so nobody but the phone can check them; a copy would be the person's word, not the agency's. The agency can say it again in the group.
+
+### Identifiers
+
+A conversation has its own random identifier. Each agency is shown its own pairwise identifier for the person and never another agency's (a test holds this). What each can still learn: that the person it knows by its identifier is talking with the other agency, which is the point and is the person's choice; and anything an agency writes into a statement. If two agencies both put a name or a case number in their words, they can match them. Pairwise identifiers stop the service handing out a join key; they do not stop members telling each other things.
+
+### Signed statements
+
+A statement is a note of kind `statement` with a named template and fixed fields (`STATEMENTS` in `notify/directory.mjs`). The one template is `income`: tax year, an amount or a band, what it is based on, the agency it is for, the program, and an expiry date. The receiving side checks, with `check` in `notify/statement.mjs`: the signature against the directory, the fields against the template, that it has not expired, that it was made by an agency, and that it is addressed to an agency in the conversation. A reply can quote it by digest (`quotes`), and the app says whether the quoted message is in the conversation.
+
+This is messaging with signed statements, not a data-sharing API. It is cheaper to adopt because the receiving agency needs no integration with the sending one: no interconnection agreement at the system level, no shared schema beyond the statement template, no matching of people across systems (the person brings the two together), and a caseworker can read and verify a statement with one command. What it does not replace: bulk or automatic verification, anything where the person is not present, real-time eligibility checks, and the legal agreements under which agencies exchange data today. A receiving agency's own rules decide whether a signed statement counts as verification of anything. Nothing here says one would.
+
+### Files
+
+A file travels as a note of kind `file`. The sender encrypts the file with a fresh AES-GCM key, uploads the ciphertext (`POST .../files`, at most 1 MB, 20 per conversation), and puts the file's name, type, size, SHA-256 and that key in the signed note. So the signature covers the exact bytes: any member can check that this file came from that sender at that time, and one changed byte fails. The service holds ciphertext only. The person can attach a file too; it is signed by their phone and shown as theirs, never as an agency's.
+
+The app shows a file as a card with the sender's seal and "Signed with this message", and Open hands it to the system share sheet, or downloads it in a browser that cannot share it. Attaching from the phone build is not built (the browser harness has it).
+
+### The verifier
+
+`node notify/verify.mjs <message.json> [--file <file>] [--directory <service URL or file>] [--members a,b]` prints who signed, when, in which conversation, the statement's fields or the file's hash, and VERIFIED or NOT VERIFIED with the reason. It has no dependencies and exits 0 or 1, so a caseworker tool can wrap it. [What an agency needs to take part](agency-adoption.md) is written around it.
+
+### Run it
+
+```sh
+node notify/server.mjs
+node examples/agency-sender/group.mjs --agency irs --role issuer --to ana
+node examples/agency-sender/group.mjs --agency utah-dws --role receiver --to ana --out /tmp/dws
+```
+
+Then, in the production app's browser harness signed in as the invented Ana Lima: open the IRS thread, add Utah DWS, send the statement and the letter on, and remove Utah DWS. The receiver prints its verification of each message, refuses a copy of the letter with one byte changed, and stops when it is removed.
+
+### Not solved
+
+1. **After removal.** A removed agency can fetch nothing more, and envelopes it had not collected are deleted. What it already read it has. There is no way to take words back.
+2. **Forwarding.** Any member can copy the words anywhere. A signed statement stays verifiable wherever it goes, which is useful and is also a risk: the `for`, `program` and `expires` fields limit what it claims, not where it travels.
+3. **Keys.** No rotation, no revocation, no history of an agency's past keys. A statement signed with a key that is later replaced cannot be checked against the new directory. The person's phone key is vouched for only by the service.
+4. **Records and authority.** Whether a message in a group is a record of each agency in it, who keeps it and for how long; under what authority one agency acts on another's statement; whether disclosure by the person's own hand changes the analysis. Not answered here, and no law is cited because none was checked.
+5. **Whether an agency must accept being added.** Here it is added and may leave. A real one would need a way to decline, or to say which programs take part.
+6. **Retention at the service.** Group envelopes are kept so the thread persists; nothing expires them yet. One-agency messages keep the earlier rules.
+7. **Lock screen.** A group message raises no push in this build. When it does, the line must come from a template, as everywhere else.
+8. **A person with several phones** can read on each only what was sealed to it; a phone set up later sees that earlier messages exist and cannot open them.
+9. **Accessibility of files.** A signed PDF is only as accessible as the agency made it; the signature would break if anyone fixed it.
+
 ## In the production profile
 
 The production app ("Login") shows each agency's messages as its own thread beside the assistant's conversation, using the same envelopes and the same device endpoints described here, through a client that holds no sample data (`expo/src/login/messages.ts`). What it does, what the sign-in server learns, and what is missing for a thread to persist across sign-ins are in [the production design](../production/login-gov-changes.md#messages-from-agencies-one-thread-each-beside-the-assistant).

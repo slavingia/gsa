@@ -7,7 +7,9 @@ import { Tap } from '../components/motion';
 import { chevron, Icon, Seal, Txt } from '../components/ui';
 import { C, type } from '../theme';
 import { initial, shown, SIGN_OUT, type Form, type Link, type Page, type Submit, type Turn, type Typed } from './pages';
-import { threadsOf, type Card, type Mail } from './messages';
+import { SenderSeal } from './marks';
+import { canPick, deliver, pick } from './files';
+import { threadsOf, type Card, type Line, type Mail, type Member, type Messenger, type Room, type Said as Note } from './messages';
 import { Alert, Denim } from './ui';
 
 
@@ -84,27 +86,188 @@ function Item({ title, first, danger, label, onPress }: { title: string; first: 
   );
 }
 
+const listed = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+const sized = (bytes: number) => (bytes < 1024 ? `${bytes} bytes` : bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`);
+
+function Seals({ members, size = 30 }: { members: Member[]; size?: number }) {
+  return (
+    <View aria-hidden style={{ flexDirection: 'row' }}>
+      {members.slice(0, 3).map((member, at) => (
+        <View key={member.agency} style={{ marginLeft: at ? -size * 0.3 : 0, borderRadius: size / 2, borderWidth: 2, borderColor: 'transparent' }}>
+          <SenderSeal sender={member} size={size} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Small({ label, name, danger, busy, onPress }: { label: string; name?: string; danger?: boolean; busy?: boolean; onPress: () => void }) {
+  return (
+    <Tap accessibilityRole="button" accessibilityLabel={name ?? label} accessibilityState={{ busy: !!busy }} disabled={busy} scale={0.96} onPress={onPress} style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, justifyContent: 'center', alignSelf: 'flex-start', borderWidth: 1.5, borderColor: danger ? C.red : C.blue, backgroundColor: '#FFFFFF', opacity: busy ? 0.6 : 1 }}>
+      <Txt style={type(15, 20, 600, danger ? C.red : C.blue)}>{label}</Txt>
+    </Tap>
+  );
+}
+
+function Signed({ line, room, act }: { line: Note; room: Room; act: Messenger }) {
+  const [busy, setBusy] = useState<'pass' | 'open' | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const others = room.members.filter((member) => member.agency !== line.sender?.agency && !line.readers.includes(member.agency));
+  const readers = room.members.filter((member) => line.readers.includes(member.agency)).map((member) => member.from);
+  const run = async (kind: 'pass' | 'open', job: () => Promise<boolean>, problem: string) => {
+    setBusy(kind);
+    setFailed(null);
+    const ok = await job();
+    setBusy(null);
+    if (!ok) setFailed(problem);
+  };
+  const file = line.file;
+  const open = file ? (
+    <Small label="Open" name={`Open ${file.name}`} busy={busy === 'open'} onPress={() => run('open', async () => {
+      const got = await act.fetchFile(room.id, file);
+      return got ? deliver(got) : false;
+    }, 'The file could not be opened, or it is not the file that was signed.')} />
+  ) : null;
+  if (line.mine) {
+    return (
+      <View>
+        <Said text={file ? `${line.text ? `${line.text}\n` : ''}File: ${file.name}, ${sized(file.size)}` : line.text} status={readers.length ? `Signed by this phone. Sealed to ${listed(readers)}` : 'Signed by this phone'} />
+        {file ? <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginRight: 16, marginTop: 6 }}>{open}</View> : null}
+      </View>
+    );
+  }
+  const sender = line.sender!;
+  return (
+    <View accessibilityLabel={`Message from ${sender.from}, signature checked`}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 20, marginTop: 14 }}>
+        <SenderSeal sender={sender} size={22} />
+        <Txt style={type(12.5, 16, 600, '#DCE6F7')}>{sender.from}</Txt>
+        <Seal size={14} fill="#FFFFFF" check={C.navy} />
+        <Txt style={type(12.5, 16, 500, '#DCE6F7')}>Signature checked</Txt>
+      </View>
+      <View style={{ marginLeft: 16, marginRight: 40, marginTop: 6, borderRadius: 20, borderBottomLeftRadius: 6, backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 14, gap: 10 }}>
+        {line.facts ? <Txt style={type(13, 17, 700, C.blue)}>SIGNED STATEMENT</Txt> : null}
+        {line.text ? <Txt accessibilityLabel={`${sender.from} said: ${line.text}`} style={type(16, 22, 400)}>{line.text}</Txt> : null}
+        {line.facts ? (
+          <View style={{ borderRadius: 12, borderWidth: 1, borderColor: C.hair }}>
+            {line.facts.map((fact, at) => (
+              <View key={fact.label} accessible accessibilityLabel={`${fact.label}: ${fact.value}`} style={{ paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: at ? 1 : 0, borderColor: C.hair }}>
+                <Txt style={type(12.5, 16, 500, C.ink2)}>{fact.label}</Txt>
+                <Txt style={type(15.5, 21, 600)}>{fact.value}</Txt>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {file ? (
+          <View style={{ borderRadius: 12, borderWidth: 1, borderColor: C.hair, paddingHorizontal: 12, paddingVertical: 10, gap: 8 }}>
+            <View accessible accessibilityLabel={`File: ${file.name}, ${sized(file.size)}`}>
+              <Txt style={type(15.5, 21, 600)}>{file.name}</Txt>
+              <Txt style={type(13, 17, 500, C.ink2)}>{`${sized(file.size)}. Signed with this message.`}</Txt>
+            </View>
+            {open}
+          </View>
+        ) : null}
+        {line.quotes ? <Txt style={type(13.5, 18, 500, line.quotes.found ? C.ink2 : C.red)}>{line.quotes.found ? `Refers to the message ${line.quotes.from} signed on ${line.quotes.date}, which is in this conversation.` : `Refers to a message from ${line.quotes.from} that is not in this conversation.`}</Txt> : null}
+        {line.held ? <Txt style={type(13.5, 18, 600, C.ink2)}>Only you can read this so far.</Txt> : readers.length && (line.facts || file) ? <Txt style={type(13.5, 18, 500, C.ink2)}>{`${listed(readers)} can read this${line.via ? ', because you sent it on' : ''}.`}</Txt> : null}
+        {(line.held || line.facts || file) && others.length ? (
+          <Small label={`Send to ${listed(others.map((member) => member.from))}`} busy={busy === 'pass'} onPress={() => run('pass', () => act.pass(room.id, line.seq), 'It could not be sent on. Try again.')} />
+        ) : null}
+        {failed ? <Txt accessibilityLiveRegion="polite" style={type(13.5, 18, 600, C.red)}>{failed}</Txt> : null}
+      </View>
+    </View>
+  );
+}
+
+function People({ members, others, earlier, grouped, act, target, onDone }: { members: Member[]; others: Member[]; earlier: Note[]; grouped: boolean; act: Messenger; target: string; onDone: (room: string | null) => void }) {
+  const [adding, setAdding] = useState<Member | null>(null);
+  const [share, setShare] = useState<number[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const run = async (job: () => Promise<string | null | boolean>) => {
+    setBusy(true);
+    setFailed(false);
+    const result = await job();
+    setBusy(false);
+    if (!result) return setFailed(true);
+    onDone(typeof result === 'string' ? result : null);
+  };
+  if (adding) {
+    return (
+      <View style={{ padding: 16, gap: 12 }}>
+        <Txt accessibilityRole="header" aria-level={2} style={type(18, 23, 700)}>{`Add ${adding.from}?`}</Txt>
+        <Txt style={type(15, 21, 400)}>{grouped ? `${adding.from} will be able to read what is sent here from now on, and to write here. It will not see earlier messages unless you choose them.` : `A new conversation starts with ${listed([...members.map((member) => member.from), adding.from])}. Each can read what is sent in it and write in it. Nothing from your earlier messages with ${members[0]?.from} goes into it.`}</Txt>
+        {grouped && earlier.length ? (
+          <View accessibilityRole="list" accessibilityLabel="Earlier messages to share" style={{ gap: 6 }}>
+            <Txt style={type(13, 17, 600, C.ink2)}>Earlier messages, none shared unless ticked</Txt>
+            {earlier.map((line) => {
+              const on = share.includes(line.seq);
+              const words = `${line.mine ? 'You' : line.sender?.from}: ${line.text || line.file?.name || 'Signed statement'}`;
+              return (
+                <Tap key={line.seq} accessibilityRole="checkbox" accessibilityLabel={`Share with ${adding.from}: ${words}`} accessibilityState={{ checked: on }} scale={1} onPress={() => setShare(on ? share.filter((seq) => seq !== line.seq) : [...share, line.seq])} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+                  <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: on ? C.blue : C.ink2, backgroundColor: on ? C.blue : '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="check" size={14} sw={3} color="#FFFFFF" /> : null}</View>
+                  <Txt numberOfLines={2} style={[type(14.5, 19, 400), { flex: 1 }]}>{words}</Txt>
+                </Tap>
+              );
+            })}
+          </View>
+        ) : null}
+        {failed ? <Txt accessibilityLiveRegion="polite" style={type(13.5, 18, 600, C.red)}>That did not work. Nothing changed.</Txt> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <Small label={`Add ${adding.from}`} busy={busy} onPress={() => run(() => (grouped ? act.add(target, adding.agency, share) : act.start(target, adding.agency)))} />
+          <Small label="Cancel" onPress={() => setAdding(null)} />
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View style={{ paddingVertical: 8 }}>
+      <Txt accessibilityRole="header" aria-level={2} style={[type(13, 17, 700, C.ink2), { paddingHorizontal: 16, paddingVertical: 8 }]}>IN THIS CONVERSATION</Txt>
+      <View style={{ paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' }}>
+        <Txt style={type(16, 21, 600)}>You</Txt>
+      </View>
+      {members.map((member) => (
+        <View key={member.agency} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56, borderTopWidth: 1, borderColor: C.hair }}>
+          <SenderSeal sender={member} size={34} />
+          <Txt style={[type(16, 21, 600), { flex: 1 }]}>{member.from}</Txt>
+          {grouped && members.length > 1 ? <Small danger label="Remove" name={`Remove ${member.from}`} busy={busy} onPress={() => run(() => act.remove(target, member.agency))} /> : null}
+        </View>
+      ))}
+      {others.length ? <Txt accessibilityRole="header" aria-level={2} style={[type(13, 17, 700, C.ink2), { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }]}>ADD AN AGENCY</Txt> : null}
+      {others.map((other) => (
+        <Item key={other.agency} first={false} title={other.from} label={`Add ${other.from}`} onPress={() => setAdding(other)} />
+      ))}
+      {failed ? <Txt accessibilityLiveRegion="polite" style={[type(13.5, 18, 600, C.red), { padding: 16 }]}>That did not work. Nothing changed.</Txt> : null}
+    </View>
+  );
+}
+
 type Props = {
   page: Page;
   turns: Turn[];
   mail: Mail;
+  act: Messenger;
   thread: string | null;
   busy: boolean;
   error: string | null;
   onSend: (form: Form, typed: Typed, submit?: Submit) => void;
   onOpen: (link: Link) => void;
-  onReply: (id: string, text: string) => void;
-  onThread: (agency: string | null) => void;
-  onSeen: (agency: string) => void;
+  onThread: (key: string | null) => void;
 };
 
-export function Chat({ page, turns, mail, thread, busy, error, onSend, onOpen, onReply, onThread, onSeen }: Props) {
+export function Chat({ page, turns, mail, act, thread, busy, error, onSend, onOpen, onThread }: Props) {
   const insets = useSafeAreaInsets();
-  const [menu, setMenu] = useState<'account' | 'threads' | null>(null);
+  const [menu, setMenu] = useState<'account' | 'threads' | 'people' | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const threads = threadsOf(mail.cards);
   const here = threads.find((each) => each.agency === thread) ?? null;
-  const waiting = threads.filter((each) => each.unread && each !== here);
+  const room = mail.rooms.find((each) => each.id === thread) ?? null;
+  const rows = [
+    ...mail.rooms.map((each) => ({ key: each.id, members: each.members, name: each.members.length === 1 ? `${each.members[0].from}, started by you` : listed(each.members.map((member) => member.from)), last: each.last, unread: each.unread, at: each.lines.at(-1)?.at ?? 0 })),
+    ...threads.map((each) => ({ key: each.agency, members: [{ agency: each.agency, from: each.from }], name: each.from, last: each.last, unread: each.unread, at: each.cards.at(-1)?.at ?? 0 })),
+  ].sort((a, b) => b.at - a.at);
+  const waiting = rows.filter((each) => each.unread && each.key !== thread);
+  const current = rows.find((each) => each.key === thread) ?? null;
   const leave = page.forms.find((form) => form.id === SIGN_OUT) ?? null;
   const ask = page.forms.find((form) => form !== leave && form.fields.filter(shown).length === 1) ?? null;
   const box = ask?.fields.find(shown) ?? null;
@@ -112,38 +275,70 @@ export function Chat({ page, turns, mail, thread, busy, error, onSend, onOpen, o
   const letter = (page.email ?? '?').slice(0, 1).toUpperCase();
   const sent = mail.cards.reduce((count, card) => count + card.replies.length, 0);
   const top = Math.max(insets.top, 10) + 56;
+  const length = room?.lines.length ?? 0;
   useEffect(() => {
     scroll.current?.scrollToEnd({ animated: false });
-  }, [turns.length, mail.cards.length, sent, thread]);
-  const unread = here?.unread ?? 0;
+  }, [turns.length, mail.cards.length, sent, thread, length]);
+  const unread = current?.unread ?? 0;
   useEffect(() => {
-    if (thread && unread) onSeen(thread);
-  }, [thread, unread, onSeen]);
+    if (thread && unread) act.seen(thread);
+  }, [thread, unread, act]);
   const say = (text: string) => {
     if (!ask || !box || busy) return;
     const typed = initial(page);
     onSend(ask, { ...typed, values: { ...typed.values, [box.name]: text.slice(0, box.max_length ?? 1000) } }, ask.submits[0]);
   };
-  const go = (agency: string | null) => {
+  const go = (key: string | null) => {
     setMenu(null);
-    onThread(agency);
+    setNote(null);
+    onThread(key);
   };
+  const notes = (room?.lines ?? []).filter((line): line is Note => line.kind === 'note');
+  const asked = notes.at(-1) && !notes.at(-1)!.mine ? notes.at(-1)!.choices : [];
+  const write = async (text: string) => {
+    if (!room) return;
+    setNote(null);
+    if (!(await act.write(room.id, { text }))) setNote('Your message was not sent. Try again.');
+  };
+  const attach = async () => {
+    if (!room) return;
+    const picked = await pick();
+    if (!picked) return;
+    setNote(picked.bytes.byteLength > 1048576 ? 'A file can be at most 1 MB.' : null);
+    if (picked.bytes.byteLength <= 1048576 && !(await act.attach(room.id, picked))) setNote('The file was not sent. Try again.');
+  };
+  const chip = { minHeight: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', paddingHorizontal: 16, paddingVertical: 8, justifyContent: 'center' as const };
   return (
     <Denim>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View style={{ paddingTop: Math.max(insets.top, 10) + 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 + Math.max(insets.top, 10) }}>
-          {threads.length ? (
+          {rows.length ? (
             <Round label={waiting.length ? `Conversations, ${waiting.length} with new messages` : 'Conversations'} expanded={menu === 'threads'} dot={!!waiting.length} onPress={() => setMenu(menu === 'threads' ? null : 'threads')}>
               <Icon name="chat" size={20} color="#FFFFFF" />
             </Round>
           ) : null}
-          <View style={{ flex: 1, alignItems: 'center' }}>{here ? <Txt accessibilityRole="header" aria-level={1} numberOfLines={1} style={type(17, 22, 700, '#FFFFFF')}>{here.from}</Txt> : null}</View>
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            {current ? (
+              <Tap accessibilityRole="button" accessibilityLabel={`${current.name}. Who is in this conversation`} accessibilityState={{ expanded: menu === 'people' }} scale={0.97} onPress={() => setMenu(menu === 'people' ? null : 'people')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', minHeight: 40, paddingHorizontal: 8, borderRadius: 20 }}>
+                <Seals members={current.members} size={28} />
+                <Txt accessibilityRole="header" aria-level={1} numberOfLines={2} style={[type(16, 19, 700, '#FFFFFF'), { flexShrink: 1 }]}>{current.name}</Txt>
+              </Tap>
+            ) : null}
+          </View>
           <Round label={`Account menu, ${page.email ?? ''}`} expanded={menu === 'account'} onPress={() => setMenu(menu === 'account' ? null : 'account')}>
             <Txt style={type(15, 20, 700, '#FFFFFF')}>{letter}</Txt>
           </Round>
         </View>
-        <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" accessibilityLabel={here ? `Messages with ${here.from}` : 'Conversation'} contentContainerStyle={{ paddingTop: 8, paddingBottom: 16 }}>
-          {here ? (
+        <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" accessibilityLabel={current ? `Messages with ${current.name}` : 'Conversation'} contentContainerStyle={{ paddingTop: 8, paddingBottom: 16 }}>
+          {room ? (
+            <>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 4, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.12)' }}>
+                <Seal size={18} fill="#FFFFFF" check={C.navy} />
+                <Txt style={[type(13.5, 18, 600, '#FFFFFF'), { flex: 1 }]}>{`In this conversation: you, ${listed(room.members.map((member) => member.from))}. Each message is signed by its sender and was checked on this phone.`}</Txt>
+              </View>
+              {room.lines.map((line: Line) => (line.kind === 'note' ? <Signed key={line.seq} line={line} room={room} act={act} /> : <Txt key={line.seq} style={QUIET}>{line.text}</Txt>))}
+            </>
+          ) : here ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 4, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.12)' }}>
                 <Seal size={18} fill="#FFFFFF" check={C.navy} />
@@ -178,11 +373,14 @@ export function Chat({ page, turns, mail, thread, busy, error, onSend, onOpen, o
                 ),
               )}
               {waiting.map((each) => (
-                <View key={each.agency}>
+                <View key={each.key}>
                   <Txt style={[type(12.5, 16, 600, '#DCE6F7'), { marginLeft: 30, marginTop: 14, marginBottom: -4 }]}>Update</Txt>
                   <Heard>
-                    <Txt accessibilityLiveRegion="polite" style={type(16, 22, 400)}>{`${each.from} sent you a message.`}</Txt>
-                    <Chip link={{ text: 'Open it', label: `Open messages from ${each.from}`, href: '' }} onPress={() => go(each.agency)} />
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Seals members={each.members} size={30} />
+                      <Txt accessibilityLiveRegion="polite" style={[type(16, 22, 400), { flex: 1 }]}>{each.members.length > 1 ? `There is a new message in your conversation with ${each.name}.` : `${each.name} sent you a message.`}</Txt>
+                    </View>
+                    <Chip link={{ text: 'Open it', label: `Open messages from ${each.name}`, href: '' }} onPress={() => go(each.key)} />
                   </Heard>
                 </View>
               ))}
@@ -190,6 +388,7 @@ export function Chat({ page, turns, mail, thread, busy, error, onSend, onOpen, o
           )}
           {mail.status === 'down' ? <Txt accessibilityLiveRegion="polite" style={QUIET}>Messages from agencies cannot be reached right now.</Txt> : null}
           {mail.refused ? <Txt accessibilityLiveRegion="polite" style={QUIET}>A message could not be checked, so it is not shown.</Txt> : null}
+          {note ? <Txt accessibilityLiveRegion="polite" style={QUIET}>{note}</Txt> : null}
           {said ? (
             <View style={{ marginHorizontal: 16 }}>
               <Alert>{said}</Alert>
@@ -200,15 +399,31 @@ export function Chat({ page, turns, mail, thread, busy, error, onSend, onOpen, o
           {here?.open?.words.choices.length && !here.open.replies.length ? (
             <View accessibilityRole="toolbar" accessibilityLabel="Quick replies" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {here.open.words.choices.map((choice) => (
-                <Tap key={choice} accessibilityRole="button" accessibilityLabel={`Reply: ${choice}`} sound="send" hap="medium" scale={0.97} onPress={() => onReply(here.open!.id, choice)} style={{ minHeight: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', paddingHorizontal: 16, paddingVertical: 8, justifyContent: 'center' }}>
+                <Tap key={choice} accessibilityRole="button" accessibilityLabel={`Reply: ${choice}`} sound="send" hap="medium" scale={0.97} onPress={() => act.reply(here.open!.id, choice)} style={chip}>
                   <Txt style={type(15.5, 20, 600, '#FFFFFF')}>{choice}</Txt>
                 </Tap>
               ))}
             </View>
           ) : null}
-          {here ? (
+          {room && (asked.length || canPick) ? (
+            <View accessibilityRole="toolbar" accessibilityLabel="Quick replies" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {asked.map((choice) => (
+                <Tap key={choice} accessibilityRole="button" accessibilityLabel={`Reply: ${choice}`} sound="send" hap="medium" scale={0.97} onPress={() => write(choice)} style={chip}>
+                  <Txt style={type(15.5, 20, 600, '#FFFFFF')}>{choice}</Txt>
+                </Tap>
+              ))}
+              {canPick ? (
+                <Tap accessibilityRole="button" accessibilityLabel="Attach a file" scale={0.97} onPress={attach} style={chip}>
+                  <Txt style={type(15.5, 20, 600, '#FFFFFF')}>Attach a file</Txt>
+                </Tap>
+              ) : null}
+            </View>
+          ) : null}
+          {room ? (
+            <AskBox key={room.id} label={`Write to ${current?.name}`} placeholder={`To ${current?.name}, sealed`} send="Send message" onSend={write} />
+          ) : here ? (
             here.open ? (
-              <AskBox key={here.agency} label={`Reply to ${here.from}`} placeholder={`Reply to ${here.from}, sealed`} send="Send reply" onSend={(text) => onReply(here.open!.id, text)} />
+              <AskBox key={here.agency} label={`Reply to ${here.from}`} placeholder={`Reply to ${here.from}, sealed`} send="Send reply" onSend={(text) => act.reply(here.open!.id, text)} />
             ) : null
           ) : box ? (
             <AskBox label={box.label ?? page.heading} placeholder={box.hint ?? ''} send={ask?.submits[0].label ?? 'Send'} onSend={say} />
@@ -218,26 +433,42 @@ export function Chat({ page, turns, mail, thread, busy, error, onSend, onOpen, o
         </View>
         {menu === 'threads' ? (
           <Popover side="left" top={top} onClose={() => setMenu(null)}>
-            <Tap accessibilityRole="button" accessibilityLabel="Assistant" accessibilityState={{ selected: !here }} scale={1} highlight="rgba(20,33,61,0.07)" onPress={() => go(null)}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 60, paddingVertical: 10, backgroundColor: here ? undefined : '#F3F6FB' }}>
+            <Tap accessibilityRole="button" accessibilityLabel="Assistant" accessibilityState={{ selected: !current }} scale={1} highlight="rgba(20,33,61,0.07)" onPress={() => go(null)}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 60, paddingVertical: 10, backgroundColor: current ? undefined : '#F3F6FB' }}>
                 <View aria-hidden style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#E8EDF5', alignItems: 'center', justifyContent: 'center' }}>
                   <Icon name="chat" size={20} color={C.navy} />
                 </View>
                 <Txt style={[type(16, 21, 600), { flex: 1 }]}>Assistant</Txt>
               </View>
             </Tap>
-            {threads.map((each) => (
-              <Tap key={each.agency} accessibilityRole="button" accessibilityLabel={`${each.from}${each.unread ? ', new message' : ''}. ${each.last}`} accessibilityState={{ selected: each === here }} scale={1} highlight="rgba(20,33,61,0.07)" onPress={() => go(each.agency)}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 64, paddingVertical: 10, borderTopWidth: 1, borderColor: C.hair, backgroundColor: each === here ? '#F3F6FB' : undefined }}>
-                  <Initial name={each.from} />
+            {rows.map((each) => (
+              <Tap key={each.key} accessibilityRole="button" accessibilityLabel={`${each.name}${each.unread ? ', new message' : ''}. ${each.last}`} accessibilityState={{ selected: each === current }} scale={1} highlight="rgba(20,33,61,0.07)" onPress={() => go(each.key)}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 64, paddingVertical: 10, borderTopWidth: 1, borderColor: C.hair, backgroundColor: each === current ? '#F3F6FB' : undefined }}>
+                  <Seals members={each.members} size={36} />
                   <View style={{ flex: 1, gap: 1 }}>
-                    <Txt style={type(16, 21, 600)}>{each.from}</Txt>
+                    <Txt style={type(16, 21, 600)}>{each.name}</Txt>
                     <Txt numberOfLines={1} style={type(13.5, 18, 400, C.ink2)}>{each.last}</Txt>
                   </View>
                   {each.unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.blue }} /> : null}
                 </View>
               </Tap>
             ))}
+          </Popover>
+        ) : null}
+        {menu === 'people' && current ? (
+          <Popover side="left" top={top} onClose={() => setMenu(null)}>
+            <People
+              members={current.members}
+              others={room ? room.others : act.candidates(current.key).filter((other) => here?.cards.some((card) => card.thread))}
+              earlier={notes}
+              grouped={!!room}
+              act={act}
+              target={current.key}
+              onDone={(made) => {
+                setMenu(null);
+                if (made) onThread(made);
+              }}
+            />
           </Popover>
         ) : null}
         {menu === 'account' ? (

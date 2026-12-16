@@ -581,6 +581,170 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Preferences' }
+  /v1/device/rooms:
+    get:
+      tags: [Phone]
+      summary: This person's conversations with several agencies
+      security: [{ deviceToken: [] }]
+      responses:
+        '200':
+          description: Each with its current agencies (name, keys, sites) and the person's phones.
+          content:
+            application/json:
+              schema: { type: object, properties: { rooms: { type: array, items: { $ref: '#/components/schemas/Room' } } } }
+    post:
+      tags: [Phone]
+      summary: Start a conversation with several agencies
+      description: Only the person can. `change` is a signed note of kind `members`, op `create`, naming `room` (room_ and 22 random characters) and `agencies`. One of them must have a thread that reached this person, named in `thread`.
+      security: [{ deviceToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [thread, change], properties: { thread: { type: string }, change: { $ref: '#/components/schemas/SignedNote' } } }
+      responses:
+        '201': { description: The conversation., content: { application/json: { schema: { $ref: '#/components/schemas/Room' } } } }
+        '400': { description: '`bad_room`, `bad_change` or `bad_signature`.' }
+        '409': { description: '`no_thread` or `not_reachable`.' }
+  /v1/device/rooms/{id}:
+    get:
+      tags: [Phone]
+      summary: A conversation and its entries after `after`
+      description: Entries are membership changes (signed, not sealed) and notes. A note carries this phone's envelope, who it is sealed to, whether it is held, and `passed_on` when the person shared it. A note sent before this phone enrolled has `envelope` null.
+      security: [{ deviceToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: after, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: The conversation with `entries`., content: { application/json: { schema: { $ref: '#/components/schemas/Room' } } } }
+        '404': { description: Not this person's. }
+  /v1/device/rooms/{id}/members:
+    post:
+      tags: [Phone]
+      summary: Add or remove an agency
+      description: '`change` is a signed note of kind `members`, op `add` or `remove`, naming `agency`. Signed by this phone. An agency cannot do this. A removed agency can read nothing more and its uncollected envelopes are deleted.'
+      security: [{ deviceToken: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [change], properties: { change: { $ref: '#/components/schemas/SignedNote' } } } } }
+      responses:
+        '200': { description: The conversation., content: { application/json: { schema: { $ref: '#/components/schemas/Room' } } } }
+        '400': { description: '`bad_change` or `bad_signature`.' }
+        '409': { description: '`already_member`, `room_full` or `not_reachable`.' }
+  /v1/device/rooms/{id}/notes:
+    post:
+      tags: [Phone]
+      summary: Send a message in a conversation
+      description: One envelope for each current agency (required) and each of the person's phones, keyed `agency:<id>` or `person:<device>`. Each seals the same signed note and is signed by this phone for that conversation and member.
+      security: [{ deviceToken: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RoomNote' } } }
+      responses:
+        '201': { description: Accepted, with its place in the conversation. }
+        '400': { description: '`missing_member`, `bad_envelope`, `bad_signature` or `bad_blob`.' }
+        '403': { description: '`not_a_member`: an envelope is addressed to someone outside the conversation.' }
+  /v1/device/rooms/{id}/notes/{seq}/share:
+    post:
+      tags: [Phone]
+      summary: Pass a message on to an agency that does not have it
+      description: For a held message, or one from before an agency joined. The phone seals the same signed note, with its sender's signature intact, to the agency. Only current members without a copy are accepted.
+      security: [{ deviceToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: seq, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [envelopes], properties: { envelopes: { type: object, additionalProperties: { $ref: '#/components/schemas/Envelope' } } } } } }
+      responses:
+        '200': { description: Who it was shared with. }
+  /v1/device/rooms/{id}/files:
+    post:
+      tags: [Phone]
+      summary: Upload a sealed file
+      description: The body is the file encrypted on the phone (AES-GCM), at most 1 MB. Its key, name, type, size and SHA-256 go in the signed note that carries it.
+      security: [{ deviceToken: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+      responses:
+        '201': { description: 'A `blob` id to name in the note.' }
+        '413': { description: '`bad_file`.' }
+  /v1/device/rooms/{id}/files/{blob}:
+    get:
+      tags: [Phone]
+      summary: Fetch a sealed file
+      security: [{ deviceToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: blob, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Ciphertext., content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+  /v1/rooms:
+    get:
+      tags: [Agency]
+      summary: Conversations a person has added this agency to
+      description: Each shows this agency's own pairwise identifier for the person as `recipient`, never another agency's.
+      security: [{ agencyAssertion: [] }]
+      responses:
+        '200': { description: The conversations., content: { application/json: { schema: { type: object, properties: { rooms: { type: array, items: { $ref: '#/components/schemas/Room' } } } } } } }
+  /v1/rooms/{id}:
+    get:
+      tags: [Agency]
+      summary: A conversation and what was sealed to this agency after `after`
+      description: Membership changes from when this agency joined, and notes that have an envelope for it. `via` names the person's phone when the person passed the note on; its sender's signature is inside.
+      security: [{ agencyAssertion: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: after, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: The conversation with `entries`., content: { application/json: { schema: { $ref: '#/components/schemas/Room' } } } }
+        '404': { description: Not a member, or removed. }
+  /v1/rooms/{id}/notes:
+    post:
+      tags: [Agency]
+      summary: Send a message, a signed statement or a file in a conversation
+      description: Sealed to every other agency in the conversation and to the person's phones. With `hold` true, sealed to the person only, who may pass it on.
+      security: [{ agencyAssertion: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RoomNote' } } }
+      responses:
+        '201': { description: Accepted. }
+        '400': { description: '`missing_member`, `bad_envelope` or `bad_signature`.' }
+        '404': { description: Not a member. }
+  /v1/rooms/{id}/leave:
+    post:
+      tags: [Agency]
+      summary: Leave a conversation
+      security: [{ agencyAssertion: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [change], properties: { change: { $ref: '#/components/schemas/SignedNote' } } } } }
+      responses:
+        '200': { description: Left. }
+  /v1/rooms/{id}/files:
+    post:
+      tags: [Agency]
+      summary: Upload a sealed file
+      security: [{ agencyAssertion: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+      responses:
+        '201': { description: 'A `blob` id to name in the note.' }
+  /v1/rooms/{id}/files/{blob}:
+    get:
+      tags: [Agency]
+      summary: Fetch a sealed file
+      security: [{ agencyAssertion: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: blob, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Ciphertext., content: { application/octet-stream: { schema: { type: string, format: binary } } } }
 components:
   securitySchemes:
     agencyAssertion:
@@ -792,3 +956,36 @@ components:
         error: { type: string }
         message: { type: string }
         retry_after: { type: integer }
+    SignedNote:
+      type: object
+      description: What a member said, signed over "login-notify-note/1" and the note's canonical JSON. It travels inside an envelope, or in the clear for a membership change.
+      required: [note, sig]
+      properties:
+        note:
+          type: object
+          required: [v, room, id, kind, from, at]
+          properties:
+            v: { const: 1 }
+            room: { type: string }
+            id: { type: string }
+            kind: { enum: [text, statement, file, members] }
+            from: { type: string, description: 'agency:<id> or person:<device>' }
+            at: { type: string, format: date-time }
+        sig: { type: string }
+    RoomNote:
+      type: object
+      required: [envelopes]
+      properties:
+        envelopes: { type: object, additionalProperties: { $ref: '#/components/schemas/Envelope' } }
+        hold: { type: boolean, description: Agencies only. Seal to the person alone. }
+        blob: { type: string, description: A file this sender uploaded. }
+    Room:
+      type: object
+      properties:
+        id: { type: string }
+        state: { enum: [open, closed] }
+        recipient: { type: string, description: For an agency, its own pairwise identifier for the person. }
+        agencies: { type: array, items: { type: object } }
+        devices: { type: array, items: { type: object } }
+        last: { type: integer }
+        entries: { type: array, items: { type: object } }

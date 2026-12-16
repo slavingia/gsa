@@ -1,4 +1,5 @@
-import { b64u, importBoxKey, open, replyContext, seal } from './envelope.mjs';
+import { b64u, importBoxKey, open, openFile, replyContext, roomContext, seal, sealFile, signNote } from './envelope.mjs';
+import { makeNote, readEntry } from './statement.mjs';
 
 const text = new TextEncoder();
 
@@ -11,6 +12,13 @@ export async function assertion({ agency, privateJwk, audience = 'login-notify',
 }
 
 export function agencyClient({ base, agency, privateJwk, boxPrivateJwk, audience, fetcher = fetch }) {
+  const me = `agency:${agency}`;
+  const bytes = async (method, path, body) => {
+    const response = await fetcher(new URL(path, base), { method, headers: { authorization: `Bearer ${await assertion({ agency, privateJwk, audience })}`, ...(body ? { 'content-type': 'application/octet-stream' } : {}) }, body });
+    if (!response.ok) throw Object.assign(new Error('refused'), { status: response.status, code: (await response.json().catch(() => ({}))).error });
+    return body ? response.json() : new Uint8Array(await response.arrayBuffer());
+  };
+  const keysIn = (room) => (who) => (who.startsWith('agency:') ? room.agencies.find((a) => `agency:${a.id}` === who)?.key : room.devices.find((d) => `person:${d.id}` === who)?.signing_key) ?? null;
   const call = async (method, path, body, headers = {}) => {
     const response = await fetcher(new URL(path, base), {
       method,
@@ -44,6 +52,38 @@ export function agencyClient({ base, agency, privateJwk, boxPrivateJwk, audience
       const body = await open({ envelope: reply.envelope, context, privateKey: await importBoxKey(boxPrivateJwk), agencyJwk: reply.signing_key });
       await call('POST', `/v1/replies/${reply.id}/ack`);
       return body;
+    },
+    rooms: () => call('GET', '/v1/rooms'),
+    room: (id, after = 0) => call('GET', `/v1/rooms/${id}?after=${after}`),
+    async readRoom(id, after = 0) {
+      const room = await call('GET', `/v1/rooms/${id}?after=${after}`);
+      const privateKey = await importBoxKey(boxPrivateJwk);
+      const notes = [];
+      for (const entry of room.entries) {
+        if (entry.type !== 'note') continue;
+        const signed = await readEntry({ room: id, entry, me, privateKey, keyOf: keysIn(room) }).catch(() => null);
+        notes.push({ seq: entry.seq, from: entry.from, via: entry.via, signed, refused: !signed });
+      }
+      return { ...room, notes };
+    },
+    async say(id, { hold = false, blob, ...content }) {
+      const room = await call('GET', `/v1/rooms/${id}?after=999999`);
+      const signed = await signNote(makeNote({ room: id, from: me, ...content }), privateJwk);
+      const to = [...room.devices.map((d) => [`person:${d.id}`, d.key]), ...(hold ? [] : room.agencies.filter((a) => a.id !== agency).map((a) => [`agency:${a.id}`, a.box]))];
+      const envelopes = {};
+      for (const [key, jwk] of to) envelopes[key] = await seal({ body: signed, context: roomContext({ room: id, to: key, from: me }), deviceJwk: jwk, signingJwk: privateJwk });
+      return { ...(await call('POST', `/v1/rooms/${id}/notes`, { envelopes, hold, blob })), signed };
+    },
+    async sendFile(id, { name, type, data, hold = false, ...content }) {
+      const sealed = await sealFile(data);
+      const { blob } = await bytes('POST', `/v1/rooms/${id}/files`, sealed.ct);
+      return this.say(id, { kind: 'file', hold, blob, file: { name, type, size: sealed.size, sha256: sealed.sha256, blob, lock: sealed.lock }, ...content });
+    },
+    async fetchFile(id, file) {
+      return openFile(file, await bytes('GET', `/v1/rooms/${id}/files/${file.blob}`));
+    },
+    async leaveRoom(id) {
+      return call('POST', `/v1/rooms/${id}/leave`, { change: await signNote(makeNote({ room: id, from: me, kind: 'members', op: 'leave', agency }), privateJwk) });
     },
     webhook: (url) => call('PUT', '/v1/webhook', { url }),
     reports: () => call('GET', '/v1/reports'),

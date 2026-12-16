@@ -1,0 +1,48 @@
+[IRS] opened thr_846ec252f38d45919cdd387d0815d8bc and sent ntf_290ec2b2ba204dd1a52923d69aac3531: “Proof of income for a program”
+[IRS] Waiting for the person to start a conversation and add the program’s agency…
+[IRS] in room_qOBw4QetWImxxET4U3af-Q with Utah DWS, added by the person
+[IRS] statement 2 sent to the person only, held until they pass it on
+[IRS] file 3 (921 bytes, sealed before upload) sent to the person only
+[IRS] Done. What the other agency does with a signed statement is decided by its own rules.
+[Utah DWS] added to room_qOBw4QetWImxxET4U3af-Q by the person. Members: IRS, Utah DWS. Our identifier for them: <pairwise identifier>
+[Utah DWS] message 2, passed on by the person:
+    VERIFIED
+    Signed by:     IRS (agency:irs)
+    Signed at:     2026-12-16T22:10:45.940Z
+    Conversation:  room_qOBw4QetWImxxET4U3af-Q
+    Kind:          statement
+    Statement:     Income for a program application
+      tax_year: 2025
+      amount: $41,200 to $41,299
+      basis: Wages employers reported for you
+      program: Medicaid review
+      expires: 2027-03-31
+      for: utah-dws
+    Digest:        iBJjr7LzKkPlX2nrn6feJyEZJzkTwB6TfK9kuNFQwgA
+[Utah DWS] replied in the conversation, quoting the statement (message 4)
+[Utah DWS] message 3, passed on by the person:
+    VERIFIED
+    Signed by:     IRS (agency:irs)
+    Signed at:     2026-12-16T22:10:45.954Z
+    Conversation:  room_qOBw4QetWImxxET4U3af-Q
+    Kind:          file
+    File:          income-letter-2025.pdf, application/pdf, 921 bytes, SHA-256 mVSUc99q5-p4IJvD9o9KP1aOMx33ECCejHv6YJ7MHvk
+    Digest:        9uBqu4grO6cfUc9bmDK8yyJAMEcroYPsF8PiM_6GWSs
+[Utah DWS] the same file with one byte changed: NOT VERIFIED. The file is not the one that was signed: its contents differ
+[Utah DWS] message 5:
+    VERIFIED
+    Signed by:     the person’s phone (person:dev_aBZEql_RGZAy)
+    Signed at:     2026-12-16T22:10:51.751Z
+    Conversation:  room_qOBw4QetWImxxET4U3af-Q
+    Kind:          text
+    Digest:        t3-R8VJBC5I5ZF4I6Ila9Q7bZkv8d-tLDEyvXXGjxZk
+[Utah DWS] message 6:
+    VERIFIED
+    Signed by:     the person’s phone (person:dev_aBZEql_RGZAy)
+    Signed at:     2026-12-16T22:10:51.818Z
+    Conversation:  room_qOBw4QetWImxxET4U3af-Q
+    Kind:          file
+    File:          pay-stub.txt, text/plain, 20 bytes, SHA-256 HUOwu8o62kK0iIv0N3pNbtgLNCbTUDYS_dGlNLCDQzA
+    Digest:        1Pk5T0fZwUURN-SyGbi5nSqa42gR-tZHfQ4duF7mGzA
+[Utah DWS] the same file with one byte changed: NOT VERIFIED. The file is not the one that was signed: its contents differ
+[Utah DWS] removed from the conversation by the person. Nothing further is delivered here.

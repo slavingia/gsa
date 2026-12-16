@@ -1,9 +1,14 @@
 import { Image, View } from 'react-native';
 
+import { Txt } from '../components/ui';
+import { type } from '../theme';
+
 const marks = {
   ssa: require('../../assets/marks/ssa.png'),
   va: require('../../assets/marks/va.png'),
-  irs: require('../../assets/marks/irs.png'),
+  irs: require('../../assets/marks/irs-seal.png'),
+  dws: require('../../assets/marks/dws.png'),
+  login: require('../../assets/marks/login.png'),
   state: require('../../assets/marks/state.png'),
   white: require('../../assets/marks/login-white.png'),
 };
@@ -30,10 +35,26 @@ export function Seals({ size = 46 }: { size?: number }) {
   return (
     <View accessible accessibilityRole="image" accessibilityLabel="Social Security, Veterans Affairs, the IRS and the State Department" style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}>
       {SEALS.map((name) => (
-        <View key={name} aria-hidden style={{ width: size, height: size, borderRadius: size * 0.22, backgroundColor: name === 'irs' ? '#003C71' : 'transparent', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          <Printed name={name} width={name === 'irs' ? size * 0.86 : size} height={size} />
-        </View>
+        <Printed key={name} name={name} width={size} />
       ))}
+    </View>
+  );
+}
+
+const SENDERS: Record<string, Name> = { irs: 'irs', state: 'state', 'utah-dws': 'dws', login: 'login' };
+
+export function SenderSeal({ sender, size = 38 }: { sender: { agency: string; from: string }; size?: number }) {
+  const name = SENDERS[sender.agency];
+  if (name) {
+    return (
+      <View aria-hidden style={{ width: size, height: size, borderRadius: name === 'login' ? size * 0.22 : 0, overflow: 'hidden' }}>
+        <Printed name={name} width={size} />
+      </View>
+    );
+  }
+  return (
+    <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#14213D', alignItems: 'center', justifyContent: 'center' }}>
+      <Txt allowFontScaling={false} style={type(size * 0.4, size * 0.52, 700, '#FFFFFF')}>{sender.from.slice(0, 1).toUpperCase()}</Txt>
     </View>
   );
 }

@@ -30,3 +30,12 @@ export const CONVERSATIONS = {
     answer: { title: 'Thanks, that’s all we needed', text: 'We’ll keep that address on file. Nothing else is needed from you.' },
   },
 };
+
+export const GROUP = {
+  offer: { title: 'Proof of income for a program', text: 'If a program you are applying to asks for proof of income, you can add that agency to this conversation. We will send you a signed statement of your 2025 income, and you decide whether to pass it on.' },
+  income: { tax_year: '2025', amount: '$41,200 to $41,299', basis: 'Wages employers reported for you', program: 'Medicaid review', expires: '2027-03-31' },
+  statementText: 'This is your 2025 income as employers reported it. Nothing goes to the other agency unless you pass it on.',
+  letterText: 'The same statement as a letter you can keep.',
+  letter: (name) => ['Income statement (invented sample)', `For: ${name}`, 'Tax year: 2025', 'Income: $41,200 to $41,299', 'Basis: wages employers reported', 'Made for one program application. Sample data, not a real record.'],
+  accepted: (signer, date) => `We received the income statement signed by ${signer} on ${date} and checked its signature. We are using it for your review. If anything else is needed we will ask here, and a paper notice is coming by mail too.`,
+};

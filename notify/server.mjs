@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ACCOUNTS, AGENCIES, QUOTAS } from './directory.mjs';
 import { CATEGORIES, makeBoxKey, makeSigningKey } from './envelope.mjs';
+import { Rooms } from './rooms.mjs';
 import { Refused, Service } from './service.mjs';
 import { makeVapid, pushHostAllowed, sendWebPush } from './webpush.mjs';
 
@@ -14,7 +15,8 @@ const LIMIT = 64 * 1024;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ico': 'image/x-icon' };
 const here = fileURLToPath(new URL('.', import.meta.url)).replace(/\/$/, '');
 const STATIC = { '/app/': join(here, '..', 'prototype'), '/sender/': join(here, '..', 'examples', 'agency-sender'), '/notify/': here };
-const SHARED = ['envelope.mjs', 'client.mjs'];
+const SHARED = ['envelope.mjs', 'client.mjs', 'directory.mjs', 'statement.mjs'];
+const FILE_LIMIT = 1100 * 1024;
 
 export async function loadKeys(dir) {
   const file = join(dir, 'keys.json');
@@ -50,7 +52,7 @@ function file(res, root, rest) {
   return true;
 }
 
-export function handler({ service, keys, origins = [], demo = false, log = () => {} }) {
+export function handler({ service, keys, origins = [], demo = false, log = () => {}, rooms = new Rooms(service) }) {
   const allowed = (origin) => !!origin && (origins.includes(origin) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin));
   const routes = [
     ['GET', /^\/v1\/recipients\/([\w-]+)\/keys$/, 'agency', (who, m) => service.recipientKeys(who, m[1])],
@@ -76,13 +78,27 @@ export function handler({ service, keys, origins = [], demo = false, log = () =>
     ['GET', /^\/v1\/device\/preferences$/, 'device', (who) => service.prefsOf(who.account)],
     ['PUT', /^\/v1\/device\/preferences$/, 'device', (who, m, body) => service.setPrefs(who, body)],
     ['PUT', /^\/v1\/device\/push$/, 'device', (who, m, body) => service.setPush(who, body?.push ?? null)],
-    ['DELETE', /^\/v1\/device$/, 'device', (who) => service.unenrol(who)],
+    ['DELETE', /^\/v1\/device$/, 'device', (who) => (rooms.forget(who), service.unenrol(who))],
+    ['GET', /^\/v1\/rooms$/, 'agency', (who) => rooms.listTheirs(who)],
+    ['GET', /^\/v1\/rooms\/(room_[\w-]+)$/, 'agency', (who, m, body, req, query) => rooms.readTheirs(who, m[1], Object.fromEntries(query))],
+    ['POST', /^\/v1\/rooms\/(room_[\w-]+)\/notes$/, 'agency', (who, m, body) => rooms.post(who, m[1], body), 201],
+    ['POST', /^\/v1\/rooms\/(room_[\w-]+)\/leave$/, 'agency', (who, m, body) => rooms.leave(who, m[1], body)],
+    ['POST', /^\/v1\/rooms\/(room_[\w-]+)\/files$/, 'agency', (who, m, body) => rooms.putBlob(who, m[1], body), 201, 'raw'],
+    ['GET', /^\/v1\/rooms\/(room_[\w-]+)\/files\/(blob_[\w-]+)$/, 'agency', (who, m) => rooms.getBlob(who, m[1], m[2])],
+    ['GET', /^\/v1\/device\/rooms$/, 'device', (who) => rooms.listMine(who)],
+    ['POST', /^\/v1\/device\/rooms$/, 'device', (who, m, body) => rooms.create(who, body), 201],
+    ['GET', /^\/v1\/device\/rooms\/(room_[\w-]+)$/, 'device', (who, m, body, req, query) => rooms.readMine(who, m[1], Object.fromEntries(query))],
+    ['POST', /^\/v1\/device\/rooms\/(room_[\w-]+)\/members$/, 'device', (who, m, body) => rooms.setMembers(who, m[1], body)],
+    ['POST', /^\/v1\/device\/rooms\/(room_[\w-]+)\/notes$/, 'device', (who, m, body) => rooms.post(who, m[1], body), 201],
+    ['POST', /^\/v1\/device\/rooms\/(room_[\w-]+)\/notes\/(\d+)\/share$/, 'device', (who, m, body) => rooms.share(who, m[1], m[2], body)],
+    ['POST', /^\/v1\/device\/rooms\/(room_[\w-]+)\/files$/, 'device', (who, m, body) => rooms.putBlob(who, m[1], body), 201, 'raw'],
+    ['GET', /^\/v1\/device\/rooms\/(room_[\w-]+)\/files\/(blob_[\w-]+)$/, 'device', (who, m) => rooms.getBlob(who, m[1], m[2])],
     ['GET', /^\/v1\/directory$/, 'open', () => ({ agencies: service.directory(), categories: CATEGORIES, quotas: QUOTAS, vapid_key: keys.vapid.publicKey, audience: service.audience })],
     ['GET', /^\/health$/, 'open', () => ({ ok: true, demo })],
   ];
   if (demo) {
     routes.push(['GET', /^\/demo\/agencies$/, 'open', () => ({
-      agencies: AGENCIES.map((a) => ({ id: a.id, name: a.name, templates: a.templates, privateJwk: keys.agencies[a.id].privateJwk, boxPrivateJwk: keys.agencies[a.id].box.privateJwk, recipients: ACCOUNTS.map((p) => ({ name: p.name, account: p.id, recipient: service.sub(a.id, p.id) })) })),
+      agencies: AGENCIES.map((a) => ({ id: a.id, name: a.name, templates: a.templates, jwk: keys.agencies[a.id].jwk, privateJwk: keys.agencies[a.id].privateJwk, boxPrivateJwk: keys.agencies[a.id].box.privateJwk, recipients: ACCOUNTS.map((p) => ({ name: p.name, account: p.id, recipient: service.sub(a.id, p.id) })) })),
     })]);
   }
   return (req, res) => {
@@ -110,18 +126,23 @@ export function handler({ service, keys, origins = [], demo = false, log = () =>
     let size = 0;
     req.on('data', (c) => {
       size += c.length;
-      if (size > LIMIT) {
-        reply(413, { error: 'too_large', message: 'A request is at most 64 KB' });
+      if (size > (route[5] === 'raw' ? FILE_LIMIT : LIMIT)) {
+        reply(413, { error: 'too_large', message: route[5] === 'raw' ? 'A sealed file is at most 1 MB' : 'A request is at most 64 KB' });
         req.destroy();
       } else chunks.push(c);
     });
     req.on('end', async () => {
       if (res.writableEnded) return;
       try {
-        const [, pattern, kind, run, status = 200] = route;
+        const [, pattern, kind, run, status = 200, raw] = route;
         const who = kind === 'agency' ? service.authenticate(req.headers.authorization) : kind === 'device' ? service.device(req.headers.authorization) : null;
-        const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : undefined;
+        const body = raw ? Buffer.concat(chunks) : chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : undefined;
         const answer = await run(who, pattern.exec(url.pathname), body, req, url.searchParams);
+        if (Buffer.isBuffer(answer)) {
+          res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', vary: 'Origin', ...cors });
+          res.end(answer);
+          return log(`${req.method} ${url.pathname} 200`);
+        }
         reply(answer?.replayed ? 200 : status, answer);
         service.tick().catch(() => {});
       } catch (e) {

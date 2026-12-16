@@ -54,3 +54,12 @@ export const QUOTAS = { security: 20, action_required: 3, status: 6, general: 1 
 export const PLAINTEXT_FIELDS = ['body', 'title', 'text', 'message', 'subject', 'content', 'url', 'link'];
 
 export const THREADS = { waiting: 10, replyDays: 30, idleDays: 90 };
+
+export const ROOMS = { agencies: 4, open: 10, daily: 50, sealed: 16000, file: 1048576 + 16, files: 20 };
+
+export const STATEMENTS = {
+  income: {
+    title: 'Income for a program application',
+    fields: { tax_year: /^20\d\d$/, amount: /^\$[\d,]+(\.\d\d)?( to \$[\d,]+(\.\d\d)?)?$/, basis: /^.{1,120}$/, for: /^[a-z-]{2,32}$/, program: /^.{1,80}$/, expires: /^20\d\d-\d\d-\d\d$/ },
+  },
+};
