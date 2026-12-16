@@ -50,13 +50,15 @@ export function publicJwk({ kty, crv, x, y }) {
   return { kty, crv, x, y };
 }
 
-export async function seal({ body, context, deviceJwk, signingJwk }) {
+export async function seal({ body, context, deviceJwk, signingJwk, fixed }) {
   const about = contextOf(context);
   const device = await subtle.importKey('jwk', publicJwk(deviceJwk), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
-  const once = await subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const once = fixed
+    ? { privateKey: await subtle.importKey('jwk', { ...fixed.once, key_ops: ['deriveBits'] }, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']), publicKey: await subtle.importKey('jwk', publicJwk(fixed.once), { name: 'ECDH', namedCurve: 'P-256' }, true, []) }
+    : await subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
   const secret = await subtle.deriveBits({ name: 'ECDH', public: device }, once.privateKey, 256);
-  const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
-  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const salt = fixed?.salt ?? globalThis.crypto.getRandomValues(new Uint8Array(16));
+  const iv = fixed?.iv ?? globalThis.crypto.getRandomValues(new Uint8Array(12));
   const key = await contentKey(secret, salt, about, 'encrypt');
   const ct = await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: text.encode(about) }, key, text.encode(JSON.stringify(body)));
   const envelope = { v: 1, epk: b64u(await subtle.exportKey('raw', once.publicKey)), salt: b64u(salt), iv: b64u(iv), ct: b64u(ct) };
@@ -116,9 +118,9 @@ export const noteDigest = (signedNote) => digest(canonical({ note: signedNote.no
 
 export const roomContext = ({ room, to, from }) => ({ agency: room, recipient: to, category: 'room', template: 'note', device: from });
 
-export async function sealFile(bytes) {
-  const key = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
-  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+export async function sealFile(bytes, fixed) {
+  const key = fixed ? await subtle.importKey('raw', fixed.key, 'AES-GCM', true, ['encrypt']) : await subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+  const iv = fixed?.iv ?? globalThis.crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes));
   return { ct, lock: { key: b64u(await subtle.exportKey('raw', key)), iv: b64u(iv) }, sha256: await digest(bytes), size: bytes.byteLength };
 }

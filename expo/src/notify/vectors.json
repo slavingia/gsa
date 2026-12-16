@@ -1,0 +1,105 @@
+{
+  "about": "Test vectors for the message envelope. Every key here was made for this file and protects nothing.",
+  "keys": {
+    "recipient": {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "SCcpXB6R40BAVrzF-dMfsRk5ZCAcYSqpMfbkBHW_B94",
+      "y": "3CtDZv5AWT4LJ3JOXuDf1Z8S9QqN9NSEug5X-GepfPk",
+      "d": "xAiVHJmdDxJ_UfEGoLkSKHLnZOf-l4ZgHqXf2Lt-e4E"
+    },
+    "once": {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "gA4KhDKGi0tOe7B7GuKY3lDJICmTgqxlbAxf_f3JFLc",
+      "y": "Voft6qwu_zxjI5ZUWQVzf71-v7T7-R_PBR-CfCpeoGY",
+      "d": "NRobu8ZGJbELn_oZu-SeHXL-IIAWGkF8d-OiD4rVq_g"
+    },
+    "signer": {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "SFESZQ_8zERUepE2PjGlWFKPugXFZocYsJpDBDOKlUQ",
+      "y": "trtow2znvkTWFEtuOfWU4pwRjAsnyZ331f2sd5AE0J0",
+      "d": "cKCb-qSsnT2Lt18-KGXDg2x3dJtkTFConv3vi0rFisE"
+    }
+  },
+  "envelope": {
+    "context": {
+      "agency": "room_AAAAAAAAAAAAAAAAAAAAAA",
+      "recipient": "agency:utah-dws",
+      "category": "room",
+      "template": "note",
+      "device": "agency:irs"
+    },
+    "salt": "AQIDBAUGBwgJCgsMDQ4PEA",
+    "iv": "__79_Pv6-fj39vX0",
+    "secret": "b5kPrCDhtJUx_tDQD5IdQtdeoAvSMr9QVdJBxYKtevM",
+    "key": "-i8YzQCweaG_StAcIdfMqz18zpVflwdn5HnV1QoqsmA",
+    "sealed": {
+      "v": 1,
+      "epk": "BIAOCoQyhotLTnuwexrimN5QySApk4KsZWwMX_39yRS3Voft6qwu_zxjI5ZUWQVzf71-v7T7-R_PBR-CfCpeoGY",
+      "salt": "AQIDBAUGBwgJCgsMDQ4PEA",
+      "iv": "__79_Pv6-fj39vX0",
+      "ct": "9NZdtLDWztyZtj62BNZFx9_GBIebNDMBbqFvWN_n3xvaoR4W7IZPH7J9LlHKMGQLSCZ7fq9TiLNl9tPuaIpmCSKBm6RRAUDvCpjgMabUQeR-dacc6PlLBeyKY6UXQ1eosOGHzszrD_PHvcfySH3f7YcfHcNrHEhedIFF_rx-LebDyLhWVkc8Fr-RTIa9j9v3Si18flMr9BV3YBFSETZ37wf00R65ili6cACB4X0lGgZ3JQUn9RzhkAZuF5HqtkoFtAsn7RrLEI_rL_o_uJbr0bGu4vKyi4P3-teYeFzGfJ_jujJoV1elACcp9njtImo7diP722J5v8j3XHWCO4rWZP6oCbzYYoYtoWKlvGkq45As9grrxGrlylNvWL3tc-TArGkEx8398NbLy-_MIvxpE4QH4PzZIGu24TU-LuyTVC_90Ld2eqQCNhU8gk5mCn6ADIEHodkX0f5Pb08VDIjuPyC-Z2xaTWdQHjkkgvOxaEWlw9fGOgJcPljKyciN__toMpHe9jLImMKXNHyc7zR37kTsYfvEvSKMit2X_N0X5va8kXG42u356suLcdJeHnIUgpasgMvQF6Q0m3umx4ucIFGEclTjS3FNy1ibmsG1aLV2xJOonhaso9aU31ptQO9s5HAG3Hii2C6wiJc",
+      "sig": "CI3ieoia5cx5Mdfe2rWdD-L8OR5oMAOkqYhlcp7csvgFWUBO0fNX3OTrar5Qxj_gA8BKR8ILgWQo05sIJLrATg"
+    },
+    "body": {
+      "note": {
+        "v": 1,
+        "room": "room_AAAAAAAAAAAAAAAAAAAAAA",
+        "id": "AAECAwQFBgcICQoLDA0ODw",
+        "kind": "statement",
+        "from": "agency:irs",
+        "at": "2026-12-16T12:00:00.000Z",
+        "template": "income",
+        "fields": {
+          "tax_year": "2025",
+          "amount": "$41,200 to $41,299",
+          "for": "utah-dws",
+          "program": "Medicaid review",
+          "expires": "2027-03-31",
+          "basis": "Wages employers reported for you"
+        },
+        "text": "Año 2025 — “income”"
+      },
+      "sig": "QcLXGWrG_0nFMy3O1WaV4OKfA0Oeein9o9LK9872YwI-gy5FWez98OgBkaqsHwmyz0uHH57CMt1RLSnrBE3Q8w"
+    }
+  },
+  "note": {
+    "canonical": "{\"at\":\"2026-12-16T12:00:00.000Z\",\"fields\":{\"amount\":\"$41,200 to $41,299\",\"basis\":\"Wages employers reported for you\",\"expires\":\"2027-03-31\",\"for\":\"utah-dws\",\"program\":\"Medicaid review\",\"tax_year\":\"2025\"},\"from\":\"agency:irs\",\"id\":\"AAECAwQFBgcICQoLDA0ODw\",\"kind\":\"statement\",\"room\":\"room_AAAAAAAAAAAAAAAAAAAAAA\",\"template\":\"income\",\"text\":\"Año 2025 — “income”\",\"v\":1}",
+    "signed": {
+      "note": {
+        "v": 1,
+        "room": "room_AAAAAAAAAAAAAAAAAAAAAA",
+        "id": "AAECAwQFBgcICQoLDA0ODw",
+        "kind": "statement",
+        "from": "agency:irs",
+        "at": "2026-12-16T12:00:00.000Z",
+        "template": "income",
+        "fields": {
+          "tax_year": "2025",
+          "amount": "$41,200 to $41,299",
+          "for": "utah-dws",
+          "program": "Medicaid review",
+          "expires": "2027-03-31",
+          "basis": "Wages employers reported for you"
+        },
+        "text": "Año 2025 — “income”"
+      },
+      "sig": "QcLXGWrG_0nFMy3O1WaV4OKfA0Oeein9o9LK9872YwI-gy5FWez98OgBkaqsHwmyz0uHH57CMt1RLSnrBE3Q8w"
+    },
+    "digest": "M_hNooQb4L4LA8jg29sHZnnyeWcpGeheblXueEbgv5I"
+  },
+  "file": {
+    "plain": "JVBERi0xLjQgdGVzdCB2ZWN0b3IsIG5vdCBhIGRvY3VtZW50Cg",
+    "key": "AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhqK-2vcTL0tk",
+    "iv": "AAMGCQwPEhUYGx4h",
+    "ct": "HGyJS_R2Q0rJK9Py8_c4Z-iGJ1ke_TG--CdnN0i1QQWuULwFxd-DsVDQLAbQ8bwvyNklpxo",
+    "sha256": "oHgDk9FSbG29FJAOO5tjHqJIpjACUozvkzHghnF2RvI",
+    "size": 37
+  },
+  "digest": {
+    "of": "abc",
+    "sha256": "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0"
+  }
+}

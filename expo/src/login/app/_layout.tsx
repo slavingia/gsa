@@ -15,6 +15,8 @@ import { Tap } from '../../components/motion';
 import { loadSounds } from '../../feel';
 import { FrameContext } from '../../frame';
 import { C } from '../../theme';
+import { launched } from '../launch';
+import { SelfCheck } from '../selfcheck';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -30,6 +32,7 @@ export default function Layout() {
     return () => clearTimeout(late);
   }, [ready, error]);
   if (!ready && !error) return <View style={{ flex: 1, backgroundColor: C.navy }} />;
+  if (launched('mailSelfTest')) return <SelfCheck />;
   const framed = Platform.OS === 'web' && window.width >= 560;
   const height = framed ? Math.min(window.height - 48, 880) : window.height;
   const width = framed ? 410 : window.width;

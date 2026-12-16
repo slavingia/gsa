@@ -11,7 +11,23 @@ public class LoginDeviceModule: Module {
       "digitalIDSupported": DigitalID.supported,
       "cameraSupported": true,
       "passkeySupported": true,
+      "mailSupported": true,
+      "launchArguments": Array(ProcessInfo.processInfo.arguments.dropFirst()),
     ])
+
+    AsyncFunction("mailMake") { () -> [String: String] in try Mail.make() }
+    AsyncFunction("mailForget") { () in Mail.forget() }
+    AsyncFunction("mailLoad") { () -> String? in Mail.get("state").flatMap { String(data: $0, encoding: .utf8) } }
+    AsyncFunction("mailSave") { (value: String?) in try Mail.put("state", value.map { Data($0.utf8) }) }
+    AsyncFunction("mailAgree") { (scalar: String?, peer: String) -> String in try Mail.agree(scalar: scalar, peer: peer) }
+    AsyncFunction("mailOnce") { (peer: String, scalar: String?) -> [String: String] in try Mail.once(peer: peer, scalar: scalar) }
+    AsyncFunction("mailSign") { (scalar: String?, data: String) -> String in try Mail.sign(scalar: scalar, data: data) }
+    AsyncFunction("mailVerify") { (point: String, signature: String, data: String) -> Bool in Mail.verify(point: point, signature: signature, data: data) }
+    AsyncFunction("mailDerive") { (secret: String, salt: String, info: String) -> String in try Mail.derive(secret: secret, salt: salt, info: info) }
+    AsyncFunction("mailLock") { (key: String, iv: String, aad: String?, plain: String) -> String in try Mail.lock(key: key, iv: iv, aad: aad, plain: plain) }
+    AsyncFunction("mailUnlock") { (key: String, iv: String, aad: String?, sealed: String) -> String in try Mail.unlock(key: key, iv: iv, aad: aad, sealed: sealed) }
+    AsyncFunction("mailDigest") { (data: String) -> String in try Mail.sha256(data) }
+    Function("mailRandom") { (length: Int) -> String in Mail.random(length) }
 
     AsyncFunction("createKey") { (id: String, _: String) -> [String: Any] in
       let point = try DeviceKey.create(id: id)

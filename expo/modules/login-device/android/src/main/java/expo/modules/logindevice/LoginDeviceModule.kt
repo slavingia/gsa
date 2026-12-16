@@ -79,7 +79,21 @@ class LoginDeviceModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("LoginDevice")
 
-    Constants("platform" to "android", "attestationSupported" to true)
+    Constants("platform" to "android", "attestationSupported" to true, "mailSupported" to (Build.VERSION.SDK_INT >= 31), "launchArguments" to emptyList<String>())
+
+    AsyncFunction("mailMake") { -> Mail.make() }
+    AsyncFunction("mailForget") { -> Mail.forget(appContext.reactContext!!) }
+    AsyncFunction("mailLoad") { -> Mail.load(appContext.reactContext!!) }
+    AsyncFunction("mailSave") { value: String? -> Mail.save(appContext.reactContext!!, value) }
+    AsyncFunction("mailAgree") { scalar: String?, peer: String -> Mail.agree(scalar, peer) }
+    AsyncFunction("mailOnce") { peer: String, scalar: String? -> Mail.once(peer, scalar) }
+    AsyncFunction("mailSign") { scalar: String?, data: String -> Mail.sign(scalar, data) }
+    AsyncFunction("mailVerify") { point: String, signature: String, data: String -> Mail.verify(point, signature, data) }
+    AsyncFunction("mailDerive") { secret: String, salt: String, info: String -> Mail.derive(secret, salt, info) }
+    AsyncFunction("mailLock") { key: String, iv: String, aad: String?, plain: String -> Mail.lock(key, iv, aad, plain) }
+    AsyncFunction("mailUnlock") { key: String, iv: String, aad: String?, sealed: String -> Mail.unlock(key, iv, aad, sealed) }
+    AsyncFunction("mailDigest") { data: String -> Mail.digest(data) }
+    Function("mailRandom") { length: Int -> Mail.random(length) }
 
     AsyncFunction("createKey") { id: String, challenge: String ->
       create(alias(id), decode(challenge), true)

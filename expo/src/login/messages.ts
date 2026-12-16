@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import { mailKeys } from './mailkeys';
 
-import { allowedLink, b64u, importBoxKey, makeKeptKey, makeSigningKey, noteDigest, open, openFile, replyContext, roomContext, seal, sealFile, signNote, verifyNote, type Envelope, type FileRef, type Jwk, type Note, type SignedNote } from '../notify/envelope';
+import { allowedLink, b64u, kept as vault, makeKeptKey, makeSigningKey, noteDigest, open, openFile, replyContext, random, roomContext, seal, sealFile, signNote, verifyNote, type Envelope, type FileRef, type Holder, type Jwk, type Note, type SignedNote } from '../notify/envelope';
 
 export type Offer = { service: string; account: string };
 export type Words = { title: string; text: string; link: { label: string; address: string } | null; choices: string[]; dropped: string | null };
@@ -29,7 +29,7 @@ export type Line = Said | { seq: number; at: number; kind: 'members'; text: stri
 export type Room = { id: string; members: Member[]; others: Member[]; lines: Line[]; unread: number; last: string };
 export type Picked = { name: string; type: string; bytes: Uint8Array<ArrayBuffer> };
 export type Keep = { load: () => Promise<Saved | null>; save: (saved: Saved | null) => void };
-export type Saved = { base: string; account: string; device: string; token: string; box: { privateJwk: Jwk; jwk: Jwk }; pen: { privateJwk: Jwk; jwk: Jwk }; read?: Record<string, number> };
+export type Saved = { base: string; account: string; device: string; token: string; box: { privateJwk?: Jwk; jwk: Jwk }; pen: { privateJwk?: Jwk; jwk: Jwk }; read?: Record<string, number> };
 export type Mail = { status: 'off' | 'connecting' | 'on' | 'down'; cards: Card[]; rooms: Room[]; refused: number };
 export type Call = (url: string, init: { method: string; headers: Record<string, string>; body?: string | Uint8Array<ArrayBuffer> }) => Promise<{ ok: boolean; json: () => Promise<unknown>; arrayBuffer: () => Promise<ArrayBuffer> }>;
 
@@ -96,7 +96,7 @@ export function messenger(call: Call, local: boolean, keep: Keep = NO_KEEP) {
     mail = { ...mail, ...change };
     listeners.forEach((listener) => listener());
   };
-  let held: { base: string; account: string; device: string; token: string; agencies: Map<string, Named>; key: { privateKey: CryptoKey; jwk: Jwk }; pen: Awaited<ReturnType<typeof makeSigningKey>> } | null = null;
+  let held: { base: string; account: string; device: string; token: string; agencies: Map<string, Named>; key: { privateKey: Holder; jwk: Jwk }; pen: { privateJwk: Holder; jwk: Jwk } } | null = null;
   const kept = new Map<string, Held>();
   let stored: Saved | null = null;
   let restore = false;
@@ -134,14 +134,16 @@ export function messenger(call: Call, local: boolean, keep: Keep = NO_KEEP) {
         const again = saved && saved.base === base && saved.account === offer.account ? saved : null;
         const known = again ? await ask(base, '/v1/device/threads', again.token).then(() => true, () => false) : false;
         if (again && known) {
-          held = { base, account: offer.account, device: again.device, token: again.token, agencies, key: { privateKey: await importBoxKey(again.box.privateJwk), jwk: again.box.jwk }, pen: again.pen };
+          held = { base, account: offer.account, device: again.device, token: again.token, agencies, key: { privateKey: again.box.privateJwk ?? 'kept', jwk: again.box.jwk }, pen: { privateJwk: again.pen.privateJwk ?? 'kept', jwk: again.pen.jwk } };
           stored = again;
           restore = true;
           marks = again.read ?? {};
         } else {
-          const [box, pen] = [await makeKeptKey(), await makeSigningKey()];
+          const safe = vault();
+          const made = safe ? await safe.make() : null;
+          const [box, pen]: [Saved['box'], Saved['pen']] = made ? [{ jwk: made.box }, { jwk: made.pen }] : [await makeKeptKey(), await makeSigningKey()];
           const enrolled = await ask<{ device_id: string; token: string }>(base, '/v1/devices', null, 'POST', { account: offer.account, key: box.jwk, signing_key: pen.jwk, language: 'en' });
-          held = { base, account: offer.account, device: enrolled.device_id, token: enrolled.token, agencies, key: { privateKey: await importBoxKey(box.privateJwk), jwk: box.jwk }, pen };
+          held = { base, account: offer.account, device: enrolled.device_id, token: enrolled.token, agencies, key: { privateKey: box.privateJwk ?? 'kept', jwk: box.jwk }, pen: { privateJwk: pen.privateJwk ?? 'kept', jwk: pen.jwk } };
           stored = { base, account: offer.account, device: enrolled.device_id, token: enrolled.token, box, pen };
           marks = {};
           keep.save(stored);
@@ -283,7 +285,7 @@ export function messenger(call: Call, local: boolean, keep: Keep = NO_KEEP) {
   const reshape = (id: string) => set({ rooms: mail.rooms.some((room) => room.id === id) ? mail.rooms.map((room) => (room.id === id ? shape(id) : room)) : [...mail.rooms, shape(id)] });
 
   async function membership(id: string, op: string, rest: Record<string, unknown>) {
-    return signNote({ v: 1, room: id, id: b64u(crypto.getRandomValues(new Uint8Array(16))), kind: 'members', from: me(), at: new Date().toISOString(), op, ...rest }, held!.pen.privateJwk);
+    return signNote({ v: 1, room: id, id: b64u(random(16)), kind: 'members', from: me(), at: new Date().toISOString(), op, ...rest }, held!.pen.privateJwk);
   }
 
   async function absorb(id: string, view: Listed2) {
@@ -303,7 +305,7 @@ export function messenger(call: Call, local: boolean, keep: Keep = NO_KEEP) {
     const now = held;
     const thread = mail.cards.find((card) => card.agency === agency && card.thread)?.thread;
     if (!now || !thread) return null;
-    const id = `room_${b64u(crypto.getRandomValues(new Uint8Array(16)))}`;
+    const id = `room_${b64u(random(16))}`;
     try {
       const view = await ask<Listed2>(now.base, '/v1/device/rooms', now.token, 'POST', { thread, change: await membership(id, 'create', { agencies: [agency, invite] }) });
       await absorb(id, view);
@@ -367,7 +369,7 @@ export function messenger(call: Call, local: boolean, keep: Keep = NO_KEEP) {
     const state = kept.get(id);
     if (!now || !state) return false;
     try {
-      const signed = await signNote({ v: 1, room: id, id: b64u(crypto.getRandomValues(new Uint8Array(16))), kind: content.file ? 'file' : 'text', from: me(), at: new Date().toISOString(), text: content.text?.trim().slice(0, 1000), file: content.file }, now.pen.privateJwk);
+      const signed = await signNote({ v: 1, room: id, id: b64u(random(16)), kind: content.file ? 'file' : 'text', from: me(), at: new Date().toISOString(), text: content.text?.trim().slice(0, 1000), file: content.file }, now.pen.privateJwk);
       const targets: [string, Jwk][] = [...state.view.devices.map((device): [string, Jwk] => [`person:${device.id}`, device.key]), ...state.view.agencies.filter((agency) => agency.box).map((agency): [string, Jwk] => [`agency:${agency.id}`, agency.box!])];
       await ask(now.base, `/v1/device/rooms/${id}/notes`, now.token, 'POST', { envelopes: await sealedTo(id, signed, targets), blob: content.blob });
       await absorb(id, state.view);
