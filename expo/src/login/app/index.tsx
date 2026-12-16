@@ -140,6 +140,14 @@ export default function Start() {
     leaveFor(path);
     router.push('/page');
   };
+
+  useEffect(() => {
+    const told = localRoute();
+    if (!uuid && told?.startsWith('/')) {
+      leaveFor(told);
+      router.push('/page');
+    }
+  }, [uuid]);
   useEffect(() => {
     if (!confirm || !on('createAccount')) return;
     leaveFor(`/sign_up/email/confirm?confirmation_token=${confirm}`);

@@ -1,7 +1,7 @@
 import { constants, createHash, createPublicKey, publicEncrypt, randomBytes, randomUUID, timingSafeEqual, verify } from 'node:crypto';
 
 import { HEADER, RESULT } from '../attest/header.mjs';
-import { ApiError } from './core.mjs';
+import { ApiError, SEED } from './core.mjs';
 
 const COOKIE = '_identity_idp_session';
 const token = (n = 32) => randomBytes(n).toString('base64url');
@@ -118,7 +118,7 @@ const STYLE = 'body{margin:0;background:#f0f0f0;color:#1b1b1b;font:17px/1.5 syst
 
 const LABELS = { 'user[email]': 'Email address', 'user[password]': 'Password', code: 'One-time code', 'backup_code_verification_form[backup_code]': 'Backup code', 'password_form[password]': 'Password', name: 'Name' };
 
-export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, now = () => Date.now() }) {
+export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, now = () => Date.now() }) {
   const sessions = new Map();
   const captures = new Map();
   const waiting = new Map();
@@ -485,7 +485,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
       path === '/' ||
       /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
       /^\/api\/(internal|usps_locations|verify\/passport_chip|verify\/digital_id)/.test(path);
-    if (!known) return false;
+    if (!known && !(fixtures && path === '/mock/session')) return false;
 
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
     const origin = request.headers.origin;
@@ -528,6 +528,14 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
       response.end();
       return true;
     };
+    if (fixtures && url.pathname === '/mock/session' && method === 'GET') {
+      const to = url.searchParams.get('to') ?? '/account';
+      start(session, 'sign_in');
+      submit(session, 'email_password', { email: SEED.jordan.email, password: SEED.jordan.password });
+      submit(session, 'switch_mfa', { method: 'backup_code' });
+      land(session, submit(session, 'mfa_backup_code', { code: SEED.jordan.backupCodes[0] }));
+      return redirect(to.startsWith('/') && !to.startsWith('//') ? to : '/account');
+    }
     const sendJson = (status, value) => {
       response.writeHead(status, { ...headers, 'Content-Type': 'application/json; charset=utf-8' });
       response.end(JSON.stringify(value));
@@ -649,7 +657,8 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
             const [wallet, bound] = shown.response.split(':');
             if (shown.format !== 'harness' || !/^(apple|google)$/.test(wallet) || bound !== issued.nonce) return refuse('digital_id_unsupported');
             capture.result = { success: true, evidence: 'digital_id', digital_id: `acted:${wallet}` };
-            idp.acceptChipEvidence(capture.bearer, { given_name: 'ANA', family_name: 'LIMA', birthdate: '1991-02-17' });
+            capture.claims = { given_name: 'ANA', family_name: 'LIMA', birthdate: '1991-02-17' };
+            if (!capture.inApp) idp.acceptChipEvidence(capture.bearer, capture.claims);
             return sendJson(200, { verified: true });
           }
           if (capture.result || !fresh) return refuse('nonce');

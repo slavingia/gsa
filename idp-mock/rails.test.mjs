@@ -81,4 +81,5 @@ test('without a session there is no account page, no chip endpoint and no attest
   assert.equal((await fetch(`${base}/api/internal/app_attestation/challenge`)).status, 404);
   assert.notEqual((await fetch(`${base}/api/verify/passport_chip`)).status, 200);
   assert.equal((await (await fetch(`${base}/api/internal/sessions`)).json()).live, false);
+  assert.equal((await fetch(`${base}/mock/session?to=/account`, { redirect: 'manual' })).status, 404);
 });

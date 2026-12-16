@@ -14,7 +14,9 @@ What has been built: a Release build for the iPhone simulator, unsigned, on 2026
 | `LOGIN_VERSION`, `LOGIN_BUILD` | Marketing version (default `1.0.0`) and build number (default `1`). | Whoever cuts the release |
 | `LOGIN_APP_ATTEST_ENVIRONMENT` | `production` for anything distributed. | Fixed |
 
-Never set `LOGIN_ALLOW_LOCAL` or `EXPO_PUBLIC_LOGIN_ALLOW_LOCAL` for a build that leaves a developer’s machine. They allow a plain-HTTP server on the same machine, add a test link scheme, and read a session from launch arguments, for driving the simulator against the mock.
+Never set `LOGIN_ALLOW_LOCAL` or `EXPO_PUBLIC_LOGIN_ALLOW_LOCAL` for a build that leaves a developer’s machine. They allow a plain-HTTP server on the same machine, add a test link scheme, and read a session or a first page from launch arguments (`-loginLocalSession <uuid>`, `-loginLocalRoute /sign_up/enter_email`), for driving the simulator against the mock.
+
+The mock has one test fixture for looking at a signed-in page on a simulator that cannot be tapped from a script: started with `MOCK_FIXTURES=1`, `GET /mock/session?to=/verify/ssn` signs the calling session in as a seeded invented person and redirects. It is off unless that variable is set, is not part of what is asked of Login.gov, and nothing like it exists in the design.
 
 ## One command for a device build
 

@@ -36,7 +36,7 @@ function keyboard(field: Field) {
   return 'default' as const;
 }
 
-function Box({ field, value, first, onChange }: { field: Field; value: string; first: boolean; onChange: (text: string) => void }) {
+function Box({ field, value, first, focus, onChange }: { field: Field; value: string; first: boolean; focus?: boolean; onChange: (text: string) => void }) {
   const label = field.label ?? field.name;
   return (
     <View style={{ marginLeft: 16, paddingRight: 16, paddingVertical: 10, borderTopWidth: first ? 0 : 1, borderColor: C.hair, gap: 2 }}>
@@ -44,6 +44,8 @@ function Box({ field, value, first, onChange }: { field: Field; value: string; f
       <TextInput
         accessibilityLabel={label}
         accessibilityHint={field.hint}
+        autoFocus={focus}
+        maxFontSizeMultiplier={1.3}
         {...(field.mask ? { value } : { defaultValue: value })}
         onChangeText={(text) => onChange(masked(field.mask, text))}
         placeholder={field.hint}
@@ -218,7 +220,7 @@ function Lookup({ field, value, first, onPick, onLookup }: { field: Field; value
   );
 }
 
-function Fields({ form, typed, set, onLookup }: { form: Form; typed: Typed; set: (next: Typed) => void; onLookup: (field: Field, query: string) => Promise<Option[]> }) {
+function Fields({ form, typed, set, focus, onLookup }: { form: Form; typed: Typed; set: (next: Typed) => void; focus: boolean; onLookup: (field: Field, query: string) => Promise<Option[]> }) {
   const fields = form.fields.filter(shown);
   if (!fields.length) return null;
   return (
@@ -235,7 +237,7 @@ function Fields({ form, typed, set, onLookup }: { form: Form; typed: Typed; set:
         const pick = (value: string) => set({ ...typed, values: { ...typed.values, [field.name]: value } });
         if (field.type === 'select') return [<Select key={field.name} field={field} first={first} value={typed.values[field.name] ?? ''} onPick={pick} />];
         if (field.type === 'lookup') return [<Lookup key={field.name} field={field} first={first} value={typed.values[field.name] ?? ''} onPick={pick} onLookup={onLookup} />];
-        return [<Box key={field.name} field={field} first={first} value={typed.values[field.name] ?? ''} onChange={(text) => set({ ...typed, values: { ...typed.values, [field.name]: text } })} />];
+        return [<Box key={field.name} field={field} first={first} focus={focus && index === 0} value={typed.values[field.name] ?? ''} onChange={(text) => set({ ...typed, values: { ...typed.values, [field.name]: text } })} />];
       })}
     </View>
   );
@@ -270,7 +272,7 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose 
           {said ? <Alert>{said}</Alert> : null}
           <Blocks body={page.body} />
           {page.forms.map((form, index) => (
-            <Fields key={index} form={form} typed={typed} set={setTyped} onLookup={onLookup} />
+            <Fields key={index} form={form} typed={typed} set={setTyped} focus={form === main && !said && form.fields.filter(shown).length <= 2} onLookup={onLookup} />
           ))}
           {others.map(({ form, submit }, index) => (
             <Button key={index} outline label={submit.label} disabled={busy} onPress={() => onSend(form, typed, submit)} />

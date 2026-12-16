@@ -56,7 +56,7 @@ export function Button({ label, onPress, outline, disabled }: ButtonProps) {
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={{ opacity: disabled ? 0.55 : 1 }}>
       <View style={{ minHeight: 60, borderRadius: 18, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: outline ? 'transparent' : BLUE, borderWidth: outline ? 1.5 : 0, borderColor: BLUE }}>
-        <Txt style={type(20, 26, 700, '#FFFFFF')}>{label}</Txt>
+        <Txt style={[type(20, 26, 700, '#FFFFFF'), { textAlign: 'center' }]}>{label}</Txt>
       </View>
     </Tap>
   );
