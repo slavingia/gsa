@@ -1,8 +1,10 @@
 # Login: the production profile
 
-One codebase, two apps. The **concept** profile is the clickable wallet prototype this repo has always been, unchanged, still called “Wallet concept”. The **production** profile is a small app called **Login** that does one thing: it reads the chip in a passport for the website, and hands the result back.
+One codebase, two apps. The **concept** profile is the clickable wallet prototype this repo has always been, unchanged, still called “Wallet concept”. The **production** profile is a small app called **Login** that does one thing: it proves who a person is for the website, with the ID in their phone’s wallet or the chip in their passport, and hands the result back.
 
-**Login.gov the website is where you sign in and manage your account. The app is how you prove who you are with your passport.**
+**Login.gov the website is where you sign in and manage your account. The app is how you prove who you are with your passport or your wallet ID.**
+
+What this does not claim: the website can ask for the same wallet IDs directly in a browser, with no app, wherever the browser supports it. The app’s own contribution is the passport chip, which a browser cannot read, and attestation of the device.
 
 It is a design proposal. Login.gov, GSA, the State Department, Apple and Google have not seen it, agreed to it or shipped any part of it.
 
@@ -21,15 +23,18 @@ What that gave up from the earlier version of these screens: the stitched second
 1. On the website, signed in, they reach the page that asks which ID to use and choose the app. The page shows a link and a code to scan, good for 15 minutes, and waits.
 2. The link opens the app on its welcome, with the session attached. It carries only a short-lived session reference, the way the website’s existing phone hand-off does (`idv/hybrid_handoff`, `DocumentCaptureSession`).
 3. **Scan your passport**, and above it, where it can work, **Verify with Apple Wallet** on an iPhone or **Verify with Google Wallet** on Android.
-4. Scanning: they type the passport number, date of birth and expiry date from the photo page and hold the phone to the passport. The drawn passport’s stitching turns gold as the chip is read.
-5. The app sends the chip’s signed files and its signature to the server, with proof that the real app on a real phone sent them. It keeps nothing.
-6. The passport is stamped and the app says **Return to your browser**. The waiting page carries on by itself.
+4. Scanning: the camera reads the two lines at the bottom of the photo page (or they type the passport number, date of birth and expiry date), the app says **Found it**, and they hold the phone to the passport. The drawn passport’s stitching turns gold as the chip is read.
+5. The app sends the chip’s signed files and its signature to the server, with proof that the real app on a real phone sent them.
+6. If the server asks for it, **Now your face**: the app prompts a few head turns in a random order, takes one picture and sends it. The server compares it with the passport photo and decides. A refusal offers another try or finishing without it.
+7. The passport is stamped and the app says **Return to your browser**. Under it, where the server offers one, **Use Face ID next time** makes a passkey, which the browser then confirms. The waiting page carries on by itself.
 
-Opened cold, with no link, the app shows the same welcome and either button opens the website. A link that has expired, a refused read and a phone with no NFC all end with a way back to the website; no screen is a dead end.
+Three paths come out of this, and what each proves is in [login-gov-changes.md](login-gov-changes.md#what-each-path-proves): a wallet ID alone; a chip read with a face picture; a chip read alone. No screen names a level.
 
-### The wallet button is designed and acted, not working
+Opened cold, with no link, the app shows the same welcome with one button, **Start on the website**. A link that has expired, a refused read and a phone with no NFC all end with a way back to the website; no screen is a dead end.
 
-It is the first button because that is the design the app is heading for. Nothing real backs it today: there is no Apple entitlement, no registration with Apple or Google, and the server draft’s verifiers refuse every presentation. Neither company has seen this or agreed to anything.
+### The wallet button has never asked a real wallet
+
+It is the first button because that is the design the app is heading for. A wallet ID is a path of its own: it goes to its own address and can verify a person without the passport. Nothing real backs it today: there is no Apple entitlement and no registration with Apple or Google. Neither company has seen this or agreed to anything.
 
 **iPhone: Apple’s own button, shown only when it can work.** The app renders PassKit’s `PKIdentityButton` as a native view (`expo/modules/login-device/ios/WalletButtonView.swift`) and its press runs the `PKIdentityAuthorizationController` request. What Apple’s documentation says, and what the app does with it:
 
@@ -48,13 +53,17 @@ So an iPhone build today shows one button, “Scan your passport”, because no 
 
 **Browser.** A browser cannot draw Apple’s SDK button. Apple’s pages for requesting an ID on the web were read and give no button artwork or terms for reproducing it, so the browser build draws a plain stand-in: black, a light outline, the same words, no Apple artwork. It is labelled a stand-in to assistive technology and here. It appears only when the mock is started with `MOCK_DIGITAL_ID=1`, and what it does is acted.
 
-Where a server does advertise a format, the wallet’s answer rides along with the chip read and is recorded only.
+Where a server does advertise a format, the wallet’s answer is sent alone to `/api/verify/digital_id`.
 
 The exact requests are in [login-gov-changes.md](login-gov-changes.md).
 
-### What this does not do yet: tie the person to the passport
+### Tying the person to the passport
 
-A chip read proves the passport is genuine. It does not prove the person holding it is the person in it. Comparing a selfie with the chip’s photo is not something the website can do today: identity-idp sends document images and a selfie to its vendor together and reads back a status, and has no code that compares a selfie with a portrait. So at a first launch the chip read would be document evidence only, and the website’s existing photo-ID-and-selfie check would still follow. [The options and their costs](login-gov-changes.md#tying-the-person-to-the-passport) are in the changes document. This is the open problem, and it decides how much the app is worth on day one.
+A chip read proves the passport is genuine. It does not prove the person holding it is the person in it. So after a chip read the server may ask for a face picture, which it compares with the portrait from the chip. The app never calls a face service and holds no credentials for one; it takes the picture, sends it once to the Login.gov server it was built for, and keeps nothing. Which service does the comparing and the liveness judgment is Login.gov’s choice, and [face-match-vendors.md](face-match-vendors.md) sets out the options without choosing.
+
+The head-turn prompts the app runs are a deterrent and a record, not presentation attack detection. The server’s rule is that a match with no liveness judgment of its own does not pass. Whether and where collecting a face picture raises obligations under state biometric laws is a question for GSA’s counsel.
+
+None of the camera, face or passkey code has run on a phone.
 
 ### Who this leaves out
 
@@ -83,7 +92,10 @@ A phone build has nothing acted in it. The browser build is a test harness: a br
 | `appHandoff` | on | off | Arrive from the website by a link that names a short-lived session, and hand the result back |
 | `passportChip` | on | on | Read a passport chip over NFC |
 | `deviceAttestation` | on | off | The app proves it is the real app on a real phone |
-| `walletId` | on, dormant | off | Send an ID from the phone’s wallet with the chip read, only where the server says it can check one. The server draft never says so |
+| `walletId` | on | off | Share an ID from the phone’s wallet, as a path of its own, only where the server offers a request |
+| `mrzCamera` | on | off | Read the photo page’s two lines with the camera in place of typing. iPhone only; Android types |
+| `selfie` | on | off | Take one face picture after a chip read when the server asks. iPhone only |
+| `passkey` | on | off | Offer a passkey after verifying, held by the server until the browser confirms it. iPhone only |
 | `signIn`, `createAccount`, `accountManagement` | off | on | Signing in, creating an account and managing it inside the app. **Next step**; the code is in `expo/src/login/later/` |
 | `formsClient` | off | off | The client that drives the website’s own forms (`expo/src/login/server.ts`). Next step |
 | `deviceKey` | off | off | A sign-in key that cannot leave the phone (`expo/src/login/credential.ts`). Next step |
@@ -184,23 +196,35 @@ No associated-domains file was added, so there is nothing to deploy. A synced pa
 | Passport reader (`expo/src/chip`) | Tested against an emulated chip and the standard’s worked example. In the concept build it read one real U.S. passport on an iPhone on 2026-12-15 (issue #13). The production profile’s screens have never run on a phone |
 | The server-side check of a chip read (`expo/src/chip/evidence.ts`) | Tested with the emulated chip and its test country certificate. The mock itself does not check the country’s signature |
 | Attestation verifier (`attest/`) | Tested with certificate chains made for the tests. It has never seen an attestation from a real phone, or Apple’s or Google’s real roots |
-| Native module (`expo/modules/login-device`) | Written. The Swift that does not need Expo was type-checked with `swiftc` against the iOS 26.5 SDK. **Never compiled into an app, never run.** The Kotlin was not compiled at all |
+| Native module (`expo/modules/login-device`) | The Swift compiles into a Release build for the iPhone simulator, including the camera view, text and face detection and passkey code. Attestation, NFC, camera, wallet and passkey calls **have never run**: the simulator has none of them. The Kotlin was not compiled at all |
+| Reading the photo page | The parsing is tested (the standard’s specimen, invented documents, every single-character corruption of a line). Apple’s text recognition was run on this Mac against 18 drawn pages and its output is a fixture. **The camera has never been pointed at a passport** |
+| Face picture | The prompts and transcript are tested. The mock plays the server’s outcomes. In the browser harness the face is a drawing, labelled. No face was ever captured or compared |
+| Passkey | Acted in the browser harness. No passkey was ever made; it needs Login.gov’s domain and a phone |
 | Wallet step | Acted in the browser harness, labelled. No wallet was ever asked |
-| Sign-in inside the app (later, flagged off) | Its client was tried against Login.gov’s public sandbox (`idp.int.identitysandbox.gov`) on 2026-12-15: 5 page loads, 2 posts. Sign-in pages read correctly; account creation was refused for want of a reCAPTCHA token, and the work stopped there. No account was created. Everything else ran only against the mock |
-| A native build of the production profile | **Not done.** The machine had about 1.5 GB free and a build needs about 5 GB |
+| Server side | Three draft pull requests in a fork, linked from [login-gov-changes.md](login-gov-changes.md). Only standalone examples ran; no Rails spec has |
+| Sign-in inside the app (later, flagged off) | Its client was tried against Login.gov’s public sandbox on 2026-12-15 and stopped at account creation, which needs a reCAPTCHA token. No account was created |
+| A native build of the production profile | Done for the iPhone simulator, unsigned, on 2026-12-15, and launched there against the mock: the launch image, the welcome opened cold and from a hand-off, and the scan screen. **No build for a phone, no signed build, no Android build** |
 
 ## Launch checklist
 
-Before anyone could use this:
+What stands between this branch and a person using it, with who can do each. How to build is in [build.md](build.md); Android is in [android.md](android.md); the store drafts are in [store/](store/README.md).
 
-1. Login.gov agrees to it and builds the website side: the choice on the choose-your-ID page, the two routes, the verifier, and an answer to tying the person to the passport. All in [login-gov-changes.md](login-gov-changes.md).
-2. Login.gov serves `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` for `/verify/passport_chip`, so the link opens the app. Only they can deploy those.
-3. Build it. `npx expo prebuild` with the production variables, then a Release build. Fix what the first compile of `login-device` turns up.
-4. Keep the concept’s native modules out. `expo/modules/id-verifier` and `wallet-demo` are linked into every build by autolinking; add them to `expo.autolinking.exclude`. Not done here.
-5. App Attest: turn on the capability for the app identifier. `expo/plugins/with-login-device.js` writes the entitlement. Give the server the app identifier and Apple’s App Attest root.
-6. Android: give the server the package name, the signing certificate digest and Google’s hardware attestation roots, and decide what to do with phones that only have a software keystore.
-7. Read real passports on real phones: several issue years, PACE and Basic Access Control, an iPhone and an Android phone.
-8. The server needs current country signing certificates from a source whose terms allow it, and revocation lists.
-9. Its own bundle identifier, icon and store records. An accessibility pass with VoiceOver and TalkBack. A privacy policy, and the NFC purpose string reviewed.
-10. Only if the wallet step is wanted: the registrations in [registration/](registration/README.md), which are Login.gov’s to make as the relying party. Apple’s can only be requested by the developer account’s **Account Holder**; Google’s form accepts Google’s terms, so it needs someone who can bind the organization. Apple’s button appears only once the entitlement is granted, the merchant identifier is set at build time and the server advertises the format, so App Review screenshots of it need all three and a phone with a Digital ID.
-11. TestFlight: an App Store Connect record, a distribution certificate and profile with the NFC tag reading, App Attest and associated domains capabilities, an archive, then upload. Play: a Play Console record, an upload key, an `.aab`, internal testing first. None of this was started, and no account, record or signing setting was touched.
+| # | What | Owner |
+| --- | --- | --- |
+| 1 | Decide to do it at all, the app’s name and icon, and which of the three paths to offer | Login.gov |
+| 2 | Which identity level a chip read alone lands at, and whether a wallet ID alone meets Login.gov’s policy for IAL2 | Login.gov policy |
+| 3 | Build the server side: the three fork drafts as a starting point, run their specs, security review | Login.gov engineering |
+| 4 | Serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` (app links and passkeys) | Login.gov engineering |
+| 5 | Choose the face-match and liveness vendor, with a privacy impact assessment and counsel’s view on biometric laws and retention | Login.gov, GSA privacy office and counsel |
+| 6 | Country signing certificates and revocation lists from a source whose terms allow it | Login.gov engineering, with the State Department |
+| 7 | App ID under GSA’s team with NFC tag reading, App Attest and associated domains; signing certificates and profiles | GSA’s Apple Account Holder |
+| 8 | Request the Verify with Wallet entitlement and a merchant identifier | GSA’s Apple Account Holder, then Apple |
+| 9 | Google Wallet relying-party onboarding; Play Console record; Play Integrity | GSA’s Play account owner, then Google |
+| 10 | First build on a real iPhone; read real passports of several issue years; point the camera at them; try the face step and a passkey | Login.gov engineering, or the user with a development team of their own for a first look |
+| 11 | Android: compile the module, write the camera and passkey parts or ship without them, test on a phone | Login.gov engineering |
+| 12 | VoiceOver and TalkBack pass; translations; a conformance report | Login.gov accessibility and content |
+| 13 | Privacy policy, store listing text, privacy answers, export classification | GSA privacy office, communications and counsel |
+| 14 | Permission to show each agency’s seal, or remove them | Login.gov with each agency |
+| 15 | A staging server and review account for app review, with a recording | Login.gov engineering |
+| 16 | App review | Apple, Google |
+| 17 | Decide whether to merge this pull request, and whether to raise any of it with Login.gov | The user |

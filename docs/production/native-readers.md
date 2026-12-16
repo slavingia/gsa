@@ -4,7 +4,7 @@ The app reads a passport chip with its own implementation of the protocol in Typ
 
 ## The known gap
 
-The iPhone transport in use cannot poll for a card that answers only to PACE. Core NFC needs a tag reader session started with its PACE polling option (iOS 16 and later) for those, and with that option a session can poll for nothing else. U.S. passports answer to the ordinary ISO 14443 poll, so the first launch, which takes U.S. passports only, does not meet the gap. Some newer identity cards and a few passports from other countries would.
+The iPhone transport in use cannot poll for a card that answers only to PACE. Core NFC needs a tag reader session started with its PACE polling option (iOS 16 and later) for those, and Apple’s page for it was not read closely enough here to say what else such a session can poll for. U.S. passports answer to the ordinary ISO 14443 poll, so the first launch, which takes U.S. passports only, does not meet the gap. Some newer identity cards and a few passports from other countries would.
 
 ## What each choice gives and costs
 
@@ -41,10 +41,10 @@ Never compiled. If the shared reader is kept, Android needs nothing more than th
 
 ```
 dependencies {
-  implementation("org.jmrtd:jmrtd:0.7.42")
-  implementation("net.sf.scuba:scuba-sc-android:0.0.26")
-  implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
+  implementation("org.jmrtd:jmrtd:0.8.11")
+  implementation("net.sf.scuba:scuba-sc-android:0.1.2")
+  implementation("org.bouncycastle:bcprov-jdk18on:1.87")
 }
 ```
 
-The version numbers are the ones the note that prompted this page was written against and were not checked against the registries. The module would open `IsoDep` from the discovered tag, wrap it in a `CardService`, run PACE with a BAC fallback from the three fields, read the security object and data groups 1, 2, 14 and 15, run Active Authentication with the caller’s eight bytes, and return raw bytes for the server. It would decide nothing on the phone.
+The version numbers are the latest the registries listed on 2026-12-15. None was compiled. The module would open `IsoDep` from the discovered tag, wrap it in a `CardService`, run PACE with a BAC fallback from the three fields, read the security object and data groups 1, 2, 14 and 15, run Active Authentication with the caller’s eight bytes, and return raw bytes for the server. It would decide nothing on the phone.

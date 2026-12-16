@@ -1,0 +1,12 @@
+{
+  "cli": { "appVersionSource": "local" },
+  "build": {
+    "login-production": {
+      "distribution": "store",
+      "node": "22.23.4",
+      "env": { "APP_PROFILE": "production", "EXPO_PUBLIC_APP_PROFILE": "production", "LOGIN_APP_ATTEST_ENVIRONMENT": "production" },
+      "ios": { "buildConfiguration": "Release" },
+      "android": { "buildType": "app-bundle" }
+    }
+  }
+}
