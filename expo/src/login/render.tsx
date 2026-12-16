@@ -7,7 +7,7 @@ import { Tap } from '../components/motion';
 import { Txt } from '../components/ui';
 import { C, type } from '../theme';
 import { code128c, runs } from './code128';
-import { fold, initial, masked, shown, tick, type Block, type Field, type Form, type Link, SIGN_OUT, type Found, type Option, type Page, type Submit, type Typed } from './pages';
+import { destructive, fold, foldForms, initial, masked, shown, tick, type Block, type Field, type Form, type Link, SIGN_OUT, type Found, type Option, type Page, type Submit, type Typed } from './pages';
 import { Alert, Button, Denim } from './ui';
 
 const SOFT = '#DCE5F6';
@@ -86,7 +86,9 @@ function Choice({ label, hint, checked, round, first, onPress }: { label: string
   );
 }
 
-function Blocks({ body, rows, onOpen }: { body: Block[]; rows: Map<object, Link>; onOpen: (link: Link) => void }) {
+type Act = { form: Form; submit: Submit; verb: string };
+
+function Blocks({ body, rows, acts, busy, onOpen, onAct }: { body: Block[]; rows: Map<object, Link>; acts: Map<object, Act>; busy: boolean; onOpen: (link: Link) => void; onAct: (act: Act) => void }) {
   const prose = body.some((block) => block.type === 'heading');
   return (
     <>
@@ -126,6 +128,7 @@ function Blocks({ body, rows, onOpen }: { body: Block[]; rows: Map<object, Link>
             <View key={index} style={{ borderRadius: 18, backgroundColor: '#FFFFFF' }}>
               {(block.facts ?? []).map((fact, at) => {
                 const link = rows.get(fact);
+                const act = acts.get(fact);
                 const row = { marginLeft: 16, paddingRight: 16, paddingVertical: 10, borderTopWidth: at ? 1 : 0, borderColor: C.hair, gap: 2 };
                 const words = (
                   <>
@@ -140,6 +143,13 @@ function Blocks({ body, rows, onOpen }: { body: Block[]; rows: Map<object, Link>
                       <Path d="M1.5 1.5 8 8l-6.5 6.5" stroke={C.ink2} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
                     </Svg>
                   </Tap>
+                ) : act ? (
+                  <View key={at} style={[row, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                    <View style={{ flex: 1, gap: 2 }}>{words}</View>
+                    <Tap accessibilityRole="button" accessibilityLabel={act.submit.label} disabled={busy} hitSlop={8} onPress={() => onAct(act)} style={{ minHeight: 36, borderRadius: 18, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: destructive(act.form, act.submit) ? '#FDECEA' : '#E8EDF5' }}>
+                      <Txt style={type(14.5, 19, 700, destructive(act.form, act.submit) ? '#B3261E' : C.navy)}>{act.verb}</Txt>
+                    </Tap>
+                  </View>
                 ) : (
                   <View key={at} style={row}>{words}</View>
                 );
@@ -266,9 +276,13 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose 
   const [typed, setTyped] = useState(() => initial(page));
   const folded = fold(page.body, page.links);
   const leave = page.forms.find((form) => form.id === SIGN_OUT) ?? null;
-  const drawn = page.forms.filter((form) => form !== leave);
+  const inRow = foldForms(page.body, page.forms);
+  const drawn = inRow.rest.filter((form) => form !== leave);
   const main = drawn.find((form) => form.fields.some(shown)) ?? drawn[0] ?? null;
-  const primary = main ? (main.submits.find((s) => s.primary) ?? main.submits.find((s) => s.primary !== false) ?? null) : null;
+  const chosen = main ? (main.submits.find((s) => s.primary) ?? main.submits.find((s) => s.primary !== false) ?? null) : null;
+  const primary = main && chosen && !destructive(main, chosen) ? chosen : null;
+  const inside = folded.rest.filter((link) => !(link.external && /^https?:/i.test(link.href)));
+  const outside = folded.rest.filter((link) => link.external && /^https?:/i.test(link.href));
   const others = drawn.flatMap((form) => form.submits.filter((submit) => !(form === main && submit === primary)).map((submit) => ({ form, submit })));
   const said = error ?? page.alert ?? (page.forms.some((f) => f.fields.some((x) => x.error)) ? null : (page.errors[0] ?? null));
   return (
@@ -296,25 +310,33 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose 
             {page.heading}
           </Txt>
           {said ? <Alert>{said}</Alert> : null}
-          <Blocks body={page.body} rows={folded.rows} onOpen={onOpen} />
+          <Blocks body={page.body} rows={folded.rows} acts={inRow.rows} busy={busy} onOpen={onOpen} onAct={(act) => onSend(act.form, typed, act.submit)} />
           {drawn.map((form, index) => (
             <Fields key={index} form={form} typed={typed} set={setTyped} focus={form === main && !said && form.fields.filter(shown).length <= 2} onLookup={onLookup} />
           ))}
           {others.map(({ form, submit }, index) => (
-            <Button key={index} outline label={submit.label} disabled={busy} onPress={() => onSend(form, typed, submit)} />
+            <Button key={index} outline danger={destructive(form, submit)} label={submit.label} disabled={busy} onPress={() => onSend(form, typed, submit)} />
           ))}
-          {folded.rest.map((link, index) =>
-            link.external && /^https?:/i.test(link.href) ? (
-              <View key={index} accessible accessibilityLabel={`${link.text}, at ${link.href.replace(/^https?:\/\//i, '')}`} style={{ alignItems: 'center', gap: 2, paddingVertical: 6 }}>
-                <Txt style={type(16, 22, 600, '#FFFFFF')}>{link.text}</Txt>
-                <Txt selectable style={[type(13.5, 18, 500, SOFT), { textAlign: 'center' }]}>{link.href.replace(/^https?:\/\//i, '')}</Txt>
-              </View>
-            ) : (
-              <Tap key={index} accessibilityRole="link" accessibilityLabel={link.label ?? link.text} hitSlop={8} onPress={() => (link.external ? Linking.openURL(link.href) : onOpen(link))} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-                <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline', textAlign: 'center' }]}>{link.label ?? link.text}</Txt>
-              </Tap>
-            ),
-          )}
+          {inside.length ? (
+            <View style={{ borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', overflow: 'hidden' }}>
+              {inside.map((link, index) => (
+                <Tap key={index} accessibilityRole="link" accessibilityLabel={link.label ?? link.text} scale={1} highlight="rgba(255,255,255,0.12)" onPress={() => (link.external ? Linking.openURL(link.href) : onOpen(link))}>
+                  <View style={{ marginLeft: 16, paddingRight: 16, minHeight: 54, paddingVertical: 10, borderTopWidth: index ? 1 : 0, borderColor: 'rgba(255,255,255,0.14)', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Txt style={[type(17, 22, 600, '#FFFFFF'), { flex: 1 }]}>{link.label ?? link.text}</Txt>
+                    <Svg width={9} height={16} viewBox="0 0 9 16">
+                      <Path d="M1.5 1.5 8 8l-6.5 6.5" stroke="rgba(255,255,255,0.7)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                    </Svg>
+                  </View>
+                </Tap>
+              ))}
+            </View>
+          ) : null}
+          {outside.map((link, index) => (
+            <View key={index} accessible accessibilityLabel={`${link.text}, at ${link.href.replace(/^https?:\/\//i, '')}`} style={{ alignItems: 'center', gap: 2, paddingVertical: 6 }}>
+              <Txt style={type(16, 22, 600, '#FFFFFF')}>{link.text}</Txt>
+              <Txt selectable style={[type(13.5, 18, 500, SOFT), { textAlign: 'center' }]}>{link.href.replace(/^https?:\/\//i, '')}</Txt>
+            </View>
+          ))}
         </ScrollView>
         {main && primary ? (
           <View style={{ paddingHorizontal: 28, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 14) + 14 }}>

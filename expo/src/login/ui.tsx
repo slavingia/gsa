@@ -50,13 +50,13 @@ export function Alert({ children }: { children: string }) {
   );
 }
 
-type ButtonProps = { label: string; onPress: () => void; outline?: boolean; disabled?: boolean };
+type ButtonProps = { label: string; onPress: () => void; outline?: boolean; danger?: boolean; disabled?: boolean };
 
-export function Button({ label, onPress, outline, disabled }: ButtonProps) {
+export function Button({ label, onPress, outline, danger, disabled }: ButtonProps) {
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={{ opacity: disabled ? 0.55 : 1 }}>
-      <View style={{ minHeight: 60, borderRadius: 18, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: outline ? 'transparent' : BLUE, borderWidth: outline ? 1.5 : 0, borderColor: BLUE }}>
-        <Txt style={[type(20, 26, 700, '#FFFFFF'), { textAlign: 'center' }]}>{label}</Txt>
+      <View style={{ minHeight: 60, borderRadius: 18, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? 'rgba(179,38,30,0.2)' : outline ? 'transparent' : BLUE, borderWidth: danger || outline ? 1.5 : 0, borderColor: danger ? '#FF8A80' : BLUE }}>
+        <Txt style={[type(20, 26, 700, danger ? '#FFC9C4' : '#FFFFFF'), { textAlign: 'center' }]}>{label}</Txt>
       </View>
     </Tap>
   );

@@ -19,7 +19,7 @@ export type Field = {
   options?: Option[];
   lookup?: { path: string; param: string };
 };
-export type Submit = { label: string; name?: string; value?: string; primary?: boolean };
+export type Submit = { label: string; name?: string; value?: string; primary?: boolean; destructive?: boolean };
 export type Form = { id: string; action: string; method: string; legend?: string; fields: Field[]; submits: Submit[] };
 export type Block = { type: 'text' | 'heading' | 'list' | 'code' | 'facts' | 'barcode'; text?: string; items?: string[]; facts?: { label: string; value: string }[]; value?: string; format?: string };
 export type Link = { text: string; label?: string; href: string; external?: boolean };
@@ -188,10 +188,6 @@ export type Fact = NonNullable<Block['facts']>[number];
 
 export function fold(body: Block[], links: Link[]) {
   const rows = new Map<Fact, Link>();
-  const names = (label: string, value: string) => {
-    const [whole, name] = [label.trim().toLowerCase(), value.trim().toLowerCase()];
-    return !!name && whole.endsWith(name) && (whole.length === name.length || /[\s:,]$/.test(whole.slice(0, -name.length)));
-  };
   for (const block of body)
     for (const fact of block.type === 'facts' ? (block.facts ?? []) : []) {
       const link = links.find((candidate) => !candidate.external && !!candidate.label && candidate.label !== candidate.text && ![...rows.values()].includes(candidate) && names(candidate.label, fact.value));
@@ -199,6 +195,27 @@ export function fold(body: Block[], links: Link[]) {
     }
   const folded = new Set(rows.values());
   return { rows, rest: links.filter((link) => !folded.has(link)) };
+}
+
+const names = (label: string, value: string) => {
+  const [whole, name] = [label.trim().toLowerCase(), value.trim().toLowerCase()];
+  return !!name && whole.endsWith(name) && (whole.length === name.length || /[\s:,]$/.test(whole.slice(0, -name.length)));
+};
+
+export const destructive = (form: Form, submit: Submit) => !!submit.destructive || form.method === 'delete';
+
+export function foldForms(body: Block[], forms: Form[]) {
+  const rows = new Map<Fact, { form: Form; submit: Submit; verb: string }>();
+  const taken = new Set<Form>();
+  for (const block of body)
+    for (const fact of block.type === 'facts' ? (block.facts ?? []) : []) {
+      const form = forms.find((candidate) => candidate.id !== SIGN_OUT && !taken.has(candidate) && !candidate.fields.some(shown) && candidate.submits.length === 1 && candidate.submits[0].label.trim().toLowerCase() !== fact.value.trim().toLowerCase() && names(candidate.submits[0].label, fact.value));
+      if (!form) continue;
+      taken.add(form);
+      const label = form.submits[0].label.trim();
+      rows.set(fact, { form, submit: form.submits[0], verb: label.slice(0, label.length - fact.value.trim().length).replace(/[\s:,]+$/, '') });
+    }
+  return { rows, rest: forms.filter((form) => !taken.has(form)) };
 }
 
 export function masked(mask: Field['mask'], text: string) {

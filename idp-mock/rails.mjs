@@ -449,9 +449,9 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     if (path === '/app/chat/memory') {
       const talk = chats.get(account.email) ?? { memory: [], remembers: true };
       const kept = talk.memory ?? [];
-      const act = (name, label) => form(session, path, [hidden('memory[do]', name)], { submits: [{ label, primary: false }] });
+      const act = (name, label) => form(session, path, [hidden('memory[do]', name)], { submits: [{ label, primary: false, ...(name === 'clear' ? { destructive: true } : {}) }] });
       const each = kept.map((item, index) => form(session, path, [hidden('memory[forget]', String(index))], { method: 'delete', submits: [{ label: `Forget: ${item}`, primary: false }] }));
-      const body = [text(talk.remembers === false ? 'Memory is off. Nothing new is kept.' : 'What the mock keeps about you between conversations. The mock wrote these; nobody chose them.'), ...(kept.length ? [{ type: 'list', items: kept }] : [text('Nothing is kept.')])];
+      const body = [text(talk.remembers === false ? 'Memory is off. Nothing new is kept.' : 'What the mock keeps about you between conversations. The mock wrote these; nobody chose them.'), ...(kept.length ? [{ type: 'facts', facts: kept.map((item) => ({ label: 'Kept', value: item })) }] : [text('Nothing is kept.')])];
       return { ...base, screen: 'other', heading: 'Memory', body, forms: [...each, ...(kept.length ? [act('clear', 'Forget everything')] : []), act(talk.remembers === false ? 'on' : 'off', talk.remembers === false ? 'Turn memory on' : 'Turn memory off')], links: [{ text: 'Back', href: '/app/chat' }] };
     }
     if (path === '/account') {
@@ -466,7 +466,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     }
     if (path === '/account/delete') {
       const password = { ...input('user[password]', 'password'), label: 'Password', autocomplete: 'current-password', ...(alert ? { error: alert } : {}) };
-      return { ...base, alert: null, errors: alert ? [alert] : [], screen: 'delete_account', heading: 'Delete your account', body: [text('This deletes your Login.gov account and your verified information. It cannot be undone.')], forms: [form(session, path, [password], { submits: [{ label: 'Delete account', primary: true }] })], links: [{ text: 'Keep my account', href: '/account' }] };
+      return { ...base, alert: null, errors: alert ? [alert] : [], screen: 'delete_account', heading: 'Delete your account', body: [text('This deletes your Login.gov account and your verified information. It cannot be undone.')], forms: [form(session, path, [password], { submits: [{ label: 'Delete account', primary: true, destructive: true }] })], links: [{ text: 'Keep my account', href: '/account' }] };
     }
     const keys = account.authenticators.filter((a) => a.method === 'webauthn');
     session.ids = new Map(keys.map((key, index) => [String(index + 1), key.id]));

@@ -13,7 +13,7 @@ import { code128c, runs } from './code128';
 import { flagsOf, unsupported } from './passkey';
 import { answerWebauthn, type Signer } from './credential';
 import { handoff } from './handoff';
-import { connect, filled, initial, fold, masked, read, shown, SIGN_OUT, tick, type Form, type Page, type Pages } from './pages';
+import { connect, destructive, filled, initial, fold, foldForms, masked, read, shown, SIGN_OUT, tick, type Form, type Page, type Pages } from './pages';
 
 const servers: HttpServer[] = [];
 after(() => servers.forEach((s) => s.close()));
@@ -157,10 +157,13 @@ test('after signing in the server offers a conversation: its turns, actions, ask
   page = await to.send(ask, { ...typed, values: { ...typed.values, [box.name]: 'How do I add a passkey? Remember that I use a screen reader' } }, ask.submits[0]);
   assert.deepEqual(page.turns!.slice(-2).map((turn) => [turn.from, turn.actions.map((link) => link.text)]), [['person', []], ['assistant', ['Sign-in methods']]]);
   let memory = await to.open(page.links[1].href);
-  assert.deepEqual(memory.body.find((block) => block.type === 'list')?.items, ['Prefers messages in English', 'I use a screen reader']);
+  assert.deepEqual(memory.body.find((block) => block.type === 'facts')?.facts?.map((fact) => fact.value), ['Prefers messages in English', 'I use a screen reader']);
+  const kept = foldForms(memory.body, memory.forms);
+  assert.deepEqual([...kept.rows.values()].map((row) => row.verb), ['Forget', 'Forget']);
+  assert.deepEqual(kept.rest.filter((form) => form.id !== SIGN_OUT).map((form) => [form.submits[0].label, destructive(form, form.submits[0])]), [['Forget everything', true], ['Turn memory off', false]]);
   const forget = memory.forms.find((form) => form.method === 'delete' && form.id !== SIGN_OUT)!;
   memory = await to.send(forget, initial(memory), forget.submits[0]);
-  assert.deepEqual(memory.body.find((block) => block.type === 'list')?.items, ['I use a screen reader']);
+  assert.deepEqual(memory.body.find((block) => block.type === 'facts')?.facts?.map((fact) => fact.value), ['I use a screen reader']);
   const off = memory.forms.find((form) => form.submits[0].label === 'Turn memory off')!;
   memory = await to.send(off, initial(memory), off.submits[0]);
   assert.match(memory.body[0].text ?? '', /Memory is off/);
@@ -375,4 +378,18 @@ test('the flags byte is read out of an attestation object, wherever the authenti
   assert.equal(flagsOf(Uint8Array.from([...head, 0x58, data.length, ...data])), 0x45);
   assert.equal(flagsOf(Uint8Array.from([...head, 0x59, 0, data.length, ...data])), 0x45);
   assert.equal(flagsOf(Uint8Array.from([0xa1, 0x63, 0x66, 0x6d, 0x74])), null);
+});
+
+test('a form whose one button names a row is folded into the row; one that names none stays a button', () => {
+  const blank = (label: string, method = 'post'): Form => ({ id: '', action: '/x', method, fields: [{ name: 't', type: 'hidden', value: '1', checked: false }], submits: [{ label, primary: false }] });
+  const body = [{ type: 'facts' as const, facts: [{ label: 'Kept', value: 'Likes large text' }, { label: 'Kept', value: 'Uses a screen reader' }] }];
+  const forms = [blank('Forget: Likes large text', 'delete'), blank('Forget everything'), blank('Uses a screen reader')];
+  const { rows, rest } = foldForms(body, forms);
+  assert.equal(rows.size, 1);
+  assert.equal(rows.get(body[0].facts[0])?.verb, 'Forget');
+  assert.equal(rows.get(body[0].facts[0])?.form, forms[0]);
+  assert.deepEqual(rest, [forms[1], forms[2]]);
+  assert.equal(destructive(forms[0], forms[0].submits[0]), true);
+  assert.equal(destructive(forms[1], forms[1].submits[0]), false);
+  assert.equal(destructive(forms[1], { label: 'Delete account', destructive: true }), true);
 });
