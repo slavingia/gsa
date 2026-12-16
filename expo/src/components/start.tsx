@@ -6,6 +6,7 @@ import { useNfc } from '../chip/use-nfc';
 import { useShort } from '../frame';
 import { advanceHandoff, finishHandoff, goToIRS, usePersona, type Handoff } from '../store';
 import { type } from '../theme';
+import { UNLOCK } from '../unlock';
 import { Mark, StateTile } from './marks';
 import { Tap } from './motion';
 import { Action, blue, Body, gray, ink, Link, LoginHeader, Page, Title } from './portal/page';
@@ -65,7 +66,7 @@ const titles = {
   opening: 'Check it’s you',
   face: 'Check it’s you',
   review: 'Sign in to the IRS',
-  retry: 'Try Face ID again',
+  retry: UNLOCK === 'Face ID' ? 'Try Face ID again' : 'Try again',
   // The review stays up while the answer goes back, with its button busy, so nothing jumps.
   sending: 'Sign in to the IRS',
   rejected: 'Request not accepted',
@@ -84,7 +85,7 @@ function SignInDecision({ handoff }: { handoff: Handoff }) {
     void finishHandoff(handoff);
   };
   if (step === 'face' || step === 'opening') {
-    return <Body>Use Face ID to continue with Login.gov.</Body>;
+    return <Body>Use {UNLOCK} to continue with Login.gov.</Body>;
   }
   if (step === 'review' || step === 'sending') {
     const sending = step === 'sending';
@@ -105,7 +106,7 @@ function SignInDecision({ handoff }: { handoff: Handoff }) {
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Icon name="lock" size={19} color={blue} />
           <View style={{ flex: 1 }}>
-            <Body small>Checked with Face ID on this phone. Your cards, address and photo stay here.</Body>
+            <Body small>Checked with {UNLOCK} on this phone. Your cards, address and photo stay here.</Body>
           </View>
         </View>
         <View style={{ gap: 12 }}>

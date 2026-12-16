@@ -14,6 +14,7 @@ import { askForIncome, receiveIncome } from './proof/income-link';
 import { freshSignIn, type SignIn } from './proof/app-link';
 import { returnSignIn } from './proof/simulator';
 import { options, type Method } from './proof/options';
+import { UNLOCK } from './unlock';
 
 export type Ended = { text: string; undo: () => void };
 
@@ -354,7 +355,7 @@ export async function finishHandoff(current: Handoff, confirm = false) {
     if (confirm) {
       const entry: LogEntry = {
         id: 'sign-in-' + ++sequence, title: 'IRS app', icon: 'id', status: 'Shared',
-        what: 'Verified name and account identifier', meta: 'Today · signed in with Face ID',
+        what: 'Verified name and account identifier', meta: `Today · signed in with ${UNLOCK}`,
       };
       set({ ...state, handoff: null, log: [entry, ...state.log] });
     } else changeHandoff(sending, null);
