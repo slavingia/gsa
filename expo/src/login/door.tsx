@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Keyboard, Platform, StyleSheet, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { feel, SPRING, timeline } from '../feel';
@@ -81,6 +81,7 @@ export function Door({ open, from, onOpened, front, children }: Props) {
     }
     if (!shut) return;
     const step = plan(still);
+    Keyboard.dismiss();
     feel('cardOut', 'rigid');
     if (still) {
       rise.set(1);
@@ -133,7 +134,7 @@ export function Door({ open, from, onOpened, front, children }: Props) {
   });
 
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flex: 1, backgroundColor: stage < 2 ? C.stage : undefined, overflow: stage < 2 ? 'hidden' : 'visible' }}>
+    <View collapsable={false} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flex: 1, backgroundColor: stage < 2 ? C.stage : undefined, overflow: stage < 2 ? 'hidden' : 'visible' }}>
       <Animated.View ref={home} tabIndex={-1} aria-hidden={live ? undefined : true} {...sealed(!live)} style={[StyleSheet.absoluteFill, { overflow: stage < 2 ? 'hidden' : 'visible', outlineWidth: 0, pointerEvents: live ? 'auto' : 'none' }, forward]}>
         {children}
         {stage < 2 ? <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.stage, pointerEvents: 'none' }, dim]} /> : null}
@@ -144,7 +145,7 @@ export function Door({ open, from, onOpened, front, children }: Props) {
         </Animated.View>
       )}
       {live ? null : (
-        <View aria-hidden={open ? true : undefined} {...sealed(open)} style={[StyleSheet.absoluteFill, { pointerEvents: open ? 'none' : 'box-none' }]}>
+        <View collapsable={false} aria-hidden={open ? true : undefined} {...sealed(open)} style={[StyleSheet.absoluteFill, { pointerEvents: open ? 'none' : 'box-none' }]}>
           <Animated.View style={[{ position: 'absolute', left: '-100%', top: 0, bottom: 0, width: '200%', pointerEvents: 'box-none' }, leaf]}>
             <View style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: '50%', backgroundColor: C.navy, overflow: 'hidden' }}>
               {front ?? <Face latch={latch} />}
