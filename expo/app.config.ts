@@ -21,6 +21,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     if (named(plugin) === 'react-native-nfc-manager') {
       return ['react-native-nfc-manager', { nfcPermission: 'Reads the chip in your passport to prove who you are.', selectIdentifiers: ['A0000002471001'], includeNdefEntitlement: false }];
     }
+    if (named(plugin) === 'expo-splash-screen') return ['expo-splash-screen', { backgroundColor: '#1B2A4E', image: './assets/marks/login-white.png', imageWidth: 240, resizeMode: 'contain' }];
     return plugin;
   });
   return {
@@ -29,7 +30,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: 'login',
     scheme: undefined,
     description: 'Reads the chip in your passport to prove who you are. A design concept, not an official Login.gov or GSA product.',
-    ios: { ...base.ios, infoPlist: { CFBundleDisplayName: name }, associatedDomains: linked ? [`applinks:${linked}`] : undefined },
+    ios: { ...base.ios, infoPlist: { CFBundleDisplayName: name, NSIdentityUsageDescription: 'Login uses your ID to check that the passport you scanned is yours.' }, associatedDomains: linked ? [`applinks:${linked}`] : undefined },
     android: {
       ...base.android,
       intentFilters: linked ? [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: linked, pathPrefix: '/verify/passport_chip' }], category: ['BROWSABLE', 'DEFAULT'] }] : undefined,

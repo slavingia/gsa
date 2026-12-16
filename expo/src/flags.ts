@@ -55,6 +55,8 @@ export const PRODUCTION_MODULES = [
   'src/login/reader.web.ts',
   'src/login/session.ts',
   'src/login/ui.tsx',
+  'src/login/wallet-button.tsx',
+  'src/login/wallet-button.web.tsx',
   'src/login/wire.ts',
   'src/feel/',
   'src/chip/',

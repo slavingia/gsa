@@ -16,10 +16,12 @@ function Printed({ name, width, height = width }: { name: Name; width: number; h
   return <Image aria-hidden accessible={false} source={marks[name]} resizeMode="contain" style={{ width, height }} />;
 }
 
+export const WORDMARK = 34 / 252;
+
 export function Wordmark({ width = 252 }: { width?: number }) {
   return (
     <View accessible accessibilityRole="header" accessibilityLabel="Login.gov" style={{ alignItems: 'center' }}>
-      <Printed name="white" width={width} height={(width * 34) / 252} />
+      <Printed name="white" width={width} height={width * WORDMARK} />
     </View>
   );
 }

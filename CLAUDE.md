@@ -11,8 +11,10 @@ This repo is a static page (`index.html`) with its images, textures and fonts un
 - After changing it, run `EXPO_PUBLIC_LOGIN_SERVER=http://127.0.0.1:4380 npm run export:login`. It fails if a concept string is in the bundle. `expo/dist/` is not committed.
 - `idp-mock/rails.mjs` plays the website side of the hand-off for tests. When a route, field or error code changes, change the app, the mock and `docs/production/login-gov-changes.md` together.
 - Its name is “Login” and its look is Login.gov’s: the welcome is the concept’s (denim, white wordmark, four agency seals) from `src/login/marks.tsx` and `src/login/ui.tsx`. It must not imply that Login.gov, GSA, Apple or Google has agreed to it. Wallets are named in words only.
+- The production welcome follows the IRS app’s welcome: the launch mark travels to its place and the buttons arrive after it (`src/login/app/index.tsx`). The native launch image, the web boot mark written by `check-login-bundle.mjs --prune`, and frame one of the app must stay the same mark at the same size and place. Reduce Motion cuts to the final layout.
 - Production screens carry a title of a few words, at most one short line and one primary button. Explanations go in `docs/production/`, not on a screen.
-- The wallet button is the first button and nothing real backs it yet. It works only where the server advertises a format; otherwise it says in one line that the wallet is not available and goes on to the chip read. Keep that honest in code and docs.
+- The wallet button is the first button and nothing real backs it yet. On iPhone it is Apple’s own `PKIdentityButton`, shown only when the server advertises the format and `canRequestDocument` says yes, as Apple’s guidelines require; on Android it is always shown and falls through to the chip read with one line. Keep that honest in code and docs.
+- One exception to “wallets in words only, no logos” (Sahil, 2026-12-15): the production profile’s iPhone build renders Apple’s SDK button, which carries Apple’s own artwork. Nothing else does. The browser build draws a words-only stand-in and must say it is one.
 - Say what has run where. The native module in `expo/modules/login-device` has never been compiled into an app; `attest/` has only seen chains made for its tests.
 
 ## The Expo prototype

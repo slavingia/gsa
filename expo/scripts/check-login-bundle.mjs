@@ -29,7 +29,8 @@ if (prune) {
     .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Login. Read your passport’s chip when the website asks." />')
     .replace(/\s*<meta (?:property="og:|name="twitter:)[^>]*>/g, '')
     .replace('content="Wallet concept"', 'content="Login"')
-    .replace(/<noscript>[\s\S]*?<\/noscript>/, '<noscript>This app needs JavaScript.</noscript>');
+    .replace(/<noscript>[\s\S]*?<\/noscript>/, '<noscript>This app needs JavaScript.</noscript>')
+    .replace(/(<div id="boot"[^>]*>)[\s\S]*?<\/svg>/, `$1<img alt="" width="240" src="data:image/png;base64,${readFileSync('assets/marks/login-white.png').toString('base64')}" />`);
   writeFileSync(page, html);
 }
 const files = [];

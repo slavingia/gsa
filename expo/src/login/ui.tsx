@@ -37,7 +37,7 @@ export function Screen({ title, line, alert, action, children }: ScreenProps) {
         {alert ? <Alert>{alert}</Alert> : line ? <Txt accessibilityLiveRegion="polite" style={[type(16, 22, 500, '#DCE5F6'), { textAlign: 'center', marginTop: 8 }]}>{line}</Txt> : null}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{children}</View>
       </View>
-      <View style={{ paddingHorizontal: 28, paddingBottom: Math.max(insets.bottom, 14) + 14, minHeight: 56 + Math.max(insets.bottom, 14) + 14 }}>{action}</View>
+      <View style={{ paddingHorizontal: 28, paddingBottom: Math.max(insets.bottom, 14) + 14, minHeight: 60 + Math.max(insets.bottom, 14) + 14 }}>{action}</View>
     </Denim>
   );
 }
@@ -50,22 +50,14 @@ export function Alert({ children }: { children: string }) {
   );
 }
 
-type ButtonProps = { label: string; onPress: () => void; stitched?: boolean; disabled?: boolean };
+type ButtonProps = { label: string; onPress: () => void; outline?: boolean; disabled?: boolean };
 
-export function Button({ label, onPress, stitched, disabled }: ButtonProps) {
+export function Button({ label, onPress, outline, disabled }: ButtonProps) {
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={{ opacity: disabled ? 0.55 : 1 }}>
-      {stitched ? (
-        <View style={{ height: 56, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ position: 'absolute', left: 4, right: 4, top: 4, bottom: 4, borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.55)' }} />
-          <Txt style={type(18, 24, 700, '#FFFFFF')}>{label}</Txt>
-        </View>
-      ) : (
-        <View style={{ height: 56, borderRadius: 14, backgroundColor: BLUE, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.42)', borderBottomWidth: 3, borderBottomColor: '#074E8C', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0 6px 14px rgba(2,8,26,0.45)' }}>
-          <LinearGradient colors={['rgba(255,255,255,0.2)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 28 }} />
-          <Txt style={type(18, 24, 700, '#FFFFFF')}>{label}</Txt>
-        </View>
-      )}
+      <View style={{ minHeight: 60, borderRadius: 18, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: outline ? 'transparent' : BLUE, borderWidth: outline ? 1.5 : 0, borderColor: BLUE }}>
+        <Txt style={type(20, 26, 700, '#FFFFFF')}>{label}</Txt>
+      </View>
     </Tap>
   );
 }

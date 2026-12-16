@@ -37,6 +37,13 @@ public class LoginDeviceModule: Module {
       return try await DigitalID.present(nonce: bytes, merchantIdentifier: merchantIdentifier).base64EncodedString()
     }
 
+    View(WalletButtonView.self) {
+      Events("onPress")
+      Prop("label") { (view: WalletButtonView, value: String) in view.label = value }
+      Prop("outline") { (view: WalletButtonView, value: Bool) in view.outline = value }
+      Prop("cornerRadius") { (view: WalletButtonView, value: Double) in view.cornerRadius = value }
+    }
+
     AsyncFunction("enrolAttestation") { (clientDataHash: String) async throws -> [String: Any] in
       guard let hash = Data(base64Encoded: clientDataHash) else { throw DeviceKeyError.failed("The request could not be read.") }
       let made = try await AppAttest.enrol(clientDataHash: hash)

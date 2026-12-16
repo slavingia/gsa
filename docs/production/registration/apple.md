@@ -28,7 +28,15 @@ Start from [`docs/approvals/apple-verify-with-wallet-in-app.md`](../../approvals
 
 ## The button
 
-PassKit provides `PKIdentityButton` with the label “Verify with Apple Wallet”. The app draws its own button with those words and no logo; a release should use Apple’s.
+The iPhone build renders PassKit’s `PKIdentityButton` (label “Verify with Apple Wallet”, outlined style for the dark background, corner radius 18 to match the button under it). Apple’s guidelines say not to display it when the device cannot return the requested information, so it is hidden unless `canRequestDocument` returns true and the server advertised the format. Until the entitlement is granted it cannot appear at all.
+
+What that adds to the submission:
+
+| Item | State |
+| --- | --- |
+| Purpose string `NSIdentityUsageDescription` | Set: “Login uses your ID to check that the passport you scanned is yours.” `[[LOGIN.GOV’S WORDING]]` |
+| Entitlement in the app identifier and profile | `[[AFTER APPLE GRANTS IT; THE VALUE IS WHAT APPLE ISSUES]]`. Not written by the config plugin yet |
+| Screenshots of the button and Apple’s sheet for review | `[[NONE EXIST: NEEDS THE ENTITLEMENT, A REAL IPHONE AND A DIGITAL ID]]`. The browser pictures show a stand-in, not Apple’s button, and must not be submitted as if they were |
 
 ## Not known
 

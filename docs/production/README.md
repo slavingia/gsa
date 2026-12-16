@@ -14,9 +14,13 @@ Reading a passport chip is the one thing a browser cannot do, and it works for a
 
 The app is named **Login** and looks like Login.gov: the concept’s welcome on denim, the white Login.gov wordmark and the seals of Social Security, Veterans Affairs, the IRS and the State Department. Screens carry a title, at most one short line and one button; the explaining is in this document.
 
+The welcome follows the IRS app’s welcome, as the concept’s does: the mark in the middle of the launch screen, then a column no wider than 345 points with the mark, a filled button, “or”, and an outlined button. On a cold start the launch screen (`expo-splash-screen`, the wordmark 240 points wide on navy) hands over to the same wordmark drawn by the app in the same place; after a beat it travels to its place above the buttons and shrinks to 220 points, and the buttons, the seals and the caption come in after it in a short stagger while the denim fades in behind. With Reduce Motion on, the app cuts to the final layout. It plays once per cold start.
+
+What that gave up from the earlier version of these screens: the stitched second button and the glossy raised buttons, which did not sit with this layout. The denim, the seals and the drawn passport stay.
+
 1. On the website, signed in, they reach the page that asks which ID to use and choose the app. The page shows a link and a code to scan, good for 15 minutes, and waits.
 2. The link opens the app on its welcome, with the session attached. It carries only a short-lived session reference, the way the website’s existing phone hand-off does (`idv/hybrid_handoff`, `DocumentCaptureSession`).
-3. Two buttons. **Verify with Apple Wallet** on an iPhone, **Verify with Google Wallet** on Android; and **Scan your passport**.
+3. **Scan your passport**, and above it, where it can work, **Verify with Apple Wallet** on an iPhone or **Verify with Google Wallet** on Android.
 4. Scanning: they type the passport number, date of birth and expiry date from the photo page and hold the phone to the passport. The drawn passport’s stitching turns gold as the chip is read.
 5. The app sends the chip’s signed files and its signature to the server, with proof that the real app on a real phone sent them. It keeps nothing.
 6. The passport is stamped and the app says **Return to your browser**. The waiting page carries on by itself.
@@ -27,12 +31,24 @@ Opened cold, with no link, the app shows the same welcome and either button open
 
 It is the first button because that is the design the app is heading for. Nothing real backs it today: there is no Apple entitlement, no registration with Apple or Google, and the server draft’s verifiers refuse every presentation. Neither company has seen this or agreed to anything.
 
-So in a phone build the button is shown, and when the server has not advertised a format this phone can answer (always, today) it says in one line that the wallet isn’t available yet and goes on to the passport scan. It was kept visible, not hidden, because hiding it would hide the design, and because it never strands anyone: the chip read is one tap further. Where a server does advertise a format, the wallet’s answer rides along with the chip read and is recorded only. In the browser harness the step is acted and the screen says so.
+**iPhone: Apple’s own button, shown only when it can work.** The app renders PassKit’s `PKIdentityButton` as a native view (`expo/modules/login-device/ios/WalletButtonView.swift`) and its press runs the `PKIdentityAuthorizationController` request. What Apple’s documentation says, and what the app does with it:
 
-Button wording and assets:
+| Apple says | The app |
+| --- | --- |
+| “If the current device can’t return the identity information you request, don’t display a Verify with Apple Wallet button”, and be ready with a fallback (Human Interface Guidelines, Wallet, Identity verification) | The button is hidden unless the server advertised the format and `canRequestDocument` returned true. “Scan your passport” is the fallback and becomes the only button. **This replaces the earlier choice** of showing the button and falling through |
+| Use the “Verify with Apple Wallet” label when the flow completes without further steps and the other labels do not fit, “an app that helps people sign up for a government service” | Label `.verify` |
+| The button is always white letters on black; the outlined style is for dark backgrounds; `cornerRadius` may be matched to nearby buttons | Style `.blackOutline`, corner radius 18 to match “Scan your passport” |
+| The app must carry a purpose string (`NSIdentityUsageDescription`) or every request fails | Set in `expo/app.config.ts` for the production profile |
 
-- Apple’s PassKit ships `PKIdentityButton`, whose labels include exactly “Verify with Apple Wallet” (iOS 26.5 SDK header). The app uses those words on its own button. A release would be expected to use Apple’s button itself; it is not used here, and no Apple logo is drawn.
-- Google’s brand guidelines page for this feature, as read on 2026-12-15, covers only the relying party’s own logo and gives no button asset or required wording. “Verify with Google Wallet” is the feature’s name in Google’s documentation. No Google logo is drawn.
+Apple’s guidelines, as read on 2026-12-15, give no minimum size or clear space for this button. The app gives it the full width of the column and 60 points of height, the same as the button under it; the SDK also has a multi-line form it uses by itself when space is short.
+
+So an iPhone build today shows one button, “Scan your passport”, because no server advertises the format.
+
+**Android: always shown.** Google’s overview says its API cannot tell whether a person has a wallet or an ID, and to always provide a visible entry point. So “Verify with Google Wallet” is always shown, and when the server has not advertised a request it says in one line that the wallet isn’t available yet and goes on to the scan. Google publishes no button asset for this feature (its brand page covers only the relying party’s logo), and it recommends a generic label such as “Verify with digital ID” because other wallets may answer. The label here names Google Wallet because that was asked for; no Google logo is drawn.
+
+**Browser.** A browser cannot draw Apple’s SDK button. Apple’s pages for requesting an ID on the web were read and give no button artwork or terms for reproducing it, so the browser build draws a plain stand-in: black, a light outline, the same words, no Apple artwork. It is labelled a stand-in to assistive technology and here. It appears only when the mock is started with `MOCK_DIGITAL_ID=1`, and what it does is acted.
+
+Where a server does advertise a format, the wallet’s answer rides along with the chip read and is recorded only.
 
 The exact requests are in [login-gov-changes.md](login-gov-changes.md).
 
@@ -186,5 +202,5 @@ Before anyone could use this:
 7. Read real passports on real phones: several issue years, PACE and Basic Access Control, an iPhone and an Android phone.
 8. The server needs current country signing certificates from a source whose terms allow it, and revocation lists.
 9. Its own bundle identifier, icon and store records. An accessibility pass with VoiceOver and TalkBack. A privacy policy, and the NFC purpose string reviewed.
-10. Only if the wallet step is wanted: the registrations in [registration/](registration/README.md), which are Login.gov’s to make as the relying party. Apple’s can only be requested by the developer account’s **Account Holder**; Google’s form accepts Google’s terms, so it needs someone who can bind the organization.
+10. Only if the wallet step is wanted: the registrations in [registration/](registration/README.md), which are Login.gov’s to make as the relying party. Apple’s can only be requested by the developer account’s **Account Holder**; Google’s form accepts Google’s terms, so it needs someone who can bind the organization. Apple’s button appears only once the entitlement is granted, the merchant identifier is set at build time and the server advertises the format, so App Review screenshots of it need all three and a phone with a Digital ID.
 11. TestFlight: an App Store Connect record, a distribution certificate and profile with the NFC tag reading, App Attest and associated domains capabilities, an archive, then upload. Play: a Play Console record, an upload key, an `.aab`, internal testing first. None of this was started, and no account, record or signing setting was touched.
