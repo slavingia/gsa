@@ -169,6 +169,23 @@ export function filled(form: Form, typed: Typed, submit?: Submit, over: Record<s
   return pairs;
 }
 
+export type Fact = NonNullable<Block['facts']>[number];
+
+export function fold(body: Block[], links: Link[]) {
+  const rows = new Map<Fact, Link>();
+  const names = (label: string, value: string) => {
+    const [whole, name] = [label.trim().toLowerCase(), value.trim().toLowerCase()];
+    return !!name && whole.endsWith(name) && (whole.length === name.length || /[\s:,]$/.test(whole.slice(0, -name.length)));
+  };
+  for (const block of body)
+    for (const fact of block.type === 'facts' ? (block.facts ?? []) : []) {
+      const link = links.find((candidate) => !candidate.external && !!candidate.label && candidate.label !== candidate.text && ![...rows.values()].includes(candidate) && names(candidate.label, fact.value));
+      if (link) rows.set(fact, link);
+    }
+  const folded = new Set(rows.values());
+  return { rows, rest: links.filter((link) => !folded.has(link)) };
+}
+
 export function masked(mask: Field['mask'], text: string) {
   const digits = text.replace(/\D/g, '');
   if (mask === 'month' || mask === 'day') return digits.slice(0, 2);

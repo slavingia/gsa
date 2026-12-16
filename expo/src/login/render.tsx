@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import Svg, { Rect } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,7 +7,7 @@ import { Tap } from '../components/motion';
 import { Txt } from '../components/ui';
 import { C, type } from '../theme';
 import { code128c, runs } from './code128';
-import { initial, masked, shown, tick, type Block, type Field, type Form, type Link, SIGN_OUT, type Found, type Option, type Page, type Submit, type Typed } from './pages';
+import { fold, initial, masked, shown, tick, type Block, type Field, type Form, type Link, SIGN_OUT, type Found, type Option, type Page, type Submit, type Typed } from './pages';
 import { Alert, Button, Denim } from './ui';
 
 const SOFT = '#DCE5F6';
@@ -86,7 +86,7 @@ function Choice({ label, hint, checked, round, first, onPress }: { label: string
   );
 }
 
-function Blocks({ body }: { body: Block[] }) {
+function Blocks({ body, rows, onOpen }: { body: Block[]; rows: Map<object, Link>; onOpen: (link: Link) => void }) {
   const prose = body.some((block) => block.type === 'heading');
   return (
     <>
@@ -124,12 +124,26 @@ function Blocks({ body }: { body: Block[] }) {
         if (block.type === 'facts')
           return (
             <View key={index} style={{ borderRadius: 18, backgroundColor: '#FFFFFF' }}>
-              {(block.facts ?? []).map((fact, at) => (
-                <View key={at} style={{ marginLeft: 16, paddingRight: 16, paddingVertical: 10, borderTopWidth: at ? 1 : 0, borderColor: C.hair, gap: 2 }}>
-                  <Txt style={type(13.5, 18, 400, C.ink2)}>{fact.label}</Txt>
-                  <Txt style={type(17, 22, 600)}>{fact.value}</Txt>
-                </View>
-              ))}
+              {(block.facts ?? []).map((fact, at) => {
+                const link = rows.get(fact);
+                const row = { marginLeft: 16, paddingRight: 16, paddingVertical: 10, borderTopWidth: at ? 1 : 0, borderColor: C.hair, gap: 2 };
+                const words = (
+                  <>
+                    <Txt style={type(13.5, 18, 400, C.ink2)}>{fact.label}</Txt>
+                    <Txt style={type(17, 22, 600)}>{fact.value}</Txt>
+                  </>
+                );
+                return link ? (
+                  <Tap key={at} accessibilityRole="link" accessibilityLabel={link.label ?? fact.value} onPress={() => onOpen(link)} style={[row, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                    <View style={{ flex: 1, gap: 2 }}>{words}</View>
+                    <Svg width={9} height={16} viewBox="0 0 9 16">
+                      <Path d="M1.5 1.5 8 8l-6.5 6.5" stroke={C.ink2} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                    </Svg>
+                  </Tap>
+                ) : (
+                  <View key={at} style={row}>{words}</View>
+                );
+              })}
             </View>
           );
         if (block.type === 'list')
@@ -250,6 +264,7 @@ type Props = { page: Page; busy: boolean; error: string | null; onSend: (form: F
 export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const [typed, setTyped] = useState(() => initial(page));
+  const folded = fold(page.body, page.links);
   const leave = page.forms.find((form) => form.id === SIGN_OUT) ?? null;
   const drawn = page.forms.filter((form) => form !== leave);
   const main = drawn.find((form) => form.fields.some(shown)) ?? drawn[0] ?? null;
@@ -281,14 +296,14 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose 
             {page.heading}
           </Txt>
           {said ? <Alert>{said}</Alert> : null}
-          <Blocks body={page.body} />
+          <Blocks body={page.body} rows={folded.rows} onOpen={onOpen} />
           {drawn.map((form, index) => (
             <Fields key={index} form={form} typed={typed} set={setTyped} focus={form === main && !said && form.fields.filter(shown).length <= 2} onLookup={onLookup} />
           ))}
           {others.map(({ form, submit }, index) => (
             <Button key={index} outline label={submit.label} disabled={busy} onPress={() => onSend(form, typed, submit)} />
           ))}
-          {page.links.map((link, index) =>
+          {folded.rest.map((link, index) =>
             link.external && /^https?:/i.test(link.href) ? (
               <View key={index} accessible accessibilityLabel={`${link.text}, at ${link.href.replace(/^https?:\/\//i, '')}`} style={{ alignItems: 'center', gap: 2, paddingVertical: 6 }}>
                 <Txt style={type(16, 22, 600, '#FFFFFF')}>{link.text}</Txt>

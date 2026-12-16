@@ -13,7 +13,7 @@ import { code128c, runs } from './code128';
 import { flagsOf, unsupported } from './passkey';
 import { answerWebauthn, type Signer } from './credential';
 import { handoff } from './handoff';
-import { connect, filled, initial, masked, read, shown, SIGN_OUT, tick, type Form, type Page, type Pages } from './pages';
+import { connect, filled, initial, fold, masked, read, shown, SIGN_OUT, tick, type Form, type Page, type Pages } from './pages';
 
 const servers: HttpServer[] = [];
 after(() => servers.forEach((s) => s.close()));
@@ -227,6 +227,13 @@ test('a passkey is made and used natively from the description: no page script, 
   assert.deepEqual([page.screen, page.body[0].facts?.map((f) => f.label)], ['methods', ['Passkey']]);
   assert.deepEqual(page.forms.map((form) => form.id), [SIGN_OUT]);
   assert.deepEqual(page.links.filter((link) => link.text === 'Manage').map((link) => link.label), ['Manage: Login app on this phone']);
+  const fact = page.body.find((block) => block.type === 'facts')!.facts![0];
+  const inRow = fold(page.body, page.links);
+  assert.equal(inRow.rows.get(fact)?.label, 'Manage: Login app on this phone');
+  assert.ok(!inRow.rest.some((link) => link.text === 'Manage'), 'a link that names a row is drawn as the row');
+  const stray = [{ text: 'Manage', label: 'Manage: Security key', href: '/manage/method/9' }, { text: 'Manage', href: '/manage/method/8' }, { text: 'Help', label: 'Help with Login app on this phone', href: 'https://example.com/help', external: true }];
+  const apart = fold(page.body, stray);
+  assert.deepEqual([apart.rows.size, apart.rest], [0, stray], 'a link that names no row, has no label or leaves the site stays a link');
   const manage = await to.open(page.links.find((link) => link.text === 'Manage')!.href);
   assert.deepEqual(manage.forms[0].submits, [{ label: 'Delete this method', primary: false }]);
   const stuck = await to.send(manage.forms[0], initial(manage), manage.forms[0].submits[0]);

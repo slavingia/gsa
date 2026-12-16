@@ -252,7 +252,7 @@ Version 1 in the fork draft carries the heading, alert, errors and each form's f
 | `fields[].type: "lookup"` with `lookup: {path, param}` | A search box: the app posts `{<param>: <what was typed>}` as JSON to `path` (same origin only, with the CSRF and attestation headers), draws `results: [{value, label, hint}]` as choices and shows `message` when there is one, and posts the chosen `value` under the field's name untouched | The Post Office search, `POST /verify/in_person/location/search` |
 | `fields[].group`, `input_mode`, `pattern` | `input_mode: numeric` picks the number pad. Masks `month`, `day` and `year` are the parts of a date asked for as three fields | The fieldset legend and the input's attributes |
 | A form with `id: "sign_out"` | Drawn as "Sign out" at the top of the page, not among the page's buttons | Added to every signed-in description |
-| `links[].label` | Shown in place of `text`, and read by the screen reader | The link's accessible name, where it differs |
+| `links[].label` | Read by the screen reader. A link whose label ends with the value of a `facts` row becomes that row; otherwise the label is shown in place of `text` | The link's accessible name, where it differs |
 | A long `select` | More than five options collapse to one row that opens the list (the states) | |
 | `submits[].primary: false` | Never the filled button (deleting a sign-in method) | The button's class |
 | `body[].type: "heading"` | A second-level heading | `<h2>`, `<h3>` |
@@ -319,7 +319,7 @@ Five things were found while bringing the app in line. The draft fixed the first
 
 1. **Sign out.** Every signed-in description now ends with a form `id: "sign_out"` (`DELETE /logout`, one button, `primary: false`). The app draws that form's button at the top of the page and nowhere else, and no longer knows `/logout` itself. A described form whose `method` is not `get` or `post` and that has no `_method` field is posted with `_method` set to its method.
 2. **The account's navigation.** Links in the navigation beside an account page are appended to `links`, so `/account` leads to sign-in methods and deletion.
-3. **"Manage".** A link keeps `text` and gains `label` where the page has an accessible name ("Manage: Authentication app"). The app shows the label and uses it as the accessibility label.
+3. **"Manage".** A link keeps `text` and gains `label` where the page has an accessible name ("Manage: Authentication app"). Where a label names a row of a `facts` block on the same page, the app draws the row itself as the link, with a chevron and the label as its accessibility label, and does not draw the link again. A labelled link that names no row is drawn as a link showing its label.
 4. **Date parts.** Month, day and year fields carry `mask` `month`, `day` or `year`; `date` means a whole date. The app takes two, two and four digits.
 5. **`user_verification: "discouraged"`** is the website's own setting. The app passes it to the system as given; an iPhone passkey verifies the person regardless.
 
