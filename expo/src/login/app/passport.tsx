@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { evidenceFrom } from '../../chip/evidence';
+import { activeChallenge, evidenceFrom } from '../../chip/evidence';
 import type { Progress } from '../../chip/reader';
 import { ChipField } from '../../components/chip-field';
 import { Sheet } from '../../components/ui';
 import { feel } from '../../feel';
+import { on } from '../../flags';
 import { useShort } from '../../frame';
 import type { Outcome } from '../handoff';
 import { available, emulated, read } from '../reader';
@@ -64,7 +65,7 @@ export default function Passport() {
       const chip = await read(emulated ? null : { documentNumber: number, birthDate: born, expiryDate: expires }, (step, fraction) => {
         const [from, until] = SPAN[step];
         setBusy({ line: STEP[step], progress: from + (until - from) * (fraction ?? 0) });
-      });
+      }, on('boundActiveAuthentication') ? { activeChallenge: activeChallenge(session.nonce) } : undefined);
       setBusy({ line: 'Sending', progress: 0.94 });
       const result = await to.submit(session.uuid, { ...evidenceFrom(chip, session.nonce, session.portrait), ...(shared ? { digital_id: shared.presentation } : {}) });
       if (result.verified) arrive(null);

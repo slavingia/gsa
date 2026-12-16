@@ -46,27 +46,78 @@ POST /api/verify/passport_chip          Content-Type: application/json, X-Login-
   "sod": "<base64 EF.SOD, the document security object>",
   "data_groups": { "1": "<base64 DG1>", "14": "<base64 DG14>", "15": "<base64 DG15>" },
   "device": { "access": "PACE" | "BAC", "clone_checks": [ { "method": "Chip Authentication" | "Active Authentication", "ok": true } ] },
+  "active_authentication": { "signature": "<base64>" }     present when the chip has DG15
   "digital_id": { "format": "…", "response": "…" }          optional
 }
--> 200 { "verified": true }          may add "next": "selfie"
+-> 200 { "verified": true }          may add "next": "selfie", "images_nonce": "…"
 -> 422 { "verified": false, "error": "<code>" }
 -> 404 / 410 / 429 as above
 ```
 
 - `data_groups` holds only the groups the chip has among 1, 14 and 15, and `"2"` (the photo) only when the server asked with `portrait: true`.
 - The answer carries no personal data and no address to go to. The app shows “Return to your browser” itself. The name and date of birth go into the `DocumentCaptureSession` result, where the browser’s signed-in session reads them as it does after a photo upload.
-- `error` is one of `attestation`, `nonce`, `clone_check`, `data_group_hash`, `signature`, `untrusted`, `expired_certificate`, `revoked`, `mrz`, `expired_document`, `unsupported_document`, `data_group_missing`, `portrait_missing`, `malformed`, `chip_read_missing`, or a code starting with `digital_id`. The app has a sentence for each (`REFUSED` in `expo/src/login/handoff.ts`) and a general one for a code it does not know. A missing attestation header is `422` with `attestation`.
+- `error` is one of `attestation`, `nonce`, `clone_check`, `active_authentication`, `data_group_hash`, `signature`, `untrusted`, `expired_certificate`, `revoked`, `mrz`, `expired_document`, `unsupported_document`, `data_group_missing`, `portrait_missing`, `malformed`, `chip_read_missing`, or a code starting with `digital_id`. The app has a sentence for each (`REFUSED` in `expo/src/login/handoff.ts`) and a general one for a code it does not know. A missing attestation header is `422` with `attestation`.
 - No authenticity token: the request does not act on an account session.
 
 **Attestation.** The header is the one described further down, with one difference: `client_data.challenge` is the chip nonce itself, not a value from `/api/internal/app_attestation/challenge`. `client_data` also signs the method, the path and the SHA-256 of the exact JSON body, so it covers the evidence. This is the request where attestation matters most: the server can check the country’s signature itself, but only the phone can check that the chip is not a copy.
 
-**The copy check.** At least one clone check must be reported and all must be `ok`. The server cannot repeat Chip Authentication. It could check Active Authentication itself if the phone derived the chip’s eight-byte challenge from the nonce and forwarded the chip’s signature. The app does not do that yet: `activeAuthenticate` in `expo/src/chip/activeauth.ts` draws a random challenge, and threading the nonce through `readPassport` and returning the signature is a small change that was left for when it can be tried on a real passport. Until then the copy check rests on attestation.
+**The copy check.** At least one clone check must be reported and all must be `ok`. The server cannot repeat Chip Authentication, so for that it rests on attestation. It can check Active Authentication itself, and with the `boundActiveAuthentication` flag on (it is, in the production profile) the app gives it what it needs:
+
+- The app does not draw a random challenge. It sends the chip `RND.IFD` = the first 8 bytes of `SHA-256("login-passport-chip-active-authentication-v1:" + nonce)`, the string in ASCII and the nonce exactly as the GET returned it.
+- It forwards the chip’s answer to `INTERNAL AUTHENTICATE` unchanged as `active_authentication.signature`, base64. It sends the field only when the chip has data group 15.
+- The server derives the same 8 bytes from the nonce it issued, takes the public key from DG15 (after checking DG15’s hash against the security object), and verifies. For an EC key the signature is plain `r || s` (BSI TR-03111) over the 8 bytes, with the hash named in DG14’s `ActiveAuthenticationInfo`; if none is named, try the one that fits the curve’s size first and then the others. For an RSA key it is ISO/IEC 9796-2 scheme 1 with partial recovery: open the signature with the public key (the standard lets the chip send the smaller of the result and the modulus less the result, so try both), expect header `6A`, trailer `BC` (SHA-1) or `xxCC` (`34` SHA-256, `35` SHA-512, `36` SHA-384, `38` SHA-224), and the digest must equal the hash of the recovered `M1` followed by the 8 bytes (Doc 9303 part 11, section 6.1).
+- If DG15 is among the data groups and the signature is missing or does not verify, the answer is `422` with `active_authentication`. If the chip has no DG15 the field is absent and nothing changes.
+
+`verifyActiveAuthentication` in `expo/src/chip/activeauth.ts` and `checkEvidence` in `expo/src/chip/evidence.ts` are that check in this repo, and the mock (`chipSigned` in `idp-mock/rails.mjs`) does it with Node’s own crypto. It has run against this repo’s emulated chip, EC and RSA. It has not run against a real passport: the read that was proven on one drew a random challenge, and the concept profile still does. Eight bytes is all the protocol allows, so the binding is 64 bits; the nonce is single-use and expires in five minutes.
 
 **Which passports.** The draft’s issuing-source check passes only U.S. passports today, and the choice appears only on the choose-your-ID page. The app reads any ICAO chip; the server decides.
 
+### After the chip: the photo page and the selfie
+
+The chip read is worth sending by itself: it is the strongest evidence that the passport is genuine, whether or not the session goes on to full verification. When the session needs a face match, the app can finish it without sending the person back to the browser (flag `selfie`, on in the production profile, iPhone only so far).
+
+How the website does this today (identity-idp at the reference commit, read 2026-12-15): the browser posts the document image and the selfie together to `POST /api/verify/images` (`Idv::ImageUploadsController`, `Idv::ApiImageUploadForm`), for a passport as `passport` and `selfie` with a `*_image_metadata` JSON string for each. The vendor (LexisNexis TrueID by default, per `config/application.yml.default`) checks the page image, judges liveness from the selfie and matches the face against the printed portrait. identity-idp compares nothing itself. When a face match is required the form also refuses images whose metadata does not say `"source": "acuant"`, which is the web capture SDK; that SDK and its native counterparts are proprietary and are not in this app.
+
+So the app acts as a native capture client for the same session. It asks for two photographs and sends them once:
+
+```
+POST /api/verify/passport_chip/images   Content-Type: application/json, X-Login-App: 1, X-Login-App-Attestation: v1.…, the cookie
+{
+  "document_capture_session_uuid": "<uuid>",
+  "nonce": "<images_nonce from the chip answer, or from the last refusal>",
+  "passport": "data:image/jpeg;base64,…",          the photo page, back camera
+  "selfie": "data:image/jpeg;base64,…",            front camera
+  "passport_image_metadata": "{\"width\":…,\"height\":…,\"mimeType\":\"image/jpeg\",\"source\":\"login_app\",\"size\":…,\"captureAttempts\":1,\"fingerprint\":\"<base64url SHA-256 of the bytes>\",\"failedImageResubmission\":false}",
+  "selfie_image_metadata": "{ the same keys }"
+}
+-> 200 { "verified": true }
+-> 422 { "verified": false, "error": "<code>", "remaining_attempts": 2, "images_nonce": "<fresh>" }
+-> 404 / 410 / 429 as for the chip
+```
+
+- The chip answer that leads here is `200 { "verified": true, "next": "selfie", "images_nonce": "…" }`. Without `next`, or with any other value, the app shows “Return to your browser” as before: a wallet ID was enough, or the server only wanted the chip.
+- The field names and the metadata keys are the existing form’s, so the route can hand its parameters to `Idv::ApiImageUploadForm` with `flow_path: "hybrid"`. The body is JSON with data URLs, which the form already reads (`Idv::DataUrlImage`), so that the attestation header can sign the exact bytes; its challenge is `nonce`.
+- The server would have to accept `"source": "login_app"` where it requires `"acuant"` today, and only on a request whose attestation verified. That is a policy decision for Login.gov and its vendor, not a code detail: the vendor’s liveness check was tuned on images from its own capture SDK.
+- `error` is one of `selfie_not_live`, `selfie_no_match`, `selfie_quality`, `document_image` (the page photo could not be read or did not pass), `document_mismatch` (the page’s machine readable zone is not the chip’s), `attempts` (none left), or `nonce`, `attestation`, `malformed` as for the chip. The app has a sentence for each.
+- `document_mismatch` is a check the server gains from having both: the zone the vendor reads off the page photo must equal data group 1 from the chip. It ties the photographed booklet to the chip that was read.
+- The app does no face matching. It runs the platform’s face detector on the selfie only to say “no face found” or “move closer” before sending (Vision on iPhone), keeps no template, and sends nothing but the two JPEGs. A match computed on the phone would prove nothing to the server.
+- Both photographs are taken straight into memory by the app’s own camera view (`expo/modules/login-device/ios/CameraView.swift`), never written to a file or the photo library, sent once, and dropped.
+
+Nothing on the server side of this exists in this repo beyond the mock (`idp-mock/rails.mjs`), which acts the outcomes. The route above is a proposal for the fork draft; nobody at Login.gov has seen it.
+
+**What each path proves.** Read against NIST SP 800-63A-4, section 4.2 (IAL2), on 2026-12-15; only what that section says is cited.
+
+| Path | What it proves | Level reached |
+| --- | --- | --- |
+| Chip read alone | The document is genuine and unaltered: “SUPERIOR evidence SHALL be validated through the cryptographic verification of the evidence contents and the issuing source”. One piece of SUPERIOR evidence satisfies evidence collection for IAL2. It says nothing about who is holding it. | Evidence collected and validated for IAL2. Not IAL2: verification is missing. |
+| Chip read, then page photo and selfie | The above, and the vendor’s automated comparison of the applicant’s live face with the portrait on the evidence: the Biometric Pathway’s “automated means to compare a facial image represented on or stored in the identity evidence … to a live sample provided by the applicant”. | IAL2, if Login.gov and its assessor accept the capture source. The comparison is against the printed portrait, as on the website today, not the chip’s. |
+| Wallet ID, then chip read | Possession of a credential behind the phone’s own unlock. The section’s Digital Evidence Pathway allows this for SUPERIOR evidence “through the use of a local activation factor and the presentation of a cryptographically verifiable attribute bundle”, and notes that ePassports themselves do not support it and “must be verified through one of the other pathways”. | Would be IAL2 by the Digital Evidence Pathway once the server can verify the presentation. Today it cannot: recorded only. |
+
+Whether a particular vendor result, capture source or wallet credential satisfies these is for Login.gov’s assessors to decide. The table is a reading of the text, not a conformance claim.
+
 ### Tying the person to the passport
 
-**This is the open problem of the first launch.** A chip read proves the passport is genuine. It does not prove the person holding the phone is the person in it, and nothing in this design or in the server draft does that yet.
+**A chip read proves the passport is genuine. It does not prove the person holding the phone is the person in it.** The section above is the route to that which exists today: the vendor’s face match against the photographed page. It is designed and acted here, and not built on any server.
 
 The obvious answer, comparing the website’s selfie with the photo in the chip, is not available today. identity-idp has no code that compares a selfie with a portrait: it sends the document images and the selfie to its vendor together and reads back a status. The options, and what each costs:
 
@@ -76,9 +127,9 @@ The obvious answer, comparing the website’s selfie with the photo in the chip,
 | An ID from the phone’s wallet, whose setup already tied a face to the passport | A server verifier for each wallet (HPKE, mdoc checks, trusted issuer certificates), and each vendor’s onboarding | The draft’s verifier refuses every presentation |
 | The chip read counts only as document evidence | Nothing new. The website’s existing photo-ID-and-selfie flow is still required afterwards | Works today, and makes the chip read an addition, not a shortcut |
 
-Until one of the first two exists, the third is what a first launch would be. The parts of the contract that prepare for the others:
+The photo-page-and-selfie step above is the third row done inside the app instead of the browser. The parts of the contract that prepare for the first two:
 
-**The chip’s photo.** If the server answers the `GET` with `portrait: true`, the app includes data group 2 and the server checks its hash against the security object; without it the answer is `422` `portrait_missing`. The draft keeps this off. The app takes no selfie.
+**The chip’s photo.** If the server answers the `GET` with `portrait: true`, the app includes data group 2 and the server checks its hash against the security object; without it the answer is `422` `portrait_missing`. The draft keeps this off.
 
 **An ID from the phone’s wallet, sent along with the chip read.** Optional, and recorded only: it never changes whether the read is accepted and does not replace the selfie. The server says which presentations it can check:
 
@@ -97,7 +148,7 @@ and the app adds to the `POST`:
 | `apple_identity_document` | iPhone, iOS 26.0 and later | PassKit’s Verify with Wallet: `PKIdentityAuthorizationController.requestDocument` with a `PKIdentityPhotoIDDescriptor` asking for given name, family name, date of birth, document number and document expiry, `intentToStore: .willNotStore`, the request nonce being the UTF-8 bytes of `nonce`, and the app’s Apple merchant identifier | base64 of `PKIdentityDocument.encryptedData`. Encrypted to the server by PassKit; the app cannot read it |
 | `openid4vp_dc_api` | Android | Hands the server’s `request` string, untouched, to Credential Manager (`GetDigitalCredentialOption`). The request would be OpenID4VP 1.0 over the Digital Credentials API, signed by the server with a certificate Google issued it, carrying the same `nonce` | The `credentialJson` string Credential Manager returns |
 
-The app shows a wallet button only for a format the `GET` advertises. The draft advertises `openid4vp_dc_api` never, because it does not write a signed request yet, so on Android the step cannot appear. Wallet errors are `digital_id_unsupported`, `digital_id_no_trusted_issuer`, `digital_id_format`, `digital_id_mismatch` and `chip_read_missing`; the app treats every code that starts with `digital_id` alike. A `200` may add `"next": "selfie"`, and the app’s last screen then says a photo of the face comes next.
+The app shows a wallet button only for a format the `GET` advertises. The draft advertises `openid4vp_dc_api` never, because it does not write a signed request yet, so on Android the step cannot appear. Wallet errors are `digital_id_unsupported`, `digital_id_no_trusted_issuer`, `digital_id_format`, `digital_id_mismatch` and `chip_read_missing`; the app treats every code that starts with `digital_id` alike. A `200` may add `"next": "selfie"`; the iPhone app then takes the two photographs itself, and an Android build, which has no camera step yet, says a photo of the face comes next on the website.
 
 Later, not in this version: Samsung Wallet. It holds U.S. state driver’s licenses, not an ID made from a passport, and this app is about the passport. It also answers through its own relying-party kit and partner onboarding, not Credential Manager.
 
@@ -112,6 +163,7 @@ The mock offers a wallet step only when started with `MOCK_DIGITAL_ID=1`, takes 
 3. Passive authentication: each data group’s hash is in the security object, the document signer’s signature over it holds, and the signer chains to a country signing certificate the server trusts and has not revoked. `expo/src/chip/evidence.ts` in this repo is the same check, with tests.
 4. The machine readable zone’s check digits, the document type, and that the document has not expired.
 5. At least one clone check, all `ok`.
+6. When DG15 was sent, the chip’s Active Authentication signature over the challenge derived from the nonce.
 
 Then it stores a result on the `DocumentCaptureSession` and the poll turns to 200.
 

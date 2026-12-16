@@ -30,6 +30,7 @@ const REFUSED: Record<string, string> = {
   attestation: 'The server could not check that this is the real app on a real phone.',
   nonce: 'That took too long. Open the link from the website again.',
   clone_check: 'The chip could not prove it is not a copy.',
+  active_authentication: 'The chip’s own signature did not hold. Try the read again.',
   data_group_hash: 'What the chip sent does not match its own signature.',
   signature: 'The signature in the chip does not hold.',
   untrusted: 'The server does not recognise who signed this passport.',

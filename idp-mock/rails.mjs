@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { constants, createHash, createPublicKey, publicEncrypt, randomBytes, randomUUID, timingSafeEqual, verify } from 'node:crypto';
 
 import { HEADER, RESULT } from '../attest/header.mjs';
 import { ApiError } from './core.mjs';
@@ -28,6 +28,34 @@ const SELECTION_TO_METHOD = { webauthn_platform: 'webauthn', auth_app: 'totp', b
 const METHOD_TO_SELECTION = { webauthn: 'webauthn_platform', totp: 'auth_app', backup_code: 'backup_code', sms: 'sms' };
 
 const DIGESTS = ['sha1', 'sha224', 'sha256', 'sha384', 'sha512'];
+
+const BOUND = 'login-passport-chip-active-authentication-v1:';
+const TRAILERS = { 0x33: 'sha1', 0x34: 'sha256', 0x35: 'sha512', 0x36: 'sha384', 0x38: 'sha224' };
+
+export function chipSigned(dg15, signature, nonce) {
+  if (typeof signature !== 'string' || !signature) return false;
+  try {
+    const sent = Buffer.from(signature, 'base64');
+    const challenge = createHash('sha256').update(`${BOUND}${nonce}`, 'latin1').digest().subarray(0, 8);
+    const long = dg15[1] & 0x80 ? 2 + (dg15[1] & 0x7f) : 2;
+    const key = createPublicKey({ key: dg15.subarray(long), format: 'der', type: 'spki' });
+    if (key.asymmetricKeyType === 'ec') return DIGESTS.some((digest) => verify(digest, challenge, { key, dsaEncoding: 'ieee-p1363' }, sent));
+    if (key.asymmetricKeyType !== 'rsa') return false;
+    const direct = publicEncrypt({ key, padding: constants.RSA_NO_PADDING }, sent);
+    const modulus = BigInt(`0x${Buffer.from(key.export({ format: 'jwk' }).n, 'base64url').toString('hex')}`);
+    const other = Buffer.from((modulus - BigInt(`0x${direct.toString('hex')}`)).toString(16).padStart(direct.length * 2, '0'), 'hex');
+    return [direct, other].some((opened) => {
+      const last = opened[opened.length - 1];
+      const digest = last === 0xbc ? 'sha1' : last === 0xcc ? TRAILERS[opened[opened.length - 2]] : null;
+      if (!digest || opened[0] !== 0x6a) return false;
+      const size = createHash(digest).digest().length;
+      const end = opened.length - (last === 0xbc ? 1 : 2);
+      return timingSafeEqual(opened.subarray(end - size, end), createHash(digest).update(opened.subarray(1, end - size)).update(challenge).digest());
+    });
+  } catch {
+    return false;
+  }
+}
 
 function passportClaims(dg1) {
   const at = dg1.indexOf(Buffer.from([0x5f, 0x1f]));
@@ -310,6 +338,8 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
             const claims = passportClaims(dg1);
             if (!claims) return refuse('unsupported_document');
             if (new Date(`${claims.document_expires}T23:59:59Z`).getTime() < now()) return refuse('expired_document');
+            const dg15 = groups.find(([number]) => number === '15')?.[1];
+            if (dg15 && !chipSigned(dg15, body.active_authentication?.signature, issued.nonce)) return refuse('active_authentication');
             const checks = body.device?.clone_checks ?? [];
             if (!checks.length || !checks.every((c) => c.ok === true)) return refuse('clone_check');
             const shown = body.digital_id;

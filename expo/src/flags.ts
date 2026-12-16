@@ -4,6 +4,7 @@ export const FLAGS = {
   appHandoff: { concept: false, production: true },
   passportChip: { concept: true, production: true },
   deviceAttestation: { concept: false, production: true },
+  boundActiveAuthentication: { concept: false, production: true },
   walletId: { concept: false, production: true },
   signIn: { concept: true, production: false },
   createAccount: { concept: true, production: false },

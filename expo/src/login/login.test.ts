@@ -5,9 +5,10 @@ import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 
 import { testAndroid, testApple } from '../../../attest/fixtures.mjs';
+import { chipSigned } from '../../../idp-mock/rails.mjs';
 import { createApp } from '../../../idp-mock/server.mjs';
-import { readSample } from '../chip';
-import { checkEvidence, evidenceFrom, type Evidence } from '../chip/evidence';
+import { readSample, readSampleCard } from '../chip';
+import { activeChallenge, checkEvidence, evidenceFrom, type Evidence } from '../chip/evidence';
 import { SAMPLE_ANCHOR } from '../chip/sample';
 import { nodeTransport } from '../../scripts/login-http';
 import { attested, type Attestor } from './attested';
@@ -286,6 +287,8 @@ async function website(base: string) {
   return { start, poll };
 }
 
+const signed = (nonce: string) => readSample({ activeChallenge: activeChallenge(nonce) });
+
 test('the website hands off to the app, the app sends a chip read, and the website carries on', async () => {
   const base = await mock({ app: 'https://app.example/' });
   const site = await website(base);
@@ -296,9 +299,9 @@ test('the website hands off to the app, the app sends a chip read, and the websi
   const asked = await app.begin(uuid);
   assert.deepEqual({ portrait: asked.portrait, wallets: asked.wallets }, { portrait: false, wallets: { apple: false, openid4vp: null } });
   const read = await readSample();
-  const evidence = evidenceFrom(read, asked.nonce);
+  const evidence = evidenceFrom(await signed(asked.nonce), asked.nonce);
   assert.deepEqual(Object.keys(evidence.data_groups).sort(), ['1', '14', '15']);
-  assert.deepEqual(Object.keys(evidenceFrom(read, asked.nonce, true).data_groups).sort(), ['1', '14', '15', '2']);
+  assert.deepEqual(Object.keys(evidenceFrom(await signed(asked.nonce), asked.nonce, true).data_groups).sort(), ['1', '14', '15', '2']);
 
   const verdict = checkEvidence(evidence, [SAMPLE_ANCHOR]);
   assert.deepEqual(verdict.reasons, []);
@@ -318,15 +321,40 @@ test('the website hands off to the app, the app sends a chip read, and the websi
   assert.equal(replay.verified === false && replay.code, 'nonce');
 
   const fresh = await app.begin(uuid);
-  const copy = await app.submit(uuid, { ...evidenceFrom(read, fresh.nonce), device: { access: 'PACE', clone_checks: [] } });
+  const copy = await app.submit(uuid, { ...evidenceFrom(await signed(fresh.nonce), fresh.nonce), device: { access: 'PACE', clone_checks: [] } });
   assert.equal(copy.verified === false && copy.code, 'clone_check');
 
+  assert.equal(evidence.active_authentication?.signature.length, 88);
+  assert.equal(evidenceFrom(read, asked.nonce).active_authentication, undefined);
+  assert.deepEqual(checkEvidence(evidenceFrom(read, asked.nonce), [SAMPLE_ANCHOR], new Date(), { requireBound: true }).reasons, ['The chip’s signature over this request was not sent']);
+  assert.deepEqual(checkEvidence({ ...evidence, nonce: 'another' }, [SAMPLE_ANCHOR]).reasons, ['The chip’s signature over this request does not hold']);
+
+  const unbound = await app.begin(uuid);
+  const loose = await app.submit(uuid, evidenceFrom(read, unbound.nonce));
+  assert.deepEqual(loose, { verified: false, code: 'active_authentication', error: 'The chip’s own signature did not hold. Try the read again.' });
+  const moved = await app.begin(uuid);
+  const borrowed = await app.submit(uuid, { ...evidenceFrom(read, moved.nonce), active_authentication: evidence.active_authentication });
+  assert.equal(borrowed.verified === false && borrowed.code, 'active_authentication');
+
   const last = await app.begin(uuid);
-  assert.deepEqual(await app.submit(uuid, evidenceFrom(read, last.nonce)), { verified: true, next: null });
+  assert.deepEqual(await app.submit(uuid, evidenceFrom(await signed(last.nonce), last.nonce)), { verified: true, next: null });
   assert.equal(await site.poll(), 200);
   const again = await app.begin(uuid);
-  const twice = await app.submit(uuid, evidenceFrom(read, again.nonce));
+  const twice = await app.submit(uuid, evidenceFrom(await signed(again.nonce), again.nonce));
   assert.equal(twice.verified === false && twice.code, 'nonce');
+});
+
+test('the server side can check the chip’s own signature over the nonce, for an EC key and an RSA key', async () => {
+  for (const read of [readSample, readSampleCard]) {
+    const bound = await read({ activeChallenge: activeChallenge('nonce-one') });
+    const signature = base64(bound.raw.activeSignature!);
+    const dg15 = Buffer.from(bound.raw.files[15]);
+    assert.equal(bound.clone.checks.find((c) => c.method === 'Active Authentication')?.ok, true);
+    assert.equal(chipSigned(dg15, signature, 'nonce-one'), true);
+    assert.equal(chipSigned(dg15, signature, 'nonce-two'), false);
+    assert.equal(chipSigned(dg15, undefined, 'nonce-one'), false);
+    assert.equal((await read()).raw.activeSignature, undefined);
+  }
 });
 
 test('a link that is unknown or malformed gets nowhere, and a nonce belongs to the client that asked for it', async () => {
@@ -341,10 +369,10 @@ test('a link that is unknown or malformed gets nowhere, and a nonce belongs to t
   const { nonce } = await app.begin(uuid);
   const read = await readSample();
   const thief = handoff(base, nodeTransport());
-  const taken = await thief.submit(uuid, evidenceFrom(read, nonce));
+  const taken = await thief.submit(uuid, evidenceFrom(await signed(nonce), nonce));
   assert.equal(taken.verified === false && taken.code, 'nonce');
   assert.equal(await site.poll(), 202);
-  assert.deepEqual(await app.submit(uuid, evidenceFrom(read, nonce)), { verified: true, next: null });
+  assert.deepEqual(await app.submit(uuid, evidenceFrom(await signed(nonce), nonce)), { verified: true, next: null });
 });
 
 test('when the server checks attestation, the chip nonce is the challenge and an unattested read is refused', async () => {
@@ -355,7 +383,8 @@ test('when the server checks attestation, the chip nonce is the challenge and an
   const read = await readSample();
 
   const plain = handoff(base, nodeTransport());
-  const refused = await plain.submit(uuid, evidenceFrom(read, (await plain.begin(uuid)).nonce));
+  const plainNonce = (await plain.begin(uuid)).nonce;
+  const refused = await plain.submit(uuid, evidenceFrom(await signed(plainNonce), plainNonce));
   assert.deepEqual(refused, { verified: false, code: 'attestation', error: 'The server could not check that this is the real app on a real phone.' });
 
   let kept: string | null = null;
@@ -366,7 +395,8 @@ test('when the server checks attestation, the chip nonce is the challenge and an
     return inner(request);
   };
   const genuine = handoff(base, attested(counted, appleAttestor(phone), base, { get: () => kept, set: (value) => (kept = value) }));
-  assert.deepEqual(await genuine.submit(uuid, evidenceFrom(read, (await genuine.begin(uuid)).nonce)), { verified: true, next: null });
+  const genuineNonce = (await genuine.begin(uuid)).nonce;
+  assert.deepEqual(await genuine.submit(uuid, evidenceFrom(await signed(genuineNonce), genuineNonce)), { verified: true, next: null });
   assert.equal(challenges, 0);
   assert.equal(await site.poll(), 200);
 });
@@ -380,7 +410,7 @@ test('an ID from a wallet rides along with the chip read, is only recorded, and 
   const asked = await app.begin(first);
   assert.equal(asked.wallets.apple, false);
   assert.equal(refusal('digital_id_no_trusted_issuer'), refusal('digital_id_mismatch'));
-  const sent = await app.submit(first, { ...evidenceFrom(read, asked.nonce), digital_id: { format: 'harness', response: `apple:${asked.nonce}` } });
+  const sent = await app.submit(first, { ...evidenceFrom(await signed(asked.nonce), asked.nonce), digital_id: { format: 'harness', response: `apple:${asked.nonce}` } });
   assert.deepEqual(sent, { verified: true, next: null });
 
   const open = await mock({ digitalId: true, portrait: true });
@@ -391,13 +421,13 @@ test('an ID from a wallet rides along with the chip read, is only recorded, and 
   assert.equal(again.portrait, true);
   assert.equal(again.wallets.apple, true);
   assert.equal(JSON.parse(again.wallets.openid4vp!).requests[0].data.nonce, again.nonce);
-  const missing = await other.submit(second, evidenceFrom(read, again.nonce));
+  const missing = await other.submit(second, evidenceFrom(await signed(again.nonce), again.nonce));
   assert.equal(missing.verified === false && missing.code, 'portrait_missing');
   const real = await other.begin(second);
-  const bad = await other.submit(second, { ...evidenceFrom(read, real.nonce, true), digital_id: 'AAAA' as never });
+  const bad = await other.submit(second, { ...evidenceFrom(await signed(real.nonce), real.nonce, true), digital_id: 'AAAA' as never });
   assert.equal(bad.verified === false && bad.code, 'digital_id_format');
   const final = await other.begin(second);
-  assert.deepEqual(await other.submit(second, { ...evidenceFrom(read, final.nonce, true), digital_id: { format: 'harness', response: `google:${final.nonce}` } }), { verified: true, next: null });
+  assert.deepEqual(await other.submit(second, { ...evidenceFrom(await signed(final.nonce), final.nonce, true), digital_id: { format: 'harness', response: `google:${final.nonce}` } }), { verified: true, next: null });
   assert.equal(await two.poll(), 200);
 });
 

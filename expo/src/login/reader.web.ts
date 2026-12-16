@@ -1,5 +1,5 @@
 import { readSample } from '../chip';
-import type { ChipKey, ChipRead, Progress } from '../chip/reader';
+import type { ChipKey, ChipRead, Progress, ReadOptions } from '../chip/reader';
 
 export const emulated = true;
 
@@ -16,10 +16,10 @@ const PACE: [Parameters<Progress>[0], number | undefined][] = [
   ['checking', 0.5],
 ];
 
-export const read = async (_key: ChipKey | null, onProgress: Progress): Promise<ChipRead> => {
+export const read = async (_key: ChipKey | null, onProgress: Progress, options?: ReadOptions): Promise<ChipRead> => {
   for (const [step, fraction] of PACE) {
     onProgress(step, fraction);
     await new Promise((done) => setTimeout(done, 260));
   }
-  return readSample();
+  return readSample(options);
 };
