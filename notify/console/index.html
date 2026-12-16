@@ -91,6 +91,8 @@ const base = (id) => `/console/api/integrations/${id}`;
 
 function signOut() {
   state.session = null;
+  state.flash = null;
+  state.draft = null;
   sessionStorage.removeItem('console-session');
   render();
 }
@@ -130,6 +132,7 @@ async function signIn() {
         sessionStorage.setItem('console-session', JSON.stringify(state.session));
         state.integration = state.session.integrations[0]?.id;
         state.tab = 'overview';
+        state.flash = null;
         await load();
       } }, `${s.name}`), ' ', h('span', { class: 'soft' }, s.reviewer ? 'Reviewer at Login.gov' : s.email))) : h('p', { class: 'error' }, 'The console is off: this service is not in demo mode. Integrations manage notifications through the API.')),
   );
