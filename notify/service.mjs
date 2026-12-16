@@ -239,7 +239,7 @@ export class Service {
   }
 
   facts(n) {
-    return { notification: n.id, agency: n.agency, recipient: n.recipient, template: n.template, category: n.category, state: n.state, bytes: Object.values(n.envelopes).reduce((sum, e) => sum + e.ct.length, 0) };
+    return { notification: n.id, agency: n.agency, recipient: n.recipient, template: n.template, category: n.category, state: n.state, receipt: n.receipt || undefined, bytes: Object.values(n.envelopes).reduce((sum, e) => sum + e.ct.length, 0) };
   }
 
   view(n) {
@@ -297,7 +297,8 @@ export class Service {
   }
 
   auditFor(agency) {
-    return this.entries.filter((e) => e?.agency === agency.id).map(({ seq, at, actor, action, notification, template, category, state, hash }) => ({ seq, at, actor: actor.startsWith('device:') ? 'recipient' : actor.startsWith('reviewer:') ? 'login.gov' : actor, action, notification, template, category, state, hash }));
+    // An agency's view of the log follows the same rule as a notice's state: without a receipt, an open is not shown.
+    return this.entries.filter((e) => e?.agency === agency.id && (e.action !== 'opened' || e.receipt)).map(({ seq, at, actor, action, notification, template, category, state, hash }) => ({ seq, at, actor: actor.startsWith('device:') ? 'recipient' : actor.startsWith('reviewer:') ? 'login.gov' : actor, action, notification, template, category, state, hash }));
   }
 
   move(notice, state, actor = 'service') {

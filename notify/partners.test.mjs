@@ -220,6 +220,22 @@ test('Login.gov can pause a template or an integration, and what was waiting is 
   assert.throws(() => service.suspend('sam-okafor', 'login', {}), refused('security'));
 });
 
+test('the log an agency reads does not say a notice was opened unless its template has a receipt', async () => {
+  const w = await world();
+  const { service } = w;
+  for (const [id, template, category] of [['irs', 'refund-update', 'status'], ['va', 'appointment-soon', 'action_required']]) {
+    const agency = service.agencies.get(id);
+    const sent = service.send(agency, `open-key-${id}`, await w.sealed(id, template, category, w.signing[id].privateJwk));
+    await service.tick();
+    service.ack(w.device, sent.id, 'delivered');
+    service.ack(w.device, sent.id, 'opened');
+  }
+  const actions = (id) => service.auditFor(service.agencies.get(id)).map((e) => e.action);
+  assert.deepEqual(actions('irs'), ['send', 'sent', 'pushed', 'delivered']);
+  assert.deepEqual(actions('va'), ['send', 'sent', 'pushed', 'delivered', 'opened']);
+  assert.ok(!JSON.stringify(service.auditFor(service.agencies.get('irs'))).includes('opened'));
+});
+
 test('usage is counted by month and nothing is charged', async () => {
   const w = await world();
   const { service } = w;
