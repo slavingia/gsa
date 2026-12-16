@@ -14,13 +14,15 @@ export type Field = {
   max_length?: number;
   required?: boolean;
   options?: Option[];
+  lookup?: { path: string; param: string };
 };
 export type Submit = { label: string; name?: string; value?: string; primary?: boolean };
 export type Form = { id: string; action: string; method: string; legend?: string; fields: Field[]; submits: Submit[] };
-export type Block = { type: 'text' | 'list' | 'code' | 'facts'; text?: string; items?: string[]; facts?: { label: string; value: string }[] };
+export type Block = { type: 'text' | 'heading' | 'list' | 'code' | 'facts' | 'barcode'; text?: string; items?: string[]; facts?: { label: string; value: string }[]; value?: string };
 export type Link = { text: string; href: string; external?: boolean };
 export type Step = { current: number; total: number; label?: string };
 export type Capture = { session: string; next: string };
+export type Webauthn = { kind: 'create' | 'get'; rp_id: string; challenge: string; user?: { id: string; name: string }; allow?: string[]; fields: Record<string, string>; form?: number };
 
 export type Page = {
   url: string;
@@ -33,8 +35,10 @@ export type Page = {
   body: Block[];
   forms: Form[];
   links: Link[];
-  script: boolean;
+  drawable: boolean;
   capture: Capture | null;
+  webauthn: Webauthn | null;
+  pending: string | null;
   signedIn: boolean;
   verified: boolean;
   email: string | null;
@@ -55,7 +59,8 @@ type Answer = {
   links?: Link[];
   script?: boolean;
   capture?: Capture | null;
-  data?: { email?: string; identity_verified?: boolean };
+  webauthn?: Webauthn | null;
+  data?: { email?: string; identity_verified?: boolean; pending?: string };
 };
 
 export const VERSIONS = [1, 2];
@@ -64,7 +69,7 @@ const FALLBACK: Submit[] = [{ label: 'Continue', primary: true }];
 
 export function read(url: string, type: string | null | undefined, body: string): Page {
   const path = new URL(url).pathname;
-  const outside: Page = { url, path, screen: 'outside', heading: '', alert: null, errors: [], step: null, body: [], forms: [], links: [], script: true, capture: null, signedIn: false, verified: false, email: null, csrf: null };
+  const outside: Page = { url, path, screen: 'outside', heading: '', alert: null, errors: [], step: null, body: [], forms: [], links: [], drawable: false, capture: null, webauthn: null, pending: null, signedIn: false, verified: false, email: null, csrf: null };
   if (!type?.includes('json')) return outside;
   let answer: Answer;
   try {
@@ -93,8 +98,10 @@ export function read(url: string, type: string | null | undefined, body: string)
     body: answer.body ?? [],
     forms,
     links: answer.links ?? [],
-    script: !!answer.script,
+    drawable: !answer.script,
     capture,
+    webauthn: answer.webauthn && (answer.webauthn.kind === 'create' || answer.webauthn.kind === 'get') && typeof answer.webauthn.challenge === 'string' && typeof answer.webauthn.rp_id === 'string' && answer.webauthn.fields ? answer.webauthn : null,
+    pending: answer.data?.pending ?? null,
     signedIn: answer.screen === 'account' || answer.screen === 'methods' || answer.screen.startsWith('idv_'),
     verified: !!answer.data?.identity_verified,
     email: answer.data?.email ?? null,
@@ -122,11 +129,13 @@ export function initial(page: Page): Typed {
   return typed;
 }
 
-export function filled(form: Form, typed: Typed, submit?: Submit): [string, string][] {
+export function filled(form: Form, typed: Typed, submit?: Submit, over: Record<string, string> = {}): [string, string][] {
   const pairs: [string, string][] = [];
   for (const field of form.fields) {
     if (field.type === 'submit' || field.type === 'button') continue;
-    if (field.type === 'hidden') pairs.push([field.name, field.value]);
+    if (field.name in over) {
+      if (!pairs.some(([name]) => name === field.name)) pairs.push([field.name, over[field.name]]);
+    } else if (field.type === 'hidden') pairs.push([field.name, field.value]);
     else if (field.type === 'checkbox') {
       if (typed.checks[tick(field)]) pairs.push([field.name, field.value]);
     } else if (field.type === 'radio') {
@@ -177,17 +186,18 @@ export function connect(base: string, transport: Transport) {
       }
     },
     open: (path: string) => page({ url: absolute(path), method: 'GET', headers: APP }),
-    send: (form: Form, typed: Typed, submit?: Submit) =>
+    send: (form: Form, typed: Typed, submit?: Submit, over?: Record<string, string>) =>
       form.method === 'get'
-        ? page({ url: `${absolute(form.action || '/')}?${filled(form, typed, submit).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&')}`, method: 'GET', headers: APP })
-        : page({ url: absolute(form.action || '/'), method: 'POST', form: filled(form, typed, submit), headers: APP }),
-    async sheet(path: string, csrf: string | null): Promise<string | null> {
+        ? page({ url: `${absolute(form.action || '/')}?${filled(form, typed, submit, over).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&')}`, method: 'GET', headers: APP })
+        : page({ url: absolute(form.action || '/'), method: 'POST', form: filled(form, typed, submit, over), headers: APP }),
+    async lookup(field: Field, query: string, csrf: string | null): Promise<Option[]> {
+      if (!field.lookup || new URL(absolute(field.lookup.path)).origin !== origin) return [];
       try {
-        const answer = await transport({ url: absolute('/api/internal/app_session/browser_link'), method: 'POST', json: { path }, headers: { ...APP, ...(csrf ? { 'X-CSRF-Token': csrf } : {}) } });
-        const link = answer.status === 200 ? (JSON.parse(answer.body) as { url?: string }).url : null;
-        return typeof link === 'string' && new URL(link).origin === origin ? link : null;
+        const answer = await transport({ url: absolute(field.lookup.path), method: 'POST', json: { [field.lookup.param]: query }, headers: { ...APP, ...(csrf ? { 'X-CSRF-Token': csrf } : {}) } });
+        const found = answer.status === 200 ? (JSON.parse(answer.body) as { results?: Option[] }).results : null;
+        return Array.isArray(found) ? found.filter((o) => typeof o.value === 'string' && typeof o.label === 'string').slice(0, 20) : [];
       } catch {
-        return null;
+        return [];
       }
     },
   };

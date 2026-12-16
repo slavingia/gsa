@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { test } from 'node:test';
 
-import { FLAGS, on, PRODUCTION_EXCLUDED, PRODUCTION_LATER, PRODUCTION_MODULES, PRODUCTION_ROUTES, profileOf, type Flag } from './flags';
+import { FLAGS, HARNESS_ONLY, on, PRODUCTION_EXCLUDED, PRODUCTION_LATER, PRODUCTION_MODULES, PRODUCTION_ROUTES, profileOf, type Flag } from './flags';
 import { ABOUT, PROFILES } from './profiles';
 
 const ROOT = resolve(__dirname, '..');
@@ -95,6 +95,7 @@ test('the phone build reaches only the modules on its list: no wallet, no sign-i
   assert.deepEqual(phone.filter((file) => PRODUCTION_EXCLUDED.includes(file) || later(file)), []);
   for (const banned of ['src/profiles.ts', 'src/store.ts', 'src/data.ts', 'src/scenarios.ts', 'src/idp/client.ts', 'src/idp/mock-inbox.tsx']) assert.ok(!phone.includes(banned), banned);
   assert.ok(!phone.some((file) => file.startsWith('src/app/')), 'no concept route');
+  assert.deepEqual(phone.filter((file) => HARNESS_ONLY.includes(file)), []);
   assert.ok(phone.includes('src/chip/nfc.ts') && phone.includes('src/login/handoff.ts') && phone.includes('src/login/attested.ts'));
 
   const harness = reach(entries, true);

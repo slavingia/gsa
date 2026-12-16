@@ -39,7 +39,7 @@ Eight types are declared in the build’s privacy manifest: these six and email 
 
 - Does the app collect or share user data? **Collects: yes. Shares with third parties: no** `[[UNLESS LOGIN.GOV’S FACE-MATCH VENDOR RECEIVES DATA DIRECTLY FROM THE APP; IN THIS DESIGN IT DOES NOT]]`.
 - Is all data encrypted in transit? **Yes** (HTTPS only; the build refuses any other server address).
-- Can users request deletion? `[[LOGIN.GOV’S ACCOUNT AND DATA DELETION PROCESS AND URL]]`
+- Can users request deletion? **Yes, in the app** (Delete account, after signing in) and on the website `[[LOGIN.GOV’S ACCOUNT AND DATA DELETION URL FOR THE PLAY FORM, AND WHAT IS RETAINED AFTER DELETION]]`
 - Data types: Personal info: Name; Email address; Phone number; Other info (date of birth, nationality, sex, Social Security number). Personal info: User IDs (passport number). `[[PLAY HAS NO TYPE FOR A PASSWORD; IT IS NOT DECLARED AS COLLECTED DATA UNDER PLAY’S DEFINITIONS, CONFIRM]]` Photos and videos: Photos (face picture, passport portrait). Device or other IDs (attestation key identifier). Each: collected, not shared, required, purpose App functionality (and Fraud prevention, security and compliance).
 - Not collected: location, financial info, health, messages, contacts, app activity, web browsing, app info and performance.
 

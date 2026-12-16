@@ -4,7 +4,11 @@
 
 > Login is the Login.gov app, published by the U.S. General Services Administration. A person can create a Login.gov account or sign in, and verify their identity with a passport chip or the ID in their wallet. Most people arrive from the website by a link while signing in to a government service; the app then does the ID step and returns them to the browser.
 >
-> Account creation inside the app creates a Login.gov account, which is free and is the same account the website uses. Deleting the account is done at `[[URL OF LOGIN.GOV’S DELETE-ACCOUNT PAGE; APPLE REQUIRES DELETION TO BE REACHABLE FROM AN APP THAT CREATES ACCOUNTS, SO A LINK OR A RENDERED PAGE FOR IT IS NEEDED BEFORE SUBMISSION]]`.
+> Account creation inside the app creates a Login.gov account, which is free and is the same account the website uses. The account can be deleted inside the app: after signing in, Delete account, then the password. App Store Review Guideline 5.1.1(v), Account Sign-In, reads “If your app supports account creation, you must also offer account deletion within the app” (read at developer.apple.com/app-store/review/guidelines on 16 December 2026). Sign-in methods can be seen, added and removed in the same place. `[[THE SERVER MUST RETURN THE ACCOUNT, SIGN-IN METHODS AND DELETE-ACCOUNT PAGES AS DESCRIPTIONS; SEE login-gov-changes.md. ON THIS BRANCH THEY RUN ONLY AGAINST THE MOCK]]`
+>
+> The app has no web views and opens no browser for any step. Rules of use and the privacy statement are shown as text in the app. `[[IF LOGIN.GOV DOES NOT RETURN THEM AS TEXT, THOSE TWO LINKS OPEN THE SYSTEM BROWSER]]`
+>
+> PIV and CAC sign-in is not offered in the app; the sign-in screen says to use the website for it.
 >
 > NFC: the app reads the contactless chip in the person’s own passport (ISO 7816 application A0000002471001) after they scan the photo page. The data goes to Login.gov over HTTPS and is not stored on the device.
 >
@@ -14,7 +18,7 @@
 >
 > Wallet ID: where available, the app asks the system wallet for the person’s ID with the system’s own sheet and button.
 >
-> Passkey: after verifying, the person may create a passkey for their Login.gov account. It becomes usable only after they confirm it in their browser.
+> Passkey: a person signed in inside the app can add face or touch unlock (a passkey, through the system’s own sheet) and sign in with it. A person who came from the website may create one after verifying; that one becomes usable only after they confirm it in their browser.
 
 `[[ATTACH: GSA’S AUTHORITY TO PUBLISH; A CONTACT WHO CAN ANSWER REVIEW QUESTIONS; THE DEMO INSTRUCTIONS BELOW]]`
 

@@ -1,19 +1,18 @@
 import { router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useEffect } from 'react';
+import { Linking } from 'react-native';
 
-import { useShort } from '../../frame';
-import { account, forget, leaveFor, open, park, send, useAccount } from '../account';
+import { feel } from '../../feel';
+import { account, fail, forget, leaveFor, open, park, send, useAccount } from '../account';
+import { webauthn } from '../device';
 import { PARAM } from '../handoff';
+import type { Form, Submit, Typed } from '../pages';
 import { Rendered } from '../render';
 import { pages } from '../session';
-import { Booklet, Button, Screen } from '../ui';
-
-const HOME = '/account';
+import { Button, Screen } from '../ui';
 
 export default function Flow() {
   const { page, turn, busy, error } = useAccount();
-  const short = useShort();
 
   useEffect(() => {
     const target = account().resume;
@@ -30,6 +29,13 @@ export default function Flow() {
     router.replace(`/?${PARAM}=${capture.session}`);
   }, [capture]);
 
+  const verified = page?.screen === 'account' && page.verified;
+  const refused = !!page?.alert || !!page?.errors.length;
+  useEffect(() => {
+    if (verified) feel('success', 'success');
+    else if (refused) feel('nope');
+  }, [verified, refused, turn]);
+
   const close = () => {
     forget();
     router.replace('/');
@@ -39,41 +45,26 @@ export default function Flow() {
   if (!to) return <Screen title="Not set up" line="This build has no server set." />;
   if (!page || capture) return <Screen title="One moment" alert={error} action={error ? <Button label="Go back" onPress={close} /> : undefined} />;
 
-  if (page.screen === 'account') {
-    const out = page.forms.find((form) => /\/logout$/.test(form.action));
-    const leave = async () => {
-      if (out) await send(out, { values: {}, checks: {} });
-      close();
-    };
-    return (
-      <Screen
-        title={page.verified ? 'Identity verified' : 'You’re signed in'}
-        line={page.email ?? undefined}
-        alert={error}
-        action={page.verified ? <Button outline label="Sign out" disabled={busy} onPress={leave} /> : <Button label="Verify your identity" disabled={busy} onPress={() => open('/verify')} />}>
-        <Booklet width={short ? 170 : 220} progress={page.verified ? 1 : 0} stamped={page.verified} />
-      </Screen>
-    );
+  if (!page.drawable) {
+    return <Screen title="Not in this version" line="Update the app to do this step here." alert={error} action={<Button label="Go back" disabled={busy} onPress={() => open('/account')} />} />;
   }
 
-  if (page.script || page.screen === 'outside') {
-    const sheet = async () => {
-      const link = await to.sheet(page.path, page.csrf);
-      await WebBrowser.openBrowserAsync(link ?? to.absolute(page.path));
-      open(HOME);
-    };
-    return <Screen title={page.heading || 'One step on the website'} line="This step opens in a browser sheet." alert={error} action={<Button label="Open" disabled={busy} onPress={sheet} />} />;
-  }
+  const submit = async (form: Form, typed: Typed, pressed: Submit) => {
+    const asked = page.webauthn;
+    if (!asked || page.forms[asked.form ?? 0] !== form || pressed.name) return send(form, typed, pressed);
+    try {
+      const made = await webauthn(asked, to.origin);
+      if (!made) return null;
+      const over: Record<string, string> = {};
+      for (const [key, name] of Object.entries(asked.fields)) if (key in made) over[name] = made[key];
+      return send(form, typed, pressed, over);
+    } catch (problem) {
+      fail(problem instanceof Error ? problem.message : 'The passkey could not be used.');
+      return null;
+    }
+  };
 
-  return (
-    <Rendered
-      key={turn}
-      page={page}
-      busy={busy}
-      error={error}
-      onSend={(form, typed, submit) => send(form, typed, submit)}
-      onOpen={(link) => to.inside(link.href) && open(link.href)}
-      onClose={close}
-    />
-  );
+  const follow = (href: string) => (to.inside(href) ? open(href) : Linking.openURL(href));
+
+  return <Rendered key={turn} page={page} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
 }

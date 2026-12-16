@@ -53,6 +53,8 @@ export const PRODUCTION_MODULES = [
   'src/login/account.ts',
   'src/login/acted.ts',
   'src/login/attested.ts',
+  'src/login/code128.ts',
+  'src/login/credential.ts',
   'src/login/pages.ts',
   'src/login/render.tsx',
   'src/login/camera.tsx',
@@ -93,7 +95,9 @@ export const PRODUCTION_MODULES = [
   'assets/marks/login-white.png',
 ];
 
-export const PRODUCTION_LATER = ['src/login/server.ts', 'src/login/credential.ts', 'src/login/later/'];
+export const PRODUCTION_LATER = ['src/login/server.ts', 'src/login/later/'];
+
+export const HARNESS_ONLY = ['src/login/credential.ts'];
 
 export const PRODUCTION_EXCLUDED = ['src/chip/index.ts', 'src/chip/emulator.ts', 'src/chip/sample.ts', 'src/chip/fixtures.ts'];
 

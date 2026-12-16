@@ -754,6 +754,15 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       return presentAccount(account);
     },
 
+    deleteAccount(bearer, { password }) {
+      const { account } = loadSession(bearer);
+      if (!passwordMatches(account.password, password ?? '')) fail(422, 'credentials_invalid', 'That password is not right.', { field: 'password' });
+      accounts.delete(account.email);
+      for (const [key, other] of sessions) if (other.account === account.id) sessions.delete(key);
+      for (const [key, device] of devices) if (device.account === account.id) devices.delete(key);
+      emit('account_deleted');
+    },
+
     removeAuthenticator(bearer, id) {
       const { session, account } = loadSession(bearer);
       recent(session);

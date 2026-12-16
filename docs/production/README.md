@@ -16,9 +16,12 @@ It is a design proposal. Login.gov, GSA, the State Department, Apple and Google 
 | Welcome | The wallet button where it can work, and **Scan your passport** | **Sign in**, “or”, **Create an account** |
 | Account | Already signed in, in the browser. The app never sees a password | Created or signed in to inside the app |
 | The other verification steps (agreement, Social Security number, checking information, phone or letter, password again, personal key) | On the website, as today | In the app, drawn from the server’s description of each page |
-| Ends | **Return to your browser** | **Identity verified** |
+| Ends | **Return to your browser** | **Identity verified**, or **Almost verified** while a letter or a Post Office visit is pending |
+| Account | On the website | Sign-in methods, delete account and sign out, in the app |
 
 The second door is drawn by one renderer from page descriptions the server sends, so the app holds no copy of Login.gov’s forms; [login-gov-changes.md](login-gov-changes.md#opened-cold-sign-up-sign-in-and-verify-inside-the-app) says what the descriptions must carry. **It has only run against this repo’s mock.** Login.gov’s public sandbox refused account creation from a client with no reCAPTCHA token, so in-app sign-up depends on Login.gov accepting attestation in its place. Everything a person types (email, password, phone number, Social Security number) goes to the same Login.gov endpoints its own pages post to.
+
+**No web views and no browser.** Every step on the second door is a native screen: face or touch unlock through the system’s passkey sheet, the Post Office search, the barcode, the state ID and address, the letter and its code, the rules of use, sign-in methods and deleting the account. PIV/CAC is the one method not offered; the sign-in screen says to use the website for it, and [login-gov-changes.md](login-gov-changes.md#pivcac-what-a-phone-app-could-do-and-why-it-is-not-offered) says what a native path would take. What the server must send for each is in [the same file](login-gov-changes.md#no-browser-for-any-step).
 
 The app says what it does in one line on the cold welcome: passport chip, Digital ID in Apple Wallet, and more coming soon.
 
@@ -214,11 +217,13 @@ No associated-domains file was added, so there is nothing to deploy. A synced pa
 | Native module (`expo/modules/login-device`) | The Swift compiles into a Release build for the iPhone simulator, including the camera view, text and face detection and passkey code. Attestation, NFC, camera, wallet and passkey calls **have never run**: the simulator has none of them. The Kotlin was not compiled at all |
 | Reading the photo page | The parsing is tested (the standard’s specimen, invented documents, every single-character corruption of a line). Apple’s text recognition was run on this Mac against 18 drawn pages and its output is a fixture. **The camera has never been pointed at a passport** |
 | Face picture | The prompts and transcript are tested. The mock plays the server’s outcomes. In the browser harness the face is a drawing, labelled. No face was ever captured or compared |
-| Passkey | Acted in the browser harness. No passkey was ever made; it needs Login.gov’s domain and a phone |
+| Passkey | Hand-off door: acted in the browser harness. Cold door: set-up and sign-in run in the browser harness and tests with a software key that the mock genuinely verifies (attestation and assertion). The Swift for the system request (`Passkey.swift`, create and assert) is written and **the assertion half has not been compiled**. No passkey was ever made on a phone; it needs Login.gov’s domain |
+| In person, by mail, account deletion, sign-in methods, documents | Run in the browser harness and tests against the mock. The barcode encoder is checked bar for bar against a second implementation for two values; **no scanner has read one off a screen** |
+| PIV/CAC | Not built, by decision. Researched from Apple’s documentation only |
 | Wallet step | Acted in the browser harness, labelled. No wallet was ever asked |
 | Server side | Three draft pull requests in a fork, linked from [login-gov-changes.md](login-gov-changes.md). Their new and changed specs pass under Rails (15 December 2026); the full suite, feature specs and the front-end script have not run |
 | Sign-in inside the app (later, flagged off) | Its client was tried against Login.gov’s public sandbox on 2026-12-15 and stopped at account creation, which needs a reCAPTCHA token. No account was created |
-| Opened cold: create an account, sign in, verify | Run in a browser at 390×844 against the mock, start to finish, and in tests that answer each page by its labels alone. **Never against a real Login.gov server**, where the page descriptions it needs do not exist yet and account creation needs reCAPTCHA. The native build of these screens has not been made |
+| Opened cold: create an account, sign in, verify | Run in a browser at 390×844 against the mock, start to finish, and in tests that answer each page by its labels alone. **Never against a real Login.gov server**, where the page descriptions it needs do not exist yet and account creation needs reCAPTCHA. The native build of these screens has not been made, so nothing here has been seen with the system keyboard, password manager, one-time-code autofill, VoiceOver or large text on these screens |
 | A native build of the production profile | Done for the iPhone simulator, unsigned, on 2026-12-15, and launched there against the mock: the launch image, the welcome opened cold and from a hand-off, and the scan screen. **No build for a phone, no signed build, no Android build** |
 
 ## Launch checklist
@@ -230,7 +235,7 @@ What stands between this branch and a person using it, with who can do each. How
 | 1 | Decide to do it at all, the app’s name and icon, and which of the three paths to offer | Login.gov |
 | 2 | Which identity level a chip read alone lands at, and whether a wallet ID alone meets Login.gov’s policy for IAL2 | Login.gov policy |
 | 3 | Build the server side: the three fork drafts as a starting point, run their specs, security review | Login.gov engineering |
-| 3a | For the cold door: page descriptions (version 2) on sign-in, sign-up and the verification controllers; attestation accepted in place of reCAPTCHA; the capture session on the document step; the one-time browser-sheet link | Login.gov engineering and its security team |
+| 3a | For the cold door: page descriptions (version 2) on sign-in, sign-up and the verification controllers; attestation accepted in place of reCAPTCHA; the capture session on the document step; `webauthn`, `lookup` and `barcode` on the descriptions and the app’s origin accepted for passkeys; in-person, by-mail, account and document pages described. No browser link: that request is withdrawn | Login.gov engineering and its security team |
 | 4 | Serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` (app links and passkeys) | Login.gov engineering |
 | 5 | Choose the face-match and liveness vendor, with a privacy impact assessment and counsel’s view on biometric laws and retention | Login.gov, GSA privacy office and counsel |
 | 6 | Country signing certificates and revocation lists from a source whose terms allow it | Login.gov engineering, with the State Department |

@@ -1,15 +1,32 @@
 import { useState } from 'react';
+import Svg, { Rect } from 'react-native-svg';
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Tap } from '../components/motion';
 import { Txt } from '../components/ui';
 import { C, type } from '../theme';
-import { initial, masked, shown, tick, type Block, type Field, type Form, type Link, type Page, type Submit, type Typed } from './pages';
+import { code128c, runs } from './code128';
+import { initial, masked, shown, tick, type Block, type Field, type Form, type Link, type Option, type Page, type Submit, type Typed } from './pages';
 import { Alert, Button, Denim } from './ui';
 
 const SOFT = '#DCE5F6';
 const NUMERIC = new Set(['ssn', 'code', 'zip', 'date']);
+
+const CONTENT: Record<string, 'oneTimeCode' | 'username' | 'emailAddress' | 'password' | 'newPassword' | 'telephoneNumber' | 'postalCode' | 'fullStreetAddress' | 'addressCity' | 'addressState' | 'givenName' | 'familyName'> = {
+  'one-time-code': 'oneTimeCode',
+  username: 'username',
+  email: 'emailAddress',
+  'current-password': 'password',
+  'new-password': 'newPassword',
+  tel: 'telephoneNumber',
+  'postal-code': 'postalCode',
+  'street-address': 'fullStreetAddress',
+  'address-level2': 'addressCity',
+  'address-level1': 'addressState',
+  'given-name': 'givenName',
+  'family-name': 'familyName',
+};
 
 function keyboard(field: Field) {
   if (field.mask && NUMERIC.has(field.mask)) return 'number-pad' as const;
@@ -36,6 +53,9 @@ function Box({ field, value, first, onChange }: { field: Field; value: string; f
         autoCorrect={false}
         spellCheck={false}
         autoComplete={(field.autocomplete ?? 'off') as 'off'}
+        textContentType={CONTENT[field.autocomplete ?? ''] ?? 'none'}
+        passwordRules={field.autocomplete === 'new-password' ? 'minlength: 12;' : undefined}
+        enterKeyHint="done"
         keyboardType={keyboard(field)}
         maxLength={field.max_length}
         multiline={field.type === 'textarea'}
@@ -63,6 +83,7 @@ function Choice({ label, hint, checked, round, first, onPress }: { label: string
 }
 
 function Blocks({ body }: { body: Block[] }) {
+  const prose = body.some((block) => block.type === 'heading');
   return (
     <>
       {body.map((block, index) => {
@@ -76,6 +97,26 @@ function Blocks({ body }: { body: Block[] }) {
               ))}
             </View>
           );
+        if (block.type === 'heading')
+          return (
+            <Txt key={index} accessibilityRole="header" aria-level={2} style={type(19, 25, 700, '#FFFFFF')}>
+              {block.text}
+            </Txt>
+          );
+        if (block.type === 'barcode') {
+          const modules = code128c(block.value ?? '');
+          if (!modules) return null;
+          return (
+            <View key={index} accessible accessibilityRole="image" accessibilityLabel={`Barcode ${block.value}`} style={{ borderRadius: 18, backgroundColor: '#FFFFFF', padding: 18, alignItems: 'center', gap: 8 }}>
+              <Svg width="100%" height={84} viewBox={`0 0 ${modules.length} 10`} preserveAspectRatio="none">
+                {runs(modules).map((bar) => (
+                  <Rect key={bar.at} x={bar.at} y={0} width={bar.width} height={10} fill="#000000" />
+                ))}
+              </Svg>
+              <Txt selectable style={[type(17, 22, 700), { letterSpacing: 2 }]}>{block.text ?? block.value}</Txt>
+            </View>
+          );
+        }
         if (block.type === 'facts')
           return (
             <View key={index} style={{ borderRadius: 18, backgroundColor: '#FFFFFF' }}>
@@ -96,7 +137,7 @@ function Blocks({ body }: { body: Block[] }) {
             </View>
           );
         return (
-          <Txt key={index} style={[type(16, 22, 500, SOFT), { textAlign: 'center' }]}>
+          <Txt key={index} style={[type(16, 22, 500, SOFT), { textAlign: prose ? 'left' : 'center' }]}>
             {block.text}
           </Txt>
         );
@@ -105,7 +146,79 @@ function Blocks({ body }: { body: Block[] }) {
   );
 }
 
-function Fields({ form, typed, set }: { form: Form; typed: Typed; set: (next: Typed) => void }) {
+function Select({ field, value, first, onPick }: { field: Field; value: string; first: boolean; onPick: (value: string) => void }) {
+  const options = field.options ?? [];
+  const [open, setOpen] = useState(false);
+  const chosen = options.find((option) => option.value === value);
+  if (options.length <= 5) {
+    return (
+      <>
+        {options.map((option, at) => (
+          <Choice key={option.value} round first={first && at === 0} label={option.label} checked={value === option.value} onPress={() => onPick(option.value)} />
+        ))}
+      </>
+    );
+  }
+  return (
+    <>
+      <Tap accessibilityRole="button" accessibilityLabel={`${field.label ?? field.name}, ${chosen?.label ?? 'not chosen'}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}>
+        <View style={{ marginLeft: 16, paddingRight: 16, paddingVertical: 10, minHeight: 56, borderTopWidth: first ? 0 : 1, borderColor: C.hair, gap: 2 }}>
+          <Txt style={type(13.5, 18, 400, C.ink2)}>{field.label ?? field.name}</Txt>
+          <Txt style={type(17, 22, 600, chosen ? undefined : '#A7AFBD')}>{chosen?.label ?? 'Choose'}</Txt>
+        </View>
+      </Tap>
+      {open
+        ? options.map((option) => (
+            <Choice
+              key={option.value}
+              round
+              first={false}
+              label={option.label}
+              checked={value === option.value}
+              onPress={() => {
+                onPick(option.value);
+                setOpen(false);
+              }}
+            />
+          ))
+        : null}
+    </>
+  );
+}
+
+function Lookup({ field, value, first, onPick, onLookup }: { field: Field; value: string; first: boolean; onPick: (value: string) => void; onLookup: (field: Field, query: string) => Promise<Option[]> }) {
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<Option[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const search = async () => {
+    if (!query.trim() || busy) return;
+    setBusy(true);
+    setFound(await onLookup(field, query.trim()));
+    setBusy(false);
+  };
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', borderTopWidth: first ? 0 : 1, borderColor: C.hair }}>
+        <View style={{ flex: 1 }}>
+          <Box field={{ ...field, type: 'text', mask: undefined }} first value={query} onChange={setQuery} />
+        </View>
+        <Tap accessibilityRole="button" accessibilityLabel="Search" accessibilityState={{ busy }} hitSlop={8} onPress={search} style={{ paddingHorizontal: 16, paddingVertical: 16 }}>
+          <Txt style={type(16, 22, 700, C.blue)}>Search</Txt>
+        </Tap>
+      </View>
+      {found && !found.length ? (
+        <View style={{ marginLeft: 16, paddingRight: 16, paddingVertical: 12, borderTopWidth: 1, borderColor: C.hair }}>
+          <Txt accessibilityLiveRegion="polite" style={type(15, 20, 500, C.ink2)}>Nothing found.</Txt>
+        </View>
+      ) : null}
+      {(found ?? []).map((option) => (
+        <Choice key={option.value} round first={false} label={option.label} hint={(option as Option & { hint?: string }).hint} checked={value === option.value} onPress={() => onPick(option.value)} />
+      ))}
+    </>
+  );
+}
+
+function Fields({ form, typed, set, onLookup }: { form: Form; typed: Typed; set: (next: Typed) => void; onLookup: (field: Field, query: string) => Promise<Option[]> }) {
   const fields = form.fields.filter(shown);
   if (!fields.length) return null;
   return (
@@ -119,24 +232,22 @@ function Fields({ form, typed, set }: { form: Form; typed: Typed; set: (next: Ty
         if (field.type === 'radio') {
           return [<Choice key={tick(field)} round first={first} label={field.label ?? field.value} hint={field.hint} checked={typed.values[field.name] === field.value} onPress={() => set({ ...typed, values: { ...typed.values, [field.name]: field.value } })} />];
         }
-        if (field.type === 'select') {
-          return (field.options ?? []).map((option, at) => (
-            <Choice key={`${field.name}=${option.value}`} round first={first && at === 0} label={option.label} checked={typed.values[field.name] === option.value} onPress={() => set({ ...typed, values: { ...typed.values, [field.name]: option.value } })} />
-          ));
-        }
+        const pick = (value: string) => set({ ...typed, values: { ...typed.values, [field.name]: value } });
+        if (field.type === 'select') return [<Select key={field.name} field={field} first={first} value={typed.values[field.name] ?? ''} onPick={pick} />];
+        if (field.type === 'lookup') return [<Lookup key={field.name} field={field} first={first} value={typed.values[field.name] ?? ''} onPick={pick} onLookup={onLookup} />];
         return [<Box key={field.name} field={field} first={first} value={typed.values[field.name] ?? ''} onChange={(text) => set({ ...typed, values: { ...typed.values, [field.name]: text } })} />];
       })}
     </View>
   );
 }
 
-type Props = { page: Page; busy: boolean; error: string | null; onSend: (form: Form, typed: Typed, submit: Submit) => void; onOpen: (link: Link) => void; onClose: () => void };
+type Props = { page: Page; busy: boolean; error: string | null; onSend: (form: Form, typed: Typed, submit: Submit) => void; onOpen: (link: Link) => void; onLookup: (field: Field, query: string) => Promise<Option[]>; onClose: () => void };
 
-export function Rendered({ page, busy, error, onSend, onOpen, onClose }: Props) {
+export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const [typed, setTyped] = useState(() => initial(page));
   const main = page.forms.find((form) => form.fields.some(shown)) ?? page.forms[0] ?? null;
-  const primary = main ? (main.submits.find((s) => s.primary) ?? main.submits[0]) : null;
+  const primary = main ? (main.submits.find((s) => s.primary) ?? main.submits.find((s) => s.primary !== false) ?? null) : null;
   const others = page.forms.flatMap((form) => form.submits.filter((submit) => !(form === main && submit === primary)).map((submit) => ({ form, submit })));
   const said = error ?? page.alert ?? (page.forms.some((f) => f.fields.some((x) => x.error)) ? null : (page.errors[0] ?? null));
   return (
@@ -159,7 +270,7 @@ export function Rendered({ page, busy, error, onSend, onOpen, onClose }: Props) 
           {said ? <Alert>{said}</Alert> : null}
           <Blocks body={page.body} />
           {page.forms.map((form, index) => (
-            <Fields key={index} form={form} typed={typed} set={setTyped} />
+            <Fields key={index} form={form} typed={typed} set={setTyped} onLookup={onLookup} />
           ))}
           {others.map(({ form, submit }, index) => (
             <Button key={index} outline label={submit.label} disabled={busy} onPress={() => onSend(form, typed, submit)} />

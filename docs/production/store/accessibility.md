@@ -29,3 +29,5 @@ Not a conformance statement. A VPAT or a Section 508 conformance report needs te
 - The head-turn prompt assumes a person can turn their head. `[[AN ALTERNATIVE THAT DOES NOT IS NEEDED BEFORE THIS IS THE ONLY ROUTE TO ANYTHING; TODAY IT IS NOT]]`
 - Contrast was chosen from Login.gov’s palette and not measured screen by screen.
 - Languages other than English. Login.gov serves Spanish, French and Chinese: `[[TRANSLATIONS]]`.
+
+The screens drawn from page descriptions (sign in, create an account, verification, account) take their labels, hints, errors, headings and step position from the server’s description, with roles for headers, buttons, links, radios, checkboxes and the barcode image (named by its number). They have been checked in the browser build by role queries only. **They have not been run with VoiceOver, TalkBack or large text on a phone or a simulator.**

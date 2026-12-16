@@ -1,6 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 
-import { base64, base64url, concat, utf8 } from './wire';
+import { base64, base64url, concat, unbase64, utf8 } from './wire';
 
 export type Attestation = { format: 'none' } | { format: 'android-key'; certificates: Uint8Array[] };
 
@@ -73,4 +73,25 @@ export async function assert(signer: Signer, { origin, challenge, id }: { origin
   const authData = concat(rpIdHash(origin), Uint8Array.of(FLAGS.present | FLAGS.verified, 0, 0, 0, 0));
   const signature = await signer.sign(base64url(id), concat(authData, sha256(client)), 'Sign in');
   return { credential_id: base64(id), authenticator_data: base64(authData), client_data_json: base64(client), signature: base64(signature) };
+}
+
+const fromUrl = (text: string) => unbase64(text.replace(/-/g, '+').replace(/_/g, '/'));
+
+export async function answerWebauthn(
+  signer: Signer,
+  ask: { kind: 'create' | 'get'; challenge: string; allow?: string[] },
+  origin: string,
+  holds: (id: string) => Promise<boolean>,
+  fresh: () => Uint8Array,
+): Promise<Record<string, string>> {
+  const challenge = [...fromUrl(ask.challenge)];
+  if (ask.kind === 'create') {
+    const made = await register(signer, { origin, challenge, id: fresh() });
+    return { credential_id: made.webauthn_id, attestation_object: made.attestation_object, client_data_json: made.client_data_json };
+  }
+  for (const id of ask.allow ?? []) {
+    const bytes = fromUrl(id);
+    if (await holds(base64url(bytes))) return { ...(await assert(signer, { origin, challenge, id: bytes })) };
+  }
+  throw new Error('No passkey for this account is held here.');
 }

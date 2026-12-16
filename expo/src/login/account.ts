@@ -29,7 +29,9 @@ async function run(step: (to: Pages) => Promise<Page>) {
 
 export const open = (path: string) => run((to) => to.open(path));
 
-export const send = (form: Form, typed: Typed, submit?: Submit) => run((to) => to.send(form, typed, submit));
+export const send = (form: Form, typed: Typed, submit?: Submit, over?: Record<string, string>) => run((to) => to.send(form, typed, submit, over));
+
+export const fail = (error: string) => set({ error });
 
 export const leaveFor = (resume: string | null) => set({ resume });
 

@@ -231,8 +231,8 @@ Version 1 in the fork draft carries the heading, alert, errors and each form's f
                     "mask": "ssn", "autocomplete": "off", "max_length": 11, "required": true } ],
       "submits": [ { "label": "Continue", "primary": true }, { "label": "Send another code", "name": "resend", "value": "1" } ] } ],
   "links": [ { "text": "Get a letter instead", "href": "/verify/by_mail/request_letter" },
-             { "text": "Privacy and security", "href": "https://www.login.gov/policy/", "external": true } ],
-  "script": false,
+             { "text": "Privacy and security", "href": "/app/documents/privacy" } ],
+  "webauthn": null,
   "capture": null,
   "data": { "email": "...", "identity_verified": false } }
 ```
@@ -249,7 +249,14 @@ Version 1 in the fork draft carries the heading, alert, errors and each form's f
 | `step` | "3 of 5" at the top | The step indicator component's current step |
 | `body` | Paragraphs, lists, a code to keep, and label and value pairs, in order | The page's main content outside its forms |
 | `links` | Inside links open as the next page; `external` ones leave the app | Anchors in the main content |
-| `script: true` | The app does not draw the page; it offers a browser sheet for that step | Any page whose work is done by its own script |
+| `fields[].type: "lookup"` with `lookup: {path, param}` | A search box: the app posts `{<param>: <what was typed>}` as JSON to `path` (same origin only, with the CSRF and attestation headers), draws the `results: [{value, label, hint}]` as choices, and posts the chosen `value` under the field's name | Post Office search today (`/api/usps_locations`); address autocomplete if the site turns it on |
+| A long `select` | More than five options collapse to one row that opens the list (the states) | |
+| `submits[].primary: false` | Never the filled button (removing a sign-in method) | |
+| `body[].type: "heading"` | A second-level heading, for documents and instructions | `<h2>` in the main content |
+| `body[].type: "barcode"` with `value`, `text` | A Code 128 barcode drawn by the app from the digits, with the readable number under it | The enrollment code the site already renders as an image |
+| `webauthn` | A passkey, made or used by the system, below | The options the page's script reads today |
+| `data.pending` | `letter` or `in_person`: the account screen says what is still to do | The pending profile |
+| `script: true` | The app says the step is not in this version and offers the way back. It opens nothing | A page that has no description yet |
 | `capture` | The document step, below | |
 | `screen` | A name for the step. The app uses it only for `account` and for analytics; it draws from the rest | `NativeAppPage::SCREENS`, extended with the `idv/*` controllers |
 
@@ -272,34 +279,54 @@ The app is a browser in this respect and no other: the `_identity_idp_session` c
 
 Every post carries the attestation header, which is what stands in for reCAPTCHA on account creation and sign-in.
 
-### Steps the renderer cannot draw
+### No browser, for any step
 
-Where a page says `script: true`, or the answer is not a description at all, the app shows one screen with one button that opens that step in a system browser sheet (`SFSafariViewController`, a Custom Tab). The sheet does not share the app's cookies, so the app first asks for a link:
+An earlier draft of this section asked for a one-time link (`POST /api/internal/app_session/browser_link`) so that a step with its own script could open in a browser sheet, signed in. **That request is withdrawn.** The app has no web view, opens no browser sheet, and no address exists that signs a browser in to the app's session. Login.gov controls both ends, so each step that is script-driven on the website is described as data and done by the phone itself. Where the server has not described a step yet, the app says "Not in this version" and goes back; that is a server change to make, not a sheet.
+
+What each of those steps is in the app, and what the server must send. All of it runs against the mock and is walked by the tests (`expo/src/login/pages.test.ts`) and the browser harness; none of it has run against a real Login.gov server, and no native build has made or used a passkey.
+
+| Step | In the app | What the server provides |
+| --- | --- | --- |
+| Face or touch unlock, set-up (`/webauthn_setup`) and sign-in (`/login/two_factor/webauthn`) | The system's passkey sheet (`ASAuthorizationPlatformPublicKeyCredentialProvider` on iPhone; Credential Manager on Android, on paper), started by the page's main button | `webauthn` on the description, below. The associated domain (`webcredentials:`) must be served or the system refuses |
+| In-person verification | A Post Office search and choice, the state ID typed, the address typed, then the barcode page with what to bring. The account screen leads back to the barcode until the visit is done | Descriptions for `/verify/in_person/usps_locations`, `state_id`, `address` and `ready_to_verify`; the location field as a `lookup` on `/api/usps_locations` answering `results`; the enrollment code as a `barcode` block (the site draws it as Code 128, `BarcodeOutputter`); the pending state in `data.pending` |
+| Address entry | Plain fields with the system's own address autofill; the state is a `select` | The fields. If the site uses an address lookup service, the server proxies it as a `lookup`; the app never calls a third party |
+| Verify by mail | Asking for the letter, a "Your letter is on its way" page, and the code typed in the app when it arrives; the account screen leads to code entry meanwhile | Descriptions for `/verify/by_mail/request_letter`, `letter_enqueued` and `enter_code`; `data.pending` |
+| Rules of use, privacy and security | Drawn as text with headings | The documents as descriptions (`/app/documents/<name>` in the mock: `heading` and `text` blocks). Until Login.gov returns them as text they would be the only links that leave the app, to the system browser, and they are not steps |
+| Account: sign-in methods, delete account, sign out | Drawn from descriptions: methods listed with a button each to remove, a link to add face or touch unlock, deletion confirmed with the password | Descriptions for `/account`, `/account/two_factor_authentication`, `/account/delete` (`GET` and `POST`, as on the site); removal as a form per method rather than a script call |
+| Document capture with a camera, Socure's hosted page | Not offered. The app's own document step replaces it | Nothing. An ID the app cannot read goes in person or by the website |
+| reCAPTCHA and ThreatMetrix | Not run. Attestation is offered in their place | Whether that is accepted is Login.gov's decision |
+| PIV/CAC | Not offered in the app. The sign-in page says "PIV or CAC? Sign in on the website." | The one line on the sign-in description, and no PIV/CAC choice in the second-step list for app sessions |
+
+#### `webauthn` on a description
 
 ```
-POST /api/internal/app_session/browser_link      X-CSRF-Token, X-Login-App-Attestation
-{ "path": "/verify/in_person" }
--> 200 { "url": "https://secure.login.gov/app_session/<one-time token>?to=%2Fverify%2Fin_person", "expires_in": 60 }
+"webauthn": { "kind": "create",                      or "get"
+              "rp_id": "secure.login.gov",
+              "challenge": "<base64url>",
+              "user": { "id": "<base64url>", "name": "ana.lima@example.com" },     create only
+              "allow": ["<base64url credential id>"],                                get only
+              "form": 0,
+              "fields": { "credential_id": "webauthn_id", "attestation_object": "attestation_object", "client_data_json": "client_data_json" } }
 ```
 
-Opening it signs the sheet in to the same session and redirects to the step. The token works once, for a minute, for a path on the same origin. **This endpoint does not exist in any draft; it is asked for here.** When the sheet closes the app asks for its current page again and carries on from wherever the server now puts it.
-
-Which steps those are today, from reading the source (not from running it):
-
-| Step | Why |
-| --- | --- |
-| Face or touch unlock, set-up and sign-in (`/webauthn_setup`, `/login/two_factor/webauthn`) | The page's script calls WebAuthn. The app should do this natively once the associated domain exists; until then, the sheet |
-| PIV/CAC | A client certificate in the browser |
-| In-person verification (`/verify/in_person/*`) | Address search and location picker are script-driven |
-| Document capture with a camera (`/verify/document_capture`, Socure's hosted page) | Not needed: the app's own document step replaces it. If Login.gov requires it for an ID the app cannot read, it is a sheet |
-| Address entry with autocomplete, where enabled | Script-driven |
-| The sign-in reCAPTCHA and ThreatMetrix profiling | Scripts. Attestation is offered in their place; whether that is accepted is Login.gov's decision |
-
-Plain forms draw from the description: email, password, one-time codes, backup codes, choosing a second step, the authentication app key, the agreement, how to verify, the Social Security number, checking information, the phone number and its code, asking for a letter, the password again, the personal key.
+Pressing the page's main button runs the system request with those options, then posts the form with the results put under the field names the server gave in `fields` (`credential_id`, `attestation_object`, `client_data_json` for create; `credential_id`, `authenticator_data`, `client_data_json`, `signature` for get), base64 as the site's own script sends them. The app holds no field name of its own. This is the same data the page's script reads from the DOM today; the controllers and the verification do not change. The system, not the app, writes the client data. **Which origin it carries has not been observed on a phone.** Android's Credential Manager documentation describes an `android:apk-key-hash:` origin for apps, which the server's WebAuthn check would have to accept for the relying party; what an iPhone app's passkey carries is to be read off a real registration before anything is decided. If either differs from the website's origin, accepting it is a change to the server's verification, asked for here.
 
 ### Adding a passkey when the app is signed in
 
-The passkey endpoints in [fork PR #4](https://github.com/slavingia/identity-idp/pull/4) are for the hand-off: they are tied to a capture session, and they only hold the credential until the browser confirms it, because a hand-off link can be forwarded. When the app itself is signed in that reason is gone: the person has just given a password and a second step in the app. **Asked of the server draft:** when the request's own session is signed in as the capture session's user, `POST /api/verify/passport_chip/passkey` adds the passkey to the account and answers `{ "verified": true }` with no `pending`. The app already reads `pending`; today it has not been taught to offer the passkey on the signed-in path, so this is designed and not built.
+With `webauthn` on the description this needs nothing separate: after verifying, the account's sign-in methods page links to `/webauthn_setup`, and the passkey is added to the signed-in account by the same form the website posts. The hand-off's passkey endpoint in [fork PR #4](https://github.com/slavingia/identity-idp/pull/4), which holds the credential until the browser confirms it, stays as it is for the hand-off door only.
+
+### PIV/CAC: what a phone app could do, and why it is not offered
+
+Login.gov's PIV/CAC sign-in sends the browser to a separate service that asks for a client certificate in the TLS handshake (`/login/present_piv_cac`, `piv_cac_service_url`). What an iPhone app has, from Apple's documentation:
+
+- CryptoTokenKit's `TKSmartCardSlotManager` and `TKSmartCard` exist on iOS, for cards in a reader the system exposes as a slot.
+- `TKSmartCardSlotManager.createNFCSlot(message:completion:)` and `TKSmartCardSlotNFCSession` are documented from iOS 26: a card held to the phone, with the system's sheet.
+
+So a native path may exist: the app would send APDUs to the card's PIV application, have the card sign a server challenge with the PIV authentication key after the PIN, and post the certificate and signature. It is **designed here and not built**, for reasons the app cannot settle alone: the server would need a challenge-and-signature endpoint in place of the client-certificate handshake (and its certificate path validation and revocation checks moved behind it); whether a given PIV or CAC allows the authentication key over the contactless interface at all is a card-policy question to be checked against the PIV standard and with the issuing agencies; and none of it can be tried without real cards. Until then the app does not offer the method and says so in one line. People whose only method is PIV/CAC sign in on the website.
+
+### Autofill, codes and the keyboard
+
+From the description alone, no per-step code: `autocomplete` picks the system content type (`one-time-code` brings the code from Messages above the keyboard; `current-password` and `new-password` bring the password manager and a suggested strong password, which need the `webcredentials:` associated domain; address and name parts autofill), `mask` picks the keyboard and the formatting, and the system's own paste and "Scan Text" work in every field. The authentication app page carries an `otpauth://` link marked `external`, which opens the person's authentication app, not a browser. The server should send `autocomplete: "username"` on the sign-in email field so the password manager pairs it.
 
 ### Detecting a wallet ID
 

@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import type { Attestor } from './attested';
 import type { Signer } from './credential';
+import type { Webauthn } from './pages';
 import { WalletError, type Offered, type PasskeyMade, type PasskeyOffer, type Presentation, type Readiness } from './handoff';
 import { base64, unbase64, utf8 } from './wire';
 
@@ -22,6 +23,7 @@ type Native = {
   presentDigitalCredential?(request: string): Promise<string>;
   passkeySupported?: boolean;
   createPasskey?(relyingParty: string, challenge: string, userID: string, name: string): Promise<PasskeyMade>;
+  assertPasskey?(relyingParty: string, challenge: string, allowed: string[]): Promise<{ id: string; clientDataJSON: string; authenticatorData: string; signature: string }>;
 };
 
 const native = requireOptionalNativeModule<Native>('LoginDevice');
@@ -66,6 +68,25 @@ export async function createPasskey(offer: PasskeyOffer): Promise<PasskeyMade | 
   if (!native?.createPasskey) return null;
   try {
     return await native.createPasskey(offer.rp, offer.challenge, offer.user, offer.name);
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ERR_PASSKEY_CANCELLED') return null;
+    throw error;
+  }
+}
+
+const plain = (url: string) => base64(unbase64(url.replace(/-/g, '+').replace(/_/g, '/')));
+
+export async function webauthn(ask: Webauthn, _origin: string): Promise<Record<string, string> | null> {
+  if (!native?.passkeySupported) throw new Error('This phone cannot use a passkey here.');
+  try {
+    if (ask.kind === 'create') {
+      if (!native.createPasskey || !ask.user) throw new Error('This phone cannot make a passkey here.');
+      const made = await native.createPasskey(ask.rp_id, ask.challenge, ask.user.id, ask.user.name);
+      return { credential_id: plain(made.id), attestation_object: plain(made.attestationObject), client_data_json: plain(made.clientDataJSON) };
+    }
+    if (!native.assertPasskey) throw new Error('This phone cannot use a passkey here.');
+    const used = await native.assertPasskey(ask.rp_id, ask.challenge, ask.allow ?? []);
+    return { credential_id: plain(used.id), authenticator_data: plain(used.authenticatorData), client_data_json: plain(used.clientDataJSON), signature: plain(used.signature) };
   } catch (error) {
     if ((error as { code?: string }).code === 'ERR_PASSKEY_CANCELLED') return null;
     throw error;

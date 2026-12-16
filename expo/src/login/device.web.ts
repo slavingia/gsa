@@ -1,5 +1,6 @@
 import type { Attestor } from './attested';
-import type { Signer } from './credential';
+import { answerWebauthn, type Signer } from './credential';
+import type { Webauthn } from './pages';
 import { WalletError, type Offered, type PasskeyMade, type PasskeyOffer, type Presentation, type Readiness } from './handoff';
 
 const STORE = 'login-device-keys';
@@ -80,6 +81,11 @@ export const createPasskey = async (offer: PasskeyOffer): Promise<PasskeyMade | 
   clientDataJSON: url64(JSON.stringify({ type: 'webauthn.create', challenge: offer.challenge, origin: 'harness' })),
   attestationObject: url64('harness'),
 });
+
+export async function webauthn(ask: Webauthn, origin: string): Promise<Record<string, string> | null> {
+  if (!signer) throw new Error('This browser cannot act a passkey.');
+  return answerWebauthn(signer, ask, typeof location === 'undefined' ? origin : location.origin, hasKey, () => crypto.getRandomValues(new Uint8Array(32)));
+}
 
 export const here = (platform: 'ios' | 'android' = 'ios'): Wallet => (platform === 'ios' ? APPLE : GOOGLE);
 
