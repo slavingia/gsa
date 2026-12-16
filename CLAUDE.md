@@ -119,6 +119,12 @@ See [measurements, assumptions and marks](.github/pr/verify/SOURCES.md#shape-and
 - Native push is written and has never run: `notify/native.mjs`, `expo/src/notify/native.ts` and `plugins/with-notify.js`, on only with `NOTIFY_NATIVE=1` and `EXPO_PUBLIC_NOTIFY_NATIVE=1`.
 - A notification is never the only notice of a deadline, and nothing may say or imply that Login.gov, GSA, an agency, Apple or Google has agreed to any of this. Sample notices are about a refund to claim, a passport and a benefit review. Check with `--case notices`.
 
+### The verifier
+
+- `verifier/` is a service an agency's backend calls to check a mobile ID on a server instead of in the page. It makes the key that opens the wallet's answer, offers the Annex C and OpenID4VP requests (signed with `signer/sign.mjs` in process when reader certificates are set), and returns only the asked-for elements, and only when every check passed. `verifier/README.md` is its design and API.
+- It imports the app's code from `expo/src/online` and `expo/src/mdoc`, so a change there changes it. `npm run build` in `verifier/` bundles it into `dist/server.mjs`, which git ignores. Its tests and types run with `npm test` and `npm run typecheck` in `expo/`.
+- Clients are stored by the SHA-256 of their key, and each asks only from its own origins. A VICAL must be pinned to its signer's certificate. Sample issuers are trusted only with `VERIFIER_SAMPLE_TRUST=1`. Never log an element.
+
 ## Pull requests
 
 Any PR that changes how a screen or the page looks puts before and after screenshots in the PR description itself, not only in the diff.

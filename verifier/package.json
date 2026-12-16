@@ -1,0 +1,13 @@
+{
+  "name": "mobile-id-verifier",
+  "private": true,
+  "type": "module",
+  "description": "Checks a mobile ID on an agency's server. Reuses the app's mdoc code; build it into one file to run.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "../expo/node_modules/.bin/esbuild server.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/server.mjs --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\"",
+    "start": "node dist/server.mjs",
+    "test": "cd ../expo && npx tsx --require ./scripts/stub-images.cjs --test ../verifier/*.test.ts",
+    "typecheck": "../expo/node_modules/.bin/tsc -p ."
+  }
+}

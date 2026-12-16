@@ -1,0 +1,5 @@
+{
+  "extends": "../expo/tsconfig.json",
+  "compilerOptions": { "noEmit": true, "typeRoots": ["../expo/node_modules/@types"], "types": ["node"] },
+  "include": ["*.ts"]
+}
