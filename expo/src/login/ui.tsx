@@ -134,10 +134,10 @@ export function Booklet({ width, progress = 0, reading, stamped }: BookletProps)
           <Circle cx={96} cy={214} r={4.5} fill={reading ? FOIL : 'none'} stroke={FOIL} strokeWidth={1.5} />
         </Svg>
         <View aria-hidden style={{ position: 'absolute', left: (width * 16) / W, right: 0, top: height * 0.13, alignItems: 'center' }}>
-          <Txt style={[type(width * 0.105, width * 0.13, 700, FOIL), { letterSpacing: width * 0.022 }]}>PASSPORT</Txt>
+          <Txt allowFontScaling={false} numberOfLines={1} style={[type(width * 0.105, width * 0.13, 700, FOIL), { letterSpacing: width * 0.022 }]}>PASSPORT</Txt>
         </View>
         <View aria-hidden style={{ position: 'absolute', left: (width * 16) / W, right: 0, top: height * 0.655, alignItems: 'center' }}>
-          <Txt style={[type(width * 0.041, width * 0.06, 600, FOIL), { letterSpacing: width * 0.004, textTransform: 'uppercase' }]}>United States of America</Txt>
+          <Txt allowFontScaling={false} numberOfLines={1} style={[type(width * 0.041, width * 0.06, 600, FOIL), { letterSpacing: width * 0.004, textTransform: 'uppercase' }]}>United States of America</Txt>
         </View>
       </View>
       {stamped ? (
