@@ -76,15 +76,15 @@ These are the only screens that take a typed password or code. Never type a real
 
 ## Login, the production profile
 
-`APP_PROFILE=production EXPO_PUBLIC_APP_PROFILE=production` builds a different app from the same code: no wallet, no sample people, nothing acted. It talks to the server in `EXPO_PUBLIC_LOGIN_SERVER` the way a browser does, using identity-idp's existing pages.
+`APP_PROFILE=production EXPO_PUBLIC_APP_PROFILE=production` builds a different app from the same code: no wallet, no sample people, no sign-in. The website is where a person signs in and manages their account; the app reads their passport's chip when the website asks, and hands the result back.
 
 ```
-node idp-mock/server.mjs                 # the mock also serves identity-idp's routes
+IDP_PORT=4380 IDP_ORIGINS=http://127.0.0.1:8399 LOGIN_APP_URL=http://127.0.0.1:8399/ node idp-mock/server.mjs   # the mock plays the website
 cd expo
-EXPO_PUBLIC_LOGIN_SERVER=http://127.0.0.1:4180 npm run export:login
+EXPO_PUBLIC_LOGIN_SERVER=http://127.0.0.1:4380 npm run export:login
 ```
 
-Serve `expo/dist/login` on `http://127.0.0.1:8081` (an origin the mock allows) to try it in a browser. [`docs/production/README.md`](docs/production/README.md) has the scope, the flags, the security design and what has and has not been run. [`docs/production/login-gov-changes.md`](docs/production/login-gov-changes.md) lists what Login.gov would have to change. Nobody at Login.gov has seen either.
+Serve `expo/dist/login` on `http://127.0.0.1:8399`, sign in to the mock at `http://127.0.0.1:4380/` with one of its invented accounts, and open `/verify/hybrid_handoff` there. A browser cannot reach a chip, so the browser build reads an emulated test chip and says so. [`docs/production/README.md`](docs/production/README.md) has the scope, the flags, the security design and what has and has not been run. [`docs/production/login-gov-changes.md`](docs/production/login-gov-changes.md) lists what Login.gov would have to change. Nobody at Login.gov has seen either.
 
 ## The passport chip reader
 

@@ -7,6 +7,7 @@ import type { Progress } from '../../chip/reader';
 import { ChipField } from '../../components/chip-field';
 import { Intro, Note, Sheet } from '../../components/ui';
 import { feel } from '../../feel';
+import { on } from '../../flags';
 import { Problem } from '../../idp/parts';
 import { present as presentWallet, wallets, type Wallet } from '../device';
 import type { Outcome, Presentation } from '../handoff';
@@ -40,7 +41,7 @@ export default function Passport() {
     if (!session || !server) router.replace('/');
     else {
       available().then(setReader);
-      wallets(session.wallets).then(setOffers);
+      if (on('walletId')) wallets(session.wallets).then(setOffers);
     }
   }, [session]);
   if (!session || !server) return null;
@@ -80,7 +81,8 @@ export default function Passport() {
     return (
       <Page title="Return to your browser">
         <Intro>Your passport was read and the server accepted it. The page you started on carries on by itself.</Intro>
-        <Note>If you started on a computer, go back to it. If you started on this phone, open your browser again. The website may ask for a photo of your face next, to check the passport is yours.</Note>
+        <Note>If you started on a computer, go back to it. If you started on this phone, open your browser again.</Note>
+        <Note>{outcome.next === 'selfie' ? 'The website will ask for a photo of your face next, to check the passport is yours.' : 'The website still has to check that the passport is yours. It will say how.'}</Note>
         <Note>The app has not kept anything it read.</Note>
       </Page>
     );

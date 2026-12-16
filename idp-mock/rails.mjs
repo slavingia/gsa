@@ -51,7 +51,7 @@ const STYLE = 'body{margin:0;background:#f0f0f0;color:#1b1b1b;font:17px/1.5 syst
 
 const LABELS = { 'user[email]': 'Email address', 'user[password]': 'Password', code: 'One-time code', 'backup_code_verification_form[backup_code]': 'Backup code', 'password_form[password]': 'Password', name: 'Name' };
 
-export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, digitalId = false, now = () => Date.now() }) {
+export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, digitalId = false, now = () => Date.now() }) {
   const sessions = new Map();
   const captures = new Map();
   const allowed = new Set(origins);
@@ -291,7 +291,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           if (method === 'GET') {
             const nonce = token(16);
             session.chip = { nonce, uuid, expires: now() + 300_000 };
-            return sendJson(200, { nonce, expires_in: 300, ...(portrait ? { portrait: true } : {}), ...(digitalId ? { digital_id: { apple_identity_document: true, openid4vp_dc_api: { request: JSON.stringify({ requests: [{ protocol: 'openid4vp-v1-unsigned', data: { response_type: 'vp_token', response_mode: 'dc_api.jwt', nonce, mock: true } }] }) }, samsung_wallet_rp: true } } : {}) });
+            return sendJson(200, { nonce, expires_in: 300, ...(portrait ? { portrait: true } : {}), ...(digitalId ? { digital_id: { apple_identity_document: true, openid4vp_dc_api: { request: JSON.stringify({ requests: [{ protocol: 'openid4vp-v1-unsigned', data: { response_type: 'vp_token', response_mode: 'dc_api.jwt', nonce, mock: true } }] }) } } } : {}) });
           }
           if (method === 'POST') {
             const refuse = (error) => sendJson(422, { verified: false, error });
@@ -302,19 +302,22 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
             const sod = Buffer.from(String(body.sod ?? ''), 'base64');
             const groups = Object.entries(body.data_groups ?? {}).map(([number, value]) => [number, Buffer.from(String(value), 'base64')]);
             const dg1 = groups.find(([number]) => number === '1')?.[1];
+            if (!sod.length && body.digital_id !== undefined) return refuse('chip_read_missing');
             if (!sod.length || !groups.length) return refuse('malformed');
-            if (!dg1 || (portrait && !groups.some(([number]) => number === '2'))) return refuse('data_group_missing');
+            if (!dg1) return refuse('data_group_missing');
+            if (portrait && !groups.some(([number]) => number === '2')) return refuse('portrait_missing');
             if (!groups.every(([, bytes]) => DIGESTS.some((d) => sod.includes(createHash(d).update(bytes).digest())))) return refuse('data_group_hash');
             const claims = passportClaims(dg1);
             if (!claims) return refuse('unsupported_document');
             if (new Date(`${claims.document_expires}T23:59:59Z`).getTime() < now()) return refuse('expired_document');
             const checks = body.device?.clone_checks ?? [];
             if (!checks.length || !checks.every((c) => c.ok === true)) return refuse('clone_check');
-            const acted = digitalId && body.digital_id?.format === 'harness' && /^(apple|google|samsung):/.test(String(body.digital_id.response)) && String(body.digital_id.response).split(':')[1] === issued.nonce;
-            if (body.digital_id !== undefined && !acted) return refuse('digital_id');
-            capture.result = { success: true, passive_authentication: 'not_checked', digital_id: body.digital_id ? `acted:${String(body.digital_id.response).split(':')[0]}` : 'none' };
+            const shown = body.digital_id;
+            if (shown !== undefined && (typeof shown?.format !== 'string' || typeof shown?.response !== 'string')) return refuse('digital_id_format');
+            const acted = digitalId && shown?.format === 'harness' && /^(apple|google):/.test(shown.response) && shown.response.split(':')[1] === issued.nonce;
+            capture.result = { success: true, passive_authentication: 'not_checked', digital_id: shown === undefined ? 'none' : acted ? `acted:${shown.response.split(':')[0]}` : 'digital_id_unsupported' };
             idp.acceptChipEvidence(capture.bearer, claims);
-            return sendJson(200, { verified: true });
+            return sendJson(200, { verified: true, ...(selfie ? { next: 'selfie' } : {}) });
           }
         }
         return sendJson(404, { error: 'Not found' });

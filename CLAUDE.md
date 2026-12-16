@@ -5,11 +5,12 @@ This repo is a static page (`index.html`) with its images, textures and fonts un
 ## The production profile
 
 - `APP_PROFILE=production` with `EXPO_PUBLIC_APP_PROFILE=production` builds Login, a second app from the same code. Its routes are `expo/src/login/app/`, its flags are `expo/src/flags.ts`, and `docs/production/README.md` is its design. With neither variable set, everything is the concept, unchanged.
-- Nothing in the production profile is acted, and it has no sample people, no sample chip and no concept words. A screen talks to the server in `EXPO_PUBLIC_LOGIN_SERVER` or says it cannot.
+- The website is where a person signs in and manages their account. The app reads a passport chip when the website hands off to it, and hands the result back. Do not add sign-in to the production routes; that code is kept, flagged off, in `expo/src/login/later/`.
+- A phone build has nothing acted, no sample people and no sample chip. The browser build is a test harness that reads an emulated chip and says so on the screen. A screen talks to the server in `EXPO_PUBLIC_LOGIN_SERVER` or says it cannot, and never dead-ends: it sends the person back to the website.
 - A production screen may import only what `PRODUCTION_MODULES` in `flags.ts` lists. `src/flags.test.ts` walks the imports and fails otherwise. Do not import `store.ts`, `data.ts`, `components/screen.tsx` or anything under `src/app/`; use `Page` and `Button` in `src/login/ui.tsx`.
-- After changing it, run `EXPO_PUBLIC_LOGIN_SERVER=http://127.0.0.1:4180 npm run export:login`. It fails if a concept string is in the bundle. `expo/dist/` is not committed.
-- The app drives identity-idp’s own forms (`src/login/server.ts`, `steps.ts`). `idp-mock/rails.mjs` serves the same routes and field names for tests. When a route or field changes, change both and `docs/production/login-gov-changes.md`.
-- It never shows the Login.gov shield, and it must not imply that Login.gov, GSA, Apple or Google has agreed to it.
+- After changing it, run `EXPO_PUBLIC_LOGIN_SERVER=http://127.0.0.1:4380 npm run export:login`. It fails if a concept string is in the bundle. `expo/dist/` is not committed.
+- `idp-mock/rails.mjs` plays the website side of the hand-off for tests. When a route, field or error code changes, change the app, the mock and `docs/production/login-gov-changes.md` together.
+- It never shows the Login.gov shield, and it must not imply that Login.gov, GSA, Apple or Google has agreed to it. Wallets are named in words only.
 - Say what has run where. The native module in `expo/modules/login-device` has never been compiled into an app; `attest/` has only seen chains made for its tests.
 
 ## The Expo prototype

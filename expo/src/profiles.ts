@@ -13,6 +13,7 @@ export const ABOUT: Record<Flag, string> = {
   accountManagement: 'The account page, its sign-in methods and sign out',
   passportChip: 'Read a passport chip over NFC as identity evidence',
   deviceAttestation: 'The app proves it is the real app on a real phone',
+  walletId: 'Send an ID from the phone’s wallet along with the chip read, only where the server says it can check one',
   deviceKey: 'A sign-in key that cannot leave this phone',
   wallet: 'The pocket, its tabs and the cards in it',
   credentials: 'Licenses, passes, federal IDs and the phone’s own wallet',

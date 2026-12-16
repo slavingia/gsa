@@ -49,7 +49,7 @@ export const removeKey = async (id: string) => {
 
 const MERCHANT = process.env.EXPO_PUBLIC_LOGIN_MERCHANT_ID ?? '';
 
-export type Wallet = { id: 'apple' | 'google' | 'samsung'; name: string; credential: string; acted: boolean };
+export type Wallet = { id: 'apple' | 'google'; name: string; credential: string; acted: boolean };
 
 export async function wallets(offered: Offered): Promise<Wallet[]> {
   if (!native) return [];

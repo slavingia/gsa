@@ -13,7 +13,7 @@ import { nodeTransport } from '../../scripts/login-http';
 import { attested, type Attestor } from './attested';
 import { base64, unbase64, type Signer } from './credential';
 import { backupCodes, connect, decode, formWith, parsePage, platformAuthenticators, problem, totpSecret, type Page, type Transport } from './server';
-import { handoff, referenceIn } from './handoff';
+import { handoff, referenceIn, refusal } from './handoff';
 import * as steps from './later/steps';
 
 const servers: HttpServer[] = [];
@@ -294,7 +294,7 @@ test('the website hands off to the app, the app sends a chip read, and the websi
 
   const app = handoff(base, nodeTransport());
   const asked = await app.begin(uuid);
-  assert.deepEqual({ portrait: asked.portrait, wallets: asked.wallets }, { portrait: false, wallets: { apple: false, openid4vp: null, samsung: false } });
+  assert.deepEqual({ portrait: asked.portrait, wallets: asked.wallets }, { portrait: false, wallets: { apple: false, openid4vp: null } });
   const read = await readSample();
   const evidence = evidenceFrom(read, asked.nonce);
   assert.deepEqual(Object.keys(evidence.data_groups).sort(), ['1', '14', '15']);
@@ -322,7 +322,7 @@ test('the website hands off to the app, the app sends a chip read, and the websi
   assert.equal(copy.verified === false && copy.code, 'clone_check');
 
   const last = await app.begin(uuid);
-  assert.deepEqual(await app.submit(uuid, evidenceFrom(read, last.nonce)), { verified: true });
+  assert.deepEqual(await app.submit(uuid, evidenceFrom(read, last.nonce)), { verified: true, next: null });
   assert.equal(await site.poll(), 200);
   const again = await app.begin(uuid);
   const twice = await app.submit(uuid, evidenceFrom(read, again.nonce));
@@ -344,7 +344,7 @@ test('a link that is unknown or malformed gets nowhere, and a nonce belongs to t
   const taken = await thief.submit(uuid, evidenceFrom(read, nonce));
   assert.equal(taken.verified === false && taken.code, 'nonce');
   assert.equal(await site.poll(), 202);
-  assert.deepEqual(await app.submit(uuid, evidenceFrom(read, nonce)), { verified: true });
+  assert.deepEqual(await app.submit(uuid, evidenceFrom(read, nonce)), { verified: true, next: null });
 });
 
 test('when the server checks attestation, the chip nonce is the challenge and an unattested read is refused', async () => {
@@ -366,12 +366,12 @@ test('when the server checks attestation, the chip nonce is the challenge and an
     return inner(request);
   };
   const genuine = handoff(base, attested(counted, appleAttestor(phone), base, { get: () => kept, set: (value) => (kept = value) }));
-  assert.deepEqual(await genuine.submit(uuid, evidenceFrom(read, (await genuine.begin(uuid)).nonce)), { verified: true });
+  assert.deepEqual(await genuine.submit(uuid, evidenceFrom(read, (await genuine.begin(uuid)).nonce)), { verified: true, next: null });
   assert.equal(challenges, 0);
   assert.equal(await site.poll(), 200);
 });
 
-test('a Digital ID rides along only where the server says it can check one, and the test server takes only the harness’s', async () => {
+test('an ID from a wallet rides along with the chip read, is only recorded, and never decides the outcome', async () => {
   const closed = await mock();
   const one = await website(closed);
   const first = await one.start();
@@ -379,8 +379,9 @@ test('a Digital ID rides along only where the server says it can check one, and 
   const read = await readSample();
   const asked = await app.begin(first);
   assert.equal(asked.wallets.apple, false);
+  assert.equal(refusal('digital_id_no_trusted_issuer'), refusal('digital_id_mismatch'));
   const sent = await app.submit(first, { ...evidenceFrom(read, asked.nonce), digital_id: { format: 'harness', response: `apple:${asked.nonce}` } });
-  assert.equal(sent.verified === false && sent.code, 'digital_id');
+  assert.deepEqual(sent, { verified: true, next: null });
 
   const open = await mock({ digitalId: true, portrait: true });
   const two = await website(open);
@@ -388,18 +389,15 @@ test('a Digital ID rides along only where the server says it can check one, and 
   const other = handoff(open, nodeTransport());
   const again = await other.begin(second);
   assert.equal(again.portrait, true);
-  assert.equal(again.wallets.apple && again.wallets.samsung, true);
+  assert.equal(again.wallets.apple, true);
   assert.equal(JSON.parse(again.wallets.openid4vp!).requests[0].data.nonce, again.nonce);
   const missing = await other.submit(second, evidenceFrom(read, again.nonce));
-  assert.equal(missing.verified === false && missing.code, 'data_group_missing');
+  assert.equal(missing.verified === false && missing.code, 'portrait_missing');
   const real = await other.begin(second);
-  const invented = await other.submit(second, { ...evidenceFrom(read, real.nonce, true), digital_id: { format: 'openid4vp_dc_api', response: '{}' } });
-  assert.equal(invented.verified === false && invented.code, 'digital_id');
-  const last = await other.begin(second);
-  const stale = await other.submit(second, { ...evidenceFrom(read, last.nonce, true), digital_id: { format: 'harness', response: `google:${real.nonce}` } });
-  assert.equal(stale.verified === false && stale.code, 'digital_id');
+  const bad = await other.submit(second, { ...evidenceFrom(read, real.nonce, true), digital_id: 'AAAA' as never });
+  assert.equal(bad.verified === false && bad.code, 'digital_id_format');
   const final = await other.begin(second);
-  assert.deepEqual(await other.submit(second, { ...evidenceFrom(read, final.nonce, true), digital_id: { format: 'harness', response: `samsung:${final.nonce}` } }), { verified: true });
+  assert.deepEqual(await other.submit(second, { ...evidenceFrom(read, final.nonce, true), digital_id: { format: 'harness', response: `google:${final.nonce}` } }), { verified: true, next: null });
   assert.equal(await two.poll(), 200);
 });
 

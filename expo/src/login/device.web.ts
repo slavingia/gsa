@@ -62,14 +62,13 @@ export const removeKey = async (id: string) => {
   if (usable) await stored('readwrite', (store) => store.delete(id));
 };
 
-export type Wallet = { id: 'apple' | 'google' | 'samsung'; name: string; credential: string; acted: boolean };
+export type Wallet = { id: 'apple' | 'google'; name: string; credential: string; acted: boolean };
 
 const ACTED: Wallet[] = [
   { id: 'apple', name: 'Apple Wallet', credential: 'Digital ID', acted: true },
   { id: 'google', name: 'Google Wallet', credential: 'ID pass', acted: true },
-  { id: 'samsung', name: 'Samsung Wallet', credential: 'ID', acted: true },
 ];
 
-export const wallets = async (offered: Offered): Promise<Wallet[]> => ACTED.filter((wallet) => (wallet.id === 'apple' ? offered.apple : wallet.id === 'google' ? !!offered.openid4vp : offered.samsung));
+export const wallets = async (offered: Offered): Promise<Wallet[]> => ACTED.filter((wallet) => (wallet.id === 'apple' ? offered.apple : !!offered.openid4vp));
 
 export const present = async (wallet: Wallet, _offered: Offered, nonce: string): Promise<Presentation> => ({ format: 'harness', response: `${wallet.id}:${nonce}` });
