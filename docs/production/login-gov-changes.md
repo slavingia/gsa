@@ -1,10 +1,83 @@
 # What Login.gov would have to change
 
-The Login app in this repo (`APP_PROFILE=production`) signs in against the identity provider that exists today. It does what a browser does: it fetches the page, keeps the `_identity_idp_session` cookie, takes the authenticity token, posts the same form and follows the redirect. Nothing below has been asked of Login.gov or agreed to by anyone, and nobody there has seen it. File references are to GSA-TTS/identity-idp at `cfe211f` (2026-12-14).
+The split, to start: **the website is where a person signs in, creates an account and manages it. The app is how they prove who they are with their passport.** The website sends a person to the app at the identity-verification step, the app reads the chip and hands the result back, and the person carries on in the browser. The first part of this page is what that hand-off needs. The second part is the later step, signing in inside the app, which is built and tested in this repo but switched off.
+
+Nothing below has been asked of Login.gov or agreed to by anyone, and nobody there has seen it. File references are to GSA-TTS/identity-idp at `cfe211f` (2026-12-14).
 
 A draft of the server side of this list exists as code: [slavingia/identity-idp#1](https://github.com/slavingia/identity-idp/pull/1), a draft pull request inside a personal fork. It has not been sent upstream. Its Rails specs were not run (no Ruby 3.4.10 and no disk on the machine that wrote it); only 53 standalone examples ran. Where this page says “the draft”, it means that pull request.
 
-## What was tried against the public sandbox
+## First launch: the hand-off
+
+identity-idp already hands a person from a desktop to a phone to photograph a document: `Idv::HybridHandoffController` makes a link to `/verify/documents?document-capture-session=<uuid>` (`link_for_send_link`), `Idv::HybridMobile::EntryController` takes that UUID and looks up the `DocumentCaptureSession`, the phone uploads, the phone ends on `Idv::HybridMobile::CaptureCompleteController`, and the desktop page polls `Idv::LinkSentPollController` (`GET /verify/link_sent/poll`: 202 while waiting, 200 when there is a result, 410 if cancelled, 429 if rate limited). A link is good for `doc_capture_request_valid_for_minutes` (15). The app uses the same session, the same link shape and the same poll, so the server change is one more way to fill a `DocumentCaptureSession`.
+
+### What the website does
+
+1. On the page where a person chooses how to verify (`idv/hybrid_handoff`, `idv/choose_id_type`), one more choice: **Use the Login app to read your passport chip.**
+2. Choosing it sets `requested_at` on the `DocumentCaptureSession`, as sending the text message does today, and shows a link and the same link as a QR code:
+
+```
+https://<login.gov host>/verify/passport_chip?document-capture-session=<uuid>
+```
+
+3. The page waits and polls `/verify/link_sent/poll` exactly as `idv/link_sent` does. A chip result stored on the session turns the poll to 200 and the person carries on.
+4. `GET /verify/passport_chip` in a browser, which is what a person without the app gets, is a page that says what the app is and where to get it.
+
+For the link to open the app, the host has to serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` naming the app and the path `/verify/passport_chip`. `config/routes.rb` has neither today. A custom scheme is not a substitute: any app can claim one.
+
+### What the app sends
+
+The app has no account session and no cookie that matters. The UUID in the link is the session reference, as it is for the phone browser today.
+
+```
+GET /api/verify/passport_chip?document-capture-session=<uuid>          X-Login-App: 1
+-> 200 { "nonce": "<base64url>", "expires_in": 300 }
+-> 404 no such session, or it has expired        -> 410 cancelled        -> 429 rate limited
+```
+
+The app then reads the chip, and sends:
+
+```
+POST /api/verify/passport_chip          Content-Type: application/json, X-Login-App: 1, X-Login-App-Attestation: v1.…
+{
+  "document_capture_session_uuid": "<uuid>",
+  "nonce": "<from the GET>",
+  "sod": "<base64 EF.SOD, the document security object>",
+  "data_groups": { "1": "<base64 DG1>", "14": "<base64 DG14>", "15": "<base64 DG15>" },
+  "device": { "access": "PACE" | "BAC", "clone_checks": [ { "method": "Chip Authentication" | "Active Authentication", "ok": true } ] }
+}
+-> 200 { "verified": true,  "return_to": "/verify/hybrid_mobile/capture_complete" }
+-> 422 { "verified": false, "error": "<a sentence for the person>" }
+-> 404 / 410 / 429 as above
+```
+
+- `data_groups` holds only the groups the chip has among 1, 14 and 15. The photo (data group 2) is not sent.
+- The nonce works once and ties the read to this session. A session takes one successful read.
+- The answer carries no personal data. Whoever holds the link learns only whether the read was accepted. The name and date of birth go into the `DocumentCaptureSession` result (`store_result_from_response`’s `pii`), where the browser’s signed-in session reads them as it does after a photo upload.
+- `return_to`, when present, is a path on the same host that the app offers to open in the browser, for a person who started on the phone. A person who started on a desktop is told to go back to it.
+- The request is not protected by an authenticity token, because it does not act on a cookie session; the UUID and the nonce are what authorise it.
+
+The attestation header is the one described further down (`X-Login-App-Attestation`, challenge from `GET /api/internal/app_attestation/challenge`). Its `client_data` signs the method, the path `/api/verify/passport_chip` and the SHA-256 of the exact JSON body, so it covers the evidence. This is the request where it matters most: the server can check the country’s signature itself, but only the phone can check that the chip is not a copy, and attestation is how the server knows the genuine app on a genuine phone did.
+
+### What the server checks
+
+1. The session exists, is not expired or cancelled, and the nonce is the one it gave for it.
+2. Passive authentication: each data group’s hash is in the security object, the document signer’s signature over it holds, and the signer chains to a country signing certificate the server trusts. `expo/src/chip/evidence.ts` in this repo is that check, with tests.
+3. The machine readable zone’s check digits, and that the document has not expired.
+4. A verified attestation header, and every clone check the phone reports is `ok`.
+
+Then it stores a result on the `DocumentCaptureSession` and the poll turns to 200.
+
+None of this is built on Login.gov. The draft’s author is adding it to the fork; until that is linked here, only the mock in this repo (`idp-mock/rails.mjs`) answers these routes, in a test mode that does not check the country’s signature and says so in its log.
+
+### What this leaves out of the first launch
+
+Signing in from the app, creating an account in the app, and the account pages. Those need something in place of reCAPTCHA and depend on the website’s markup; the hand-off needs neither. They are the next step, below.
+
+## Next step: signing in inside the app
+
+Built in this repo (`expo/src/login/server.ts`, `steps.ts`, `credential.ts`, the screens in `expo/src/login/later/`), tested against the mock, and switched off in the production profile. The app does what a browser does: it fetches the page, keeps the `_identity_idp_session` cookie, takes the authenticity token, posts the same form and follows the redirect.
+
+### What was tried against the public sandbox
 
 One hand-paced session against `idp.int.identitysandbox.gov` on 2026-12-15: five page loads and two form posts, from a script with an honest client string (`login-app-concept-test/0.1`), behind CloudFront.
 
@@ -17,19 +90,19 @@ One hand-paced session against `idp.int.identitysandbox.gov` on 2026-12-15: five
 
 That path was stopped there. No account exists, so nothing past the password step has run against a real server. Everything else in the app is tested against `idp-mock/rails.mjs`, which serves the same routes, field names, token and cookie behaviour taken from the source, with markup that is the mock’s own.
 
-## The list
+### The list
 
 1. **Let the app through the edge.** The rules in front of the application are not in the repository, so this list cannot say what they are. The sandbox accepted a sign-in post from a non-browser client; production may not.
 2. **Something in place of reCAPTCHA.** Account creation checks a reCAPTCHA token (`app/controllers/sign_up/registrations_controller.rb`, `lib/feature_management.rb` `account_creation_recaptcha_enabled?`). Sign-in does too when its threshold is above zero, except from a device the account has used before (`app/controllers/users/sessions_controller.rb`, `app/forms/sign_in_recaptcha_form.rb`). Adding a phone has its own check (`app/controllers/users/phone_setup_controller.rb`). A native app has no reCAPTCHA script to run. The app offers device attestation instead (below). This is the one change without which a person cannot create an account in the app.
 3. **Device profiling needs no change.** The page where a person picks sign-in methods loads a ThreatMetrix profile (`app/views/users/two_factor_authentication_setup/index.html.erb`, `app/controllers/users/webauthn_setup_controller.rb`, `app/controllers/concerns/mfa_setup_concern.rb`). The app loads no scripts, so that session has no profiling result, and account creation only blocks on a result that was rejected. reCAPTCHA is the blocker, which is what the sandbox showed.
 4. **Check the attestation header.** Where: a `before_action` in `ApplicationController`, or Rack middleware ahead of `Rack::Attack` (`config/initializers/rack_attack.rb`), with the result read by `RecaptchaConcern` and the ThreatMetrix concern as an alternative to their own signal. Format below.
 5. **Throttles count by address.** `config/initializers/rack_attack.rb` throttles by IP and by email and IP. Phones on a carrier share addresses. A verified attestation key is a better thing to count.
-6. **A place to send a passport chip read.** There is no route for it, and the draft does not add one; it is scoped there as a follow-up. Identity verification today uploads images (`/api/verify/images`). So the app’s chip read has no real server to land on yet. Shape below.
+6. **A place to send a passport chip read.** See the hand-off above.
 7. **A link that opens the app.** Account creation ends with a link in an email (`/sign_up/email/confirm?confirmation_token=`). For that link to open the app, the Login.gov domain has to serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`; `config/routes.rb` has neither. Until then the person pastes the link into the app, which works but is not good.
 8. **The same association files, for passkeys.** A passkey made by the phone’s own passkey manager needs them too, and `WebauthnSetupForm#valid_attestation_response?` and `WebauthnVerificationForm#original_origin` (`app/forms/`) accept one origin, the web one, so an Android passkey’s `android:apk-key-hash:` origin would be refused. The app does not need this for its own key (below), only if Login.gov wants synced passkeys in the app as well.
 9. **Answers a program can read.** The app reads HTML that is not a contract. Sign-in, the code steps and the passkey step are plain forms with stable field names and are safe to drive this way. Lists and settings (the account page, the sign-in methods page) are not: the app has to find things in markup that changes with a redesign, and two layouts already exist side by side in `app/views/devise/sessions/new.html.erb`. Either answer JSON from the same actions (shape below), or run contract tests in identity-idp’s CI that fail when a field name, a form action or one of the hooks listed below changes.
 
-## What the app depends on today
+### What the forms client depends on
 
 | Screen | Request | Depends on |
 | --- | --- | --- |
@@ -53,7 +126,7 @@ That path was stopped there. No account exists, so nothing past the password ste
 
 A page the app does not know is shown as “Continue in a browser” with the address, never guessed at.
 
-## The key that stays on the phone
+### The key that stays on the phone
 
 The app registers a WebAuthn credential through the existing `/webauthn_setup` form, as a platform authenticator (`platform_authenticator=true`, `transports=internal`). The private key is made in the Secure Enclave or StrongBox, cannot be exported, and needs a face or fingerprint for each signature. The app builds the WebAuthn messages itself instead of asking the phone’s passkey manager, so the key is never synced: the backup-eligible and backed-up flags are 0, which `WebauthnSetupForm#process_authenticator_data_value` already records. The server needs no change to accept it. Three caveats:
 
@@ -66,7 +139,7 @@ The app registers a WebAuthn credential through the existing `/webauthn_setup` f
 
 ## The attestation header
 
-Sent on every request that changes something, when the server offers a challenge.
+Sent with the chip read, and in the later step on every request that changes something, when the server offers a challenge.
 
 ```
 GET /api/internal/app_attestation/challenge?platform=ios&key_id=<base64>
@@ -100,7 +173,7 @@ X-Login-App-Attestation: v1.<base64url of the JSON below>
 
 The server answers the request itself with `X-Login-App-Attestation-Result: verified` or `rejected`. A request with no header gets no result header. A client that follows redirects usually does not see the result; when the app does see `rejected`, it forgets its key and enrols again on the next request. `attest/` in this repo verifies both formats and is tested with chains made for the tests. It has never seen an attestation from a real phone.
 
-## JSON from the same actions
+### JSON from the same actions
 
 The app sends `X-Login-App: 1`. Today’s server ignores it and answers HTML. A server that knows it can answer `application/json` from the same routes, with the same redirects:
 
@@ -127,26 +200,3 @@ The app sends `X-Login-App: 1`. Today’s server ignores it and answers HTML. A 
 ```
 
 `forms` lists the same fields the HTML form has, hidden ones with their values, so the app posts the same thing either way. `data` holds only what applies to the screen: the five keys above are what the draft sends. The app reads `user_id` and `exclude_credentials` from the form’s hidden fields, and does not depend on an email address or a verified flag in `data`; the mock sends `identity_verified` on its account page and the app shows it only when it is there.
-
-## A passport chip read
-
-Not built on any server, the draft included. Only the mock in this repo answers it, in a test mode that says so in its answer.
-
-```
-GET /api/verify/passport_chip
--> 200 { "nonce": "<base64url>", "expires_in": 300 }
-
-POST /api/verify/passport_chip          X-CSRF-Token, signed-in session, attestation header
-{
-  "nonce": "...",
-  "sod": "<base64 EF.SOD>",
-  "data_groups": { "1": "<base64>", "14": "<base64>", "15": "<base64>" },
-  "device": { "access": "PACE" | "BAC", "clone_checks": [ { "method": "Chip Authentication", "ok": true } ] }
-}
--> 200 { "verified": true, "claims": { "given_name": "...", "family_name": "...", "birthdate": "...", "document_expires": "..." },
-         "checks": { "passive_authentication": "passed" | "not_checked", "clone": "device_attested" | "unattested", "current": true } }
-```
-
-The server runs passive authentication itself: the hashes of the data groups against the security object, the document signer’s signature, and the signer’s certificate against a country signing certificate it trusts. `expo/src/chip/evidence.ts` is that check. The check that the chip is not a copy happens between the phone and the chip and cannot be repeated by the server, which is what the attestation header is for: it says the genuine app on a genuine phone ran it. The photo (data group 2) is not sent, because nothing here matches a face.
-
-A 404 on the `GET` means the server does not take chip reads, and the app leaves the passport step out.
