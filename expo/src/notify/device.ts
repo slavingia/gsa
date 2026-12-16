@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { receiveNotice } from '../store';
-import { agency as known, readBody, type Agency, type AgencyId, type Body, type Category } from './directory';
+import { agency as known, learn, readBody, type Agency, type AgencyId, type Body, type Category } from './directory';
 import { allowedLink, makeDeviceKey, makeSigningKey, open, seal, type Envelope, type Jwk } from './envelope';
 import type { Alerts, Notice, Reason } from './model';
 
@@ -35,7 +35,7 @@ export const useLink = () => useSyncExternalStore(subscribe, get, get);
 let keyPair: ReturnType<typeof makeDeviceKey> | null = null;
 const deviceKey = () => (keyPair ??= makeDeviceKey());
 const senders = new Map<string, ReturnType<typeof makeSigningKey>>();
-let session: { account: string; device: string; token: string; vapid: string; keys: Record<string, Jwk>; domains: Record<string, string[]> } | null = null;
+let session: { account: string; device: string; token: string; vapid: string; keys: Record<string, Jwk[]>; domains: Record<string, string[]> } | null = null;
 
 async function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   if (!link.base) throw new Error('No service');
@@ -47,13 +47,30 @@ async function call<T>(path: string, init: { method?: string; body?: unknown } =
   return response.json();
 }
 
+/** Who may send, with the keys that prove it. Read again when a sender or a key turns up that this phone has not seen. */
+async function lookUp() {
+  const { agencies } = await call<{ agencies: (Agency & { key: Jwk; keys?: { key: Jwk }[] })[] }>('/v1/directory');
+  learn(agencies);
+  return {
+    keys: Object.fromEntries(agencies.map((a) => [a.id, a.keys?.length ? a.keys.map((k) => k.key) : [a.key]])),
+    domains: Object.fromEntries(agencies.map((a) => [a.id, a.domains])),
+  };
+}
+
+async function refresh() {
+  if (!session) return;
+  try {
+    Object.assign(session, await lookUp());
+  } catch {}
+}
+
 /** Enrol this phone with the service named in the address, as the person now showing. */
 export async function connect(account: string) {
   if (!link.base || (session?.account === account && link.status === 'on')) return;
   set({ status: 'connecting' });
   try {
     session = null;
-    const directory = await call<{ agencies: (Agency & { key: Jwk })[] }>('/v1/directory');
+    const directory = await lookUp();
     const key = await deviceKey();
     const enrolled = await call<{ device_id: string; token: string; vapid_key: string }>('/v1/devices', { method: 'POST', body: { account, key: key.jwk, language: 'en' } });
     session = {
@@ -61,8 +78,7 @@ export async function connect(account: string) {
       device: enrolled.device_id,
       token: enrolled.token,
       vapid: enrolled.vapid_key,
-      keys: Object.fromEntries(directory.agencies.map((a) => [a.id, a.key])),
-      domains: Object.fromEntries(directory.agencies.map((a) => [a.id, a.domains])),
+      ...directory,
     };
     set({ status: 'on', push: pushSupport() });
     if (link.push === 'off' && typeof Notification !== 'undefined' && Notification.permission === 'granted') await enablePush();
@@ -84,6 +100,7 @@ export async function collect() {
     return [];
   }
   const fresh: Notice[] = [];
+  if (listed.some((item) => !known(item.agency))) await refresh();
   for (const item of listed) {
     if (!known(item.agency)) continue;
     const notice: Notice = { id: item.id, agency: item.agency, category: item.category, template: item.template, title: item.title, at: Date.parse(item.sent_at), receipt: item.receipt, sealed: { envelope: item.envelope, recipient: item.recipient, device } };
@@ -110,7 +127,24 @@ export async function read(notice: Notice): Promise<{ body: Body; removed?: stri
   if (notice.sealed && session) {
     const key = await deviceKey();
     const context = { agency: notice.agency, recipient: notice.sealed.recipient, category: notice.category, template: notice.template, device: notice.sealed.device };
-    const body = readBody(await open({ envelope: notice.sealed.envelope, context, privateKey: key.privateKey, agencyJwk: session.keys[notice.agency] }));
+    // An agency may have more than one key while it rotates. The notice is real if any of them signed it.
+    let opened: unknown;
+    let failure: unknown = new Error('The sender is not in the directory');
+    for (const again of [false, true]) {
+      if (again) await refresh();
+      for (const agencyJwk of session.keys[notice.agency] ?? []) {
+        try {
+          opened = await open({ envelope: notice.sealed.envelope, context, privateKey: key.privateKey, agencyJwk });
+          failure = null;
+          break;
+        } catch (e) {
+          failure = e;
+        }
+      }
+      if (!failure) break;
+    }
+    if (failure) throw failure;
+    const body = readBody(opened);
     call(`/v1/device/notifications/${notice.id}/ack`, { method: 'POST', body: { state: 'opened' } }).catch(() => {});
     return checked(notice.agency, body, domains);
   }

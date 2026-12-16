@@ -5,7 +5,8 @@ import { AGENCIES as SERVICE_AGENCIES } from '../../../notify/directory.mjs';
 import * as service from '../../../notify/envelope.mjs';
 import { AGENCIES, readBody, SCREENS } from './directory';
 import { allowedLink, makeDeviceKey, makeSigningKey, open, seal } from './envelope';
-import { ARRIVING, defaultAlerts, interrupts, quietNow, seedNotices, when } from './model';
+import { ACTED_STARTS, arriving, defaultAlerts, interrupts, quietNow, seedNotices, when } from './model';
+import { SCENARIOS } from '../scenarios';
 
 const context = { agency: 'irs', recipient: 'r1', category: 'status', template: 'refund-update', device: 'd1' };
 const body = { title: 'Your refund is ready to claim', text: 'Tell us which account it should go to.' };
@@ -27,15 +28,22 @@ test('what an agency seals with the service’s code opens in the app, and the o
   await assert.rejects(open({ envelope: fromService, context: { ...context, template: 'letter-ready' }, privateKey: device.privateKey, agencyJwk: sender.jwk }), /signature/);
 });
 
-test('every acted notice names a registered template, keeps its link on the sender’s site and opens a screen', () => {
-  for (const notice of [...seedNotices(0), { ...ARRIVING, at: 0 }]) {
-    const agency = AGENCIES.find((a) => a.id === notice.agency);
-    assert.ok(agency);
-    assert.equal(agency.templates[notice.template]?.title.en, notice.title);
-    assert.equal(agency.templates[notice.template].category, notice.category);
-    const read = readBody(notice.acted);
-    assert.ok(read.action && allowedLink(read.action.url, agency.domains) && SCREENS[read.action.url]);
+test('every acted notice names a registered template, and a link stays on the sender’s site and opens a screen', () => {
+  assert.deepEqual(ACTED_STARTS, ['notices', 'casey-notices', 'ana-notices']);
+  for (const start of ACTED_STARTS) {
+    assert.ok(SCENARIOS.some((s) => s.id === start && s.lands === '/notifications'), start);
+    for (const notice of [...seedNotices(0, start), { ...arriving(start)!, at: 0 }]) {
+      const agency = AGENCIES.find((a) => a.id === notice.agency);
+      assert.ok(agency);
+      assert.equal(agency.templates[notice.template]?.title.en, notice.title);
+      assert.equal(agency.templates[notice.template].category, notice.category);
+      assert.equal(agency.templates[notice.template].receipt === true, notice.receipt);
+      const read = readBody(notice.acted);
+      if (read.action) assert.ok(allowedLink(read.action.url, agency.domains) && SCREENS[read.action.url], notice.id);
+    }
   }
+  assert.equal(arriving('verified'), undefined);
+  assert.deepEqual(seedNotices(0, 'verified'), []);
   assert.throws(() => readBody({ title: 'No text' }));
   assert.equal(readBody({ title: 't', text: 'x', action: { label: 5, url: 'https://irs.gov' } }).action, undefined);
 });

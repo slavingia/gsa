@@ -3,7 +3,8 @@ import type { Href } from 'expo-router';
 import type { Emblem } from '../components/marks';
 
 export type Category = 'security' | 'action_required' | 'status' | 'general';
-export type AgencyId = 'login' | 'irs' | 'utah-dws' | 'state';
+/** The four the app knows, and any integration the service's directory lists. */
+export type AgencyId = string;
 export type Template = { category: Category; receipt?: boolean; title: { en: string; es: string } };
 export type Agency = { id: AgencyId; name: string; domains: string[]; templates: Record<string, Template> };
 
@@ -44,9 +45,27 @@ export const AGENCIES: Agency[] = [
       'travel-reminder': { category: 'general', title: { en: 'A reminder before you travel', es: 'Un recordatorio antes de viajar' } },
     },
   },
+  {
+    id: 'ssa',
+    name: 'Social Security',
+    domains: ['ssa.gov'],
+    templates: {
+      'record-update': { category: 'status', title: { en: 'An update to your record', es: 'Una novedad en su registro' } },
+      'statement-ready': { category: 'general', title: { en: 'Your yearly statement is ready', es: 'Su informe anual está listo' } },
+    },
+  },
+  {
+    id: 'va',
+    name: 'VA',
+    domains: ['va.gov'],
+    templates: {
+      'message-ready': { category: 'status', title: { en: 'A secure message is ready to read', es: 'Hay un mensaje seguro listo para leer' } },
+      'appointment-soon': { category: 'action_required', receipt: true, title: { en: 'An appointment is coming up', es: 'Se acerca una cita' } },
+    },
+  },
 ];
 
-export const MARKS: Record<AgencyId, Emblem> = { login: 'login', irs: 'irs', 'utah-dws': 'dws', state: 'state' };
+export const MARKS: Record<AgencyId, Emblem | undefined> = { login: 'login', irs: 'irs', 'utah-dws': 'dws', state: 'state', ssa: 'ssa', va: 'va' };
 
 export const KINDS: { id: Category; title: string; about: string }[] = [
   { id: 'security', title: 'Security alerts', about: 'Sign-ins and changes to your account' },
@@ -56,7 +75,18 @@ export const KINDS: { id: Category; title: string; about: string }[] = [
 ];
 
 export const kind = (id: Category) => KINDS.find((k) => k.id === id) ?? KINDS[3];
-export const agency = (id: string) => AGENCIES.find((a) => a.id === id);
+/** Integrations this build has no copy of, as the service's directory lists them. Any Login.gov integration can be one. */
+const learned = new Map<string, Agency>();
+
+export function learn(agencies: Agency[]) {
+  learned.clear();
+  for (const a of agencies) if (!AGENCIES.some((mine) => mine.id === a.id)) learned.set(a.id, { id: a.id, name: String(a.name).slice(0, 40), domains: a.domains, templates: a.templates });
+}
+
+export const agency = (id: string) => AGENCIES.find((a) => a.id === id) ?? learned.get(id);
+
+/** Everyone who can send to this person, for the switches. */
+export const senders = () => [...AGENCIES, ...learned.values()].filter((a) => a.id !== 'login');
 
 /** Pages on an agency’s own site that this app can open as a screen of its own. */
 export const SCREENS: Record<string, Href> = {

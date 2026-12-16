@@ -12,6 +12,14 @@ export const MESSAGES = {
     'application-update': { title: 'Your passport renewal was approved', text: 'Your new passport book is being printed. It will be mailed to the address on your application, and your old passport comes back separately.', action: { label: 'See your passport', url: 'https://travel.state.gov/passport' } },
     'travel-reminder': { title: 'Your passport expires in nine months', text: 'Some countries ask for six months of validity. Renewing by mail takes several weeks.' },
   },
+  ssa: {
+    'record-update': { title: 'Your name is updated', text: 'Our records now show the name Casey Morgan. A new card with the same number is in the mail and should reach you in about two weeks. You don’t need to do anything.' },
+    'statement-ready': { title: 'Your Social Security Statement is ready', text: 'Your yearly statement shows your earnings record and an estimate of future benefits. Check that each year’s earnings look right.' },
+  },
+  va: {
+    'message-ready': { title: 'Your care team sent you a message', text: 'There is a new secure message from your primary care team. Read and answer it in My HealtheVet.' },
+    'appointment-soon': { title: 'You have an appointment on Thursday', text: 'Primary care, 9:40 a.m. at the Salt Lake City VA Medical Center. If you can’t come, tell us so another veteran can have the time. A letter was mailed too.' },
+  },
 };
 
 export const OFF_SITE = { label: 'Confirm your details', url: 'https://irs-refunds.example.com/confirm' };

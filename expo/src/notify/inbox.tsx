@@ -7,7 +7,7 @@ import { feel, timeline } from '../feel';
 import { alertsNow, dismissReviewAlert, receiveNotice, reviewSession, seeNotice, useReview, useWallet } from '../store';
 import { collect, connect, onPush, useLink } from './device';
 import { agency } from './directory';
-import { ARRIVING, interrupts, type Notice } from './model';
+import { arriving, interrupts, type Notice } from './model';
 
 export type Listed = Notice & { read: boolean };
 
@@ -64,10 +64,11 @@ export function Arrivals() {
   }, [wallet]);
 
   useEffect(() => {
-    if (!live || link.base || scenario !== 'notices') return;
+    const next = scenario ? arriving(scenario) : undefined;
+    if (!live || link.base || !next) return;
     return timeline([[1600, () => {
-      if (alertsNow().agencies[ARRIVING.agency] === false) return;
-      const notice = { ...ARRIVING, at: Date.now() };
+      if (alertsNow().agencies[next.agency] === false) return;
+      const notice = { ...next, at: Date.now() };
       if (receiveNotice(notice)) arrive([notice]);
     }]]);
   }, [live, link.base, scenario, opening, arrive]);

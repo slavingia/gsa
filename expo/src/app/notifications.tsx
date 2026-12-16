@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '../components/glass';
-import { Mark } from '../components/marks';
 import { Screen } from '../components/screen';
 import { chevron, Heading, IconTile, Row, Sheet, Status, Txt } from '../components/ui';
 import { connect, useLink } from '../notify/device';
-import { agency, kind, MARKS } from '../notify/directory';
+import { agency, kind } from '../notify/directory';
+import { Sender } from '../notify/sender';
 import { openNotice, useNotices, type Listed } from '../notify/inbox';
 import { when } from '../notify/model';
 import { useWallet } from '../store';
@@ -25,7 +25,7 @@ function Rows({ items, now }: { items: Listed[]; now: number }) {
             first={i === 0}
             minHeight={66}
             label={`${from}. ${n.title}. ${kind(n.category).title}. ${time}.${n.read ? '' : ' New.'}`}
-            left={<Mark name={MARKS[n.agency]} size={40} />}
+            left={<Sender id={n.agency} size={40} />}
             title={from}
             sub={n.title}
             right={

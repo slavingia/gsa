@@ -4,7 +4,7 @@ import type { PersonaId } from './data';
 
 export type ScenarioId =
   | 'first' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices'
-  | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api';
+  | 'casey' | 'casey-verified' | 'casey-notices' | 'ana' | 'ana-verified' | 'ana-notices' | 'api';
 
 export type Scenario = {
   id: ScenarioId;
@@ -30,8 +30,10 @@ export const SCENARIOS: Scenario[] = [
   { id: 'api', person: 'jordan', title: 'Sign in against the API', about: 'Typed sign-in, driven by an API.', verified: true, lands: '/idp' },
   { id: 'casey', person: 'casey', title: 'Passport first', about: 'Not verified yet. The state has no mobile ID.', verified: false },
   { id: 'casey-verified', person: 'casey', title: 'Name change and a military ID', about: 'A new name on the passport, an old one elsewhere.', verified: true },
+  { id: 'casey-notices', person: 'casey', title: 'A name change, two agencies', about: 'Social Security and State each write as they finish.', verified: true, lands: '/notifications' },
   { id: 'ana', person: 'ana', title: 'No Social Security number', about: 'Not verified yet. Has a taxpayer ID.', verified: false },
   { id: 'ana-verified', person: 'ana', title: 'Verified with a taxpayer ID', about: 'A wallet with one card from the IRS.', verified: true },
+  { id: 'ana-notices', person: 'ana', title: 'A payment date and a letter', about: 'The IRS reminds, and says paper is coming too.', verified: true, lands: '/notifications' },
 ];
 
 const ALIASES: Record<string, ScenarioId> = { utah: 'first', irs: 'first', jordan: 'first' };

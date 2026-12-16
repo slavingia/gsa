@@ -129,7 +129,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     renewal: proof && PERSONAS[personaId].review
       ? { records: keep?.renewal?.records ?? chosen.records ?? 'agree', change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && chosen.alert === true }
       : null,
-    notices: proof === 'preset' && chosen.id === 'notices' && !connected ? seedNotices(Date.now()) : [],
+    notices: proof === 'preset' && !connected ? seedNotices(Date.now(), chosen.id) : [],
     seen: [],
     alerts: defaultAlerts(),
     sound: keep?.sound ?? true,

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notifications, both sides (concept)</title>
+<style>
+  body { margin: 0; background: #0f1b2d; font: 14px/1.4 system-ui, sans-serif; color: #fff; display: grid; grid-template-columns: 1fr 410px; gap: 16px; padding: 12px 16px; height: 100vh; box-sizing: border-box; }
+  figure { margin: 0; display: grid; grid-template-rows: auto 1fr; gap: 6px; min-height: 0; }
+  figcaption { color: #c6cace; }
+  iframe { border: 0; width: 100%; height: 100%; border-radius: 10px; background: #fff; }
+</style>
+</head>
+<body>
+<figure><figcaption>What an agency sees: the console. A design concept, not an official Login.gov or GSA service.</figcaption><iframe id="console" name="console" title="Agency console" src="/console/"></iframe></figure>
+<figure><figcaption id="person">What a person sees: the Login.gov app</figcaption><iframe id="phone" name="phone" title="The app" allow="clipboard-write"></iframe></figure>
+<script>
+  const query = new URLSearchParams(location.search);
+  document.getElementById('phone').src = `/app/?start=${encodeURIComponent(query.get('start') ?? 'notices')}&notify=${encodeURIComponent(location.origin)}`;
+</script>
+</body>
+</html>

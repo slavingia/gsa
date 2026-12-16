@@ -1,9 +1,9 @@
 import { Segmented, Toggle } from '../components/controls';
-import { Mark } from '../components/marks';
 import { Screen } from '../components/screen';
 import { Heading, IconTile, Note, Row, Sheet, Status } from '../components/ui';
 import { enablePush, saveAlerts, useLink } from '../notify/device';
-import { AGENCIES, KINDS, MARKS, QUIET } from '../notify/directory';
+import { KINDS, QUIET, senders } from '../notify/directory';
+import { Sender } from '../notify/sender';
 import type { Alerts } from '../notify/model';
 import { alertsNow, setAlerts, useWallet } from '../store';
 import { C } from '../theme';
@@ -47,12 +47,12 @@ export default function NotificationSettings() {
       <Note>A kind that is off still arrives here, without a sound or a banner.</Note>
       <Heading>Who can send</Heading>
       <Sheet>
-        {AGENCIES.filter((a) => a.id !== 'login').map((a, i) => (
+        {senders().map((a, i) => (
           <Row
             key={a.id}
             first={i === 0}
             minHeight={58}
-            left={<Mark name={MARKS[a.id]} size={36} />}
+            left={<Sender id={a.id} size={36} />}
             title={a.name}
             sub={alerts.agencies[a.id] === false ? 'Off. They’ll reach you another way.' : 'On'}
             right={<Toggle label={`Notifications from ${a.name}`} value={alerts.agencies[a.id] !== false} onChange={(on) => change((n) => ({ ...n, agencies: { ...n.agencies, [a.id]: on } }))} />}

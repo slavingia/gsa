@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notifications console (concept)</title>
+<style>
+  :root { --ink: #1b1b1b; --soft: #5c5c5c; --line: #dfe1e2; --blue: #005ea2; --navy: #162e51; --wash: #f5f6f7; --green: #216e1f; --red: #b50909; --gold: #936f38; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--wash); }
+  .concept { background: #fff3cd; border-bottom: 1px solid #e6d28a; padding: 6px 20px; font-size: 14px; }
+  header { background: var(--navy); color: #fff; padding: 14px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; font-weight: 600; }
+  header select, header button { font: inherit; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+  h2 { font-size: 22px; margin: 0 0 4px; }
+  h3 { font-size: 17px; margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .soft { color: var(--soft); font-size: 14px; }
+  section, .card { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; margin: 0 0 16px; }
+  nav { display: flex; gap: 4px; margin: 16px 0; flex-wrap: wrap; }
+  nav button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 12px; font: inherit; cursor: pointer; color: var(--soft); }
+  nav button[aria-selected="true"] { border-color: var(--blue); color: var(--ink); font-weight: 600; }
+  button.act { background: var(--blue); color: #fff; border: 0; border-radius: 4px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.act:disabled { background: #a9aeb1; cursor: default; }
+  button.plain { background: #fff; color: var(--blue); border: 2px solid var(--blue); border-radius: 4px; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.danger { border-color: var(--red); color: var(--red); }
+  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #2491ff; outline-offset: 2px; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  input[type=text], textarea, select { width: 100%; max-width: 560px; padding: 8px 10px; border: 1px solid #71767a; border-radius: 4px; font: inherit; }
+  label.check { font-weight: 400; display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; color: var(--soft); font-weight: 600; }
+  .tag { display: inline-block; border-radius: 3px; padding: 1px 8px; font-size: 13px; font-weight: 600; background: #e7f2f5; color: #0b4778; }
+  .tag.trial, .tag.in_review, .tag.accepted, .tag.scheduled, .tag.sent { background: #faf3d1; color: #5c4809; }
+  .tag.live, .tag.approved, .tag.delivered, .tag.opened { background: #e3f5e1; color: var(--green); }
+  .tag.rejected, .tag.suspended, .tag.undelivered, .tag.cancelled { background: #f8dfe2; color: var(--red); }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .stat { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 26px; }
+  .lock { background: #1c1d1f; color: #fff; border-radius: 14px; padding: 12px 14px; max-width: 360px; margin: 10px 0; }
+  .lock small { color: #c6cace; display: block; }
+  .error { color: var(--red); margin: 8px 0; }
+  .ok { color: var(--green); margin: 8px 0; }
+  ul.steps { list-style: none; padding: 0; margin: 0; }
+  ul.steps li { padding: 4px 0 4px 28px; position: relative; }
+  ul.steps li::before { content: "○"; position: absolute; left: 4px; color: var(--soft); }
+  ul.steps li.done::before { content: "✓"; color: var(--green); font-weight: 700; }
+  code { background: var(--wash); padding: 1px 5px; border-radius: 3px; font-size: 13px; word-break: break-all; }
+  ul.findings { color: var(--red); margin: 8px 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<div class="concept">A design concept by Sahil Lavingia. Not an official Login.gov or GSA service. The staff, integrations and people here are invented.</div>
+<header><h1>Login.gov notifications</h1><span id="who"></span></header>
+<main id="main" aria-live="polite"></main>
+<script type="module">
+import { agencyClient } from '/notify/client.mjs';
+import { makeSigningKey } from '/notify/envelope.mjs';
+
+const main = document.getElementById('main');
+const who = document.getElementById('who');
+const state = { session: JSON.parse(sessionStorage.getItem('console-session') ?? 'null'), integration: sessionStorage.getItem('console-integration'), tab: 'overview', data: null, flash: null };
+
+function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props ?? {})) {
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const tag = (s) => h('span', { class: `tag ${s}` }, String(s).replace('_', ' '));
+const when = (iso) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+async function api(path, { method = 'GET', body } = {}) {
+  const response = await fetch(path, { method, headers: { ...(state.session ? { authorization: `Bearer ${state.session.token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const answer = await response.json();
+  if (response.status === 401 && state.session) {
+    signOut();
+    throw new Error('Signed out');
+  }
+  if (!response.ok) throw Object.assign(new Error(answer.message ?? answer.error), { answer });
+  return answer;
+}
+const base = (id) => `/console/api/integrations/${id}`;
+
+function signOut() {
+  state.session = null;
+  sessionStorage.removeItem('console-session');
+  render();
+}
+
+/** Run something a button asked for, show what the service said, and draw the page again. */
+async function act(run, done) {
+  state.flash = null;
+  try {
+    await run();
+    if (done) state.flash = { ok: done };
+  } catch (e) {
+    state.flash = { error: e.message, findings: e.answer?.findings };
+  }
+  await load();
+}
+
+async function load() {
+  if (state.session && !state.session.staff.reviewer && state.integration) state.data = await api(base(state.integration));
+  if (state.session?.staff.reviewer) state.data = await api('/admin/v1/queue');
+  render();
+}
+
+function flash() {
+  if (!state.flash) return null;
+  if (state.flash.ok) return h('p', { class: 'ok', role: 'status' }, state.flash.ok);
+  return h('div', { role: 'alert' }, h('p', { class: 'error' }, state.flash.error), state.flash.findings && h('ul', { class: 'findings' }, state.flash.findings.map((f) => h('li', {}, `${f.language === 'es' ? 'Spanish' : 'English'}: ${f.problem}`))));
+}
+
+async function signIn() {
+  const { staff, demo } = await api('/console/api/staff');
+  main.replaceChildren(
+    h('section', {},
+      h('h2', {}, 'Sign in'),
+      h('p', {}, 'Staff would sign in here with Login.gov, as they did for Notify.gov. In this demonstration that step is acted: choose an invented person.'),
+      demo ? staff.map((s) => h('p', {}, h('button', { class: 'plain', onclick: async () => {
+        state.session = await api('/console/api/session', { method: 'POST', body: { staff: s.id } });
+        sessionStorage.setItem('console-session', JSON.stringify(state.session));
+        state.integration = state.session.integrations[0]?.id;
+        state.tab = 'overview';
+        await load();
+      } }, `${s.name}`), ' ', h('span', { class: 'soft' }, s.reviewer ? 'Reviewer at Login.gov' : s.email))) : h('p', { class: 'error' }, 'The console is off: this service is not in demo mode. Integrations manage notifications through the API.')),
+  );
+}
+
+function overview(d) {
+  const month = d.usage.months.at(-1) ?? { sent: 0, reached_a_phone: 0, undelivered: 0 };
+  const steps = [
+    ['Turn notifications on', d.enabled],
+    ['Register a message signing key', d.keys.some((k) => !k.retired_at)],
+    ['Have a lock-screen line approved', d.templates.length > 0],
+    ['Send yourself a test', d.notifications.length > 0],
+    ['Go live', d.mode === 'live'],
+  ];
+  return [
+    h('section', {},
+      h('div', { class: 'row' }, h('h3', { style: 'margin:0' }, d.name), tag(d.mode), d.suspended && tag('suspended')),
+      h('p', { class: 'soft' }, 'Signs in to Login.gov as ', h('code', {}, d.issuer)),
+      d.mode === 'trial' && h('p', {}, `In trial mode you can send ${d.trial.perDay} notifications a day, and only to your test recipients (up to ${d.trial.recipients}). It is the same trial Notify.gov gave a new service.`),
+      h('ul', { class: 'steps' }, steps.map(([label, done]) => h('li', { class: done ? 'done' : '' }, label)))),
+    h('section', {},
+      h('h3', {}, 'This month'),
+      h('div', { class: 'stats' },
+        h('div', { class: 'stat' }, h('b', {}, month.sent), 'sent'),
+        h('div', { class: 'stat' }, h('b', {}, month.reached_a_phone), 'reached a phone'),
+        h('div', { class: 'stat' }, h('b', {}, month.undelivered), 'not delivered'),
+        h('div', { class: 'stat' }, h('b', {}, `$${d.usage.charge.amount}`), 'charged')),
+      h('p', { class: 'soft', style: 'margin-top:12px' }, d.usage.charge.note, ' Not delivered means: use the channel you would have used anyway. You are not told why.')),
+    h('section', {},
+      h('h3', {}, 'Recent notifications'),
+      d.notifications.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Sent', 'Template', 'Kind', 'State', ''].map((t) => h('th', {}, t)))), h('tbody', {}, d.notifications.map((n) => h('tr', {}, h('td', {}, when(n.created_at)), h('td', {}, n.template), h('td', {}, n.category.replace('_', ' ')), h('td', {}, tag(n.state)), h('td', {}, n.test ? h('span', { class: 'soft' }, 'test') : ''))))) : h('p', { class: 'soft' }, 'Nothing sent yet.'),
+      h('p', { class: 'soft', style: 'margin-top:12px' }, 'This list has no names, no messages and no phones, because the service has none of them.')),
+    d.reports.length ? h('section', {}, h('h3', {}, 'Reported by people'), h('table', {}, h('tbody', {}, d.reports.map((r) => h('tr', {}, h('td', {}, r.template), h('td', {}, `${r.count} report${r.count === 1 ? '' : 's'}`)))))) : null,
+  ];
+}
+
+function templates(d) {
+  const form = h('form', { onsubmit: (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    act(() => api(`${base(d.id)}/templates`, { method: 'POST', body: { name: f.get('name'), category: f.get('category'), receipt: f.get('receipt') === 'on', title: { en: f.get('en'), es: f.get('es') } } }), 'Sent for review. You can try it on your test recipients while you wait.');
+  } },
+    h('label', { for: 'name' }, 'Name'), h('input', { id: 'name', name: 'name', type: 'text', placeholder: 'application-update', required: true }),
+    h('label', { for: 'category' }, 'Kind'), h('select', { id: 'category', name: 'category' }, [['status', 'Status update'], ['action_required', 'Action required'], ['general', 'General']].map(([v, t]) => h('option', { value: v }, t))),
+    h('label', { for: 'en' }, 'Lock-screen line, English'), h('input', { id: 'en', name: 'en', type: 'text', maxlength: 60, placeholder: 'An update on your application', required: true }),
+    h('label', { for: 'es' }, 'Lock-screen line, Spanish'), h('input', { id: 'es', name: 'es', type: 'text', maxlength: 60, placeholder: 'Una novedad sobre su solicitud', required: true }),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'receipt' }), 'Tell us when a notice is opened. The person is told on the notice.'),
+    h('p', { style: 'margin-top:14px' }, h('button', { class: 'act' }, 'Send for review')));
+  return [
+    h('section', {},
+      h('h3', {}, 'Lock-screen lines'),
+      h('p', {}, 'A template is the one general line a phone shows before it is unlocked. Apple and Google see it, so it says that something is waiting and never what. The message itself is sealed by your system and is not written here.'),
+      d.templates.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Name', 'Line', 'Kind', 'Version', 'State'].map((t) => h('th', {}, t)))), h('tbody', {}, d.templates.map((t) => h('tr', {}, h('td', {}, h('code', {}, t.name)), h('td', {}, t.title.en, h('br'), h('span', { class: 'soft' }, t.title.es)), h('td', {}, t.category.replace('_', ' ')), h('td', {}, t.version), h('td', {}, tag(t.state)))))) : h('p', { class: 'soft' }, 'None approved yet.')),
+    d.proposals.length ? h('section', {}, h('h3', {}, 'Sent for review'), h('table', {}, h('tbody', {}, d.proposals.toReversed().map((p) => h('tr', {}, h('td', {}, h('code', {}, p.name)), h('td', {}, p.title.en, h('br'), h('span', { class: 'soft' }, p.title.es)), h('td', {}, tag(p.state)), h('td', { class: 'soft' }, p.note ?? when(p.proposed_at))))))) : null,
+    h('section', {}, h('h3', {}, 'Propose a line'), h('p', { class: 'soft' }, 'No numbers, amounts, dates, names, links or placeholders, and nothing that asks for a secret or a hurry. A person at Login.gov reads every line before it can reach the public.'), form),
+  ];
+}
+
+const keyOf = (id) => JSON.parse(sessionStorage.getItem(`console-key-${id}`) ?? 'null');
+async function privateKey(d) {
+  const held = keyOf(d.id);
+  if (held) return held;
+  const sample = (await api('/demo/agencies')).agencies.find((a) => a.id === d.id);
+  return sample?.privateJwk ?? null;
+}
+
+function keys(d) {
+  const inUse = d.keys.filter((k) => !k.retired_at);
+  return [
+    h('section', {},
+      h('h3', {}, 'Message signing keys'),
+      h('p', {}, 'Your system signs every sealed message with one of these, and the app checks the signature before it shows a word. Login.gov holds only the public half. Rotate by adding the new key, switching your system over, then retiring the old one.'),
+      
+      d.keys.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Key id', 'Added', '', ''].map((t) => h('th', {}, t)))), h('tbody', {}, d.keys.map((k) => h('tr', {}, h('td', {}, h('code', {}, k.kid)), h('td', {}, when(k.added_at)), h('td', {}, k.retired_at ? tag('retired') : tag('live')), h('td', {}, !k.retired_at && inUse.length > 1 ? h('button', { class: 'plain danger', onclick: () => act(() => api(`${base(d.id)}/keys/${k.kid}`, { method: 'DELETE' }), 'Retired. Notices it already signed still open for 30 days.') }, 'Retire') : ''))))) : h('p', { class: 'soft' }, 'No key yet.'),
+      h('p', { style: 'margin-top:14px' }, h('button', { class: 'act', onclick: () => act(async () => {
+        const made = await makeSigningKey();
+        await api(`${base(d.id)}/keys`, { method: 'POST', body: { key: made.jwk } });
+        sessionStorage.setItem(`console-key-${d.id}`, JSON.stringify(made.privateJwk));
+        const link = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(made.privateJwk, null, 2)], { type: 'application/json' })), download: `${d.id}-message-key.private.json` });
+        link.click();
+      }, 'Made in this browser. The private half was downloaded and never sent to Login.gov. Keep it where you keep your sign-in key.') }, 'Make a key in this browser')),
+      h('p', { class: 'soft' }, `Your system authenticates with a signed assertion (private_key_jwt), audience ${d.audience}: with one of these keys, or with the ${d.certificates ? 'certificate' : 'key'} your integration already uses to sign in.`)),
+    h('section', {},
+      h('h3', {}, 'Webhook'),
+      h('p', { class: 'soft' }, d.webhook ? ['State changes are posted to ', h('code', {}, d.webhook), ', signed with HMAC-SHA-256.'] : 'Not set. Your system can poll, or name an https URL to be told when a state changes.')),
+  ];
+}
+
+function test(d) {
+  const chosen = new Set(d.test_recipients);
+  const usable = [...d.templates.filter((t) => t.state === 'live'), ...d.proposals.filter((p) => p.state === 'in_review')];
+  const draft = state.draft?.id === d.id ? state.draft : {};
+  const recipients = h('form', { onsubmit: (e) => {
+    e.preventDefault();
+    act(() => api(`${base(d.id)}/test-recipients`, { method: 'PUT', body: { recipients: [...new FormData(recipients).keys()] } }), 'Saved.');
+  } },
+    d.sample_recipients.map((r) => h('label', { class: 'check' }, h('input', { type: 'checkbox', name: r.recipient, checked: chosen.has(r.recipient) }), `${r.name} `, h('code', {}, r.recipient))),
+    h('p', { style: 'margin-top:10px' }, h('button', { class: 'plain' }, 'Save test recipients')));
+  const send = h('form', { onsubmit: (e) => {
+    e.preventDefault();
+    const f = new FormData(send);
+    state.draft = { id: d.id, ...Object.fromEntries(f) };
+    act(async () => {
+      const privateJwk = await privateKey(d);
+      if (!privateJwk) throw new Error('This browser does not hold a message key for this integration. Make one under Keys.');
+      const template = usable.find((t) => t.name === f.get('template'));
+      const url = String(f.get('url') ?? '').trim();
+      const body = { title: f.get('title'), text: f.get('text'), ...(url ? { action: { label: f.get('label') || 'Open', url } } : {}) };
+      await agencyClient({ base: location.origin, agency: d.id, privateJwk }).send({ recipient: f.get('recipient'), template: template.name, category: template.category, body });
+    }, 'Sealed in this browser and sent. Login.gov carried it and could not read it.');
+  } },
+    h('label', { for: 'recipient' }, 'To'), h('select', { id: 'recipient', name: 'recipient' }, d.sample_recipients.filter((r) => d.mode === 'live' || chosen.has(r.recipient)).map((r) => h('option', { value: r.recipient, selected: r.recipient === draft.recipient }, r.name))),
+    h('label', { for: 'template' }, 'Template'), h('select', { id: 'template', name: 'template', onchange: (e) => preview(e.target.value) }, usable.map((t) => h('option', { value: t.name, selected: t.name === draft.template }, `${t.name}${t.state === 'in_review' ? ' (in review)' : ''}`))),
+    h('div', { class: 'lock', id: 'lock' }),
+    h('label', { for: 'title' }, 'Heading (sealed)'), h('input', { id: 'title', name: 'title', type: 'text', maxlength: 120, required: true, value: draft.title ?? 'This is a test from our team' }),
+    h('label', { for: 'text' }, 'Message (sealed)'), h('textarea', { id: 'text', name: 'text', rows: 3, maxlength: 1200, required: true }, draft.text ?? 'Nothing is needed from you. We are checking that notifications reach you.'),
+    h('label', { for: 'url' }, 'Link (optional, sealed)'), h('input', { id: 'url', name: 'url', type: 'text', value: draft.url ?? '', placeholder: `https://www.${d.domains[0]}/` }),
+    h('label', { for: 'label' }, 'Words on the link’s button (sealed)'), h('input', { id: 'label', name: 'label', type: 'text', maxlength: 40, value: draft.label ?? '', placeholder: 'Open' }),
+    h('p', { class: 'soft' }, `The app drops any link that is not https on ${d.domains.join(' or ')}, and tells the person it did.`),
+    h('p', { style: 'margin-top:14px' }, h('button', { class: 'act', disabled: !usable.length }, 'Seal and send')));
+  const preview = (name) => {
+    const t = usable.find((x) => x.name === name);
+    send.querySelector('#lock').replaceChildren(h('small', {}, 'What the lock screen shows'), h('b', {}, d.name), h('div', {}, t?.title.en ?? 'Propose a template first'));
+  };
+  preview(usable.find((t) => t.name === draft.template)?.name ?? usable[0]?.name);
+  return [
+    h('section', {}, h('h3', {}, 'Test recipients'), h('p', {}, 'People are addressed by the identifier Login.gov gave your agency when they signed in. The names here stand in for your own records: Login.gov would not show them.'), recipients),
+    h('section', {}, h('h3', {}, 'Send a test'), send, h('p', { class: 'soft', style: 'margin-top:10px' }, 'Open ', h('a', { href: '/', target: 'app' }, 'the app as Jordan Rivera'), ' in another window to watch it arrive.')),
+  ];
+}
+
+function live(d) {
+  if (d.mode === 'live') return [h('section', {}, h('h3', {}, 'Live'), h('p', {}, 'This integration can send to anyone who has signed in to it and has the Login.gov app.'))];
+  const form = h('form', { onsubmit: (e) => {
+    e.preventDefault();
+    act(() => api(`${base(d.id)}/go-live`, { method: 'POST', body: { fallback: new FormData(form).get('fallback') } }), 'Sent to Login.gov for review.');
+  } },
+    h('label', { for: 'fallback' }, 'How is a person told when a notification is not delivered?'),
+    h('textarea', { id: 'fallback', name: 'fallback', rows: 3, required: true, placeholder: 'Every notice also goes out by mail, and by email when we have one.' }),
+    h('p', { style: 'margin-top:14px' }, h('button', { class: 'act' }, 'Ask to go live')));
+  return [h('section', {},
+    h('h3', {}, 'Go live'),
+    h('p', {}, 'A person at Login.gov checks your approved lines and this answer. There is no agreement to sign beyond the one your integration already has, and no charge.'),
+    h('p', {}, 'A notification is never the only notice. Push is best effort on every phone, and many people have no app.'),
+    d.go_live && h('p', {}, 'Request: ', tag(d.go_live.state), d.go_live.note ? ` ${d.go_live.note}` : ''),
+    
+    d.go_live?.state === 'in_review' ? null : form)];
+}
+
+function activity(d) {
+  return [h('section', {}, h('h3', {}, 'Activity'), h('p', { class: 'soft' }, 'Your integration’s entries in the service’s append-only log. Each carries the hash of the one before it.'),
+    h('table', {}, h('thead', {}, h('tr', {}, ['When', 'Who', 'What', 'Template', 'Hash'].map((t) => h('th', {}, t)))), h('tbody', {}, d.audit.map((e) => h('tr', {}, h('td', {}, when(e.at)), h('td', {}, e.actor), h('td', {}, e.action.replaceAll('_', ' ')), h('td', {}, e.template ?? ''), h('td', {}, h('code', {}, e.hash.slice(0, 12))))))))];
+}
+
+function integrationPage() {
+  const d = state.data;
+  if (!d.enabled) {
+    return [h('section', {},
+      h('h2', {}, d.name),
+      h('p', { class: 'soft' }, h('code', {}, d.issuer)),
+      h('p', {}, 'This integration signs people in with Login.gov. Turning notifications on lets it reach the same people on their phones through the Login.gov app: one API call, no app of your own, no device tokens, no account with Apple or Google.'),
+      h('p', {}, 'It costs nothing and there is nothing new to sign. You start in trial mode.'),
+      flash(),
+      h('button', { class: 'act', onclick: () => act(() => api(`${base(d.id)}/enable`, { method: 'POST' }), 'Notifications are on, in trial mode.') }, 'Turn on notifications'))];
+  }
+  const tabs = { overview: ['Overview', overview], templates: ['Templates', templates], keys: ['Keys', keys], test: ['Test', test], live: ['Go live', live], activity: ['Activity', activity] };
+  return [
+    h('nav', { role: 'tablist', 'aria-label': 'Sections' }, Object.entries(tabs).map(([id, [title]]) => h('button', { role: 'tab', 'aria-selected': String(state.tab === id), onclick: () => {
+      state.tab = id;
+      state.flash = null;
+      load();
+    } }, title))),
+    flash(),
+    ...tabs[state.tab][1](d),
+  ];
+}
+
+function reviewer() {
+  const q = state.data;
+  const decide = (path, approve, noteId) => act(() => api(path, { method: 'POST', body: { approve, note: noteId ? document.getElementById(noteId).value : undefined } }), approve ? 'Approved.' : 'Sent back.');
+  return [
+    h('h2', {}, 'Review queue'),
+    h('p', { class: 'soft' }, 'Every line that can reach a lock screen is read by a person here first, and so is every request to send to the public.'),
+    flash(),
+    h('section', {}, h('h3', {}, 'Lock-screen lines'),
+      q.templates.length ? q.templates.map((p) => h('div', { class: 'card' },
+        h('div', { class: 'row' }, h('b', {}, p.name), h('code', {}, p.name === p.integration ? '' : p.integration), tag(p.category)),
+        h('div', { class: 'lock' }, h('small', {}, 'Lock screen'), h('b', {}, q.integrations.find((i) => i.id === p.integration).name), h('div', {}, p.title.en), h('div', { style: 'color:#c6cace' }, p.title.es)),
+        p.live && h('p', { class: 'soft' }, `Replaces version ${p.live.version}: “${p.live.title.en}”`),
+        p.receipt && h('p', { class: 'soft' }, 'Asks to be told when it is opened.'),
+        h('label', { for: `note-${p.id}` }, 'Note to the agency (needed to send it back)'), h('input', { type: 'text', id: `note-${p.id}` }),
+        h('p', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'act', onclick: () => decide(`/admin/v1/integrations/${p.integration}/templates/${p.id}`, true, `note-${p.id}`) }, 'Approve'), h('button', { class: 'plain danger', onclick: () => decide(`/admin/v1/integrations/${p.integration}/templates/${p.id}`, false, `note-${p.id}`) }, 'Send back')))) : h('p', { class: 'soft' }, 'Nothing waiting.')),
+    h('section', {}, h('h3', {}, 'Requests to go live'),
+      q.go_live.length ? q.go_live.map((g) => h('div', { class: 'card' },
+        h('b', {}, g.name), h('p', { class: 'soft' }, `Templates: ${g.templates.join(', ')}. Links may go to: ${g.domains.join(', ')}.`),
+        h('p', {}, 'When a notification is not delivered: ', h('i', {}, g.fallback)),
+        h('p', { class: 'row' }, h('button', { class: 'act', onclick: () => decide(`/admin/v1/integrations/${g.integration}/go-live`, true) }, 'Approve'), h('button', { class: 'plain danger', onclick: () => decide(`/admin/v1/integrations/${g.integration}/go-live`, false) }, 'Not yet')))) : h('p', { class: 'soft' }, 'Nothing waiting.')),
+    h('section', {}, h('h3', {}, 'Integrations'),
+      h('table', {}, h('thead', {}, h('tr', {}, ['Integration', 'Notifications', 'Templates and reports', ''].map((t) => h('th', {}, t)))), h('tbody', {}, q.integrations.map((i) => h('tr', {},
+        h('td', {}, i.name, h('br'), h('code', {}, i.issuer)),
+        h('td', {}, i.enabled ? tag(i.suspended ? 'suspended' : i.mode) : h('span', { class: 'soft' }, 'off')),
+        h('td', {}, i.templates.map((t) => h('div', {}, t.name, t.reports ? ` · ${t.reports} report${t.reports === 1 ? '' : 's'}` : '', t.suspended ? ' · paused' : ''))),
+        h('td', {}, i.enabled && i.id !== 'login' ? h('button', { class: 'plain danger', onclick: () => act(() => api(`/admin/v1/integrations/${i.id}/suspend`, { method: 'POST', body: { suspended: !i.suspended } }), i.suspended ? 'Resumed.' : 'Paused. What was waiting will not be sent.') }, i.suspended ? 'Resume' : 'Pause') : '')))))),
+  ];
+}
+
+function render() {
+  if (!state.session) {
+    who.replaceChildren();
+    return signIn();
+  }
+  const { staff, integrations } = state.session;
+  who.replaceChildren(h('span', { class: 'row' },
+    !staff.reviewer && integrations.length > 1 ? h('select', { 'aria-label': 'Integration', onchange: (e) => {
+      state.integration = e.target.value;
+      sessionStorage.setItem('console-integration', state.integration);
+      state.tab = 'overview';
+      state.flash = null;
+      load();
+    } }, integrations.map((i) => h('option', { value: i.id, selected: i.id === state.integration }, i.name))) : null,
+    h('span', {}, staff.name), h('button', { onclick: signOut }, 'Sign out')));
+  if (!state.data) return;
+  main.replaceChildren(...(staff.reviewer ? reviewer() : integrationPage()).filter(Boolean));
+}
+
+if (state.session && !state.integration) state.integration = state.session.integrations[0]?.id;
+if (state.session) load().catch(signOut);
+else render();
+</script>
+</body>
+</html>

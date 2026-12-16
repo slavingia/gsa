@@ -3912,6 +3912,33 @@ def notices(w: Wallet):
     w.expect("only the review is waiting", page.get_by_text("An update on your application").count(), 0)
     w.step("inbox in an ordinary wallet", 400)
 
+    # Other people, other reasons an agency writes: a name change at two agencies, and a payment date with a receipt.
+    others = [
+        ("casey-notices", "Social Security: An update to your record", "Your name is updated", "Signed by Social Security and checked on this phone.", "Social Security is not told whether you opened this.", "State Department. An update on your application", "Your passport in your new name was approved"),
+        ("ana-notices", "IRS: A date is coming up", "Your next payment is due June 15", "Signed by IRS and checked on this phone.", "IRS is told that you opened this, so it knows whether to mail you.", "IRS. A letter is ready to read", "We renewed your taxpayer ID"),
+    ]
+    for start, line, heading, signed, receipt, earlier, earlier_heading in others:
+        page.goto(w.url + "?start=" + start)
+        w.see("Agencies reach you here through Login.gov.")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        w.expect(f"{start} lands on the inbox", w.at("/notifications"), True)
+        w.expect(f"{start} has no review notice", page.get_by_text("A review is due soon").count(), 0)
+        banner = "Login.gov now " + line
+        w.visible(page.get_by_label(banner)).wait_for()
+        w.step(f"{start} arrives", 500)
+        w.tap_label(banner, wait=300)
+        w.see(heading)
+        w.see(signed)
+        w.see(receipt)
+        w.step(f"{start} opened", 500)
+        w.tap_label("Back", wait=600)
+        w.tap_label(earlier, wait=300)
+        w.see(earlier_heading)
+        w.tap_label("Back", wait=600)
+        w.tap("Notification settings", wait=700)
+        for sender in ("IRS", "Utah DWS", "State Department", "Social Security", "VA"):
+            w.expect(f"{sender} has a switch", switch("Notifications from " + sender).count(), 1)
+
     page.goto(w.url + "?start=ana-verified")
     w.see("Verified person")
     page.get_by_text("Hold to choose a person").wait_for(state="detached")
@@ -3933,8 +3960,10 @@ PEOPLE = [
     ("notices", "Notifications from three agencies", "/notifications", "Agencies reach you here through Login.gov."),
     ("casey", "Passport first", "", "Sign in to your account"),
     ("casey-verified", "Name change and a military ID", "", "Names differ"),
+    ("casey-notices", "A name change, two agencies", "/notifications", "Agencies reach you here through Login.gov."),
     ("ana", "No Social Security number", "", "Sign in to your account"),
     ("ana-verified", "Verified with a taxpayer ID", "", "2 cards · last checked today"),
+    ("ana-notices", "A payment date and a letter", "/notifications", "Agencies reach you here through Login.gov."),
 ]
 
 

@@ -4,11 +4,11 @@ import { Linking, View } from 'react-native';
 
 import { FaceCheck } from '../components/face-check';
 import { Button } from '../components/glass';
-import { Mark } from '../components/marks';
 import { Screen } from '../components/screen';
 import { Icon, Sheet, Txt } from '../components/ui';
 import { read } from '../notify/device';
-import { agency, kind, MARKS, SCREENS } from '../notify/directory';
+import { agency, kind, SCREENS } from '../notify/directory';
+import { Sender } from '../notify/sender';
 import { useNotices } from '../notify/inbox';
 import { when } from '../notify/model';
 import { failNotice, unlockNotice } from '../store';
@@ -69,7 +69,7 @@ export default function NotificationScreen() {
       }>
       <Sheet mt={10} style={{ padding: 18, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Mark name={MARKS[notice.agency]} size={44} />
+          <Sender id={notice.agency} size={44} />
           <View style={{ flex: 1 }}>
             <Txt style={type(16, 21, 700)}>{name}</Txt>
             <Txt style={type(13.5, 18, 400, C.ink2)}>{`${kind(notice.category).title} · ${when(notice.at, now)}`}</Txt>
