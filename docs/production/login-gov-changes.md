@@ -370,6 +370,10 @@ Persistence, stated plainly. The phone keeps its two message keys, its device to
 
 One thing the phone build lacks altogether: these screens use Web Crypto, which the browser has and React Native does not. Nothing here has run on a phone.
 
+##### Arriving
+
+The first conversation page of a signed-in session is shown through a door: a single leaf hinged on the left with the Login.gov wordmark on it, which unlatches (120 ms), swings to edge-on (580 ms) while the conversation rises from 80% of its size, and is done at about one second. It plays once per sign-in or account creation, not on returning from Profile or Memory, and not after the website hand-off. Until the leaf clears, the conversation takes no touch, is hidden from screen readers and the composer takes no focus. With Reduce Motion it is a 180 ms cross-fade. There is a cut from the last sign-in page to the door's closed face; the door does not yet carry that page on its front.
+
 ##### Several agencies in one conversation
 
 [The design is in the notification docs](../notifications/messages.md#conversations-with-more-than-one-agency). In the app:

@@ -105,7 +105,7 @@ export default function Flow() {
 
   if (page.turns && on('chat')) {
     return (
-      <Arrival play={arriving} front={page.email} onOpened={arrived}>
+      <Arrival play={arriving} onOpened={arrived}>
         <Chat key={turn} page={page} turns={page.turns} mail={letters} act={mail} thread={thread} onThread={setThread} busy={busy} error={error} onSend={(form, typed, pressed) => (form.id === SIGN_OUT && setThread(null), send(form, typed, pressed))} onOpen={(link) => (to.inside(link.href) ? visit(link.href) : null)} />
       </Arrival>
     );

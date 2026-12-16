@@ -4,9 +4,9 @@ import type { Form, Page, Pages, Submit, Typed } from './pages';
 import { pages } from './session';
 import { ServerError } from './wire';
 
-type State = { page: Page | null; turn: number; busy: boolean; error: string | null; resume: string | null; inPerson: string | null; advance: boolean; chat: string | null; kept: boolean; arriving: boolean };
+type State = { page: Page | null; turn: number; busy: boolean; error: string | null; resume: string | null; inPerson: string | null; advance: boolean; chat: string | null; kept: boolean; arriving: boolean; home: boolean };
 
-let state: State = { page: null, turn: 0, busy: false, error: null, resume: null, inPerson: null, advance: false, chat: null, kept: false, arriving: false };
+let state: State = { page: null, turn: 0, busy: false, error: null, resume: null, inPerson: null, advance: false, chat: null, kept: false, arriving: false, home: false };
 const listeners = new Set<() => void>();
 
 function set(next: Partial<State>) {
@@ -18,9 +18,8 @@ async function run(step: (to: Pages) => Promise<Page>) {
   if (!pages || state.busy) return null;
   set({ busy: true, error: null });
   try {
-    const before = state.page;
     const page = await step(pages);
-    set({ page, turn: state.turn + 1, busy: false, chat: page.signedIn ? (page.chat ?? state.chat) : null, arriving: page.turns ? state.arriving || !state.chat || !before?.signedIn : false });
+    set({ page, turn: state.turn + 1, busy: false, chat: page.signedIn ? (page.chat ?? state.chat) : null, arriving: page.turns ? state.arriving || !state.home : false, home: page.signedIn && (state.home || !!page.turns) });
     return page;
   } catch (error) {
     set({ busy: false, error: error instanceof ServerError ? error.message : 'No connection. Try again.' });
@@ -48,7 +47,7 @@ export const leaveFor = (resume: string | null) => set({ resume, inPerson: null,
 
 export const park = (resume: string, inPerson: string | null) => set({ resume, inPerson, advance: true, page: null, error: null });
 
-export const forget = () => set({ page: null, error: null, resume: null, inPerson: null, advance: false, chat: null, kept: false, arriving: false });
+export const forget = () => set({ page: null, error: null, resume: null, inPerson: null, advance: false, chat: null, kept: false, arriving: false, home: false });
 
 export const account = () => state;
 
