@@ -250,7 +250,7 @@ export function messenger(call: Call, local: boolean, keep: Keep = NO_KEEP) {
       const [outerKey, innerKey] = [signer(outer), signer(entry.from)];
       if (!outerKey || !innerKey) throw new Error('unknown sender');
       const signed = (await open({ envelope: entry.envelope, context: roomContext({ room: id, to: me(), from: outer }), privateKey: now.key.privateKey, agencyJwk: outerKey })) as SignedNote;
-      if (signed?.note?.room !== id || signed.note.from !== entry.from || !(await verifyNote(signed, innerKey))) throw new Error('signature');
+      if (signed?.note?.room !== id || signed.note.from !== entry.from || !['text', 'statement', 'file'].includes(signed.note.kind) || !(await verifyNote(signed, innerKey))) throw new Error('signature');
       state.notes.set(entry.seq, signed);
       state.digests.add(await noteDigest(signed));
       const note = signed.note as Note & { text?: unknown; choices?: unknown; fields?: Record<string, unknown>; file?: FileRef; quotes?: { digest?: string; from?: string; at?: string } };

@@ -290,7 +290,7 @@ This is messaging with signed statements, not a data-sharing API. It is cheaper 
 
 A file travels as a note of kind `file`. The sender encrypts the file with a fresh AES-GCM key, uploads the ciphertext (`POST .../files`, at most 1 MB, 20 per conversation), and puts the file's name, type, size, SHA-256 and that key in the signed note. So the signature covers the exact bytes: any member can check that this file came from that sender at that time, and one changed byte fails. The service holds ciphertext only. The person can attach a file too; it is signed by their phone and shown as theirs, never as an agency's.
 
-The app shows a file as a card with the sender's seal and "Signed with this message", and Open hands it to the system share sheet, or downloads it in a browser that cannot share it. Attaching from the phone build is not built (the browser harness has it).
+The app shows a file as a card with the sender's seal and "Signed with this message", and Open hands it to the system share sheet, or downloads it in a browser that cannot share it. Attaching from a phone build uses the system document picker behind a build setting and has not run on a phone.
 
 ### The verifier
 
@@ -312,9 +312,9 @@ Then, in the production app's browser harness signed in as the invented Ana Lima
 2. **Forwarding.** Any member can copy the words anywhere. A signed statement stays verifiable wherever it goes, which is useful and is also a risk: the `for`, `program` and `expires` fields limit what it claims, not where it travels.
 3. **Keys.** No rotation, no revocation, no history of an agency's past keys. A statement signed with a key that is later replaced cannot be checked against the new directory. The person's phone key is vouched for only by the service.
 4. **Records and authority.** Whether a message in a group is a record of each agency in it, who keeps it and for how long; under what authority one agency acts on another's statement; whether disclosure by the person's own hand changes the analysis. Not answered here, and no law is cited because none was checked.
-5. **Whether an agency must accept being added.** Here it is added and may leave. A real one would need a way to decline, or to say which programs take part.
+5. **Declining.** An added agency can decline with a change it signs (`op: decline`); the person sees "declined to join". There is still no way to refuse before being added, or to say which programs take part.
 6. **Retention at the service.** Group envelopes are kept so the thread persists; nothing expires them yet. One-agency messages keep the earlier rules.
-7. **Lock screen.** A group message raises no push in this build. When it does, the line must come from a template, as everywhere else.
+7. **Lock screen.** A message from an agency in a group raises one fixed line, "Wrote in a conversation with you", under the agency's name, with an id and nothing else; the person's switches apply. Delivery to a real phone has never run.
 8. **A person with several phones** can read on each only what was sealed to it; a phone set up later sees that earlier messages exist and cannot open them.
 9. **Accessibility of files.** A signed PDF is only as accessible as the agency made it; the signature would break if anyone fixed it.
 

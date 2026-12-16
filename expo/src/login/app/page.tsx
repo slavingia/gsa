@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { feel } from '../../feel';
@@ -9,6 +9,7 @@ import { Chat } from '../chat';
 import { on } from '../../flags';
 import { webauthn } from '../device';
 import { PARAM } from '../handoff';
+import { localGroup, localMenu, localTapped, localThread } from '../local';
 import { mail, useMail } from '../messages';
 import { faceCheck, onPushOpened, pushOn, pushToken } from '../push';
 import { initial, shown, SIGN_OUT, type Form, type Submit, type Typed } from '../pages';
@@ -65,6 +66,30 @@ export default function Flow() {
     onPushOpened(setTapped).then((end) => (stop = end));
     return () => stop();
   }, []);
+  const driven = useRef(false);
+  const rooms = letters.rooms;
+  const firstRoom = rooms[0]?.id ?? null;
+  const heldNote = rooms[0]?.lines.find((line) => line.kind === 'note' && line.held && !line.mine)?.seq ?? null;
+  const cards = letters.cards.length;
+  useEffect(() => {
+    const invite = localGroup();
+    if (!invite || !joined) return;
+    if (!firstRoom && letters.cards.some((card) => card.agency === 'irs' && card.thread)) mail.start('irs', invite);
+    else if (firstRoom && heldNote !== null) mail.pass(firstRoom, heldNote);
+  }, [joined, firstRoom, heldNote, cards, letters.cards]);
+  useEffect(() => {
+    if (driven.current || !joined) return;
+    const wanted = localThread();
+    const key = wanted === 'room' ? firstRoom : wanted && letters.cards.some((card) => card.agency === wanted) ? wanted : null;
+    const push = localTapped();
+    const pushed = push === 'room' ? (firstRoom ? `${firstRoom}.1` : null) : push ? (letters.cards.find((card) => card.agency === push)?.id ?? null) : null;
+    if (!key && !pushed) return;
+    driven.current = true;
+    Promise.resolve().then(() => {
+      if (key) setThread(key);
+      if (pushed) setTapped(pushed);
+    });
+  }, [joined, firstRoom, cards, letters.cards]);
   const target = tapped && joined ? mail.locate(tapped) : null;
   useEffect(() => {
     if (!target) return;
@@ -130,7 +155,7 @@ export default function Flow() {
   if (page.turns && on('chat')) {
     return (
       <Arrival play={arriving} onOpened={arrived}>
-        <Chat key={turn} page={page} turns={page.turns} mail={letters} act={mail} thread={thread} onThread={setThread} busy={busy} error={error} onSend={(form, typed, pressed) => (form.id === SIGN_OUT && setThread(null), send(form, typed, pressed))} onOpen={(link) => (to.inside(link.href) ? visit(link.href) : null)} />
+        <Chat key={turn} opened={localMenu()} page={page} turns={page.turns} mail={letters} act={mail} thread={thread} onThread={setThread} busy={busy} error={error} onSend={(form, typed, pressed) => (form.id === SIGN_OUT && setThread(null), send(form, typed, pressed))} onOpen={(link) => (to.inside(link.href) ? visit(link.href) : null)} />
       </Arrival>
     );
   }

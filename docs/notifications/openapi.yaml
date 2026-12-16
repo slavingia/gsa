@@ -718,7 +718,8 @@ paths:
   /v1/rooms/{id}/leave:
     post:
       tags: [Agency]
-      summary: Leave a conversation
+      summary: Leave or decline a conversation
+      description: '`change` is a signed note of kind `members`, op `leave` or `decline`, signed by this agency. It reads nothing after.'
       security: [{ agencyAssertion: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
       requestBody:

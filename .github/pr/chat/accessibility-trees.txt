@@ -1,0 +1,166 @@
+== 11-threads
+- main:
+  - button "Conversations, 1 with new messages"
+  - button "Account menu, ana.lima@example.com": A
+  - text: Assistant This is the mock server’s chat. Its answers are written into the mock; nobody is answering.
+  - link "Verify your identity"
+  - link "Sign-in methods"
+  - text: "Your identity is verified. How do I add a passkey? Assistant Mock answer: your sign-in methods are here."
+  - link "Sign-in methods"
+  - text: A sign-in method was added. Update State Department sent you a message.
+  - link "Open messages from State Department": Open it
+  - textbox "Message":
+    - /placeholder: Describe what you need
+  - button "Send"
+  - button "Close menu"
+  - menu:
+    - button "Assistant"
+    - button "State Department, new message. One question before we mail your passport": State Department One question before we mail your passport
+== 12-agency-thread
+- main:
+  - button "Conversations"
+  - button "State Department. Who is in this conversation":
+    - heading "State Department" [level=1]
+  - button "Account menu, ana.lima@example.com": A
+  - img "Verified"
+  - text: "Every message here is signed by State Department and was checked on this phone. One question before we mail your passport Your application lists two addresses: 419 Flintleaf Ln in Provo and 68 Elkstone Dr in Ogden. Which one should we mail your new passport to?"
+  - toolbar "Quick replies":
+    - 'button "Reply: 419 Flintleaf Ln, Provo"': 419 Flintleaf Ln, Provo
+    - 'button "Reply: 68 Elkstone Dr, Ogden"': 68 Elkstone Dr, Ogden
+  - textbox "Reply to State Department":
+    - /placeholder: Reply to State Department, sealed
+  - button "Send reply"
+== 17-people
+- main:
+  - button "Conversations"
+  - button "IRS. Who is in this conversation":
+    - heading "IRS" [level=1]
+  - button "Account menu, ana.lima@example.com": A
+  - img "Verified"
+  - text: Every message here is signed by IRS and was checked on this phone. Proof of income for a program If a program you are applying to asks for proof of income, you can add that agency to this conversation. We will send you a signed statement of your 2025 income, and you decide whether to pass it on.
+  - textbox "Reply to IRS":
+    - /placeholder: Reply to IRS, sealed
+  - button "Send reply"
+  - button "Close menu"
+  - menu:
+    - heading "IN THIS CONVERSATION" [level=2]
+    - text: You IRS
+    - heading "ADD AN AGENCY" [level=2]
+    - button "Add Utah DWS": Utah DWS
+    - button "Add State Department": State Department
+== 18-add-confirm
+- main:
+  - button "Conversations"
+  - button "IRS. Who is in this conversation":
+    - heading "IRS" [level=1]
+  - button "Account menu, ana.lima@example.com": A
+  - img "Verified"
+  - text: Every message here is signed by IRS and was checked on this phone. Proof of income for a program If a program you are applying to asks for proof of income, you can add that agency to this conversation. We will send you a signed statement of your 2025 income, and you decide whether to pass it on.
+  - textbox "Reply to IRS":
+    - /placeholder: Reply to IRS, sealed
+  - button "Send reply"
+  - button "Close menu"
+  - menu:
+    - heading "Add Utah DWS?" [level=2]
+    - text: A new conversation starts with IRS and Utah DWS. Each can read what is sent in it and write in it. Nothing from your earlier messages with IRS goes into it.
+    - button "Add Utah DWS"
+    - button "Cancel"
+== 19-group-held
+- main:
+  - button "Conversations"
+  - button "IRS and Utah DWS. Who is in this conversation":
+    - heading "IRS and Utah DWS" [level=1]
+  - button "Account menu, ana.lima@example.com": A
+  - img "Verified"
+  - text: "In this conversation: you, IRS and Utah DWS. Each message is signed by its sender and was checked on this phone. You started this conversation with IRS and Utah DWS. IRS"
+  - img "Verified"
+  - text: Signature checked SIGNED STATEMENT This is your 2025 income as employers reported it. Nothing goes to the other agency unless you pass it on. Tax year 2025 Amount $41,200 to $41,299 Basis Wages employers reported for you Program Medicaid review Expires 2027-03-31 For Utah DWS Only you can read this so far.
+  - button "Send to Utah DWS"
+  - text: IRS
+  - img "Verified"
+  - text: Signature checked The same statement as a letter you can keep. income-letter-2025.pdf 921 bytes. Signed with this message.
+  - button "Open income-letter-2025.pdf": Open
+  - text: Only you can read this so far.
+  - button "Send to Utah DWS"
+  - toolbar "Quick replies":
+    - button "Attach a file"
+  - textbox "Write to IRS and Utah DWS":
+    - /placeholder: To IRS and Utah DWS, sealed
+  - button "Send message"
+== 20-group-answered
+- main:
+  - button "Conversations"
+  - button "IRS and Utah DWS. Who is in this conversation":
+    - heading "IRS and Utah DWS" [level=1]
+  - button "Account menu, ana.lima@example.com": A
+  - img "Verified"
+  - text: "In this conversation: you, IRS and Utah DWS. Each message is signed by its sender and was checked on this phone. You started this conversation with IRS and Utah DWS. IRS"
+  - img "Verified"
+  - text: Signature checked SIGNED STATEMENT This is your 2025 income as employers reported it. Nothing goes to the other agency unless you pass it on. Tax year 2025 Amount $41,200 to $41,299 Basis Wages employers reported for you Program Medicaid review Expires 2027-03-31 For Utah DWS Utah DWS can read this, because you sent it on. IRS
+  - img "Verified"
+  - text: Signature checked The same statement as a letter you can keep. income-letter-2025.pdf 921 bytes. Signed with this message.
+  - button "Open income-letter-2025.pdf": Open
+  - text: Utah DWS can read this, because you sent it on. Utah DWS
+  - img "Verified"
+  - text: Signature checked We received the income statement signed by IRS on 2026-12-16 and checked its signature. We are using it for your review. If anything else is needed we will ask here, and a paper notice is coming by mail too. Refers to the message IRS signed on 2026-12-16, which is in this conversation.
+  - toolbar "Quick replies":
+    - button "Attach a file"
+  - textbox "Write to IRS and Utah DWS":
+    - /placeholder: To IRS and Utah DWS, sealed
+  - button "Send message"
+== 22-group-people
+- main:
+  - button "Conversations"
+  - button "IRS and Utah DWS. Who is in this conversation":
+    - heading "IRS and Utah DWS" [level=1]
+  - button "Account menu, ana.lima@example.com": A
+  - img "Verified"
+  - text: "In this conversation: you, IRS and Utah DWS. Each message is signed by its sender and was checked on this phone. You started this conversation with IRS and Utah DWS. IRS"
+  - img "Verified"
+  - text: Signature checked SIGNED STATEMENT This is your 2025 income as employers reported it. Nothing goes to the other agency unless you pass it on. Tax year 2025 Amount $41,200 to $41,299 Basis Wages employers reported for you Program Medicaid review Expires 2027-03-31 For Utah DWS Utah DWS can read this, because you sent it on. IRS
+  - img "Verified"
+  - text: Signature checked The same statement as a letter you can keep. income-letter-2025.pdf 921 bytes. Signed with this message.
+  - button "Open income-letter-2025.pdf": Open
+  - text: Utah DWS can read this, because you sent it on. Utah DWS
+  - img "Verified"
+  - text: "Signature checked We received the income statement signed by IRS on 2026-12-16 and checked its signature. We are using it for your review. If anything else is needed we will ask here, and a paper notice is coming by mail too. Refers to the message IRS signed on 2026-12-16, which is in this conversation. Thank you both. Signed by this phone. Sealed to IRS and Utah DWS File: pay-stub.txt, 20 bytes Signed by this phone. Sealed to IRS and Utah DWS"
+  - button "Open pay-stub.txt": Open
+  - toolbar "Quick replies":
+    - button "Attach a file"
+  - textbox "Write to IRS and Utah DWS":
+    - /placeholder: To IRS and Utah DWS, sealed
+  - button "Send message"
+  - button "Close menu"
+  - menu:
+    - heading "IN THIS CONVERSATION" [level=2]
+    - text: You IRS
+    - button "Remove IRS": Remove
+    - text: Utah DWS
+    - button "Remove Utah DWS": Remove
+    - heading "ADD AN AGENCY" [level=2]
+    - button "Add State Department": State Department
+== 25-menu
+- main:
+  - button "Conversations"
+  - button "Account menu, ana.lima@example.com": A
+  - text: Assistant This is the mock server’s chat. Its answers are written into the mock; nobody is answering.
+  - link "Verify your identity"
+  - link "Sign-in methods"
+  - text: "Your identity is verified. How do I add a passkey? Assistant Mock answer: your sign-in methods are here."
+  - link "Sign-in methods"
+  - text: A sign-in method was added.
+  - textbox "Message":
+    - /placeholder: Describe what you need
+  - button "Send"
+  - button "Close menu"
+  - menu:
+    - text: ana.lima@example.com
+    - img "Verified"
+    - text: Identity verified
+    - button "Profile"
+    - button "Memory"
+    - heading "NOTIFICATIONS" [level=2]
+    - switch "Notifications from IRS" [checked]: IRS On
+    - switch "Notifications from State Department" [checked]: State Department On
+    - text: Security alerts are always on. A message still arrives here when its notification is off.
+    - button "Sign out"

@@ -244,6 +244,7 @@ function People({ members, others, earlier, grouped, act, target, onDone }: { me
 type Props = {
   page: Page;
   turns: Turn[];
+  opened?: string | null;
   mail: Mail;
   act: Messenger;
   thread: string | null;
@@ -254,9 +255,9 @@ type Props = {
   onThread: (key: string | null) => void;
 };
 
-export function Chat({ page, turns, mail, act, thread, busy, error, onSend, onOpen, onThread }: Props) {
+export function Chat({ page, turns, mail, act, thread, busy, error, opened, onSend, onOpen, onThread }: Props) {
   const insets = useSafeAreaInsets();
-  const [menu, setMenu] = useState<'account' | 'threads' | 'people' | null>(null);
+  const [menu, setMenu] = useState<'account' | 'threads' | 'people' | null>(opened === 'account' || opened === 'threads' || opened === 'people' ? opened : null);
   const [note, setNote] = useState<string | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const threads = threadsOf(mail.cards);
