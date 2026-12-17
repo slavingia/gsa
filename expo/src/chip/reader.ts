@@ -34,11 +34,9 @@ export type Access = {
   offered: string[];
 };
 
-export const COPY_CHECKS = ['Active Authentication', 'Chip Authentication', 'Chip Authentication mapping'] as const;
-
 /** One check that the chip is the original and not a copy of its files. */
 export type CloneCheck = {
-  method: (typeof COPY_CHECKS)[number];
+  method: 'Chip Authentication' | 'Chip Authentication mapping' | 'Active Authentication';
   ok: boolean;
   /** The algorithms used, or why it failed. */
   detail: string;

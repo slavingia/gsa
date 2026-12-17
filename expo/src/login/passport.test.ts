@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { readSample } from '../chip';
 import { activeChallenge, evidenceFrom, type Evidence } from '../chip/evidence';
 import { SAMPLE_ANCHOR } from '../chip/sample';
-import { COPY_CHECKS } from '../chip/reader';
+import type { CloneCheck } from '../chip/reader';
 import { ChipError } from '../chip/session';
 import { reportOf, SHAPE, type Report } from './diagnostics';
 import { covers, LIMIT, NEXT, shown, shownFor, type Fault, type Kind } from './failures';
@@ -241,13 +241,14 @@ test('Android gets the same pins as a network security config, under the same ru
   assert.throws(() => pinnedAndroid('https://idp.example', `${a},sha256/nope`), /base64/);
 });
 
+const COPY_CHECKS: CloneCheck['method'][] = ['Active Authentication', 'Chip Authentication', 'Chip Authentication mapping'];
+
 test('the app names a copy check only as the server’s list does', async () => {
-  assert.deepEqual([...COPY_CHECKS], ['Active Authentication', 'Chip Authentication', 'Chip Authentication mapping']);
   const source = readFileSync(join(__dirname, '..', 'chip/reader.ts'), 'utf8');
   const written = [...source.matchAll(/method: '([^']+)', ok/g)].map((found) => found[1]);
   assert.ok(written.length >= 3);
   assert.deepEqual([...new Set(written)].sort(), [...COPY_CHECKS].sort());
   const sent = evidenceFrom(await readSample({ activeChallenge: activeChallenge('n') }), 'n').device.clone_checks;
   assert.ok(sent.length > 0);
-  for (const check of sent) assert.ok((COPY_CHECKS as readonly string[]).includes(check.method), check.method);
+  for (const check of sent) assert.ok((COPY_CHECKS as string[]).includes(check.method), check.method);
 });
