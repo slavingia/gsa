@@ -1,6 +1,6 @@
 # Building Login for a phone
 
-What has been built: a Release build for the iPhone simulator, unsigned, on 2026-12-15. What has not: any build for a physical phone, any signed build, any Android build. No store account, certificate or profile was touched.
+What has been built: a Release build for the iPhone simulator, unsigned, on 2026-12-15. A second one on 2026-12-16 with the message code switched on (`NOTIFY_NATIVE=1`, `EXPO_PUBLIC_NOTIFY_NATIVE=1`), signed with Xcode's local ad hoc identity only (`CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO`, no team), because the simulator's Keychain refuses an app with no application identifier. What has not: any build for a physical phone, any signed build, any Android build. No store account, certificate or profile was touched.
 
 ## The settings a release needs
 
