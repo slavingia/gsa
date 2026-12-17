@@ -8,7 +8,7 @@ export type Attestor = {
   assert(keyId: string, clientData: Uint8Array): Promise<string>;
 };
 
-export type Kept = { get(): string | null; set(keyId: string | null): void };
+type Kept = { get(): string | null; set(keyId: string | null): void };
 
 const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 

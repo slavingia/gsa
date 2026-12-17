@@ -2,6 +2,7 @@ import type { Evidence } from '../chip/evidence';
 import { ServerError, type Response, type Transport } from './wire';
 import { W } from './words';
 
+export const CHIP_PATH = '/api/verify/passport_chip';
 export const PARAM = 'document-capture-session';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,7 +28,7 @@ const REFUSED: Record<string, string> = W.refused;
 
 export const refusal = (code: string | undefined) => REFUSED[code?.startsWith('digital_id') ? 'digital_id' : code?.startsWith('passkey') ? 'passkey' : (code ?? '')] ?? W.refused.unknown;
 
-export const VERSION = /^\d+(\.\d+){0,3}$/;
+const VERSION = /^\d+(\.\d+){0,3}$/;
 
 export function older(version: string, minimum: string): boolean {
   if (!VERSION.test(version) || !VERSION.test(minimum)) return false;
@@ -39,7 +40,7 @@ export function older(version: string, minimum: string): boolean {
   return false;
 }
 
-type Gate = { error?: unknown; store_url?: unknown; minimum_version?: unknown; app?: { available?: unknown; minimum_version?: unknown } };
+type Gate = { error?: unknown; store_url?: unknown; app?: { available?: unknown; minimum_version?: unknown } };
 
 const STORES = /^https:\/\/(apps\.apple\.com|play\.google\.com)\//;
 
@@ -56,7 +57,7 @@ function gate(status: number, body: Gate | null, version: string) {
   if (typeof app?.minimum_version === 'string' && older(version, app.minimum_version)) throw outdated(body);
 }
 
-export type Options = { version?: string; language?: string; pause?: (ms: number) => Promise<void>; tries?: number; used?: Set<string> };
+type Options = { version?: string; language?: string; pause?: (ms: number) => Promise<void>; used?: Set<string> };
 
 const WAITS = [400, 1200];
 const AGAIN = [502, 503, 504];
@@ -93,7 +94,7 @@ const hintOf = (value: unknown) => (typeof value === 'string' && /^[\x20-\x7e]{3
 
 export type Presentation = { format: 'apple_identity_document' | 'openid4vp_dc_api' | 'harness'; response: string };
 
-export type FaceCheck = { nonce: string; vendor: string | null };
+type FaceCheck = { nonce: string; vendor: string | null };
 
 export type Selfie = { nonce: string; image: string; liveness: { provider: string; transcript: unknown } };
 
@@ -110,7 +111,7 @@ function offerOf(nonce: unknown, value: Creation | null | undefined): PasskeyOff
   return { nonce, rp: value.rp.id, challenge: value.challenge, user: value.user.id, name: value.user.name };
 }
 
-type Answer = { verified?: boolean; error?: string; next?: string; pending?: string };
+type Answer = { verified?: boolean; error?: string; next?: string };
 
 function outcomeOf(status: number, body: Answer | null): Outcome {
   if (status === 200 && body?.verified === true) return { verified: true, next: body.next === 'selfie' ? 'selfie' : null };
@@ -127,22 +128,21 @@ export function handoff(base: string, transport: Transport, options: Options = {
   const pause = options.pause ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
   const headers = { Accept: 'application/json', 'X-Login-App': '1', 'X-Login-App-Version': version, ...(options.language ? { 'Accept-Language': options.language } : {}) };
   const used = options.used ?? new Set<string>();
-  const paths = { chip: '/api/verify/passport_chip', wallet: '/api/verify/digital_id', selfie: '/api/verify/passport_chip/selfie', passkey: '/api/verify/passport_chip/passkey' };
+  const paths = { chip: CHIP_PATH, wallet: '/api/verify/digital_id', selfie: `${CHIP_PATH}/selfie`, passkey: `${CHIP_PATH}/passkey` };
   const sameOrigin = (answer: Response) => {
     if (answer.redirected || new URL(answer.url).origin !== origin) throw new ServerError('left_origin', W.ended.left_origin);
   };
   async function patient(url: string): Promise<Response> {
-    const tries = options.tries ?? WAITS.length + 1;
-    for (let attempt = 1; ; attempt++) {
+    for (let attempt = 0; ; attempt++) {
       try {
         const answer = await transport({ url, method: 'GET', headers, redirect: 'refuse' });
         sameOrigin(answer);
         gate(answer.status, read<Gate>(answer.body), version);
-        if (!AGAIN.includes(answer.status) || attempt >= tries) return answer;
+        if (!AGAIN.includes(answer.status) || attempt >= WAITS.length) return answer;
       } catch (error) {
-        if (!(error instanceof ServerError) || error.code !== 'network' || attempt >= tries) throw error;
+        if (!(error instanceof ServerError) || error.code !== 'network' || attempt >= WAITS.length) throw error;
       }
-      await pause(WAITS[Math.min(attempt, WAITS.length) - 1]);
+      await pause(WAITS[attempt]);
     }
   }
   async function ask<T extends { nonce?: string }>(path: string, uuid: string): Promise<T | null> {

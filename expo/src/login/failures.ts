@@ -6,7 +6,7 @@ export type Fault = 'wrong_key' | 'moved' | 'not_found' | 'unreadable' | 'busy' 
 
 export type Kind = Exclude<Fault, 'cancelled'> | 'no_reader' | 'off' | 'stuck' | 'network' | 'unavailable' | 'update';
 
-export type Next = 'retry' | 'check' | 'website' | 'settings' | 'back' | 'update';
+type Next = 'retry' | 'check' | 'website' | 'settings' | 'back' | 'update';
 
 export type Shown = { kind: Kind | 'ended'; title: string; line: string; next: Next; link?: string };
 

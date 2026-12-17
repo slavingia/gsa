@@ -1,3 +1,9 @@
+const VERIFY_ONLINE = 'Verify another way online.';
+const VERIFY_ON_SITE = 'Verify on the website.';
+const NEW_LINK = 'Get a new link online.';
+const START_OVER = 'Start over on the website.';
+const UNSUPPORTED_CHIP = 'The server cannot check this passport’s chip. Verify another way on the website.';
+
 export const EN = {
   step: {
     opening: 'Opening the chip',
@@ -18,7 +24,6 @@ export const EN = {
     typeInstead: 'Type it instead',
     scan: 'Scan your passport',
     found: 'Found it',
-    harness: 'Browser harness: an emulated test chip.',
     type: 'Use the photo page.',
     place: 'Rest the phone on the page.',
     booklet: 'A passport',
@@ -37,7 +42,7 @@ export const EN = {
     date: 'YYMMDD',
     refused: 'Not accepted',
     noCopyCheck: 'No copy check. Use the site.',
-    verify: 'Verify another way online.',
+    verify: VERIFY_ONLINE,
     update: 'Update the app to verify.',
     trial: 'Trial build. Nothing leaves this phone.',
   },
@@ -110,23 +115,23 @@ export const EN = {
     wrong_key: ['The chip did not open', 'Check number and dates.'],
     moved: ['The passport moved', 'Hold still and try again.'],
     not_found: ['No passport found', 'Try the photo page again.'],
-    unreadable: ['This chip can’t be read', 'Verify another way online.'],
+    unreadable: ['This chip can’t be read', VERIFY_ONLINE],
     busy: ['The reader is busy', 'Wait, then try again.'],
-    no_reader: ['No chip reader', 'Verify another way online.'],
+    no_reader: ['No chip reader', VERIFY_ONLINE],
     off: ['NFC is off', 'Turn on NFC in settings.'],
-    stuck: ['Three reads failed', 'Verify another way online.'],
+    stuck: ['Three reads failed', VERIFY_ONLINE],
     network: ['Can’t reach Login.gov', 'Reconnect, then go back.'],
-    unavailable: ['Scanning unavailable', 'Verify on the website.'],
-    update: ['Update required', 'Verify on the website.'],
+    unavailable: ['Scanning unavailable', VERIFY_ON_SITE],
+    update: ['Update required', VERIFY_ON_SITE],
   },
   linkFailure: {
-    expired: ['Link expired', 'Get a new link online.'],
-    claimed: ['Link on another phone', 'Get a new link online.'],
-    used: ['Link already used', 'Get a new link online.'],
-    cancelled: ['Request cancelled', 'Start over on the website.'],
+    expired: ['Link expired', NEW_LINK],
+    claimed: ['Link on another phone', NEW_LINK],
+    used: ['Link already used', NEW_LINK],
+    cancelled: ['Request cancelled', START_OVER],
     rate_limited: ['Too many tries', 'Go to the website later.'],
-    server: ['Server error', 'Start over on the website.'],
-    left_origin: ['Redirect blocked', 'Start over on the website.'],
+    server: ['Server error', START_OVER],
+    left_origin: ['Redirect blocked', START_OVER],
   },
   chipRefusal: {
     attestation: 'App check failed',
@@ -169,8 +174,8 @@ export const EN = {
     clone_check: 'The chip could not prove it is not a copy.',
     copy_check_unavailable: 'This passport’s chip has no check that it is not a copy, and the server does not accept that yet. Verify another way on the website.',
     revocation_unavailable: 'The server could not check whether this passport’s signer was withdrawn. Try later, or verify another way on the website.',
-    unsupported: 'The server cannot check this passport’s chip. Verify another way on the website.',
-    unsupported_key: 'The server cannot check this passport’s chip. Verify another way on the website.',
+    unsupported: UNSUPPORTED_CHIP,
+    unsupported_key: UNSUPPORTED_CHIP,
     active_authentication: 'The chip’s own signature did not hold. Try the read again.',
     data_group_hash: 'What the chip sent does not match its own signature.',
     signature: 'The signature in the chip does not hold.',
@@ -196,7 +201,7 @@ export const EN = {
   },
 } as const;
 
-export type Words = typeof EN;
+type Words = typeof EN;
 
 const TABLES: Record<string, Words> = { en: EN };
 

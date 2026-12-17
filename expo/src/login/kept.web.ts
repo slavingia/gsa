@@ -1,3 +1,5 @@
+import { REPORT } from './diagnostics';
+
 export type Kept = { email: string | null; keys: string[]; attestation: string | null };
 
 export const EMPTY: Kept = { email: null, keys: [], attestation: null };
@@ -19,8 +21,6 @@ export function save(kept: Kept) {
     return;
   }
 }
-
-export const REPORT = 'passport-read-result.json';
 
 export function saveReport(report: unknown) {
   try {

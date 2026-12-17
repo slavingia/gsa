@@ -15,12 +15,13 @@ import { covers, LIMIT, NEXT, refused, shown, shownFor, type Fault, type Kind } 
 import { handoff, older } from './handoff';
 import { fetchTransport } from './http';
 import { pinned, pinnedAndroid } from '../../plugins/pins';
-import { classify, emulate, faultIn, FAULTS } from './reader.web';
+import { classify, emulate, faultIn } from './reader.web';
 import { trialTransport, tryAttest } from './trial';
 import { ServerError, type Request, type Response } from './wire';
 import { EN, language } from './words';
 
 const UUID = '3f2b8c1e-6a4d-4e0b-9c57-1d2e3f4a5b6c';
+const EMPTY_EVIDENCE: Evidence = { nonce: 'n', sod: '', data_groups: {}, device: { access: 'BAC', clone_checks: [] } };
 const json = (request: Request, status: number, body: unknown): Response => ({ url: request.url, status, body: JSON.stringify(body) });
 
 test('a verification call that is redirected is stopped, and its body is not sent on', async () => {
@@ -38,11 +39,11 @@ test('a verification call that is redirected is stopped, and its body is not sen
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   try {
-    const app = handoff(base, fetchTransport, { tries: 1 });
+    const app = handoff(base, fetchTransport);
     await assert.rejects(app.chip(UUID), (error: ServerError) => error.code === 'left_origin');
-    await assert.rejects(app.submit(UUID, { nonce: 'n', sod: '', data_groups: {}, device: { access: 'BAC', clone_checks: [] } }), (error: ServerError) => error.code === 'left_origin');
+    await assert.rejects(app.submit(UUID, EMPTY_EVIDENCE), (error: ServerError) => error.code === 'left_origin');
     assert.equal(elsewhere, 0);
-    const followed = handoff(base, async (request) => ({ url: `${away}/api/verify/passport_chip`, status: 200, body: '{"nonce":"n"}', redirected: true, ...(request ? {} : {}) }), { tries: 1 });
+    const followed = handoff(base, async () => ({ url: `${away}/api/verify/passport_chip`, status: 200, body: '{"nonce":"n"}', redirected: true }));
     await assert.rejects(followed.chip(UUID), (error: ServerError) => error.code === 'left_origin');
   } finally {
     server.close();
@@ -76,8 +77,23 @@ test('a question is asked again after a dropped connection or a gateway error, a
     if (request.method === 'POST') posts += 1;
     throw new ServerError('network', 'down');
   }, { pause });
-  await assert.rejects(once.submit(UUID, { nonce: 'n', sod: '', data_groups: {}, device: { access: 'BAC', clone_checks: [] } }));
+  await assert.rejects(once.submit(UUID, EMPTY_EVIDENCE));
   assert.equal(posts, 1);
+});
+
+test('gateway errors exhaust the two waits for a question and never repeat a submission', async () => {
+  for (const status of [502, 503, 504]) {
+    const calls: string[] = [];
+    const waits: number[] = [];
+    const app = handoff('https://idp.example', async (request) => {
+      calls.push(request.method);
+      return json(request, status, {});
+    }, { pause: async (ms) => void waits.push(ms) });
+    await assert.rejects(app.chip(UUID), { code: 'server' });
+    await assert.rejects(app.submit(UUID, EMPTY_EVIDENCE), { code: 'server' });
+    assert.deepEqual(calls, ['GET', 'GET', 'GET', 'POST']);
+    assert.deepEqual(waits, [400, 1200]);
+  }
 });
 
 test('the app names its version and language, and reads the gate on any answer', async () => {
@@ -94,7 +110,7 @@ test('the app names its version and language, and reads the gate on any answer',
   await assert.rejects(lured.chip(UUID), (error: ServerError) => error.code === 'update' && error.link === undefined);
   await assert.rejects(gone.chip(UUID), (error: ServerError) => error.code === 'unavailable');
   const told = handoff('https://idp.example', async (request) => json(request, 422, { verified: false, error: 'nonce', app: { available: false } }), { version: '1.0.0' });
-  await assert.rejects(told.submit(UUID, { nonce: 'n', sod: '', data_groups: {}, device: { access: 'BAC', clone_checks: [] } }), (error: ServerError) => error.code === 'unavailable');
+  await assert.rejects(told.submit(UUID, EMPTY_EVIDENCE), (error: ServerError) => error.code === 'unavailable');
   assert.deepEqual([older('1.0.0', '1.0.1'), older('1.10.0', '1.9.9'), older('2', '2.0.0'), older('x', '1.0.0')], [true, false, false, false]);
 });
 
@@ -136,16 +152,16 @@ test('passport refusals name the problem and lead to the website', () => {
 });
 
 test('each fault in the emulated chip comes out as the failure it stands for', async () => {
-  const faults: Record<string, Fault> = { wrong_key: 'wrong_key', moved: 'moved', not_found: 'not_found', unreadable: 'unreadable', busy: 'busy', cancelled: 'cancelled' };
-  for (const [name, expected] of Object.entries(faults)) {
-    const error = await emulate(name as (typeof FAULTS)[number]).then(
+  const faults: Fault[] = ['wrong_key', 'moved', 'not_found', 'unreadable', 'busy', 'cancelled'];
+  for (const name of faults) {
+    const error = await emulate(name).then(
       () => null,
       (thrown: unknown) => thrown,
     );
     assert.ok(error, name);
-    assert.equal(classify(error), expected, name);
+    assert.equal(classify(error), name);
+    if (name === 'wrong_key') assert.ok(error instanceof ChipError);
   }
-  assert.ok((await emulate('wrong_key').catch((thrown: unknown) => thrown)) instanceof ChipError);
   assert.equal((await emulate(null)).genuine, true);
   assert.equal(faultIn('?document-capture-session=x&fault=moved', true), 'moved');
   assert.equal(faultIn('?fault=moved', false), null);
@@ -233,29 +249,28 @@ test('the cover is drawn whenever the app is not in front, except while the syst
   assert.deepEqual([covers('inactive', false), covers('background', false), covers('active', false), covers('inactive', true)], [true, true, false, false]);
 });
 
+const PIN_A = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+const PIN_B = 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=';
+
 test('pins are certificate authorities, never fewer than two, and only for the one https host', () => {
-  const a = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
-  const b = 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=';
   assert.equal(pinned('https://idp.example', undefined), null);
-  assert.deepEqual(pinned('https://idp.example:8443/x', `${a}, ${b}`), { 'idp.example': { NSIncludesSubdomains: false, NSPinnedCAIdentities: [{ 'SPKI-SHA256-BASE64': a }, { 'SPKI-SHA256-BASE64': b }] } });
-  assert.throws(() => pinned('https://idp.example', a), /at least two/);
-  assert.throws(() => pinned('https://idp.example', `${a},${a}`), /at least two/);
-  assert.throws(() => pinned('http://127.0.0.1:4380', `${a},${b}`), /https/);
-  assert.throws(() => pinned('https://idp.example', `${a},sha256/nope`), /base64/);
+  assert.deepEqual(pinned('https://idp.example:8443/x', `${PIN_A}, ${PIN_B}`), { 'idp.example': { NSIncludesSubdomains: false, NSPinnedCAIdentities: [{ 'SPKI-SHA256-BASE64': PIN_A }, { 'SPKI-SHA256-BASE64': PIN_B }] } });
+  assert.throws(() => pinned('https://idp.example', PIN_A), /at least two/);
+  assert.throws(() => pinned('https://idp.example', `${PIN_A},${PIN_A}`), /at least two/);
+  assert.throws(() => pinned('http://127.0.0.1:4380', `${PIN_A},${PIN_B}`), /https/);
+  assert.throws(() => pinned('https://idp.example', `${PIN_A},sha256/nope`), /base64/);
 });
 
 test('Android gets the same pins as a network security config, under the same rules', () => {
-  const a = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
-  const b = 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=';
   assert.equal(pinnedAndroid('https://idp.example', undefined), null);
-  const xml = pinnedAndroid('https://idp.example:8443/x', `${a}, ${b}`)!;
-  assert.deepEqual([...xml.matchAll(/<pin digest="SHA-256">([^<]+)<\/pin>/g)].map((pin) => pin[1]), [a, b]);
+  const xml = pinnedAndroid('https://idp.example:8443/x', `${PIN_A}, ${PIN_B}`)!;
+  assert.deepEqual([...xml.matchAll(/<pin digest="SHA-256">([^<]+)<\/pin>/g)].map((pin) => pin[1]), [PIN_A, PIN_B]);
   assert.deepEqual(xml.match(/<domain includeSubdomains="false">([^<]+)<\/domain>/g), ['<domain includeSubdomains="false">idp.example</domain>']);
   assert.equal(xml.match(/cleartextTrafficPermitted="false"/g)?.length, 2);
   assert.equal(/expiration=|<trust-anchors|<debug-overrides/.test(xml), false);
-  assert.throws(() => pinnedAndroid('https://idp.example', a), /at least two/);
-  assert.throws(() => pinnedAndroid('http://127.0.0.1:4380', `${a},${b}`), /https/);
-  assert.throws(() => pinnedAndroid('https://idp.example', `${a},sha256/nope`), /base64/);
+  assert.throws(() => pinnedAndroid('https://idp.example', PIN_A), /at least two/);
+  assert.throws(() => pinnedAndroid('http://127.0.0.1:4380', `${PIN_A},${PIN_B}`), /https/);
+  assert.throws(() => pinnedAndroid('https://idp.example', `${PIN_A},sha256/nope`), /base64/);
 });
 
 const COPY_CHECKS: CloneCheck['method'][] = ['Active Authentication', 'Chip Authentication', 'Chip Authentication mapping'];
