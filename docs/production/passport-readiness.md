@@ -23,9 +23,9 @@ The build is a *trial* build: it talks to no server. The phone plays the server�
 
    Pick your phone when asked. If Xcode asks for a team, open `expo/ios/Login.xcworkspace`, choose your team under Signing & Capabilities, and run the command again. The bundle id is new, so the concept app (`com.sahillavingia.walletconcept`) stays as it is. The team needs NFC Tag Reading; App Attest is optional and the result file records whether it worked.
 
-2. Open **Login** on the phone. The welcome says “For this trial build”. Tap **Scan your passport**; the passport screen says “Trial build. Nothing leaves this phone.”
-3. Point the camera at the photo page. Look for: the two lines found without typing, in a few seconds, in ordinary room light. If it does not find them in twenty seconds, tap **Type it instead** and note that it failed.
-4. Hold the top of the phone to the photo page or the back cover when the system sheet appears. Keep still until it says it is read.
+2. Open **Login** on the phone. The welcome says “For this trial build”. Tap **Scan your passport**. The booklet opens to **Scan the photo page**.
+3. Frame both bottom lines as the booklet shows. Look for **Found it** within a few seconds in ordinary room light. If it does not find them in twenty seconds, tap **Type it instead** and note that it failed.
+4. Check for “Trial build. Nothing leaves this phone.” Rest the phone on the page and tap **Read the chip**. Keep still through the system sheet. The drawing shows progress on the phone. On success the phone lifts away and the booklet closes and gets its stamp.
 5. Do it twice more with deliberate faults, to see the error screens on a real radio: pull the passport away halfway through (expect “The passport moved”), and type a wrong date of birth (expect “The chip did not open”). Each should offer a way to try again.
 6. Send back the result file. It is in the Files app under On My iPhone, Login (`passport-read-result.json`, rewritten after every try), or pull it over the cable:
 
@@ -85,7 +85,7 @@ This is the first thing to settle, because as built **a U.S. passport would be r
 - By country: Active Authentication and Chip Authentication are common in EU passports (Chip Authentication is required by the EU’s Extended Access Control profile for fingerprints, TR-03110). No public, current, per-country table was found that this page could cite, so it does not print one.
 - What the app and the server drafts do: the app reports every copy check it ran, under exactly three names (`Active Authentication`, `Chip Authentication`, `Chip Authentication mapping`; a test holds the app to them). The server draft (fork PR #2, `b46bf98`) judges Active Authentication itself from the signature and ignores the app’s entry for it, so a key kind the phone cannot check no longer refuses a read; it takes the other two on the attested app’s word, and a failed one always refuses (`clone_check`). The Chip Authentication mapping is in no signed file, so accepting it rests entirely on the attested app. The mock follows the same rules. Put together with the bullet above, a genuine U.S. passport with no check at all is refused at the last step.
 
-The decision is Login.gov’s, and it is a policy one: accept a chip with no copy check as document evidence (with the face comparison carrying the binding to the person), accept it only together with something else, or do not accept such passports. The server draft now decides this from the signed security object, not from the app (fork PR #2, `ead7307`): a chip that lists neither data group 14 nor 15 is refused with its own code, `copy_check_unavailable`, unless Login.gov turns on `passport_chip_without_copy_check_accepted` (default off). The app gives that refusal its own screen, “Can’t use this passport”: “This passport’s chip has no check that it is not a copy, and the server does not accept that yet. Verify another way on the website.” The mock plays both settings (`MOCK_WITHOUT_COPY_CHECK=1`), and a chip that does carry a check and reports none passed is still refused. Tested.
+The decision is Login.gov’s, and it is a policy one: accept a chip with no copy check as document evidence (with the face comparison carrying the binding to the person), accept it only together with something else, or do not accept such passports. The server draft now decides this from the signed security object, not from the app (fork PR #2, `ead7307`): a chip that lists neither data group 14 nor 15 is refused with its own code, `copy_check_unavailable`, unless Login.gov turns on `passport_chip_without_copy_check_accepted` (default off). The screen says “Can’t use this passport” and “No copy check. Use the site.” The mock plays both settings (`MOCK_WITHOUT_COPY_CHECK=1`), and a chip that does carry a check and reports none passed is still refused. Tested.
 
 Two things stay open after that. Chip Authentication cannot be repeated by a server, so where a chip offers only that, the result rests on the attested app’s word. And an expired document-signer certificate is normal for a passport still in date (signers are used for months, passports last ten years); the server draft refuses it by default behind a flag, which Login.gov will need to turn the right way.
 
@@ -107,8 +107,8 @@ Two things stay open after that. Chip Authentication cannot be repeated by a ser
 | --- | --- | --- |
 | Camera permission refused | The typed form, at once | Harness; never on a phone |
 | No camera | The typed form | Harness |
-| Lines never found (glare, lamination, worn print, low light, angle) | “Type it instead” is on the screen from the first frame; after twenty seconds the line changes to “Not finding them? Type three things instead.” | The line is new in this PR; the timer has not been watched on a phone |
-| A character misread | Check digits reject the frame; two agreeing frames are needed (`steady`). If a wrong key still gets through, the chip refuses it and the screen says to check the three things | Tests cover every single-character corruption |
+| Lines never found (glare, lamination, worn print, low light, angle) | “Type it instead” is available from the first frame. After twenty seconds “Frame both bottom lines.” changes to “Type the details instead.” | The line is new in this PR; the timer has not been watched on a phone |
+| A character misread | Check digits reject the frame; three agreeing frames are needed (`steady(3)`). After a wrong key, “Check details” opens the form. It preserves typed entries and keeps the warning until the first edit | Tests cover every single-character corruption |
 | Not a passport (ID card, visa page) | Only a 2×44 zone starting with `P` is taken; anything else is ignored and the typed form is offered | Tests |
 
 Open, needs a phone: recognition speed and accuracy on real pages; whether the torch is needed; focus distance on small phones.
@@ -119,23 +119,28 @@ Each row is one entry in `expo/src/login/failures.ts` with its words in `words.t
 
 | Failure | Title | Line | Button |
 | --- | --- | --- | --- |
-| Wrong key (misread or mistyped line) | The chip did not open | Check the number and both dates. | Check them |
-| Passport moved, tag lost | The passport moved | Hold it still against the phone. | Try again |
-| Nothing found in time | No passport found | Hold the top of the phone to the photo page. | Try again |
-| Chip unsupported, damaged, or needing PACE the phone cannot do | This chip can’t be read | Verify another way on the website. | Go to the website |
-| Phone has no NFC | No chip reader | This phone can’t read a passport chip. | Go to the website |
-| NFC off (Android) | NFC is off | Turn on NFC, then come back. | Open settings |
-| System sheet cancelled | (stays on the form) | — | Read the chip |
-| Radio busy | The reader is busy | Wait a moment. | Try again |
-| Three failures in a row | Still not working | Verify another way on the website. | Go to the website, with Try again under it |
-| Passport expired (server) | Not accepted | This passport has expired. | Go to the website |
-| Not a U.S. passport (server policy) | Not accepted | This kind of document is not accepted. | Go to the website |
-| Copy check failed (server) | Not accepted | The chip could not prove it is not a copy. | Go to the website |
-| Chip has no copy check and the server does not take that | Can’t use this passport | This passport’s chip has no check that it is not a copy, and the server does not accept that yet. Verify another way on the website. | Go to the website |
-| Link expired, cancelled, already used, opened on another phone, too many tries | Not accepted | The sentence for each | Go to the website |
-| No network, slow network, server error | Can’t reach Login.gov | Check your connection. | Try again |
-| App switched off by the server | Not available right now | Verify on the website. | Go to the website |
-| App too old | Update Login | This version can no longer verify. | Go to the website |
+| Wrong key (misread or mistyped line) | The chip did not open | Check number and dates. | Check details |
+| Passport moved, tag lost | The passport moved | Hold still and try again. | Try again |
+| Nothing found in time | No passport found | Try the photo page again. | Try again |
+| Chip unsupported, damaged, or needing PACE the phone cannot do | This chip can’t be read | Verify another way online. | Go to the website |
+| Phone has no NFC | No chip reader | Verify another way online. | Go to the website |
+| NFC off (Android) | NFC is off | Turn on NFC in settings. | Open settings |
+| System sheet cancelled | Returns to Found it or the form | No alert | Read the chip |
+| Radio busy | The reader is busy | Wait, then try again. | Try again |
+| Third failed attempt with a retryable chip fault | Three reads failed | Verify another way online. | Go to the website, with Back to passport under it |
+| Passport expired (server) | Passport expired | Verify another way online. | Go to the website |
+| Not a U.S. passport (server policy) | Unsupported passport | Verify another way online. | Go to the website |
+| Copy check failed (server) | Copy check failed | Verify another way online. | Go to the website |
+| Chip has no copy check and the server requires one | Can’t use this passport | No copy check. Use the site. | Go to the website |
+| Link expired or claimed during the scan | Link expired / Link on another phone | Get a new link online. | Go to the website |
+| Cancelled request, server error or redirect during the scan | Request cancelled / Server error / Redirect blocked | Start over on the website. | Go to the website |
+| Too many tries during the scan | Too many tries | Go to the website later. | Go to the website |
+| Connection lost or timed out during the scan | Can’t reach Login.gov | Reconnect, then go back. | Back to passport |
+| Scanning switched off by the server | Scanning unavailable | Verify on the website. | Go to the website |
+| App too old, no store link | Update required | Verify on the website. | Go to the website |
+| App too old, accepted store link | Update required | Update the app to verify. | Update |
+
+At arrival link, network and server errors appear above **Sign in** and **Create an account**. A spent link says “Link already used”. The line is “Sign in to start over.” except for connection loss (“Reconnect and sign in.”), too many tries (“Sign in again later.”) and the two app restrictions (“Sign in without scanning.”).
 
 Expired and non-U.S. documents are the server’s decision; the app does not pre-judge them, so a policy change needs no app release. State: all in the harness; the native error classes behind the first five have only been met in the concept build, by hand.
 
@@ -143,11 +148,11 @@ Expired and non-U.S. documents are the server’s decision; the app does not pre
 
 | Item | Was | Now | Cost and what is left |
 | --- | --- | --- | --- |
-| Redirects on verification calls | `fetch` followed them, and the final address’s origin was checked only afterwards, when the request and its body had already gone | Every hand-off call (`/api/verify/…` and the attestation challenge) is sent with redirects refused. A redirect ends the call with “The server sent the app somewhere else, so it stopped.” A test stands up a server that answers `307` to another origin and checks that nothing arrives there. The pages of the cold door still follow redirects, as a browser does; they carry no passport data | React Native’s iPhone networking may follow a redirect whatever the option says. The check after the fact is kept for that case, and it also refuses an answer marked as redirected. **Confirm on a phone**; if it follows, the fix is a small native session delegate. The server should never redirect these routes |
-| Server identity | System trust store only | **Choice: constrain the issuer, not the leaf.** The build can pin the public-key hashes of the certificate authorities Login.gov’s host may chain to, through App Transport Security’s `NSPinnedDomains` (`NSPinnedCAIdentities`), written by `plugins/with-login-only.js` from `LOGIN_PINNED_CA_SPKI`. The build refuses fewer than two different pins (one in use, one backup), a non-HTTPS server, or a malformed digest. Pinning the leaf would break at every renewal; pinning the authority survives renewal and fails only when Login.gov changes authority | **No pins are set in this repo**: they are Login.gov’s to name, and guessing them from today’s certificate would be a claim about their operations. Without the variable the system store is used. Operational cost: Login.gov tells the app team before changing authority, a release carrying both old and new pins ships first, and the minimum-version gate retires older builds. Android’s `network_security_config` is not written. Never exercised against a live host |
-| A forwarded or replayed link | The nonce was held in the cookie of whichever client asked first; a link opened on a second phone worked there too | (1) After a read is accepted the app refuses that link again (“This link was already used”). (2) The welcome shows the masked account the server returns (`For j***@example.com`) before anything is read, so a person handed someone else’s link can see it is not theirs. (3) **Asked of the server, played by the mock:** the first client to ask for a nonce claims the session; any other client gets `409` and the app says “This link was opened on another phone.” Tested | (3) is a server change (see login-gov-changes.md). It stops a second device after the first, not a first device that is the wrong one: a link forwarded before its owner opens it still works for whoever opens it first. What stops that person being verified as the account’s owner is the face comparison and the masked account line, not the link |
+| Redirects on verification calls | `fetch` followed them, and the final address’s origin was checked only afterwards, when the request and its body had already gone | Every hand-off call (`/api/verify/…` and the attestation challenge) is sent with redirects refused. The passport screen says “Redirect blocked”. A test stands up a server that answers `307` to another origin and checks that nothing arrives there. The pages of the cold door still follow redirects, as a browser does; they carry no passport data | React Native’s iPhone networking may follow a redirect whatever the option says. The check after the fact is kept for that case, and it also refuses an answer marked as redirected. **Confirm on a phone**; if it follows, the fix is a small native session delegate. The server should never redirect these routes |
+| Server identity | System trust store only | **Choice: constrain the issuer, not the leaf.** The build can pin the public-key hashes of the certificate authorities Login.gov’s host may chain to, through App Transport Security’s `NSPinnedDomains` (`NSPinnedCAIdentities`), written by `plugins/with-login-only.js` from `LOGIN_PINNED_CA_SPKI`. The build refuses fewer than two different pins (one in use, one backup), a non-HTTPS server, or a malformed digest. Pinning the leaf would break at every renewal; pinning the authority survives renewal and fails only when Login.gov changes authority | **No pins are set in this repo**: they are Login.gov’s to name, and guessing them from today’s certificate would be a claim about their operations. Without the variable the system store is used. Operational cost: Login.gov tells the app team before changing authority, a release carrying both old and new pins ships first, and the minimum-version gate retires older builds. The plugin writes Android’s `network_security_config` when pins are set. Never exercised against a live host |
+| A forwarded or replayed link | The nonce was held in the cookie of whichever client asked first; a link opened on a second phone worked there too | (1) After a read is accepted the app refuses that link again (“Link already used”). (2) The welcome shows the masked account the server returns (`For j***@example.com`) before anything is read, so a person handed someone else’s link can see it is not theirs. (3) **Asked of the server, played by the mock:** the first client to ask for a nonce claims the session; any other client gets `409` and the app says “Link on another phone”. Tested | (3) is a server change (see login-gov-changes.md). It stops a second device after the first, not a first device that is the wrong one: a link forwarded before its owner opens it still works for whoever opens it first. What stops that person being verified as the account’s owner is the face comparison and the masked account line, not the link |
 
-One timeout, 20 seconds a call. One retry rule: a question (`GET`) is asked up to three times, with pauses of 0.4 and 1.2 seconds, after a dropped connection or a `502`, `503` or `504`. Evidence (`POST`) is sent once and never repeated by the app: the nonce is single-use and the chip’s signature is bound to it, so after a failed send the person reads the chip again. Tested.
+One timeout, 20 seconds a call. One retry rule: a question (`GET`) is asked up to three times, with pauses of 0.4 and 1.2 seconds, after a dropped connection or a `502`, `503` or `504`. A `503` with `unavailable` stops scanning immediately. Evidence (`POST`) is sent once and never repeated by the app: the nonce is single-use and the chip’s signature is bound to it, so after a failed send the person reads the chip again. Tested.
 
 ## App Attest
 
@@ -184,8 +189,8 @@ One timeout, 20 seconds a call. One retry rule: a question (`GET`) is asked up t
 | --- | --- | --- |
 | Roles, names, live regions on every production screen | Done; role queries in the browser | — |
 | VoiceOver through the chip read | **Never run.** The system NFC sheet is Apple’s and is read by VoiceOver; progress is also announced by the app’s polite live region. Whether the two talk over each other is unknown | Real iPhone |
-| Dynamic Type | Screens scale; the passport drawing does not (it is decoration). Largest size looked at on the simulator for the cold-door screens only. The passport and failure screens have not been looked at at the largest size | Simulator, then a real iPhone |
-| Reduce Motion | The welcome cuts to its final layout; progress uses a still indicator | Simulator |
+| Dynamic Type | Screens scale; the passport drawing does not (it is decoration). Largest size looked at on the simulator for the cold-door screens only. The browser harness covered the passport and failure screens at 1.5× text. The largest native size remains untested | Simulator, then a real iPhone |
+| Reduce Motion | The welcome and booklet cut to their settled poses. The ring and percentage still show progress | Simulator |
 | One-handed use | The read needs one hand for the phone and a passport lying on a table; buttons are in the lower half. The camera step needs the page flat; a person who cannot hold the page open can type three things instead | Usability testing with people; nothing here stands in for that |
 | Switch Control, Voice Control, Braille | Never tried | Login.gov accessibility team |
 | A conformance report | Not written | Login.gov |
@@ -199,7 +204,7 @@ What this PR does: every sentence on the passport screen, every failure and ever
 What it does not do:
 
 - It does not move the cold door’s words: those come from the server’s page descriptions. The labels of the browser harness’s own switches stay in their screens; they are not in a phone build.
-- It does not ship Spanish, French or Chinese. **No machine translation was used.** These sentences are new; they are not in Login.gov’s published locale files, so there is nothing published to take them from. Doing it properly needs Login.gov’s content team or its translation vendor to translate the catalogue (about 129 entries), review them on the screens at the largest text size, and translate the system permission strings (`InfoPlist.strings`) and the sentence on the system’s chip sheet. The mechanism is one more table beside the English one.
+- It does not ship Spanish, French or Chinese. **No machine translation was used.** These sentences are new; they are not in Login.gov’s published locale files, so there is nothing published to take them from. Doing it properly needs Login.gov’s content team or its translation vendor to translate the catalogue (172 entries), review them on the screens at the largest text size, and translate the system permission strings (`InfoPlist.strings`) and the sentence on the system’s chip sheet. The mechanism is one more table beside the English one.
 
 ## Info.plist, entitlements, privacy manifest, devices
 
@@ -219,10 +224,10 @@ Checked in the generated project (see [build.md](build.md)): `com.apple.develope
 | --- | --- |
 | A JavaScript error on a production screen | The root error boundary shows “Something went wrong” with Try again. It was already there; it offers no way to the website, which is a gap |
 | A chip that stops answering mid-read | Core NFC ends the session after its own limit (about 20 s without a response, 60 s overall); the app shows “The passport moved”. Android: a 10 s transceive timeout |
-| The app killed mid-read | Nothing was saved, so nothing is left. The link still works until the server’s five-minute nonce ends; the person starts again from the website |
-| Offline at arrival | “Can’t reach Login.gov”, Try again; the read is not started without a nonce, so the person is not asked to hold a passport for a send that would fail |
-| Offline after the read | “Can’t reach Login.gov”, Try again. The buffers are zeroed and the person reads the chip again, because the chip’s signature was bound to a nonce that is now spent |
-| Slow network | 20 s per call, then the same screen |
+| The app killed mid-read | Nothing was saved, so nothing is left. The mock keeps the link for 15 minutes. A fresh read needs a fresh five-minute nonce |
+| Offline at arrival | “Can’t reach Login.gov” and “Reconnect and sign in.” The read needs a nonce before it starts |
+| Offline after the read | “Can’t reach Login.gov” with Back to passport. The buffers are zeroed and the person reads the chip again, because the chip’s signature was bound to a nonce that is now spent |
+| Slow network | 20 s per call. After GET retries or one failed send, the app shows the connection error |
 | Crash reports | None collected. Apple’s own opt-in crash reports reach the developer account through Xcode; they contain no app data |
 
 ## Face picture and passkey, as they bear on this path
@@ -241,8 +246,8 @@ Drafts in [store/](store/README.md); nothing sent. Needs GSA’s accounts: App I
 
 | Item | State | Who |
 | --- | --- | --- |
-| Kill switch | New in this PR. The server answers `503` `{ "error": "unavailable" }` on `GET` and `POST`; the app shows “Not available right now” and sends the person to the website. Played by the mock, tested | Login.gov server |
-| Minimum version | New in this PR. The app sends `X-Login-App-Version`; the server answers `426` with `minimum_version` and an optional `store_url`, or carries `app.minimum_version` on a `GET`, which the app compares itself; the app shows “Update Login”, with an Update button when the answer names an App Store or Play address and the website otherwise. Played by the mock, tested | Login.gov server |
+| Kill switch | New in this PR. The server answers `503` `{ "error": "unavailable" }` on `GET` and `POST`; the app shows “Scanning unavailable”. It offers sign-in at arrival and the website during the scan. Played by the mock, tested | Login.gov server |
+| Minimum version | New in this PR. The app sends `X-Login-App-Version`; the server answers `426` with `minimum_version` and an optional `store_url`, or carries `app.minimum_version` on a `GET`, which the app compares itself; the app shows “Update required”. It offers sign-in at arrival. During the scan it offers Update for an accepted store address and the website otherwise. Played by the mock, tested | Login.gov server |
 | Incident handling | Not written. Needs: who can flip the switch, how certificate-authority changes are announced, how a bad build is pulled | Login.gov |
 | Telemetry with no personal data | None in the app. Everything Login.gov needs to run this (reads started, refused by reason, attestation results, app version) is visible to the server from the requests themselves. What the server cannot see (how the lines were found, how many tries, which failures on the phone) is not sent anywhere. The trial build’s result file shows what such a record could hold without personal data, if Login.gov wants one | Login.gov |
 | Country certificate updates | The list is bundled at build time; a new signer certificate from State needs no update (signers chain to the country certificate), a new country certificate does. The server’s list is what counts; the phone’s copy only shapes what the phone reports | Login.gov with the State Department |

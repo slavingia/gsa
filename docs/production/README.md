@@ -31,7 +31,7 @@ Reading a passport chip is the one thing a browser cannot do, and it works for a
 
 ## What a person sees
 
-The app is named **Login** and looks like Login.gov: the concept’s welcome on denim, the white Login.gov wordmark and the seals of Social Security, Veterans Affairs, the IRS and the State Department. Screens carry a title, at most one short line and one button; the explaining is in this document.
+The app is named **Login** and looks like Login.gov: the concept’s welcome on denim, the white Login.gov wordmark and the seals of Social Security, Veterans Affairs, the IRS and the State Department. Screens carry a title, at most one short line and one primary button; the explaining is in this document.
 
 The welcome follows the IRS app’s welcome, as the concept’s does: the mark in the middle of the launch screen, then a column no wider than 345 points with the mark, a filled button, “or”, and an outlined button. On a cold start the launch screen (`expo-splash-screen`, the wordmark 240 points wide on navy) hands over to the same wordmark drawn by the app in the same place; after a beat it travels to its place above the buttons and shrinks to 220 points, and the buttons, the seals and the caption come in after it in a short stagger while the denim fades in behind. With Reduce Motion on, the app cuts to the final layout. It plays once per cold start.
 
@@ -39,11 +39,11 @@ What that gave up from the earlier version of these screens: the stitched second
 
 1. On the website, signed in, they reach the page that asks which ID to use and choose the app. The page shows a link and a code to scan, good for 15 minutes, and waits.
 2. The link opens the app on its welcome, with the session attached. It carries only a short-lived session reference, the way the website’s existing phone hand-off does (`idv/hybrid_handoff`, `DocumentCaptureSession`).
-3. **Scan your passport**, and above it, where it can work, **Verify with Apple Wallet** on an iPhone or **Verify with Google Wallet** on Android.
-4. Scanning: the camera reads the two lines at the bottom of the photo page (or they type the passport number, date of birth and expiry date), the app says **Found it**, and they hold the phone to the passport. The drawn passport’s stitching turns gold as the chip is read.
+3. **Scan your passport**, and above it, where it can work, **Verify with Apple Wallet** on an iPhone or **Verify with Google Wallet** on Android. The browser stand-in says **Use Apple Wallet** for iPhone.
+4. The booklet opens and outlines the two lines at the bottom of the photo page. When the camera finds them, the app says **Found it** and shows the phone resting on the page. **Type it instead** opens fields for the passport number, date of birth and expiry date. They tap **Read the chip**. A ring and percentage on the drawn phone show progress.
 5. The app sends the chip’s signed files and its signature to the server, with proof that the real app on a real phone sent them.
 6. If the server asks for it, **Now your face**: the app prompts a few head turns in a random order, takes one picture and sends it. The server compares it with the passport photo and decides. A refusal offers another try or finishing without it.
-7. The passport is stamped and the app says **Return to your browser**. Under it, where the server offers one, **Use Face ID next time** makes a passkey, which the browser then confirms. The waiting page carries on by itself.
+7. After a chip-only success the phone lifts away and the booklet closes and gets its stamp. The app says **Return to your browser**. Under it, where the server offers one, **Use Face ID next time** makes a passkey, which the browser then confirms. The waiting page carries on by itself.
 
 Three paths come out of this, and what each proves is in [login-gov-changes.md](login-gov-changes.md#what-each-path-proves): a wallet ID alone; a chip read with a face picture; a chip read alone. No screen names a level.
 
