@@ -53,7 +53,7 @@ export const Camera = forwardRef<CameraHandle, CameraProps>(function Camera({ mo
     );
   }
   return (
-    <View style={[{ overflow: 'hidden', backgroundColor: '#EDE9DF', padding: 12, justifyContent: 'space-between' }, style]}>
+    <View aria-hidden style={[{ overflow: 'hidden', backgroundColor: '#EDE9DF', padding: 12, justifyContent: 'space-between' }, style]}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Face size={62} />
         <View style={{ gap: 3 }}>

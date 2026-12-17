@@ -2,6 +2,7 @@ import type { Attestor } from './attested';
 import { answerWebauthn, type Signer } from './credential';
 import type { Webauthn } from './pages';
 import { unsupported } from './passkey';
+import { W } from './words';
 import { WalletError, type Offered, type PasskeyMade, type PasskeyOffer, type Presentation, type Readiness } from './handoff';
 
 const STORE = 'login-device-keys';
@@ -68,7 +69,7 @@ export type Wallet = { id: 'apple' | 'google'; name: string; label: string; adde
 
 export type Acting = 'id' | 'none' | 'declines';
 
-const APPLE: Wallet = { id: 'apple', name: 'Apple Wallet', label: 'Verify with Apple Wallet', added: 'Digital ID added', acted: true, help: 'https://support.apple.com/en-us/123719' };
+const APPLE: Wallet = { id: 'apple', name: 'Apple Wallet', label: W.welcome.useWallet, added: 'Digital ID added', acted: true, help: 'https://support.apple.com/en-us/123719' };
 const GOOGLE: Wallet = { id: 'google', name: 'Google Wallet', label: 'Verify with Google Wallet', added: 'ID pass added', acted: true, help: 'https://support.google.com/wallet/answer/15284332' };
 
 export const switchable = true;

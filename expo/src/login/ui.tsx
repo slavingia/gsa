@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,12 +33,16 @@ type ScreenProps = { title: string; line?: string; alert?: string | null; action
 
 export function Screen({ title, line, alert, action, harness, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const heading = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (Platform.OS === 'web' && heading.current instanceof HTMLElement) heading.current.focus({ preventScroll: true });
+  }, [title]);
   return (
     <Denim>
       <View style={{ flex: 1, paddingTop: Math.max(insets.top, 10) + 34, paddingHorizontal: 28 }}>
-        <Txt accessibilityRole="header" aria-level={1} style={[type(28, 34, 700, '#FFFFFF'), { textAlign: 'center' }]}>
-          {title}
-        </Txt>
+        <View ref={heading} accessible accessibilityRole="header" aria-level={1} tabIndex={Platform.OS === 'web' ? -1 : undefined}>
+          <Txt style={[type(28, 34, 700, '#FFFFFF'), { textAlign: 'center' }]}>{title}</Txt>
+        </View>
         {alert ? <Alert>{alert}</Alert> : line ? <Txt accessibilityLiveRegion="polite" style={[type(16, 22, 500, '#DCE5F6'), { textAlign: 'center', marginTop: 8 }]}>{line}</Txt> : null}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{children}</View>
       </View>
@@ -50,19 +54,20 @@ export function Screen({ title, line, alert, action, harness, children }: Screen
   );
 }
 
-export function Alert({ children }: { children: string }) {
+export function Alert({ title, children }: { title?: string; children: string }) {
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ marginTop: 10, borderRadius: 12, backgroundColor: '#FDECEA', borderLeftWidth: 4, borderColor: '#B3261E', paddingHorizontal: 14, paddingVertical: 10 }}>
+      {title ? <Txt accessibilityRole="header" aria-level={2} style={type(16, 22, 700, '#7A1712')}>{title}</Txt> : null}
       <Txt style={type(15, 20, 600, '#7A1712')}>{children}</Txt>
     </View>
   );
 }
 
-type ButtonProps = { label: string; onPress: () => void; outline?: boolean; disabled?: boolean };
+type ButtonProps = { label: string; description?: { id: string; text: string }; onPress: () => void; outline?: boolean; disabled?: boolean };
 
-export function Button({ label, onPress, outline, disabled }: ButtonProps) {
+export function Button({ label, description, onPress, outline, disabled }: ButtonProps) {
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={{ opacity: disabled ? 0.55 : 1 }}>
+    <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityHint={description?.text} aria-describedby={description?.id} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={{ opacity: disabled ? 0.55 : 1 }}>
       <View style={{ minHeight: 60, borderRadius: 18, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: outline ? 'transparent' : BLUE, borderWidth: outline ? 1.5 : 0, borderColor: BLUE }}>
         <Txt style={[type(20, 26, 700, '#FFFFFF'), { textAlign: 'center' }]}>{label}</Txt>
       </View>
@@ -104,7 +109,7 @@ function Jacket({ width, stamped }: { width: number; stamped?: boolean }) {
   const height = (width * H) / W;
   return (
     <View style={{ width, height, borderRadius: width * 0.05, overflow: 'hidden' }}>
-      <Svg width={width} height={height} viewBox={`0 0 ${W} ${H}`}>
+      <Svg aria-hidden width={width} height={height} viewBox={`0 0 ${W} ${H}`}>
         <Defs>
           <Fade id="cover" x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor="#26396A" />
@@ -161,7 +166,7 @@ export function Booklet({ width, stamped }: { width: number; stamped?: boolean }
 
 export function Pick({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
   return (
-    <Tap accessibilityRole="radio" accessibilityLabel={`Browser harness: ${label}`} accessibilityState={{ checked }} onPress={onPress} style={{ minHeight: 28, paddingHorizontal: 6, justifyContent: 'center' }}>
+    <Tap accessibilityRole="radio" accessibilityLabel={`Browser harness: ${label}`} accessibilityState={{ checked }} tabIndex={checked ? 0 : -1} onPress={onPress} style={{ minHeight: 28, paddingHorizontal: 6, justifyContent: 'center' }}>
       <Txt style={[type(12, 16, 700, checked ? '#FFFFFF' : 'rgba(255,255,255,0.6)'), { textDecorationLine: checked ? 'underline' : 'none' }]}>{label}</Txt>
     </Tap>
   );
@@ -286,7 +291,7 @@ export function ScanBooklet({ phase, progress, onOpen }: ScanProps) {
   const label = closing ? words.passport.verified : progress !== undefined ? fill(words.passport.reading, String(Math.round(progress * 100))) : phase === 'page' ? words.passport.framed : phase === 'opening' ? words.passport.booklet : words.passport.open;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: 2 * width, height, marginTop: phase === 'failed' ? 0 : gap }}>
-      <Animated.View style={[StyleSheet.absoluteFill, book]}>
+      <Animated.View aria-hidden style={[StyleSheet.absoluteFill, book]}>
         <View style={{ marginLeft: width, width, height, borderRadius: width * 0.05, boxShadow: '3px 4px 0 #B9B19B, 0 14px 26px rgba(2,8,26,0.5)' }}>
           <Paper width={width} framed={phase === 'page'} />
         </View>
@@ -304,7 +309,7 @@ export function ScanBooklet({ phase, progress, onOpen }: ScanProps) {
         ) : null}
       </Animated.View>
       {phase === 'phone' || (closing && !still) ? (
-        <Animated.View style={[{ position: 'absolute', left: width * 1.22, top: height * 0.39 }, !still && phone]}>
+        <Animated.View aria-hidden style={[{ position: 'absolute', left: width * 1.22, top: height * 0.39 }, !still && phone]}>
           <Phone width={width * 0.56} progress={closing ? 1 : progress} />
         </Animated.View>
       ) : null}
