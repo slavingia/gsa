@@ -122,7 +122,15 @@ const STYLE = 'body{margin:0;background:#f0f0f0;color:#1b1b1b;font:17px/1.5 syst
 
 const LABELS = { 'user[email]': 'Email address', 'user[password]': 'Password', code: 'One-time code', 'backup_code_verification_form[backup_code]': 'Backup code', 'password_form[password]': 'Password', name: 'Name' };
 
-export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, now = () => Date.now() }) {
+function olderThan(version, minimum) {
+  if (!/^\d+(\.\d+){0,3}$/.test(version) || !/^\d+(\.\d+){0,3}$/.test(minimum)) return true;
+  const have = version.split('.').map(Number);
+  const need = minimum.split('.').map(Number);
+  for (let at = 0; at < Math.max(have.length, need.length); at++) if ((have[at] ?? 0) !== (need[at] ?? 0)) return (have[at] ?? 0) < (need[at] ?? 0);
+  return false;
+}
+
+export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, now = () => Date.now() }) {
   const sessions = new Map();
   const captures = new Map();
   const waiting = new Map();
@@ -502,7 +510,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     if (origin && allowed.has(origin)) {
       headers['Access-Control-Allow-Origin'] = origin;
       headers['Access-Control-Allow-Credentials'] = 'true';
-      headers['Access-Control-Allow-Headers'] = 'Content-Type, Accept, X-CSRF-Token, X-Login-App, X-Login-App-Attestation';
+      headers['Access-Control-Allow-Headers'] = 'Content-Type, Accept, X-CSRF-Token, X-Login-App, X-Login-App-Version, X-Login-App-Attestation';
       headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS';
       headers['Access-Control-Expose-Headers'] = RESULT;
       headers.Vary = 'Origin';
@@ -597,11 +605,16 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           if (native === 'passport_chip/selfie' && !selfie) return sendJson(404, { error: 'not_found' });
           if (native === 'passport_chip/passkey' && !passkey) return sendJson(404, { error: 'not_found' });
           const refuse = (error) => sendJson(422, { verified: false, error });
+          const gate = { available: appGate.available !== false, ...(appGate.minimumVersion ? { minimum_version: appGate.minimumVersion } : {}) };
+          if (!gate.available) return sendJson(503, { error: 'unavailable' });
+          if (gate.minimum_version && olderThan(String(request.headers['x-login-app-version'] ?? ''), gate.minimum_version)) return sendJson(426, { error: 'upgrade_required', minimum_version: gate.minimum_version, ...(appGate.storeUrl ? { store_url: appGate.storeUrl } : {}) });
+          if (capture.holder && capture.holder !== session) return sendJson(409, { error: 'claimed' });
+          capture.holder = session;
           if (method === 'GET') {
             const nonce = token(32);
             session.chip = { nonce, uuid, kind: native, expires: now() + 300_000 };
             const account = idp.account(capture.bearer);
-            if (native === 'passport_chip') return sendJson(200, { nonce, expires_in: 300, account: masked(account.email), ...(portrait || selfie ? { portrait: true } : {}) });
+            if (native === 'passport_chip') return sendJson(200, { nonce, expires_in: 300, app: gate, account: masked(account.email), ...(portrait || selfie ? { portrait: true } : {}) });
             if (native === 'digital_id') {
               return sendJson(200, { nonce, expires_in: 300, digital_id: { apple_identity_document: true, openid4vp_dc_api: { request: JSON.stringify({ requests: [{ protocol: 'openid4vp-v1-unsigned', data: { response_type: 'vp_token', response_mode: 'dc_api.jwt', nonce, mock: true } }] }) } } });
             }
@@ -674,7 +687,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           const sod = Buffer.from(String(body.sod ?? ''), 'base64');
           const groups = Object.entries(body.data_groups ?? {}).map(([number, value]) => [number, Buffer.from(String(value), 'base64')]);
           const dg1 = groups.find(([number]) => number === '1')?.[1];
-          if (!sod.length || !groups.length) return refuse('malformed');
+          if (!sod.length || !groups.length || sod.length > 32 * 1024 || groups.some(([number, bytes]) => !/^([1-9]|1[0-6])$/.test(number) || bytes.length > 256 * 1024)) return refuse('malformed');
           if (!dg1) return refuse('data_group_missing');
           if ((portrait || selfie) && !groups.some(([number]) => number === '2')) return refuse('portrait_missing');
           if (!groups.every(([, bytes]) => DIGESTS.some((d) => sod.includes(createHash(d).update(bytes).digest())))) return refuse('data_group_hash');
@@ -684,7 +697,13 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           const dg15 = groups.find(([number]) => number === '15')?.[1];
           if (dg15 && !chipSigned(dg15, body.active_authentication?.signature, issued.nonce)) return refuse('active_authentication');
           const checks = body.device?.clone_checks ?? [];
-          if (!checks.length || !checks.every((c) => c.ok === true)) return refuse('clone_check');
+          const offersCheck = groups.some(([number]) => number === '14' || number === '15');
+          if (!checks.every((c) => c.ok === true)) return refuse('clone_check');
+          if (!checks.length) {
+            if (offersCheck) return refuse('clone_check');
+            if (!withoutCopyCheck) return refuse('copy_check_unavailable');
+          }
+          if (refuseChip) return refuse(refuseChip);
           capture.result = { success: true, passive_authentication: 'not_checked' };
           capture.portrait = selfie;
           capture.claims = claims;

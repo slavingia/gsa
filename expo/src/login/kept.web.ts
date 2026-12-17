@@ -19,3 +19,13 @@ export function save(kept: Kept) {
     return;
   }
 }
+
+export const REPORT = 'passport-read-result.json';
+
+export function saveReport(report: unknown) {
+  try {
+    localStorage.setItem(REPORT, JSON.stringify(report));
+  } catch {
+    return;
+  }
+}

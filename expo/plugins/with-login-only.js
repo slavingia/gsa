@@ -1,5 +1,7 @@
 const { withAndroidManifest, withEntitlementsPlist, withInfoPlist, withPodfile } = require('expo/config-plugins');
 
+const { pinned } = require('./pins');
+
 const OPTIONAL_FEATURES = ['android.hardware.nfc', 'android.hardware.camera', 'android.hardware.camera.front'];
 
 const LEFT_OUT = ['expo-audio', 'expo-camera', 'expo-local-authentication', 'expo-notifications', 'expo-sharing', 'react-native-ble-plx', 'id-verifier', 'wallet-demo'];
@@ -15,7 +17,9 @@ module.exports = function withLoginOnly(config) {
   config = withInfoPlist(config, (next) => {
     for (const key of UNUSED_KEYS) delete next.modResults[key];
     if (process.env.LOGIN_ALLOW_LOCAL === '1') next.modResults.CFBundleURLTypes = [{ CFBundleURLSchemes: ['login-proposal-local'] }];
-    next.modResults.NSAppTransportSecurity = { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: process.env.LOGIN_ALLOW_LOCAL === '1' };
+    const pins = pinned(process.env.EXPO_PUBLIC_LOGIN_SERVER, process.env.LOGIN_PINNED_CA_SPKI);
+    next.modResults.NSAppTransportSecurity = { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: process.env.LOGIN_ALLOW_LOCAL === '1', ...(pins ? { NSPinnedDomains: pins } : {}) };
+    if (process.env.LOGIN_TRIAL === '1') next.modResults.UIFileSharingEnabled = true;
     next.modResults.UIRequiredDeviceCapabilities = ['arm64', 'nfc'];
     return next;
   });

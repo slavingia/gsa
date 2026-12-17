@@ -15,6 +15,7 @@ import { Tap } from '../../components/motion';
 import { loadSounds } from '../../feel';
 import { FrameContext } from '../../frame';
 import { C } from '../../theme';
+import { Cover } from '../cover';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -41,6 +42,7 @@ export default function Layout() {
           <FrameContext.Provider value={{ width, height, framed }}>
             <View style={framed ? { width, height, borderRadius: 44, overflow: 'hidden' } : { flex: 1, alignSelf: 'stretch' }}>
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.navy } }} />
+              <Cover />
             </View>
           </FrameContext.Provider>
         </View>

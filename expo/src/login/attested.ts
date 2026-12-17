@@ -19,7 +19,7 @@ export function attested(transport: Transport, attestor: Attestor, base: string,
   async function challenge() {
     const keyId = kept.get();
     const query = keyId ? `?platform=${attestor.platform}&key_id=${encodeURIComponent(keyId)}` : '';
-    const answer = await transport({ url: `${origin}/api/internal/app_attestation/challenge${query}`, method: 'GET', headers: { Accept: 'application/json', 'X-Login-App': '1' } });
+    const answer = await transport({ url: `${origin}/api/internal/app_attestation/challenge${query}`, method: 'GET', headers: { Accept: 'application/json', 'X-Login-App': '1' }, redirect: 'refuse' });
     if (answer.status !== 200) {
       offered = false;
       return null;

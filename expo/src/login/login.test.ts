@@ -339,8 +339,9 @@ test('the website hands off to the app, the app sends a chip read, and the websi
   const last = await app.begin(uuid);
   assert.deepEqual(await app.submit(uuid, evidenceFrom(await signed(last.nonce), last.nonce)), { verified: true, next: null });
   assert.equal(await site.poll(), 200);
-  const again = await app.begin(uuid);
-  const twice = await app.submit(uuid, evidenceFrom(await signed(again.nonce), again.nonce));
+  await assert.rejects(app.begin(uuid), /already used/);
+  const again = await app.chip(uuid);
+  const twice = await app.submit(uuid, evidenceFrom(await signed(again!.nonce), again!.nonce));
   assert.equal(twice.verified === false && twice.code, 'nonce');
 });
 
@@ -368,8 +369,8 @@ test('a link that is unknown or malformed gets nowhere, and a nonce belongs to t
   const uuid = await site.start();
   const { nonce } = await app.begin(uuid);
   const thief = handoff(base, nodeTransport());
-  const taken = await thief.submit(uuid, evidenceFrom(await signed(nonce), nonce));
-  assert.equal(taken.verified === false && taken.code, 'nonce');
+  await assert.rejects(thief.submit(uuid, evidenceFrom(await signed(nonce), nonce)), /opened on another phone/);
+  await assert.rejects(thief.begin(uuid), /opened on another phone/);
   assert.equal(await site.poll(), 202);
   assert.deepEqual(await app.submit(uuid, evidenceFrom(await signed(nonce), nonce)), { verified: true, next: null });
 });
@@ -380,14 +381,14 @@ test('when the server checks attestation, the chip nonce is the challenge and an
   const site = await website(base);
   const uuid = await site.start();
 
-  const plain = handoff(base, nodeTransport());
+  const inner = nodeTransport();
+  const plain = handoff(base, inner);
   const plainNonce = (await plain.begin(uuid)).nonce;
   const refused = await plain.submit(uuid, evidenceFrom(await signed(plainNonce), plainNonce));
   assert.deepEqual(refused, { verified: false, code: 'attestation', error: 'The server could not check that this is the real app on a real phone.' });
 
   let kept: string | null = null;
   let challenges = 0;
-  const inner = nodeTransport();
   const counted: Transport = (request) => {
     if (request.url.includes('/app_attestation/challenge')) challenges += 1;
     return inner(request);
@@ -537,4 +538,38 @@ test('the real sign-in page’s markup is read: the form, its token and the erro
   assert.equal(form.fields.find((f) => f.name === 'authenticity_token')?.value, 'form-token');
   assert.equal(page.forms[1].method, 'delete');
   assert.equal(decode('&#39;&quot;&#x27;&amp;'), `'"'&`);
+});
+
+test('the server can switch the app off or ask for a newer one, and the app says which', async () => {
+  const off = await mock({ appGate: { available: false } });
+  const uuid = await (await website(off)).start();
+  await assert.rejects(handoff(off, nodeTransport(), { version: '1.0.0' }).begin(uuid), (error: { code?: string }) => error.code === 'unavailable');
+
+  const newer = await mock({ appGate: { minimumVersion: '1.2.0', storeUrl: 'https://apps.apple.com/us/app/example/id0' } });
+  const next = await (await website(newer)).start();
+  await assert.rejects(handoff(newer, nodeTransport(), { version: '1.1.9' }).begin(next), (error: { code?: string; link?: string }) => error.code === 'update' && error.link === 'https://apps.apple.com/us/app/example/id0');
+  await assert.rejects(handoff(newer, nodeTransport()).begin(next), (error: { code?: string }) => error.code === 'update');
+  const current = handoff(newer, nodeTransport(), { version: '1.2.0' });
+  assert.equal((await current.begin(next)).chip, true);
+});
+
+test('a chip that offers no copy check is refused unless the server’s policy takes it, and one that offers a check must pass it', async () => {
+  const bare = (evidence: Evidence): Evidence => ({ ...evidence, data_groups: { '1': evidence.data_groups['1'] }, active_authentication: undefined, device: { access: 'BAC', clone_checks: [] } });
+  const strict = await mock();
+  const first = await (await website(strict)).start();
+  const app = handoff(strict, nodeTransport());
+  const asked = await app.begin(first);
+  const refused = await app.submit(first, bare(evidenceFrom(await signed(asked.nonce), asked.nonce)));
+  assert.equal(refused.verified === false && refused.code, 'copy_check_unavailable');
+  assert.match(refused.verified === false ? refused.error : '', /no check that it is not a copy.*another way on the website/);
+
+  const lenient = await mock({ withoutCopyCheck: true });
+  const second = await (await website(lenient)).start();
+  const other = handoff(lenient, nodeTransport());
+  const skipped = await other.begin(second);
+  const full = evidenceFrom(await signed(skipped.nonce), skipped.nonce);
+  const hidden = await other.submit(second, { ...full, device: { access: 'PACE', clone_checks: [] } });
+  assert.equal(hidden.verified === false && hidden.code, 'clone_check');
+  const again = await other.chip(second);
+  assert.deepEqual(await other.submit(second, bare(evidenceFrom(await signed(again!.nonce), again!.nonce))), { verified: true, next: null });
 });

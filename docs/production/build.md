@@ -13,6 +13,8 @@ What has been built: a Release build for the iPhone simulator, unsigned, on 2026
 | `EXPO_PUBLIC_LOGIN_MERCHANT_ID` | Apple merchant identifier for Verify with Wallet. Without it the wallet button never shows on iPhone. | GSA’s Apple Account Holder, after Apple grants the entitlement |
 | `LOGIN_VERSION`, `LOGIN_BUILD` | Marketing version (default `1.0.0`) and build number (default `1`). | Whoever cuts the release |
 | `LOGIN_APP_ATTEST_ENVIRONMENT` | `production` for anything distributed. | Fixed |
+| `LOGIN_PINNED_CA_SPKI` | Two or more base64 SHA-256 digests of the public keys of the certificate authorities the server’s certificate may chain to, separated by commas. Written into App Transport Security’s pinned domains for the server’s host. Unset, the system trust store is used. | Login.gov engineering |
+| `LOGIN_TRIAL=1`, `EXPO_PUBLIC_LOGIN_TRIAL=1` | A trial build for one person’s own phone: no server, the phone runs the checks itself and writes a result file with no personal data. Never for a build that is distributed. See [passport-readiness.md](passport-readiness.md). | Nobody: a development aid |
 
 Never set `LOGIN_ALLOW_LOCAL` or `EXPO_PUBLIC_LOGIN_ALLOW_LOCAL` for a build that leaves a developer’s machine. They allow a plain-HTTP server on the same machine, add a test link scheme, and read a session or a first page from launch arguments (`-loginLocalSession <uuid>`, `-loginLocalRoute /sign_up/enter_email`), for driving the simulator against the mock.
 

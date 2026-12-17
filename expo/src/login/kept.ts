@@ -25,3 +25,15 @@ export function save(kept: Kept) {
     return;
   }
 }
+
+export const REPORT = 'passport-read-result.json';
+
+export function saveReport(report: unknown) {
+  try {
+    const saved = new File(Paths.document, REPORT);
+    if (!saved.exists) saved.create({ intermediates: true });
+    saved.write(JSON.stringify(report, null, 2));
+  } catch {
+    return;
+  }
+}

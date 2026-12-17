@@ -1,5 +1,5 @@
-export type Request = { url: string; method: 'GET' | 'POST' | 'PUT' | 'DELETE'; form?: [string, string][]; json?: unknown; headers?: Record<string, string>; challenge?: string };
-export type Response = { url: string; status: number; body: string; type?: string | null; attestation?: string | null };
+export type Request = { url: string; method: 'GET' | 'POST' | 'PUT' | 'DELETE'; form?: [string, string][]; json?: unknown; headers?: Record<string, string>; challenge?: string; redirect?: 'refuse' };
+export type Response = { url: string; status: number; body: string; type?: string | null; attestation?: string | null; redirected?: boolean };
 
 export const encodeForm = (pairs: [string, string][]) => pairs.map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`).join('&');
 
@@ -11,6 +11,7 @@ export class ServerError extends Error {
   field?: string;
   retryAfter?: number;
   attemptsRemaining?: number;
+  link?: string;
   constructor(code: string, message: string) {
     super(message);
     this.code = code;

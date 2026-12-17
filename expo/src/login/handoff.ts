@@ -1,5 +1,6 @@
 import type { Evidence } from '../chip/evidence';
-import { ServerError, type Transport } from './wire';
+import { ServerError, type Response, type Transport } from './wire';
+import { W } from './words';
 
 export const PARAM = 'document-capture-session';
 
@@ -15,45 +16,50 @@ export function referenceIn(link: string): string | null {
   return found ? reference(decodeURIComponent(found[1])) : reference(link.trim());
 }
 
-const ENDED: Record<number, [string, string]> = {
-  404: ['expired', 'This link has expired. Go back to the website and ask for a new one.'],
-  410: ['cancelled', 'This request was cancelled on the website. Start again there.'],
-  429: ['rate_limited', 'Too many tries. Wait a while, then start again on the website.'],
-};
+const ENDED: Record<number, keyof typeof W.ended> = { 404: 'expired', 409: 'claimed', 410: 'cancelled', 426: 'update', 429: 'rate_limited' };
 
 function ended(status: number): ServerError {
-  const [code, message] = ENDED[status] ?? ['server', 'The server could not take this request. Try again from the website.'];
-  return new ServerError(code, message);
+  const code = ENDED[status] ?? 'server';
+  return new ServerError(code, W.ended[code]);
 }
 
-const REFUSED: Record<string, string> = {
-  attestation: 'The server could not check that this is the real app on a real phone.',
-  nonce: 'That took too long. Open the link from the website again.',
-  clone_check: 'The chip could not prove it is not a copy.',
-  active_authentication: 'The chip’s own signature did not hold. Try the read again.',
-  data_group_hash: 'What the chip sent does not match its own signature.',
-  signature: 'The signature in the chip does not hold.',
-  untrusted: 'The server does not recognise who signed this passport.',
-  expired_certificate: 'The certificate that signed this passport has expired.',
-  revoked: 'The certificate that signed this passport was withdrawn.',
-  mrz: 'The details in the chip do not add up.',
-  expired_document: 'This passport has expired.',
-  unsupported_document: 'The server does not take this kind of document. Today that means a U.S. passport.',
-  data_group_missing: 'The chip did not give everything the server needs.',
-  malformed: 'The server could not read what the app sent.',
-  portrait_missing: 'The chip did not give the photo the server asked for.',
-  chip_read_missing: 'The server needs the passport read as well.',
-  digital_id: 'The server could not use the ID from your wallet.',
-  selfie_no_match: 'The face did not match the passport photo.',
-  selfie_not_live: 'The check could not tell this was a live face.',
-  selfie_quality: 'The picture was not clear enough. Find better light.',
-  selfie_malformed: 'The picture was too large to send.',
-  selfie_unavailable: 'The website could not compare the picture just now.',
-  selfie_liveness_unavailable: 'The website could not check that this was a live face.',
-  passkey: 'The passkey could not be checked.',
-};
+const REFUSED: Record<string, string> = W.refused;
 
-export const refusal = (code: string | undefined) => REFUSED[code?.startsWith('digital_id') ? 'digital_id' : code?.startsWith('passkey') ? 'passkey' : (code ?? '')] ?? 'The server did not accept the passport read.';
+export const refusal = (code: string | undefined) => REFUSED[code?.startsWith('digital_id') ? 'digital_id' : code?.startsWith('passkey') ? 'passkey' : (code ?? '')] ?? W.refused.unknown;
+
+export const VERSION = /^\d+(\.\d+){0,3}$/;
+
+export function older(version: string, minimum: string): boolean {
+  if (!VERSION.test(version) || !VERSION.test(minimum)) return false;
+  const have = version.split('.').map(Number);
+  const need = minimum.split('.').map(Number);
+  for (let at = 0; at < Math.max(have.length, need.length); at++) {
+    if ((have[at] ?? 0) !== (need[at] ?? 0)) return (have[at] ?? 0) < (need[at] ?? 0);
+  }
+  return false;
+}
+
+type Gate = { error?: unknown; store_url?: unknown; minimum_version?: unknown; app?: { available?: unknown; minimum_version?: unknown } };
+
+const STORES = /^https:\/\/(apps\.apple\.com|play\.google\.com)\//;
+
+function outdated(body: Gate | null): ServerError {
+  const error = ended(426);
+  if (typeof body?.store_url === 'string' && STORES.test(body.store_url)) error.link = body.store_url;
+  return error;
+}
+
+function gate(status: number, body: Gate | null, version: string) {
+  if (status === 426) throw outdated(body);
+  const app = body?.app;
+  if (app?.available === false || (status === 503 && body?.error === 'unavailable')) throw new ServerError('unavailable', W.ended.unavailable);
+  if (typeof app?.minimum_version === 'string' && older(version, app.minimum_version)) throw outdated(body);
+}
+
+export type Options = { version?: string; language?: string; pause?: (ms: number) => Promise<void>; tries?: number; used?: Set<string> };
+
+const WAITS = [400, 1200];
+const AGAIN = [502, 503, 504];
 
 const read = <T>(body: string): T | null => {
   try {
@@ -115,26 +121,49 @@ function outcomeOf(status: number, body: Answer | null): Outcome {
 type ChipAsked = { nonce?: string; portrait?: boolean; account?: string };
 type WalletAsked = { nonce?: string; digital_id?: { apple_identity_document?: boolean; openid4vp_dc_api?: { request?: string } } };
 
-export function handoff(base: string, transport: Transport) {
+export function handoff(base: string, transport: Transport, options: Options = {}) {
   const origin = new URL(base).origin;
-  const headers = { Accept: 'application/json', 'X-Login-App': '1' };
+  const version = options.version ?? '0';
+  const pause = options.pause ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+  const headers = { Accept: 'application/json', 'X-Login-App': '1', 'X-Login-App-Version': version, ...(options.language ? { 'Accept-Language': options.language } : {}) };
+  const used = options.used ?? new Set<string>();
   const paths = { chip: '/api/verify/passport_chip', wallet: '/api/verify/digital_id', selfie: '/api/verify/passport_chip/selfie', passkey: '/api/verify/passport_chip/passkey' };
-  const sameOrigin = (url: string) => {
-    if (new URL(url).origin !== origin) throw new ServerError('left_origin', 'The server sent the app somewhere else, so it stopped.');
+  const sameOrigin = (answer: Response) => {
+    if (answer.redirected || new URL(answer.url).origin !== origin) throw new ServerError('left_origin', W.ended.left_origin);
   };
+  async function patient(url: string): Promise<Response> {
+    const tries = options.tries ?? WAITS.length + 1;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const answer = await transport({ url, method: 'GET', headers, redirect: 'refuse' });
+        sameOrigin(answer);
+        gate(answer.status, read<Gate>(answer.body), version);
+        if (!AGAIN.includes(answer.status) || attempt >= tries) return answer;
+      } catch (error) {
+        if (!(error instanceof ServerError) || error.code !== 'network' || attempt >= tries) throw error;
+      }
+      await pause(WAITS[Math.min(attempt, WAITS.length) - 1]);
+    }
+  }
   async function ask<T extends { nonce?: string }>(path: string, uuid: string): Promise<T | null> {
-    const answer = await transport({ url: `${origin}${path}?${PARAM}=${encodeURIComponent(uuid)}`, method: 'GET', headers });
-    sameOrigin(answer.url);
+    const answer = await patient(`${origin}${path}?${PARAM}=${encodeURIComponent(uuid)}`);
     if (answer.status === 404) return null;
     const body = answer.status === 200 ? read<T>(answer.body) : null;
     if (!body?.nonce) throw ended(answer.status === 200 ? 500 : answer.status);
     return body;
   }
   async function send(path: string, uuid: string, nonce: string, json: Record<string, unknown>): Promise<Outcome> {
-    const answer = await transport({ url: `${origin}${path}`, method: 'POST', headers, json: { document_capture_session_uuid: uuid, nonce, ...json }, challenge: nonce });
-    sameOrigin(answer.url);
-    return outcomeOf(answer.status, read<Answer>(answer.body));
+    const answer = await transport({ url: `${origin}${path}`, method: 'POST', headers, json: { document_capture_session_uuid: uuid, nonce, ...json }, challenge: nonce, redirect: 'refuse' });
+    sameOrigin(answer);
+    const body = read<Answer & Gate>(answer.body);
+    gate(answer.status, body, version);
+    return outcomeOf(answer.status, body);
   }
+  const once = async (uuid: string, sending: Promise<Outcome>) => {
+    const outcome = await sending;
+    if (outcome.verified) used.add(uuid);
+    return outcome;
+  };
   const chip = async (uuid: string) => {
     const body = await ask<ChipAsked>(paths.chip, uuid);
     return body ? { nonce: body.nonce!, portrait: body.portrait === true, hint: hintOf(body.account) } : null;
@@ -151,13 +180,14 @@ export function handoff(base: string, transport: Transport) {
     chip,
     wallet,
     async begin(uuid: string): Promise<Asked> {
+      if (used.has(uuid)) throw new ServerError('used', W.ended.used);
       const read = await chip(uuid);
       const shown = await wallet(uuid);
       if (!read && !shown) throw ended(404);
       return { chip: !!read, nonce: read?.nonce ?? '', portrait: read?.portrait ?? false, hint: read?.hint ?? null, wallets: shown?.wallets ?? { apple: false, openid4vp: null } };
     },
-    submit: (uuid: string, evidence: Evidence) => send(paths.chip, uuid, evidence.nonce, { ...evidence }),
-    present: (uuid: string, nonce: string, digital_id: Presentation) => send(paths.wallet, uuid, nonce, { digital_id }),
+    submit: (uuid: string, evidence: Evidence) => once(uuid, send(paths.chip, uuid, evidence.nonce, { ...evidence })),
+    present: (uuid: string, nonce: string, digital_id: Presentation) => once(uuid, send(paths.wallet, uuid, nonce, { digital_id })),
     async face(uuid: string): Promise<FaceCheck | null> {
       const body = await ask<{ nonce?: string; capture?: { kind?: unknown } }>(paths.selfie, uuid);
       return body ? { nonce: body.nonce!, vendor: typeof body.capture?.kind === 'string' ? body.capture.kind : null } : null;
