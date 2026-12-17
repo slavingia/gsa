@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tap } from '../components/motion';
 import { Icon, Txt } from '../components/ui';
 import { C, type } from '../theme';
-import { Door } from './door';
+import { Door, Hall } from './door';
 import { Wordmark } from './marks';
 import { Denim } from './ui';
 
@@ -33,7 +33,7 @@ function Face() {
 function Placeholder({ onReplay }: { onReplay: () => void }) {
   const insets = useSafeAreaInsets();
   return (
-    <Denim>
+    <Hall>
       <View style={{ paddingTop: Math.max(insets.top, 10) + 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Tap accessibilityRole="button" accessibilityLabel="Browser harness: play the door again" sound={null} hap={null} onPress={onReplay} style={{ height: 40, borderRadius: 20, paddingLeft: 10, paddingRight: 14, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(255,255,255,0.1)' }}>
           <Icon name="replay" size={16} sw={2.2} color="rgba(255,255,255,0.8)" />
@@ -66,7 +66,7 @@ function Placeholder({ onReplay }: { onReplay: () => void }) {
           </View>
         </View>
       </View>
-    </Denim>
+    </Hall>
   );
 }
 

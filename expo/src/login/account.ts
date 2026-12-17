@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
+import { entry } from './hinge';
 import type { Form, Page, Pages, Submit, Typed } from './pages';
 import { pages } from './session';
 import { ServerError } from './wire';
@@ -19,7 +20,7 @@ async function run(step: (to: Pages) => Promise<Page>) {
   set({ busy: true, error: null });
   try {
     const page = await step(pages);
-    set({ page, turn: state.turn + 1, busy: false, chat: page.signedIn ? (page.chat ?? state.chat) : null, arriving: page.turns ? state.arriving || !state.home : false, home: page.signedIn && (state.home || !!page.turns) });
+    set({ page, turn: state.turn + 1, busy: false, chat: page.signedIn ? (page.chat ?? state.chat) : null, ...entry(state, { turns: !!page.turns, signedIn: page.signedIn }) });
     return page;
   } catch (error) {
     set({ busy: false, error: error instanceof ServerError ? error.message : 'No connection. Try again.' });

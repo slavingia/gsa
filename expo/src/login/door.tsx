@@ -1,24 +1,35 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Keyboard, Platform, StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { feel } from '../feel';
 import { useFrame } from '../frame';
 import { C } from '../theme';
-import { away, ease, edge, gone, hinge, lean, near, plan, reach, sight, SQUARE, turn, walk, wide } from './hinge';
+import { away, CAST, DIM, edge, gloom, gone, hinge, latch, lean, near, plan, REACH, ready, shadow, SHADE, SIGHT, TOTAL, wide } from './hinge';
 import { Denim } from './ui';
 
-const DIM = 0.5;
-const SHADE = 0.88;
 const RIM = 2;
-const CAST = 0.6;
-const KEYS = 400;
 const NET = 500;
 
 const sealed = (hidden: boolean) => (hidden && Platform.OS === 'web' ? ({ inert: true } as object) : null);
 const lifted = (moving: boolean) => (moving && Platform.OS === 'web' ? ({ willChange: 'transform, opacity' } as object) : null);
+
+type Way = { clock: SharedValue<number>; moving: boolean };
+
+const Through = createContext<Way | null>(null);
+
+export function Hall({ children }: { children?: ReactNode }) {
+  const way = useContext(Through);
+  const clock = way?.clock;
+  const forward = useAnimatedStyle(() => ({ transform: [{ scale: clock ? near(clock.value) : 1 }] }));
+  return (
+    <Denim>
+      <Animated.View style={[{ flex: 1 }, lifted(!!way?.moving), clock ? forward : null]}>{children}</Animated.View>
+    </Denim>
+  );
+}
 
 type Props = { open: boolean; cut?: boolean; onOpened?: () => void; front?: ReactNode; children?: ReactNode };
 
@@ -29,10 +40,15 @@ function Hung({ open, onOpened, front, children }: Props) {
   const [shut] = useState(!open);
   const [done, setDone] = useState(open);
 
-  const swing = useSharedValue(open ? 1 : 0);
+  const clock = useSharedValue(open ? TOTAL : 0);
   const veil = useSharedValue(1);
   const home = useRef<ComponentRef<typeof View>>(null);
+  const laid = useRef(false);
   const told = useRef(onOpened);
+  const way = useMemo(() => (still || !shut ? null : { clock, moving: !done }), [still, shut, clock, done]);
+  const settle = () => {
+    laid.current = true;
+  };
 
   useEffect(() => {
     told.current = onOpened;
@@ -41,13 +57,16 @@ function Hung({ open, onOpened, front, children }: Props) {
   useEffect(() => {
     if (!open || done) return;
     const step = plan(still);
-    let begun = false;
+    const from = Date.now();
+    let drawn = 0;
+    let next = 0;
     let ended = false;
     let net: ReturnType<typeof setTimeout> | undefined;
+    let typing = Platform.OS !== 'web' && Keyboard.isVisible();
     const finish = () => {
       if (ended) return;
       ended = true;
-      swing.set(1);
+      clock.set(step.move);
       setDone(true);
       told.current?.();
     };
@@ -56,26 +75,31 @@ function Hung({ open, onOpened, front, children }: Props) {
       if (whole) scheduleOnRN(finish);
     };
     const begin = () => {
-      if (begun) return;
-      begun = true;
       feel('cardOut', 'rigid');
       if (still) veil.set(withTiming(0, { duration: step.fade, easing: Easing.linear, reduceMotion: ReduceMotion.Never }, over));
-      else swing.set(withDelay(step.settle, withTiming(1, { duration: step.swing, easing: ease }, over)));
+      else clock.set(withTiming(step.move, { duration: step.move, easing: Easing.linear }, over));
       net = setTimeout(finish, step.open + NET);
     };
-    const typing = Platform.OS !== 'web' && Keyboard.isVisible();
-    const hidden = typing ? Keyboard.addListener('keyboardDidHide', begin) : null;
-    const late = typing ? setTimeout(begin, KEYS) : undefined;
+    const look = () => {
+      if (laid.current) drawn += 1;
+      if (ready({ laid: laid.current, drawn, typing, waited: Date.now() - from })) return begin();
+      next = requestAnimationFrame(look);
+    };
+    const hidden = typing
+      ? Keyboard.addListener('keyboardDidHide', () => {
+          typing = false;
+        })
+      : null;
     Keyboard.dismiss();
-    if (!typing) begin();
+    next = requestAnimationFrame(look);
     return () => {
       hidden?.remove();
-      clearTimeout(late);
+      cancelAnimationFrame(next);
       clearTimeout(net);
-      cancelAnimation(swing);
+      cancelAnimation(clock);
       cancelAnimation(veil);
     };
-  }, [open, done, still, swing, veil]);
+  }, [open, done, still, clock, veil]);
 
   useEffect(() => {
     const node = home.current;
@@ -84,55 +108,48 @@ function Hung({ open, onOpened, front, children }: Props) {
     else if (node instanceof HTMLElement) node.focus({ preventScroll: true });
   }, [done, shut]);
 
+  const stride = useAnimatedStyle(() => {
+    const at = clock.value;
+    if (at <= 0) return {};
+    return { transform: [{ translateX: (hinge(at) * width) / 2 }, { scale: wide(at) }] };
+  });
   const leaf = useAnimatedStyle(() => {
-    const at = swing.value;
+    const at = clock.value;
     if (at <= 0) return { opacity: veil.value };
-    const angle = turn(at);
-    const step = walk(at);
-    return {
-      opacity: at >= 1 ? 0 : veil.value * gone(angle),
-      transform: [{ translateX: hinge(step) * width }, { scale: wide(step) }, { perspective: sight(step) * width }, { rotateY: `${lean(angle, step)}deg` }, { scaleX: reach(angle, step) }],
-    };
+    return { opacity: gone(at) ? 0 : veil.value, transform: [{ perspective: SIGHT * width }, { rotateY: `${lean(at)}deg` }] };
   });
-  const shade = useAnimatedStyle(() => ({ opacity: SHADE * Math.pow(away(turn(swing.value)), 1.5) }));
-  const rim = useAnimatedStyle(() => ({ opacity: Math.min(1, turn(swing.value) / 10) }));
-  const cast = useAnimatedStyle(() => {
-    const angle = turn(swing.value);
-    return { opacity: CAST * Math.sin((angle * Math.PI) / SQUARE) * gone(angle), transform: [{ translateX: edge(angle, walk(swing.value)) * width }] };
-  });
-  const forward = useAnimatedStyle(() => ({ transform: [{ scale: still ? 1 : near(walk(swing.value)) }] }));
-  const dim = useAnimatedStyle(() => ({ opacity: still ? 0 : DIM * (1 - swing.value) }));
+  const shade = useAnimatedStyle(() => ({ opacity: SHADE * away(clock.value) }));
+  const rim = useAnimatedStyle(() => ({ opacity: latch(clock.value) }));
+  const cast = useAnimatedStyle(() => ({ opacity: CAST * shadow(clock.value), transform: [{ translateX: Math.max(0, edge(clock.value)) * width }] }));
+  const dim = useAnimatedStyle(() => ({ opacity: still ? 0 : DIM * gloom(clock.value) }));
 
   return (
     <View collapsable={false} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flex: 1, backgroundColor: done ? undefined : C.stage, overflow: done ? 'visible' : 'hidden' }}>
-      {open && !done ? (
-        <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
-          <Denim />
-        </View>
-      ) : null}
       {open ? (
-        <Animated.View ref={home} tabIndex={-1} aria-hidden={done ? undefined : true} {...sealed(!done)} style={[StyleSheet.absoluteFill, { outlineWidth: 0, pointerEvents: done ? 'auto' : 'none' }, lifted(!done), forward]}>
-          {children}
-        </Animated.View>
+        <View ref={home} collapsable={false} tabIndex={-1} aria-hidden={done ? undefined : true} {...sealed(!done)} onLayout={settle} style={[StyleSheet.absoluteFill, { outlineWidth: 0, pointerEvents: done ? 'auto' : 'none' }]}>
+          <Through.Provider value={way}>{children}</Through.Provider>
+        </View>
       ) : null}
       {open && !done ? <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.stage, pointerEvents: 'none' }, lifted(true), dim]} /> : null}
       {open && !done ? (
-        <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '30%', pointerEvents: 'none' }, lifted(true), cast]}>
-          <LinearGradient colors={['rgba(2,6,20,1)', 'rgba(2,6,20,0.45)', 'rgba(2,6,20,0)']} locations={[0, 0.35, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+        <Animated.View style={[{ position: 'absolute', left: '-100%', top: 0, bottom: 0, width: `${(1 + REACH) * 100}%`, pointerEvents: 'none' }, lifted(true), cast]}>
+          <LinearGradient colors={['rgba(2,6,20,1)', 'rgba(2,6,20,1)', 'rgba(2,6,20,0.45)', 'rgba(2,6,20,0)']} locations={[0, 1 / (1 + REACH), (1 + REACH * 0.35) / (1 + REACH), 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
         </Animated.View>
       ) : null}
       {done ? null : (
         <View collapsable={false} aria-hidden={open ? true : undefined} {...sealed(open)} style={[StyleSheet.absoluteFill, { pointerEvents: open ? 'none' : 'box-none' }]}>
-          <Animated.View style={[{ position: 'absolute', left: '-100%', top: 0, bottom: 0, width: '200%', pointerEvents: 'box-none' }, lifted(open), leaf]}>
-            <View style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: '50%', backgroundColor: C.navy, overflow: 'hidden' }}>
-              {front}
+          <Animated.View style={[StyleSheet.absoluteFill, { pointerEvents: 'box-none' }, lifted(open), stride]}>
+            <Animated.View style={[{ position: 'absolute', left: '-100%', top: 0, bottom: 0, width: '200%', pointerEvents: 'box-none' }, lifted(open), leaf]}>
+              <View collapsable={false} shouldRasterizeIOS={open} renderToHardwareTextureAndroid={open} style={{ position: 'absolute', left: '50%', right: 0, top: 0, bottom: 0, margin: -1, padding: 1 }}>
+                <View style={{ flex: 1, backgroundColor: C.navy, overflow: 'hidden' }}>{front}</View>
+              </View>
               {open ? (
-                <Animated.View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }, lifted(true), shade]}>
+                <Animated.View style={[{ position: 'absolute', left: '50%', right: 0, top: 0, bottom: 0, pointerEvents: 'none' }, lifted(true), shade]}>
                   <LinearGradient colors={['rgba(6,11,26,0.78)', 'rgba(6,11,26,1)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
                 </Animated.View>
               ) : null}
-              {open ? <Animated.View style={[{ position: 'absolute', right: 0, top: 0, bottom: 0, width: RIM, backgroundColor: 'rgba(255,255,255,0.2)', pointerEvents: 'none' }, lifted(true), rim]} /> : null}
-            </View>
+              {open ? <Animated.View style={[{ position: 'absolute', right: 0, top: 0, bottom: 0, width: RIM, backgroundColor: 'rgba(255,255,255,0.22)', pointerEvents: 'none' }, lifted(true), rim]} /> : null}
+            </Animated.View>
           </Animated.View>
         </View>
       )}

@@ -7,10 +7,11 @@ import { Tap } from '../components/motion';
 import { chevron, Icon, Seal, Txt } from '../components/ui';
 import { C, type } from '../theme';
 import { initial, shown, SIGN_OUT, type Form, type Link, type Page, type Submit, type Turn, type Typed } from './pages';
+import { Hall } from './door';
 import { SenderSeal } from './marks';
 import { canPick, deliver, pick } from './files';
 import { threadsOf, type Card, type Line, type Mail, type Member, type Messenger, type Room, type Said as Note } from './messages';
-import { Alert, Denim } from './ui';
+import { Alert } from './ui';
 
 
 function Chip({ link, onPress }: { link: Link; onPress: () => void }) {
@@ -311,7 +312,7 @@ export function Chat({ page, turns, mail, act, thread, busy, error, opened, onSe
   };
   const chip = { minHeight: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', paddingHorizontal: 16, paddingVertical: 8, justifyContent: 'center' as const };
   return (
-    <Denim>
+    <Hall>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View style={{ paddingTop: Math.max(insets.top, 10) + 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 + Math.max(insets.top, 10) }}>
           {rows.length ? (
@@ -511,6 +512,6 @@ export function Chat({ page, turns, mail, act, thread, busy, error, opened, onSe
           </Popover>
         ) : null}
       </KeyboardAvoidingView>
-    </Denim>
+    </Hall>
   );
 }
