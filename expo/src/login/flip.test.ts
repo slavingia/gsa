@@ -1,32 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { registerHooks } from 'node:module';
+import { CLOSE_MS, DISTANCE, flip, OPEN_MS, travel } from './flip';
 
-async function geometry() {
-  const hooks = registerHooks({
-    resolve(specifier, context, next) {
-      if (specifier === 'react-native') return { url: 'node:module', shortCircuit: true };
-      return next(specifier, context);
-    },
-  });
-  try {
-    const marks = await import('./marks');
-    function edge(ms: number) {
-      const { angle, spine } = marks.flip(ms);
-      const radians = (angle * Math.PI) / 180;
-      return spine + Math.cos(radians) / (1 - Math.sin(radians) / marks.DISTANCE);
-    }
-    return { ...marks, edge };
-  } finally {
-    hooks.deregister();
-  }
+function edge(ms: number) {
+  const { angle, spine } = flip(ms);
+  const radians = (angle * Math.PI) / 180;
+  return spine + Math.cos(radians) / (1 - Math.sin(radians) / DISTANCE);
 }
 
-const loaded = geometry();
-
-test('the cover starts from rest and settles exactly at both ends', async () => {
-  const { CLOSE_MS, flip, OPEN_MS } = await loaded;
+test('the cover starts from rest and settles exactly at both ends', () => {
   assert.ok(CLOSE_MS < OPEN_MS && OPEN_MS < 700);
   for (const closing of [false, true]) {
     const duration = closing ? CLOSE_MS : OPEN_MS;
@@ -42,8 +25,7 @@ test('the cover starts from rest and settles exactly at both ends', async () => 
   }
 });
 
-test('the turn and projected free edge are monotonic, closing retraces the opening', async () => {
-  const { CLOSE_MS, flip, edge, OPEN_MS } = await loaded;
+test('the turn and projected free edge are monotonic, closing retraces the opening', () => {
   for (let ms = 1; ms <= OPEN_MS; ms++) {
     const { angle, spine } = flip(ms);
     const reverse = flip((1 - ms / OPEN_MS) * CLOSE_MS, true);
@@ -54,8 +36,7 @@ test('the turn and projected free edge are monotonic, closing retraces the openi
   }
 });
 
-test('the free edge projects to the right then the left of the spine at two stops', async () => {
-  const { edge, travel, OPEN_MS } = await loaded;
+test('the free edge projects to the right then the left of the spine at two stops', () => {
   assert.ok(Math.abs(edge(150) * 160 - 59.776) < 0.001);
   assert.ok(Math.abs(edge(450) * 160 + 139.776) < 0.001);
   assert.equal(travel(300, OPEN_MS), 0.5);

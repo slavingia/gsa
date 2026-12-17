@@ -12,7 +12,7 @@ import { Texture } from '../components/texture';
 import { Txt } from '../components/ui';
 import { useFrame, useShort } from '../frame';
 import { type } from '../theme';
-import { CLOSE_MS, DISTANCE, flip, LIFT_MS, OPEN_MS, PHONE_MS, travel } from './marks';
+import { CLOSE_MS, DISTANCE, flip, LIFT_MS, OPEN_MS, PHONE_MS, travel } from './flip';
 import { fill, W as words } from './words';
 
 const DENIM = require('../../assets/tex/denim.jpg');

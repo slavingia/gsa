@@ -58,6 +58,7 @@ export const PRODUCTION_MODULES = [
   'src/login/credential.ts',
   'src/login/diagnostics.ts',
   'src/login/failures.ts',
+  'src/login/flip.ts',
   'src/login/pages.ts',
   'src/login/passkey.ts',
   'src/login/render.tsx',
