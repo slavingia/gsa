@@ -148,3 +148,23 @@ These are local, screen-size versions of public marks. We used the symbol in a l
 OpenAI ImageGen made four synthetic portraits for this concept on December 13, 2026, without reference photos. Each fictional adult has one neutral license portrait and one different phone selfie. The app uses the same low-resolution portrait on each of that person’s credentials. The wallet includes no photographs from people’s records.
 
 The [National Traffic Safety Institute’s format list](https://ntsi.com/drivers-license-format/) describes Utah numbers as four to ten digits. Nine digits fit that range. This is a plausibility check, not an issuer validation. All numbers, dates and street addresses are invented for the story. City names are real. There is no registry lookup and no assertion that every imaginary number or address is unassigned.
+
+## Passport chip test data
+
+What the passport reader and the evidence check are tested with, and under what terms. **No real person’s passport data is in this repo or was used to test it**: no data group, security object or document-signer certificate taken from a real document. Looked at on 2026-12-16.
+
+| Data | Where it is used | Source and terms |
+| --- | --- | --- |
+| Basic Access Control worked example: zone information, keys, session, protected commands | `expo/src/chip/icao.test.ts` | [ICAO Doc 9303 part 11](https://www.icao.int/publications/doc-series/doc-9303), appendix D. ICAO publishes Doc 9303 for free download and keeps its copyright; the document carries no licence for reuse. Only the short example values a reader must reproduce are copied, which is what the appendix is for |
+| PACE worked examples: generic and integrated mapping, ECDH and DH | `pace.test.ts`, `pace-variants.test.ts` | Doc 9303 part 11, appendices G, H and I. Same terms |
+| Specimen data groups: a TD2 first data group for the invented holder “Anna Maria Eriksson” of “Utopia”, and a data group 11 for “John J Smith” of “Anytown” | `expo/src/chip/specimen.test.ts` | Doc 9303 part 10, appendix A worked examples, the hex as transcribed in [gmrtd](https://github.com/gmrtd/gmrtd) `document/sample_document.go` (MIT). Same ICAO terms for the values themselves. The people and the country are the standard’s inventions |
+| Machine readable zones for the camera tests | `mrz-scan.test.ts` and the Vision fixture | Built by the repo’s own `buildMrz` for invented documents, and pages drawn for the fixture |
+| An emulated chip with its own made-up country certificate, signer, keys and holder | `emulator.ts`, `sample.ts`, most reader tests, the browser harness | Made in this repo by `scripts/make_chip.ts`. Belongs to no country and no person |
+| Country signing certificates of real states | `masterlist.ts`, `trust.test.ts` | The German (BSI) and Dutch (npkd.nl, CC BY 4.0) master lists; see `expo/src/chip/COVERAGE.md`. These are public certificates of issuing states, not anyone’s passport data |
+
+Looked for and not used:
+
+- **A public, complete specimen chip** (data groups, a security object and the test country certificate that signed it, all fictitious). None was found. BSI TR-03105 part 5.1 describes test certificate profiles, and part 3.2 says the document vendor makes the keys and certificates for a conformity test and hands them to the lab; neither publishes files. So the signature and chain checks are still tested only against the chip this repo makes for itself and the real master lists.
+- **gmrtd’s security object sample**, which its source describes as a “real-world AT sample”, and the document-signer certificates in [pymrtd](https://github.com/ZeroPass/pymrtd)’s tests. A security object from a real passport holds the hashes of one person’s data and was made from their document. Not copied, not run.
+- **JMRTD** (LGPL). Its test resources were not inspected; nothing was taken from it.
+

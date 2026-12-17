@@ -248,7 +248,10 @@ Drafts in [store/](store/README.md); nothing sent. Needs GSA’s accounts: App I
 
 ## Tested against public specimen data
 
-See the source ledger, [“Passport chip test data”](../../.github/pr/verify/SOURCES.md#passport-chip-test-data), for each source and its terms. No real person’s passport data is in this repo or was used.
+Sources and terms are in the source ledger, [“Passport chip test data”](../../.github/pr/verify/SOURCES.md#passport-chip-test-data). No real person’s passport data is in this repo or was used.
+
+- Used: the standard’s worked examples for Basic Access Control and PACE (already in the repo), and, new in this PR, the standard’s specimen data groups from Doc 9303 part 10 (a first data group and a data group 11 for invented holders). The parser reads them as the standard prints them, and the evidence check refuses the specimen first data group under another chip’s security object and sees that it expired in 2012.
+- **Not found: a public specimen chip with its own security object and test country certificate.** The signature and chain checks therefore still rest on the chip this repo generates and on the real master lists. The two open-source readers looked at carry a security object or signer certificates from real documents in their tests; those were deliberately not used.
 
 ## Top gaps, in order of risk to a real person
 
