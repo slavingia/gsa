@@ -163,7 +163,7 @@ export default function Flow() {
   const front = !to ? (
     <Screen title="Not set up" line="This build has no server set." />
   ) : face ? (
-    <Rendered key={face.turn} page={face.page} busy={busy || stale} error={stale ? null : error} onSend={submit(face.page)} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, face.page.csrf)} onClose={close} />
+    <Rendered key={face.turn} page={face.page} busy={(busy || stale) && !(talking && arriving)} error={stale ? null : error} onSend={submit(face.page)} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, face.page.csrf)} onClose={close} />
   ) : page && !capture && !page.drawable ? (
     <Screen title="Not in this version" line="Update the app to do this step here." alert={error} action={<Button label="Go back" disabled={busy} onPress={() => open('/account')} />} />
   ) : talking && !arriving ? null : (

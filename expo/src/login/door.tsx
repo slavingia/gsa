@@ -7,7 +7,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { feel } from '../feel';
 import { useFrame } from '../frame';
 import { C } from '../theme';
-import { away, ease, edge, hinge, lean, near, plan, reach, sight, SQUARE, turn, walk, wide } from './hinge';
+import { away, ease, edge, gone, hinge, lean, near, plan, reach, sight, SQUARE, turn, walk, wide } from './hinge';
+import { Denim } from './ui';
 
 const DIM = 0.5;
 const SHADE = 0.88;
@@ -89,7 +90,7 @@ function Hung({ open, onOpened, front, children }: Props) {
     const angle = turn(at);
     const step = walk(at);
     return {
-      opacity: at >= 1 ? 0 : veil.value,
+      opacity: at >= 1 ? 0 : veil.value * gone(angle),
       transform: [{ translateX: hinge(step) * width }, { scale: wide(step) }, { perspective: sight(step) * width }, { rotateY: `${lean(angle, step)}deg` }, { scaleX: reach(angle, step) }],
     };
   });
@@ -97,19 +98,24 @@ function Hung({ open, onOpened, front, children }: Props) {
   const rim = useAnimatedStyle(() => ({ opacity: Math.min(1, turn(swing.value) / 10) }));
   const cast = useAnimatedStyle(() => {
     const angle = turn(swing.value);
-    return { opacity: CAST * Math.sin((angle * Math.PI) / SQUARE), transform: [{ translateX: edge(angle, walk(swing.value)) * width }] };
+    return { opacity: CAST * Math.sin((angle * Math.PI) / SQUARE) * gone(angle), transform: [{ translateX: edge(angle, walk(swing.value)) * width }] };
   });
   const forward = useAnimatedStyle(() => ({ transform: [{ scale: still ? 1 : near(walk(swing.value)) }] }));
   const dim = useAnimatedStyle(() => ({ opacity: still ? 0 : DIM * (1 - swing.value) }));
 
   return (
     <View collapsable={false} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flex: 1, backgroundColor: done ? undefined : C.stage, overflow: done ? 'visible' : 'hidden' }}>
+      {open && !done ? (
+        <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
+          <Denim />
+        </View>
+      ) : null}
       {open ? (
         <Animated.View ref={home} tabIndex={-1} aria-hidden={done ? undefined : true} {...sealed(!done)} style={[StyleSheet.absoluteFill, { outlineWidth: 0, pointerEvents: done ? 'auto' : 'none' }, lifted(!done), forward]}>
           {children}
-          {done ? null : <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.stage, pointerEvents: 'none' }, lifted(true), dim]} />}
         </Animated.View>
       ) : null}
+      {open && !done ? <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.stage, pointerEvents: 'none' }, lifted(true), dim]} /> : null}
       {open && !done ? (
         <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '30%', pointerEvents: 'none' }, lifted(true), cast]}>
           <LinearGradient colors={['rgba(2,6,20,1)', 'rgba(2,6,20,0.45)', 'rgba(2,6,20,0)']} locations={[0, 0.35, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />

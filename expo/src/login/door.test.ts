@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { away, BACK, ease, edge, FADE, far, hinge, IN, lean, near, OUT, plan, reach, SETTLE, sight, SQUARE, SWING, turn, VIEW, walk, wide } from './hinge';
+import { away, BACK, ease, edge, FADE, far, gone, hinge, IN, LEAVE, lean, near, OUT, plan, reach, SETTLE, sight, SQUARE, SWING, turn, VIEW, walk, wide } from './hinge';
 
 const close = (got: number, want: number, by = 1e-9) => assert.ok(Math.abs(got - want) <= by, `${got} is not ${want}`);
 const radians = (angle: number) => (angle * Math.PI) / 180;
@@ -130,4 +130,16 @@ test('the whole move is one swing after a short pause, between 0.7 and 1 second'
 test('with Reduce Motion there is no pause, no swing and no travel: a short fade, then it is open', () => {
   assert.deepEqual(plan(true), { settle: 0, swing: 0, fade: FADE, open: FADE });
   assert.ok(FADE > 0 && FADE <= 200);
+});
+
+test('the leaf is whole for most of the swing and fades out over its last degrees, with no step', () => {
+  for (let angle = 0; angle <= LEAVE; angle += 6) assert.equal(gone(angle), 1);
+  assert.equal(gone(SQUARE), 0);
+  assert.ok(LEAVE >= 60 && LEAVE < SQUARE);
+  let last = 1;
+  for (let angle = LEAVE; angle <= SQUARE; angle += 0.5) {
+    const now = gone(angle);
+    assert.ok(now <= last && last - now < 0.06, `no step at ${angle}`);
+    last = now;
+  }
 });

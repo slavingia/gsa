@@ -139,7 +139,7 @@ function Blocks({ body, rows, acts, busy, onOpen, onAct }: { body: Block[]; rows
                 return link ? (
                   <Tap key={at} accessibilityRole="link" accessibilityLabel={link.label ?? fact.value} onPress={() => onOpen(link)} style={[row, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                     <View style={{ flex: 1, gap: 2 }}>{words}</View>
-                    <Svg width={9} height={16} viewBox="0 0 9 16">
+                    <Svg aria-hidden accessible={false} width={9} height={16} viewBox="0 0 9 16">
                       <Path d="M1.5 1.5 8 8l-6.5 6.5" stroke={C.ink2} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
                     </Svg>
                   </Tap>
@@ -323,7 +323,7 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose 
                 <Tap key={index} accessibilityRole="link" accessibilityLabel={link.label ?? link.text} scale={1} highlight="rgba(255,255,255,0.12)" onPress={() => (link.external ? Linking.openURL(link.href) : onOpen(link))}>
                   <View style={{ marginLeft: 16, paddingRight: 16, minHeight: 54, paddingVertical: 10, borderTopWidth: index ? 1 : 0, borderColor: 'rgba(255,255,255,0.14)', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <Txt style={[type(17, 22, 600, '#FFFFFF'), { flex: 1 }]}>{link.label ?? link.text}</Txt>
-                    <Svg width={9} height={16} viewBox="0 0 9 16">
+                    <Svg aria-hidden accessible={false} width={9} height={16} viewBox="0 0 9 16">
                       <Path d="M1.5 1.5 8 8l-6.5 6.5" stroke="rgba(255,255,255,0.7)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
                     </Svg>
                   </View>

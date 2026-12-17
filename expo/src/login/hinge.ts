@@ -5,6 +5,7 @@ export const FADE = 180;
 export const SQUARE = 90;
 export const IN = 0.3;
 export const OUT = 0.4;
+export const LEAVE = 72;
 
 export const VIEW = BACK / (1 - BACK);
 
@@ -95,6 +96,12 @@ export function reach(angle: number, step = 0) {
 export function away(angle: number) {
   'worklet';
   return 1 - Math.cos(radians(angle));
+}
+
+export function gone(angle: number) {
+  'worklet';
+  const left = unit((SQUARE - angle) / (SQUARE - LEAVE));
+  return left * left * (3 - 2 * left);
 }
 
 export type Plan = { settle: number; swing: number; fade: number; open: number };
