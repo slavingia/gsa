@@ -21,7 +21,7 @@ const {
 const request = () => ({ iat: Math.floor(Date.now() / 1000), nonce: randomBytes(32).toString('base64url') });
 const step = () => wallet().handoff;
 
-test('incoming and local sign-ins share the opening and face check', async () => {
+test('a local sign-in opens on the splash; one from the IRS app goes straight to the face check', async () => {
   chooseScenario('first');
   continueWithLogin();
   assert.equal(step().step, 'opening');
@@ -34,8 +34,7 @@ test('incoming and local sign-ins share the opening and face check', async () =>
 
   const first = request();
   beginAppSignIn(first, false);
-  assert.equal(step().step, 'opening');
-  advanceHandoff(step());
+  assert.equal(step().step, 'face');
   const face = step();
   assert.equal(face.step, 'face');
   await finishHandoff(face, true);
@@ -49,13 +48,11 @@ test('incoming and local sign-ins share the opening and face check', async () =>
 test('only the current review can release the verified name, once', async () => {
   beginAppSignIn(request(), true);
   advanceHandoff(step());
-  advanceHandoff(step());
   const old = step();
   const next = request();
   beginAppSignIn(next, false);
   await finishHandoff(old, true);
   assert.equal(replies.length, 0);
-  advanceHandoff(step());
   advanceHandoff(step());
   const review = step();
   assert.equal(review.step, 'review');

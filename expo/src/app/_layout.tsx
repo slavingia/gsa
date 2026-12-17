@@ -104,7 +104,12 @@ function Opening() {
   }, [handoff]);
   // The splash shows as the app opens and as a hand-off arrives. In the app, the Login.gov page it is about to
   // leave is already drawn under it, so the splash fades to that page and never to the wallet behind.
-  const splashing = !opened || handoff?.step === 'opening';
+  // A sign-in request from the IRS app opens on its page at once, with no splash, and counts as the app opening.
+  const asked = !!handoff?.request;
+  useEffect(() => {
+    if (asked) setOpened(true);
+  }, [asked]);
+  const splashing = (!opened && !asked) || handoff?.step === 'opening';
   const face = handoff?.step === 'face';
   const web = Platform.OS === 'web';
   const page = !!handoff && (web ? !splashing && !face : true);
