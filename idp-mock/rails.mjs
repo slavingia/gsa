@@ -1,4 +1,5 @@
 import { constants, createHash, createPublicKey, publicEncrypt, randomBytes, randomUUID, timingSafeEqual, verify } from 'node:crypto';
+import { createAgencyApp, createDelegation } from './delegated.mjs';
 
 import { HEADER, RESULT } from '../attest/header.mjs';
 import { ApiError, SEED } from './core.mjs';
@@ -127,6 +128,18 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
   const captures = new Map();
   const waiting = new Map();
   const chats = new Map();
+  // Acting for the person at an agency application (delegated.mjs). One invented application is registered.
+  const agency = createAgencyApp({ now });
+  const delegation = createDelegation({ issuer: 'urn:mock:login', applications: [agency.registration], now });
+  const turn = (talk, from, words, actions = []) => talk.turns.push({ id: `turn-${talk.turns.length + 1}`, from, text: words, actions });
+  /** Asks the agency application to do one thing. The token is made for this request and kept nowhere. */
+  function actFor(account, talk, action) {
+    const app = agency.registration;
+    const answer = agency.request(action, delegation.token(account.email, app.id, action, { signedIn: true, verified: account.identity_verified }), delegation.trust);
+    if (answer.status >= 400) return turn(talk, 'assistant', `${app.name} (a mock agency) refused the request.`);
+    if (action === 'application.submit') return turn(talk, 'assistant', `${app.name} (a mock agency) has your application. Its number is ${answer.case.number}.`);
+    return turn(talk, 'assistant', answer.case ? `${app.name} (a mock agency) says application ${answer.case.number} is ${answer.case.state}.` : `${app.name} (a mock agency) has no application from you.`);
+  }
   let rpId = 'localhost';
   const allowed = new Set(origins);
 
@@ -446,6 +459,21 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
       const ask = form(session, '/app/chat', [{ ...input('chat[text]', 'text', ''), label: 'Message', hint: 'Describe what you need', max_length: 300 }], { id: 'chat', submits: [{ label: 'Send' }] });
       return { ...base, screen: 'chat', heading: 'Chat', data: { ...base.data, turns: talk.turns, ...(notify ? { messages: { service: notify, account: account.email.split(/[.@]/)[0] } } : {}) }, forms: [ask, signOut], links: [{ text: 'Profile', href: '/account' }, { text: 'Memory', href: '/app/chat/memory' }], extra: talk.turns.map((turn) => `<p>${escape(turn.text)}</p>`).join('') };
     }
+    if (path === '/app/connect') {
+      const asked = session.connect;
+      const app = asked && delegation.application(asked.application);
+      const back = [{ text: 'Back', href: '/app/chat' }];
+      if (!app) return { ...base, screen: 'other', heading: 'Nothing to connect', body: [text('Nothing is waiting for your answer.')], forms: [], links: back };
+      const facts = [...asked.actions.map((a) => ({ label: `${delegation.assistant.name} can`, value: app.actions[a].label })), ...app.shares.map((item) => ({ label: `${app.name} gets`, value: item })), { label: 'Until', value: 'You remove it in your account' }];
+      const answer = (name, label, primary) => form(session, path, [hidden('connect[do]', name)], { submits: [{ label, primary }] });
+      return { ...base, screen: 'other', heading: `Let ${delegation.assistant.name} act for you?`, body: [text(`At ${app.name}, a mock agency. Nothing is shared unless you connect.`), { type: 'facts', facts }], forms: [answer('allow', 'Connect', true), answer('decline', 'Not now', false)], links: back };
+    }
+    if (path === '/account/connections') {
+      const held = delegation.grantsFor(account.email);
+      const each = held.map((grant) => form(session, path, [hidden('connection[remove]', grant.id)], { method: 'delete', submits: [{ label: `Remove: ${grant.name}`, primary: false, destructive: true }] }));
+      const body = held.length ? [text(`What ${delegation.assistant.name} may do for you, and where. Removing one stops it at once.`), { type: 'facts', facts: held.flatMap((grant) => grant.labels.map((label) => ({ label: grant.name, value: label }))) }] : [text(`${delegation.assistant.name} cannot act for you anywhere.`)];
+      return { ...base, screen: 'other', heading: 'Connections', body, forms: each, links: [{ text: 'Back', href: '/account' }] };
+    }
     if (path === '/app/chat/memory') {
       const talk = chats.get(account.email) ?? { memory: [], remembers: true };
       const kept = talk.memory ?? [];
@@ -455,7 +483,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
       return { ...base, screen: 'other', heading: 'Memory', body, forms: [...each, ...(kept.length ? [act('clear', 'Forget everything')] : []), act(talk.remembers === false ? 'on' : 'off', talk.remembers === false ? 'Turn memory on' : 'Turn memory off')], links: [{ text: 'Back', href: '/app/chat' }] };
     }
     if (path === '/account') {
-      const manage = [{ text: 'Sign-in methods', href: '/account/two_factor_authentication' }, { text: 'Delete account', href: '/account/delete' }];
+      const manage = [{ text: 'Sign-in methods', href: '/account/two_factor_authentication' }, { text: 'Connections', href: '/account/connections' }, { text: 'Delete account', href: '/account/delete' }];
       const extra = `<p id="account-email">${escape(account.email)}</p>${account.identity_verified ? '<span class="verified-badge">Verified</span>' : ''}`;
       if (account.identity_verified) return { ...base, screen: 'account', heading: 'Identity verified', body: [text(account.email)], forms: [signOut], links: manage, extra };
       if (held) {
@@ -520,9 +548,9 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const path = url.pathname.replace(/(.)\/$/, '$1');
     const known =
       path === '/' ||
-      /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents|app\/chat)/.test(path) ||
+      /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents|app\/chat|app\/connect)/.test(path) ||
       /^\/api\/(internal|verify\/passport_chip|verify\/digital_id)/.test(path);
-    if (!known && !(fixtures && path === '/mock/session')) return false;
+    if (!known && !(fixtures && (path === '/mock/session' || path === '/mock/outbox'))) return false;
 
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
     const origin = request.headers.origin;
@@ -565,6 +593,11 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
       response.end();
       return true;
     };
+    if (fixtures && url.pathname === '/mock/outbox' && method === 'GET') {
+      response.writeHead(200, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify({ mail: delegation.outbox, served: agency.served, audit: delegation.audit.map(({ event, application, actions }) => ({ event, application, actions })) }));
+      return true;
+    }
     if (fixtures && url.pathname === '/mock/session' && method === 'GET') {
       const to = url.searchParams.get('to') ?? '/account';
       const enter = (code) => {
@@ -841,6 +874,28 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
         }
         return redirect('/app/chat/memory');
       }
+      if (path === '/app/connect' && method === 'POST') {
+        if (!session.bearer) return redirect('/');
+        const asked = session.connect;
+        const talk = chats.get(session.email);
+        session.connect = null;
+        if (!asked || !talk) return redirect('/app/chat');
+        const app = delegation.application(asked.application);
+        if (params.get('connect[do]') !== 'allow') {
+          turn(talk, 'notice', `Not connected. Nothing was shared with ${app.name}.`);
+          return redirect('/app/chat');
+        }
+        const account = idp.account(session.bearer);
+        delegation.allow(account.email, app.id, asked.actions);
+        turn(talk, 'notice', `${delegation.assistant.name} can act for you at ${app.name}. An email confirms it.`);
+        actFor(account, talk, asked.actions[0]);
+        return redirect('/app/chat');
+      }
+      if (path === '/account/connections' && method !== 'GET') {
+        if (!session.bearer) return redirect('/');
+        delegation.withdraw(session.email, String(params.get('connection[remove]') ?? ''));
+        return redirect('/account/connections');
+      }
       if (path === '/app/chat' && method === 'POST') {
         if (!session.bearer) return redirect('/');
         const said = String(params.get('chat[text]') ?? '').trim().slice(0, 300);
@@ -849,14 +904,24 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           const add = (from, words, actions = []) => talk.turns.push({ id: `turn-${talk.turns.length + 1}`, from, text: words, actions });
           add('person', said);
           if (talk.remembers !== false && /remember that (.{3,80})/i.test(said) && !/\d{4,}/.test(said)) talk.memory.push(said.match(/remember that (.{3,80})/i)[1]);
-          if (/verif|passport|identity|\bid\b/i.test(said)) add('assistant', 'Mock answer: you can verify your identity here.', [{ text: 'Verify your identity', href: '/verify' }]);
+          if (/appl(y|ication)|benefit|status/i.test(said)) {
+            const account = idp.account(session.bearer);
+            const app = agency.registration;
+            const action = /status|check|where/i.test(said) ? 'status.read' : 'application.submit';
+            if (app.requires_verified_identity && !account.identity_verified) add('assistant', `${app.name} needs your identity verified before anyone can act for you there.`, [{ text: 'Verify your identity', href: '/verify' }]);
+            else if (delegation.covers(account.email, app.id, [action])) actFor(account, talk, action);
+            else {
+              session.connect = { application: app.id, actions: [action] };
+              add('assistant', `I can do that at ${app.name}, a mock agency. Login.gov asks you first.`, [{ text: `Connect ${app.name}`, href: '/app/connect' }]);
+            }
+          } else if (/verif|passport|identity|\bid\b/i.test(said)) add('assistant', 'Mock answer: you can verify your identity here.', [{ text: 'Verify your identity', href: '/verify' }]);
           else if (/passkey|face|touch|sign.?in|method|password/i.test(said)) add('assistant', 'Mock answer: your sign-in methods are here.', [{ text: 'Sign-in methods', href: '/account/two_factor_authentication' }]);
           else if (/delete|close/i.test(said)) add('assistant', 'Mock answer: you can delete your account here.', [{ text: 'Delete account', href: '/account/delete' }]);
           else add('assistant', 'The mock has no answer written for that.');
         }
         return redirect('/app/chat');
       }
-      if (path === '/account' || path === '/app/chat' || path === '/app/chat/memory' || path === '/account/two_factor_authentication' || path === '/account/delete') {
+      if (path === '/account' || path === '/app/chat' || path === '/app/chat/memory' || path === '/app/connect' || path === '/account/connections' || path === '/account/two_factor_authentication' || path === '/account/delete') {
         if (!session.bearer) return redirect('/');
         return render(accountPages(session, path));
       }

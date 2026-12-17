@@ -343,6 +343,31 @@ The app keeps one continuing conversation, which is whatever the server returns;
 
 Memory is drawn from two general rules, not from knowing the page. A form whose one button names a fact row (`Forget: <the row's value>`) is folded into that row as a small button carrying the rest of the label. A button on a form with method `delete`, or a submit marked `destructive: true` (a new key; the mock sets it on "Forget everything" and on "Delete account"), is drawn as a destructive button and never as the filled primary one.
 
+##### Acting for the person at an agency
+
+Login.gov's [Rules of Use](https://www.login.gov/policy/rules-of-use/) say a person may authorize America.gov to act on their behalf with a participating agency application ("for example, to submit an application or check its status"), separately for each application and each set of actions, only while signed in and using it, and may review and withdraw that in their Login.gov account; and that this is separate from consenting to share information with the agency. The conversation follows those rules. Read on December 17, 2026. Nobody at Login.gov, GSA, America.gov or any agency has seen or agreed to what follows; how the real service passes an authorization to an agency is not published, so the token below is this prototype's guess from standards.
+
+What the person sees is three described pages, none of them new to the app:
+
+| Step | Description | Rule it keeps |
+| --- | --- | --- |
+| The assistant can do something at an agency | A turn with one action, a link to the consent page (`/app/connect` in the mock) | The assistant never acts first and asks after. The agency hears nothing yet |
+| Consent | `screen: "other"`, a heading naming who would act, fact rows for each action (`America.gov can`), each thing the agency gets (`<agency> gets`) and how long (`Until`), and two forms: Connect and Not now | One application and one set of actions per question. A second set at the same application is asked for separately. Not now shares nothing and leaves a `notice` turn saying so |
+| Connections | A link on the account page to `/account/connections`: a fact row per action, and a `delete` form per application | Review and withdraw in the account, not in the conversation. Removing stops the next request |
+
+After Connect the server sends the person an email saying what they agreed to and where to remove it, adds a `notice` turn, makes the request and adds the agency's answer as an `assistant` turn. The app does none of this and learns only the turns.
+
+Behind it (`idp-mock/delegated.mjs`, tests beside it):
+
+- For each request the sign-in server makes one access token and gives it to the assistant. It is a signed JWT (ES256) inside a JWE (ECDH-ES, A256GCM) encrypted to the key the agency application registered. The assistant carries it and cannot read it; another application cannot either.
+- Its claims: `iss`; `aud`, the one application; `sub`, the identifier that application already knows the person by; `act.sub`, the assistant acting ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693#section-4.1)); `authorization_details`, the one action ([RFC 9396](https://www.rfc-editor.org/rfc/rfc9396)); `identity_verified`; `exp` two minutes after `iat`; `jti`.
+- The application checks the signature, issuer, audience, expiry, that an actor is named, that the action asked for is the one in the token, and that it has not seen the `jti`. So it learns two things a direct sign-in does not tell it: that an assistant is acting, and for what.
+- A token is refused unless the person is signed in now, has agreed to that action there, and is verified when the application requires it. An unverified person is offered Verify, not consent.
+- The assistant keeps no token: each is made for one request and used once. Withdrawing stops new tokens at once; one already issued runs out within two minutes.
+- The mock's one application is invented ("Example Benefits Office") and says "a mock agency" in every turn. With `MOCK_FIXTURES=1`, `/mock/outbox` shows the email, what the agency was asked and the audit trail, for the tests.
+
+Open questions: whether the acting party is carried in `act` or some other way; whether one token may cover several actions; how an application registers an encryption key and its list of actions; what an application is told when a person withdraws; and whether the app's own conversation is America.gov's assistant or only hands off to it. The mock names America.gov as the acting party because the Rules of Use name no other.
+
 ##### Messages from agencies: one thread each, beside the assistant
 
 An agency's message is not a turn, and it is not shown in the assistant's conversation (Sahil, 2026-12-16: "a thread like a persistent chat with each agency"). It is sealed to this phone's key and signed by the agency ([the notification design](../notifications/messages.md)), so the sign-in server cannot read it and does not carry it. Each agency that has written to the person has its own thread, and the app has two sources that never mix:

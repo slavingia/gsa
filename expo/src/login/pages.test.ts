@@ -350,7 +350,7 @@ test('an account made in the app can be deleted in the app, and documents come b
   const base = await mock();
   const to = connect(base, nodeTransport());
   let { page } = await signUp(base, to);
-  assert.deepEqual(page.links.map((l) => l.text), ['Verify your identity', 'Sign-in methods', 'Delete account']);
+  assert.deepEqual(page.links.map((l) => l.text), ['Verify your identity', 'Sign-in methods', 'Connections', 'Delete account']);
   const signUpPage = await connect(base, nodeTransport()).open('/sign_up/enter_email');
   assert.deepEqual(signUpPage.links, [{ text: 'Rules of Use', href: 'https://www.login.gov/policy/rules-of-use/', external: true }]);
   const rules = await to.open('/app/documents/rules-of-use');
