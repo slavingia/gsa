@@ -34,6 +34,13 @@ const Native = built ? requireNativeView<NativeProps>('LoginDevice', 'CaptureVie
 
 export const cameras = built;
 
+export type Access = 'granted' | 'ask' | 'denied';
+
+export const access = async (): Promise<Access> => {
+  const native = requireOptionalNativeModule<{ cameraAccess?: () => Promise<Access> }>('LoginDevice');
+  return native?.cameraAccess ? native.cameraAccess() : 'granted';
+};
+
 export const acted = false;
 
 export const Camera = forwardRef<CameraHandle, CameraProps>(function Camera({ mode, active, onText, onFace, onState, style }, handle) {

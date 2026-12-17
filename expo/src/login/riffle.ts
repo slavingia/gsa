@@ -6,8 +6,7 @@ export const TC = 0.012;
 export const DZ = 0.0028;
 export const FAR = 1e9;
 export const FIRST = 1.5;
-export const GAP = 0.17;
-export const BREATH = 1.3;
+export const GAP = 0.15;
 export const FLIGHT = 0.95;
 export const BRISK = 1.6;
 export const BOARD = { w: 414, h: 588 };
@@ -19,7 +18,9 @@ const PI = Math.PI;
 
 export type Cam = { ax: number; ay: number; bx: number; by: number; bz: number; z: number; tx: number; ty: number };
 export type Fit = { s: number; x: number; y: number };
-export type Plan = { open: number; phone: number; read: number; taus: number[]; close: number; glow: boolean };
+export type Plan = { open: number; cam: number; turn: number; phone: number; read: number; done: number; taus: number[]; close: number; glow: boolean };
+
+export type Phase = 'opening' | 'ask' | 'page' | 'found' | 'reading' | 'sent' | 'accepted' | 'settle';
 export type Leaf = { on: boolean; recto: boolean; m: number[][]; base: number[]; tilt: number[]; cast: number[] | null };
 export type Shape = { a: number[]; b: number[]; ex: number; ez: number; recto: boolean };
 export type Frame = {
@@ -40,6 +41,7 @@ export type Frame = {
   rings: { scale: number; opacity: number }[];
   phone: number[];
   held: number;
+  small: number;
   ground: number;
   pool: number;
   wind: number;
@@ -310,7 +312,8 @@ export function scene(t: number, plan: Plan, fit: Fit, page: { w: number; h: num
   const o = t - plan.open;
   const { th, uu, vv, k, l, c } = turns(t, plan);
   const wind = eio(seg(o, 0, 1)) * (1 - eio(seg(c, 0, 0.7))) * (0.8 + 0.2 * Math.sin(t * 1.7));
-  const trem = wind * (0.05 + 0.04 * Math.sin(t * 8.3) + 0.03 * Math.sin(t * 19.1 + 1));
+  const trem = plan.turn < FAR ? wind * (0.05 + 0.04 * Math.sin(t * 8.3) + 0.03 * Math.sin(t * 19.1 + 1)) : 0;
+  const quiet = eio(seg(t - plan.read, 0, 0.6)) * (1 - eio(seg(t - plan.done, 0, 0.5))) * (1 - seg(c, 0, 0.3));
   const near = clamp(1 - eio(seg(o, 0, 1.5)) + eio(seg(c, 0.75, 2.05)));
   const cam = camera(near, seg(o, 1.5, 7.5), fit);
   const tc = cover(o, c);
@@ -334,8 +337,9 @@ export function scene(t: number, plan: Plan, fit: Fit, page: { w: number; h: num
   for (let i = Math.max(0, l - 1); i < Math.min(M, k + 2); i++) {
     if (i === k) continue;
     if (i < l) {
-      const sh = shape(cam, PI, 0, 0, zLeft(i));
-      const light = shades(PI, 0, false, 1, 0);
+      const stir = i === l - 1 ? 1.5 * trem * quiet : 0;
+      const sh = shape(cam, PI, stir, 0, zLeft(i));
+      const light = shades(PI, stir, false, 1, 0);
       leaves[i] = { on: true, recto: false, m: strips(sh, page.w / K, page.h), base: light.base, tilt: light.tilt, cast: null };
     } else if (i > k) {
       const sh = shape(cam, 0, 0, 0, zRight(i));
@@ -360,17 +364,16 @@ export function scene(t: number, plan: Plan, fit: Fit, page: { w: number; h: num
   if (k < M) {
     const since = k ? t - plan.taus[k - 1] : 9;
     const amp = clamp(since / 0.15);
-    const hop = k === 8 ? Math.pow(Math.sin(PI * seg(since, 0.35, 1.25)), 2) : 0;
-    const sh = shape(cam, 0.8 * hop, trem * amp + 0.45 * hop, 0.14 * hop, zr);
-    const light = shades(0.8 * hop, trem * amp + 0.45 * hop, true, 1, reach);
-    leaves[k] = { on: true, recto: true, m: strips(sh, page.w / K, page.h), base: light.base, tilt: light.tilt, cast: hop > 0.05 ? shadow(cam, sh.ex, sh.ez) : null };
+    const sh = shape(cam, 0, trem * amp, 0, zr);
+    const light = shades(0, trem * amp, true, 1, reach);
+    leaves[k] = { on: true, recto: true, m: strips(sh, page.w / K, page.h), base: light.base, tilt: light.tilt, cast: null };
   }
   const board = plane(cam, 0, 0, BOARD.w, BOARD.h);
   const lid = plane(cam, tc, zh, BOARD.w, BOARD.h);
   const face = lid[0] * lid[3] - lid[1] * lid[2] > 0;
   const glow = plan.glow;
   const p0 = seg(t - plan.phone, 0, 0.36);
-  const lift = eio(seg(c, 0, 0.4));
+  const lift = Math.max(eio(seg(t - plan.done, 0, 0.4)), eio(seg(c, 0, 0.4)));
   return {
     t,
     near,
@@ -392,32 +395,69 @@ export function scene(t: number, plan: Plan, fit: Fit, page: { w: number; h: num
     }),
     phone: slab(cam, 0.44 - 0.1 * near + 0.9 * (1 - eo(p0)) + 0.5 * lift, 0.1 + 0.36 * near - 0.25 * (1 - eo(p0)), zr + 0.02 + 0.3 * lift, 212, 420),
     held: Math.min(1, p0 * 3) * (1 - lift),
-    ground: eio(seg(t - plan.read, 0, 0.9)) * (1 - eio(glow ? seg(c, 2.2, 2.7) : seg(c, 0, 0.9))),
+    small: eio(seg(t - plan.cam, 0, 0.5)) * (1 - eio(seg(t - plan.turn, 0, 0.5))),
+    ground: Math.max(eio(seg(t - plan.turn, 0, 0.9)), eio(seg(t - plan.read, 0, 0.9))) * (1 - eio(glow ? seg(c, 2.2, 2.7) : seg(c, 0, 0.9))),
     pool: 0.86 + 0.1 * Math.sin(t * 0.7),
     wind,
   };
 }
 
 export function rest(): Plan {
-  return { open: FAR, phone: FAR, read: FAR, taus: Array.from({ length: M }, () => FAR), close: FAR, glow: false };
+  return { open: FAR, cam: FAR, turn: FAR, phone: FAR, read: FAR, done: FAR, taus: Array.from({ length: M }, () => FAR), close: FAR, glow: false };
 }
 
-export function due(progress: number) {
-  return clamp(Math.floor((progress - 0.06) / 0.05 + 1e-9) + 1, 0, M);
-}
+const EARLY: Phase[] = ['opening', 'ask', 'page'];
 
-export function riffle(plan: Plan, progress: number, now: number): Plan {
-  if (plan.close < FAR || plan.open === FAR) return plan;
-  const want = due(progress);
-  let have = plan.taus.findIndex((tau) => tau === FAR);
-  if (have < 0) have = M;
-  if (want <= have) return plan;
-  const taus = plan.taus.slice();
-  for (let i = have; i < want; i++) {
-    const after = i ? taus[i - 1] + (i === 8 ? BREATH : GAP) : 0;
-    taus[i] = Math.max(now, plan.open + FIRST, plan.phone < FAR ? plan.phone + 0.45 : 0, after);
+export function settled(phase: Phase, now: number, back = true): Plan {
+  const past = now - 100;
+  const plan = rest();
+  if (phase === 'opening') return plan;
+  plan.open = past;
+  if (phase === 'ask') return plan;
+  if (phase === 'page') return { ...plan, cam: past };
+  if (back) {
+    plan.turn = past;
+    plan.taus = plan.taus.map(() => past);
   }
-  return { ...plan, taus };
+  plan.phone = past;
+  if (phase === 'found') return plan;
+  plan.read = past;
+  if (phase === 'reading') return plan;
+  plan.done = past;
+  if (phase === 'sent') return plan;
+  return { ...plan, close: past, glow: phase === 'accepted' };
+}
+
+export function leafed(plan: Plan, now: number): Plan {
+  if (plan.turn < FAR) return plan;
+  const turn = Math.max(now, plan.open + FIRST);
+  const taus = plan.taus.map((_, i) => turn + i * GAP);
+  return { ...plan, turn, taus, phone: taus[M - 1] + 0.7 * FLIGHT };
+}
+
+export function advance(plan: Plan, phase: Phase, now: number, back = true, still = false): Plan {
+  if (still) return settled(phase, 0, back);
+  const early = EARLY.includes(phase);
+  const ending = phase === 'accepted' || phase === 'settle';
+  let next = plan;
+  if (next.close < FAR && !ending) next = settled(early ? phase : 'found', now, back);
+  if (early && next.turn < FAR) next = settled(phase, now, back);
+  if (!early && !ending && next.phone < FAR && back !== (next.turn < FAR)) next = settled('found', now, back);
+  if (next.open === FAR) next = early ? { ...next, open: now } : ending ? next : settled('found', now, back);
+  if (phase === 'page' && next.cam === FAR) next = { ...next, cam: Math.max(now, next.open + FIRST) };
+  if (!early && !ending) {
+    if (back) next = leafed(next, now);
+    else if (next.phone === FAR) next = { ...next, phone: Math.max(now, next.open + 0.9) };
+  }
+  if ((phase === 'reading' || phase === 'sent') && next.read === FAR) next = { ...next, read: now };
+  if (phase === 'sent' && next.done === FAR) next = { ...next, done: now };
+  if (phase === 'found' && next.read < FAR) next = { ...next, read: FAR, done: FAR };
+  if (ending) next = shut(next, now, phase === 'accepted');
+  return next;
+}
+
+export function rested(plan: Plan) {
+  return plan.phone + 0.4;
 }
 
 export function shut(plan: Plan, now: number, glow: boolean): Plan {

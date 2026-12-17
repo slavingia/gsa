@@ -124,7 +124,7 @@ Two cautions about the labels:
 
 ### The camera reads the two lines; nothing of the page is sent
 
-The booklet opens and outlines the two lines the camera needs on the photo page. When the app says “Found it”, the person rests the phone on the page and taps “Read the chip”. This changes nothing on the wire. The recognised text is checked on the phone (`expo/src/chip/mrz-scan.ts`: every check digit, the same reading on three frames in a row), the passport number, date of birth and expiry date become the chip’s access key, and the app clears them on success or after more than a minute away from the form. No frame and no picture of the page is stored or sent. “Type it instead” stays for pages that will not read. After a wrong key, “Check details” returns to typing and preserves any entries for correction.
+The passport opens and outlines the two lines the camera needs on the photo page, and the app asks for the camera only after that. When the app says “Found it”, the pages turn to the back of the book, the person rests the phone on the back cover and taps “Read the chip”. The closing motion waits for the server’s answer to the evidence, so a refusal never follows a success animation. This changes nothing on the wire. The recognised text is checked on the phone (`expo/src/chip/mrz-scan.ts`: every check digit, the same reading on three frames in a row), the passport number, date of birth and expiry date become the chip’s access key, and the app clears them on success or after more than a minute away from the form. No frame and no picture of the page is stored or sent. “Type it instead” stays for pages that will not read. After a wrong key, “Check details” returns to typing and preserves any entries for correction.
 
 ### The face picture
 

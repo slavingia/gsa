@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, Platform, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming, type DerivedValue } from 'react-native-reanimated';
+import Animated, { Easing, runOnJS, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming, type DerivedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -10,7 +10,7 @@ import { Texture } from '../components/texture';
 import { Txt } from '../components/ui';
 import { useFrame, useShort } from '../frame';
 import { type } from '../theme';
-import { back, blob, BOARD, eagle, EAGLE, FAR, front, K, M, over, R, rest, riffle, scene, shut, type Fit, type Frame, type Plan } from './riffle';
+import { advance, back, blob, BOARD, eagle, EAGLE, FIRST, front, K, M, over, R, rest, rested, scene, type Fit, type Frame, type Phase, type Plan } from './riffle';
 import { W as words } from './words';
 
 const COVER = require('../../assets/passport/cover.webp');
@@ -58,13 +58,13 @@ function put(m: number[]) {
 
 const PARKED: Matrix = { transform: put(IDENTITY) };
 
-export type Phase = 'opening' | 'page' | 'found' | 'reading' | 'read' | 'settle';
+export type { Phase } from './riffle';
 
-type Use = { phase: Phase; progress?: number; onOpen?: () => void; onClosed?: () => void };
+type Use = { phase: Phase; back?: boolean; progress?: number; onOpen?: () => void; onRested?: () => void; onGlow?: () => void; onClosed?: () => void };
 
 export type Scan = { frame: DerivedValue<Frame>; box: { w: number; h: number }; top: number; s: number; phase: Phase; progress?: number };
 
-export function useBook({ phase, progress, onOpen, onClosed }: Use): Scan {
+export function useBook({ phase, back: atBack = true, progress, onOpen, onRested, onGlow, onClosed }: Use): Scan {
   const view = useFrame();
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
@@ -74,50 +74,33 @@ export function useBook({ phase, progress, onOpen, onClosed }: Use): Scan {
   const fit: Fit = useMemo(() => ({ s, x: width / 2 - 540 * s, y: -416 * s }), [s, width]);
   const clock = useSharedValue(0);
   const plan = useSharedValue<Plan>(rest());
-  const held = useRef<Plan | null>(null);
+  const held = useRef<Plan>(rest());
   const began = useRef(0);
 
   useEffect(() => {
-    if (still) {
-      const resting = phase === 'found' || phase === 'reading';
-      plan.set({ ...rest(), phone: resting ? -100 : FAR, close: phase === 'read' ? -100 : FAR, glow: phase === 'read' });
-      return;
-    }
-    if (!held.current) {
-      held.current = rest();
+    if (!still && !began.current) {
       began.current = performance.now();
       clock.set(withTiming(SPAN, { duration: SPAN, easing: Easing.linear }));
     }
-    const now = (performance.now() - began.current) / 1000;
-    let next = held.current;
-    if (next.close !== FAR && phase !== 'read' && phase !== 'settle') next = rest();
-    if (next.open === FAR) next = { ...next, open: now };
-    if ((phase === 'found' || phase === 'reading') && next.phone === FAR) next = { ...next, phone: Math.max(now, next.open + 0.9) };
-    if (phase === 'reading') {
-      if (next.read === FAR) next = { ...next, read: now };
-      next = riffle(next, progress ?? 0, now);
-    }
-    if (phase === 'read' || phase === 'settle') next = shut(next, now, phase === 'read');
-    if (next !== held.current) {
-      held.current = next;
-      plan.set(next);
-    }
-  }, [clock, phase, plan, progress, still]);
-
-  useEffect(() => {
-    if (phase !== 'opening' || !onOpen) return;
-    const wait = setTimeout(onOpen, still ? 0 : 1500);
+    const now = still ? 0 : (performance.now() - began.current) / 1000;
+    const next = advance(held.current, phase, now, atBack, still);
+    held.current = next;
+    plan.set(next);
+    const at = phase === 'opening' ? next.open + FIRST : phase === 'found' ? rested(next) : phase === 'accepted' || phase === 'settle' ? over(next) : null;
+    const tell = phase === 'opening' ? onOpen : phase === 'found' ? onRested : onClosed;
+    if (at === null || !tell) return;
+    const wait = setTimeout(tell, still ? (phase === 'accepted' ? 900 : 0) : Math.max(0, (at - now) * 1000));
     return () => clearTimeout(wait);
-  }, [onOpen, phase, still]);
-
-  useEffect(() => {
-    if ((phase !== 'read' && phase !== 'settle') || !onClosed) return;
-    const left = held.current ? over(held.current) * 1000 - (performance.now() - began.current) : phase === 'read' ? 900 : 0;
-    const wait = setTimeout(onClosed, Math.max(0, left));
-    return () => clearTimeout(wait);
-  }, [onClosed, phase, still]);
+  }, [atBack, clock, onClosed, onOpen, onRested, phase, plan, still]);
 
   const frame = useDerivedValue(() => scene(clock.value / 1000, plan.value, fit, PAGE));
+  useAnimatedReaction(
+    () => frame.value.lit > 0.01,
+    (lit, was) => {
+      if (lit && was === false && onGlow) runOnJS(onGlow)();
+    },
+    [onGlow],
+  );
   return { frame, box: { w: width, h: 900 * s }, top, s, phase, progress };
 }
 
@@ -377,16 +360,23 @@ const Stage = memo(function Stage({ frame, framed }: Layer & { framed: boolean }
   );
 });
 
+const SMALL = 0.42;
+
 export function Book({ scan, label }: { scan: Scan; label: string }) {
   const { frame, box, phase, progress } = scan;
-  const percent = (phase === 'reading' || phase === 'read') && progress !== undefined ? percentOf(phase === 'read' ? 1 : progress) : null;
+  const percent = phase === 'sent' ? 100 : phase === 'reading' && progress !== undefined ? percentOf(progress) : null;
+  const room = useAnimatedStyle(() => ({ height: box.h * (1 - SMALL * frame.value.small) }));
+  const size = useAnimatedStyle(() => {
+    const k = 1 - SMALL * frame.value.small;
+    return { transform: [{ translateY: (-box.h * (1 - k)) / 2 }, { scale: k }] };
+  });
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: box.w, height: box.h }}>
-      <View aria-hidden style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
-        <Stage frame={frame} framed={phase === 'page'} />
+    <Animated.View accessible accessibilityRole="image" accessibilityLabel={label} style={[{ width: box.w, height: box.h }, room]}>
+      <Animated.View aria-hidden style={[{ position: 'absolute', left: 0, top: 0, width: box.w, height: box.h, pointerEvents: 'none' }, size]}>
+        <Stage frame={frame} framed={phase === 'page' || phase === 'ask'} />
         <Phone frame={frame} percent={percent} />
-      </View>
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 }
 

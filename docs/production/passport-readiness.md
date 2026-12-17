@@ -23,9 +23,9 @@ The build is a *trial* build: it talks to no server. The phone plays the server�
 
    Pick your phone when asked. If Xcode asks for a team, open `expo/ios/Login.xcworkspace`, choose your team under Signing & Capabilities, and run the command again. The bundle id is new, so the concept app (`com.sahillavingia.walletconcept`) stays as it is. The team needs NFC Tag Reading; App Attest is optional and the result file records whether it worked.
 
-2. Open **Login** on the phone. The welcome says “For this trial build”. Tap **Scan your passport**. The booklet opens to **Scan the photo page**.
-3. Frame both bottom lines as the booklet shows. Look for **Found it** within a few seconds in ordinary room light. If it does not find them in twenty seconds, tap **Type it instead** and note that it failed.
-4. Check for “Trial build. Nothing leaves this phone.” Rest the phone on the page and tap **Read the chip**. Keep still through the system sheet. The drawing shows progress on the phone. On success the phone lifts away and the booklet closes and gets its stamp.
+2. Open **Login** on the phone. The welcome says “For this trial build”. Tap **Scan your passport**. The passport opens to **Scan the photo page**, then asks for the camera (**Turn on camera** the first time).
+3. Frame both bottom lines in the camera view. Look for **Found it** within a few seconds in ordinary room light. If it does not find them in twenty seconds, tap **Type it instead** and note that it failed.
+4. Check for “Trial build. Nothing leaves this phone.” The pages turn to the back of the book. Rest the phone on the back cover and tap **Read the chip**. Keep still through the system sheet. The drawing shows progress on the phone. If it says “No passport found”, it will ask for the photo page next; try that, and note **where on the book the chip actually read** (back cover, photo page, front cover, and which end of the phone). On success the app says **Chip read**, then the passport closes and its chip mark lights.
 5. Do it twice more with deliberate faults, to see the error screens on a real radio: pull the passport away halfway through (expect “The passport moved”), and type a wrong date of birth (expect “The chip did not open”). Each should offer a way to try again.
 6. Send back the result file. It is in the Files app under On My iPhone, Login (`passport-read-result.json`, rewritten after every try), or pull it over the cable:
 
@@ -47,6 +47,7 @@ What to look for, and what each answer settles:
 | `passive.chain_ok` | The bundled country certificates cover your passport’s signer |
 | `attest` | App Attest works for this bundle id on a real phone |
 | The three error screens | The native error classes map to the right sentences |
+| Where on the book it read | **Where the cue should point.** The app says the back cover first and the photo page second; see “Where the chip is” below |
 
 **I did not run these commands**, and nothing was installed on a phone from here.
 
@@ -121,7 +122,7 @@ Each row is one entry in `expo/src/login/failures.ts` with its words in `words.t
 | --- | --- | --- | --- |
 | Wrong key (misread or mistyped line) | The chip did not open | Check number and dates. | Check details |
 | Passport moved, tag lost | The passport moved | Hold still and try again. | Try again |
-| Nothing found in time | No passport found | Try the photo page again. | Try again |
+| Nothing found in time | No passport found | Try the photo page next. (After a try on the photo page: Try the back cover next.) | Try again |
 | Chip unsupported, damaged, or needing PACE the phone cannot do | This chip can’t be read | Verify another way online. | Go to the website |
 | Phone has no NFC | No chip reader | Verify another way online. | Go to the website |
 | NFC off (Android) | NFC is off | Turn on NFC in settings. | Open settings |
@@ -143,6 +144,10 @@ Each row is one entry in `expo/src/login/failures.ts` with its words in `words.t
 At arrival link, network and server errors appear above **Sign in** and **Create an account**. A spent link says “Link already used”. The line is “Sign in to start over.” except for connection loss (“Reconnect and sign in.”), too many tries (“Sign in again later.”) and the two app restrictions (“Sign in without scanning.”).
 
 Expired and non-U.S. documents are the server’s decision; the app does not pre-judge them, so a policy change needs no app release. State: all in the harness; the native error classes behind the first five have only been met in the concept build, by hand.
+
+### Where the chip is
+
+Open question. The app’s cue says to rest the phone on the back cover (Sahil, 2026-12-17). We found nothing official that says where the antenna sits in a given book, and descriptions we did find disagree: some put it in the back cover, some in or behind the photo page, and it may differ by the year a book was made. So the app names no country’s design as fact. After “No passport found” the failure line and the cue switch to the other place (back cover, then photo page, then back again), and the system sheet’s own line already names both. The trial read above will say where it read on one real book; that is one book, not a rule.
 
 ## Network: the three recorded items
 
@@ -190,7 +195,7 @@ One timeout, 20 seconds a call. One retry rule: a question (`GET`) is asked up t
 | Roles, names, live regions on every production screen | Done; role queries in the browser | — |
 | VoiceOver through the chip read | **Never run.** The system NFC sheet is Apple’s and is read by VoiceOver; progress is also announced by the app’s polite live region. Whether the two talk over each other is unknown | Real iPhone |
 | Dynamic Type | Screens scale; the passport drawing does not (it is decoration). Largest size looked at on the simulator for the cold-door screens only. The browser harness covered the passport and failure screens at 1.5× text. The largest native size remains untested | Simulator, then a real iPhone |
-| Reduce Motion | The welcome and booklet cut to their settled poses. The ring and percentage still show progress | Simulator |
+| Reduce Motion | The welcome and the passport cut between settled poses with no page turning. The percentage still shows progress | Simulator |
 | One-handed use | The read needs one hand for the phone and a passport lying on a table; buttons are in the lower half. The camera step needs the page flat; a person who cannot hold the page open can type three things instead | Usability testing with people; nothing here stands in for that |
 | Switch Control, Voice Control, Braille | Never tried | Login.gov accessibility team |
 | A conformance report | Not written | Login.gov |

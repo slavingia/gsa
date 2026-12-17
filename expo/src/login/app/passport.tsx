@@ -12,7 +12,7 @@ import { Sheet } from '../../components/ui';
 import { feel } from '../../feel';
 import { on } from '../../flags';
 import { useShort } from '../../frame';
-import { Camera, cameras } from '../camera';
+import { access, Camera, cameras } from '../camera';
 import { holdCover } from '../cover';
 import { reportOf, type Report } from '../diagnostics';
 import { covers, refused, shown, shownFor, type Shown } from '../failures';
@@ -63,15 +63,29 @@ export default function Passport() {
   const reading = useRef(false);
   const tries = useRef(0);
   const taken = useRef<ScanRecord>({ attempts: 0, errors: [], lines: { source: 'typed', ms: null }, opened: 0, left: 0, attest: null });
-  const [step, setStep] = useState<'opening' | 'page' | 'found' | 'type' | 'check'>(on('mrzCamera') && cameras ? 'opening' : 'type');
-  const opened = useCallback(() => setStep((now) => (now === 'opening' ? 'page' : now)), []);
+  const [step, setStep] = useState<'opening' | 'ask' | 'page' | 'found' | 'type' | 'check'>(on('mrzCamera') && cameras ? 'opening' : 'type');
+  const [off, setOff] = useState(false);
+  const refuse = useCallback(() => {
+    setOff(true);
+    setStep((now) => (now === 'opening' || now === 'ask' || now === 'page' ? 'type' : now));
+  }, []);
+  const opened = useCallback(() => {
+    access().then((allowed) => (allowed === 'denied' ? refuse() : setStep((now) => (now === 'opening' ? (allowed === 'ask' ? 'ask' : 'page') : now))), refuse);
+  }, [refuse]);
   const [seen, setSeen] = useState<MrzKey | null>(null);
-  const [ending, setEnding] = useState<'read' | 'settle' | null>(null);
+  const [spot, setSpot] = useState<'back' | 'page'>('back');
+  const [finds, setFinds] = useState(0);
+  const [restedAt, setRestedAt] = useState(-1);
+  const onRested = useCallback(() => setRestedAt(finds), [finds]);
+  const rested = restedAt === finds;
+  const [ending, setEnding] = useState<'sent' | 'accepted' | 'settle' | null>(null);
+  const [sending, setSending] = useState(false);
   const closed = useRef<(() => void) | null>(null);
   const onClosed = useCallback(() => closed.current?.(), []);
-  const scanning = step === 'opening' || step === 'page';
+  const onGlow = useCallback(() => feel('success', 'success'), []);
+  const scanning = step === 'opening' || step === 'ask' || step === 'page';
   const phase: Phase = ending ?? (busy ? 'reading' : scanning ? step : 'found');
-  const scan = useBook({ phase, progress: busy?.progress, onOpen: opened, onClosed });
+  const scan = useBook({ phase, back: spot === 'back', progress: busy?.progress, onOpen: opened, onRested, onGlow, onClosed });
   const [accept] = useState(() => steady(3));
   const look = useCallback(
     (lines: string[]) => {
@@ -80,6 +94,7 @@ export default function Passport() {
       taken.current.lines = { source: 'camera', ms: Date.now() - taken.current.opened };
       taken.current.opened = 0;
       setSeen({ documentNumber: found.documentNumber, birthDate: found.birthDate, expiryDate: found.expiryDate });
+      setFinds((count) => count + 1);
       setStep('found');
       feel('tick', 'soft');
     },
@@ -150,8 +165,8 @@ export default function Passport() {
     };
     let result: string | null = null;
     let inDate: boolean | null = null;
-    let lifted: Promise<void> | null = null;
-    const shut = (how: 'read' | 'settle') =>
+    let quiet: ReturnType<typeof setTimeout> | null = null;
+    const shut = (how: 'accepted' | 'settle') =>
       new Promise<void>((done) => {
         closed.current = done;
         setEnding(how);
@@ -190,13 +205,15 @@ export default function Passport() {
       holdCover(false);
       lap('send');
       inDate = /^\d{6}$/.test(chip.mrz.expiryDate) ? expiry(chip.mrz.expiryDate) >= new Date() : null;
-      setBusy({ line: W.passport.lift, progress: 0.94 });
-      lifted = shut('read');
+      setBusy({ line: W.passport.lift, progress: 1 });
+      setEnding('sent');
+      quiet = setTimeout(() => setSending(true), 1500);
       const sent = await to.submit(session.uuid, evidenceFrom(chip, live.nonce, live.portrait));
-      await lifted;
       lap('done');
       result = sent.verified ? 'verified' : `refused:${sent.code}`;
       if (sent.verified) {
+        if (quiet) clearTimeout(quiet);
+        await shut('accepted');
         saveTrial();
         clear();
         forget(chip);
@@ -205,6 +222,7 @@ export default function Passport() {
         finish({ outcome: sent, from: 'passport', acted: false, uuid: session.uuid, partial: sent.next === 'selfie' });
         return router.replace('/done');
       }
+      await shut('settle');
       setFailed(refused(sent.code));
       feel('end', 'warning');
     } catch (error) {
@@ -213,8 +231,9 @@ export default function Passport() {
       if (!said) tries.current -= 1;
       else record.errors.push(said.kind === 'ended' && error instanceof ServerError ? error.code : said.kind);
       result = said ? `failed:${said.kind}` : null;
-      await (lifted ?? shut('settle'));
-      setFailed(said);
+      if (said) await shut('settle');
+      if (said?.kind === 'not_found' && !typed) setSpot(spot === 'back' ? 'page' : 'back');
+      setFailed(said?.kind === 'not_found' ? { ...said, line: spot === 'back' ? W.passport.tryPage : W.passport.tryBack } : said);
       if (said) feel('end', 'warning');
     }
     reading.current = false;
@@ -222,6 +241,8 @@ export default function Passport() {
     lap('done');
     saveTrial();
     if (chip) forget(chip);
+    if (quiet) clearTimeout(quiet);
+    setSending(false);
     setBusy(null);
     setEnding(null);
   };
@@ -264,23 +285,25 @@ export default function Passport() {
     if (step === 'check') setStep('type');
     set(text);
   };
-  const title = ending === 'read' ? W.passport.chipRead : busy ? W.passport.readingChip : scanning ? W.passport.scanPage : typed ? W.passport.scan : W.passport.found;
+  const title = ending === 'accepted' ? W.passport.accepted : ending === 'sent' || (ending === 'settle' && busy?.progress === 1) ? W.passport.chipRead : busy ? W.passport.readingChip : scanning ? W.passport.scanPage : typed ? W.passport.scan : W.passport.found;
   const booked = !typed || !!busy;
-  const label = ending === 'read' ? W.passport.chipRead : busy ? fill(W.passport.reading, String(percentOf(busy.progress))) : step === 'page' ? W.passport.framed : step === 'opening' ? W.passport.booklet : W.passport.open;
-  const line = busy ? busy.line : scanning ? slow ? W.passport.slow : W.passport.fit : TRIAL ? W.passport.trial : typed ? W.passport.type : W.passport.place;
-  const action = busy ? null : scanning ? (
+  const label = ending === 'accepted' ? W.passport.accepted : ending === 'sent' ? W.passport.chipRead : busy ? fill(W.passport.reading, String(percentOf(busy.progress))) : step === 'opening' ? W.passport.booklet : scanning ? W.passport.framed : spot === 'back' ? W.passport.openBack : W.passport.open;
+  const line = ending === 'sent' && sending ? W.passport.sending : busy ? busy.line : step === 'ask' ? W.passport.camera : scanning ? slow ? W.passport.slow : W.passport.fit : TRIAL ? W.passport.trial : typed ? off ? W.passport.cameraOff : W.passport.type : spot === 'back' ? W.passport.place : W.passport.placePage;
+  const action = busy ? null : step === 'ask' ? (
+    <Button label={W.passport.turnOn} onPress={() => setStep('page')} />
+  ) : scanning ? (
     <Button outline label={W.passport.typeInstead} onPress={() => setStep('type')} />
-  ) : (
+  ) : typed || rested ? (
     <Button label={emulated ? W.passport.readTest : W.passport.read} disabled={!filled || reader === null} onPress={go} />
-  );
+  ) : null;
   return (
     <Screen harness={emulated} title={title} line={line} alert={typing && step === 'check' ? W.failure.wrong_key[1] : null} action={action} ground={booked ? <BookGround scan={scan} /> : null} art={booked ? <Book scan={scan} label={label} /> : null}>
       {!booked ? <Booklet compact /> : (
         <View style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center' }}>
           {step === 'page' && !busy ? (
-            <View style={{ width: 300, flex: 1, maxHeight: 200, marginVertical: short ? 10 : 20, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)' }}>
-              <Camera mode="text" active={!away} onText={look} onState={(state) => state !== 'ready' && setStep('type')} style={{ flex: 1 }} />
-              <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8, height: 44, borderRadius: 8, borderWidth: 2, borderColor: '#FBBF24', pointerEvents: 'none' }} />
+            <View style={{ alignSelf: 'stretch', flex: 1, maxHeight: 340, marginVertical: short ? 10 : 16, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)' }}>
+              <Camera mode="text" active={!away} onText={look} onState={(state) => state !== 'ready' && refuse()} style={{ flex: 1 }} />
+              <View style={{ position: 'absolute', left: 10, right: 10, bottom: 10, height: 52, borderRadius: 8, borderWidth: 2, borderColor: '#FBBF24', pointerEvents: 'none' }} />
             </View>
           ) : null}
         </View>
