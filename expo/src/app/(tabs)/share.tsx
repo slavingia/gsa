@@ -20,13 +20,8 @@ const PROVE: { card: Exclude<Copyable, 'person'>; icon: IconName; title: string;
 
 function Benefits() {
   const found = useReview();
-  if (!found) {
-    return (
-      <Sheet>
-        <Row first minHeight={68} left={<IconTile name="health" />} title="No reviews due" sub="A state’s benefit review appears here." />
-      </Sheet>
-    );
-  }
+  const finder = (first: boolean) => <Row first={first} minHeight={68} left={<IconTile name="heart" />} title="Find benefits" sub="By what happened in your life, across agencies." right={chevron} onPress={() => router.push('/benefits')} />;
+  if (!found) return <Sheet>{finder(true)}</Sheet>;
   const { renewal: { status }, review } = found;
   const open = status === 'due' || status === 'declined';
   const sub = status === 'due' ? `Due ${review.due}. Review and approve.`
@@ -36,6 +31,7 @@ function Benefits() {
   return (
     <Sheet>
       <Row first minHeight={68} left={<Mark name="dws" />} title={open ? 'Utah Medicaid review' : 'Utah Medicaid'} sub={sub} right={chevron} onPress={() => router.push(open ? '/renewal' : '/medicaid')} />
+      {finder(false)}
     </Sheet>
   );
 }

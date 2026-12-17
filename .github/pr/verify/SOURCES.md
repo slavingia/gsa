@@ -79,6 +79,21 @@ Checked December 13, 2026. Utah has not seen or agreed to any of this. Neither h
 - Keeping coverage open through January 31 while one item is checked, the January 15 due date, the single follow-up question, the one-time consent and the reuse of the same facts for SNAP are design proposals. Utah’s real verification deadlines and SNAP interview rules would govern.
 - A real consent would need a legal basis for each lookup, a record the state can rely on, an appeal path and a way to act for someone who cannot use a phone.
 
+## Finding benefits by life event
+
+Checked December 17, 2026. USA.gov, the agencies named and Login.gov have not seen or agreed to any of this.
+
+- [10x, April 1, 2023](https://10x.gsa.gov/news/bears/): the Benefits Eligibility Awareness Resource Service (BEARS) put benefits from many agencies into one experience that starts with the question "What have you experienced in your life?", asks each question once and returns a list of benefits a person is most likely eligible for. It "graduated Phase 4 in 2024 and now is a fully operational product at USA.gov". The live tool is the [USA.gov benefit finder](https://www.usa.gov/benefit-finder).
+- The three life events, 66 benefits, 33 questions, eligibility rules, summaries and agency links in the app are copied from [GSA-TTS/usagov-benefits-eligibility](https://github.com/GSA-TTS/usagov-benefits-eligibility) at commit `1b2bc293871d1cc2d4675ec7c771a4c02b0ea323` (last pushed April 2024), a work of the U.S. government dedicated to the public domain under CC0. `expo/scripts/make_benefits.py` reads them from a clone. That repository holds five more life events with no page of their own; they are left out.
+- One spelling is made consistent: the answer "a member of the National Guard Reserves" and the rule value "a member of the National Guard or Reserves" are treated as the same answer. Nothing else is changed.
+- The rules are from 2024 and a benefit may have changed since (the COVID-19 funeral assistance in the list, for one). The live site is the current source.
+
+### What is invented or assumed
+
+- That a wallet could answer some of these questions from what it holds. Here a U.S. passport answers citizenship, a veteran ID or a CAC answers service, a marriage record answers marital status and the verified identity answers date of birth. No agency has agreed to accept such an answer, and the finder sends none of them anywhere.
+- The dates of a death and a funeral are offered as periods instead of typed dates. Each period stands for one day inside it.
+- The three groups on the results screen, and the words "may be eligible", "answer more to find out" and "probably not", are this prototype's. The site sorts by how many criteria match and greys out a benefit an answer rules out.
+
 ## A marriage shown at a tow yard
 
 Checked December 14, 2026. Utah, the Utah County Clerk and the towing industry have not seen or agreed to any of this.
