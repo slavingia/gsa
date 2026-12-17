@@ -11,6 +11,7 @@ public class LoginDeviceModule: Module {
       "digitalIDSupported": DigitalID.supported,
       "cameraSupported": true,
       "passkeySupported": true,
+      "faceLivenessSupported": FaceLivenessCheck.supported,
     ])
 
     AsyncFunction("createKey") { (id: String, _: String) -> [String: Any] in
@@ -60,6 +61,10 @@ public class LoginDeviceModule: Module {
       AsyncFunction("capture") { (view: CaptureView) -> String in
         try view.capture()
       }
+    }
+
+    AsyncFunction("faceLiveness") { (sessionId: String, region: String, accessKeyId: String, secretAccessKey: String, sessionToken: String, expiresAt: String) async -> String in
+      await FaceLivenessCheck.run(sessionId: sessionId, region: region, accessKeyId: accessKeyId, secretAccessKey: secretAccessKey, sessionToken: sessionToken, expiresAt: expiresAt)
     }
 
     AsyncFunction("assertPasskey") { (relyingParty: String, challenge: String, allowed: [String], verification: String) async throws -> [String: String] in

@@ -35,6 +35,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const profile = profileOf(process.env.APP_PROFILE);
   if (profile !== profileOf(process.env.EXPO_PUBLIC_APP_PROFILE)) throw new Error('Set APP_PROFILE and EXPO_PUBLIC_APP_PROFILE to the same profile.');
   if ((process.env.LOGIN_TRIAL === '1') !== (process.env.EXPO_PUBLIC_LOGIN_TRIAL === '1')) throw new Error('Set LOGIN_TRIAL and EXPO_PUBLIC_LOGIN_TRIAL together.');
+  if ((process.env.LOGIN_FACE_LIVENESS ?? '') !== (process.env.EXPO_PUBLIC_LOGIN_FACE_LIVENESS ?? '')) throw new Error('Set LOGIN_FACE_LIVENESS and EXPO_PUBLIC_LOGIN_FACE_LIVENESS together.');
   const base = config as ExpoConfig;
   if (profile === 'concept') return base;
 
