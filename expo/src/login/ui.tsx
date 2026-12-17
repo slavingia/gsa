@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient as Fade, Path, Rect, Stop } from 'react-native-svg';
 
@@ -12,6 +13,8 @@ import { type } from '../theme';
 
 const DENIM = require('../../assets/tex/denim.jpg');
 const BLUE = '#0A6FC2';
+const HELD = 0.55;
+const HOLD = 140;
 const FOIL = '#DDBE74';
 const FAINT = 'rgba(221,190,116,0.26)';
 
@@ -53,11 +56,16 @@ export function Alert({ children }: { children: string }) {
 type ButtonProps = { label: string; onPress: () => void; outline?: boolean; danger?: boolean; disabled?: boolean };
 
 export function Button({ label, onPress, outline, danger, disabled }: ButtonProps) {
+  const held = useSharedValue(disabled ? 1 : 0);
+  useEffect(() => {
+    held.set(withTiming(disabled ? 1 : 0, { duration: HOLD }));
+  }, [disabled, held]);
+  const faded = useAnimatedStyle(() => ({ opacity: 1 - (1 - HELD) * held.value }));
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={{ opacity: disabled ? 0.55 : 1 }}>
-      <View style={{ minHeight: 60, borderRadius: 18, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? 'rgba(179,38,30,0.2)' : outline ? 'transparent' : BLUE, borderWidth: danger || outline ? 1.5 : 0, borderColor: danger ? '#FF8A80' : BLUE }}>
+    <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}>
+      <Animated.View style={[{ minHeight: 60, borderRadius: 18, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? 'rgba(179,38,30,0.2)' : outline ? 'transparent' : BLUE, borderWidth: danger || outline ? 1.5 : 0, borderColor: danger ? '#FF8A80' : BLUE }, faded]}>
         <Txt style={[type(20, 26, 700, danger ? '#FFC9C4' : '#FFFFFF'), { textAlign: 'center' }]}>{label}</Txt>
-      </View>
+      </Animated.View>
     </Tap>
   );
 }
