@@ -1,67 +1,105 @@
 export const BACK = 0.8;
-export const LATCH = 120;
-export const SWING = 580;
-export const RISE = 0.85;
-export const SETTLE = 420;
+export const SETTLE = 60;
+export const SWING = 800;
 export const FADE = 180;
-export const SLACK = 48;
-
-const PUSH = 0.35;
+export const SQUARE = 90;
+export const IN = 0.3;
+export const OUT = 0.4;
 
 export const VIEW = BACK / (1 - BACK);
 
-const ASIDE = 1 / (2 * VIEW);
-
-export const CLEAR = 90 + (Math.atan(ASIDE) * 180) / Math.PI;
+function unit(value: number) {
+  'worklet';
+  return Math.min(1, Math.max(0, value));
+}
 
 function radians(angle: number) {
   'worklet';
-  return (Math.min(CLEAR, Math.max(0, angle)) * Math.PI) / 180;
+  return (Math.min(SQUARE, Math.max(0, angle)) * Math.PI) / 180;
+}
+
+function along(u: number, first: number, second: number) {
+  'worklet';
+  const v = 1 - u;
+  return 3 * v * v * u * first + 3 * v * u * u * second + u * u * u;
 }
 
 export function ease(t: number) {
   'worklet';
-  const at = Math.min(1, Math.max(0, t));
-  return at < PUSH ? (at * at) / (PUSH * (2 - PUSH)) : (2 * at - PUSH) / (2 - PUSH);
+  const at = unit(t);
+  if (at <= 0) return 0;
+  if (at >= 1) return 1;
+  let low = 0;
+  let high = 1;
+  for (let n = 0; n < 32; n++) {
+    const mid = (low + high) / 2;
+    if (along(mid, IN, OUT) < at) low = mid;
+    else high = mid;
+  }
+  return along((low + high) / 2, 0, 1);
 }
 
-export function turn(t: number) {
+export function turn(progress: number) {
   'worklet';
-  return CLEAR * Math.min(1, Math.max(0, t));
+  return SQUARE * unit(progress);
 }
 
-export function edge(angle: number) {
+export function walk(progress: number) {
+  'worklet';
+  return unit(progress);
+}
+
+export function sight(step: number) {
+  'worklet';
+  return VIEW - unit(step);
+}
+
+export function wide(step: number) {
+  'worklet';
+  return VIEW / sight(step);
+}
+
+export function near(step: number) {
+  'worklet';
+  return VIEW / (sight(step) + 1);
+}
+
+export function hinge(step: number) {
+  'worklet';
+  return (1 - wide(step)) / 2;
+}
+
+export function edge(angle: number, step = 0) {
   'worklet';
   const a = radians(angle);
-  return Math.max(0, 0.5 + ((Math.cos(a) - 0.5) * VIEW) / (VIEW + Math.sin(a)));
+  return Math.max(0, 0.5 + ((Math.cos(a) - 0.5) * VIEW) / (sight(step) + Math.sin(a)));
 }
 
-export function far(angle: number) {
+export function far(angle: number, step = 0) {
   'worklet';
-  return VIEW / (VIEW + Math.sin(radians(angle)));
+  return VIEW / (sight(step) + Math.sin(radians(angle)));
 }
 
-export function lean(angle: number) {
-  'worklet';
-  const a = radians(angle);
-  return (Math.atan2(Math.sin(a), Math.max(0, Math.cos(a) + ASIDE * Math.sin(a))) * 180) / Math.PI;
-}
-
-export function reach(angle: number) {
+export function lean(angle: number, step = 0) {
   'worklet';
   const a = radians(angle);
-  return Math.hypot(Math.sin(a), Math.max(0, Math.cos(a) + ASIDE * Math.sin(a)));
+  return (Math.atan2(Math.sin(a), Math.cos(a) + Math.sin(a) / (2 * sight(step))) * 180) / Math.PI;
+}
+
+export function reach(angle: number, step = 0) {
+  'worklet';
+  const a = radians(angle);
+  return Math.hypot(Math.sin(a), Math.cos(a) + Math.sin(a) / (2 * sight(step)));
 }
 
 export function away(angle: number) {
   'worklet';
-  return 1 - Math.cos(Math.min(Math.PI / 2, radians(angle)));
+  return 1 - Math.cos(radians(angle));
 }
 
-export type Plan = { latch: number; swing: number; rise: number; fade: number; gone: number; open: number };
+export type Plan = { settle: number; swing: number; fade: number; open: number };
 
 export function plan(still: boolean): Plan {
-  if (still) return { latch: 0, swing: 0, rise: 0, fade: FADE, gone: FADE, open: FADE };
-  const rise = LATCH + SWING * RISE;
-  return { latch: LATCH, swing: SWING, rise, fade: 0, gone: LATCH + SWING + SLACK, open: rise + SETTLE };
+  if (still) return { settle: 0, swing: 0, fade: FADE, open: FADE };
+  return { settle: SETTLE, swing: SWING, fade: 0, open: SETTLE + SWING };
 }

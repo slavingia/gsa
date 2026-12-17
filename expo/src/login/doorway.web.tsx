@@ -6,9 +6,11 @@ import { Tap } from '../components/motion';
 import { Icon, Txt } from '../components/ui';
 import { C, type } from '../theme';
 import { Door } from './door';
+import { Wordmark } from './marks';
 import { Denim } from './ui';
 
 const WAIT = 700;
+const MARK = 240;
 
 const TURNS: [heard: boolean, text: string][] = [
   [true, 'Good morning. What would you like to do today?'],
@@ -17,6 +19,16 @@ const TURNS: [heard: boolean, text: string][] = [
   [false, 'Thanks. Remind me on Friday.'],
   [true, 'Done. I will bring it up on Friday morning.'],
 ];
+
+function Face() {
+  return (
+    <Denim>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <Wordmark width={MARK} />
+      </View>
+    </Denim>
+  );
+}
 
 function Placeholder({ onReplay }: { onReplay: () => void }) {
   const insets = useSafeAreaInsets();
@@ -67,7 +79,7 @@ function Take({ onReplay }: { onReplay: () => void }) {
   }, []);
   return (
     <View testID={opened ? 'door-opened' : 'door'} style={{ flex: 1 }}>
-      <Door open={open} onOpened={() => setOpened(true)}>
+      <Door open={open} onOpened={() => setOpened(true)} front={<Face />}>
         <Placeholder onReplay={onReplay} />
       </Door>
     </View>

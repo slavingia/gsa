@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import { Keyboard, Linking } from 'react-native';
 
 import { feel } from '../../feel';
 import { account, arrived, fail, forget, leaveFor, open, park, send, useAccount, visit } from '../account';
@@ -12,7 +12,7 @@ import { PARAM } from '../handoff';
 import { localGroup, localMenu, localTapped, localThread } from '../local';
 import { mail, useMail } from '../messages';
 import { faceCheck, onPushOpened, pushOn, pushToken } from '../push';
-import { initial, shown, SIGN_OUT, type Form, type Submit, type Typed } from '../pages';
+import { initial, shown, SIGN_OUT, type Form, type Page, type Submit, type Typed } from '../pages';
 import { Rendered } from '../render';
 import { pages } from '../session';
 import { Button, Screen } from '../ui';
@@ -23,10 +23,13 @@ export default function Flow() {
   const { page, turn, busy, error, kept, arriving } = useAccount();
   const home = on('chat') && page?.screen === 'account' && !kept && !capture0(page) ? page.chat : null;
   useEffect(() => {
-    if (home) open(home);
+    if (!home) return;
+    Keyboard.dismiss();
+    open(home);
   }, [home, turn]);
 
   useEffect(() => {
+    if (account().arriving) arrived();
     const target = account().resume;
     if (target && pages?.inside(target)) {
       const advance = account().advance;
@@ -38,8 +41,9 @@ export default function Flow() {
     } else if (!account().page) router.replace('/');
   }, []);
 
+  const [held, setHeld] = useState<{ page: Page; turn: number } | null>(null);
   const letters = useMail();
-  const offer = page?.turns ? page.messages : null;
+  const offer = page?.turns && !arriving ? page.messages : null;
   const [thread, setThread] = useState<string | null>(null);
   const [service, holder] = [offer?.service, offer?.account];
   useEffect(() => {
@@ -131,16 +135,17 @@ export default function Flow() {
   };
 
   const to = pages;
-  if (!to) return <Screen title="Not set up" line="This build has no server set." />;
-  if (!page || capture) return <Screen title="One moment" alert={error} action={error ? <Button label="Go back" onPress={close} /> : undefined} />;
+  const talking = !!to && !!page && !capture && page.drawable && !!page.turns && on('chat');
+  const passing = !!home && !error;
+  const own = to && page && !capture && page.drawable && !talking && !passing ? page : null;
+  if (own && held?.turn !== turn) setHeld({ page: own, turn });
+  else if (!own && held && !passing && !(talking && arriving)) setHeld(null);
+  const face = own ? { page: own, turn } : passing || (talking && arriving) ? held : null;
+  const stale = !!face && face.page !== page;
 
-  if (!page.drawable) {
-    return <Screen title="Not in this version" line="Update the app to do this step here." alert={error} action={<Button label="Go back" disabled={busy} onPress={() => open('/account')} />} />;
-  }
-
-  const submit = async (form: Form, typed: Typed, pressed: Submit) => {
-    const asked = page.webauthn;
-    if (!asked || page.forms[asked.form ?? 0] !== form || pressed.name) return send(form, typed, pressed);
+  const submit = (seen: Page) => async (form: Form, typed: Typed, pressed: Submit) => {
+    const asked = seen.webauthn;
+    if (!to || !asked || seen.forms[asked.form ?? 0] !== form || pressed.name) return send(form, typed, pressed);
     try {
       const made = await webauthn(asked, to.origin);
       if (!made) return null;
@@ -153,15 +158,23 @@ export default function Flow() {
     }
   };
 
-  if (page.turns && on('chat')) {
-    return (
-      <Arrival play={arriving} onOpened={arrived}>
+  const follow = (href: string) => (to?.inside(href) ? open(href) : /^https?:/i.test(href) ? null : Linking.openURL(href));
+
+  const front = !to ? (
+    <Screen title="Not set up" line="This build has no server set." />
+  ) : face ? (
+    <Rendered key={face.turn} page={face.page} busy={busy || stale} error={stale ? null : error} onSend={submit(face.page)} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, face.page.csrf)} onClose={close} />
+  ) : page && !capture && !page.drawable ? (
+    <Screen title="Not in this version" line="Update the app to do this step here." alert={error} action={<Button label="Go back" disabled={busy} onPress={() => open('/account')} />} />
+  ) : talking && !arriving ? null : (
+    <Screen title="One moment" alert={error} action={error ? <Button label="Go back" onPress={close} /> : undefined} />
+  );
+
+  return (
+    <Arrival home={talking} play={arriving} onOpened={arrived} front={front}>
+      {to && page?.turns && talking ? (
         <Chat key={turn} opened={localMenu()} page={page} turns={page.turns} mail={letters} act={mail} thread={thread} onThread={setThread} busy={busy} error={error} onSend={(form, typed, pressed) => (form.id === SIGN_OUT && setThread(null), send(form, typed, pressed))} onOpen={(link) => (to.inside(link.href) ? visit(link.href) : null)} />
-      </Arrival>
-    );
-  }
-
-  const follow = (href: string) => (to.inside(href) ? open(href) : /^https?:/i.test(href) ? null : Linking.openURL(href));
-
-  return <Rendered key={turn} page={page} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
+      ) : null}
+    </Arrival>
+  );
 }

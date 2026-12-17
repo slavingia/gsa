@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 
 import { Door } from './door';
 
-type Props = { play: boolean; onOpened: () => void; children: ReactNode };
+type Props = { home: boolean; play: boolean; onOpened: () => void; front: ReactNode; children: ReactNode };
 
-export function Arrival({ play, onOpened, children }: Props) {
+export function Arrival({ home, play, onOpened, front, children }: Props) {
   return (
-    <Door open from={play ? 'shut' : undefined} onOpened={onOpened}>
+    <Door open={home} cut={!play} onOpened={onOpened} front={front}>
       {children}
     </Door>
   );
