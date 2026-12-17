@@ -20,6 +20,7 @@ import { Tap } from '../../components/motion';
 import { Alert, Button, Denim, Pick } from '../ui';
 import { WalletButton } from '../wallet-button';
 import { ServerError } from '../wire';
+import { fill, W } from '../words';
 
 const LAUNCH = 240;
 const REST = 220;
@@ -111,7 +112,7 @@ export default function Start() {
       .catch((error) => {
         if (!live) return;
         setChecking(false);
-        setFailed(error instanceof ServerError ? error.message : 'No connection. Open the link again.');
+        setFailed(error instanceof ServerError ? error.message : W.welcome.openAgain);
       });
     return () => {
       live = false;
@@ -177,8 +178,8 @@ export default function Start() {
       router.push('/done');
     } catch (error) {
       if (error instanceof WalletError && error.code === 'no_id') setAnswer({ key, state: 'no_id' });
-      else if (error instanceof WalletError) setNote(error.code === 'cancelled' ? 'Nothing was shared.' : `${wallet.name} could not share an ID.`);
-      else setFailed(error instanceof ServerError ? error.message : 'No connection. Try again.');
+      else if (error instanceof WalletError) setNote(error.code === 'cancelled' ? W.welcome.nothingShared : fill(W.welcome.notShared, wallet.name));
+      else setFailed(error instanceof ServerError ? error.message : W.welcome.tryAgain);
     }
     setBusy(false);
   };
@@ -194,8 +195,8 @@ export default function Start() {
 
   const [inPerson] = useState(() => account().inPerson);
   const off = !server || checking || busy;
-  const said = !server ? 'This build has no server set.' : failed;
-  const caption = !server || checking ? null : !session ? (on('signIn') ? 'Passport chip, Digital ID in Apple Wallet, and more coming soon.' : null) : state === 'old' ? `A wallet ID needs a newer ${wallet.id === 'apple' ? 'iPhone or iOS' : 'Android phone'}.` : session.hint ? `For ${session.hint}` : null;
+  const said = !server ? W.welcome.noServer : failed;
+  const caption = !server || checking ? null : !session ? (on('signIn') ? W.welcome.soon : null) : state === 'old' ? (wallet.id === 'apple' ? W.welcome.newerApple : W.welcome.newerAndroid) : session.hint ? fill(W.welcome.account, session.hint) : null;
   return (
     <View ref={root} testID="welcome" onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: C.navy }}>
       <Animated.View style={[StyleSheet.absoluteFill, material]}>
@@ -218,17 +219,17 @@ export default function Start() {
             <>
               {on('signIn') ? (
                 <Animated.View testID="welcome-sign-in" style={first}>
-                  <Button label="Sign in" disabled={!server} onPress={() => enter('/')} />
+                  <Button label={W.welcome.signIn} disabled={!server} onPress={() => enter('/')} />
                 </Animated.View>
               ) : (
                 <Animated.View testID="welcome-scan" style={second}>
-                  <Button label="Start on the website" disabled={!server} onPress={website} />
+                  <Button label={W.welcome.website} disabled={!server} onPress={website} />
                 </Animated.View>
               )}
               {on('signIn') && on('createAccount') ? (
                 <Animated.View testID="welcome-create" style={[{ gap: 18 }, second]}>
                   <Or />
-                  <Button outline label="Create an account" disabled={!server} onPress={() => enter('/sign_up/enter_email')} />
+                  <Button outline label={W.welcome.create} disabled={!server} onPress={() => enter('/sign_up/enter_email')} />
                 </Animated.View>
               ) : null}
             </>
@@ -242,20 +243,20 @@ export default function Start() {
               ) : null}
               {session.chip ? (
                 <Animated.View testID="welcome-scan" style={second}>
-                  <Button outline={state === 'ready'} label="Scan your passport" disabled={off} onPress={scan} />
+                  <Button outline={state === 'ready'} label={W.passport.scan} disabled={off} onPress={scan} />
                 </Animated.View>
               ) : null}
               {inPerson ? (
                 <Animated.View testID="welcome-in-person" style={third}>
-                  <Tap accessibilityRole="link" accessibilityLabel="Verify in person instead" hitSlop={8} onPress={() => enter(inPerson)} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-                    <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline' }]}>Verify in person instead</Txt>
+                  <Tap accessibilityRole="link" accessibilityLabel={W.welcome.inPerson} hitSlop={8} onPress={() => enter(inPerson)} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+                    <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline' }]}>{W.welcome.inPerson}</Txt>
                   </Tap>
                 </Animated.View>
               ) : null}
               {state === 'no_id' ? (
                 <Animated.View testID="welcome-add" style={[{ gap: 18 }, second]}>
                   {session.chip ? <Or /> : null}
-                  <Button outline label={`Add an ID to ${wallet.name}`} onPress={() => Linking.openURL(wallet.help)} />
+                  <Button outline label={fill(W.welcome.addId, wallet.name)} onPress={() => Linking.openURL(wallet.help)} />
                 </Animated.View>
               ) : null}
             </>

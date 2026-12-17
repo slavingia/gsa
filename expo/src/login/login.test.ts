@@ -573,3 +573,35 @@ test('a chip that offers no copy check is refused unless the server’s policy t
   const again = await other.chip(second);
   assert.deepEqual(await other.submit(second, bare(evidenceFrom(await signed(again!.nonce), again!.nonce))), { verified: true, next: null });
 });
+
+test('the server judges Active Authentication itself, and takes the other two copy checks on the app’s word', async () => {
+  const strict = await mock();
+  const uuid = await (await website(strict)).start();
+  const app = handoff(strict, nodeTransport());
+  await app.begin(uuid);
+  const fresh = async () => {
+    const asked = await app.chip(uuid);
+    return evidenceFrom(await signed(asked!.nonce), asked!.nonce);
+  };
+  const vouched = (evidence: Evidence) => evidence.device.clone_checks.filter((c) => c.method !== 'Active Authentication');
+  const failed = await fresh();
+  assert.ok(vouched(failed).length > 0);
+  const refused = await app.submit(uuid, { ...failed, device: { access: 'PACE', clone_checks: vouched(failed).map((c) => ({ ...c, ok: false })) } });
+  assert.equal(refused.verified === false && refused.code, 'clone_check');
+  const unnamed = await fresh();
+  const other = await app.submit(uuid, { ...unnamed, device: { access: 'PACE', clone_checks: [{ method: 'Some other check', ok: true }] } });
+  assert.equal(other.verified === false && other.code, 'clone_check');
+  const mapped = await fresh();
+  const bare = await app.submit(uuid, { ...mapped, data_groups: { '1': mapped.data_groups['1'] }, active_authentication: undefined, device: { access: 'PACE', clone_checks: [{ method: 'Chip Authentication mapping', ok: true }] } });
+  assert.deepEqual(bare, { verified: true, next: null });
+});
+
+test('an Active Authentication entry the phone could not check does not refuse a read whose signature holds', async () => {
+  const strict = await mock();
+  const uuid = await (await website(strict)).start();
+  const app = handoff(strict, nodeTransport());
+  const asked = await app.begin(uuid);
+  const evidence = evidenceFrom(await signed(asked.nonce), asked.nonce);
+  const checks = [...evidence.device.clone_checks.filter((c) => c.method !== 'Active Authentication'), { method: 'Active Authentication', ok: false }];
+  assert.deepEqual(await app.submit(uuid, { ...evidence, device: { access: 'PACE', clone_checks: checks } }), { verified: true, next: null });
+});

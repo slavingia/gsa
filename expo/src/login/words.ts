@@ -32,6 +32,57 @@ export const EN = {
     noCopyCheck: 'Can’t use this passport',
     trial: 'Trial build. Nothing leaves this phone.',
   },
+  welcome: {
+    noServer: 'This build has no server set.',
+    openAgain: 'No connection. Open the link again.',
+    tryAgain: 'No connection. Try again.',
+    soon: 'Passport chip, Digital ID in Apple Wallet, and more coming soon.',
+    newerApple: 'A wallet ID needs a newer iPhone or iOS.',
+    newerAndroid: 'A wallet ID needs a newer Android phone.',
+    account: 'For {}',
+    signIn: 'Sign in',
+    website: 'Start on the website',
+    create: 'Create an account',
+    inPerson: 'Verify in person instead',
+    addId: 'Add an ID to {}',
+    nothingShared: 'Nothing was shared.',
+    notShared: '{} could not share an ID.',
+  },
+  face: {
+    title: 'Now your face',
+    line: 'The website compares it with the passport photo.',
+    refused: 'Not matched',
+    start: 'Start',
+    skip: 'Finish without it',
+    website: 'Finish on the website',
+    cameraOff: 'Camera is off',
+    noCamera: 'This phone has no camera to use.',
+    allowCamera: 'Allow the camera in Settings to go on.',
+    holdStill: 'Hold still',
+    oval: 'Keep your face in the oval.',
+    harness: 'Browser harness: an invented face, acted.',
+    notSent: 'The picture could not be sent. Try again.',
+    prompts: 'That did not follow the prompts. Try again.',
+    vendor: 'This face check needs the website. Finish there.',
+    left: 'Turn your head to the left',
+    right: 'Turn your head to the right',
+    straight: 'Look straight ahead',
+  },
+  done: {
+    checked: 'Document checked',
+    back: 'Return to your browser',
+    acted: 'Acted. Nothing real was asked.',
+    sent: 'Sent. Nothing is kept on this phone.',
+    partial: 'The passport was read. Finish there.',
+    passkeyMade: 'Passkey made. Confirm it in your browser.',
+    faceId: 'Use Face ID next time',
+    passkey: 'Use a passkey next time',
+    notSaved: 'The passkey was not saved.',
+    onward: 'Continue',
+    iphone: 'iPhone',
+    android: 'Android phone',
+    harness: 'Browser harness',
+  },
   next: {
     retry: 'Try again',
     check: 'Check them',
@@ -121,5 +172,7 @@ export const asked = (): string => {
   const [first] = preferred();
   return /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(first) ? (first.toLowerCase().startsWith('en') ? first : `${first}, en;q=0.5`) : 'en';
 };
+
+export const fill = (text: string, value: string): string => text.replace('{}', value);
 
 export const W: Words = TABLES[language()];

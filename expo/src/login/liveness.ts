@@ -2,8 +2,6 @@ export type Pose = { count: number; yaw: number; roll: number; pitch: number; wi
 
 export type Ask = 'left' | 'right' | 'straight';
 
-export const ASKS: Record<Ask, string> = { left: 'Turn your head to the left', right: 'Turn your head to the right', straight: 'Look straight ahead' };
-
 export const PROVIDER = 'head-turn-v1';
 
 const TURN = 18;

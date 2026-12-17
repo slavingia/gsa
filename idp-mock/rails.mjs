@@ -69,6 +69,7 @@ const TOTAL = 5;
 const at = (current, label) => ({ current, total: TOTAL, label });
 
 const DIGESTS = ['sha1', 'sha224', 'sha256', 'sha384', 'sha512'];
+const VOUCHED = ['Chip Authentication', 'Chip Authentication mapping'];
 
 const BOUND = 'login-passport-chip-active-authentication-v1:';
 const TRAILERS = { 0x33: 'sha1', 0x34: 'sha256', 0x35: 'sha512', 0x36: 'sha384', 0x38: 'sha224' };
@@ -696,13 +697,10 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           if (new Date(`${claims.document_expires}T23:59:59Z`).getTime() < now()) return refuse('expired_document');
           const dg15 = groups.find(([number]) => number === '15')?.[1];
           if (dg15 && !chipSigned(dg15, body.active_authentication?.signature, issued.nonce)) return refuse('active_authentication');
-          const checks = body.device?.clone_checks ?? [];
-          const offersCheck = groups.some(([number]) => number === '14' || number === '15');
-          if (!checks.every((c) => c.ok === true)) return refuse('clone_check');
-          if (!checks.length) {
-            if (offersCheck) return refuse('clone_check');
-            if (!withoutCopyCheck) return refuse('copy_check_unavailable');
-          }
+          const vouched = (body.device?.clone_checks ?? []).filter((c) => VOUCHED.includes(c?.method));
+          if (!vouched.every((c) => c.ok === true)) return refuse('clone_check');
+          if (groups.some(([number]) => number === '14') && !vouched.length) return refuse('clone_check');
+          if (!dg15 && !vouched.length && !withoutCopyCheck) return refuse('copy_check_unavailable');
           if (refuseChip) return refuse(refuseChip);
           capture.result = { success: true, passive_authentication: 'not_checked' };
           capture.portrait = selfie;

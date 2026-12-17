@@ -6,10 +6,11 @@ import { feel } from '../../feel';
 import { on } from '../../flags';
 import { acted, Camera, cameras, type CameraHandle, type CameraState } from '../camera';
 import type { Outcome } from '../handoff';
-import { ASKS, challenge, plan, type Ask, type Pose } from '../liveness';
+import { challenge, plan, type Ask, type Pose } from '../liveness';
 import { arrival, arrive, finish, server } from '../session';
 import { Button, Pick, Screen } from '../ui';
 import { ServerError } from '../wire';
+import { W } from '../words';
 
 const ACTS = { match: 'Match', no_match: 'No match', not_live: 'Not live', poor_quality: 'Unclear', unavailable: 'No answer', exhausted: 'No tries' } as const;
 
@@ -75,8 +76,8 @@ export default function Selfie() {
     try {
       const image = await camera.current!.capture();
       const live = await to.face(session!.uuid);
-      if (!live) throw new ServerError('expired', 'This link has expired. Go back to the website and ask for a new one.');
-      if (live.vendor) throw new ServerError('vendor', 'This face check needs the website. Finish there.');
+      if (!live) throw new ServerError('expired', W.ended.expired);
+      if (live.vendor) throw new ServerError('vendor', W.face.vendor);
       const outcome = await to.selfie(session!.uuid, { nonce: live.nonce, image, liveness: { provider: taken.transcript().provider, transcript: taken.transcript() } });
       if (outcome.verified) {
         arrive(null);
@@ -89,7 +90,7 @@ export default function Selfie() {
       }
     } catch (error) {
       if (error instanceof ServerError && (error.code === 'rate_limited' || error.code === 'vendor')) setOver(true);
-      setFailed(error instanceof ServerError ? error.message : 'The picture could not be sent. Try again.');
+      setFailed(error instanceof ServerError ? error.message : W.face.notSent);
     }
     run.current = null;
     sending.current = false;
@@ -104,7 +105,7 @@ export default function Selfie() {
       if (progress.failed) {
         run.current = null;
         setStage('intro');
-        setFailed('That did not follow the prompts. Try again.');
+        setFailed(W.face.prompts);
         return;
       }
       setAsk(progress.ask);
@@ -114,19 +115,19 @@ export default function Selfie() {
   );
 
   if (!session || !server) return null;
-  const other = <Button outline label="Finish without it" onPress={skip} />;
+  const other = <Button outline label={W.face.skip} onPress={skip} />;
   if (state === 'denied' || state === 'none') {
     return (
-      <Screen title="Camera is off" line={state === 'none' ? 'This phone has no camera to use.' : 'Allow the camera in Settings to go on.'} action={state === 'none' ? other : <Pair label="Open settings" onPress={() => Linking.openSettings()} other={other} />}>
+      <Screen title={W.face.cameraOff} line={state === 'none' ? W.face.noCamera : W.face.allowCamera} action={state === 'none' ? other : <Pair label={W.next.settings} onPress={() => Linking.openSettings()} other={other} />}>
         <View />
       </Screen>
     );
   }
   const spent = over;
   if (stage === 'intro') {
-    const action = spent ? <Button label="Finish on the website" onPress={skip} /> : refused || failed ? <Pair label="Try again" onPress={begin} other={other} /> : <Button label="Start" onPress={begin} />;
+    const action = spent ? <Button label={W.face.website} onPress={skip} /> : refused || failed ? <Pair label={W.next.retry} onPress={begin} other={other} /> : <Button label={W.face.start} onPress={begin} />;
     return (
-      <Screen title={refused ? 'Not matched' : 'Now your face'} line="The website compares it with the passport photo." alert={refused?.error ?? failed} action={action}>
+      <Screen title={refused ? W.face.refused : W.face.title} line={W.face.line} alert={refused?.error ?? failed} action={action}>
         <View style={{ width: 220, height: 280, borderRadius: 140, borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)', borderStyle: 'dashed' }} />
         {acted ? (
           <View accessibilityRole="radiogroup" accessibilityLabel="Browser harness: what the server answers" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 12 }}>
@@ -139,7 +140,7 @@ export default function Selfie() {
     );
   }
   return (
-    <Screen title={stage === 'sending' ? 'Sending' : ask ? ASKS[ask] : 'Hold still'} line={acted ? 'Browser harness: an invented face, acted.' : 'Keep your face in the oval.'}>
+    <Screen title={stage === 'sending' ? W.passport.sending : ask ? W.face[ask] : W.face.holdStill} line={acted ? W.face.harness : W.face.oval}>
       <View style={{ width: 220, height: 280, borderRadius: 140, overflow: 'hidden', borderWidth: 2, borderColor: '#FBBF24' }}>
         <Camera ref={camera} mode="face" active ask={ask} acting={acting} onFace={see} onState={setState} style={{ flex: 1 }} />
       </View>
