@@ -143,3 +143,89 @@ test('memory is a page of rows with a forget button each, a destructive clear, a
   memory = await read();
   assert.deepEqual(kept(), []);
 });
+
+test('acting for the person: the assistant asks, Login.gov gets consent, the agency is asked once per request, and removing it stops it', async () => {
+  const base = await start({ fixtures: true });
+  const cookie = cookieOf(await fetch(`${base}/mock/session?to=/app/chat`, { redirect: 'manual' }));
+  const app = { Cookie: cookie, 'X-Login-App': '1' };
+  const get = async (path) => (await fetch(`${base}${path}`, { headers: app })).json();
+  const send = async (path, fields, method = 'POST') => {
+    const page = await get(path === '/app/chat' ? path : path);
+    return fetch(`${base}${path}`, { method, redirect: 'manual', headers: { ...app, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ authenticity_token: page.csrf_token, ...fields }).toString() });
+  };
+  const say = (text) => send('/app/chat', { 'chat[text]': text });
+  const last = async () => (await get('/app/chat')).data.turns.at(-1);
+  const box = async () => (await fetch(`${base}/mock/outbox`)).json();
+
+  const profile = await get('/account');
+  if (!profile.data.identity_verified) {
+    // The application needs a verified person: nothing is asked of it, and no consent is offered, until then.
+    await say('Check my application status');
+    assert.deepEqual((await last()).actions.map((a) => a.href), ['/verify']);
+    assert.deepEqual((await box()).served, []);
+    return;
+  }
+
+  // Nothing waits for an answer until the assistant has something to do.
+  assert.equal((await get('/app/connect')).heading, 'Nothing to connect');
+  await say('Please submit my benefits application');
+  const offer = await last();
+  assert.equal(offer.from, 'assistant');
+  assert.deepEqual(offer.actions, [{ text: 'Connect Example Benefits Office', href: '/app/connect' }]);
+  assert.deepEqual((await box()).served, [], 'the agency hears nothing before consent');
+
+  // The consent page says who acts, what it may do, what the agency gets, and how long.
+  const ask = await get('/app/connect');
+  assert.equal(ask.heading, 'Let America.gov act for you?');
+  assert.deepEqual(ask.body[1].facts, [
+    { label: 'America.gov can', value: 'Submit an application for you' },
+    { label: 'Example Benefits Office gets', value: 'Your name' },
+    { label: 'Example Benefits Office gets', value: 'Your date of birth' },
+    { label: 'Until', value: 'You remove it in your account' },
+  ]);
+  assert.deepEqual(ask.forms.map((f) => f.submits[0].label), ['Connect', 'Not now', 'Sign out']);
+
+  // Not now shares nothing and leaves a line saying so.
+  assert.equal((await send('/app/connect', { 'connect[do]': 'decline' })).status, 302);
+  assert.match((await last()).text, /Not connected\. Nothing was shared/);
+  assert.deepEqual((await box()).mail, []);
+
+  // Connect: one email, one request to the agency in the assistant's name, and the answer as a turn.
+  await say('Please submit my benefits application');
+  assert.equal((await send('/app/connect', { 'connect[do]': 'allow' })).headers.get('location'), '/app/chat');
+  const turns = (await get('/app/chat')).data.turns;
+  assert.deepEqual(turns.slice(-2).map((t) => t.from), ['notice', 'assistant']);
+  assert.match(turns.at(-1).text, /has your application\. Its number is EX-1001/);
+  let seen = await box();
+  assert.equal(seen.mail.length, 1);
+  assert.match(seen.mail[0].subject, /America\.gov act for you at Example Benefits Office/);
+  assert.equal(seen.served.length, 1);
+  assert.equal(seen.served[0].actor, 'urn:gov:gsa:openidconnect.profiles:sp:sso:gsa:america');
+  assert.ok(!JSON.stringify(seen.served).includes('@'), 'the agency is given its own identifier for the person');
+
+  // A different set of actions is asked for separately.
+  await say('What is the status of my application?');
+  assert.deepEqual((await last()).actions.map((a) => a.href), ['/app/connect']);
+  await send('/app/connect', { 'connect[do]': 'allow' });
+  assert.match((await last()).text, /application EX-1001 is received/);
+  // Once agreed, the same action needs no second question, and each request is its own token.
+  await say('Check the status again');
+  assert.match((await last()).text, /application EX-1001 is received/);
+  seen = await box();
+  assert.deepEqual(seen.served.map((s) => s.action), ['application.submit', 'status.read', 'status.read']);
+  assert.equal(seen.audit.filter((e) => e.event === 'token').length, 3);
+
+  // The account lists it, and removing it there stops the assistant at once.
+  assert.ok((await get('/account')).links.some((l) => l.href === '/account/connections'));
+  const held = await get('/account/connections');
+  assert.deepEqual(held.body[1].facts.map((f) => f.value), ['Submit an application for you', 'Check the status of your application']);
+  const remove = held.forms[0];
+  assert.equal(remove.method, 'delete');
+  await send('/account/connections', Object.fromEntries(remove.fields.map((f) => [f.name, f.value])), 'DELETE');
+  assert.match((await get('/account/connections')).body[0].text, /cannot act for you anywhere/);
+  await say('Check the status again');
+  assert.deepEqual((await last()).actions.map((a) => a.href), ['/app/connect']);
+  assert.equal((await box()).served.length, 3);
+  // Signed out, there is no page to consent on and no outbox without the fixtures switch.
+  assert.equal((await fetch(`${base}/app/connect`, { headers: { 'X-Login-App': '1' }, redirect: 'manual' })).status, 302);
+});
