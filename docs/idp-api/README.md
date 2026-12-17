@@ -269,6 +269,7 @@ A screen that does worse on any of these for any group goes back.
 |---|---|---|
 | Sign in, wrong password, lockout | Yes | |
 | Authentication app, backup codes, text message | Yes | Voice |
+| The Login.gov app answering instead of a text message, and turning text messages off ([design](app-approval.md)) | In the mock and the browser build | A phone build; delivery through Apple and Google; recovery for people left with no method |
 | Passkey | On the web, on `localhost`, in test mode (challenge, type and origin are checked; the signature is not) | Native; signature and attestation checks |
 | Create an account, confirm an email, add a second step | Yes | Rules of use |
 | Reset a password | Yes | |

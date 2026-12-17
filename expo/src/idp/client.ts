@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-export type Method = 'totp' | 'sms' | 'backup_code' | 'webauthn';
+export type Method = 'app' | 'totp' | 'sms' | 'backup_code' | 'webauthn';
 export type Authenticator = { id: string; method: Method; label: string; phishing_resistant: boolean };
 export type ServiceProvider = { client_id: string; name: string };
 export type Attribute = { name: string; label: string; value: string | null };
@@ -20,12 +20,14 @@ export type Step =
   | { kind: 'email_password' }
   | { kind: 'mfa_totp'; alternatives: Authenticator[]; can_remember_device: boolean }
   | { kind: 'mfa_sms'; phone: string; alternatives: Authenticator[]; can_remember_device: boolean }
+  | { kind: 'mfa_app'; number: string; device: string; expires_in: number; alternatives: Authenticator[]; can_remember_device: boolean }
+  | { kind: 'setup_app'; challenge: string; server_key: JsonWebKey }
   | { kind: 'mfa_backup_code'; remaining: number; alternatives: Authenticator[]; can_remember_device: boolean }
   | { kind: 'mfa_webauthn'; public_key: RequestOptions; alternatives: Authenticator[]; can_remember_device: boolean }
   | { kind: 'enter_email' }
   | { kind: 'confirm_email'; email: string }
   | { kind: 'create_password'; email: string; min_length: number }
-  | { kind: 'setup_mfa'; methods: { method: 'webauthn' | 'totp' | 'sms' | 'backup_codes'; label: string; hint: string; phishing_resistant: boolean }[]; configured: Method[] }
+  | { kind: 'setup_mfa'; methods: { method: 'webauthn' | 'totp' | 'app' | 'sms' | 'backup_codes'; label: string; hint: string; phishing_resistant: boolean }[]; configured: Method[] }
   | { kind: 'setup_totp'; secret: string; otpauth_uri: string }
   | { kind: 'setup_backup_codes'; codes: string[] }
   | { kind: 'setup_phone' }
@@ -38,7 +40,7 @@ export type Step =
   | { kind: 'verify_evidence'; evidence: string; nonce: string }
   | { kind: 'verify_review'; evidence: string; claims: Claims; test_mode: boolean }
   | { kind: 'consent'; service_provider: ServiceProvider; attributes: Attribute[]; first_time: boolean }
-  | { kind: 'complete'; session_token?: string; device_token?: string; redirect_to?: string; service_provider?: ServiceProvider; declined?: boolean; next?: 'sign_in'; email?: string };
+  | { kind: 'complete'; session_token?: string; device_token?: string; redirect_to?: string; service_provider?: ServiceProvider; declined?: boolean; next?: 'sign_in' | 'account'; email?: string; device_id?: string };
 
 export type FlowKind = 'sign_in' | 'create_account' | 'reset_password';
 export type Flow = { id: string; kind: FlowKind; step: Step; expires_at: string; service_provider: ServiceProvider | null; secret?: string };
@@ -51,10 +53,12 @@ export type Account = {
   authenticators: Authenticator[];
   connected_services: { client_id: string; name: string; attributes: string[]; connected_at: string }[];
   remembered_devices: number;
+  text_messages: 'on' | 'existing' | 'off';
+  move_off_text_messages: boolean;
   history: { event: string; at: string }[];
 };
 
-export type Inbox = { notice: string; messages: { kind: 'email' | 'sms'; to: string; text: string; code: string | null; at: string }[]; authenticator_codes: { email: string; code: string }[] };
+export type Inbox = { notice: string; messages: { kind: 'email' | 'sms' | 'push'; to: string; text: string; code: string | null; at: string }[]; authenticator_codes: { email: string; code: string }[] };
 
 export class IdpError extends Error {
   code: string;
