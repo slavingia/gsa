@@ -11,7 +11,7 @@ import { SAMPLE_ANCHOR } from '../chip/sample';
 import type { CloneCheck } from '../chip/reader';
 import { ChipError } from '../chip/session';
 import { reportOf, SHAPE, type Report } from './diagnostics';
-import { covers, LIMIT, NEXT, shown, shownFor, type Fault, type Kind } from './failures';
+import { covers, LIMIT, NEXT, refused, shown, shownFor, type Fault, type Kind } from './failures';
 import { handoff, older } from './handoff';
 import { fetchTransport } from './http';
 import { pinned, pinnedAndroid } from '../../plugins/pins';
@@ -112,10 +112,27 @@ test('every failure has a title, a line and a next step, and three in a row send
   assert.equal(shown(new Error('x'), fixed('moved'), 1)?.kind, 'moved');
   assert.equal(shown(new Error('x'), fixed('moved'), LIMIT)?.kind, 'stuck');
   assert.equal(shown(new Error('x'), fixed('unreadable'), LIMIT)?.kind, 'unreadable');
-  assert.equal(shown(new ServerError('network', 'n'), fixed('moved'))?.next, 'retry');
+  assert.equal(shown(new ServerError('network', 'n'), fixed('moved'))?.next, 'back');
   assert.equal(shown(new ServerError('unavailable', 'n'), fixed('moved'))?.next, 'website');
-  assert.equal(shown(new ServerError('update', 'n'), fixed('moved'))?.kind, 'update');
-  assert.deepEqual(shown(new ServerError('expired', 'Gone.'), fixed('moved')), { kind: 'ended', title: 'Not accepted', line: 'Gone.', next: 'website' });
+  const update = new ServerError('update', 'n');
+  assert.equal(shown(update, fixed('moved'))?.next, 'website');
+  update.link = 'https://apps.apple.com/us/app/example/id0';
+  assert.equal(shown(update, fixed('moved'))?.next, 'update');
+  assert.equal(shown(update, fixed('moved'))?.line, EN.passport.update);
+  for (const [code, [title, line]] of Object.entries(EN.linkFailure)) {
+    assert.deepEqual(shown(new ServerError(code, 'Gone.'), fixed('moved')), { kind: 'ended', title, line, next: 'website' });
+  }
+});
+
+test('passport refusals name the problem and lead to the website', () => {
+  for (const code of Object.keys(EN.refused).filter((key) => !/^(selfie_|digital_id|passkey)/.test(key))) {
+    const message = refused(code);
+    assert.equal(message.next, 'website');
+    assert.ok(message.title.split(' ').length <= 5, code);
+    if (code !== 'unknown') assert.notEqual(message.title, EN.chipRefusal.unknown, code);
+  }
+  assert.equal(refused('copy_check_unavailable').title, 'Can’t use this passport');
+  assert.deepEqual(refused('new_reason'), refused('unknown'));
 });
 
 test('each fault in the emulated chip comes out as the failure it stands for', async () => {

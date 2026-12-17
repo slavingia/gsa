@@ -15,8 +15,7 @@ import { useShort } from '../../frame';
 import { Camera, cameras } from '../camera';
 import { holdCover } from '../cover';
 import { reportOf, type Attested } from '../diagnostics';
-import { shown, shownFor, type Shown } from '../failures';
-import type { Outcome } from '../handoff';
+import { refused, shown, shownFor, type Shown } from '../failures';
 import { saveReport } from '../kept';
 import { localReader } from '../local';
 import { available, classify, emulated, openSettings, read, type Reader } from '../reader';
@@ -56,13 +55,12 @@ export default function Passport() {
   const [expires, setExpires] = useState('');
   const [busy, setBusy] = useState<{ line: string; progress: number } | null>(null);
   const [failed, setFailed] = useState<Shown | null>(null);
-  const [outcome, setOutcome] = useState<Extract<Outcome, { verified: false }> | null>(null);
   const [away, setAway] = useState(false);
   const [slow, setSlow] = useState(false);
   const reading = useRef(false);
   const tries = useRef(0);
   const taken = useRef({ attempts: 0, errors: [] as string[], lines: { source: 'typed' as 'camera' | 'typed' | 'emulated', ms: null as number | null }, opened: 0, left: 0, attest: null as Attested | null });
-  const [step, setStep] = useState<'opening' | 'page' | 'found' | 'type'>(on('mrzCamera') && cameras ? 'opening' : 'type');
+  const [step, setStep] = useState<'opening' | 'page' | 'found' | 'type' | 'check'>(on('mrzCamera') && cameras ? 'opening' : 'type');
   const opened = useCallback(() => setStep((now) => (now === 'opening' ? 'page' : now)), []);
   const [seen, setSeen] = useState<MrzKey | null>(null);
   const [accept] = useState(() => steady(3));
@@ -107,7 +105,7 @@ export default function Passport() {
       }
       if (taken.current.left && Date.now() - taken.current.left > AWAY_MS) {
         clear();
-        setStep((now) => (now === 'found' ? 'page' : now));
+        setStep((now) => (now === 'found' ? 'page' : now === 'check' ? 'type' : now));
       }
       taken.current.left = 0;
       available().then((found) => setReader(localReader() ?? found));
@@ -121,7 +119,7 @@ export default function Passport() {
   const to = server;
 
   const website = <Button label={W.next.website} onPress={() => Linking.openURL(to.origin)} />;
-  const typed = step === 'type';
+  const typed = step === 'type' || step === 'check';
   const filled = typed ? emulated || (number.length >= 5 && born.length === 6 && expires.length === 6) : !!seen;
 
   const go = async () => {
@@ -173,7 +171,7 @@ export default function Passport() {
         finish({ outcome: sent, from: 'passport', acted: false, uuid: session.uuid, partial: sent.next === 'selfie' });
         return router.replace('/done');
       }
-      setOutcome(sent);
+      setFailed(refused(sent.code));
       feel('end', 'warning');
     } catch (error) {
       tries.current += 1;
@@ -193,25 +191,20 @@ export default function Passport() {
   };
 
   const size = short ? 170 : 220;
-  if (outcome) {
-    return (
-      <Screen harness={emulated} title={outcome.code === 'copy_check_unavailable' ? W.passport.noCopyCheck : W.passport.refused} alert={outcome.error} action={website}>
-        <ScanBooklet phase="failed" />
-      </Screen>
-    );
-  }
-  const stopped = reader === 'none' ? shownFor('no_reader') : reader === 'off' ? shownFor('off') : busy ? null : failed;
+  const stopped = failed?.kind === 'ended' ? failed : reader === 'none' ? shownFor('no_reader') : reader === 'off' ? shownFor('off') : busy ? null : failed;
   if (stopped) {
     const again = () => {
       if (stopped.next === 'check') {
         setSeen(null);
-        setStep('type');
+        setStep(typed ? 'check' : 'type');
       }
       if (stopped.kind === 'stuck') tries.current = 0;
       setFailed(null);
     };
-    const primary =
-      stopped.link ? <Button label={W.next.update} onPress={() => Linking.openURL(stopped.link!)} /> : stopped.next === 'website' ? website : stopped.next === 'settings' ? <Button label={W.next.settings} onPress={openSettings} /> : <Button label={W.next[stopped.next]} onPress={stopped.next === 'retry' && stopped.kind !== 'network' ? go : again} />;
+    const { link, next } = stopped;
+    const primary = next === 'website' ? website : (
+      <Button label={W.next[next]} onPress={link ? () => Linking.openURL(link) : next === 'settings' ? openSettings : next === 'retry' ? go : again} />
+    );
     return (
       <Screen
         harness={emulated}
@@ -221,7 +214,7 @@ export default function Passport() {
           stopped.kind === 'stuck' ? (
             <View style={{ gap: 10 }}>
               {primary}
-              <Button outline label={W.next.retry} onPress={again} />
+              <Button outline label={W.next.back} onPress={again} />
             </View>
           ) : (
             primary
@@ -233,6 +226,10 @@ export default function Passport() {
   }
   const scanning = step === 'opening' || step === 'page';
   const typing = typed && !busy && !away;
+  const edit = (set: (text: string) => void) => (text: string) => {
+    if (step === 'check') setStep('type');
+    set(text);
+  };
   const title = scanning ? W.passport.scanPage : busy || typed ? W.passport.scan : W.passport.found;
   const line = busy ? busy.line : scanning ? slow ? W.passport.slow : W.passport.fit : TRIAL ? W.passport.trial : typed ? W.passport.type : W.passport.place;
   const action = busy ? null : scanning ? (
@@ -241,7 +238,7 @@ export default function Passport() {
     <Button label={emulated ? W.passport.readTest : W.passport.read} disabled={!filled || reader === null} onPress={go} />
   );
   return (
-    <Screen harness={emulated} title={title} line={line} action={action}>
+    <Screen harness={emulated} title={title} line={line} alert={typing && step === 'check' ? W.failure.wrong_key[1] : null} action={action}>
       {typed && !busy ? <Booklet width={size - 80} /> : (
         <View style={{ flex: 1, alignItems: 'center' }}>
           <ScanBooklet phase={scanning ? step : 'phone'} progress={busy?.progress} onOpen={opened} />
@@ -256,9 +253,9 @@ export default function Passport() {
       {typing ? (
         <View style={{ alignSelf: 'stretch', marginHorizontal: -28 }}>
           <Sheet mt={short ? 10 : 18}>
-            <ChipField first label={W.passport.number} hint={W.passport.asPrinted} value={number} onChange={setNumber} />
-            <ChipField label={W.passport.born} hint={W.passport.date} value={born} onChange={setBorn} numeric />
-            <ChipField label={W.passport.expires} hint={W.passport.date} value={expires} onChange={setExpires} numeric />
+            <ChipField first label={W.passport.number} hint={W.passport.asPrinted} value={number} onChange={edit(setNumber)} />
+            <ChipField label={W.passport.born} hint={W.passport.date} value={born} onChange={edit(setBorn)} numeric />
+            <ChipField label={W.passport.expires} hint={W.passport.date} value={expires} onChange={edit(setExpires)} numeric />
           </Sheet>
         </View>
       ) : null}
