@@ -84,6 +84,14 @@ test('without a session there is no account page, no chip endpoint and no attest
   assert.equal((await fetch(`${base}/mock/session?to=/account`, { redirect: 'manual' })).status, 404);
 });
 
+test('the fixture session can be asked for until the codes run out, and then says so', async () => {
+  const base = await start({ fixtures: true });
+  const statuses = [];
+  for (let i = 0; i < 4; i++) statuses.push((await fetch(`${base}/mock/session?to=/app/chat`, { redirect: 'manual' })).status);
+  assert.deepEqual(statuses.slice(0, 3).map((status) => status >= 300 && status < 400), [true, true, true]);
+  assert.equal(statuses[3], 409);
+});
+
 test('the chat page gives turns, a composer and the menu; a question adds two turns; messages are offered only when a service is named', async () => {
   const base = await start({ fixtures: true, notify: 'http://127.0.0.1:8793' });
   const cookie = cookieOf(await fetch(`${base}/mock/session?to=/app/chat`, { redirect: 'manual' }));

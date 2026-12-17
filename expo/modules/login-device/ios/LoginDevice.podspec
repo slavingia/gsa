@@ -13,4 +13,5 @@ Pod::Spec.new do |s|
   s.frameworks = 'Security', 'LocalAuthentication', 'DeviceCheck', 'CryptoKit', 'PassKit', 'UIKit', 'AVFoundation', 'Vision', 'CoreImage', 'AuthenticationServices'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
   s.source_files = '**/*.{h,m,mm,swift}'
+  s.exclude_files = 'Tests/**/*'
 end

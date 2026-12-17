@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import { NATIVE_PUSH } from '../notify/native';
+import { localQuiet } from './local';
 
 export const pushOn = NATIVE_PUSH;
 
@@ -10,8 +11,9 @@ export async function pushToken(): Promise<{ kind: 'apns' | 'fcm'; token: string
   if (!pushOn) return null;
   const Notifications = await import('expo-notifications');
   Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
-  const asked = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
-  if (!asked.granted) return null;
+  const quiet = localQuiet();
+  const asked = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false, allowProvisional: quiet } });
+  if (!asked.granted && !(quiet && asked.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL)) return null;
   const kind = Platform.OS === 'ios' ? 'apns' : 'fcm';
   const given = await Promise.race([Notifications.getDevicePushTokenAsync().then((token) => String(token.data), () => null), new Promise<null>((done) => setTimeout(() => done(null), 4000))]);
   return given ? { kind, token: given } : LOCAL ? { kind, token: 'simulator' } : null;

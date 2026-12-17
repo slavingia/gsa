@@ -31,6 +31,7 @@ export function AskBox({ label, placeholder, send, onSend }: { label: string; pl
         onSubmitEditing={go}
         returnKeyType="send"
         maxLength={1000}
+        maxFontSizeMultiplier={1.3}
         style={[type(16, 22, 400), { flex: 1, paddingVertical: 12, outlineStyle: 'none' } as object]}
       />
       <Tap accessibilityRole="button" accessibilityLabel={send} accessibilityState={{ disabled: !ready }} onPress={go} sound={ready ? 'send' : null} hap={ready ? 'medium' : null} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: ready ? C.navy : '#9AA5B8', alignItems: 'center', justifyContent: 'center' }}>

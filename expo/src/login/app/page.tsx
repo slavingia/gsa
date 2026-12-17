@@ -57,9 +57,6 @@ export default function Flow() {
     };
   }, [service, holder]);
   const joined = letters.status === 'on';
-  useEffect(() => {
-    if (pushOn && joined) pushToken().then((to) => to && mail.push(to));
-  }, [joined]);
   const [tapped, setTapped] = useState<string | null>(null);
   useEffect(() => {
     let stop = () => {};
@@ -71,6 +68,10 @@ export default function Flow() {
   const firstRoom = rooms[0]?.id ?? null;
   const heldNote = rooms[0]?.lines.find((line) => line.kind === 'note' && line.held && !line.mine)?.seq ?? null;
   const cards = letters.cards.length;
+  const written = cards > 0 || firstRoom !== null;
+  useEffect(() => {
+    if (pushOn && joined && written) pushToken().then((to) => to && mail.push(to));
+  }, [joined, written]);
   useEffect(() => {
     const invite = localGroup();
     if (!invite || !joined) return;

@@ -567,10 +567,27 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     };
     if (fixtures && url.pathname === '/mock/session' && method === 'GET') {
       const to = url.searchParams.get('to') ?? '/account';
-      start(session, 'sign_in');
-      submit(session, 'email_password', { email: SEED.jordan.email, password: SEED.jordan.password });
-      submit(session, 'switch_mfa', { method: 'backup_code' });
-      land(session, submit(session, 'mfa_backup_code', { code: SEED.jordan.backupCodes[0] }));
+      const enter = (code) => {
+        start(session, 'sign_in');
+        submit(session, 'email_password', { email: SEED.jordan.email, password: SEED.jordan.password });
+        submit(session, 'switch_mfa', { method: 'backup_code' });
+        return submit(session, 'mfa_backup_code', { code });
+      };
+      let done = null;
+      for (const code of SEED.jordan.backupCodes) {
+        try {
+          done = enter(code);
+          break;
+        } catch {
+          done = null;
+        }
+      }
+      if (!done) {
+        response.writeHead(409, { 'Content-Type': 'text/plain; charset=utf-8' });
+        response.end('The fixture account has no backup codes left. Restart the mock.');
+        return true;
+      }
+      land(session, done);
       return redirect(to.startsWith('/') && !to.startsWith('//') ? to : '/account');
     }
     const sendJson = (status, value) => {

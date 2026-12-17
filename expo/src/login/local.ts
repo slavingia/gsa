@@ -16,3 +16,4 @@ export const localThread = () => told('loginLocalThread');
 export const localMenu = () => told('loginLocalMenu');
 export const localGroup = () => told('loginLocalGroup');
 export const localTapped = () => told('loginLocalTapped');
+export const localQuiet = () => told('loginLocalQuiet') === '1';

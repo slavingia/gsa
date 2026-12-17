@@ -6,3 +6,4 @@ export const localThread = (): string | null => null;
 export const localMenu = (): string | null => null;
 export const localGroup = (): string | null => null;
 export const localTapped = (): string | null => null;
+export const localQuiet = () => false;
