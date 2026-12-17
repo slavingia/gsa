@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Platform } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 
 import { feel } from '../../feel';
 import { on } from '../../flags';
@@ -9,7 +9,7 @@ import { account } from '../account';
 import { createPasskey, passkeys } from '../device';
 import type { PasskeyOffer } from '../handoff';
 import { arrival, finishing, server } from '../session';
-import { Booklet, Button, Screen } from '../ui';
+import { Booklet, Button, ScanBooklet, Screen } from '../ui';
 import { W } from '../words';
 
 export default function Done() {
@@ -55,17 +55,24 @@ export default function Done() {
       }
       setSaved('no');
     };
+    const passport = finished.from === 'passport';
+    const harness = passport && Platform.OS === 'web';
+    const booklet = passport ? (
+      <View style={{ flex: 1 }}>
+        <ScanBooklet phase="verified" />
+      </View>
+    ) : <Booklet width={size} stamped />;
     if (onward) {
       return (
-        <Screen title={W.done.checked} line={finished.acted ? W.done.acted : W.done.sent} action={<Button label={W.done.onward} onPress={() => router.replace('/page')} />}>
-          <Booklet width={size} progress={1} stamped />
+        <Screen harness={harness} title={W.done.checked} line={finished.acted ? W.done.acted : W.done.sent} action={<Button label={W.done.onward} onPress={() => router.replace('/page')} />}>
+          {booklet}
         </Screen>
       );
     }
     const line = saved === 'yes' ? W.done.passkeyMade : finished.partial ? W.done.partial : finished.acted ? W.done.acted : W.done.sent;
     return (
-      <Screen title={W.done.back} line={line} alert={failed} action={offer ? <Button outline label={Platform.OS === 'ios' ? W.done.faceId : W.done.passkey} disabled={saved === 'busy'} onPress={save} /> : null}>
-        <Booklet width={size} progress={1} stamped />
+      <Screen harness={harness} title={W.done.back} line={line} alert={failed} action={offer ? <Button outline label={Platform.OS === 'ios' ? W.done.faceId : W.done.passkey} disabled={saved === 'busy'} onPress={save} /> : null}>
+        {booklet}
       </Screen>
     );
   }

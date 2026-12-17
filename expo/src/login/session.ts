@@ -66,7 +66,7 @@ export const arrive = (next: Arrival | null) => {
   current = next;
 };
 
-export type Finished = { outcome: Outcome; acted: boolean; uuid: string; partial?: boolean };
+export type Finished = { from?: 'passport'; outcome: Outcome; acted: boolean; uuid: string; partial?: boolean };
 
 let finished: Finished | null = null;
 

@@ -22,7 +22,7 @@ import { localReader } from '../local';
 import { available, classify, emulated, openSettings, read, type Reader } from '../reader';
 import { APP_VERSION, arrival, arrive, finish, server } from '../session';
 import { TRIAL, tryAttest } from '../trial';
-import { Booklet, Button, Screen } from '../ui';
+import { Booklet, Button, ScanBooklet, Screen } from '../ui';
 import { ServerError } from '../wire';
 import { W } from '../words';
 import { attestor } from '../device';
@@ -62,17 +62,19 @@ export default function Passport() {
   const reading = useRef(false);
   const tries = useRef(0);
   const taken = useRef({ attempts: 0, errors: [] as string[], lines: { source: 'typed' as 'camera' | 'typed' | 'emulated', ms: null as number | null }, opened: 0, left: 0, attest: null as Attested | null });
-  const [step, setStep] = useState<'page' | 'found' | 'type'>(on('mrzCamera') && cameras ? 'page' : 'type');
+  const [step, setStep] = useState<'opening' | 'page' | 'found' | 'type'>(on('mrzCamera') && cameras ? 'opening' : 'type');
+  const opened = useCallback(() => setStep((now) => (now === 'opening' ? 'page' : now)), []);
   const [seen, setSeen] = useState<MrzKey | null>(null);
   const [accept] = useState(() => steady(3));
   const look = useCallback(
     (lines: string[]) => {
       const found = accept(scanMrz(lines));
-      if (!found) return;
+      if (!found || !taken.current.opened) return;
       taken.current.lines = { source: 'camera', ms: Date.now() - taken.current.opened };
+      taken.current.opened = 0;
       setSeen({ documentNumber: found.documentNumber, birthDate: found.birthDate, expiryDate: found.expiryDate });
       setStep('found');
-      feel('success', 'success');
+      feel('tick', 'soft');
     },
     [accept],
   );
@@ -168,7 +170,7 @@ export default function Passport() {
         forget(chip);
         if (sent.next === 'selfie' && on('selfie') && cameras) return router.replace('/selfie');
         arrive(null);
-        finish({ outcome: sent, acted: false, uuid: session.uuid, partial: sent.next === 'selfie' });
+        finish({ outcome: sent, from: 'passport', acted: false, uuid: session.uuid, partial: sent.next === 'selfie' });
         return router.replace('/done');
       }
       setOutcome(sent);
@@ -193,8 +195,8 @@ export default function Passport() {
   const size = short ? 170 : 220;
   if (outcome) {
     return (
-      <Screen title={outcome.code === 'copy_check_unavailable' ? W.passport.noCopyCheck : W.passport.refused} alert={outcome.error} action={website}>
-        <Booklet width={size} />
+      <Screen harness={emulated} title={outcome.code === 'copy_check_unavailable' ? W.passport.noCopyCheck : W.passport.refused} alert={outcome.error} action={website}>
+        <ScanBooklet phase="failed" />
       </Screen>
     );
   }
@@ -212,6 +214,7 @@ export default function Passport() {
       stopped.link ? <Button label={W.next.update} onPress={() => Linking.openURL(stopped.link!)} /> : stopped.next === 'website' ? website : stopped.next === 'settings' ? <Button label={W.next.settings} onPress={openSettings} /> : <Button label={W.next[stopped.next]} onPress={stopped.next === 'retry' && stopped.kind !== 'network' ? go : again} />;
     return (
       <Screen
+        harness={emulated}
         title={stopped.title}
         alert={stopped.line}
         action={
@@ -224,25 +227,32 @@ export default function Passport() {
             primary
           )
         }>
-        <Booklet width={size} />
+        <ScanBooklet phase="failed" />
       </Screen>
     );
   }
-  if (step === 'page' && !busy) {
-    return (
-      <Screen title={W.passport.scanPage} line={away ? undefined : slow ? W.passport.slow : W.passport.fit} action={<Button outline label={W.passport.typeInstead} onPress={() => setStep('type')} />}>
-        <View style={{ width: 300, height: 200, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)' }}>
-          <Camera mode="text" active={!away} onText={look} onState={(state) => state !== 'ready' && setStep('type')} style={{ flex: 1 }} />
-          <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8, height: 44, borderRadius: 8, borderWidth: 2, borderColor: '#FBBF24', pointerEvents: 'none' }} />
-        </View>
-      </Screen>
-    );
-  }
+  const scanning = step === 'opening' || step === 'page';
   const typing = typed && !busy && !away;
-  const idle = TRIAL ? W.passport.trial : emulated ? W.passport.harness : typed ? W.passport.type : W.passport.cover;
+  const title = scanning ? W.passport.scanPage : busy || typed ? W.passport.scan : W.passport.found;
+  const line = busy ? busy.line : scanning ? slow ? W.passport.slow : W.passport.fit : TRIAL ? W.passport.trial : typed ? W.passport.type : W.passport.place;
+  const action = busy ? null : scanning ? (
+    <Button outline label={W.passport.typeInstead} onPress={() => setStep('type')} />
+  ) : (
+    <Button label={emulated ? W.passport.readTest : W.passport.read} disabled={!filled || reader === null} onPress={go} />
+  );
   return (
-    <Screen title={busy || typed ? W.passport.scan : W.passport.found} line={busy ? busy.line : idle} action={busy ? null : <Button label={emulated ? W.passport.readTest : W.passport.read} disabled={!filled || reader === null} onPress={go} />}>
-      <Booklet width={typing ? size - 80 : size} progress={busy?.progress ?? 0} reading={!!busy} stamped={false} />
+    <Screen harness={emulated} title={title} line={line} action={action}>
+      {typed && !busy ? <Booklet width={size - 80} /> : (
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          <ScanBooklet phase={scanning ? step : 'phone'} progress={busy?.progress} onOpen={opened} />
+          {step === 'page' ? (
+            <View style={{ width: 300, flex: 1, maxHeight: 200, marginVertical: short ? 12 : 32, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)' }}>
+              <Camera mode="text" active={!away} onText={look} onState={(state) => state !== 'ready' && setStep('type')} style={{ flex: 1 }} />
+              <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8, height: 44, borderRadius: 8, borderWidth: 2, borderColor: '#FBBF24', pointerEvents: 'none' }} />
+            </View>
+          ) : null}
+        </View>
+      )}
       {typing ? (
         <View style={{ alignSelf: 'stretch', marginHorizontal: -28 }}>
           <Sheet mt={short ? 10 : 18}>
