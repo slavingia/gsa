@@ -1,6 +1,9 @@
-const { withAndroidManifest, withEntitlementsPlist, withInfoPlist, withPodfile } = require('expo/config-plugins');
+const { mkdirSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
 
-const { pinned } = require('./pins');
+const { withAndroidManifest, withDangerousMod, withEntitlementsPlist, withInfoPlist, withPodfile } = require('expo/config-plugins');
+
+const { ANDROID_PINS, pinned, pinnedAndroid } = require('./pins');
 
 const OPTIONAL_FEATURES = ['android.hardware.nfc', 'android.hardware.camera', 'android.hardware.camera.front'];
 
@@ -27,8 +30,25 @@ module.exports = function withLoginOnly(config) {
     const manifest = next.modResults.manifest;
     const kept = (manifest['uses-feature'] ?? []).filter((feature) => !OPTIONAL_FEATURES.includes(feature.$['android:name']));
     manifest['uses-feature'] = [...kept, ...OPTIONAL_FEATURES.map((name) => ({ $: { 'android:name': name, 'android:required': 'false' } }))];
+    if (pinnedAndroid(process.env.EXPO_PUBLIC_LOGIN_SERVER, process.env.LOGIN_PINNED_CA_SPKI)) {
+      const application = manifest.application?.[0];
+      if (!application) throw new Error('The Android manifest has no application element to carry the pins.');
+      application.$['android:networkSecurityConfig'] = `@xml/${ANDROID_PINS}`;
+    }
     return next;
   });
+  config = withDangerousMod(config, [
+    'android',
+    (next) => {
+      const xml = pinnedAndroid(process.env.EXPO_PUBLIC_LOGIN_SERVER, process.env.LOGIN_PINNED_CA_SPKI);
+      if (xml) {
+        const folder = join(next.modRequest.platformProjectRoot, 'app/src/main/res/xml');
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(join(folder, `${ANDROID_PINS}.xml`), xml);
+      }
+      return next;
+    },
+  ]);
   return withEntitlementsPlist(config, (next) => {
     delete next.modResults['aps-environment'];
     return next;

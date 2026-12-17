@@ -6,7 +6,7 @@ This page lists everything between that path and a build Login.gov could put in 
 
 ## The one thing only you can do
 
-Everything below was checked in tests, a browser and at most a simulator. A simulator has no NFC radio, no camera and no App Attest. **One read of your own passport on your own iPhone** settles more open rows on this page than anything else. It takes about ten minutes. It installs a second app beside the concept app; it does not replace it.
+Everything below was checked in tests, a browser and at most a simulator. The default build and this trial build both compiled and launched on the iPhone simulator on 2026-12-16 (the trial one as `com.sahillavingia.login.trial`, with file sharing on), so the command in step 1 is known to work up to the point where a phone is needed; signing for a device and everything after it is untested. A simulator has no NFC radio, no camera and no App Attest. **One read of your own passport on your own iPhone** settles more open rows on this page than anything else. It takes about ten minutes. It installs a second app beside the concept app; it does not replace it.
 
 The build is a *trial* build: it talks to no server. The phone plays the server’s checks itself, so nothing about your passport leaves the phone, and the only thing written is a result file with no personal data in it.
 
@@ -64,14 +64,15 @@ What to look for, and what each answer settles:
 | Country certificates | Not ready | Two national master lists bundled for the concept; a production source and revocation lists are not settled | Login.gov with the State Department |
 | App Attest | Not ready | Tests with chains made for the tests. Never run on a phone; verifier never saw Apple’s real root in use | Real iPhone; Login.gov server |
 | Every failure has a screen and a next step | Ready in the harness | Each fault driven in the browser against the emulated chip | Real iPhone to confirm native error classes |
-| Server identity, redirects, forwarded link | Ready in tests; server part asked | See “Network” | Login.gov server for the binding |
+| Server identity, redirects, forwarded link | Ready in tests; server part asked | See “Network”. The claimed, expired, switched-off and update screens were seen on the iPhone simulator at default and largest text. Pinning was not exercised in a build: no pins are set | Login.gov server for the binding; Login.gov names the pins |
 | Kill switch and minimum version | Ready in the harness | Tests and browser against the mock | Login.gov server |
-| Snapshot and memory handling | Ready in code; simulator only | See “Data handling” | Real iPhone |
+| Snapshot and memory handling | Ready in code; compiled, not seen | See “Data handling”. The cover compiled into the simulator build; it was not captured there | Real iPhone |
+| Native build | Simulator only | Default and trial builds: BUILD SUCCEEDED, launched against the mock on 2026-12-16. The passport screen and the in-read failure screens need a tap and were not captured natively | Real iPhone |
 | Accessibility | Not ready | Roles and labels by query; largest text on simulator for some screens. No VoiceOver pass | Real iPhone; Login.gov accessibility team |
-| Languages | English only | Catalogue in one file; Spanish, French and Chinese not shipped | Login.gov content team |
+| Languages | English only | Every sentence on the path (welcome, passport, face, last screen, failures, refusals) is in one catalogue; Spanish, French and Chinese not shipped | Login.gov content team |
 | Face picture | Not ready | Acted in harness; no vendor, no capture | Login.gov, vendor |
 | Passkey | Not ready | Harness and tests; needs Login.gov’s domain | Login.gov; real iPhone |
-| Android | Not ready | Kotlin never compiled | Login.gov engineering |
+| Android | Not ready | Kotlin never compiled. Pinning is written as a network security config and tested as text; never through a build | Login.gov engineering |
 | Store submission | Not ready | Drafts only; nothing sent | GSA’s Apple and Play account holders |
 
 ## The copy check and U.S. passports
@@ -82,7 +83,7 @@ This is the first thing to settle, because as built **a U.S. passport would be r
 - What this repo knows first-hand: the one real read here, a U.S. passport on an iPhone 16 Pro on 2026-12-15 (issue #13), opened with Basic Access Control and **offered no copy check**: no data group 14, no data group 15.
 - What public sources say about U.S. passports: no State Department or ICAO page was found that states which of the two, if either, U.S. chips carry, for either the 2007 design or the 2021 Next Generation Passport. Searches on 2026-12-16 returned general descriptions only. An early academic review ([Juels, Molnar and Wagner, 2005](https://eprint.iacr.org/2005/095.pdf)) discusses the first U.S. deployment and the optional status of Active Authentication. So: **one first-hand data point, and no authoritative public statement.** The trial read above adds a second data point; a table by issue year needs more passports than one person has.
 - By country: Active Authentication and Chip Authentication are common in EU passports (Chip Authentication is required by the EU’s Extended Access Control profile for fingerprints, TR-03110). No public, current, per-country table was found that this page could cite, so it does not print one.
-- What the app and the server drafts do: the app reports every copy check it ran. The mock and the server draft refuse a read with none (`clone_check`: “at least one clone check, all ok”). Put together with the bullet above, a genuine U.S. passport is refused at the last step with “The chip could not prove it is not a copy.”
+- What the app and the server drafts do: the app reports every copy check it ran, under exactly three names (`Active Authentication`, `Chip Authentication`, `Chip Authentication mapping`; a test holds the app to them). The server draft (fork PR #2, `b46bf98`) judges Active Authentication itself from the signature and ignores the app’s entry for it, so a key kind the phone cannot check no longer refuses a read; it takes the other two on the attested app’s word, and a failed one always refuses (`clone_check`). The Chip Authentication mapping is in no signed file, so accepting it rests entirely on the attested app. The mock follows the same rules. Put together with the bullet above, a genuine U.S. passport with no check at all is refused at the last step.
 
 The decision is Login.gov’s, and it is a policy one: accept a chip with no copy check as document evidence (with the face comparison carrying the binding to the person), accept it only together with something else, or do not accept such passports. The server draft now decides this from the signed security object, not from the app (fork PR #2, `ead7307`): a chip that lists neither data group 14 nor 15 is refused with its own code, `copy_check_unavailable`, unless Login.gov turns on `passport_chip_without_copy_check_accepted` (default off). The app gives that refusal its own screen, “Can’t use this passport”: “This passport’s chip has no check that it is not a copy, and the server does not accept that yet. Verify another way on the website.” The mock plays both settings (`MOCK_WITHOUT_COPY_CHECK=1`), and a chip that does carry a check and reports none passed is still refused. Tested.
 
@@ -193,12 +194,12 @@ One timeout, 20 seconds a call. One retry rule: a question (`GET`) is asked up t
 
 Login.gov’s website is offered in English, Spanish, French and Chinese (its language picker, and `config/locales` in [identity-idp](https://github.com/GSA-TTS/identity-idp), which is in the public domain). The app is **English only**.
 
-What this PR does: every sentence on the passport screen, every failure and every refusal reason is in one catalogue, `expo/src/login/words.ts`, keyed by name. The app reads the system language at start, picks a table for it if one exists, and sends the language as `Accept-Language` on the hand-off calls so a server that words anything itself can answer in it. A test fails if `passport.tsx` holds a sentence of its own.
+What this PR does: every sentence on the passport screen, every failure and every refusal reason is in one catalogue, `expo/src/login/words.ts`, keyed by name. The app reads the system language at start, picks a table for it if one exists, and sends the language as `Accept-Language` on the hand-off calls so a server that words anything itself can answer in it. A test fails if `passport.tsx`, the welcome, the face step or the last screen holds a sentence of its own.
 
 What it does not do:
 
-- It does not move the other production screens’ words (the welcome, the face step, the last screen: about thirty short strings) into the catalogue. They are still in their screens.
-- It does not ship Spanish, French or Chinese. **No machine translation was used.** These sentences are new; they are not in Login.gov’s published locale files, so there is nothing published to take them from. Doing it properly needs Login.gov’s content team or its translation vendor to translate the catalogue (about seventy strings), review them on the screens at the largest text size, and translate the system permission strings (`InfoPlist.strings`) and the sentence on the system’s chip sheet. The mechanism is one more table beside the English one.
+- It does not move the cold door’s words: those come from the server’s page descriptions. The labels of the browser harness’s own switches stay in their screens; they are not in a phone build.
+- It does not ship Spanish, French or Chinese. **No machine translation was used.** These sentences are new; they are not in Login.gov’s published locale files, so there is nothing published to take them from. Doing it properly needs Login.gov’s content team or its translation vendor to translate the catalogue (about 129 entries), review them on the screens at the largest text size, and translate the system permission strings (`InfoPlist.strings`) and the sentence on the system’s chip sheet. The mechanism is one more table beside the English one.
 
 ## Info.plist, entitlements, privacy manifest, devices
 
@@ -230,7 +231,7 @@ Both are optional steps after the read and both are behind flags. The face step 
 
 ## Android
 
-The shared reader, screens and transport are the same code. The Kotlin half of the native module (key attestation, passkeys) has never been compiled; the camera view has no Android implementation, so Android types the three things. NFC-off detection and the settings button exist for Android only. Needs: an Android SDK, a phone, and everything in [android.md](android.md).
+The shared reader, screens and transport are the same code. Pinning has an Android half: with `LOGIN_PINNED_CA_SPKI` set, `plugins/with-login-only.js` writes `res/xml/network_security_config.xml` with a `pin-set` for the one host (the same digests, the same refusal of fewer than two, cleartext off) and points the manifest at it. It is tested as text only and has never been through `expo prebuild -p android` or a build. The pin set carries no expiry date, so a build fails closed if Login.gov changes authority without a release. The Kotlin half of the native module (key attestation, passkeys) has never been compiled; the camera view has no Android implementation, so Android types the three things. NFC-off detection and the settings button exist for Android only. Needs: an Android SDK, a phone, and everything in [android.md](android.md).
 
 ## Store submission
 
@@ -259,7 +260,7 @@ Sources and terms are in the source ledger, [“Passport chip test data”](../.
 2. The production screens, the camera and App Attest have never run on a phone. One read by the user closes most of it.
 3. A forwarded link: the server-side binding is asked for, not built upstream.
 4. No production source for country certificates and revocation lists.
-5. No pins are set, because they are Login.gov’s to name.
+5. No pins are set, because they are Login.gov’s to name; the pinning itself has never been exercised in a build on either platform.
 6. No face comparison exists, so nothing ties the person to the passport.
 7. VoiceOver has never been run through the read.
 8. English only.

@@ -14,6 +14,7 @@ From `expo/app.config.ts` and `expo/plugins/with-login-only.js`, applied by `exp
 | NFC | Reader mode from `react-native-nfc-manager` (`IsoDep`), started only while the scan screen is reading. No manifest tech filter, so the app does not launch when a card touches the phone. | A tech-discovered intent filter would be wrong here: the read must start from the hand-off. |
 | App links | `autoVerify` filters for `https://<domain>/verify/passport_chip` and `/verify/digital_id` | Needs `assetlinks.json` below |
 | Backup | `allowBackup="false"` | |
+| Server identity | With `LOGIN_PINNED_CA_SPKI` set: `res/xml/network_security_config.xml` with a `pin-set` of the same certificate-authority digests for the one host, cleartext off, and `android:networkSecurityConfig` on the application. Without it: the system store | The build refuses fewer than two pins. The text of the file is tested; it has never been through prebuild or a build. No expiry on the pin set |
 | Target SDK | Whatever Expo SDK 58 sets; Play requires a recent target for new apps | `[[CHECK AT BUILD TIME]]` |
 
 `https://<domain>/.well-known/assetlinks.json`, served by Login.gov (fork PR #1 has the endpoint):

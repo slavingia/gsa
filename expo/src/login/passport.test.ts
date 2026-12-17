@@ -8,12 +8,13 @@ import { test } from 'node:test';
 import { readSample } from '../chip';
 import { activeChallenge, evidenceFrom, type Evidence } from '../chip/evidence';
 import { SAMPLE_ANCHOR } from '../chip/sample';
+import type { CloneCheck } from '../chip/reader';
 import { ChipError } from '../chip/session';
 import { reportOf, SHAPE, type Report } from './diagnostics';
 import { covers, LIMIT, NEXT, shown, shownFor, type Fault, type Kind } from './failures';
 import { handoff, older } from './handoff';
 import { fetchTransport } from './http';
-import { pinned } from '../../plugins/pins';
+import { pinned, pinnedAndroid } from '../../plugins/pins';
 import { classify, emulate, faultIn, FAULTS } from './reader.web';
 import { trialTransport, tryAttest } from './trial';
 import { ServerError, type Request, type Response } from './wire';
@@ -195,9 +196,12 @@ test('the trial build plays the server’s checks on the phone and sends nothing
 
 test('the passport screens take every sentence from the catalogue, and nothing on the path logs', () => {
   const root = join(__dirname, '..');
-  const screen = readFileSync(join(root, 'login/app/passport.tsx'), 'utf8');
-  assert.deepEqual(screen.match(/(title|line|label|hint|alert)="[^"]*"/g) ?? [], []);
-  assert.deepEqual(screen.match(/'[A-Z][a-z]+ [a-z][^']*'/g) ?? [], []);
+  for (const name of ['passport', 'index', 'selfie', 'done']) {
+    const screen = readFileSync(join(root, `login/app/${name}.tsx`), 'utf8').replace(/^const ACTS = .*$/m, '');
+    assert.deepEqual(screen.match(/(title|line|label|hint|alert|accessibilityLabel)="(?!Browser harness)[^"]*"/g) ?? [], [], name);
+    assert.deepEqual(screen.match(/'[A-Z][a-z]+ [a-z][^']*'/g) ?? [], [], name);
+    assert.deepEqual(screen.match(/>(?!Browser harness<)[A-Z][a-z]+ [a-z][^<{]*</g) ?? [], [], name);
+  }
   for (const folder of ['login', 'login/app', 'chip']) {
     for (const name of readdirSync(join(root, folder))) {
       if (!/\.tsx?$/.test(name) || /\.test\.ts$/.test(name)) continue;
@@ -221,4 +225,37 @@ test('pins are certificate authorities, never fewer than two, and only for the o
   assert.throws(() => pinned('https://idp.example', `${a},${a}`), /at least two/);
   assert.throws(() => pinned('http://127.0.0.1:4380', `${a},${b}`), /https/);
   assert.throws(() => pinned('https://idp.example', `${a},sha256/nope`), /base64/);
+});
+
+test('Android gets the same pins as a network security config, under the same rules', () => {
+  const a = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+  const b = 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=';
+  assert.equal(pinnedAndroid('https://idp.example', undefined), null);
+  const xml = pinnedAndroid('https://idp.example:8443/x', `${a}, ${b}`)!;
+  assert.deepEqual([...xml.matchAll(/<pin digest="SHA-256">([^<]+)<\/pin>/g)].map((pin) => pin[1]), [a, b]);
+  assert.deepEqual(xml.match(/<domain includeSubdomains="false">([^<]+)<\/domain>/g), ['<domain includeSubdomains="false">idp.example</domain>']);
+  assert.equal(xml.match(/cleartextTrafficPermitted="false"/g)?.length, 2);
+  assert.equal(/expiration=|<trust-anchors|<debug-overrides/.test(xml), false);
+  assert.throws(() => pinnedAndroid('https://idp.example', a), /at least two/);
+  assert.throws(() => pinnedAndroid('http://127.0.0.1:4380', `${a},${b}`), /https/);
+  assert.throws(() => pinnedAndroid('https://idp.example', `${a},sha256/nope`), /base64/);
+});
+
+const COPY_CHECKS: CloneCheck['method'][] = ['Active Authentication', 'Chip Authentication', 'Chip Authentication mapping'];
+
+test('the app names a copy check only as the server’s list does', async () => {
+  const source = readFileSync(join(__dirname, '..', 'chip/reader.ts'), 'utf8');
+  const written = [...source.matchAll(/method: '([^']+)', ok/g)].map((found) => found[1]);
+  assert.ok(written.length >= 3);
+  assert.deepEqual([...new Set(written)].sort(), [...COPY_CHECKS].sort());
+  const sent = evidenceFrom(await readSample({ activeChallenge: activeChallenge('n') }), 'n').device.clone_checks;
+  assert.ok(sent.length > 0);
+  for (const check of sent) assert.ok((COPY_CHECKS as string[]).includes(check.method), check.method);
+});
+
+test('every way the face step can be refused has a title of its own', () => {
+  const codes = Object.keys(EN.refused).filter((code) => code.startsWith('selfie_'));
+  assert.deepEqual(Object.keys(EN.faceRefused).sort(), codes.sort());
+  assert.equal(new Set(Object.values(EN.faceRefused)).size, codes.length);
+  for (const title of Object.values(EN.faceRefused)) assert.ok(title.split(' ').length <= 4, title);
 });

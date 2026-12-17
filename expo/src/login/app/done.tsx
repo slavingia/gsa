@@ -10,6 +10,7 @@ import { createPasskey, passkeys } from '../device';
 import type { PasskeyOffer } from '../handoff';
 import { arrival, finishing, server } from '../session';
 import { Booklet, Button, Screen } from '../ui';
+import { W } from '../words';
 
 export default function Done() {
   const [finished] = useState(finishing);
@@ -43,34 +44,34 @@ export default function Done() {
       try {
         const fresh = await server.offer(finished.uuid);
         const made = fresh && (await createPasskey(fresh));
-        if (fresh && made && (await server.passkey(finished.uuid, fresh, made, Platform.OS === 'ios' ? 'iPhone' : Platform.OS === 'android' ? 'Android phone' : 'Browser harness'))) {
+        if (fresh && made && (await server.passkey(finished.uuid, fresh, made, Platform.OS === 'ios' ? W.done.iphone : Platform.OS === 'android' ? W.done.android : W.done.harness))) {
           setSaved('yes');
           feel('success', 'success');
           return;
         }
-        if (made) setFailed('The passkey was not saved.');
+        if (made) setFailed(W.done.notSaved);
       } catch {
-        setFailed('The passkey was not saved.');
+        setFailed(W.done.notSaved);
       }
       setSaved('no');
     };
     if (onward) {
       return (
-        <Screen title="Document checked" line={finished.acted ? 'Acted. Nothing real was asked.' : 'Sent. Nothing is kept on this phone.'} action={<Button label="Continue" onPress={() => router.replace('/page')} />}>
+        <Screen title={W.done.checked} line={finished.acted ? W.done.acted : W.done.sent} action={<Button label={W.done.onward} onPress={() => router.replace('/page')} />}>
           <Booklet width={size} progress={1} stamped />
         </Screen>
       );
     }
-    const line = saved === 'yes' ? 'Passkey made. Confirm it in your browser.' : finished.partial ? 'The passport was read. Finish there.' : finished.acted ? 'Acted. Nothing real was asked.' : 'Sent. Nothing is kept on this phone.';
+    const line = saved === 'yes' ? W.done.passkeyMade : finished.partial ? W.done.partial : finished.acted ? W.done.acted : W.done.sent;
     return (
-      <Screen title="Return to your browser" line={line} alert={failed} action={offer ? <Button outline label={Platform.OS === 'ios' ? 'Use Face ID next time' : 'Use a passkey next time'} disabled={saved === 'busy'} onPress={save} /> : null}>
+      <Screen title={W.done.back} line={line} alert={failed} action={offer ? <Button outline label={Platform.OS === 'ios' ? W.done.faceId : W.done.passkey} disabled={saved === 'busy'} onPress={save} /> : null}>
         <Booklet width={size} progress={1} stamped />
       </Screen>
     );
   }
-  const action = session ? <Button label="Scan your passport" onPress={() => router.replace('/passport')} /> : <Button label="Go to the website" onPress={() => server && Linking.openURL(server.origin)} />;
+  const action = session ? <Button label={W.passport.scan} onPress={() => router.replace('/passport')} /> : <Button label={W.next.website} onPress={() => server && Linking.openURL(server.origin)} />;
   return (
-    <Screen title="Not accepted" alert={outcome.error} action={action}>
+    <Screen title={W.passport.refused} alert={outcome.error} action={action}>
       <Booklet width={size} />
     </Screen>
   );
