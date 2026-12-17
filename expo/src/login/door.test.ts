@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { away, BACK, BOUND, CAST, DIM, edge, entry, FADE, far, gloom, gone, GRIP, hinge, KEYS, latch, lean, near, OPEN, PAINT, plan, ready, REST, shadow, SHADE, SIGHT, SQUARE, STEP, TOTAL, turn, WAIT, walk, wide } from './hinge';
+import { away, BACK, BOUND, CAST, DIM, edge, entry, FADE, far, gloom, gone, GRIP, hinge, KEYS, latch, lean, LET, near, OPEN, PAINT, plan, pressed, ready, REST, shadow, SHADE, SIGHT, SQUARE, STEP, TOTAL, turn, WAIT, walk, wide } from './hinge';
 
 const close = (got: number, want: number, by = 1e-9) => assert.ok(Math.abs(got - want) <= by, `${got} is not ${want}`);
 const radians = (angle: number) => (angle * Math.PI) / 180;
@@ -77,6 +77,21 @@ test('the door starts from rest with no jump in speed, and is plainly moving wit
   assert.ok(top < WIDTH / 16, 'the edge crosses more than a sixteenth of the screen in one frame');
   const fastest = speed.indexOf(top) * FRAME;
   assert.ok(fastest > 200 && fastest < 350, `the edge is fastest at ${fastest} ms`);
+});
+
+test('the button that was pressed lets go on the door’s clock: as it was on the first frame, free before the leaf has gone far', () => {
+  assert.equal(pressed(-50), 1);
+  assert.equal(pressed(0), 1);
+  assert.equal(pressed(LET), 0);
+  assert.equal(pressed(TOTAL), 0);
+  let last = 1;
+  for (const t of frames(LET)) {
+    assert.ok(pressed(t) <= last, `the press came back at ${t}`);
+    assert.ok(last - pressed(t) < 0.25, `the press let go in a jump at ${t}`);
+    last = pressed(t);
+  }
+  assert.ok(pressed(FRAME) > 0.9, 'the button changed on the door’s first frame');
+  assert.ok((1 - edge(LET)) * WIDTH < WIDTH / 12, 'the leaf was well on its way before the button let go');
 });
 
 test('the door leaves by the left side while still moving: no soft landing on the screen, no sliver, no fade', () => {

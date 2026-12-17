@@ -8,7 +8,7 @@ import { feel } from '../feel';
 import { useFrame } from '../frame';
 import { C } from '../theme';
 import { away, CAST, DIM, edge, gloom, gone, hinge, latch, lean, near, plan, REACH, ready, shadow, SHADE, SIGHT, TOTAL, wide } from './hinge';
-import { Denim } from './ui';
+import { Denim, Latch } from './ui';
 
 const RIM = 2;
 const NET = 500;
@@ -141,7 +141,9 @@ function Hung({ open, onOpened, front, children }: Props) {
           <Animated.View style={[StyleSheet.absoluteFill, { pointerEvents: 'box-none' }, lifted(open), stride]}>
             <Animated.View style={[{ position: 'absolute', left: '-100%', top: 0, bottom: 0, width: '200%', pointerEvents: 'box-none' }, lifted(open), leaf]}>
               <View collapsable={false} shouldRasterizeIOS={open} renderToHardwareTextureAndroid={open} style={{ position: 'absolute', left: '50%', right: 0, top: 0, bottom: 0, margin: -1, padding: 1 }}>
-                <View style={{ flex: 1, backgroundColor: C.navy, overflow: 'hidden' }}>{front}</View>
+                <View style={{ flex: 1, backgroundColor: C.navy, overflow: 'hidden' }}>
+                  <Latch.Provider value={open && !still ? clock : null}>{front}</Latch.Provider>
+                </View>
               </View>
               {open ? (
                 <Animated.View style={[{ position: 'absolute', left: '50%', right: 0, top: 0, bottom: 0, pointerEvents: 'none' }, lifted(true), shade]}>

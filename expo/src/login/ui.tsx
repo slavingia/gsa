@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient as Fade, Path, Rect, Stop } from 'react-native-svg';
 
@@ -10,6 +10,7 @@ import { Stamp } from '../components/stamp';
 import { Texture } from '../components/texture';
 import { Txt } from '../components/ui';
 import { type } from '../theme';
+import { pressed } from './hinge';
 
 const DENIM = require('../../assets/tex/denim.jpg');
 const BLUE = '#0A6FC2';
@@ -17,6 +18,8 @@ const HELD = 0.55;
 const HOLD = 140;
 const FOIL = '#DDBE74';
 const FAINT = 'rgba(221,190,116,0.26)';
+
+export const Latch = createContext<SharedValue<number> | null>(null);
 
 export function Denim({ children }: { children?: ReactNode }) {
   return (
@@ -56,11 +59,13 @@ export function Alert({ children }: { children: string }) {
 type ButtonProps = { label: string; onPress: () => void; outline?: boolean; danger?: boolean; disabled?: boolean };
 
 export function Button({ label, onPress, outline, danger, disabled }: ButtonProps) {
+  const latch = useContext(Latch);
   const held = useSharedValue(disabled ? 1 : 0);
   useEffect(() => {
-    held.set(withTiming(disabled ? 1 : 0, { duration: HOLD }));
-  }, [disabled, held]);
-  const faded = useAnimatedStyle(() => ({ opacity: 1 - (1 - HELD) * held.value }));
+    if (latch) cancelAnimation(held);
+    else held.set(withTiming(disabled ? 1 : 0, { duration: HOLD }));
+  }, [disabled, held, latch]);
+  const faded = useAnimatedStyle(() => ({ opacity: 1 - (1 - HELD) * held.value * (latch ? pressed(latch.value) : 1) }));
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}>
       <Animated.View style={[{ minHeight: 60, borderRadius: 18, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? 'rgba(179,38,30,0.2)' : outline ? 'transparent' : BLUE, borderWidth: danger || outline ? 1.5 : 0, borderColor: danger ? '#FF8A80' : BLUE }, faded]}>

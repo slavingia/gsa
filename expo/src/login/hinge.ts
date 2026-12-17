@@ -17,6 +17,7 @@ export const CAST = 0.55;
 export const REACH = 0.3;
 export const DIM = 0.42;
 export const LATCH = 12;
+export const LET = 120;
 export const PAINT = 2;
 export const BOUND = 300;
 export const KEYS = 400;
@@ -109,6 +110,11 @@ export function away(t: number) {
 export function latch(t: number) {
   'worklet';
   return unit(turn(t) / LATCH);
+}
+
+export function pressed(t: number) {
+  'worklet';
+  return 1 - smooth(t / LET);
 }
 
 export function shadow(t: number) {
