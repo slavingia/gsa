@@ -76,7 +76,7 @@ The exact requests are in [login-gov-changes.md](login-gov-changes.md).
 
 ### Tying the person to the passport
 
-A chip read proves the passport is genuine. It does not prove the person holding it is the person in it. So after a chip read the server may ask for a face picture, which it compares with the portrait from the chip. The app never calls a face service and holds no credentials for one; it takes the picture, sends it once to the Login.gov server it was built for, and keeps nothing. Which service does the comparing and the liveness judgment is Login.gov’s choice, and [face-match-vendors.md](face-match-vendors.md) sets out the options without choosing.
+A chip read proves the passport is genuine. It does not prove the person holding it is the person in it. So after a chip read the server may ask for a face picture, which it compares with the portrait from the chip. The app never calls a face service and holds no credentials for one; it takes the picture, sends it once to the Login.gov server it was built for, and keeps nothing. Which service does the comparing and the liveness judgment is Login.gov’s choice, and [face-match-vendors.md](face-match-vendors.md) sets out the options without choosing. One of them, Amazon Rekognition, is built end to end for a trial behind a flag that is off by default, the one case where the app is handed a narrow vendor credential: [face-match-rekognition.md](face-match-rekognition.md).
 
 The head-turn prompts the app runs are a deterrent and a record, not presentation attack detection. The server’s rule is that a match with no liveness judgment of its own does not pass. Whether and where collecting a face picture raises obligations under state biometric laws is a question for GSA’s counsel.
 

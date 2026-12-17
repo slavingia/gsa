@@ -2,6 +2,7 @@ import { constants, createHash, createPublicKey, publicEncrypt, randomBytes, ran
 
 import { HEADER, RESULT } from '../attest/header.mjs';
 import { ApiError, SEED } from './core.mjs';
+import { portraitIn, REFUSALS } from './rekognition.mjs';
 
 const COOKIE = '_identity_idp_session';
 const token = (n = 32) => randomBytes(n).toString('base64url');
@@ -131,7 +132,7 @@ function olderThan(version, minimum) {
   return false;
 }
 
-export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, now = () => Date.now() }) {
+export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, faceCheck = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, now = () => Date.now() }) {
   const sessions = new Map();
   const captures = new Map();
   const waiting = new Map();
@@ -619,6 +620,12 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
             if (native === 'digital_id') {
               return sendJson(200, { nonce, expires_in: 300, digital_id: { apple_identity_document: true, openid4vp_dc_api: { request: JSON.stringify({ requests: [{ protocol: 'openid4vp-v1-unsigned', data: { response_type: 'vp_token', response_mode: 'dc_api.jwt', nonce, mock: true } }] }) } } });
             }
+            if (native === 'passport_chip/selfie' && capture.portrait && faceCheck) {
+              const begun = await faceCheck.begin();
+              if (!begun.ok) return refuse('selfie_unavailable');
+              capture.live = begun.capture.session_id;
+              return sendJson(200, { nonce, expires_in: 180, capture: begun.capture });
+            }
             if (native === 'passport_chip/selfie') return capture.portrait ? sendJson(200, { nonce, expires_in: 300, ...(selfieVendor ? { capture: { kind: selfieVendor, session_id: token(8) } } : {}) }) : refuse('chip_read_missing');
             session.chip.challenge = token(32);
             const hint = masked(account.email);
@@ -658,6 +665,19 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
             if (!fresh) return refuse('nonce');
             if (!capture.portrait) return refuse('chip_read_missing');
             capture.faces = (capture.faces ?? 0) + 1;
+            if (faceCheck) {
+              const live = capture.live;
+              capture.live = null;
+              const sent = body.selfie?.liveness;
+              if (capture.faces > 3) return sendJson(429, { error: 'rate_limited' });
+              if (!live || sent?.provider !== faceCheck.kind || (sent.session_id !== undefined && sent.session_id !== live) || body.selfie?.image !== undefined) return refuse('selfie_malformed');
+              const verdict = await faceCheck.judge(live, capture.chipPortrait, typeof sent.acted === 'string' ? sent.acted : undefined);
+              if (verdict.outcome !== 'match') return refuse(REFUSALS[verdict.outcome] ?? 'selfie_unavailable');
+              capture.portrait = false;
+              capture.chipPortrait = null;
+              capture.result = { ...capture.result, selfie: faceCheck.kind, prompts: faceCheck.kind };
+              return sendJson(200, { verified: true });
+            }
             const image = Buffer.from(String(body.selfie?.image ?? ''), 'base64');
             if (!image.length || image.length > 4 * 1024 * 1024) return refuse('selfie_malformed');
             const said = /^acted-face:(\w+)$/.exec(image.toString('latin1'))?.[1];
@@ -704,6 +724,8 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           if (refuseChip) return refuse(refuseChip);
           capture.result = { success: true, passive_authentication: 'not_checked' };
           capture.portrait = selfie;
+          const dg2 = groups.find(([number]) => number === '2')?.[1];
+          capture.chipPortrait = selfie && faceCheck && dg2 ? (portraitIn(dg2) ?? faceCheck.placeholder?.(dg2) ?? null) : null;
           capture.claims = claims;
           if (!capture.inApp) idp.acceptChipEvidence(capture.bearer, claims);
           return sendJson(200, { verified: true, ...(portrait || selfie ? { next: 'selfie' } : {}) });

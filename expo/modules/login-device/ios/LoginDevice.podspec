@@ -13,4 +13,7 @@ Pod::Spec.new do |s|
   s.frameworks = 'Security', 'LocalAuthentication', 'DeviceCheck', 'CryptoKit', 'PassKit', 'UIKit', 'AVFoundation', 'Vision', 'CoreImage', 'AuthenticationServices'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
   s.source_files = '**/*.{h,m,mm,swift}'
+  if ENV['LOGIN_FACE_LIVENESS'] == 'rekognition'
+    spm_dependency(s, url: 'https://github.com/aws-amplify/amplify-ui-swift-liveness', requirement: { kind: 'upToNextMinorVersion', minimumVersion: '1.7.0' }, products: ['FaceLiveness'])
+  end
 end

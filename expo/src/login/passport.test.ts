@@ -252,3 +252,10 @@ test('the app names a copy check only as the server’s list does', async () => 
   assert.ok(sent.length > 0);
   for (const check of sent) assert.ok((COPY_CHECKS as string[]).includes(check.method), check.method);
 });
+
+test('every way the face step can be refused has a title of its own', () => {
+  const codes = Object.keys(EN.refused).filter((code) => code.startsWith('selfie_'));
+  assert.deepEqual(Object.keys(EN.faceRefused).sort(), codes.sort());
+  assert.equal(new Set(Object.values(EN.faceRefused)).size, codes.length);
+  for (const title of Object.values(EN.faceRefused)) assert.ok(title.split(' ').length <= 4, title);
+});
