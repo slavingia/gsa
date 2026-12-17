@@ -20,6 +20,11 @@ export function faultIn(search: string, allowed = process.env.EXPO_PUBLIC_LOGIN_
 
 const fault = faultIn(typeof location === 'undefined' ? '' : location.search);
 
+export function paceIn(search: string, allowed = process.env.EXPO_PUBLIC_LOGIN_ALLOW_LOCAL === '1') {
+  const number = (name: string) => (allowed ? Math.min(60000, Number(new RegExp(`[?&]${name}=(\\d+)`).exec(search)?.[1] ?? 0)) : 0);
+  return { step: number('pace') ? number('pace') / PACE.length : 260, stall: number('stall') };
+}
+
 export const available = async (): Promise<Reader> => (fault === 'no_reader' ? 'none' : fault === 'off' ? 'off' : 'ready');
 
 export const openSettings = async () => false;
@@ -59,13 +64,15 @@ export function emulate(kind: Emulated | null, options?: ReadOptions): Promise<C
   return readPassport(send, key, [SAMPLE_ANCHOR], undefined, undefined, options);
 }
 
+const pace = paceIn(typeof location === 'undefined' ? '' : location.search);
+
 let reads = 0;
 
 export const read = async (_key: ChipKey | null, onProgress: Progress, options?: ReadOptions): Promise<ChipRead> => {
   const kind = fault === 'once' ? (reads++ ? null : 'moved') : fault;
   for (const [step, fraction] of kind && kind !== 'moved' ? PACE.slice(0, 1) : PACE.slice(0, kind ? 3 : PACE.length)) {
     onProgress(step, fraction);
-    await new Promise((done) => setTimeout(done, 260));
+    await new Promise((done) => setTimeout(done, pace.step + (step === 'photo' && fraction === 0.5 ? pace.stall : 0)));
   }
   return emulate(kind, options);
 };

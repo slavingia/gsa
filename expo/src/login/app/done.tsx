@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Platform, View } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { feel } from '../../feel';
 import { on } from '../../flags';
@@ -8,7 +8,8 @@ import { account } from '../account';
 import { createPasskey, passkeys } from '../device';
 import type { PasskeyOffer } from '../handoff';
 import { arrival, finishing, server } from '../session';
-import { Booklet, Button, ScanBooklet, Screen } from '../ui';
+import { Booklet } from '../book';
+import { Button, Screen } from '../ui';
 import { W } from '../words';
 
 export default function Done() {
@@ -54,11 +55,7 @@ export default function Done() {
     };
     const passport = finished.from === 'passport';
     const harness = passport && Platform.OS === 'web';
-    const booklet = passport ? (
-      <View style={{ flex: 1 }}>
-        <ScanBooklet phase="verified" />
-      </View>
-    ) : <Booklet stamped />;
+    const booklet = <Booklet stamped />;
     if (onward) {
       return (
         <Screen harness={harness} title={W.done.checked} line={finished.acted ? W.done.acted : W.done.sent} action={<Button label={W.done.onward} onPress={() => router.replace('/page')} />}>

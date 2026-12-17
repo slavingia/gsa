@@ -21,9 +21,10 @@ import { localReader } from '../local';
 import { available, classify, emulated, openSettings, read, type Reader } from '../reader';
 import { APP_VERSION, arrival, arrive, finish, server } from '../session';
 import { TRIAL, tryAttest } from '../trial';
-import { Booklet, Button, ScanBooklet, Screen } from '../ui';
+import { Book, BookGround, Booklet, percentOf, useBook, type Phase } from '../book';
+import { Button, Screen } from '../ui';
 import { ServerError } from '../wire';
-import { W } from '../words';
+import { fill, W } from '../words';
 import { attestor } from '../device';
 
 type Step = Parameters<Progress>[0];
@@ -65,6 +66,12 @@ export default function Passport() {
   const [step, setStep] = useState<'opening' | 'page' | 'found' | 'type' | 'check'>(on('mrzCamera') && cameras ? 'opening' : 'type');
   const opened = useCallback(() => setStep((now) => (now === 'opening' ? 'page' : now)), []);
   const [seen, setSeen] = useState<MrzKey | null>(null);
+  const [ending, setEnding] = useState<'read' | 'settle' | null>(null);
+  const closed = useRef<(() => void) | null>(null);
+  const onClosed = useCallback(() => closed.current?.(), []);
+  const scanning = step === 'opening' || step === 'page';
+  const phase: Phase = ending ?? (busy ? 'reading' : scanning ? step : 'found');
+  const scan = useBook({ phase, progress: busy?.progress, onOpen: opened, onClosed });
   const [accept] = useState(() => steady(3));
   const look = useCallback(
     (lines: string[]) => {
@@ -143,6 +150,13 @@ export default function Passport() {
     };
     let result: string | null = null;
     let inDate: boolean | null = null;
+    let lifted: Promise<void> | null = null;
+    const shut = (how: 'read' | 'settle') =>
+      new Promise<void>((done) => {
+        closed.current = done;
+        setEnding(how);
+        setTimeout(done, 6000);
+      });
     const saveTrial = () => {
       if (!TRIAL) return;
       saveReport(reportOf({
@@ -176,8 +190,10 @@ export default function Passport() {
       holdCover(false);
       lap('send');
       inDate = /^\d{6}$/.test(chip.mrz.expiryDate) ? expiry(chip.mrz.expiryDate) >= new Date() : null;
-      setBusy({ line: W.passport.sending, progress: 0.94 });
+      setBusy({ line: W.passport.lift, progress: 0.94 });
+      lifted = shut('read');
       const sent = await to.submit(session.uuid, evidenceFrom(chip, live.nonce, live.portrait));
+      await lifted;
       lap('done');
       result = sent.verified ? 'verified' : `refused:${sent.code}`;
       if (sent.verified) {
@@ -197,6 +213,7 @@ export default function Passport() {
       if (!said) tries.current -= 1;
       else record.errors.push(said.kind === 'ended' && error instanceof ServerError ? error.code : said.kind);
       result = said ? `failed:${said.kind}` : null;
+      await (lifted ?? shut('settle'));
       setFailed(said);
       if (said) feel('end', 'warning');
     }
@@ -206,6 +223,7 @@ export default function Passport() {
     saveTrial();
     if (chip) forget(chip);
     setBusy(null);
+    setEnding(null);
   };
 
   const stopped = failed?.kind === 'ended' ? failed : reader === 'none' ? shownFor('no_reader') : reader === 'off' ? shownFor('off') : busy ? null : failed;
@@ -237,17 +255,18 @@ export default function Passport() {
             primary
           )
         }>
-        <ScanBooklet phase="failed" />
+        <Booklet />
       </Screen>
     );
   }
-  const scanning = step === 'opening' || step === 'page';
   const typing = typed && !busy && !away;
   const edit = (set: (text: string) => void) => (text: string) => {
     if (step === 'check') setStep('type');
     set(text);
   };
-  const title = scanning ? W.passport.scanPage : busy || typed ? W.passport.scan : W.passport.found;
+  const title = ending === 'read' ? W.passport.chipRead : busy ? W.passport.readingChip : scanning ? W.passport.scanPage : typed ? W.passport.scan : W.passport.found;
+  const booked = !typed || !!busy;
+  const label = ending === 'read' ? W.passport.chipRead : busy ? fill(W.passport.reading, String(percentOf(busy.progress))) : step === 'page' ? W.passport.framed : step === 'opening' ? W.passport.booklet : W.passport.open;
   const line = busy ? busy.line : scanning ? slow ? W.passport.slow : W.passport.fit : TRIAL ? W.passport.trial : typed ? W.passport.type : W.passport.place;
   const action = busy ? null : scanning ? (
     <Button outline label={W.passport.typeInstead} onPress={() => setStep('type')} />
@@ -255,12 +274,11 @@ export default function Passport() {
     <Button label={emulated ? W.passport.readTest : W.passport.read} disabled={!filled || reader === null} onPress={go} />
   );
   return (
-    <Screen harness={emulated} title={title} line={line} alert={typing && step === 'check' ? W.failure.wrong_key[1] : null} action={action}>
-      {typed && !busy ? <Booklet compact /> : (
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <ScanBooklet phase={scanning ? step : 'phone'} progress={busy?.progress} onOpen={opened} />
-          {step === 'page' ? (
-            <View style={{ width: 300, flex: 1, maxHeight: 200, marginVertical: short ? 12 : 32, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)' }}>
+    <Screen harness={emulated} title={title} line={line} alert={typing && step === 'check' ? W.failure.wrong_key[1] : null} action={action} ground={booked ? <BookGround scan={scan} /> : null} art={booked ? <Book scan={scan} label={label} /> : null}>
+      {!booked ? <Booklet compact /> : (
+        <View style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center' }}>
+          {step === 'page' && !busy ? (
+            <View style={{ width: 300, flex: 1, maxHeight: 200, marginVertical: short ? 10 : 20, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)' }}>
               <Camera mode="text" active={!away} onText={look} onState={(state) => state !== 'ready' && setStep('type')} style={{ flex: 1 }} />
               <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8, height: 44, borderRadius: 8, borderWidth: 2, borderColor: '#FBBF24', pointerEvents: 'none' }} />
             </View>

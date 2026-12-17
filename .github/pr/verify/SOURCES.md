@@ -162,6 +162,15 @@ What the passport reader and the evidence check are tested with, and under what 
 | An emulated chip with its own made-up country certificate, signer, keys and holder | `emulator.ts`, `sample.ts`, most reader tests, the browser harness | Made in this repo by `scripts/make_chip.ts`. Belongs to no country and no person |
 | Country signing certificates of real states | `masterlist.ts`, `trust.test.ts` | The German (BSI) and Dutch (npkd.nl, CC BY 4.0) master lists; see `expo/src/chip/COVERAGE.md`. These are public certificates of issuing states, not anyone’s passport data |
 
+### The pictures on the scan screen
+
+The passport scan screen in the production profile shows pictures of a passport book: its cover, a mask of the cover’s foil, and six inner visa pages (pages 8, 9, 17, 18, 28 and 29). They are in `expo/assets/passport/`.
+
+- **Where they came from.** Sahil supplied them on 2026-12-17, from his own Motion artifact “Passport chip scan”. We do not know where the photographs were taken or who took them, so no licence is recorded for them here.
+- **Review.** The State Department has not reviewed or approved their use. Nothing in the app or this repo says otherwise.
+- **What was checked.** Each of the eight files was looked at before it was committed. None shows a person’s name, a portrait, a document number belonging to a person, a machine readable zone, a signature or a barcode. The six inner pages each carried a perforated specimen number at the foot (“A1234567A”, mirrored on left-hand pages); the bottom 86 of 626 pixel rows of each page were blurred so no number can be read in the copies here. The cover and the foil mask are unchanged.
+- **What is drawn, not photographed.** The photo page shown at the camera step is a drawing with a blank oval, bars and two rows of marks, with no letters. The small eagle in the page corners and the chip mark are drawn by the app.
+
 Looked for and not used:
 
 - **A public, complete specimen chip** (data groups, a security object and the test country certificate that signed it, all fictitious). None was found. BSI TR-03105 part 5.1 describes test certificate profiles, and part 3.2 says the document vendor makes the keys and certificates for a conformity test and hands them to the lab; neither publishes files. So the signature and chain checks are still tested only against the chip this repo makes for itself and the real master lists.
