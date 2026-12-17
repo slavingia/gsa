@@ -1,5 +1,7 @@
 import type { ChipRead } from '../chip/reader';
 
+export const REPORT = 'passport-read-result.json';
+
 export type Attested = { supported: boolean; enrolled: boolean | null; asserted: boolean | null; ms: number | null };
 
 export type Report = {
@@ -21,7 +23,7 @@ export type Report = {
   outcome: string | null;
 };
 
-export type Taken = {
+type Taken = {
   app: Report['app'];
   lines: Report['lines'];
   attempts: number;

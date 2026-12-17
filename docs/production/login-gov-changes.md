@@ -34,7 +34,7 @@ GET /api/verify/passport_chip?document-capture-session=<uuid>          X-Login-A
 -> 404 no such session, or it has expired        -> 410 cancelled        -> 429 rate limited
 ```
 
-The app keeps the cookie and sends it back with the `POST`; a nonce is only good from the client that asked for it. Two optional keys may ride on the `200`: `"portrait": true` (include data group 2, see below) and `"digital_id": { … }` (which wallet presentations this server can check, see below).
+The app keeps the cookie and sends it back with the `POST`. Only the client that asked for a nonce can use it. The `200` may include `"portrait": true` to request data group 2 and a masked `account` for the welcome. The app asks about wallet presentations separately at `/api/verify/digital_id`.
 
 The app then reads the chip, and sends:
 
@@ -47,7 +47,6 @@ POST /api/verify/passport_chip          Content-Type: application/json, X-Login-
   "data_groups": { "1": "<base64 DG1>", "14": "<base64 DG14>", "15": "<base64 DG15>" },
   "device": { "access": "PACE" | "BAC", "clone_checks": [ { "method": "Active Authentication" | "Chip Authentication" | "Chip Authentication mapping", "ok": true } ] },
   "active_authentication": { "signature": "<base64>" }     present when the chip has DG15
-  "digital_id": { "format": "…", "response": "…" }          optional
 }
 -> 200 { "verified": true }          may add "next": "selfie"
 -> 422 { "verified": false, "error": "<code>" }
@@ -56,7 +55,7 @@ POST /api/verify/passport_chip          Content-Type: application/json, X-Login-
 
 - `data_groups` holds only the groups the chip has among 1, 14 and 15, and `"2"` (the photo) only when the server asked with `portrait: true`.
 - The answer carries no personal data and no address to go to. The app shows “Return to your browser” itself. The name and date of birth go into the `DocumentCaptureSession` result, where the browser’s signed-in session reads them as it does after a photo upload.
-- `error` is one of `attestation`, `nonce`, `clone_check`, `active_authentication`, `data_group_hash`, `signature`, `untrusted`, `expired_certificate`, `revoked`, `mrz`, `expired_document`, `unsupported_document`, `data_group_missing`, `portrait_missing`, `malformed`, `chip_read_missing`, or a code starting with `digital_id`. The app has a sentence for each (`REFUSED` in `expo/src/login/handoff.ts`) and a general one for a code it does not know. A missing attestation header is `422` with `attestation`.
+- `error` is one of `attestation`, `nonce`, `clone_check`, `active_authentication`, `data_group_hash`, `signature`, `untrusted`, `expired_certificate`, `revoked`, `mrz`, `expired_document`, `unsupported_document`, `data_group_missing`, `portrait_missing`, `malformed` or `chip_read_missing`, with additional codes below. The passport screen uses the headings in `chipRefusal` in `expo/src/login/words.ts` and falls back to “Passport scan rejected”. A missing attestation header is `422` with `attestation`.
 - No authenticity token: the request does not act on an account session.
 
 **Attestation.** The header is the one described further down, with one difference: `client_data.challenge` is the chip nonce itself, not a value from `/api/internal/app_attestation/challenge`. `client_data` also signs the method, the path and the SHA-256 of the exact JSON body, so it covers the evidence. This is the request where attestation matters most: the server can check the country’s signature itself, but only the phone can check that the chip is not a copy.
@@ -67,7 +66,7 @@ POST /api/verify/passport_chip          Content-Type: application/json, X-Login-
 - **One phone per link.** The first `GET` for a capture session claims it for that client through the session cookie. Another client’s `GET`, or a `POST` from a client that did not claim: `409` `{ "error": "claimed" }`. The claiming client may `GET` again for a fresh nonce.
 - **No redirects.** The app refuses a redirect on `/api/verify/…` and `/api/internal/app_attestation/challenge`. These routes must answer directly.
 - **What the chip offers is read from the signed security object, not from the app.** Data group 15 in the hash list means Active Authentication is offered; data group 14 holding a Chip Authentication identifier means Chip Authentication is offered. A listed data group 14 or 15 must be sent (`data_group_missing`); the app always sends both when the chip has them. The app names a copy check in exactly three ways, the server’s `PassportChip::CopyChecks::METHODS`: `Active Authentication`, `Chip Authentication`, `Chip Authentication mapping`; any other name is ignored, and `ok` must be the JSON boolean `true`. **Active Authentication:** the app’s entry is ignored; when data group 15 is listed the signature must verify (`active_authentication`). **Chip Authentication and the mapping:** taken on the attested app’s word; an entry of either that is not `ok` is refused (`clone_check`), and when signed data group 14 advertises Chip Authentication one of the two must be reported as passed (`clone_check`). A passed mapping with nothing signed counts as a copy check. **Nothing at all:** refused with `copy_check_unavailable` unless the server’s `passport_chip_without_copy_check_accepted` is on (default off). The one U.S. passport read so far is such a chip. The mock’s `withoutCopyCheck` plays the setting; the mock does not parse the security object, so it takes a sent data group 14 as advertising Chip Authentication and a sent data group 15 as Active Authentication offered.
-- **Limits and codes.** Security object 32 KB, each data group 256 KB, 1 MB in all, data group keys `1` to `16` (`malformed`). New refusals: `copy_check_unavailable`, `revocation_unavailable`, `unsupported`, `unsupported_key`. The app has a sentence for each and a general one for any code it does not know.
+- **Limits and codes.** Security object 32 KB, each data group 256 KB, 1 MB in all, data group keys `1` to `16` (`malformed`). New refusals: `copy_check_unavailable`, `revocation_unavailable`, `unsupported`, `unsupported_key`. For `copy_check_unavailable` the app says “Can’t use this passport” and “No copy check. Use the site.”
 - **`Accept-Language`** on the same calls. The app’s own sentences are English only.
 - **A check the phone cannot make.** If the phone meets an Active Authentication key of a kind it does not know, it reports that entry as not `ok` and still forwards the signature. The server judges the signature itself, so the read is not refused for the app’s entry (fork PR #2, `b46bf98`).
 
@@ -125,7 +124,7 @@ Two cautions about the labels:
 
 ### The camera reads the two lines; nothing of the page is sent
 
-Before the chip read the app points the camera at the photo page and reads the two machine-readable lines, in place of typing three fields. This changes nothing on the wire. The recognised text is checked on the phone (`expo/src/chip/mrz-scan.ts`: every check digit, the same reading on three frames in a row), the passport number, date of birth and expiry date become the chip’s access key, and they are dropped when the read ends. No frame and no picture of the page is stored or sent. “Type it instead” stays for pages that will not read.
+The passport opens and outlines the two lines the camera needs on the photo page, and the app asks for the camera only after that. When the app says “Found it”, the pages turn to the back of the book, the person rests the phone on the back cover and taps “Read the chip”. The closing motion waits for the server’s answer to the evidence, so a refusal never follows a success animation. This changes nothing on the wire. The recognised text is checked on the phone (`expo/src/chip/mrz-scan.ts`: every check digit, the same reading on three frames in a row), the passport number, date of birth and expiry date become the chip’s access key, and the app clears them on success or after more than a minute away from the form. No frame and no picture of the page is stored or sent. “Type it instead” stays for pages that will not read. After a wrong key, “Check details” returns to typing and preserves any entries for correction.
 
 ### The face picture
 

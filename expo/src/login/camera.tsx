@@ -19,10 +19,8 @@ export type CameraProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-type Held = { capture(): Promise<string> };
-
 type NativeProps = ViewProps & {
-  ref?: Ref<Held>;
+  ref?: Ref<CameraHandle>;
   mode: 'text' | 'face';
   active: boolean;
   onText?: (event: { nativeEvent: { lines: string[] } }) => void;
@@ -36,10 +34,17 @@ const Native = built ? requireNativeView<NativeProps>('LoginDevice', 'CaptureVie
 
 export const cameras = built;
 
+export type Access = 'granted' | 'ask' | 'denied';
+
+export const access = async (): Promise<Access> => {
+  const native = requireOptionalNativeModule<{ cameraAccess?: () => Promise<Access> }>('LoginDevice');
+  return native?.cameraAccess ? native.cameraAccess() : 'granted';
+};
+
 export const acted = false;
 
 export const Camera = forwardRef<CameraHandle, CameraProps>(function Camera({ mode, active, onText, onFace, onState, style }, handle) {
-  const view = useRef<Held | null>(null);
+  const view = useRef<CameraHandle | null>(null);
   useImperativeHandle(handle, () => ({ capture: () => (view.current ? view.current.capture() : Promise.reject(new Error('The camera is not ready.'))) }), []);
   if (!Native) return <View style={style} />;
   return (

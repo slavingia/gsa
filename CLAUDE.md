@@ -17,6 +17,8 @@ This repo is a static page (`index.html`) with its images, textures and fonts un
 - Its name is “Login” and its look is Login.gov’s: the welcome is the concept’s (denim, white wordmark, four agency seals) from `src/login/marks.tsx` and `src/login/ui.tsx`. It must not imply that Login.gov, GSA, Apple or Google has agreed to it. Wallets are named in words only.
 - The production welcome follows the IRS app’s welcome: the launch mark travels to its place and the buttons arrive after it (`src/login/app/index.tsx`). The native launch image, the web boot mark written by `check-login-bundle.mjs --prune`, and frame one of the app must stay the same mark at the same size and place. Reduce Motion cuts to the final layout.
 - Production screens carry a title of a few words, at most one short line and one primary button. Explanations go in `docs/production/`, not on a screen.
+- The passport scan screen uses the real passport’s look, with moving pages and a glint on the cover’s foil (Sahil, 2026-12-17). That is an exception to “keep card surfaces still” for this screen only (`src/login/book.tsx`, geometry in `src/login/riffle.ts`). Its pictures are in `expo/assets/passport/`; the source ledger says where they came from and what was blurred. Do not add a picture that shows a person’s data.
+- The scan follows the real order (Sahil, 2026-12-17): the cover opens, then the camera is asked for; lines read, the pages turn to the back cover; the read is calm under the system sheet; and the closing motion and chip glow play only when the server accepts the evidence. Keep the phase-to-timeline rules in `advance` in `riffle.ts`, where they are tested. After changing the passport path, run `uv run --with playwright python expo/scripts/faults.py` against a fresh `export:login` built with `EXPO_PUBLIC_LOGIN_SERVER=http://127.0.0.1:4383 EXPO_PUBLIC_LOGIN_ALLOW_LOCAL=1`; when a failure’s words change, change its expectation there too.
 - The wallet button is the first button and nothing real backs it yet. On iPhone it is Apple’s own `PKIdentityButton`, shown only when the server advertises the format and `canRequestDocument` says yes, as Apple’s guidelines require; on Android it is always shown and falls through to the chip read with one line. Keep that honest in code and docs.
 - One exception to “wallets in words only, no logos” (Sahil, 2026-12-15): the production profile’s iPhone build renders Apple’s SDK button, which carries Apple’s own artwork. Nothing else does. The browser build draws a words-only stand-in and must say it is one.
 - Say what has run where. The native module in `expo/modules/login-device` has never been compiled into an app; `attest/` has only seen chains made for its tests.
@@ -144,11 +146,10 @@ Any PR that changes how a screen or the page looks puts before and after screens
 
 - Show each changed screen as a pair: before on the left, after on the right.
 - Mark screens that did not exist before as new, and show them alone.
-- Use images already in the repo, pinned to a commit so they never change:
-  `https://github.com/slavingia/gsa/raw/<full commit SHA>/assets/screens/<name>.webp`.
-  Before uses the base commit, after uses a commit on the PR branch. This form of address is the one that loads while the repo is private.
-- Put them in an HTML table with `width="260"` on each image so two fit side by side.
-- If a later push changes a screen again, update the after image in the description.
-- Pictures made only for the PR, such as a crop of the page, go under `.github/pr/<PR number>/` and are pinned the same way.
-- A still cannot show motion. A PR that changes how something moves also shows a short clip of that moment, as a GIF under `.github/pr/<PR number>/`.
+- Publish screenshots and clips as pull request artifacts (Sahil, 2026-12-17), not as files committed under `.github/pr/`: write a Markdown report that names the pictures by relative path and run `gh pr-artifact publish <PR> -R slavingia/gsa --name <name> --body-file report.md --attach ./<file> ...` after the final push. `gh pr-artifact list <PR> -R slavingia/gsa --json number,name,url` gives each artifact's address.
+- The description embeds the main picture or clip and each before and after pair directly, using the attachment addresses in the published artifact's body (`gh pr-artifact view <PR> <N> -R slavingia/gsa --json body --jq .body`), and links the artifacts for the rest.
+- Put pairs in an HTML table with `width="260"` on each image so two fit side by side.
+- If a later push changes a screen again, publish the artifact again and update the description.
+- A still cannot show motion. A PR that changes how something moves also shows a short clip of that moment, as a GIF or a video in the artifact and in the description.
+- Screens of the page that the site itself uses stay in `assets/screens/`. Folders already under `.github/pr/` stay as they are; older descriptions point at them.
 - This repo began in another GitHub account, which no longer exists, and pull request numbers started again at 1 here. `.github/pr/old-repo/` holds the pictures from the pull requests there.

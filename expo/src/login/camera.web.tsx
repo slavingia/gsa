@@ -4,13 +4,22 @@ import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 import { Txt } from '../components/ui';
 import { PERSON, ZONE } from './acted';
-import type { CameraHandle, CameraProps } from './camera';
+import type { Access, CameraHandle, CameraProps } from './camera';
 
-export type { CameraHandle, CameraProps, CameraState } from './camera';
+export type { Access, CameraHandle, CameraProps, CameraState } from './camera';
 
 export const cameras = true;
 
 export const acted = true;
+
+export function accessIn(search: string, allowed = process.env.EXPO_PUBLIC_LOGIN_ALLOW_LOCAL === '1'): Access {
+  const asked = allowed ? /[?&]camera=(ask|denied)/.exec(search)?.[1] : null;
+  return asked === 'ask' || asked === 'denied' ? asked : 'granted';
+}
+
+const asked = accessIn(typeof location === 'undefined' ? '' : location.search);
+
+export const access = async (): Promise<Access> => asked;
 
 const LINES = [ZONE.slice(0, 44), ZONE.slice(44)];
 const YAW = { left: -26, right: 26, straight: 0 };
@@ -53,7 +62,7 @@ export const Camera = forwardRef<CameraHandle, CameraProps>(function Camera({ mo
     );
   }
   return (
-    <View style={[{ overflow: 'hidden', backgroundColor: '#EDE9DF', padding: 12, justifyContent: 'space-between' }, style]}>
+    <View aria-hidden style={[{ overflow: 'hidden', backgroundColor: '#EDE9DF', padding: 12, justifyContent: 'space-between' }, style]}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Face size={62} />
         <View style={{ gap: 3 }}>
