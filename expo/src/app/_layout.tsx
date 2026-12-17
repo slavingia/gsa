@@ -228,6 +228,7 @@ function Routes() {
       <Stack.Screen name="license-scan" options={{ title: 'Read a license barcode' }} />
       <Stack.Screen name="idp" options={{ title: 'Login.gov account', animation: sheet }} />
       <Stack.Screen name="idp-account" options={{ title: 'Your account' }} />
+      <Stack.Screen name="idp-approve" options={{ title: 'Sign-in request', animation: sheet }} />
       <Stack.Screen name="account" options={{ title: 'Account', animation: sheet }} />
       <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
     </Stack>

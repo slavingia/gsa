@@ -71,6 +71,8 @@ export function createApp(options = {}) {
     if (pathname.startsWith('/api/v1/account/connected_services/') && method === 'DELETE') return idp.revokeService(bearer(request), decodeURIComponent(pathname.split('/').pop()));
     if (pathname === '/api/v1/account/remembered_devices' && method === 'DELETE') return idp.forgetDevices(bearer(request));
 
+    if (method === 'POST' && pathname === '/api/v1/app/approvals/pending') return idp.pendingApprovals(await body(request));
+    if (method === 'POST' && pathname.startsWith('/api/v1/app/approvals/')) return idp.answerApproval(decodeURIComponent(pathname.split('/').pop()), await body(request));
     if (method === 'GET' && pathname === '/mock/inbox') return idp.mockInbox();
     if (method === 'GET' && pathname === '/mock/events') return { notice: 'Mock only. Stands in for the analytics events the server logs.', events: idp.events.slice(-100) };
 
@@ -143,7 +145,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const frontend = process.env.IDP_FRONTEND ?? 'http://localhost:8081/';
   const origins = (process.env.IDP_ORIGINS ?? 'http://127.0.0.1:8081').split(',').filter(Boolean);
   const issuer = `http://127.0.0.1:${port}`;
-  createServer(createApp({ issuer, frontend, origins })).listen(port, '127.0.0.1', () => {
+  createServer(createApp({ issuer, frontend, origins, sms: ['on', 'existing', 'off'].includes(process.env.MOCK_SMS) ? process.env.MOCK_SMS : 'on' })).listen(port, '127.0.0.1', () => {
     console.log(`Mock identity provider API on ${issuer} (invented accounts, nothing real)`);
     console.log(`Login.gov front end expected at ${frontend}`);
     console.log(`Messages and codes: ${issuer}/mock/inbox`);

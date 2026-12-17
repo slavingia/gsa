@@ -4206,6 +4206,95 @@ def readers(w: Wallet):
         w.tap_label("Close")
 
 
+def no_text(w: Wallet):
+    """Signing in with the app answering instead of a text: one page is the phone, a second is the sign-in screen."""
+    import json
+    import urllib.request
+
+    page = w.page
+    node = shutil.which("node") or sys.exit("The sign-in screens are checked against idp-mock, which needs node on the PATH.")
+    env = {**os.environ, "IDP_PORT": "4180", "AGENCY_PORT": "4190", "IDP_FRONTEND": w.url, "IDP_ORIGINS": "", "MOCK_SMS": "existing"}
+    mock = subprocess.Popen([node, os.path.join(os.path.dirname(BUILD), "idp-mock", "server.mjs")], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    sent = lambda: json.load(urllib.request.urlopen("http://127.0.0.1:4180/mock/inbox"))["sent"]
+
+    def sign_in(p):
+        p.goto(w.url + "?start=api")
+        p.get_by_text("Hold to choose a person").wait_for(state="detached")
+        p.get_by_text("Sign in", exact=True).locator("visible=true").last.click()
+        p.get_by_label("Fill in Jordan Rivera · authentication app", exact=True).locator("visible=true").last.click()
+        p.get_by_role("button", name="Sign in").locator("visible=true").last.click()
+
+    def number(p):
+        label = p.locator('[aria-label^="Your number is"]').locator("visible=true").last
+        label.wait_for()
+        return label.get_attribute("aria-label").split()[-1]
+
+    try:
+        page.wait_for_timeout(800)
+        page.set_viewport_size({"width": 390, "height": 844})
+        # The phone: sign in the old way once, and add the app.
+        sign_in(page)
+        w.see("Code from your authentication app")
+        w.visible(page.get_by_text("Use code", exact=False)).click()
+        w.tap("Continue", wait=800)
+        w.tap("Manage your account", wait=800)
+        w.see("Stop relying on text messages")
+        w.step("account asks to move off text messages", 400)
+        w.tap("Stop relying on text messages", wait=800)
+        w.expect("a phone number can no longer be added", page.get_by_text("Text message", exact=True).count(), 0)
+        w.tap("Login.gov app", wait=600)
+        w.see("It answers instead of a text message.")
+        w.step("add this phone", 400)
+        w.tap("Use this phone", wait=1200)
+        w.see("Sign-in method added")
+        w.tap("Back to your account", wait=900)
+        w.expect("the account no longer asks", page.get_by_text("Stop relying on text messages", exact=True).count(), 0)
+        w.tap("Sign-in requests", wait=900)
+        w.see("Nothing is waiting.")
+        w.see("Type this on the sign-in screen")
+        w.step("nothing waiting, and the offline code", 400)
+
+        # The sign-in screen, in a second page: the app is asked first, and it shows a number.
+        # A separate browser profile: the sign-in screen holds none of the phone's keys.
+        other = page.context.browser.new_context(viewport={"width": 390, "height": 844}).new_page()
+        problems = []
+        other.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
+        sign_in(other)
+        shown = number(other)
+        w.expect("the phone is told nothing in the alert", [m["text"] for m in json.load(urllib.request.urlopen("http://127.0.0.1:4180/mock/inbox"))["messages"] if m["kind"] == "push"], ["Login.gov: Is this you signing in?"])
+        page.bring_to_front()
+        w.see("Is this you signing in?")
+        w.expect("three numbers to choose from", page.get_by_role("button", name=re.compile(r"^Number \d\d$")).locator("visible=true").count(), 3)
+        w.step("the phone asks", 400)
+        page.get_by_role("button", name=f"Number {shown}").locator("visible=true").last.click()
+        w.see("This phone signed your answer. No code was typed and no text message was sent.")
+        w.step("the phone answered", 400)
+        other.bring_to_front()
+        other.get_by_text("You’re signed in", exact=True).locator("visible=true").last.wait_for()
+
+        # No: the sign-in stops and the sign-in screen says why.
+        other.get_by_text("Manage your account", exact=True).locator("visible=true").last.click()
+        other.get_by_role("button", name="Sign out").locator("visible=true").last.click()
+        sign_in(other)
+        number(other)
+        page.bring_to_front()
+        w.tap("Done", wait=600)
+        w.tap("Sign-in requests", wait=600)
+        w.see("Is this you signing in?")
+        w.tap("No, it’s not me", wait=600)
+        w.see("Nobody was let in.")
+        w.step("the phone said no", 400)
+        other.bring_to_front()
+        other.get_by_text("This sign-in was turned down in the app.", exact=True).locator("visible=true").last.wait_for()
+        w.expect("no text message was sent at any point", sent()["sms"], 0)
+        w.expect("the sign-in screen raised no errors", [p for p in problems if "403" not in p], [])
+        other.close()
+        page.bring_to_front()
+    finally:
+        mock.terminate()
+        mock.wait()
+
+
 def api(w: Wallet):
     page = w.page
     node = shutil.which("node") or sys.exit("The sign-in screens are checked against idp-mock, which needs node on the PATH.")
@@ -4361,6 +4450,7 @@ CASES = {
     "income": income,
     "readers": readers,
     "notices": notices,
+    "no-text": no_text,
     "api": api,
 }
 
