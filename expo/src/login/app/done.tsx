@@ -4,7 +4,6 @@ import { Linking, Platform, View } from 'react-native';
 
 import { feel } from '../../feel';
 import { on } from '../../flags';
-import { useShort } from '../../frame';
 import { account } from '../account';
 import { createPasskey, passkeys } from '../device';
 import type { PasskeyOffer } from '../handoff';
@@ -15,7 +14,6 @@ import { W } from '../words';
 export default function Done() {
   const [finished] = useState(finishing);
   const [session] = useState(arrival);
-  const short = useShort();
   const [saved, setSaved] = useState<'no' | 'busy' | 'yes'>('no');
   const [failed, setFailed] = useState<string | null>(null);
   const [offered, setOffered] = useState<PasskeyOffer | null>(null);
@@ -33,7 +31,6 @@ export default function Done() {
     if (!finished) router.replace('/');
   }, [finished]);
   if (!finished) return null;
-  const size = short ? 170 : 220;
   const outcome = finished.outcome;
   if (outcome.verified) {
     const offer = saved !== 'yes' ? offered : null;
@@ -61,7 +58,7 @@ export default function Done() {
       <View style={{ flex: 1 }}>
         <ScanBooklet phase="verified" />
       </View>
-    ) : <Booklet width={size} stamped />;
+    ) : <Booklet stamped />;
     if (onward) {
       return (
         <Screen harness={harness} title={W.done.checked} line={finished.acted ? W.done.acted : W.done.sent} action={<Button label={W.done.onward} onPress={() => router.replace('/page')} />}>
@@ -79,7 +76,7 @@ export default function Done() {
   const action = session ? <Button label={W.passport.scan} onPress={() => router.replace('/passport')} /> : <Button label={W.next.website} onPress={() => server && Linking.openURL(server.origin)} />;
   return (
     <Screen title={W.passport.refused} alert={outcome.error} action={action}>
-      <Booklet width={size} />
+      <Booklet />
     </Screen>
   );
 }

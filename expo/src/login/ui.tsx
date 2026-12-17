@@ -10,7 +10,7 @@ import { Tap } from '../components/motion';
 import { Stamp } from '../components/stamp';
 import { Texture } from '../components/texture';
 import { Txt } from '../components/ui';
-import { useFrame } from '../frame';
+import { useFrame, useShort } from '../frame';
 import { type } from '../theme';
 import { CLOSE_MS, DISTANCE, flip, LIFT_MS, OPEN_MS, PHONE_MS, travel } from './marks';
 import { fill, W as words } from './words';
@@ -148,18 +148,23 @@ function Jacket({ width, stamped }: { width: number; stamped?: boolean }) {
   );
 }
 
-export function Booklet({ width, stamped }: { width: number; stamped?: boolean }) {
+function BookletStamp({ width, height, delay }: { width: number; height: number; delay?: number }) {
+  return (
+    <View style={{ position: 'absolute', right: -width * 0.06, bottom: height * 0.03, transform: [{ rotate: '-8deg' }] }}>
+      <Stamp size={width * 0.36} fill="#FFFFFF" check="#12306B" delay={delay} />
+    </View>
+  );
+}
+
+export function Booklet({ compact, stamped }: { compact?: boolean; stamped?: boolean }) {
+  const width = (useShort() ? 170 : 220) - (compact ? 80 : 0);
   const height = (width * H) / W;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={stamped ? words.passport.verified : words.passport.booklet} style={{ width: width + 6, height: height + 6, transform: [{ rotate: '-3deg' }] }}>
       <View style={{ position: 'absolute', left: 6, top: 5, width, height, borderRadius: width * 0.05, backgroundColor: '#B9B19B', boxShadow: '0 14px 26px rgba(2,8,26,0.5)' }} />
       <View style={{ position: 'absolute', left: 3, top: 3, width, height, borderRadius: width * 0.05, backgroundColor: '#EFE8D6' }} />
       <Jacket width={width} stamped={stamped} />
-      {stamped ? (
-        <View style={{ position: 'absolute', right: -width * 0.06, bottom: height * 0.03, transform: [{ rotate: '-8deg' }] }}>
-          <Stamp size={width * 0.36} fill="#FFFFFF" check="#12306B" />
-        </View>
-      ) : null}
+      {stamped ? <BookletStamp width={width} height={height} /> : null}
     </View>
   );
 }
@@ -179,7 +184,7 @@ function Paper({ width, inside, framed }: { width: number; inside?: boolean; fra
   const height = (width * H) / W;
   return (
     <View style={{ width, height, borderRadius: width * 0.05, overflow: 'hidden', backgroundColor: '#142751' }}>
-      <Svg width={width} height={height} viewBox="0 0 176 250">
+      <Svg width={width} height={height} viewBox={`0 0 ${W} ${H}`}>
         <Rect x={inside ? 4 : -8} y={4} width={180} height={242} rx={7} fill={inside ? '#DEE6EB' : '#FAF6E9'} />
         {inside ? (
           <>
@@ -202,6 +207,8 @@ function Paper({ width, inside, framed }: { width: number; inside?: boolean; fra
   );
 }
 
+const percent = (progress: number) => Math.round(progress * 100);
+
 function Phone({ width, progress }: { width: number; progress?: number }) {
   const height = width * 1.92;
   const sewn = Math.round(STITCHES.length * (progress ?? 0));
@@ -219,7 +226,7 @@ function Phone({ width, progress }: { width: number; progress?: number }) {
       </Svg>
       {progress !== undefined ? (
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-          <Txt allowFontScaling={false} style={type(width * 0.21, width * 0.26, 700, '#FFFFFF')}>{Math.round(progress * 100)}%</Txt>
+          <Txt allowFontScaling={false} style={type(width * 0.21, width * 0.26, 700, '#FFFFFF')}>{percent(progress)}%</Txt>
         </View>
       ) : null}
       <View style={{ position: 'absolute', bottom: 5, width: width * 0.4, height: 3, borderRadius: 2, backgroundColor: '#93A3C0' }} />
@@ -288,7 +295,7 @@ export function ScanBooklet({ phase, progress, onOpen }: ScanProps) {
     return { transform: [{ translateX: away * frame.width * 0.65 }, { translateY: away * height * 0.32 }, { rotate: `${away * 12}deg` }] };
   });
   const leaf = { ...StyleSheet.absoluteFill, backfaceVisibility: 'hidden' } as const;
-  const label = closing ? words.passport.verified : progress !== undefined ? fill(words.passport.reading, String(Math.round(progress * 100))) : phase === 'page' ? words.passport.framed : phase === 'opening' ? words.passport.booklet : words.passport.open;
+  const label = closing ? words.passport.verified : progress !== undefined ? fill(words.passport.reading, String(percent(progress))) : phase === 'page' ? words.passport.framed : phase === 'opening' ? words.passport.booklet : words.passport.open;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: 2 * width, height, marginTop: phase === 'failed' ? 0 : gap }}>
       <Animated.View aria-hidden style={[StyleSheet.absoluteFill, book]}>
@@ -302,11 +309,7 @@ export function ScanBooklet({ phase, progress, onOpen }: ScanProps) {
           <Paper width={width} inside />
         </Animated.View>
         <Animated.View style={[{ position: 'absolute', left: width - 1, top: 4, bottom: 4, width: 2, borderRadius: 1, backgroundColor: '#B9B19B' }, rim]} />
-        {closing ? (
-          <View style={{ position: 'absolute', right: -width * 0.06, bottom: height * 0.03, transform: [{ rotate: '-8deg' }] }}>
-            <Stamp size={width * 0.36} fill="#FFFFFF" check="#12306B" delay={still ? 0 : end} />
-          </View>
-        ) : null}
+        {closing ? <BookletStamp width={width} height={height} delay={still ? 0 : end} /> : null}
       </Animated.View>
       {phase === 'phone' || (closing && !still) ? (
         <Animated.View aria-hidden style={[{ position: 'absolute', left: width * 1.22, top: height * 0.39 }, !still && phone]}>

@@ -14,8 +14,8 @@ import { on } from '../../flags';
 import { useShort } from '../../frame';
 import { Camera, cameras } from '../camera';
 import { holdCover } from '../cover';
-import { reportOf, type Attested } from '../diagnostics';
-import { refused, shown, shownFor, type Shown } from '../failures';
+import { reportOf, type Report } from '../diagnostics';
+import { covers, refused, shown, shownFor, type Shown } from '../failures';
 import { saveReport } from '../kept';
 import { localReader } from '../local';
 import { available, classify, emulated, openSettings, read, type Reader } from '../reader';
@@ -43,6 +43,8 @@ function forget(chip: ChipRead) {
   for (const file of Object.values(chip.raw.files)) file.fill(0);
 }
 
+type ScanRecord = Pick<Report, 'attempts' | 'errors' | 'lines' | 'attest'> & { opened: number; left: number };
+
 const SLOW_MS = 20000;
 const AWAY_MS = 60000;
 
@@ -59,7 +61,7 @@ export default function Passport() {
   const [slow, setSlow] = useState(false);
   const reading = useRef(false);
   const tries = useRef(0);
-  const taken = useRef({ attempts: 0, errors: [] as string[], lines: { source: 'typed' as 'camera' | 'typed' | 'emulated', ms: null as number | null }, opened: 0, left: 0, attest: null as Attested | null });
+  const taken = useRef<ScanRecord>({ attempts: 0, errors: [], lines: { source: 'typed', ms: null }, opened: 0, left: 0, attest: null });
   const [step, setStep] = useState<'opening' | 'page' | 'found' | 'type' | 'check'>(on('mrzCamera') && cameras ? 'opening' : 'type');
   const opened = useCallback(() => setStep((now) => (now === 'opening' ? 'page' : now)), []);
   const [seen, setSeen] = useState<MrzKey | null>(null);
@@ -83,10 +85,13 @@ export default function Passport() {
     setSeen(null);
   }, []);
 
+  const refreshReader = useCallback(() => {
+    available().then((found) => setReader(localReader() ?? found));
+  }, []);
   useEffect(() => {
     if (!session?.chip || !server) router.replace('/');
-    else available().then((found) => setReader(localReader() ?? found));
-  }, [session]);
+    else refreshReader();
+  }, [refreshReader, session]);
   useEffect(() => {
     if (TRIAL) tryAttest(attestor).then((result) => (taken.current.attest = result));
   }, []);
@@ -98,7 +103,7 @@ export default function Passport() {
   }, [step]);
   useEffect(() => {
     const watching = AppState.addEventListener('change', (state) => {
-      setAway(state !== 'active' && !reading.current);
+      setAway(covers(state, reading.current));
       if (state !== 'active') {
         if (!reading.current && !taken.current.left) taken.current.left = Date.now();
         return;
@@ -108,13 +113,13 @@ export default function Passport() {
         setStep((now) => (now === 'found' ? 'page' : now === 'check' ? 'type' : now));
       }
       taken.current.left = 0;
-      available().then((found) => setReader(localReader() ?? found));
+      refreshReader();
     });
     return () => {
       watching.remove();
       holdCover(false);
     };
-  }, [clear]);
+  }, [clear, refreshReader]);
   if (!session || !server) return null;
   const to = server;
 
@@ -138,9 +143,22 @@ export default function Passport() {
     };
     let result: string | null = null;
     let inDate: boolean | null = null;
+    const saveTrial = () => {
+      if (!TRIAL) return;
+      saveReport(reportOf({
+        app: { version: APP_VERSION, platform: Platform.OS, os: String(Platform.Version ?? ''), trial: true },
+        lines: record.lines,
+        attempts: record.attempts,
+        errors: record.errors,
+        ms: { ...ms, total: Date.now() - began },
+        read: chip,
+        inDate,
+        attest: record.attest,
+        outcome: result,
+      }));
+    };
     record.attempts += 1;
-    if (emulated) record.lines = { source: 'emulated', ms: null };
-    else if (typed) record.lines = { source: 'typed', ms: null };
+    if (emulated || typed) record.lines = { source: emulated ? 'emulated' : 'typed', ms: null };
     try {
       setBusy({ line: W.passport.ready, progress: 0.01 });
       const live = await to.chip(session.uuid);
@@ -163,7 +181,7 @@ export default function Passport() {
       lap('done');
       result = sent.verified ? 'verified' : `refused:${sent.code}`;
       if (sent.verified) {
-        if (TRIAL) saveReport(reportOf({ app: { version: APP_VERSION, platform: Platform.OS, os: String(Platform.Version ?? ''), trial: true }, lines: record.lines, attempts: record.attempts, errors: record.errors, ms: { ...ms, total: Date.now() - began }, read: chip, inDate, attest: record.attest, outcome: result }));
+        saveTrial();
         clear();
         forget(chip);
         if (sent.next === 'selfie' && on('selfie') && cameras) return router.replace('/selfie');
@@ -185,12 +203,11 @@ export default function Passport() {
     reading.current = false;
     holdCover(false);
     lap('done');
-    if (TRIAL) saveReport(reportOf({ app: { version: APP_VERSION, platform: Platform.OS, os: String(Platform.Version ?? ''), trial: true }, lines: record.lines, attempts: record.attempts, errors: record.errors, ms: { ...ms, total: Date.now() - began }, read: chip, inDate, attest: record.attest, outcome: result }));
+    saveTrial();
     if (chip) forget(chip);
     setBusy(null);
   };
 
-  const size = short ? 170 : 220;
   const stopped = failed?.kind === 'ended' ? failed : reader === 'none' ? shownFor('no_reader') : reader === 'off' ? shownFor('off') : busy ? null : failed;
   if (stopped) {
     const again = () => {
@@ -239,7 +256,7 @@ export default function Passport() {
   );
   return (
     <Screen harness={emulated} title={title} line={line} alert={typing && step === 'check' ? W.failure.wrong_key[1] : null} action={action}>
-      {typed && !busy ? <Booklet width={size - 80} /> : (
+      {typed && !busy ? <Booklet compact /> : (
         <View style={{ flex: 1, alignItems: 'center' }}>
           <ScanBooklet phase={scanning ? step : 'phone'} progress={busy?.progress} onOpen={opened} />
           {step === 'page' ? (

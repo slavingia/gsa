@@ -11,7 +11,13 @@ async function geometry() {
     },
   });
   try {
-    return await import('./flip');
+    const marks = await import('./marks');
+    function edge(ms: number) {
+      const { angle, spine } = marks.flip(ms);
+      const radians = (angle * Math.PI) / 180;
+      return spine + Math.cos(radians) / (1 - Math.sin(radians) / marks.DISTANCE);
+    }
+    return { ...marks, edge };
   } finally {
     hooks.deregister();
   }
