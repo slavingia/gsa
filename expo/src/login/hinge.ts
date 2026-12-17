@@ -21,6 +21,7 @@ export const LET = 120;
 export const PAINT = 2;
 export const BOUND = 300;
 export const KEYS = 400;
+export const LEAD = 0.6;
 
 function unit(value: number) {
   'worklet';
@@ -139,6 +140,10 @@ export type Wait = { laid: boolean; drawn: number; typing: boolean; waited: numb
 export function ready({ laid, drawn, typing, waited }: Wait) {
   if (typing && waited < KEYS) return false;
   return (laid && drawn >= PAINT) || waited >= BOUND;
+}
+
+export function cleared(slide: number) {
+  return Math.min(KEYS, Math.max(0, slide) * LEAD);
 }
 
 export type Entry = { arriving: boolean; home: boolean };

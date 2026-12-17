@@ -7,7 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { feel } from '../feel';
 import { useFrame } from '../frame';
 import { C } from '../theme';
-import { away, CAST, DIM, edge, gloom, gone, hinge, latch, lean, near, plan, REACH, ready, shadow, SHADE, SIGHT, TOTAL, wide } from './hinge';
+import { away, CAST, cleared, DIM, edge, gloom, gone, hinge, latch, lean, near, plan, REACH, ready, shadow, SHADE, SIGHT, TOTAL, wide } from './hinge';
 import { Denim, Latch } from './ui';
 
 const RIM = 2;
@@ -62,6 +62,7 @@ function Hung({ open, onOpened, front, children }: Props) {
     let next = 0;
     let ended = false;
     let net: ReturnType<typeof setTimeout> | undefined;
+    let slid: ReturnType<typeof setTimeout> | undefined;
     let typing = Platform.OS !== 'web' && Keyboard.isVisible();
     const finish = () => {
       if (ended) return;
@@ -85,17 +86,23 @@ function Hung({ open, onOpened, front, children }: Props) {
       if (ready({ laid: laid.current, drawn, typing, waited: Date.now() - from })) return begin();
       next = requestAnimationFrame(look);
     };
-    const hidden = typing
-      ? Keyboard.addListener('keyboardDidHide', () => {
-          typing = false;
+    const free = () => {
+      typing = false;
+    };
+    const going = typing
+      ? Keyboard.addListener('keyboardWillHide', (event) => {
+          slid = setTimeout(free, cleared(event.duration));
         })
       : null;
+    const hidden = typing ? Keyboard.addListener('keyboardDidHide', free) : null;
     Keyboard.dismiss();
     next = requestAnimationFrame(look);
     return () => {
+      going?.remove();
       hidden?.remove();
       cancelAnimationFrame(next);
       clearTimeout(net);
+      clearTimeout(slid);
       cancelAnimation(clock);
       cancelAnimation(veil);
     };

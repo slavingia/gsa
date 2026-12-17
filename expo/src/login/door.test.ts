@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { away, BACK, BOUND, CAST, DIM, edge, entry, FADE, far, gloom, gone, GRIP, hinge, KEYS, latch, lean, LET, near, OPEN, PAINT, plan, pressed, ready, REST, shadow, SHADE, SIGHT, SQUARE, STEP, TOTAL, turn, WAIT, walk, wide } from './hinge';
+import { away, BACK, BOUND, CAST, cleared, DIM, edge, entry, FADE, far, gloom, gone, GRIP, hinge, KEYS, latch, lean, LEAD, LET, near, OPEN, PAINT, plan, pressed, ready, REST, shadow, SHADE, SIGHT, SQUARE, STEP, TOTAL, turn, WAIT, walk, wide } from './hinge';
 
 const close = (got: number, want: number, by = 1e-9) => assert.ok(Math.abs(got - want) <= by, `${got} is not ${want}`);
 const radians = (angle: number) => (angle * Math.PI) / 180;
@@ -184,6 +184,11 @@ test('the door waits for the home to be laid out and drawn, for the keyboard to 
   assert.equal(ready({ ...wait, laid: true, drawn: PAINT, typing: true, waited: KEYS }), true);
   assert.equal(ready({ ...wait, typing: true, waited: KEYS }), true);
   assert.ok(PAINT >= 2 && BOUND <= 400 && KEYS <= 500);
+  assert.equal(cleared(250), 250 * LEAD);
+  assert.equal(cleared(0), 0);
+  assert.equal(cleared(-20), 0);
+  assert.equal(cleared(5000), KEYS);
+  assert.ok(LEAD > 0.5 && LEAD < 1);
 });
 
 test('the door plays once for a sign-in: not on the way back from another page, and again after signing out', () => {
