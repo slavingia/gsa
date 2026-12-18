@@ -2,6 +2,7 @@ import { constants, createHash, createPublicKey, publicEncrypt, randomBytes, ran
 
 import { HEADER, RESULT } from '../attest/header.mjs';
 import { ApiError, SEED } from './core.mjs';
+import { createPush } from './push.mjs';
 
 const COOKIE = '_identity_idp_session';
 const token = (n = 32) => randomBytes(n).toString('base64url');
@@ -133,7 +134,11 @@ function olderThan(version, minimum) {
   return false;
 }
 
-export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, now = () => Date.now() }) {
+export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, push = createPush(), now = () => Date.now() }) {
+  let acting = null;
+  idp.onHistory((account, entry) => {
+    push.heard(account.id, entry.event, acting);
+  });
   const sessions = new Map();
   const captures = new Map();
   const waiting = new Map();
@@ -506,7 +511,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
       path === '/' ||
       /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
       /^\/api\/(internal|verify\/passport_chip|verify\/digital_id)/.test(path);
-    if (!known && !(fixtures && path === '/mock/session')) return false;
+    if (!known && !(fixtures && (path === '/mock/session' || path === '/mock/push'))) return false;
 
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
     const origin = request.headers.origin;
@@ -539,6 +544,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     } else params = new URLSearchParams(raw);
     const method = (params.get('_method') ?? request.method).toUpperCase();
     const session = sessionFor(request, headers);
+    acting = request.headers['x-login-app'] === '1' ? session.id : null;
     rpId = String(request.headers.host ?? 'localhost').split(':')[0];
     const wantsJson = request.headers['x-login-app'] === '1';
     const attested = request.method === 'GET' || /^\/api\/verify\/(passport_chip|digital_id)/.test(url.pathname) ? { result: 'unverified' } : attestation.verify(request.headers[HEADER], { method: request.method, path: url.pathname, body: raw });
@@ -549,6 +555,11 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
       response.end();
       return true;
     };
+    if (fixtures && url.pathname === '/mock/push' && method === 'GET') {
+      response.writeHead(200, { ...headers, 'Content-Type': 'application/json; charset=utf-8' });
+      response.end(JSON.stringify({ notice: 'Mock only. What the server would hand to Apple and Google. Nothing is sent.', devices: push.devices().map(({ platform, kinds, previews, environment }) => ({ platform, kinds, previews, environment })), outbox: push.outbox }));
+      return true;
+    }
     if (fixtures && url.pathname === '/mock/session' && method === 'GET') {
       const to = url.searchParams.get('to') ?? '/account';
       start(session, 'sign_in');
@@ -590,6 +601,24 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
         }
         if (method === 'GET' && path === '/api/internal/app_attestation/challenge') {
           return attestation.configured ? sendJson(200, attestation.challenge({ platform: url.searchParams.get('platform'), keyId: url.searchParams.get('key_id') })) : sendJson(404, { error: 'Not found' });
+        }
+        if (path === '/api/internal/app/push_device' && (method === 'PUT' || method === 'DELETE')) {
+          if (!session.bearer) return sendJson(401, { error: 'Unauthorized' });
+          const owner = idp.accountId(session.bearer);
+          if (method === 'DELETE') {
+            push.remove(owner, String(body.token ?? ''));
+            return sendJson(200, { registered: false });
+          }
+          const made = push.register(owner, session.id, body);
+          return made ? sendJson(200, made) : sendJson(422, { error: 'invalid_device' });
+        }
+        if (path === '/api/internal/app/notices' && method === 'GET') {
+          if (!session.bearer) return sendJson(401, { error: 'Unauthorized' });
+          return sendJson(200, push.list(idp.accountId(session.bearer)));
+        }
+        if (path === '/api/internal/app/notices/seen' && method === 'POST') {
+          if (!session.bearer) return sendJson(401, { error: 'Unauthorized' });
+          return sendJson(200, push.seen(idp.accountId(session.bearer)));
         }
         const key = /^\/api\/internal\/two_factor_authentication\/webauthn\/(\d+)$/.exec(path);
         if (key && method === 'DELETE') {
@@ -715,6 +744,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
 
       if (path === '/logout' && method === 'DELETE') {
         if (session.bearer) idp.signOut(session.bearer);
+        push.dropSession(session.id);
         session.bearer = null;
         session.flow = null;
         return redirect('/');
@@ -794,7 +824,9 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
       if (path === '/account/delete' && method === 'POST') {
         if (!session.bearer) return redirect('/');
         try {
+          const owner = idp.accountId(session.bearer);
           idp.deleteAccount(session.bearer, { password: params.get('user[password]') });
+          push.dropAccount(owner);
         } catch (error) {
           if (!(error instanceof ApiError)) throw error;
           return render(accountPages(session, path, error.message));
