@@ -145,7 +145,6 @@ export function checkPiv(read: PivRead, trust: TrustRoot[], now = new Date(), op
   } catch {
     fascn = undefined;
   }
-  const ids = cardIds(card.node);
   const guidHex = chuid.guid ? Array.from(chuid.guid, (b) => b.toString(16).padStart(2, '0')).join('') : '';
   const belongs = (node: Node) => {
     const named = cardIds(node);

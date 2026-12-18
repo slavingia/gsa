@@ -27,8 +27,9 @@ async function setUp(kind: SampleKind = 'piv', withPin = false, person = kind ==
   const tapped = await tap(card.transceive, issuer, device);
   let pin;
   if (withPin) {
-    pin = await openForPin(card.transceive, random, { contact: false });
-    assert.deepEqual(await pin.verify(samplePin(kind)), { ok: true });
+    const session = await openForPin(card.transceive, random, { contact: false });
+    assert.deepEqual(await session.verify(samplePin(kind)), { ok: true });
+    pin = await session.authenticate(tapped.challenge);
   }
   const issued = await issueFrom(tapped, issuer, device, person, kind === 'piv' ? 'PIV' : 'CAC', pin, NOW);
   return { responder, issuer, device, card, issued };

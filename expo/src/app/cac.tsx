@@ -1,13 +1,16 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { CredentialCard } from '../components/credential';
 import { Toggle } from '../components/controls';
 import { Button } from '../components/glass';
 import { ToPhone } from '../components/phone';
 import { Screen } from '../components/screen';
-import { Heading, Row, Sheet, Status } from '../components/ui';
-import { show, useAnswer, usePersona } from '../store';
+import { chevron, Heading, Row, Sheet, Status } from '../components/ui';
+import { useShort } from '../frame';
+import { closeFlow } from '../navigation';
+import { removeFederal, show, useAnswer, useFederal, usePersona } from '../store';
+import { C } from '../theme';
 
 /**
  * The Common Access Card, the Defense Department's ID. A physical CAC is accepted as ID at TSA checkpoints,
@@ -16,6 +19,11 @@ import { show, useAnswer, usePersona } from '../store';
 export default function Cac() {
   const person = usePersona();
   const answer = useAnswer('ktn');
+  const short = useShort();
+  const { federal } = useFederal();
+  useEffect(() => {
+    if (!federal) closeFlow();
+  }, [federal]);
   const [number, setNumber] = useState(false);
   const shown = ['Name', 'photo', 'birth date', number ? 'DoD ID number' : null].filter(Boolean).join(', ');
   const code = () => {
@@ -24,6 +32,19 @@ export default function Cac() {
     show({ what: 'Common Access Card', shown, by: 'the Department of Defense', photo: true, facts, kept: number ? 'rank, unit' : 'DoD ID number, rank, unit' });
     router.push('/present');
   };
+  const serving = () => {
+    show({ source: 'cac', signed: 'federal', disclose: ['holds_valid_card', 'uniformed_service', 'verification'], what: 'Uniformed service', shown: 'Status', by: 'Login.gov', photo: false, facts: [['Uniformed service', 'Yes'], ['Checked with', federal?.level === 2 ? 'Card and PIN' : 'Card only']], kept: 'name, DoD ID number, rank, unit' });
+    router.push('/present');
+  };
+  if (federal?.withdrawn) {
+    return (
+      <Screen title="Common Access Card" card={<CredentialCard id="cac" />} nav="back" backSound="cardIn" lead="A checker would now be told no." actions={<Button primary label="Remove this card" onPress={removeFederal} sound="end" />}>
+        <Sheet mt={12}>
+          <Row first minHeight={58} title="Common Access Card" sub="Revoked by its issuer today" right={<Status color={C.red}>Revoked</Status>} />
+        </Sheet>
+      </Screen>
+    );
+  }
   return (
     <Screen
       title="Common Access Card"
@@ -43,6 +64,7 @@ export default function Cac() {
         <Row first minHeight={58} title="Your name and photo" sub="As on your ID" right={<Status>Shown</Status>} />
         <Row minHeight={58} title="Date of birth" sub="To match your boarding pass" right={<Status>Shown</Status>} />
         <Row minHeight={58} title="DoD ID number" sub="Off unless they ask" right={<Toggle label="Show my DoD ID number" value={number} onChange={setNumber} />} />
+        {short && !answer ? null : <Row minHeight={58} title="Anywhere else" sub="A code that says only that you serve" label="Anywhere else. Show a code that says only that you serve." right={chevron} onPress={serving} />}
         {answer ? <Row title="Airline request" sub={answer === 'Declined' ? 'Nothing shared.' : 'Traveler number shared for this booking.'} right={<Status>{answer}</Status>} /> : null}
       </Sheet>
     </Screen>

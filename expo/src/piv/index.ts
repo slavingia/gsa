@@ -72,6 +72,6 @@ export async function readSamplePiv(onStep?: (step: Step) => void, now?: Date, k
   return { read, result: checkPiv(read, SAMPLE_TRUST, now) };
 }
 
-export { checkPiv, FPKI, openForPin, readPivCard };
+export { checkPiv,  FPKI, openForPin, readPivCard };
 export { FEDERAL_PKI };
 export type { PinRead, PinSession, PivOptions, PivRead, PivResult, Revocation, Step };

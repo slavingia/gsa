@@ -180,6 +180,8 @@ function Routes() {
         <Stack.Screen name="veteran" options={{ title: 'Veteran status' }} />
         <Stack.Screen name="employee" options={{ title: 'Federal employee' }} />
         <Stack.Screen name="cac" options={{ title: 'Common Access Card' }} />
+        <Stack.Screen name="federal-read" options={{ title: 'Add a federal ID card', animation: sheet }} />
+        <Stack.Screen name="federal-pin" options={{ title: 'Enter the card’s PIN' }} />
         <Stack.Screen name="passport" options={{ title: 'U.S. Passport' }} />
         <Stack.Screen name="license" options={{ title: 'Driver’s license' }} />
         <Stack.Screen name="parks" options={{ title: 'National parks pass' }} />

@@ -1,6 +1,6 @@
 import type { Bytes } from '../chip/bytes';
 import type { Transceive } from '../chip/session';
-import { readPivCard, type PinSession, type PivRead, type Step } from '../piv/card';
+import { readPivCard, type PinRead, type PivRead, type Step } from '../piv/card';
 import type { DeviceKey } from './holder';
 import { issuanceChallenge, type Issued, type SampleIssuer } from './issuer';
 
@@ -13,7 +13,6 @@ export async function tap(send: Transceive, issuer: SampleIssuer, device: Device
   return { nonce, challenge, read: await readPivCard(send, () => challenge, onStep) };
 }
 
-export async function issueFrom(tapped: Tap, issuer: SampleIssuer, device: DeviceKey, person: { given: string; family: string }, cardType: 'PIV' | 'CAC', pin?: PinSession, now?: Date): Promise<Issued> {
-  const pinRead = pin ? await pin.authenticate(tapped.challenge) : undefined;
-  return issuer.issue({ nonce: tapped.nonce, devicePoint: device.point, read: tapped.read, pin: pinRead, person, cardType }, now);
+export async function issueFrom(tapped: Tap, issuer: SampleIssuer, device: DeviceKey, person: { given: string; family: string }, cardType: 'PIV' | 'CAC', pin?: PinRead, now?: Date): Promise<Issued> {
+  return issuer.issue({ nonce: tapped.nonce, devicePoint: device.point, read: tapped.read, pin, person, cardType }, now);
 }
