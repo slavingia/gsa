@@ -1,6 +1,6 @@
 // The Card Holder Unique Identifier (SP 800-73-4, part 1, 3.1.2) and the FASC-N inside it (TIG SCEPACS 2.3).
 // The FASC-N is 40 characters of 5 bits each: four data bits, least significant first, and an odd parity bit.
-import type { Bytes } from '../chip/bytes';
+import { concat, readLength, type Bytes } from '../chip/bytes';
 import { tlvs } from './card';
 import { uuidText } from './x509';
 
@@ -94,6 +94,9 @@ export function encodeFascn(f: Fascn): Bytes {
 }
 
 export type Chuid = {
+  /** Every field but the signature and the error detection code, as stored: what the issuer signed. */
+  signedFields: Bytes;
+  signature?: Bytes;
   fascn?: Bytes;
   guid?: Bytes;
   /** As YYYY-MM-DD. */
@@ -103,9 +106,17 @@ export type Chuid = {
 
 export function readChuid(value: Bytes): Chuid {
   const t = tlvs(value);
+  const kept: Bytes[] = [];
+  for (let i = 0; i < value.length; ) {
+    const { length, start } = readLength(value, i + 1);
+    if (value[i] !== 0x3e && value[i] !== 0xfe) kept.push(value.subarray(i, start + length));
+    i = start + length;
+  }
   const date = t.get(0x35);
   const text = date ? String.fromCharCode(...date) : undefined;
   return {
+    signedFields: concat(...kept),
+    signature: t.get(0x3e)?.length ? t.get(0x3e) : undefined,
     fascn: t.get(0x30),
     guid: t.get(0x34),
     expires: text && /^\d{8}$/.test(text) ? `${text.slice(0, 4)}-${text.slice(4, 6)}-${text.slice(6, 8)}` : undefined,
@@ -123,5 +134,16 @@ export const AGENCIES: Record<string, string> = {
   '7000': 'Department of Homeland Security',
   '9700': 'Department of Defense',
   '9999': 'Sample agency',
+};
+
+/** The person's tie to the organization, the last digit of a FASC-N. */
+export const ASSOCIATIONS: Record<string, string> = {
+  '1': 'Employee',
+  '2': 'Civil',
+  '3': 'Executive staff',
+  '4': 'Uniformed service',
+  '5': 'Contractor',
+  '6': 'Organizational affiliate',
+  '7': 'Organizational beneficiary',
 };
 

@@ -72,6 +72,7 @@
     "vical": "tsx scripts/make_vical.ts",
     "iaca": "tsx scripts/make_iaca.ts",
     "piv": "tsx scripts/make_piv.ts",
+    "fpki:live": "FPKI_LIVE=1 tsx --test src/piv/live.test.ts",
     "fpki": "NODE_OPTIONS=--use-system-ca tsx scripts/make_fpki.ts"
   },
   "private": true

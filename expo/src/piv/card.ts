@@ -13,11 +13,17 @@ import { concat, fromBinary, hex, readLength, tlv, toBinary, unhex, type Bytes }
 import { sha256 } from '../chip/crypto';
 import type { Transceive } from '../chip/session';
 import { bin, kids, oid, parse } from '../chip/sig';
+import { CS2, hostOpen, SM_KEY, type SmSession } from './sm';
 
 export const PIV_AID = unhex('A000000308000010000100');
 
 /** Data object tags (SP 800-73-4, part 1, table 3). */
-export const OBJECT = { chuid: unhex('5FC102'), cardAuthCertificate: unhex('5FC101') };
+export const OBJECT = { chuid: unhex('5FC102'), cardAuthCertificate: unhex('5FC101'), pivAuthCertificate: unhex('5FC105'), discovery: unhex('7E'), secureSigner: unhex('5FC122'), pairingCode: unhex('5FC123') };
+
+/** The PIV Authentication key reference, which the card uses only after the PIN. */
+export const PIV_AUTH_KEY = 0x9a;
+export const PIN_REFERENCE = 0x80;
+export const PAIRING_REFERENCE = 0x98;
 
 /** The Card Authentication key reference. */
 export const CARD_AUTH_KEY = 0x9e;
@@ -69,6 +75,7 @@ const sw = (reply: Bytes) => (reply[reply.length - 2] << 8) | reply[reply.length
 /** Sends a command, collecting a long answer with GET RESPONSE and splitting a long command by command chaining. */
 export function channel(send: Transceive) {
   let commands = 0;
+  let sm: SmSession | null = null;
   const exchange = async (command: Bytes): Promise<{ data: Bytes; status: number }> => {
     commands++;
     let reply = await send(command);
@@ -82,21 +89,34 @@ export function channel(send: Transceive) {
     }
     return { data, status };
   };
-  const command = async (ins: number, p1: number, p2: number, body: Bytes, what: string): Promise<Bytes> => {
+  const raw = async (ins: number, p1: number, p2: number, body: Bytes, le = true): Promise<{ data: Bytes; status: number }> => {
+    const session = sm;
+    const field = session ? session.wrapCommand(ins, p1, p2, body, le) : body;
+    const base = session ? 0x0c : 0x00;
     const pieces: Bytes[] = [];
-    for (let i = 0; i < body.length; i += 255) pieces.push(body.subarray(i, i + 255));
+    for (let i = 0; i < field.length; i += 255) pieces.push(field.subarray(i, i + 255));
     if (!pieces.length) pieces.push(new Uint8Array());
     let last: { data: Bytes; status: number } = { data: new Uint8Array(), status: 0 };
     for (let i = 0; i < pieces.length; i++) {
       const more = i < pieces.length - 1;
-      const head = Uint8Array.of(more ? 0x10 : 0x00, ins, p1, p2, pieces[i].length);
-      last = await exchange(concat(head, pieces[i], more ? new Uint8Array() : Uint8Array.of(0x00)));
+      const head = Uint8Array.of(more ? base | 0x10 : base, ins, p1, p2);
+      const length = pieces[i].length ? Uint8Array.of(pieces[i].length) : new Uint8Array();
+      last = await exchange(concat(head, length, pieces[i], !more && (le || session) ? Uint8Array.of(0x00) : new Uint8Array()));
       if (more && last.status !== 0x9000) break;
     }
+    if (!session) return last;
+    if (last.status !== 0x9000) {
+      sm = null;
+      return { data: new Uint8Array(), status: last.status };
+    }
+    return session.unwrapResponse(last.data);
+  };
+  const command = async (ins: number, p1: number, p2: number, body: Bytes, what: string): Promise<Bytes> => {
+    const last = await raw(ins, p1, p2, body);
     if (last.status !== 0x9000) throw new PivError(`${what}: the card answered ${last.status.toString(16).toUpperCase()}`);
     return last.data;
   };
-  return { command, count: () => commands };
+  return { command, raw, count: () => commands, secure: (session: SmSession | null) => void (sm = session), secured: () => !!sm };
 }
 
 async function getData(c: ReturnType<typeof channel>, tag: Bytes, what: string): Promise<Bytes> {
@@ -137,6 +157,26 @@ function sha384(data: Bytes): Bytes {
   return fromBinary(forge.md.sha384.create().update(toBinary(data)).digest().getBytes());
 }
 
+type Channel = ReturnType<typeof channel>;
+
+async function storedCertificate(c: Channel, tag: Bytes, what: string): Promise<{ certificate: Bytes; compressed: boolean }> {
+  const stored = tlvs(await getData(c, tag, what));
+  const held = stored.get(0x70);
+  if (!held) throw new PivError(`${what}: the card holds none`);
+  const compressed = !!((stored.get(0x71)?.[0] ?? 0) & 0x01);
+  return { certificate: compressed ? gunzipSync(held) : held, compressed };
+}
+
+async function sign(c: Channel, key: number, certificate: Bytes, challenge: Bytes) {
+  const { algorithm, bytes } = keyAlgorithm(certificate);
+  const signed = algorithm === ALGORITHM.p384 ? sha384(challenge) : algorithm === ALGORITHM.p256 ? sha256(challenge) : pkcs1Block(challenge, bytes);
+  const request = tlv(0x7c, concat(Uint8Array.of(0x82, 0x00), tlv(0x81, signed)));
+  const answer = tlvs(unwrap(await c.command(0x87, algorithm, key, request, 'Asking the card to sign a challenge'), 0x7c));
+  const response = answer.get(0x82);
+  if (!response) throw new PivError('The card did not sign the challenge');
+  return { signed, algorithm, response };
+}
+
 export async function readPivCard(send: Transceive, random: (n: number) => Bytes, onStep?: (step: Step) => void): Promise<PivRead> {
   const c = channel(send);
   onStep?.('selecting');
@@ -144,20 +184,125 @@ export async function readPivCard(send: Transceive, random: (n: number) => Bytes
   onStep?.('identifier');
   const chuid = await getData(c, OBJECT.chuid, 'Reading the card identifier');
   onStep?.('certificate');
-  const stored = tlvs(await getData(c, OBJECT.cardAuthCertificate, 'Reading the card authentication certificate'));
-  const raw = stored.get(0x70);
-  if (!raw) throw new PivError('The card has no Card Authentication certificate');
-  const compressed = (stored.get(0x71)?.[0] ?? 0) & 0x01;
-  const certificate = compressed ? gunzipSync(raw) : raw;
-  const { algorithm, bytes } = keyAlgorithm(certificate);
+  const { certificate, compressed } = await storedCertificate(c, OBJECT.cardAuthCertificate, 'Reading the card authentication certificate');
   onStep?.('challenge');
   const challenge = random(32);
-  const signed = algorithm === ALGORITHM.p384 ? sha384(challenge) : algorithm === ALGORITHM.p256 ? sha256(challenge) : pkcs1Block(challenge, bytes);
-  const request = tlv(0x7c, concat(Uint8Array.of(0x82, 0x00), tlv(0x81, signed)));
-  const answer = tlvs(unwrap(await c.command(0x87, algorithm, CARD_AUTH_KEY, request, 'Asking the card to sign a challenge'), 0x7c));
-  const response = answer.get(0x82);
-  if (!response) throw new PivError('The card did not sign the challenge');
-  return { chuid, certificate, compressed: !!compressed, challenge, signed, algorithm, response, commands: c.count() };
+  return { chuid, certificate, compressed, challenge, ...(await sign(c, CARD_AUTH_KEY, certificate, challenge)), commands: c.count() };
 }
+
+/** What the card says about its PIN and whether it offers the virtual contact interface over the radio. */
+export type Discovery = { present: boolean; vci: boolean; pairingNeeded: boolean };
+
+async function discover(c: Channel): Promise<Discovery> {
+  const reply = await c.raw(0xcb, 0x3f, 0xff, tlv(0x5c, OBJECT.discovery));
+  if (reply.status !== 0x9000 || reply.data[0] !== 0x7e) return { present: false, vci: false, pairingNeeded: false };
+  const inner = unwrap(reply.data, 0x7e);
+  let policy: Bytes | undefined;
+  for (let i = 0; i < inner.length; ) {
+    const two = (inner[i] & 0x1f) === 0x1f;
+    const { length, start } = readLength(inner, i + (two ? 2 : 1));
+    if (two && inner[i] === 0x5f && inner[i + 1] === 0x2f) policy = inner.subarray(start, start + length);
+    i = start + length;
+  }
+  const first = policy?.[0] ?? 0;
+  return { present: true, vci: !!(first & 0x08), pairingNeeded: !!(first & 0x08) && !(first & 0x04) };
+}
+
+export type PinWhy = 'no-vci' | 'pairing';
+
+/** The card will not take its PIN this way. `why` says what it would take. */
+export class PinUnavailable extends PivError {
+  constructor(public why: PinWhy) {
+    super(why === 'pairing' ? 'This card wants its pairing code before its PIN' : 'This card takes its PIN only through a reader');
+  }
+}
+
+export type Tries = { state: 'open'; left: number } | { state: 'verified' } | { state: 'blocked' };
+export type PinAnswer = { ok: true } | { ok: false; left: number; blocked: boolean };
+
+export type PinRead = {
+  route: 'contact' | 'vci';
+  certificate: Bytes;
+  challenge: Bytes;
+  signed: Bytes;
+  algorithm: number;
+  response: Bytes;
+  /** Over the radio: the card's secure messaging certificate and the certificate of whoever signed it. */
+  secure?: { cvc: Bytes; signer: Bytes };
+};
+
+export function pinBlock(pin: string): Bytes {
+  if (!/^\d{6,8}$/.test(pin)) throw new PivError('A PIV PIN is 6 to 8 digits');
+  const block = new Uint8Array(8).fill(0xff);
+  for (let i = 0; i < pin.length; i++) block[i] = pin.charCodeAt(i);
+  return block;
+}
+
+function triesFrom(status: number): Tries {
+  if (status === 0x9000) return { state: 'verified' };
+  if (status === 0x6983) return { state: 'blocked' };
+  if (status >> 4 === 0x63c) return status & 0x0f ? { state: 'open', left: status & 0x0f } : { state: 'blocked' };
+  throw new PivError(`Asking how many tries are left: the card answered ${status.toString(16).toUpperCase()}`);
+}
+
+/**
+ * Opens the card for its PIN: through a reader's contacts as it is, or over the radio through the virtual contact
+ * interface, which first sets up secure messaging with the card's own key (SP 800-73-5, part 2, section 4). It asks
+ * the card how many tries are left without spending one, and sends a PIN only when `verify` is called.
+ */
+export async function openForPin(send: Transceive, random: (n: number) => Bytes, options: { contact: boolean; pairingCode?: string }) {
+  const c = channel(send);
+  await c.command(0xa4, 0x04, 0x00, PIV_AID, 'Selecting the PIV application');
+  let secure: PinRead['secure'];
+  if (!options.contact) {
+    const found = await discover(c);
+    if (!found.vci) throw new PinUnavailable('no-vci');
+    if (found.pairingNeeded && !options.pairingCode) throw new PinUnavailable('pairing');
+    const signer = (await storedCertificate(c, OBJECT.secureSigner, 'Reading the secure messaging signer')).certificate;
+    const host = hostOpen(random);
+    const answer = tlvs(unwrap(await c.command(0x87, CS2, SM_KEY, host.request, 'Setting up secure messaging'), 0x7c)).get(0x82);
+    if (!answer) throw new PivError('The card did not set up secure messaging');
+    const opened = host.finish(answer);
+    c.secure(opened.session);
+    secure = { cvc: opened.cvc, signer };
+    if (found.pairingNeeded) {
+      if (!/^\d{8}$/.test(options.pairingCode!)) throw new PivError('A pairing code is 8 digits');
+      const paired = await c.raw(0x20, 0x00, PAIRING_REFERENCE, Uint8Array.from(options.pairingCode!, (ch) => ch.charCodeAt(0)), false);
+      if (paired.status !== 0x9000) throw new PinUnavailable('pairing');
+    }
+  }
+  const route: PinRead['route'] = options.contact ? 'contact' : 'vci';
+  const tries = async (): Promise<Tries> => triesFrom((await c.raw(0x20, 0x00, PIN_REFERENCE, new Uint8Array(), false)).status);
+  let state = await tries();
+  return {
+    route,
+    tries: () => state,
+    async verify(pin: string): Promise<PinAnswer> {
+      if (state.state !== 'open') throw new PivError(state.state === 'blocked' ? 'The card is blocked' : 'The PIN is already verified');
+      const block = pinBlock(pin);
+      let status: number;
+      try {
+        status = (await c.raw(0x20, 0x00, PIN_REFERENCE, block, false)).status;
+      } finally {
+        block.fill(0);
+      }
+      if (status === 0x9000) {
+        state = { state: 'verified' };
+        return { ok: true };
+      }
+      state = triesFrom(status);
+      if (state.state === 'verified') throw new PivError('The card gave no clear answer');
+      return { ok: false, left: state.state === 'open' ? state.left : 0, blocked: state.state === 'blocked' };
+    },
+    async authenticate(): Promise<PinRead> {
+      if (state.state !== 'verified') throw new PivError('The PIN has not been verified');
+      const { certificate } = await storedCertificate(c, OBJECT.pivAuthCertificate, 'Reading the PIV authentication certificate');
+      const challenge = random(32);
+      return { route, certificate, challenge, ...(await sign(c, PIV_AUTH_KEY, certificate, challenge)), secure };
+    },
+  };
+}
+
+export type PinSession = Awaited<ReturnType<typeof openForPin>>;
 
 export { hex };

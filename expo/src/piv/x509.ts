@@ -99,3 +99,29 @@ export function organization(cert: Node): string {
 }
 
 export const uuidText = (b: Bytes) => hex(b).toLowerCase().replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+
+export function extendedKeyUsage(cert: Node): string[] {
+  const value = extensionsOf(cert).get('2.5.29.37');
+  return value ? kids(parse(value)).map(oid) : [];
+}
+
+export function statusUrls(cert: Node): { ocsp: string[]; crl: string[] } {
+  const ext = extensionsOf(cert);
+  const aia = ext.get('1.3.6.1.5.5.7.1.1');
+  const points = ext.get('2.5.29.31');
+  const web = (u: string) => /^https?:\/\//i.test(u);
+  const ocsp = aia
+    ? kids(parse(aia))
+        .filter((d) => oid(kids(d)[0]) === '1.3.6.1.5.5.7.48.1' && kids(d)[1].type === 6)
+        .map((d) => bin(kids(d)[1]))
+        .filter(web)
+    : [];
+  const crl: string[] = [];
+  const walk = (n: Node) => {
+    if (n.tagClass === CTX && n.type === 6 && !n.constructed) {
+      if (web(bin(n))) crl.push(bin(n));
+    } else if (n.constructed) kids(n).forEach(walk);
+  };
+  if (points) walk(parse(points));
+  return { ocsp, crl };
+}
