@@ -27,6 +27,8 @@ tags:
     description: A signed-in person's account.
   - name: protocol
     description: What an agency's system talks to. Unchanged in shape from OpenID Connect today.
+  - name: sealed facts
+    description: Signing a fact an agency's app has sealed, without seeing it. See expo/SEALED.md.
   - name: mock
     description: Present only in the mock.
 
@@ -400,6 +402,86 @@ paths:
       responses:
         '302': { description: To the registered return address, or to the front end. }
 
+  /api/sealed_facts/seals:
+    post:
+      tags: [sealed facts]
+      summary: Sign seals an agency's app made on the person's phone
+      description: |
+        The app seals a figure it already shows the person (a Pedersen commitment over P-256) and sends only the
+        seals. The server never receives the figure, and nothing it is sent could reveal it. It signs each seal
+        with a key kept for this purpose alone, as a compact JWS with `typ: sealed-fact+jwt`.
+
+        Refused unless the access token is current, its client is listed for the fact, and the person's
+        identity is verified. The real service also requires the app's attestation; the mock does not.
+        A request that carries any other field is refused, so an app cannot send the figure by mistake.
+        `iat` is midnight UTC of the day of signing, so the date cannot tell two people's seals apart.
+      x-replaces: []
+      x-mock: built
+      security: [{ accessToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SealRequest' }
+      responses:
+        '200':
+          description: One signed seal for each seal sent, in the same order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tokens, expires_at]
+                properties:
+                  tokens:
+                    type: array
+                    items: { type: string, description: 'Compact JWS over {iss, fact, year, status, seal, iat, exp}, in that key order.' }
+                  expires_at: { type: integer, description: Unix seconds. Thirty days after `iat`. }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/sealed_facts/keys:
+    get:
+      tags: [sealed facts]
+      summary: The public keys seals are signed with
+      description: |
+        Open to any origin. A checker needs nothing else from the server, and fetches these before anyone is
+        asked anything, so the request says nothing about a person. Checking an answer contacts nobody.
+      x-replaces: []
+      x-mock: built
+      responses:
+        '200':
+          description: The issuer and its keys.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [issuer, keys]
+                properties:
+                  issuer: { type: string }
+                  keys:
+                    type: array
+                    items:
+                      type: object
+                      required: [kid, kty, crv, x, y]
+                      properties:
+                        kid: { type: string }
+                        kty: { const: EC }
+                        crv: { const: P-256 }
+                        x: { type: string }
+                        y: { type: string }
+                        use: { const: sig }
+                        alg: { const: ES256 }
+
+  /mock/sealing_token:
+    post:
+      tags: [mock]
+      summary: An access token for the sample app that seals
+      description: |
+        An agency's app holds an access token already, from a verified sign-in. The wallet prototype has no
+        sign-in on this path, so the mock hands one out. A real service never does.
+      responses:
+        '200': { description: A bearer token good for fifteen minutes. }
   /mock/inbox:
     get:
       tags: [mock]
@@ -425,6 +507,10 @@ components:
       type: http
       scheme: bearer
       description: The session token from a flow's `complete` step.
+    accessToken:
+      type: http
+      scheme: bearer
+      description: The access token an agency's system or app got from the token endpoint.
   parameters:
     FlowId:
       name: id
@@ -451,7 +537,8 @@ components:
         `step_out_of_order`, `flow_complete`, `flow_not_found`, `flow_secret_invalid`, `flow_expired`,
         `authorization_invalid`, `client_unknown`, `redirect_uri_mismatch`, `session_invalid`,
         `reauthentication_required`, `last_authenticator`, `authenticator_not_found`,
-        `service_not_found`, `not_found`, `server_error`.
+        `service_not_found`, `not_found`, `server_error`. The sealing route adds `invalid_token`,
+        `fact_not_allowed`, `identity_not_verified` and `seal_invalid`.
       headers:
         Retry-After:
           description: Sent with 429.
@@ -460,6 +547,20 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    SealRequest:
+      type: object
+      additionalProperties: false
+      required: [fact, year, status, seals]
+      properties:
+        fact: { type: string, enum: [agi], description: What is sealed. The client must be listed for it. }
+        year: { type: integer, description: The tax year. }
+        status: { type: string, enum: [single, joint], description: The return type. A joint figure covers both spouses. }
+        seals:
+          type: array
+          minItems: 1
+          maxItems: 16
+          uniqueItems: true
+          items: { type: string, pattern: '^[A-Za-z0-9_-]{44}$', description: A compressed P-256 point, base64url without padding. }
     Error:
       type: object
       required: [error]

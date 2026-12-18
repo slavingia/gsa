@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { createHash, createPublicKey, verify } from 'node:crypto';
+import { createECDH, createHash, createPublicKey, verify } from 'node:crypto';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 
-import { ApiError, CLIENTS, createIdp, LIMITS, SEED } from './core.mjs';
+import { ApiError, CLIENTS, createIdp, LIMITS, SEALERS, SEED } from './core.mjs';
 import { createApp } from './server.mjs';
 import { hotp, totp, verifyTotp, base32Encode } from './totp.mjs';
 
@@ -364,6 +364,105 @@ test('over HTTP: CORS admits only Login.gov’s origin to the flow API, and erro
     assert.equal((await missing.json()).error.code, 'not_found');
     const token = await fetch(`${base}/api/openid_connect/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=password&username=a&password=b' });
     assert.equal((await token.json()).error, 'unsupported_grant_type');
+  } finally {
+    server.close();
+  }
+});
+
+// A seal as an agency's app would make one: some point on P-256. What is sealed in it is the app's business.
+const aSeal = () => {
+  const pair = createECDH('prime256v1');
+  pair.generateKeys();
+  return pair.getPublicKey('base64url', 'compressed');
+};
+
+test('seals are signed for a verified person, dated by the day, with a key of their own, and nothing sealed is seen', () => {
+  const { idp, clock, fails } = world();
+  const { access_token } = idp.mockSealingToken();
+  const seals = [aSeal(), aSeal(), aSeal()];
+  const { tokens, expires_at } = idp.seal(access_token, { fact: 'agi', year: 2025, status: 'joint', seals });
+  const { issuer, keys } = idp.sealKeys();
+  assert.equal(keys.length, 1);
+  assert.notDeepEqual(keys[0].x, idp.jwks().keys[0].x);
+  assert.equal(issuer, idp.issuer);
+  const day = Math.floor(clock.at / 86_400_000) * 86_400;
+  assert.equal(expires_at, day + LIMITS.sealLifetimeDays * 86_400);
+  tokens.forEach((token, i) => {
+    const [head, body, signature] = token.split('.');
+    assert.deepEqual(JSON.parse(Buffer.from(head, 'base64url')), { alg: 'ES256', typ: 'sealed-fact+jwt', kid: keys[0].kid });
+    assert.equal(Buffer.from(body, 'base64url').toString(), JSON.stringify({ iss: issuer, fact: 'agi', year: 2025, status: 'joint', seal: seals[i], iat: day, exp: expires_at }));
+    const key = createPublicKey({ key: keys[0], format: 'jwk' });
+    assert.ok(verify('sha256', Buffer.from(`${head}.${body}`), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64url')));
+    assert.equal(verify('sha256', Buffer.from(`${head}.${body}`), { key: createPublicKey({ key: idp.jwks().keys[0], format: 'jwk' }), dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64url')), false);
+  });
+  const logged = idp.events.filter((e) => e.name === 'seals_signed');
+  assert.deepEqual(logged.map(({ name, at, ...rest }) => rest), [{ client_id: Object.keys(SEALERS)[0], fact: 'agi', year: 2025, count: 3 }]);
+  assert.equal(JSON.stringify(idp.events).includes(seals[0]), false);
+
+  const ask = (changes) => () => idp.seal(access_token, { fact: 'agi', year: 2025, status: 'single', seals: [aSeal()], ...changes });
+  for (const changes of [
+    { seals: [] }, { seals: 'x' }, { seals: [seals[0], seals[0]] }, { seals: Array.from({ length: LIMITS.sealsPerRequest + 1 }, aSeal) },
+    { seals: ['A'.repeat(44)] }, { seals: [seals[0] + '='] }, { seals: [Buffer.alloc(33, 2).fill(255, 1).toString('base64url')] },
+    { seals: [Buffer.concat([Buffer.from([4]), Buffer.alloc(32)]).toString('base64url')] }, { seals: [45050] },
+    { status: 'other' }, { year: 2030 }, { year: 2000 }, { year: '2025' }, { amount: 45050 }, { r: 'anything' },
+  ]) fails(ask(changes), 'seal_invalid');
+  assert.equal(JSON.stringify(idp.events).includes('45050'), false);
+  fails(ask({ fact: 'wages' }), 'fact_not_allowed');
+  fails(() => idp.seal('not-a-token', { fact: 'agi', year: 2025, status: 'single', seals: [aSeal()] }), 'invalid_token');
+  fails(() => idp.seal(null, {}), 'invalid_token');
+  clock.at += 16 * 60_000;
+  fails(ask({}), 'invalid_token');
+});
+
+test('an app that is not on the list gets no seal signed, whoever signed in', () => {
+  const { idp, go, start, clock, password, fails } = world();
+  const { verifier, id } = authorize(idp);
+  const flow = start('sign_in', id);
+  password(flow);
+  go(flow, 'mfa_totp', { code: totp(SEED.jordan.totpSecret, clock.at) });
+  const done = go(flow, 'consent', { agree: true });
+  const code = new URL(done.step.redirect_to).searchParams.get('code');
+  const { access_token } = idp.exchange({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id: AGENCY, redirect_uri: RETURN });
+  assert.ok(idp.userinfo(access_token).sub);
+  // A real token for a real sign-in, but the trail permits office is not an app that seals anything.
+  fails(() => idp.seal(access_token, { fact: 'agi', year: 2025, status: 'single', seals: [aSeal()] }), 'fact_not_allowed');
+});
+
+test('one person gets a day’s worth of seals and no more', () => {
+  const { idp, clock, fails } = world();
+  const { access_token } = idp.mockSealingToken();
+  const batch = () => idp.seal(access_token, { fact: 'agi', year: 2025, status: 'single', seals: Array.from({ length: 16 }, aSeal) });
+  for (let i = 0; i < LIMITS.sealsPerDay / 16; i++) assert.equal(batch().tokens.length, 16);
+  fails(batch, 'rate_limited');
+  fails(() => idp.seal(access_token, { fact: 'agi', year: 2025, status: 'single', seals: [aSeal()] }), 'rate_limited');
+  clock.at += 14 * 60_000;
+  const later = idp.mockSealingToken().access_token;
+  fails(() => idp.seal(later, { fact: 'agi', year: 2025, status: 'single', seals: [aSeal()] }), 'rate_limited');
+  clock.at += 24 * 60 * 60_000;
+  assert.equal(idp.seal(idp.mockSealingToken().access_token, { fact: 'agi', year: 2025, status: 'single', seals: [aSeal()] }).tokens.length, 1);
+});
+
+test('over HTTP: anyone may read the seal keys, and only Login.gov’s own pages and apps may ask for a seal', async () => {
+  const server = createServer(createApp({ frontend: FRONT })).listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const keys = await fetch(`${base}/api/sealed_facts/keys`, { headers: { Origin: 'https://pool.example' } });
+    assert.equal(keys.status, 200);
+    assert.equal(keys.headers.get('access-control-allow-origin'), '*');
+    assert.equal((await keys.json()).keys[0].crv, 'P-256');
+    const json = { 'Content-Type': 'application/json' };
+    const { access_token } = await (await fetch(`${base}/mock/sealing_token`, { method: 'POST', headers: json, body: '{}' })).json();
+    const body = JSON.stringify({ fact: 'agi', year: 2025, status: 'single', seals: [aSeal()] });
+    const stranger = await fetch(`${base}/api/sealed_facts/seals`, { method: 'POST', headers: { ...json, Origin: 'https://pool.example', Authorization: `Bearer ${access_token}` }, body });
+    assert.equal(stranger.status, 403);
+    assert.equal((await stranger.json()).error.code, 'origin_not_allowed');
+    const app = await fetch(`${base}/api/sealed_facts/seals`, { method: 'POST', headers: { ...json, Authorization: `Bearer ${access_token}` }, body });
+    assert.equal(app.status, 200);
+    assert.equal((await app.json()).tokens.length, 1);
+    const none = await fetch(`${base}/api/sealed_facts/seals`, { method: 'POST', headers: json, body });
+    assert.equal(none.status, 401);
+    assert.equal((await none.json()).error.code, 'invalid_token');
   } finally {
     server.close();
   }

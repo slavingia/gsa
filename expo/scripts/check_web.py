@@ -15,12 +15,15 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import json
 import os
 import subprocess
 import shutil
 import re
 import sys
 import tempfile
+import time
+import urllib.request
 import zlib
 from contextlib import contextmanager
 from functools import partial
@@ -32,8 +35,11 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Locator, Page, expect, sync_playwright
 
 if __package__:
+    from . import qr_read, sealed_verify
     from .serve_wallet import BUILD, wallet_server
 else:
+    import qr_read
+    import sealed_verify
     from serve_wallet import BUILD, wallet_server
 
 
@@ -3831,6 +3837,314 @@ def income(w: Wallet):
         w.step("income fresh request", 500)
 
 
+def code_squares(w: Wallet, label):
+    """The squares of the code on screen, read from the drawing itself and without its quiet border."""
+    side, d = w.visible(w.page.get_by_label(label, exact=True)).evaluate(
+        """el => {
+            const svg = el.closest('svg') || el.querySelector('svg');
+            return [svg.viewBox.baseVal.width, svg.querySelector('path').getAttribute('d')];
+        }"""
+    )
+    w.expect(f"{label} is drawn as squares only", bool(re.fullmatch(r"(?:M\d+ \d+h\d+v1h-\d+z)+", d)), True)
+    rows = [[False] * (int(side) - 8) for _ in range(int(side) - 8)]
+    for x, y, run in re.findall(r"M(\d+) (\d+)h(\d+)v1h-\d+z", d):
+        for i in range(int(run)):
+            rows[int(y) - 4][int(x) - 4 + i] = True
+    return rows
+
+
+def show_to_camera(rows, path: Path, width=1280, height=720):
+    """A still video of a code for a browser's stand-in camera: dark squares on white, with the quiet border."""
+    scale = min(6, height // (len(rows) + 8))
+    side = (len(rows) + 8) * scale
+    left, top = (width - side) // 2, (height - side) // 2
+    white, black, grey = b"\xeb", b"\x10", b"\xb4"
+    edge = grey * left, grey * (width - left - side)
+    quiet = edge[0] + white * side + edge[1]
+    lines = [grey * width] * top + [quiet] * (4 * scale)
+    for row in rows:
+        squares = b"".join((black if dark else white) * scale for dark in row)
+        lines += [edge[0] + white * (4 * scale) + squares + white * (4 * scale) + edge[1]] * scale
+    lines += [quiet] * (4 * scale) + [grey * width] * (height - top - side)
+    frame = b"FRAME\n" + b"".join(lines) + b"\x80" * (width * height // 2)
+    path.write_bytes(f"YUV4MPEG2 W{width} H{height} F10:1 Ip A1:1 C420jpeg\n".encode() + frame * 4)
+
+
+def sealed(w: Wallet):
+    """A sealed income amount. First alone, as the published page runs it. Then with a Login.gov service signing the
+    seals and a second device asking, scanning and checking, each device reading the other's screen by camera."""
+    page = w.page
+    node = shutil.which("node") or sys.exit("The sealed income check runs idp-mock, which needs node on the PATH.")
+    service = "http://127.0.0.1:4180"
+    origin = "{0.scheme}://{0.netloc}".format(urlsplit(w.url))
+    question = "Was your 2025 adjusted gross income under $55,000?"
+    outside = []
+    page.on("request", lambda r: r.url.startswith("http") and not r.url.startswith(origin) and outside.append(r.url))
+
+    def offer(p: Wallet, start, amount, query="", height=844):
+        p.page.set_viewport_size({"width": 390, "height": height})
+        p.page.goto(p.url + "?start=" + start + query)
+        p.see("Add your income to Login.gov, sealed")
+        p.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        p.page.evaluate("document.fonts.ready")
+        p.see("2025 tax return · Joint")
+        p.see(amount)
+        p.page.wait_for_timeout(900)
+
+    def seal(p: Wallet):
+        p.tap("Seal and add to Login.gov")
+        p.see("Checking seals")
+        p.visible(p.page.get_by_text("Saved to wallet", exact=True)).wait_for(timeout=20000)
+        p.see("The amount never leaves this device.")
+        p.page.wait_for_timeout(900)
+
+    def answers_left(p: Wallet):
+        row = p.visible(p.page.get_by_text("Answers left", exact=True))
+        return row.evaluate("el => el.parentElement.parentElement.lastElementChild.innerText.trim()")
+
+    # Alone. Login.gov's signature is acted in the page, and nothing leaves it.
+    for height in (844, 664):
+        offer(w, "sealed", "$45,050", height=height)
+        for text in ("Seal and add to Login.gov", "Not now"):
+            w.in_view(text)
+        w.step(f"the IRS app offers to seal, {height}", 400)
+        seal(w)
+        w.expect("the card is in the wallet", w.at("/income"), True)
+        w.expect("the card prints no amount", page.get_by_text("$45,050").locator("visible=true").count(), 0)
+        w.see("Sealed amount")
+        w.expect("eight answers to give", answers_left(w), "8")
+        w.in_view("Answer a question")
+        w.step(f"sealed income saved, {height}", 500)
+
+        w.tap("Answer a question", 600)
+        w.see("Questions this wallet answers")
+        w.see("2025 AGI under $55,000? Yes or no.")
+        w.step(f"answer a question, {height}", 400)
+        w.tap("Use the pool’s question", 500)
+        w.see(question)
+        w.see("Your wallet answers yes, with the tax year, your return type and proof it’s true.")
+        w.see("1 of 8 answers")
+        for text in ("Answer with a code", "Don’t answer"):
+            w.in_view(text)
+        w.step(f"the question before answering, {height}", 400)
+        w.tap("Don’t answer", 700)
+        w.expect("declining returns to the card", w.at("/income"), True)
+        w.expect("declining uses no seal", answers_left(w), "8")
+
+        w.tap("Answer a question", 600)
+        w.tap("Use the pool’s question", 500)
+        w.tap("Answer with a code")
+        w.see("Show this code")
+        w.see("Yes, under $55,000")
+        page.wait_for_timeout(700)
+        w.in_view("See what they see")
+        expect(w.visible(page.get_by_label("QR code with your answer and its proof", exact=True))).to_be_in_viewport(ratio=1)
+        answer = qr_read.read(code_squares(w, "QR code with your answer and its proof"))
+        w.expect("the code is an answer", answer.startswith("LGP1:"), True)
+        w.expect("the code holds no amount", "45050" in answer or b"45050" in sealed_verify.decode45(answer[5:]), False)
+        w.step(f"the answer as a code, {height}", 400)
+        w.tap("See what they see")
+        w.in_view("Proof confirmed · signed by Login.gov", one_line=True)
+        w.see("Checked without contacting the IRS or Login.gov.")
+        for value in ("Yes, under $55,000", "Juniper Pool fee waiver", "2025 AGI under $55,000?", "Joint return"):
+            w.expect(f"they see {value}", w.visible(page.get_by_text(value, exact=True)).count(), 1)
+        w.expect("they see no amount", page.get_by_text("45,050").locator("visible=true").count(), 0)
+        w.step(f"what the checker sees, {height}", 500)
+        w.tap("Done", 700)
+        w.expect("Done returns to the card", w.at("/income"), True)
+        w.expect("one answer used one seal", answers_left(w), "7")
+
+        w.tap("Done", 700)
+        w.tap("Activity", 500)
+        for text in ("2025 AGI under $55,000? Yes · Joint return", "Nothing shared", "2025 AGI · Joint return · amount not shared"):
+            w.see(text)
+        w.expect("Activity keeps no amount", page.get_by_text("45,050").locator("visible=true").count(), 0)
+        w.step(f"sealed income in Activity, {height}", 400)
+        w.tap("Wallet", 500)
+
+    # Each answer uses a seal. When they are gone the card offers to seal again, and that puts eight back.
+    w.card("income")
+    w.see("Income proof")
+    for left in range(7, 0, -1):
+        w.expect("answers left", answers_left(w), str(left))
+        w.tap("Answer a question", 500)
+        w.tap("Use the pool’s question", 400)
+        w.tap("Answer with a code")
+        w.see("Show this code")
+        w.tap("Done", 600)
+    w.see("Used up")
+    w.expect("no answer without a seal", page.get_by_text("Answer a question", exact=True).locator("visible=true").count(), 0)
+    w.step("every seal used", 400)
+    w.tap("Seal it again", 600)
+    w.see("Add your income to Login.gov, sealed")
+    seal(w)
+    w.expect("sealing again gives eight more", answers_left(w), "8")
+    w.expect("the page asked nothing of any other host", outside, [])
+
+    # Together. A Login.gov service signs the seals, and a second device at the pool's desk asks and checks.
+    env = {**os.environ, "IDP_PORT": "4180", "AGENCY_PORT": "4190", "IDP_FRONTEND": w.url, "IDP_ORIGINS": ""}
+    mock = subprocess.Popen([node, os.path.join(os.path.dirname(BUILD), "idp-mock", "server.mjs")], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    lens = Path(tempfile.mkdtemp(prefix="camera-")) / "camera.y4m"
+    show_to_camera([[False] * 21 for _ in range(21)], lens)
+    cameras = page.context.browser.browser_type.launch(args=[
+        "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", f"--use-file-for-fake-video-capture={lens}",
+    ])
+    try:
+        keys = None
+        for _ in range(50):
+            try:
+                keys = json.load(urllib.request.urlopen(service + "/api/sealed_facts/keys", timeout=2))
+                break
+            except OSError:
+                time.sleep(0.1)
+        w.expect("the service lists its public keys", bool(keys and keys["keys"]), True)
+
+        def device():
+            context = cameras.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2 if w.shots else 1)
+            context.grant_permissions(["camera"])
+            held = Wallet(context.new_page(), w.url, None)
+            held.asked = []
+            held.page.on("request", lambda r: r.url.startswith(service) and held.asked.append((r.method, urlsplit(r.url).path, r.post_data)))
+            return held
+
+        def shot(p: Wallet, name):
+            if w.shots:
+                w.count += 1
+                p.page.screenshot(path=w.shots / f"{w.count:02d}-{name.replace(' ', '-')}.png")
+
+        desk, person = device(), device()
+        linked = "&seal=" + service
+
+        desk.page.goto(w.url + "?start=checker" + linked)
+        desk.see("Ask about income")
+        desk.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        desk.see("2025 AGI under $55,000? The answer is yes or no. You never see the amount.")
+        desk.page.wait_for_timeout(900)
+        desk.step("the desk asks", 300)
+        shot(desk, "the desk asks")
+
+        def ask_and_answer(start, amount, word):
+            told = "Yes, under $55,000" if word == "yes" else "No, not under $55,000"
+            asked = qr_read.read(code_squares(desk, "QR code with your question"))
+            desk.expect("the desk's code is a question", asked.startswith("LGR1:"), True)
+            show_to_camera(code_squares(desk, "QR code with your question"), lens)
+            offer(person, start, amount, linked)
+            person.asked.clear()
+            seal(person)
+            sent = person.asked[:]
+            person.expect("sealing asks Login.gov for three things", [(method, path) for method, path, _ in sent], [
+                ("GET", "/api/sealed_facts/keys"), ("POST", "/mock/sealing_token"), ("POST", "/api/sealed_facts/seals"),
+            ])
+            body = json.loads(sent[-1][2])
+            person.expect("Login.gov is sent the fact, the year, the return type and the seals", sorted(body), ["fact", "seals", "status", "year"])
+            person.expect("and what they say", [body["fact"], body["year"], body["status"], len(body["seals"])], ["agi", 2025, "joint", 8])
+            person.expect("eight different seals", len({seal for seal in body["seals"] if re.fullmatch(r"[A-Za-z0-9_-]{44}", seal)}), 8)
+            digits = amount.replace("$", "").replace(",", "")
+            person.expect("no request carries the amount", [path for _, path, data in sent if digits in (data or "") or digits in path], [])
+            person.step(f"sealed with Login.gov, {word}")
+            shot(person, f"sealed with Login.gov {word}")
+
+            person.tap("Answer a question", 600)
+            person.tap("Scan their code")
+            person.visible(person.page.get_by_text(question, exact=True)).wait_for(timeout=20000)
+            person.see(f"Your wallet answers {word}, with the tax year, your return type and proof it’s true.")
+            person.see("Asked by Juniper Pool")
+            person.page.wait_for_timeout(900)
+            person.step(f"the scanned question, answering {word}")
+            shot(person, f"the scanned question {word}")
+            person.tap("Answer with a code")
+            person.see("Show this code")
+            person.see(told)
+            person.page.wait_for_timeout(700)
+            shot(person, f"the answer to scan {word}")
+            squares = code_squares(person, "QR code with your answer and its proof")
+            answer = qr_read.read(squares)
+            show_to_camera(squares, lens)
+
+            desk.tap("Scan their answer")
+            desk.visible(desk.page.get_by_text("Proof confirmed · signed by Login.gov", exact=True)).wait_for(timeout=20000)
+            desk.see("Their answer")
+            desk.in_view("Proof confirmed · signed by Login.gov", one_line=True)
+            desk.expect(f"the desk is told {word}", desk.visible(desk.page.get_by_text(told, exact=True)).count(), 1)
+            desk.expect("the desk is told the return type", desk.visible(desk.page.get_by_text("Joint return", exact=True)).count(), 1)
+            desk.expect("the desk is shown no amount", desk.page.get_by_text(amount[1:]).locator("visible=true").count(), 0)
+            desk.page.wait_for_timeout(900)
+            desk.step(f"the desk is told {word}")
+            shot(desk, f"the desk is told {word}")
+
+            # The same squares, checked by a second program that shares no code with the app.
+            second = sealed_verify.check(answer, asked, keys)
+            day = second["iat"] if isinstance(second, dict) else None
+            person.expect("an independent checker agrees", second, {
+                "under": word == "yes", "verifier": "Juniper Pool", "purpose": "Juniper Pool fee waiver", "limit": 55000,
+                "year": 2025, "status": "joint", "iat": day, "exp": day + 30 * 86400 if day is not None else None,
+            })
+            person.expect("the seal is dated by the day", day is not None and day % 86400 == 0 and 0 <= time.time() - day < 2 * 86400, True)
+            person.expect("the answer holds no amount", digits.encode() in sealed_verify.decode45(answer[5:]), False)
+            person.expect("answering asked Login.gov nothing more", len(person.asked), 3)
+            return asked, answer
+
+        first = ask_and_answer("sealed", "$45,050", "yes")
+
+        # An answer is for one question. Shown again to the next question, it is refused.
+        desk.tap("Ask someone else", 600)
+        desk.see("Ask about income")
+        again = qr_read.read(code_squares(desk, "QR code with your question"))
+        desk.expect("the next question is a new one", again != first[0], True)
+        desk.tap("Scan their answer")
+        desk.visible(desk.page.get_by_text("Answer to another question", exact=True)).wait_for(timeout=20000)
+        desk.see("Ask the person to scan your code and show a new one.")
+        desk.expect("a replayed answer confirms nothing", desk.page.get_by_text("Proof confirmed").locator("visible=true").count(), 0)
+        desk.page.wait_for_timeout(500)
+        desk.step("a replayed answer is refused")
+        shot(desk, "a replayed answer is refused")
+        w.expect("the independent checker refuses the replay too", sealed_verify.check(first[1], again, keys), "mismatch")
+        desk.tap("Ask someone else", 600)
+        desk.see("Ask about income")
+
+        # Someone over the limit gets a proof too, and it says no.
+        ask_and_answer("sealed-over", "$72,410", "no")
+        desk.expect("the desk asked Login.gov only for its public keys", [(method, path) for method, path, _ in desk.asked], [("GET", "/api/sealed_facts/keys")])
+
+        # With the service stopped nothing is added, and the desk says it cannot check.
+        mock.terminate()
+        mock.wait(timeout=5)
+        for held in (person, desk):
+            held.marks = len(held.errors), len(held.failed)
+        offer(person, "sealed", "$45,050", linked, 664)
+        person.tap("Seal and add to Login.gov")
+        person.see("Login.gov didn’t answer")
+        person.see("Nothing was added to the Login.gov app. You can try again.")
+        person.in_view("Seal and add to Login.gov")
+        person.step("Login.gov does not answer", 300)
+        shot(person, "Login.gov does not answer")
+        person.tap("Not now", 700)
+        person.expect("no card was made", person.page.get_by_label(CARDS["income"], exact=False).locator("visible=true").count(), 0)
+        desk.page.goto(w.url + "?start=checker" + linked)
+        desk.see("Nothing answered at http://127.0.0.1:4180.")
+        desk.see("Without Login.gov’s public keys this page can’t check an answer.")
+        desk.step("the desk without Login.gov", 300)
+        for held in (person, desk):
+            del held.errors[held.marks[0]:], held.failed[held.marks[1]:]
+
+        # A link can name a service on this computer only. Any other host is ignored, and the page says what it lacks.
+        desk.page.goto(w.url + "?start=checker&seal=https://login.example")
+        desk.see("it has no Login.gov service on this computer to get them from")
+        desk.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        desk.step("the desk with no service", 300)
+        shot(desk, "the desk with no service")
+        desk.expect("the desk asked no other host", [url for _, url in desk.failed if "login.example" in str(url)], [])
+        for held in (person, desk):
+            w.errors += held.errors
+            w.failed += held.failed
+    finally:
+        cameras.close()
+        if mock.poll() is None:
+            mock.terminate()
+            mock.wait(timeout=5)
+        shutil.rmtree(lens.parent, ignore_errors=True)
+
+
 def notices(w: Wallet):
     page = w.page
     alert = "Login.gov now IRS: An update about your refund"
@@ -3928,11 +4242,14 @@ PEOPLE = [
     ("mismatch", "Review where records disagree", "", "Utah DWS: A review is due soon"),
     ("tow", "At the tow yard", "/tow", "Cinderwash Tow Yard"),
     ("income", "Income proof for a fee waiver", "/income-request", "Juniper Pool fee waiver"),
+    ("sealed-over", "Sealed income over the limit", "/seal", "Add your income to Login.gov, sealed"),
     ("refund", "Refund ready to claim", "/refund", "Where should it go?"),
     ("records", "Records to see and share", "/records", "See what agencies keep."),
     ("notices", "Notifications from three agencies", "/notifications", "Agencies reach you here through Login.gov."),
     ("casey", "Passport first", "", "Sign in to your account"),
     ("casey-verified", "Name change and a military ID", "", "Names differ"),
+    ("sealed", "Sealed income for a fee waiver", "/seal", "Add your income to Login.gov, sealed"),
+    ("checker", "At the pool’s desk", "/verifier", "Check an income answer"),
     ("ana", "No Social Security number", "", "Sign in to your account"),
     ("ana-verified", "Verified with a taxpayer ID", "", "2 cards · last checked today"),
 ]
@@ -4014,8 +4331,10 @@ def personas(w: Wallet):
         w.see(first)
         w.expect(f"{start} lands on its first screen", w.at(path), True)
         w.step(f"{start} starts", 1500)
-        if path in ("/tow", "/income-request"):
+        if path in ("/tow", "/income-request", "/verifier"):
             w.tap_label("Close")
+        elif path == "/seal":
+            w.tap("Not now")
         elif path == "/refund":
             w.tap_label("Back")
         elif path == "/records":
@@ -4359,6 +4678,7 @@ CASES = {
     "motion": reduced_motion,
     "proofs": proof_cases,
     "income": income,
+    "sealed": sealed,
     "readers": readers,
     "notices": notices,
     "api": api,

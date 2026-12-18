@@ -4,7 +4,7 @@ import type { PersonaId } from './data';
 
 export type ScenarioId =
   | 'first' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices'
-  | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api';
+  | 'sealed-over' | 'casey' | 'casey-verified' | 'sealed' | 'checker' | 'ana' | 'ana-verified' | 'api';
 
 export type Scenario = {
   id: ScenarioId;
@@ -27,9 +27,12 @@ export const SCENARIOS: Scenario[] = [
   { id: 'refund', person: 'jordan', title: 'Refund ready to claim', about: 'The IRS owes $1,284 and needs an account.', verified: true, lands: '/refund' },
   { id: 'records', person: 'jordan', title: 'Records to see and share', about: 'What each agency has on file.', verified: true, lands: '/records' },
   { id: 'notices', person: 'jordan', title: 'Notifications from three agencies', about: 'One inbox. Each one opens with Face ID.', verified: true, lands: '/notifications' },
+  { id: 'sealed-over', person: 'jordan', title: 'Sealed income over the limit', about: 'The same proof, answering no.', verified: true, lands: '/seal' },
   { id: 'api', person: 'jordan', title: 'Sign in against the API', about: 'Typed sign-in, driven by an API.', verified: true, lands: '/idp' },
   { id: 'casey', person: 'casey', title: 'Passport first', about: 'Not verified yet. The state has no mobile ID.', verified: false },
   { id: 'casey-verified', person: 'casey', title: 'Name change and a military ID', about: 'A new name on the passport, an old one elsewhere.', verified: true },
+  { id: 'sealed', person: 'casey', title: 'Sealed income for a fee waiver', about: 'Proves a limit. The amount never leaves the phone.', verified: true, lands: '/seal' },
+  { id: 'checker', person: 'casey', title: 'At the pool’s desk', about: 'The checker’s side: ask, scan, see yes or no.', verified: true, lands: '/verifier' },
   { id: 'ana', person: 'ana', title: 'No Social Security number', about: 'Not verified yet. Has a taxpayer ID.', verified: false },
   { id: 'ana-verified', person: 'ana', title: 'Verified with a taxpayer ID', about: 'A wallet with one card from the IRS.', verified: true },
 ];
