@@ -294,10 +294,10 @@ export async function openForPin(send: Transceive, random: (n: number) => Bytes,
       if (state.state === 'verified') throw new PivError('The card gave no clear answer');
       return { ok: false, left: state.state === 'open' ? state.left : 0, blocked: state.state === 'blocked' };
     },
-    async authenticate(): Promise<PinRead> {
+    async authenticate(given?: Bytes): Promise<PinRead> {
       if (state.state !== 'verified') throw new PivError('The PIN has not been verified');
       const { certificate } = await storedCertificate(c, OBJECT.pivAuthCertificate, 'Reading the PIV authentication certificate');
-      const challenge = random(32);
+      const challenge = given ?? random(32);
       return { route, certificate, challenge, ...(await sign(c, PIV_AUTH_KEY, certificate, challenge)), secure };
     },
   };
