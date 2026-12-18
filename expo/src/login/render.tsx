@@ -259,9 +259,9 @@ function Fields({ form, typed, set, focus, onLookup }: { form: Form; typed: Type
   );
 }
 
-type Props = { page: Page; busy: boolean; error: string | null; onSend: (form: Form, typed: Typed, submit: Submit) => void; onOpen: (link: Link) => void; onLookup: (field: Field, query: string) => Promise<Found>; onClose: () => void };
+type Props = { page: Page; busy: boolean; error: string | null; onSend: (form: Form, typed: Typed, submit: Submit) => void; onOpen: (link: Link) => void; onLookup: (field: Field, query: string) => Promise<Found>; onClose: () => void; more?: { label: string; onPress: () => void }[] };
 
-export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose }: Props) {
+export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose, more }: Props) {
   const insets = useSafeAreaInsets();
   const [typed, setTyped] = useState(() => initial(page));
   const folded = fold(page.body, page.links);
@@ -302,6 +302,11 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose 
           ))}
           {others.map(({ form, submit }, index) => (
             <Button key={index} outline label={submit.label} disabled={busy} onPress={() => onSend(form, typed, submit)} />
+          ))}
+          {(more ?? []).map((entry) => (
+            <Tap key={entry.label} accessibilityRole="link" accessibilityLabel={entry.label} hitSlop={8} onPress={entry.onPress} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+              <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline', textAlign: 'center' }]}>{entry.label}</Txt>
+            </Tap>
           ))}
           {folded.rest.map((link, index) =>
             link.external && /^https?:/i.test(link.href) ? (

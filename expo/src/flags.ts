@@ -13,6 +13,7 @@ export const FLAGS = {
   createAccount: { concept: true, production: true },
   accountManagement: { concept: true, production: false },
   formsClient: { concept: false, production: true },
+  benefitFinder: { concept: false, production: true },
   deviceKey: { concept: false, production: false },
   wallet: { concept: true, production: false },
   credentials: { concept: true, production: false },
@@ -43,6 +44,10 @@ export const PRODUCTION_ROUTES: Record<string, Flag> = {
   done: 'appHandoff',
   selfie: 'selfie',
   page: 'formsClient',
+  benefits: 'benefitFinder',
+  'benefit-questions': 'benefitFinder',
+  'benefit-results': 'benefitFinder',
+  benefit: 'benefitFinder',
 };
 
 export const PRODUCTION_MODULES = [
@@ -50,6 +55,7 @@ export const PRODUCTION_MODULES = [
   'src/theme.ts',
   'src/frame.ts',
   'src/login/app/',
+  'src/login/benefits/',
   'src/login/account.ts',
   'src/login/acted.ts',
   'src/login/attested.ts',

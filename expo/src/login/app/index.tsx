@@ -21,7 +21,8 @@ import { Tap } from '../../components/motion';
 import { Alert, Button, Denim, Pick } from '../ui';
 import { WalletButton } from '../wallet-button';
 import { ServerError } from '../wire';
-import { fill, W } from '../words';
+import { enter as startFinder } from '../benefits/answers';
+import { B, fill, W } from '../words';
 
 const LAUNCH = 240;
 const REST = 220;
@@ -166,6 +167,10 @@ export default function Start() {
     router.replace('/page');
   }, [confirm]);
 
+  const benefits = () => {
+    startFinder('/');
+    router.push('/benefits');
+  };
   const website = () => {
     if (server) Linking.openURL(server.origin);
   };
@@ -274,6 +279,13 @@ export default function Start() {
               ) : null}
             </>
           )}
+          {!uuid && on('benefitFinder') ? (
+            <Animated.View testID="welcome-benefits" style={third}>
+              <Tap accessibilityRole="link" accessibilityLabel={B.entry} hitSlop={8} onPress={benefits} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+                <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline' }]}>{B.entry}</Txt>
+              </Tap>
+            </Animated.View>
+          ) : null}
           <Animated.View style={[{ marginTop: 10 }, third]}>
             <Seals />
           </Animated.View>
