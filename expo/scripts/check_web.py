@@ -271,14 +271,26 @@ def refund(w: Wallet, name, amount, bank, kind, mask):
     page.set_viewport_size({"width": 390, "height": 844})
     w.see("Federal Reserve’s FedNow Service")
     w.step(f"{name} chooses a bank", 600)
+    stages = page.get_by_role("region", name=f"IRS refund · {amount}").evaluate_handle(r"""screen => {
+        const seen = [];
+        const observer = new MutationObserver(() => {
+            const labels = screen.innerText.split('\n').filter(s => ['Approved', 'Sent', 'Received'].includes(s));
+            const stage = labels.join(' ');
+            if (stage && stage !== seen.at(-1)) seen.push(stage);
+            if (labels.includes('Received')) observer.disconnect();
+        });
+        observer.observe(screen, {subtree: true, childList: true, characterData: true});
+        return seen;
+    }""")
     w.tap(f"Approve {amount} to {mask}", wait=50)
     w.see("Sending your refund")
     w.see("Treasury’s Fiscal Service")
     w.see("Federal Reserve’s FedNow Service")
-    for answer, following in [("Approved", "Sent"), ("Sent", "Received")]:
-        w.see(answer)
-        w.expect(f"{answer} before {following}", w.visible(page.get_by_text(following, exact=True)).count(), 0)
+    w.see("Approved")
+    w.see("Sent")
     w.see("Received")
+    w.expect(f"{name} sees each refund step in order", stages.json_value(), ["Approved", "Approved Sent", "Approved Sent Received"])
+    stages.dispose()
     w.expect("the bank’s answer completes the refund", w.visible(page.get_by_text("On its way")).count(), 0)
     w.see("Deposited")
     w.see(f"{amount} is available now in {kind} {mask}.")
