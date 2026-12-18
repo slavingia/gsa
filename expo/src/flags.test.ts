@@ -48,10 +48,10 @@ test('every flag says what it is in both profiles, and the concept keeps what it
     assert.ok(ABOUT[name as Flag].length > 10, name);
   }
   const offInConcept = Object.keys(FLAGS).filter((name) => !on(name as Flag, 'concept'));
-  assert.deepEqual(offInConcept.sort(), ['appHandoff', 'boundActiveAuthentication', 'deviceAttestation', 'deviceKey', 'formsClient', 'mrzCamera', 'passkey', 'selfie', 'walletId']);
+  assert.deepEqual(offInConcept.sort(), ['appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'deviceAttestation', 'deviceKey', 'formsClient', 'mrzCamera', 'passkey', 'selfie', 'walletId']);
   assert.deepEqual(
     Object.keys(FLAGS).filter((name) => on(name as Flag, 'production')).sort(),
-    ['appHandoff', 'boundActiveAuthentication', 'createAccount', 'deviceAttestation', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'selfie', 'signIn', 'walletId'],
+    ['appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'createAccount', 'deviceAttestation', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'selfie', 'signIn', 'walletId'],
   );
   assert.equal(profileOf(undefined), 'concept');
   assert.equal(profileOf('anything else'), 'concept');

@@ -23,6 +23,8 @@ The publisher is GSA. The name, the icon and every sentence here are for Login.g
 >
 > If you came from the website, you go back to your browser and carry on. If you started in the app, it takes you through the rest: your Social Security number, a phone number, and a personal key to keep.
 >
+> You can also find federal benefits you may be eligible for after a death in the family, with a disability, or near retirement. The questions and rules are USA.gov’s. Your answers stay on your phone, and you apply with each agency. `[[USA.GOV’S AGREEMENT]]`
+>
 > The app does not keep your passport details, pictures or Social Security number on the phone.
 >
 > You need: a U.S. passport with a chip (the small gold camera symbol on the cover) or an ID in your phone’s wallet, and a phone that can read NFC.

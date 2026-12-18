@@ -14,6 +14,8 @@ import { on } from '../../flags';
 import { useShort } from '../../frame';
 import { access, Camera, cameras } from '../camera';
 import { holdCover } from '../cover';
+import { remember } from '../benefits/answers';
+import { dayOf, fromPassport } from '../benefits/finder';
 import { reportOf, type Report } from '../diagnostics';
 import { covers, refused, shown, shownFor, type Shown } from '../failures';
 import { saveReport } from '../kept';
@@ -216,6 +218,7 @@ export default function Passport() {
         await shut('accepted');
         saveTrial();
         clear();
+        if (on('benefitFinder') && !TRIAL) remember(fromPassport(chip.mrz, dayOf(new Date())), emulated);
         forget(chip);
         if (sent.next === 'selfie' && on('selfie') && cameras) return router.replace('/selfie');
         arrive(null);

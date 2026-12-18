@@ -240,3 +240,133 @@ export const asked = (): string => {
 export const fill = (text: string, value: string): string => text.replace('{}', value);
 
 export const W: Words = TABLES[language()];
+
+const FOUND_EN = {
+  entry: 'Find benefits',
+  entryLong: 'Find benefits you may qualify for',
+  noAccount: 'No account needed',
+  entrySub: 'Federal benefits by life event',
+  leadMore: 'Answer more questions to see what you may be eligible for.',
+  leadNone: 'Nothing matched these answers. Try another life event.',
+  title: 'Find benefits',
+  private: 'Your answers stay on this phone.',
+  events: 'Life events',
+  count: '{} benefits',
+  copied: 'USA.gov’s rules, copied {}.',
+  notApplication: 'This is not an application. You apply with each agency.',
+  back: 'Back',
+  close: 'Close',
+  done: 'Done',
+  next: 'Next',
+  results: 'Get your results',
+  skip: 'Skip what you don’t know.',
+  step: '{} of {}',
+  stepSaid: 'Step {} of {}',
+  month: 'Month',
+  day: 'Day',
+  year: 'Year',
+  badDate: 'Enter a real date, like 01 19 2000.',
+  passport: 'From your passport',
+  again: 'Tap again to clear',
+  potential: 'Your potential benefits',
+  decides: 'Each agency decides who is eligible.',
+  likely: 'Likely eligible',
+  more: 'More information needed',
+  not: 'Not eligible',
+  mayBe: 'You may be eligible for these benefits.',
+  mayBecome: 'You may become eligible if your answers change.',
+  answerMore: 'Answer more questions to find out.',
+  none: 'None',
+  clear: 'Clear your answers',
+  criteria: 'Key eligibility criteria',
+  metOf: 'Met {} of {}',
+  met: 'Met',
+  unmet: 'Not met',
+  open: 'Not answered',
+  by: 'By {}',
+  visit: 'Visit {}',
+  inEnglish: '',
+  browser: 'Opens in your browser.',
+  unopened: 'The page did not open. Its address is below.',
+} as const;
+
+type Found = { [K in keyof typeof FOUND_EN]: string };
+
+const FOUND_ES: Found = {
+  entry: 'Buscar beneficios',
+  entryLong: 'Buscar beneficios para los que podría calificar',
+  noAccount: 'No necesita una cuenta',
+  entrySub: 'Beneficios federales por etapa de la vida',
+  leadMore: 'Responda más preguntas para ver para qué podría calificar.',
+  leadNone: 'Nada coincide con estas respuestas. Pruebe otra etapa de la vida.',
+  title: 'Buscar beneficios',
+  private: 'Sus respuestas se quedan en este teléfono.',
+  events: 'Etapas de la vida',
+  count: '{} beneficios',
+  copied: 'Reglas de USA.gov, copiadas el {}.',
+  notApplication: 'Esto no es una solicitud. Presente su solicitud con cada agencia.',
+  back: 'Volver',
+  close: 'Cerrar',
+  done: 'Listo',
+  next: 'Siguiente',
+  results: 'Obtenga sus resultados',
+  skip: 'Omita lo que no sepa.',
+  step: '{} de {}',
+  stepSaid: 'Paso {} de {}',
+  month: 'Mes',
+  day: 'Día',
+  year: 'Año',
+  badDate: 'Escriba una fecha real, como 01 19 2000.',
+  passport: 'De su pasaporte',
+  again: 'Toque otra vez para borrar',
+  potential: 'Sus beneficios potenciales',
+  decides: 'Cada agencia decide quién es elegible.',
+  likely: 'Probablemente elegible',
+  more: 'Más información requerida',
+  not: 'No elegible',
+  mayBe: 'Podría calificar para estos beneficios.',
+  mayBecome: 'Podría calificar si sus respuestas cambian.',
+  answerMore: 'Responda más preguntas para saberlo.',
+  none: 'Ninguno',
+  clear: 'Borre sus respuestas',
+  criteria: 'Criterios de elegibilidad',
+  metOf: 'Cumple {} de {}',
+  met: 'Cumple',
+  unmet: 'No cumple',
+  open: 'No respondió',
+  by: '{}',
+  visit: 'Visite {}',
+  inEnglish: '(en inglés)',
+  browser: 'Se abre en su navegador.',
+  unopened: 'La página no se abrió. Su dirección está abajo.',
+};
+
+const FOUND: Record<string, Found> = { en: FOUND_EN, es: FOUND_ES };
+
+export function found(tags: readonly string[] = preferred()): 'en' | 'es' {
+  for (const tag of tags) {
+    const base = tag.toLowerCase().split('-')[0];
+    if (base === 'en' || base === 'es') return base;
+  }
+  return 'en';
+}
+
+export const FOUND_IN = found();
+
+export const B: Found = FOUND[FOUND_IN];
+
+export const foundWords = (language: 'en' | 'es'): Found => FOUND[language];
+
+export function fills(text: string, ...values: (string | number)[]): string {
+  let at = 0;
+  return text.replace(/\{\}/g, () => String(values[at++] ?? ''));
+}
+
+export function dated(iso: string, language: 'en' | 'es' = FOUND_IN): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  try {
+    return new Intl.DateTimeFormat(language === 'es' ? 'es-US' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, day)));
+  } catch {
+    return iso;
+  }
+}

@@ -21,7 +21,8 @@ import { Tap } from '../../components/motion';
 import { Alert, Button, Denim, Pick } from '../ui';
 import { WalletButton } from '../wallet-button';
 import { ServerError } from '../wire';
-import { fill, W } from '../words';
+import { enter as startFinder } from '../benefits/answers';
+import { B, fill, W } from '../words';
 
 const LAUNCH = 240;
 const REST = 220;
@@ -166,6 +167,10 @@ export default function Start() {
     router.replace('/page');
   }, [confirm]);
 
+  const benefits = () => {
+    startFinder('/');
+    router.push('/benefits');
+  };
   const website = () => {
     if (server) Linking.openURL(server.origin);
   };
@@ -274,6 +279,19 @@ export default function Start() {
               ) : null}
             </>
           )}
+          {!uuid && on('benefitFinder') ? (
+            <Animated.View testID="welcome-benefits" style={third}>
+              <Tap accessibilityRole="link" accessibilityLabel={`${B.entryLong}. ${B.noAccount}`} onPress={benefits}>
+                <View style={{ minHeight: 64, borderRadius: 18, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.45)', backgroundColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Txt style={type(17, 22, 700, '#FFFFFF')}>{B.entryLong}</Txt>
+                    <Txt style={type(14, 19, 500, '#DCE5F6')}>{B.noAccount}</Txt>
+                  </View>
+                  <Txt style={type(22, 26, 600, '#FFFFFF')}>›</Txt>
+                </View>
+              </Tap>
+            </Animated.View>
+          ) : null}
           <Animated.View style={[{ marginTop: 10 }, third]}>
             <Seals />
           </Animated.View>
