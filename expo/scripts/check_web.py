@@ -4361,6 +4361,7 @@ def verify_people(w: Wallet):
     questions = ["Are you a veteran?", "Are you under 55?", "Was your 2025 household income under $60,000?"]
     topics = ["Veteran", "Under 55", "2025 household income under $60,000"]
     sources = ["VA", "Utah", "IRS"]
+    sizes = {}
 
     def start(height, sample="answer"):
         for phone, who in [(w, "ask"), (holder, sample)]:
@@ -4459,6 +4460,7 @@ def verify_people(w: Wallet):
             packets = other.evaluate("window.sentReplies")
             assert len(packets) == 1 and set(packets[0]) == {"type", "nonce", "envelope"}
             reply = packets[0]["envelope"]
+            sizes[run] = len(reply)
             assert len(reply.split(".")) == 5
             if run == "decline":
                 assert len(reply) < 700
@@ -4492,7 +4494,23 @@ def verify_people(w: Wallet):
                 submit()
                 expect(page.get_by_role("region", name="Their answers").get_by_text("Not shared", exact=True)).to_have_count(2)
                 w.step("grant different limits blocked", 500, marked=True)
+        w.expect("the size of the reply doesn't give away a No", sizes["no"], sizes["yes"])
         assert not fetched, fetched
+
+        start(664)
+        choose("Under 35", "$40,000")
+        holder.in_view("at least 35")
+        holder.in_view("at least $40,000")
+        expect(other.get_by_role("switch", checked=False)).to_have_count(2)
+        holder.tap_label("Share “Yes”")
+        holder.in_view("Turn on an answer or decline.")
+        expect(other.get_by_role("button", name="Send with Face ID")).to_be_disabled()
+        holder.tap_label("Share “No” for “Are you under 35")
+        holder.tap_label("Share “No” for “Was your 2025 household income")
+        holder.in_view("Only answers left on will be sent.")
+        submit()
+        expect(page.get_by_role("region", name="Their answers").get_by_text("No", exact=True)).to_have_count(2)
+        w.step("two negative answers by choice", 500, marked=True)
 
         start(664)
         w.tap("Verify someone")
@@ -4513,6 +4531,14 @@ def verify_people(w: Wallet):
         expect(other.get_by_role("button", name="Send with Face ID")).to_be_disabled()
         w.tap("Cancel request")
         holder.see("Request ended")
+        holder.tap("Done")
+        choose()
+        holder.tap("Send 3 with Face ID")
+        other.get_by_label("Face ID", exact=True).wait_for()
+        w.tap("Cancel request")
+        holder.see("Request ended")
+        holder.step("cancel during Face ID", 1800, marked=True)
+        assert not other.evaluate("window.sentReplies")
         holder.tap("Done")
         choose()
         other.evaluate("window.damageReply = true")

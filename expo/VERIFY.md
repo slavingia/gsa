@@ -20,7 +20,9 @@ Two pages in one browser act the handoff over BroadcastChannel. Use one pair at 
 
 The name comes from the signed-in sample. The handoff trusts that page. Sign-in, affiliation, proximity and Face ID establish no real identity. All openings are public fixtures. Anyone can play either part or match a commitment to its sample.
 
-Commitments, signatures and the set digest link presentations. Timing, size, source and refusals leak information. No can reveal a lower bound. Defaulting No to off may make omissions suggestive. After a reply, even a decline, the first line for each topic and asker holds for this visit. Reloads, collusion, screenshots and pressure at a counter remain possible. A real service needs another way to apply, enforceable limits, corrections, expiry and revocation, authenticated requests, holder binding and independently reviewed, unlinkable proofs.
+Yes and No use one-byte codes and equal-size proofs for a given question. Reply size can still reveal omissions. Commitments, signatures and the set digest link presentations. Timing, source and refusals also leak information. No can reveal a lower bound. Defaulting No to off may make omissions suggestive. After a reply, even a decline, the first line for each topic and asker holds for this visit. Reloads, collusion, screenshots and pressure at a counter remain possible.
+
+A real service needs another way to apply, enforceable limits, corrections, expiry, revocation and authenticated requests. Use an independently reviewed, unlinkable proof that also checks the issuer signature and holder key in private.
 
 ## Why this proof
 

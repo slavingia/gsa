@@ -45,10 +45,21 @@ test('exactly $60,000 proves No, including when a dishonest holder tries to answ
   lie.attributes.income.value = 59999;
   assert.throws(() => checkedRecords(lie));
   const forged = answer(request, lie, all);
-  assert.equal(forged.statements[2]?.answer, true);
+  assert.equal(forged.statements[2]?.answer, 'Y');
   assert.equal(verify(request, forged), null);
-  honest.statements[2]!.answer = true;
+  honest.statements[2]!.answer = 'Y';
   assert.equal(verify(request, honest), null);
+});
+
+test('the encrypted length hides which side of an income line was proved', () => {
+  const { request } = start();
+  const yes = answer(request, jordan, all);
+  const no = answer(request, boundary, all);
+  assert.equal(yes.statements[2]?.answer, 'Y');
+  assert.equal(no.statements[2]?.answer, 'N');
+  assert.equal(seal(request, yes).length, seal(request, no).length);
+  Object.assign(no.statements[2]!, { answer: false });
+  assert.equal(verify(request, no), null);
 });
 
 test('an active duty sample has a signed No and uses a passport for age', () => {

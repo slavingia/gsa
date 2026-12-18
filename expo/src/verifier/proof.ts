@@ -53,14 +53,14 @@ export function checkedRecords(records: Records) {
   return records;
 }
 
-type Statement = Attestation & { answer: boolean };
+type Statement = Attestation & { answer: 'Y' | 'N' };
 type Response = { batch: string; statements: (Statement | null)[]; proofs: (string | null)[] };
 
 const context = (request: Request, batch: string, statements: Response['statements'], index: number) =>
   sha256(utf8(JSON.stringify(['Login sample / answers / v1', request, batch, statements, index])));
 
 function statement(q: Question, { issuer, commitment, signature, value }: Attribute): Statement {
-  return { issuer, commitment, signature, answer: matches(q, value) };
+  return { issuer, commitment, signature, answer: matches(q, value) ? 'Y' : 'N' };
 }
 
 const below = (q: Question, yes: boolean) => q.kind === 'age' && !q.under ? !yes : yes;
@@ -74,8 +74,9 @@ export function answer(request: Request, records: Records, selected: boolean[]):
     if (!claim) return null;
     const { value, blind } = attributes[q.kind];
     const ctx = context(request, batch, statements, i);
-    if (q.kind === 'veteran') return proveBit(ctx, claim.commitment, claim.answer, blind);
-    const under = below(q, claim.answer);
+    const yes = claim.answer === 'Y';
+    if (q.kind === 'veteran') return proveBit(ctx, claim.commitment, yes, blind);
+    const under = below(q, yes);
     return proveRange(ctx, bits[q.kind], under ? q.limit - 1 - value : value - q.limit, blind, under);
   });
   return { batch, statements, proofs };
@@ -96,14 +97,15 @@ export function verify(request: Request, response: unknown): Answer[] | null {
         results.push({ question, result: null });
         continue;
       }
-      if (!claim || !shape(claim, 'issuer', 'commitment', 'signature', 'answer') || typeof claim.answer !== 'boolean' ||
+      if (!claim || !shape(claim, 'issuer', 'commitment', 'signature', 'answer') || (claim.answer !== 'Y' && claim.answer !== 'N') ||
           typeof proof !== 'string' || !signed(question.kind, batch, claim)) return null;
       const ctx = context(request, batch, statements, i);
+      const yes = claim.answer === 'Y';
       const valid = question.kind === 'veteran'
-        ? checkBit(ctx, claim.commitment, claim.answer, proof)
-        : checkRange(ctx, bits[question.kind], claim.commitment, question.limit, below(question, claim.answer), proof);
+        ? checkBit(ctx, claim.commitment, yes, proof)
+        : checkRange(ctx, bits[question.kind], claim.commitment, question.limit, below(question, yes), proof);
       if (!valid) return null;
-      results.push({ question, result: claim.answer, issuer: claim.issuer });
+      results.push({ question, result: yes, issuer: claim.issuer });
     }
     return results;
   } catch {

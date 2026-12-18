@@ -24,6 +24,19 @@ function meaning(question: Question) {
   return 'you aren’t a veteran';
 }
 
+function disclosure(first: string, preview: Answer[], on: boolean[]) {
+  const limited = preview.some((a) => a.result === null);
+  const negative = preview.filter((a) => a.result === false);
+  if (!negative.length) return limited
+    ? `${first} already asked about a different limit. Only one per topic is allowed.`
+    : 'Your birth date, income amount, service record and ID number stay private.';
+  const facts = negative.map((a) => meaning(a.question)).join(' and ');
+  if (negative.length > 1) return `Sharing both “No” answers tells ${first} ${facts}.`;
+  const sent = on[preview.indexOf(negative[0])];
+  const warning = `“No” ${sent ? 'tells' : 'would tell'} ${first} ${facts}.`;
+  return limited ? `One limit per topic. ${warning}` : `${warning} The record stays private.`;
+}
+
 function Review({ request, finish }: { request: Request; finish: (result: Result) => void }) {
   const { asker, purpose, questions } = request;
   const { first, name } = PERSONAS[asker];
@@ -52,13 +65,6 @@ function Review({ request, finish }: { request: Request; finish: (result: Result
   const [nudge, setNudge] = useState(0);
   const [face, setFace] = useState(false);
   const count = on.filter(Boolean).length;
-  const negative = preview.flatMap((a, i) => a.result === false
-    ? [`“No” ${on[i] ? 'tells' : 'would tell'} ${first} ${meaning(a.question)}.`] : []);
-  const warning = [
-    locked.some(Boolean) && `${first} already asked about a different limit. Only one per topic is allowed.`,
-    ...negative,
-    !locked.some(Boolean) && negative.length === 1 && 'The record stays private.',
-  ].filter(Boolean).join(' ') || 'Your birth date, income amount, service record and ID number stay private.';
   const send = (declined: boolean) => {
     if (!current(request)) return finish('failed');
     try {
@@ -86,7 +92,7 @@ function Review({ request, finish }: { request: Request; finish: (result: Result
       access="Once"
       lead={records ? lead : records === null ? 'Couldn’t confirm your records. Nothing sent.' : 'Checking your records on this phone.'}
       nudge={nudge}
-      note={records ? <Note>{warning}</Note> : undefined}
+      note={records ? <Note>{disclosure(first, preview, on)}</Note> : undefined}
       overlay={face ? <FaceCheck onPassed={() => send(false)} /> : null}
       actions={locked.every(Boolean) ? <Button label="Decline" onPress={() => send(true)} sound="back" /> : (
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
