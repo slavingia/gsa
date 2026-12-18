@@ -269,27 +269,19 @@ type FixedRequest = Pick<RequestProps, 'title' | 'ask' | 'lead' | 'access'> & {
   children: ReactNode;
   accessLabel?: string;
   note?: ReactNode;
+  screenMark?: string;
+  followup?: boolean;
+  nudge?: number;
+  overlay?: ReactNode;
 };
 
-function RequestPage({ title, mark, name, ask, card, nudge, lead, actions, children, accessLabel = 'Access', access, note }: FixedRequest & { card?: ReactNode; nudge?: number }) {
+function RequestPage({ title, mark, name, ask, lead, actions, children, accessLabel = 'Access', access, note, screenMark, overlay, nudge, followup }: FixedRequest) {
   const short = useShort();
-  const compact = short && !!card;
   return (
-    <Screen title={title} card={card} nav="close" nudge={nudge} lead={lead} actions={actions}>
-      <Sheet mt={short ? 6 : 16} style={{ paddingHorizontal: 18, paddingTop: compact ? 8 : short ? 12 : 18, paddingBottom: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: compact ? 6 : short ? 10 : 16 }}>
-          <View style={{ width: 48, height: 48 }}>{mark}</View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{name}</Txt>
-            <Txt style={type(14, 19, 400, C.ink2)}>{ask}</Txt>
-          </View>
-        </View>
+    <Screen title={title} mark={screenMark} nav="close" lead={lead} actions={actions} overlay={overlay} nudge={nudge} followup={followup}>
+      <RequestSheet title={name} icon="person" ask={ask} mark={mark} access={access} accessLabel={accessLabel} compact={short && followup}>
         {children}
-        <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: compact ? 5 : short ? 8 : 14, marginTop: card ? 0 : 4 }}>
-          <AccessTerm label={accessLabel} value={access} />
-          <AccessTerm label="Logged in" value="Activity" />
-        </View>
-      </Sheet>
+      </RequestSheet>
       {note}
     </Screen>
   );

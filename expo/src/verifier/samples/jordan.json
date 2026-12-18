@@ -1,0 +1,26 @@
+{
+  "batch": "7QagpVJ39_EDdbHBZAQqXmbqiiyEeEEejrWf07H8tYs",
+  "attributes": {
+    "veteran": {
+      "issuer": "va",
+      "commitment": "2PFZQb7g9W3fED4WaLWcfvEH3DEX3EVeZ2AMkbRnWl0",
+      "blind": "PmQwIo6BHL7FwSguM5hyc5e4Ogia9kyAqCTYXDIIygA",
+      "value": 1,
+      "signature": "aumjIgqjVt9HLBAIrcN8xj_c4yrSYQhezp1MbQofxM4kW7qWvQ2MazD2-ct0IlBBW4uxqlXQzuf2MEuepE1m6w"
+    },
+    "age": {
+      "issuer": "utah",
+      "commitment": "4vNHXRrPR7nSjyTn2Z3rmbUhWkKtxb4VuL3s_uYGEQ4",
+      "blind": "LmGnWNO4WUo51bFgtfPqgnSiCagDlp1wY9o0NWPx3wk",
+      "value": 38,
+      "signature": "ZCw2OqWVncCW0uC0epfkHLCYy5yaO-e2x93x4jPQREQxulmK8oedgiEjrFPUZemP1boyBVPdMSryCnLf3FLLHA"
+    },
+    "income": {
+      "issuer": "irs",
+      "commitment": "oiPGsgwK08Hv2oBcZqQJPitgqVDodNo0SQAs1Y5_IWw",
+      "blind": "y9-fFFQFC2ObOezADnh9GV9dIVMkWctkm4pjwI9Y7ws",
+      "value": 52640,
+      "signature": "FdaKLJUk0RKsQrO5E469IVBaTWzYf5Yx5C5p8YLCcC0ae5akkfyCZ4uu8PVjUXn974gffcHD7gynVaJTqkZWww"
+    }
+  }
+}

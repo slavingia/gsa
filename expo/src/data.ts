@@ -3,6 +3,7 @@ import { sample as wed } from './proof/marriage.json';
 import { sample } from './proof/utah.json';
 import type { Receipt, RecordRequestId } from './records/routes';
 import type { RecordId } from './records/files';
+import type { History } from './verifier/questions';
 
 export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund' | 'medicaid' | 'itin' | 'income';
 
@@ -116,8 +117,9 @@ export type LogEntry = {
   title: string;
   what: string;
   meta: string;
-  status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Verified' | 'Pulled' | 'Exported' | 'Refused' | 'Blocked' | 'In review';
+  status: 'Active' | 'Shared' | 'Shown' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Verified' | 'Pulled' | 'Exported' | 'Refused' | 'Blocked' | 'In review';
   receipt?: Receipt;
+  check?: History;
   pull?: RecordId;
   copy?: Copyable;
   delegate?: Delegate;

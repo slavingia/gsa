@@ -106,9 +106,7 @@ function Opening() {
   // leave is already drawn under it, so the splash fades to that page and never to the wallet behind.
   // A sign-in request from the IRS app opens on its page at once, with no splash, and counts as the app opening.
   const asked = !!handoff?.request;
-  useEffect(() => {
-    if (asked) setOpened(true);
-  }, [asked]);
+  if (asked && !opened) setOpened(true);
   const splashing = (!opened && !asked) || handoff?.step === 'opening';
   const face = handoff?.step === 'face';
   const web = Platform.OS === 'web';
@@ -167,6 +165,8 @@ function Routes() {
         <Stack.Screen name="coverage" options={{ title: 'Mobile IDs by state' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!proof}>
+        <Stack.Screen name="verify-someone" options={{ title: 'Verify someone', animation: sheet }} />
+        <Stack.Screen name="answer" options={{ title: 'Review questions', animation: sheet }} />
         <Stack.Screen name="record-list" options={{ title: 'Agencies' }} />
         <Stack.Screen name="record" options={{ title: 'Agency record' }} />
         <Stack.Screen name="compare" options={{ title: 'Compare records' }} />
@@ -239,12 +239,12 @@ function About() {
   return (
     <View style={{ width: 300, gap: 14 }}>
       <Text accessibilityRole="header" aria-level={1} style={{ fontFamily: 'PublicSans_800ExtraBold', fontSize: 34, lineHeight: 38, letterSpacing: -0.8, color: '#FFFFFF' }}>
-        The Login.gov app
+        The Login app
       </Text>
       <Text style={{ fontFamily: 'PublicSans_400Regular', fontSize: 16, lineHeight: 24, color: C.soft }}>
         A design concept by Sahil Lavingia that you can click through. It is not an official Login.gov or GSA product, and everything shown is sample data.
       </Text>
-      <Text style={{ fontFamily: 'PublicSans_400Regular', fontSize: 14.5, lineHeight: 21, color: '#93A3C4' }}>Sign in at the IRS, then open the Login.gov app. Use the round button in Login.gov to switch people, adjust sound or start over.</Text>
+      <Text style={{ fontFamily: 'PublicSans_400Regular', fontSize: 14.5, lineHeight: 21, color: '#93A3C4' }}>Prove something about yourself or verify someone else. Tap your initials to switch people, adjust sound or start over.</Text>
       <Tap
         accessibilityRole="link"
         accessibilityLabel="Read about the concept"

@@ -1,0 +1,26 @@
+{
+  "batch": "djrZ2U4KJ3_Nv-DSpmckB10D0_zagVIFuPlpAmOLm3I",
+  "attributes": {
+    "veteran": {
+      "issuer": "va",
+      "commitment": "AhWyiLxoVcjDO0DUABlpxTA3j6zUhh_LLj9ALT9cZmE",
+      "blind": "sN312VcsA8eQEsiXoZ4Cfq16tiXfr06yLZ1f5KeITAM",
+      "value": 0,
+      "signature": "D8uYTu9qsHd6wxLS15ss5y-k49ZCvyfy_FJQn5IS3NF6BTWKXY2foFUxigAlBDbxJxJBVwu_2TwDQWLB9wpEqg"
+    },
+    "age": {
+      "issuer": "passport",
+      "commitment": "LpEn4vE8mp_C55xTANxplt14IRaecPElB3aoGuIx1Ww",
+      "blind": "dNHVhZJfrvzDB4PAMmAXaP7Rrq281KfBLRv_UTZkPAM",
+      "value": 30,
+      "signature": "th5pLzDB9mnk0QccnVhxZRd6FgY0sfHQ_TX-oFfue_9T7qPT_wtKaKSuA79E9GKFnafsopK8fJKlMD5tMOsbxA"
+    },
+    "income": {
+      "issuer": "irs",
+      "commitment": "BjL_KtlqY0zmOEDEHECAAOdU6jDzIpkr7ip8YzQi6Do",
+      "blind": "1XFHtI1lx5NtiUw6gxzvigVI6x8zaLvRkmpRb921-gI",
+      "value": 45050,
+      "signature": "Hke8BIitD-j2EqjOoWYeII92OJTFfJGmwOcKw6m6-XUk_vRc9vxW1HRM6DmLOy9Bc3LYu7xep1zs8faoFUfg_A"
+    }
+  }
+}

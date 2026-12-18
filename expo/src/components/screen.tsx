@@ -70,6 +70,7 @@ function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boole
 
 type ScreenProps = {
   title: string;
+  followup?: boolean;
   besideTitle?: ReactNode;
   /** Left control in the top bar. Tab screens have none. */
   nav?: 'back' | 'close' | 'plus';
@@ -110,7 +111,7 @@ function denimAt(at: number, alpha: number) {
   return `rgba(${mix(43, 5)},${mix(65, 12)},${mix(108, 34)},${alpha})`;
 }
 
-export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, overlay, mark, children }: ScreenProps) {
+export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, overlay, mark, followup, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
@@ -162,7 +163,7 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
         {overlay}
         <View style={styles.bar}>
           {nav ? <NavButton kind={nav} sound={backSound} /> : short && besideTitle ? null : <View style={styles.barSide} />}
-          <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, short && besideTitle ? { paddingHorizontal: 0, alignItems: 'flex-start' } : null, small]}>
+          <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, short && besideTitle ? { paddingLeft: nav ? 12 : 0, paddingRight: 0, alignItems: 'flex-start' } : null, small]}>
             <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} aria-level={short ? 1 : undefined} style={[type(tabs ? 20 : 18, 24, 700, '#FFFFFF'), onDenim, { letterSpacing: -0.2 }]}>
               {title}
             </Txt>
@@ -193,7 +194,7 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
               all.set(height);
             }}>
             {short ? null : (
-              <Rise style={besideTitle ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 20 } : undefined}>
+              <Rise visible={followup} style={besideTitle ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 20 } : undefined}>
                 <Txt accessibilityRole="header" aria-level={1} style={[narrow ? type(30, 36, 800, '#FFFFFF') : type(34, 40, 800, '#FFFFFF'), onDenim, { letterSpacing: -0.8, marginHorizontal: 20 }]}>
                   {title}
                 </Txt>
@@ -202,7 +203,7 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
             )}
             {card}
             {Children.toArray(children).map((child, i) => (
-              <Rise key={i} index={i + (card ? 2 : 1)}>
+              <Rise key={i} visible={followup} index={i + (card ? 2 : 1)}>
                 {child}
               </Rise>
             ))}
