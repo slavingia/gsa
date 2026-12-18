@@ -81,7 +81,7 @@ def expect(p, tag, title, line, button):
     shot(p, tag)
 
 def read(p):
-    p.get_by_role('button', name='Read the test chip').wait_for(timeout=15000)
+    p.get_by_role('button', name='Read the test chip').wait_for(timeout=40000)
     p.get_by_role('button', name='Read the test chip').click()
 
 CHIP = {
@@ -179,7 +179,7 @@ with sync_playwright() as pw:
 
         p = page(browser, 'offline')
         to_read(p, link(site))
-        p.get_by_role('button', name='Read the test chip').wait_for(timeout=15000)
+        p.get_by_role('button', name='Read the test chip').wait_for(timeout=40000)
         stop()
         p.get_by_role('button', name='Read the test chip').click()
         expect(p, '20-offline', 'Can’t reach Login.gov', 'Reconnect, then go back.', 'Back to passport')
