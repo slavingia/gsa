@@ -12,6 +12,7 @@ APP, MOCK = 'http://127.0.0.1:8397/', 'http://127.0.0.1:4383'
 NODE = os.environ.get('NODE', 'node')
 EMAIL, PASSWORD = 'jordan.rivera@example.com', 'correct horse battery staple'
 problems, seen = [], []
+HOLD = [450]
 
 GROW = """(scale) => {
   for (const node of document.querySelectorAll('[dir="auto"], input')) {
@@ -55,7 +56,7 @@ def check(ok, what):
         problems.append(what)
 
 def shot(p, name):
-    p.wait_for_timeout(450)
+    p.wait_for_timeout(HOLD[0])
     p.screenshot(path=f'{OUT}/{name}.png')
     seen.append(name)
 
@@ -100,13 +101,14 @@ def walk(browser, height, record):
     tag = '' if height == 844 else f'-{height}'
     context = browser.new_context(viewport={'width': 390, 'height': height}, device_scale_factor=2, **({'record_video_dir': OUT, 'record_video_size': {'width': 390, 'height': height}} if record else {}))
     p = context.new_page()
+    HOLD[0] = 2000 if record else 450
     p.on('pageerror', lambda e: problems.append(f'page error: {e}'))
     sign_in(p)
     check(told('/mock/push')['devices'] == [], 'a phone was registered before anyone asked')
     check(p.evaluate("() => localStorage.getItem('login-push-harness')") is None, 'the app asked about notifications on its own')
     shot(p, f'account{tag}')
 
-    press(p, 'Get sign-in alerts', 'link')
+    press(p, 'Alerts, Off')
     heading(p, 'Get sign-in alerts')
     shot(p, f'ask{tag}')
     press(p, 'Turn on alerts')
@@ -138,7 +140,7 @@ def walk(browser, height, record):
     check([name for name in order if name] == ['Show details. Aler', 'Turn off alerts', 'Done', 'Back', 'Sign-ins. Someone '], f'keyboard order on Alerts: {order}')
     press(p, 'Done')
     heading(p, 'Identity verified')
-    check(p.get_by_role('link', name='Alerts', exact=True).count() == 1, 'the account page does not show that alerts are on')
+    check(p.get_by_role('button', name='Alerts, On', exact=True).last.is_visible(), 'the account page does not show that alerts are on')
 
     if height == 844:
         urllib.request.urlopen(MOCK + '/mock/session')
@@ -166,13 +168,13 @@ def walk(browser, height, record):
 
     if height != 844:
         heading(p, 'Identity verified')
-        press(p, 'Alerts', 'link')
+        press(p, 'Alerts, On')
         heading(p, 'Alerts')
         large(p, 'large-on')
         press(p, 'Turn off alerts')
         heading(p, 'Identity verified')
         check(told('/mock/push')['devices'] == [], 'turning alerts off left the phone registered')
-        press(p, 'Get sign-in alerts', 'link')
+        press(p, 'Alerts, Off')
         heading(p, 'Get sign-in alerts')
         large(p, 'large-ask')
         p.go_back()
@@ -181,7 +183,7 @@ def walk(browser, height, record):
         send(p, 'login-push-token', 'rotated-' + 'r' * 48)
         p.wait_for_timeout(700)
         check(len(told('/mock/push')['devices']) == 1, 'a rotated token left two phones registered')
-        press(p, 'Account activity', 'link')
+        press(p, 'Account activity, Sign-ins and changes')
         heading(p, 'Account activity')
         press(p, 'Review sign-in methods', 'link' if p.get_by_role('link', name='Review sign-in methods').count() else 'button')
         heading(p, 'Sign-in methods')

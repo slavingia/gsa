@@ -25,15 +25,15 @@ export default function Results() {
     back();
   };
   return (
-    <Frame title={B.potential} line={B.decides} onBack={back} onDone={leave}>
+    <Frame title={B.potential} line={lists.likely.length ? B.decides : lists.more.length ? B.leadMore : B.leadNone} onBack={back} onDone={leave}>
       {KINDS.map((kind) =>
-        lists[kind].length || kind === 'likely' ? (
+        lists[kind].length ? (
           <Fragment key={kind}>
             <View style={{ gap: 4 }}>
               <Group title={B[kind]} count={lists[kind].length} />
-              <Note>{lists[kind].length ? UNDER[kind] : B.none}</Note>
+              <Note>{UNDER[kind]}</Note>
             </View>
-            {lists[kind].length ? (
+            {
               <Card label={B[kind]}>
                 {lists[kind].map((entry, index) => (
                   <Go
@@ -48,7 +48,7 @@ export default function Results() {
                   />
                 ))}
               </Card>
-            ) : null}
+            }
           </Fragment>
         ) : null,
       )}

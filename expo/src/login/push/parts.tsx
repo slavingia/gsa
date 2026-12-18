@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Tap } from '../../components/motion';
@@ -77,6 +78,28 @@ export function Banner({ onOpen }: { onOpen: (payload: unknown) => void }) {
           <Say cap={1.5} style={type(15, 20, 400)}>{shown.body}</Say>
         </View>
       </Tap>
+    </View>
+  );
+}
+
+export function Sign({ kind }: { kind: 'off' | 'lock' }) {
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: 132, height: 132, borderRadius: 66, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={64} height={64} viewBox="0 0 64 64">
+        {kind === 'off' ? (
+          <>
+            <Path d="M32 10c-9 0-15 7-15 16v9l-5 9h40l-5-9v-9c0-9-6-16-15-16Z" stroke="#FFFFFF" strokeWidth={3.5} strokeLinejoin="round" fill="none" />
+            <Path d="M26 50a6 6 0 0 0 12 0" stroke="#FFFFFF" strokeWidth={3.5} strokeLinecap="round" fill="none" />
+            <Path d="M10 8l44 48" stroke="#FFFFFF" strokeWidth={3.5} strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            <Rect x={14} y={28} width={36} height={28} rx={6} stroke="#FFFFFF" strokeWidth={3.5} fill="none" />
+            <Path d="M22 28v-8a10 10 0 0 1 20 0v8" stroke="#FFFFFF" strokeWidth={3.5} strokeLinecap="round" fill="none" />
+            <Path d="M32 39v7" stroke="#FFFFFF" strokeWidth={3.5} strokeLinecap="round" />
+          </>
+        )}
+      </Svg>
     </View>
   );
 }

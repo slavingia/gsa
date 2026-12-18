@@ -21,10 +21,10 @@ Left for later, each with its reason:
 
 ## When the person is asked
 
-Never at first launch, and never by the app on its own. After signing in, the account page has **Get sign-in alerts**. That opens one screen that says what an alert is and what it never says, with **Turn on alerts** and **Not now**. Only **Turn on alerts** raises the phone's own question.
+Never at first launch, and never by the app on its own. After signing in, the account page has an **Alerts** row that says Off. That opens one screen with two short rows, what you get and what an alert never shows, with **Turn on alerts** and **Not now**. Only **Turn on alerts** raises the phone's own question.
 
 - **Allowed:** the phone is registered, and the screen becomes three switches.
-- **Not now:** nothing is asked, kept or sent. The link stays on the account page.
+- **Not now:** nothing is asked, kept or sent. The row stays on the account page.
 - **Declined, or switched off later in Settings:** the screen says **Alerts are off** with **Open Settings**. Coming back with notifications allowed finishes turning them on. If the phone had been registered, the next time the account page shows the server is told to drop it.
 
 Android creates its two channels (Sign-ins, Account changes) before it asks, because Android 13 shows no prompt until a channel exists. Creating a channel shows nothing.

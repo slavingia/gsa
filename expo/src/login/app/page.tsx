@@ -98,8 +98,8 @@ export default function Flow() {
     browse();
     router.push('/notices');
   };
-  const alerts = on('accountAlerts') && push ? [{ label: push.wanted() ? P.entry : P.entryOff, onPress: () => router.push('/alerts') }, { label: P.list.title, onPress: activity }] : [];
-  const more = page.screen === 'account' ? [...(on('benefitFinder') ? [{ label: B.entry, onPress: benefits }] : []), ...alerts] : undefined;
+  const alerts = on('accountAlerts') && push ? [{ label: P.entry, sub: push.wanted() ? P.entryOn : P.entryOff, onPress: () => router.push('/alerts') }, { label: P.list.title, sub: P.list.sub, onPress: activity }] : [];
+  const more = page.screen === 'account' ? [...(on('benefitFinder') ? [{ label: B.entry, sub: B.entrySub, onPress: benefits }] : []), ...alerts] : undefined;
 
   return <Rendered more={more} key={turn} page={page} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
 }

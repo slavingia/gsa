@@ -243,6 +243,11 @@ export const W: Words = TABLES[language()];
 
 const FOUND_EN = {
   entry: 'Find benefits',
+  entryLong: 'Find benefits you may qualify for',
+  noAccount: 'No account needed',
+  entrySub: 'Federal benefits by life event',
+  leadMore: 'Answer more questions to see what you may be eligible for.',
+  leadNone: 'Nothing matched these answers. Try another life event.',
   title: 'Find benefits',
   private: 'Your answers stay on this phone.',
   events: 'Life events',
@@ -289,6 +294,11 @@ type Found = { [K in keyof typeof FOUND_EN]: string };
 
 const FOUND_ES: Found = {
   entry: 'Buscar beneficios',
+  entryLong: 'Buscar beneficios para los que podría calificar',
+  noAccount: 'No necesita una cuenta',
+  entrySub: 'Beneficios federales por etapa de la vida',
+  leadMore: 'Responda más preguntas para ver para qué podría calificar.',
+  leadNone: 'Nada coincide con estas respuestas. Pruebe otra etapa de la vida.',
   title: 'Buscar beneficios',
   private: 'Sus respuestas se quedan en este teléfono.',
   events: 'Etapas de la vida',
@@ -363,13 +373,14 @@ export function dated(iso: string, language: 'en' | 'es' = FOUND_IN): string {
 
 export const P = {
   entry: 'Alerts',
-  entryOff: 'Get sign-in alerts',
+  entryOff: 'Off',
+  entryOn: 'On',
   back: 'Back',
   close: 'Close',
   done: 'Done',
-  ask: { title: 'Get sign-in alerts', line: 'Know when your account is used.', yes: 'Turn on alerts', no: 'Not now', what: 'An alert says only that something happened. It never names you, a website or an agency unless you ask for details.' },
+  ask: { title: 'Get sign-in alerts', line: 'Know when your account is used.', yes: 'Turn on alerts', no: 'Not now', get: ['What you get', 'An alert when your account is signed in to or changed.'], never: ['What an alert never shows', 'Your name, your email or which website. You unlock to see more.'] },
   phone: { title: 'Allow notifications?', line: 'Your phone asks this next.', yes: 'Allow', no: 'Don’t allow' },
-  blocked: { title: 'Alerts are off', line: 'Allow notifications in Settings.', open: 'Open Settings', web: 'Allow notifications for this phone in Settings, then come back.' },
+  blocked: { title: 'Alerts are off', line: 'Notifications are turned off for Login in your phone’s Settings.', open: 'Open Settings', web: 'Allow notifications for this phone in Settings, then come back.' },
   on: { title: 'Alerts', line: 'Choose what this phone tells you.', off: 'Turn off alerts', kinds: 'Tell me about' },
   kinds: {
     sign_in: ['Sign-ins', 'Someone signs in to your account.'],
@@ -377,8 +388,8 @@ export const P = {
   },
   previews: ['Show details', 'Alerts name the website signed in to. Anyone who sees your screen can read them.'],
   failed: 'That did not save. Try again.',
-  lock: { title: 'Unlock to see it', line: 'Your alert is inside.', open: 'Unlock', reason: 'Unlock Login', failed: 'That did not unlock. Try again.' },
-  list: { title: 'Account activity', line: 'From Login.gov, newest first.', none: 'Nothing new', noneLine: 'No account activity to show.', methods: 'Review sign-in methods', notYou: 'Not you? Change your password on the website.', again: 'Try again', signIn: 'Sign in', over: 'Sign in to see it', overLine: 'You were signed out to keep you safe.' },
+  lock: { title: 'Unlock to see it', line: 'Unlock your phone to see what happened.', open: 'Unlock', reason: 'Unlock Login', failed: 'That did not unlock. Try again.' },
+  list: { title: 'Account activity', sub: 'Sign-ins and changes', line: 'From Login.gov, newest first.', none: 'Nothing new', noneLine: 'No account activity to show.', methods: 'Review sign-in methods', notYou: 'Not you? Change your password on the website.', again: 'Try again', signIn: 'Sign in', over: 'Sign in to see it', overLine: 'You were signed out to keep you safe.' },
   banner: 'Tap to open',
   channels: { security: ['Sign-ins', 'A new sign-in to your account'], account: ['Account changes', 'A change to your password, email or sign-in methods'] },
 } as const;

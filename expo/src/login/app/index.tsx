@@ -281,8 +281,14 @@ export default function Start() {
           )}
           {!uuid && on('benefitFinder') ? (
             <Animated.View testID="welcome-benefits" style={third}>
-              <Tap accessibilityRole="link" accessibilityLabel={B.entry} hitSlop={8} onPress={benefits} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-                <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline' }]}>{B.entry}</Txt>
+              <Tap accessibilityRole="link" accessibilityLabel={`${B.entryLong}. ${B.noAccount}`} onPress={benefits}>
+                <View style={{ minHeight: 64, borderRadius: 18, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.45)', backgroundColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Txt style={type(17, 22, 700, '#FFFFFF')}>{B.entryLong}</Txt>
+                    <Txt style={type(14, 19, 500, '#DCE5F6')}>{B.noAccount}</Txt>
+                  </View>
+                  <Txt style={type(22, 26, 600, '#FFFFFF')}>›</Txt>
+                </View>
               </Tap>
             </Animated.View>
           ) : null}

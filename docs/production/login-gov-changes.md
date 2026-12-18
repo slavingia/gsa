@@ -540,3 +540,7 @@ Rules the server keeps:
 
 The events the mock turns into activity are its own history lines. A real server would choose from its event log; the two kinds are the contract, not the list of events.
 
+
+### A line of state on an account link
+
+The account page is drawn as a list of rows. A link in the page description may carry an optional `note`, one short line of state shown under its text (“3 sign-in methods”). The app draws the row without it. A link whose address ends in `/delete` is set apart at the bottom in red. The mock sends `note` for Sign-in methods, Verify your identity and Delete account.
