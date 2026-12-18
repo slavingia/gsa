@@ -2732,7 +2732,7 @@ def sessions(w: Wallet):
                 w.see("We signed them out")
         activate("Continue with Login.gov")
         w.see("Signed in to IRS just now. Was this you?")
-        page.clock.fast_forward(12000)
+        page.clock.run_for(12000)
         w.expect("idle notification clears", w.held("Signed in to IRS just now."), False)
         w.tap("View sign-in activity")
         w.see("Waiting for your confirmation")
