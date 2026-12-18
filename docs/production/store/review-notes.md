@@ -10,6 +10,8 @@
 >
 > Find benefits works with no account: on the first screen, tap Find benefits. It asks questions and lists federal benefits from USA.gov’s benefit finder. Answers are not saved or sent. Each benefit has one button that opens the agency’s website in the phone’s browser; that is the only place the app opens a browser.
 >
+> Notifications are asked for only after sign-in, when the person taps Alerts on the account page and then Turn on alerts. They tell the person that their account was signed in to or changed, and say nothing else. Tapping one asks for Face ID or the passcode and then shows account activity. Declining leaves every other part of the app working. `[[A TEST ACCOUNT AND HOW TO CAUSE A SIGN-IN FOR THE REVIEWER]]`
+>
 > PIV and CAC sign-in is not offered in the app; the sign-in screen says to use the website for it.
 >
 > NFC: the app reads the contactless chip in the person’s own passport (ISO 7816 application A0000002471001) after they scan the photo page. The data goes to Login.gov over HTTPS and is not stored on the device.

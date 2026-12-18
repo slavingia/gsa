@@ -112,6 +112,8 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
 
   const emit = (name, properties = {}) => events.push({ name, at: now(), ...properties });
 
+  const heard = new Set();
+
   function addAccount({ email, password, totpSecret = null, backupCodes = [], phone = null, verified = false, profile = null, connected = [] }) {
     const account = {
       id: token(9),
@@ -130,6 +132,12 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       lockedUntil: 0,
       codeLockedUntil: 0,
       history: [{ event: 'Account created', at: now() }],
+    };
+    const add = account.history.unshift.bind(account.history);
+    account.history.unshift = (entry) => {
+      const size = add(entry);
+      for (const hear of heard) hear(account, entry);
+      return size;
     };
     accounts.set(email.toLowerCase(), account);
     return account;
@@ -697,6 +705,10 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       return { email: account.email, authenticated_at: new Date(session.authenticatedAt).toISOString(), identity_verified: account.verified };
     },
 
+    onHistory(hear) {
+      heard.add(hear);
+    },
+
     signOut(bearer) {
       const { account } = loadSession(bearer);
       sessions.delete(bearer);
@@ -706,6 +718,10 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
 
     account(bearer) {
       return presentAccount(loadSession(bearer).account);
+    },
+
+    accountId(bearer) {
+      return loadSession(bearer).account.id;
     },
 
     acceptChipEvidence(bearer, claims) {
