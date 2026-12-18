@@ -144,7 +144,9 @@ class Phones:
             p.get_by_text("Verified person", exact=True).first.wait_for()
             p.evaluate("document.fonts.ready")
         self.clock.pause_at(datetime(2026, 12, 13, 16, 30 + number, tzinfo=timezone.utc))
-        self.clock.run_for(2300)
+        self.clock.run_for(2000)
+        self.ticks = 0
+        context.set_offline(True)
 
     def caption(self, words):
         if self.film:
@@ -158,34 +160,44 @@ class Phones:
     def shot(self, side, name):
         space()
         page = self.pages[side]
-        expect(page.get_by_text("Concept, sample data", exact=True).last).to_be_visible()
+        expect(page.get_by_text(re.compile("^(Browser harness · )?Concept, sample data$")).filter(visible=True).last).to_be_visible()
         file = SHOTS / f"{name[:2]}-{'jordan' if side else 'casey'}-{name[3:]}-{self.height}.png"
         page.screenshot(path=file)
         with Image.open(file) as image:
             assert image.size == (780, self.height * 2)
-            if "face-id" not in name:
+            if "face-id" not in name and "camera-" not in name:
                 assert sum(image.convert("L").histogram()[230:]) > 30000, f"Empty screen in {file}"
 
+    def advance(self, frames):
+        start = round(1000 * self.ticks / FPS)
+        self.ticks += frames
+        self.clock.run_for(round(1000 * self.ticks / FPS) - start)
+
     def hold(self, seconds):
-        if self.film:
+        if not self.film:
+            self.clock.run_for(round(1000 * seconds))
+            return
+        frames = round(seconds * FPS)
+        while frames:
+            count = min(FPS - self.ticks % FPS, frames)
             for side in (0, 1):
                 self.capture(side)
-            self.film.draw(self.images, round(seconds * FPS))
-        self.clock.run_for(round(1000 * seconds))
+            self.film.draw(self.images, count)
+            self.advance(count)
+            frames -= count
 
     def motion(self, frames, sides, fingers=(), age=0):
         if not self.film:
             self.clock.run_for(round(1000 * frames / FPS))
             return
         for frame in range(frames):
-            i = self.film.frames
-            self.clock.run_for(round(1000 * (i + 1) / FPS) - round(1000 * i / FPS))
-            for side in sides:
+            self.advance(1)
+            for side in ((0, 1) if frame == 0 or self.ticks % FPS == 0 else sides):
                 self.capture(side)
             touches = [(side, x, y, (age + frame) / 12) for side, x, y in fingers if age + frame < 12]
             self.film.draw(self.images, 1, touches)
 
-    def tap(self, side, name, role="button", *, both=False, after=21):
+    def tap(self, side, name, role="button", *, after=21):
         sides = (0, 1) if side == 2 else (side,)
         fingers = []
         for i in sides:
@@ -201,99 +213,128 @@ class Phones:
         self.motion(5, sides, fingers)
         for i in sides:
             self.pages[i].mouse.up()
-        self.motion(after, (0, 1) if both else sides, fingers, 5)
+        self.motion(after, sides, fingers, 5)
 
     def play(self):
         ask, answer = self.pages
         number = self.number
         first = number == 1
+        tag = ["yes", "no", "skipped", "declined"][number - 1]
+        index = [5, 14, 24, 34][number - 1]
+
+        def shot(side, name):
+            nonlocal index
+            self.shot(side, f"{index:02d}-{tag}-{name}")
+            index += 1
+
+        def scan(side):
+            self.tap(side, "Scan their reply" if not side else "Scan a request", after=17)
+            page = self.pages[side]
+            expect(page.get_by_text(re.compile("^Browser harness"))).to_be_visible()
+            expect(page.locator("canvas:visible").last).to_be_visible()
+            shot(side, "scan-reply" if not side else "scan-request")
+            if self.film and first:
+                self.film.draw(self.images, 28)
+            self.motion(43, (side,))
+
         if first:
             self.shot(0, "01-home")
             self.shot(1, "02-home")
         self.caption([
-            "Casey volunteers at Cinder Mill. Jordan is applying for a trades training grant.",
-            "Same grant, same questions. This time Jordan has a different sample income.",
+            "Casey volunteers at Cinder Mill. Jordan wants a trades training grant.",
+            "Same grant, same questions. This time Jordan’s income is right at the limit.",
             "Jordan can answer some questions and skip the rest.",
             "Jordan can also decline the whole request.",
         ][number - 1])
-        self.hold(3.8 if first else 2.5)
+        self.hold(3.7 if first else 2.1)
         self.tap(0, "Verify someone", after=25)
         if first:
             self.shot(0, "03-choose")
-            self.caption("Casey asks under a verified name. All three questions start switched off.")
-            self.hold(2.2)
+            self.caption("Casey is signed in. All three questions start switched off.")
+            self.hold(1.8)
         self.tap(0, re.compile("Ask about veteran"), "switch", after=13)
         if first:
-            self.hold(0.6)
+            self.hold(0.5)
         self.tap(0, "Under 55", "radio", after=14)
         if first:
-            self.hold(0.6)
+            self.hold(0.5)
         self.tap(0, "$60,000", "radio", after=15)
         if first:
             self.shot(0, "04-selected")
-            self.caption("A veteran, under 55, with 2025 household income under $60,000.")
-        self.hold(3 if first else 0.6)
-        self.tap(0, "Ask 3 questions", both=True, after=26)
+            self.caption("The grant is for veterans under 55 with 2025 household income under $60,000.")
+        self.hold(2.6 if first else 0.5)
+        if first:
+            self.caption("The QR code holds Casey’s signed request. It expires in five minutes.")
+        self.tap(0, "Ask 3 questions", after=23)
+        expect(ask.get_by_role("button", name="Scan their reply")).to_be_visible()
+        expect(answer.get_by_role("button", name="Decline")).to_have_count(0)
+        shot(0, "request-qr")
+        self.hold(2.5 if first else 0.9)
+        if first:
+            self.caption("Jordan scans in the same app. The browser stands in for the camera.")
+        scan(1)
         expect(answer.get_by_role("button", name="Decline")).to_be_visible()
         expect(answer.get_by_role("switch", checked=True)).to_have_count(2 if number == 2 else 3)
-        if not self.film:
-            self.clock.run_for(800)
+        shot(1, "off" if number == 2 else "review")
         if first:
-            self.shot(0, "05-asked")
-            self.shot(1, "06-review")
-            self.caption("Jordan sees who’s asking and previews each answer and its source.")
-            self.hold(5.4)
+            self.caption("Jordan checks Casey’s verified name and previews each answer and its source.")
+            self.hold(5.1)
         elif number == 2:
-            self.shot(1, "12-no-off")
             self.caption("“No” would reveal income of at least $60,000. It starts switched off.")
-            self.hold(4.5)
+            self.hold(4.2)
             self.tap(1, re.compile("Share “No”"), "switch")
-            self.shot(1, "13-no-on")
-            self.caption("Jordan chooses to send “No.”")
-            self.hold(1.6)
+            shot(1, "on")
+            self.caption("Jordan decides to share “No.”")
+            self.hold(1.8)
         elif number == 3:
-            self.hold(1.7)
+            self.hold(1.6)
             self.tap(1, re.compile("Share .*household income"), "switch")
-            self.shot(1, "18-income-off")
-            self.caption("Jordan switches off income. Only two answers will go.")
-            self.hold(2.7)
+            shot(1, "income-off")
+            self.caption("Jordan switches off income. Only two answers go into the code.")
+            self.hold(2.3)
         else:
-            self.hold(3)
+            self.hold(2.7)
         if number == 4:
-            self.tap(1, "Decline", both=True, after=25)
-            self.caption("Casey sees only “Declined.” No reason, no answers.")
+            self.tap(1, "Decline", after=23)
+            self.caption("The reply code carries only a refusal. No reason, no answers.")
+        else:
+            if first:
+                self.caption("Jordan approves with Face ID. The app makes the proof on this phone.")
+            self.tap(1, re.compile("Show .*Face ID"), after=13)
+            shot(1, "face-id")
+            self.motion(65, (1,))
+            if first:
+                self.caption("Casey scans the encrypted reply. Both phones are offline.")
+        expect(answer.get_by_text("Nothing else is in this code.")).to_be_visible()
+        count = [3, 3, 2, 0][number - 1]
+        expect(answer.get_by_text(f"3 questions · {count} answers")).to_be_visible()
+        shot(1, "reply-qr")
+        self.hold(2.8 if first else 1.5)
+        scan(0)
+        if number == 4:
+            self.caption("Casey sees only “Declined.”")
             expect(ask.get_by_role("region", name="Declined")).to_be_visible()
         else:
-            if first:
-                self.caption("Jordan approves with Face ID. The browser never opens the camera.")
-            self.tap(1, re.compile("Send .*Face ID"), after=13)
-            if first:
-                self.shot(1, "07-face-id")
-            self.motion(40, (1,))
-            self.motion(32, (0, 1))
             self.caption([
-                "Casey’s phone checks a real zero-knowledge proof. The records stay private.",
+                "Casey’s phone checks all three signatures and the zero-knowledge proof.",
                 "“No” is a verified answer. The exact income stays private.",
                 "Casey sees “Not shared.” The answer could have been Yes or No.",
             ][number - 1])
             expect(ask.get_by_role("region", name="Their answers").get_by_text(re.compile("^(Yes|No|Not shared)$"))).to_have_text(
                 ["Yes", "Yes", ["Yes", "No", "Not shared"][number - 1]])
-        self.hold(5.2 if first else 4.4)
-        index = [8, 14, 19, 23][number - 1]
-        tag = ["yes", "no", "skipped", "declined"][number - 1]
-        self.shot(0, f"{index:02d}-{tag}")
-        self.shot(1, f"{index+1:02d}-{tag}")
+        self.hold(4.7 if first else 3.8)
+        shot(0, "result")
         if not first:
             self.film = None
         else:
-            self.caption("Both phones keep a record of what was asked and answered in Activity.")
+            self.caption("Both people can look back at the questions and answers in Activity.")
         self.tap(2, "Done", after=21)
         self.tap(2, "Activity", "tab", after=25)
         for side in (0, 1):
             expect(self.pages[side].get_by_text("Questions and answers", exact=True)).to_be_visible()
-            self.shot(side, f"{index+2+side:02d}-activity-{tag}")
+            shot(side, "activity")
         if first:
-            self.hold(4.5)
+            self.hold(4)
         if number == 4:
             self.after_decline()
         assert not self.errors, self.errors
@@ -304,26 +345,44 @@ class Phones:
         self.tap(0, "Verify someone")
         self.tap(0, "Under 35", "radio")
         self.tap(0, "$80,000", "radio")
+        self.shot(0, "42-changed-limits")
         self.tap(0, "Ask 2 questions")
+        self.tap(1, "Scan a request", after=64)
         expect(answer.get_by_text("These limits are locked. You can decline.")).to_be_visible()
         expect(answer.get_by_role("switch")).to_have_count(0)
         self.clock.run_for(900)
-        self.shot(0, "27-changed-limits")
-        self.shot(1, "28-locked")
+        self.shot(1, "43-locked")
         self.clock.fast_forward(300001)
         self.clock.run_for(900)
-        expect(ask.get_by_role("region", name="Request expired")).to_be_visible()
-        expect(answer.get_by_role("region", name="Request ended")).to_be_visible()
-        self.shot(0, "29-expired")
-        self.shot(1, "30-ended")
-        answer.close()
+        for side, page in enumerate(self.pages):
+            expect(page.get_by_role("region", name="Request expired")).to_be_visible()
+            self.shot(side, f"{44+side}-expired")
+        self.tap(1, "Done")
+        self.tap(1, "Scan a request")
+        self.shot(1, "46-camera-ready")
+        self.tap(1, "Cancel")
         self.tap(0, "Try again")
         self.tap(0, re.compile("Ask about veteran"), "switch")
         self.tap(0, "Under 55", "radio")
         self.tap(0, "$60,000", "radio")
         self.tap(0, "Ask 3 questions")
+        self.tap(0, "Scan their reply")
+        self.shot(0, "47-camera-ready")
+        self.tap(0, "Cancel")
         expect(ask.get_by_role("button", name="Open the other phone")).to_be_visible()
-        self.shot(0, "31-open-other-phone")
+        cover = "c => c.getContext('2d').fillRect(0, 0, c.width, c.height / 2)"
+        ask.locator("canvas:visible").last.evaluate(cover)
+        self.tap(1, "Scan a request", after=55)
+        expect(answer.get_by_text("Couldn’t read that code")).to_be_visible()
+        self.shot(1, "48-camera-error")
+        self.tap(0, "Scan their reply")
+        self.tap(0, "Cancel")
+        self.tap(1, "Scan again", after=66)
+        self.tap(1, "Show 3 with Face ID", after=79)
+        answer.locator("canvas:visible").last.evaluate(cover)
+        self.tap(0, "Scan their reply", after=55)
+        expect(ask.get_by_text("Couldn’t read that code")).to_be_visible()
+        self.shot(0, "49-camera-error")
 
 
 def run(browser, url, height, film=None):
