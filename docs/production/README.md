@@ -23,6 +23,8 @@ The second door is drawn by one renderer from page descriptions the server sends
 
 **No web views and no browser.** Every step on the second door is a native screen: face or touch unlock through the system’s passkey sheet, the Post Office search, the barcode, the state ID and address, the letter and its code, sign-in methods and deleting the account. The rules of use and the privacy statement are on www.login.gov, which the server marks as outside links: the app does not open them and shows the address as text until Login.gov publishes them as text ([what is asked](login-gov-changes.md#rules-of-use-and-privacy-the-two-links-that-would-leave-the-app)). PIV/CAC is the one method not offered; the sign-in screen says to use the website for it, and [login-gov-changes.md](login-gov-changes.md#pivcac-what-a-phone-app-could-do-and-why-it-is-not-offered) says what a native path would take. What the server must send for each is in [the same file](login-gov-changes.md#no-browser-for-any-step).
 
+The cold welcome also has **Find benefits**, which needs no account and no server: [benefits.md](benefits.md).
+
 The app says what it does in one line on the cold welcome: passport chip, Digital ID in Apple Wallet, and more coming soon.
 
 ## Why the passport chip
@@ -115,6 +117,7 @@ A phone build has nothing acted in it. The browser build is a test harness: a br
 | `passkey` | on | off | Offer a passkey after verifying, held by the server until the browser confirms it. iPhone only |
 | `signIn`, `createAccount` | on | on | Signing in and creating an account inside the app, for someone who opens it cold |
 | `formsClient` | on | off | The renderer that draws any page the server describes (`expo/src/login/pages.ts`, `render.tsx`): sign-in, sign-up and every verification step |
+| `benefitFinder` | on | off | Find federal benefits by life event, with USA.gov’s questions and rules, answered on the phone ([benefits.md](benefits.md)) |
 | `accountManagement` | off | on | Changing email, password and sign-in methods. The app draws only **Sign out**; the rest is on the website |
 | `deviceKey` | off | off | A sign-in key that cannot leave the phone (`expo/src/login/credential.ts`). Next step |
 | `wallet`, `credentials`, `payments`, `records`, `sharing`, `family`, `benefitReview`, `incomeProof`, `notifications`, `readers` | off | on | The wallet concept |
@@ -219,6 +222,7 @@ No associated-domains file was added, so there is nothing to deploy. A synced pa
 | Face picture | The prompts and transcript are tested. The mock plays the server’s outcomes. In the browser harness the face is a drawing, labelled. No face was ever captured or compared |
 | Passkey | Hand-off door: acted in the browser harness. Cold door: set-up and sign-in run in the browser harness and tests with a software key that the mock genuinely verifies (attestation and assertion). The Swift for the system request (`Passkey.swift`, create and assert) compiled into the simulator build; the later change that passes exclusions and the verification preference has not been compiled. No passkey was ever made on a phone or a simulator; it needs Login.gov’s domain |
 | In person, by mail, account deletion, sign-in methods, documents | Run in the browser harness and tests against the mock. The barcode encoder is checked bar for bar against a second implementation for two values; **no scanner has read one off a screen** |
+| Find benefits | The rules are tested against USA.gov’s own tables; the screens have run in a browser at both sizes in English and Spanish ([benefits.md](benefits.md#what-has-run-where)). **Never on a phone** |
 | PIV/CAC | Not built, by decision. Researched from Apple’s documentation only |
 | Wallet step | Acted in the browser harness, labelled. No wallet was ever asked |
 | Server side | Three draft pull requests in a fork, linked from [login-gov-changes.md](login-gov-changes.md). Their new and changed specs pass under Rails (15 December 2026); the full suite, feature specs and the front-end script have not run |
@@ -249,4 +253,5 @@ What stands between this branch and a person using it, with who can do each. How
 | 14 | Permission to show each agency’s seal, or remove them | Login.gov with each agency |
 | 15 | A staging server and review account for app review, with a recording | Login.gov engineering |
 | 16 | App review | Apple, Google |
+| 16a | Find benefits: GSA’s agreement to ship USA.gov’s benefit finder data in the app; a reviewer for the Spanish lines; run the freshness check before each release; open by hand the agency pages that refuse a script | USA.gov and Login.gov content teams |
 | 17 | Decide whether to merge this pull request, and whether to raise any of it with Login.gov | The user |

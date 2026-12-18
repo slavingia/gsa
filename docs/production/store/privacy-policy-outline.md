@@ -6,6 +6,7 @@ An outline only. The policy is Login.gov’s to write and its counsel’s to app
 2. **What this app is for.** Proving identity for a Login.gov account, at the person’s request.
 3. **What the app collects, by path.** The table in [privacy-answers.md](privacy-answers.md): wallet ID elements; passport chip data including the portrait; one face picture; a passkey’s public key; an identifier for the app installation.
 4. **What stays on the phone.** Only the installation’s attestation key identifier, and a passkey if the person makes one. No passport data, no pictures.
+4a. **The benefit finder.** That its questions are answered on the phone; that answers are not saved, sent or logged; that two answers may be filled in from a passport read in the same session and can be changed or cleared; that a tap on an agency’s button opens that agency’s website in the browser, under that agency’s own privacy policy.
 5. **What the camera is used for.** Reading two lines of text on the phone; one face picture that is sent.
 6. **Biometric information.** That the face picture is compared with the passport photo, by whom `[[VENDOR]]`, that consent is asked first and recorded, how long the picture and the comparison result are kept `[[RETENTION]]`, and how to ask for deletion `[[PROCESS]]`.
 7. **Who receives it.** Login.gov; its identity-proofing vendors `[[NAMES]]`; the agency the person is signing in to receives what Login.gov already shares, not the pictures.
