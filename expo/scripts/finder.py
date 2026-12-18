@@ -99,6 +99,8 @@ def group(p, index):
     return p.get_by_role('radiogroup').nth(index)
 
 def count(p, title):
+    if not p.get_by_role('heading', level=2).filter(has_text=title).count():
+        return 0
     text = p.get_by_role('heading', level=2).filter(has_text=title).first.inner_text()
     return int(text.split('·')[-1])
 

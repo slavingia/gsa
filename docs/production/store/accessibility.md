@@ -38,7 +38,7 @@ Built in:
 
 - Each screen has one level-one heading, which takes focus when the screen or the step changes. Questions and result groups are level-two headings.
 - Yes and no are radios in a group named by the question; a choice among several is the same. The checked state is on the control. A second tap clears an answer, and the checked radio’s hint says so.
-- A date is three labelled number fields named with the question (“Your date of birth, Month”). A date that is not real is said in words under the fields and announced, and the border turns red as well.
+- A date is three labelled number fields with the number keypad, in a group named by the question, each also named with the question (“Your date of birth, Month”). A date that is not real is said in words under the fields and announced, and the border turns red as well.
 - A rule on a benefit reads as its words and its state together (“…, Met”). The state is a word and a mark, never colour alone.
 - Rows and buttons are at least 44 points tall; most are 48 to 64.
 - Text in the finder follows the system text size without the 1.3 cap the older screens use: body text is not capped, titles and the bar stop at 1.5, typed dates at 2. Nothing has a fixed height.

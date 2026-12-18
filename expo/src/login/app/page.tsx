@@ -77,7 +77,7 @@ export default function Flow() {
     startFinder('/page');
     router.push('/benefits');
   };
-  const more = page.screen === 'account' && on('benefitFinder') ? [{ label: B.entry, onPress: benefits }] : undefined;
+  const more = page.screen === 'account' && on('benefitFinder') ? [{ label: B.entry, sub: B.entrySub, onPress: benefits }] : undefined;
 
   return <Rendered more={more} key={turn} page={page} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
 }

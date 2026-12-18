@@ -7,6 +7,7 @@ import { Tap } from '../components/motion';
 import { Txt } from '../components/ui';
 import { C, type } from '../theme';
 import { code128c, runs } from './code128';
+import { Card, Go } from './benefits/parts';
 import { fold, initial, masked, shown, tick, type Block, type Field, type Form, type Link, SIGN_OUT, type Found, type Option, type Page, type Submit, type Typed } from './pages';
 import { Alert, Button, Denim } from './ui';
 
@@ -259,7 +260,69 @@ function Fields({ form, typed, set, focus, onLookup }: { form: Form; typed: Type
   );
 }
 
-type Props = { page: Page; busy: boolean; error: string | null; onSend: (form: Form, typed: Typed, submit: Submit) => void; onOpen: (link: Link) => void; onLookup: (field: Field, query: string) => Promise<Found>; onClose: () => void; more?: { label: string; onPress: () => void }[] };
+type Extra = { label: string; sub?: string; onPress: () => void };
+
+const DESTRUCTIVE = /\/delete$/;
+
+function Listed({ more, links, onOpen }: { more: Extra[]; links: Link[]; onOpen: (link: Link) => void }) {
+  const inside = links.filter((link) => !link.external);
+  const usual = inside.filter((link) => !DESTRUCTIVE.test(link.href));
+  const last = inside.filter((link) => DESTRUCTIVE.test(link.href));
+  return (
+    <>
+      {more.length ? (
+        <Card>
+          {more.map((entry, index) => (
+            <Go key={entry.label} first={index === 0} title={entry.label} sub={entry.sub} onPress={entry.onPress} />
+          ))}
+        </Card>
+      ) : null}
+      {usual.length ? (
+        <Card>
+          {usual.map((link, index) => (
+            <Go key={link.href} first={index === 0} title={link.label ?? link.text} sub={link.note} onPress={() => onOpen(link)} />
+          ))}
+        </Card>
+      ) : null}
+      {last.length ? (
+        <View style={{ marginTop: 12 }}>
+          <Card>
+            {last.map((link, index) => (
+              <Go key={link.href} first={index === 0} tone="#B3261E" title={link.label ?? link.text} sub={link.note} onPress={() => onOpen(link)} />
+            ))}
+          </Card>
+        </View>
+      ) : null}
+      <Loose more={[]} links={links.filter((link) => link.external)} onOpen={onOpen} />
+    </>
+  );
+}
+
+function Loose({ more, links, onOpen }: { more: Extra[]; links: Link[]; onOpen: (link: Link) => void }) {
+  return (
+    <>
+          {(more ?? []).map((entry) => (
+            <Tap key={entry.label} accessibilityRole="link" accessibilityLabel={entry.label} hitSlop={8} onPress={entry.onPress} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+              <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline', textAlign: 'center' }]}>{entry.label}</Txt>
+            </Tap>
+          ))}
+          {links.map((link, index) =>
+            link.external && /^https?:/i.test(link.href) ? (
+              <View key={index} accessible accessibilityLabel={`${link.text}, at ${link.href.replace(/^https?:\/\//i, '')}`} style={{ alignItems: 'center', gap: 2, paddingVertical: 6 }}>
+                <Txt style={type(16, 22, 600, '#FFFFFF')}>{link.text}</Txt>
+                <Txt selectable style={[type(13.5, 18, 500, SOFT), { textAlign: 'center' }]}>{link.href.replace(/^https?:\/\//i, '')}</Txt>
+              </View>
+            ) : (
+              <Tap key={index} accessibilityRole="link" accessibilityLabel={link.label ?? link.text} hitSlop={8} onPress={() => (link.external ? Linking.openURL(link.href) : onOpen(link))} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+                <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline', textAlign: 'center' }]}>{link.label ?? link.text}</Txt>
+              </Tap>
+            ),
+          )}
+    </>
+  );
+}
+
+type Props = { page: Page; busy: boolean; error: string | null; onSend: (form: Form, typed: Typed, submit: Submit) => void; onOpen: (link: Link) => void; onLookup: (field: Field, query: string) => Promise<Found>; onClose: () => void; more?: { label: string; sub?: string; onPress: () => void }[] };
 
 export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose, more }: Props) {
   const insets = useSafeAreaInsets();
@@ -303,23 +366,7 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose,
           {others.map(({ form, submit }, index) => (
             <Button key={index} outline label={submit.label} disabled={busy} onPress={() => onSend(form, typed, submit)} />
           ))}
-          {(more ?? []).map((entry) => (
-            <Tap key={entry.label} accessibilityRole="link" accessibilityLabel={entry.label} hitSlop={8} onPress={entry.onPress} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-              <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline', textAlign: 'center' }]}>{entry.label}</Txt>
-            </Tap>
-          ))}
-          {folded.rest.map((link, index) =>
-            link.external && /^https?:/i.test(link.href) ? (
-              <View key={index} accessible accessibilityLabel={`${link.text}, at ${link.href.replace(/^https?:\/\//i, '')}`} style={{ alignItems: 'center', gap: 2, paddingVertical: 6 }}>
-                <Txt style={type(16, 22, 600, '#FFFFFF')}>{link.text}</Txt>
-                <Txt selectable style={[type(13.5, 18, 500, SOFT), { textAlign: 'center' }]}>{link.href.replace(/^https?:\/\//i, '')}</Txt>
-              </View>
-            ) : (
-              <Tap key={index} accessibilityRole="link" accessibilityLabel={link.label ?? link.text} hitSlop={8} onPress={() => (link.external ? Linking.openURL(link.href) : onOpen(link))} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-                <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline', textAlign: 'center' }]}>{link.label ?? link.text}</Txt>
-              </Tap>
-            ),
-          )}
+          {page.screen === 'account' ? <Listed more={more ?? []} links={folded.rest} onOpen={onOpen} /> : <Loose more={more ?? []} links={folded.rest} onOpen={onOpen} />}
         </ScrollView>
         {main && primary ? (
           <View style={{ paddingHorizontal: 28, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 14) + 14 }}>

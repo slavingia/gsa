@@ -439,14 +439,15 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const held = waiting.get(account.email);
     const text = (value) => ({ type: 'text', text: value });
     if (path === '/account') {
-      const manage = [{ text: 'Sign-in methods', href: '/account/two_factor_authentication' }, { text: 'Delete account', href: '/account/delete' }];
+      const count = account.authenticators.length;
+      const manage = [{ text: 'Sign-in methods', href: '/account/two_factor_authentication', note: `${count} sign-in ${count === 1 ? 'method' : 'methods'}` }, { text: 'Delete account', href: '/account/delete', note: 'This cannot be undone' }];
       const extra = `<p id="account-email">${escape(account.email)}</p>${account.identity_verified ? '<span class="verified-badge">Verified</span>' : ''}`;
       if (account.identity_verified) return { ...base, screen: 'account', heading: 'Identity verified', body: [text(account.email)], forms: [signOut], links: manage, extra };
       if (held) {
         const next = held.kind === 'letter' ? { text: 'Enter the code from your letter', href: '/verify/by_mail/enter_code' } : { text: 'Show the Post Office barcode', href: '/verify/in_person/ready_to_verify' };
         return { ...base, data: { ...base.data, pending: held.kind }, screen: 'account', heading: 'Almost verified', body: [text(account.email), text(held.kind === 'letter' ? 'A letter is on its way.' : `Go to the Post Office by ${held.deadline}.`)], forms: [signOut], links: [next, ...manage], extra };
       }
-      return { ...base, screen: 'account', heading: 'You’re signed in', body: [text(account.email)], forms: [signOut], links: [{ text: 'Verify your identity', href: '/verify' }, ...manage], extra };
+      return { ...base, screen: 'account', heading: 'You’re signed in', body: [text(account.email)], forms: [signOut], links: [{ text: 'Verify your identity', href: '/verify', note: 'With a passport or wallet ID' }, ...manage], extra };
     }
     if (path === '/account/delete') {
       const password = { ...input('user[password]', 'password'), label: 'Password', autocomplete: 'current-password', ...(alert ? { error: alert } : {}) };

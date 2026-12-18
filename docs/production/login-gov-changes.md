@@ -514,3 +514,7 @@ The app sends `X-Login-App: 1`. Today’s server ignores it and answers HTML. A 
 ```
 
 `forms` lists the same fields the HTML form has, hidden ones with their values, so the app posts the same thing either way. `data` holds only what applies to the screen: the five keys above are what the draft sends. The app reads `user_id` and `exclude_credentials` from the form’s hidden fields, and does not depend on an email address or a verified flag in `data`; the mock sends `identity_verified` on its account page and the app shows it only when it is there.
+
+### A line of state on an account link
+
+The account page is drawn as a list of rows. A link in the page description may carry an optional `note`, one short line of state shown under its text (“3 sign-in methods”). The app draws the row without it. A link whose address ends in `/delete` is set apart at the bottom in red. The mock sends `note` for Sign-in methods, Verify your identity and Delete account.

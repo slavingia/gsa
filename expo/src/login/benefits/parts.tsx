@@ -31,7 +31,7 @@ export function Frame({ title, line, step, onBack, back = B.back, onDone, action
   return (
     <Denim>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: Math.max(insets.top, 10) + 8, paddingHorizontal: 28, paddingBottom: 24, gap: 16 }}>
+        <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: Math.max(insets.top, 10) + 8, paddingHorizontal: 28, paddingBottom: 44, gap: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, gap: 12 }}>
             <Tap accessibilityRole="button" accessibilityLabel={back} hitSlop={12} onPress={onBack} style={{ minHeight: 44, justifyContent: 'center' }}>
               <Say cap={1.5} style={type(15, 20, 600, FAINT)}>{back}</Say>
@@ -81,12 +81,12 @@ export function Note({ children, center }: { children: string; center?: boolean 
   return <Say style={[type(14, 20, 500, SOFT), center ? { textAlign: 'center' } : null]}>{children}</Say>;
 }
 
-export function Go({ title, sub, first, onPress }: { title: string; sub?: string; first: boolean; onPress: () => void }) {
+export function Go({ title, sub, first, tone, onPress }: { title: string; sub?: string; first: boolean; tone?: string; onPress: () => void }) {
   return (
     <Tap accessibilityRole="button" accessibilityLabel={sub ? `${title}, ${sub}` : title} highlight="rgba(11,99,168,0.08)" scale={1} onPress={onPress}>
       <View style={{ marginLeft: 16, paddingRight: 14, paddingVertical: 14, minHeight: 64, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, gap: 3 }}>
-          <Say style={type(17, 22, 600)}>{title}</Say>
+          <Say style={type(17, 22, 600, tone)}>{title}</Say>
           {sub ? <Say style={type(14, 19, 400, C.ink2)}>{sub}</Say> : null}
         </View>
         <Svg width={9} height={16} viewBox="0 0 9 16">
@@ -182,7 +182,7 @@ function Dates({ legend, value, today, strict, onChange, onWrong }: { legend: st
   );
   return (
     <>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      <View role="group" aria-label={legend} accessibilityLabel={legend} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {box('month', B.month, 2, 'MM')}
         {box('day', B.day, 2, 'DD', day)}
         {box('year', B.year, 4, 'YYYY', year)}

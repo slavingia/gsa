@@ -243,6 +243,11 @@ export const W: Words = TABLES[language()];
 
 const FOUND_EN = {
   entry: 'Find benefits',
+  entryLong: 'Find benefits you may qualify for',
+  noAccount: 'No account needed',
+  entrySub: 'Federal benefits by life event',
+  leadMore: 'Answer more questions to see what you may be eligible for.',
+  leadNone: 'Nothing matched these answers. Try another life event.',
   title: 'Find benefits',
   private: 'Your answers stay on this phone.',
   events: 'Life events',
@@ -289,6 +294,11 @@ type Found = { [K in keyof typeof FOUND_EN]: string };
 
 const FOUND_ES: Found = {
   entry: 'Buscar beneficios',
+  entryLong: 'Buscar beneficios para los que podría calificar',
+  noAccount: 'No necesita una cuenta',
+  entrySub: 'Beneficios federales por etapa de la vida',
+  leadMore: 'Responda más preguntas para ver para qué podría calificar.',
+  leadNone: 'Nada coincide con estas respuestas. Pruebe otra etapa de la vida.',
   title: 'Buscar beneficios',
   private: 'Sus respuestas se quedan en este teléfono.',
   events: 'Etapas de la vida',
