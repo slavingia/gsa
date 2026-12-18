@@ -1,9 +1,8 @@
 import { useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Platform, View } from 'react-native';
 
 import { Toggle } from '../components/controls';
-import { FaceCheck } from '../components/face-check';
 import { Button } from '../components/glass';
 import { RequestScreen } from '../components/request';
 import { Icon, Note, Seal, Txt } from '../components/ui';
@@ -11,12 +10,17 @@ import { PERSONAS } from '../data';
 import { useShort } from '../frame';
 import { chooseAnswers, recordCheck, useWallet } from '../store';
 import { C, type } from '../theme';
-import { sampleMark, sampleRecords, sendReply } from '../verifier/channel';
-import { answer, current, seal } from '../verifier/proof';
-import { changedLimit, dollars, matches, questionText, type Answer, type Question, type Records, type Request } from '../verifier/questions';
-import { AnswerLine, Ended, outcome, QuestionLine, Receipt } from '../verifier/receipt';
+import { UNLOCK } from '../unlock';
+import { sampleMark } from '../verifier/channel';
+import { Code, useExpiry } from '../verifier/code';
+import { Approval } from '../verifier/optics';
+import { answer, seal } from '../verifier/proof';
+import { current } from '../verifier/request';
+import { changedLimit, dollars, matches, questionText, type Answer, type Question, type Request } from '../verifier/questions';
+import { AnswerLine, Ended, outcome, QuestionLine } from '../verifier/receipt';
+import { sampleRecords } from '../verifier/samples';
 
-type Result = Answer[] | 'declined' | 'failed';
+type Result = { bytes: Uint8Array; answerCount: number } | 'failed' | 'expired';
 
 function meaning(question: Question) {
   if (question.kind === 'income') return `your household income was at least ${dollars(question.limit)}`;
@@ -41,20 +45,14 @@ function Review({ request, finish }: { request: Request; finish: (result: Result
   const { asker, purpose, questions } = request;
   const { first, name } = PERSONAS[asker];
   const short = useShort();
-  const { incoming, log, scenario } = useWallet();
-  const [records, setRecords] = useState<Records | null>();
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    sampleRecords(scenario, controller.signal).then(setRecords, () => {
-      if (!controller.signal.aborted) setRecords(null);
-    });
-    return () => controller.abort();
-  }, [scenario, attempt]);
-  const retry = () => {
-    setRecords(undefined);
-    setAttempt(attempt + 1);
-  };
+  const { incoming, log, scenario, personaId } = useWallet();
+  const records = useMemo(() => {
+    try {
+      return sampleRecords(personaId, scenario === 'answer-no');
+    } catch {
+      return null;
+    }
+  }, [personaId, scenario]);
   const history = log.flatMap((entry) => entry.check ?? []);
   const locked = questions.map((q) => changedLimit(history, asker, q));
   const preview = records ? questions.map((question, i) => {
@@ -64,21 +62,25 @@ function Review({ request, finish }: { request: Request; finish: (result: Result
   const on = preview.map((a, i) => !locked[i] && (incoming?.choices?.[i] ?? a.result === true));
   const [nudge, setNudge] = useState(0);
   const [face, setFace] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
   const count = on.filter(Boolean).length;
-  const send = (declined: boolean) => {
-    if (!current(request)) return finish('failed');
+  const prepare = (declined: boolean) => {
+    if (!current(request)) return finish('expired');
     try {
       const payload = declined ? 'declined' : records && answer(request, records, on);
       if (!payload) return;
-      sendReply(request, seal(request, payload));
+      const bytes = seal(request, payload);
       const result = declined ? 'declined' : preview.map((a, i) => on[i] ? a : { question: a.question, result: null });
       recordCheck('answered', request, result);
-      finish(result);
+      finish({ bytes, answerCount: declined ? 0 : count });
     } catch {
       finish('failed');
     }
   };
-  const lead = count ? 'Only answers left on will be sent.'
+  const label = Platform.OS === 'android'
+    ? count ? `Show ${count} ${count === 1 ? 'answer' : 'answers'}` : 'Show answers'
+    : count ? `Show ${count} with ${UNLOCK}` : `Show with ${UNLOCK}`;
+  const lead = cancelled ? 'Nothing shared. Try again or decline.' : count ? 'Choose which answers go in your code.'
     : locked.every(Boolean) ? 'These limits are locked. You can decline.' : 'Turn on an answer or decline.';
   return (
     <RequestScreen
@@ -90,19 +92,17 @@ function Review({ request, finish }: { request: Request; finish: (result: Result
       ask="Verified name · Personal request"
       accessLabel="Share"
       access="Once"
-      lead={records ? lead : records === null ? 'Couldn’t confirm your records. Nothing sent.' : 'Checking your records on this phone.'}
+      lead={records ? lead : 'Couldn’t confirm your records. Nothing shared.'}
       nudge={nudge}
       note={records ? <Note>{disclosure(first, preview, on)}</Note> : undefined}
-      overlay={face ? <FaceCheck onPassed={() => send(false)} /> : null}
-      actions={locked.every(Boolean) ? <Button label="Decline" onPress={() => send(true)} sound="back" /> : (
+      overlay={face ? <Approval onPassed={() => prepare(false)} onCancel={() => { setFace(false); setCancelled(true); }} /> : null}
+      actions={!records || locked.every(Boolean) ? <Button label="Decline" onPress={() => prepare(true)} sound="back" /> : (
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <View style={{ flex: 1 }}>
-            {records === null ? <Button primary label="Try again" onPress={retry} /> : (
-              <Button primary label={count ? `Send ${count} with Face ID` : 'Send with Face ID'} busy={face} disabled={!count} onDisabledPress={() => setNudge(nudge + 1)} onPress={() => setFace(true)} sound="send" />
-            )}
+            <Button primary label={label} busy={face} disabled={!count} onDisabledPress={() => setNudge(nudge + 1)} onPress={() => setFace(true)} sound="send" />
           </View>
           <View style={{ width: 106 }}>
-            <Button label="Decline" disabled={face} onPress={() => send(true)} sound="back" />
+            <Button label="Decline" disabled={face} onPress={() => prepare(true)} sound="back" />
           </View>
         </View>
       )}>
@@ -125,9 +125,11 @@ export default function AnswerRequest() {
   const [request] = useState(incoming?.request);
   const [result, setResult] = useState<Result>();
   const focused = useIsFocused();
-  if (request && result === 'declined') return <Ended title="You declined" message={`${PERSONAS[request.asker].name} sees only “Declined.” No answers were sent.`} />;
-  if (request && Array.isArray(result)) return <Receipt answers={result} to={PERSONAS[request.asker].name} />;
-  if (!request || request !== incoming?.request) return <Ended title="Request ended" message="Nothing was shared. Ask for a new request to try again." />;
-  if (result === 'failed') return <Ended title="Couldn’t answer" message="Your answers weren’t sent. You can try again or decline." retry={() => setResult(undefined)} />;
+  const expire = useCallback(() => setResult('expired'), []);
+  useExpiry(request?.expires, expire);
+  if (result === 'expired' || !request) return <Ended title="Request expired" message="Ask for a new request to try again." />;
+  if (result === 'failed') return <Ended title="Couldn’t answer" message="Nothing was shared. You can try again or decline." retry={() => setResult(undefined)} />;
+  if (result) return <Code request={request} {...result} />;
+  if (request !== incoming?.request) return <Ended title="Request ended" message="Nothing was shared. Ask for a new request to try again." />;
   return focused ? <Review request={request} finish={setResult} /> : null;
 }

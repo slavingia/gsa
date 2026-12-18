@@ -1,138 +1,134 @@
 import { p256 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { randomBytes } from '@noble/hashes/utils.js';
+import { concatBytes, randomBytes } from '@noble/hashes/utils.js';
 
 import type { PersonaId } from '../data';
 import { b64u, utf8 } from '../online/b64';
-import { jweDecrypt, jweEncrypt } from '../online/jwe';
+import { hpkeOpen, hpkeSeal } from '../online/hpke';
 import { newKeyPair } from '../online/keys';
+import { Reader } from './bytes';
 import keys from './issuers.json';
-import { ages, bits, grant, incomes, kinds, matches, signingInput, type Answer, type Attestation, type Attribute, type Kind, type Question, type Records, type Request } from './questions';
-import { checkBit, checkRange, commit, decode, proveBit, proveRange } from './range';
+import { checkBit, commit, decode, proveBit, setDigest } from './pedersen';
+import { bits, kinds, matches, signingInput, type Answer, type Attestation, type Kind, type Question, type Records, type Request } from './questions';
+import { checkRange, proveRange, type Opening, type Range } from './range';
+import { current, requestBytes, sign } from './request';
 
-export const lifetime = 5 * 60 * 1000;
-const options = [{ kind: 'veteran' }, ...ages, ...incomes];
-
-function shape(data: unknown, ...fields: string[]) {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
-  const keys = Object.keys(data);
-  return keys.length === fields.length && keys.every((key, i) => key === fields[i]);
-}
-
-export function current(request: Request, now = Date.now()) {
-  try {
-    if (!shape(request, 'asker', 'purpose', 'nonce', 'issued', 'key', 'questions') ||
-        !['casey', 'jordan', 'ana'].includes(request.asker) ||
-        !(request.purpose === null || (request.asker === 'casey' && request.purpose === grant)) ||
-        !Number.isSafeInteger(request.issued) || now < request.issued || now - request.issued >= lifetime) return false;
-    decode(request.nonce, 32);
-    if (!p256.utils.isValidPublicKey(decode(request.key, 65))) return false;
-    const qs = request.questions;
-    return Array.isArray(qs) && qs.length > 0 && qs.length <= kinds.length && qs.every((q, i) =>
-      options.some((option) => JSON.stringify(option) === JSON.stringify(q)) &&
-      (!i || kinds.indexOf(qs[i - 1].kind) < kinds.indexOf(q.kind)));
-  } catch {
-    return false;
-  }
-}
+const ageIssuers = ['utah', 'passport', 'ny'] as const;
 
 function signed(kind: Kind, batch: string, { issuer, commitment, signature }: Attestation) {
-  const allowed = kind === 'veteran' ? issuer === 'va' : kind === 'age' ? issuer === 'utah' || issuer === 'passport' : issuer === 'irs';
+  const allowed = kind === 'veteran' ? issuer === 'va' : kind === 'age' ? ageIssuers.some((source) => issuer === source) : issuer === 'irs';
   return allowed && p256.verify(decode(signature, 64), signingInput(kind, issuer, batch, commitment), decode(keys[issuer], 33));
 }
 
 export function checkedRecords(records: Records) {
-  decode(records.batch, 32);
+  const { batch, attributes } = records;
+  if (batch !== b64u(setDigest(kinds.map((k) => attributes[k].commitment)))) throw new Error('Mixed records');
   for (const kind of kinds) {
-    const a = records.attributes[kind];
+    const a = attributes[kind];
     if (!Number.isSafeInteger(a.value) || a.value < 0 || a.value >= 2 ** bits[kind] ||
-        !signed(kind, records.batch, a) || commit(a.value, a.blind).commitment !== a.commitment) {
+        !signed(kind, batch, a) || commit(a.value, a.blind).commitment !== a.commitment) {
       throw new Error('Invalid sample record');
     }
   }
   return records;
 }
 
-type Statement = Attestation & { answer: 'Y' | 'N' };
-type Response = { batch: string; statements: (Statement | null)[]; proofs: (string | null)[] };
+const context = (request: Request, header: Uint8Array) =>
+  sha256(concatBytes(utf8('Login sample / answers / v2'), requestBytes(request), header));
 
-const context = (request: Request, batch: string, statements: Response['statements'], index: number) =>
-  sha256(utf8(JSON.stringify(['Login sample / answers / v1', request, batch, statements, index])));
-
-function statement(q: Question, { issuer, commitment, signature, value }: Attribute): Statement {
-  return { issuer, commitment, signature, answer: matches(q, value) ? 'Y' : 'N' };
+function range(q: Exclude<Question, { kind: 'veteran' }>, commitment: string, yes: boolean): Range {
+  const below = q.kind === 'age' && !q.under ? !yes : yes;
+  return { commitment, bits: bits[q.kind], limit: q.limit, below };
 }
 
-const below = (q: Question, yes: boolean) => q.kind === 'age' && !q.under ? !yes : yes;
-
-export function answer(request: Request, records: Records, selected: boolean[]): Response {
+export function answer(request: Request, records: Records, selected: boolean[]) {
   if (!current(request) || selected.length !== request.questions.length || !selected.some(Boolean)) throw new Error('No answer');
-  const { batch, attributes } = records;
-  const statements = request.questions.map((q, i) => selected[i] ? statement(q, attributes[q.kind]) : null);
-  const proofs = request.questions.map((q, i) => {
-    const claim = statements[i];
-    if (!claim) return null;
-    const { value, blind } = attributes[q.kind];
-    const ctx = context(request, batch, statements, i);
-    const yes = claim.answer === 'Y';
-    if (q.kind === 'veteran') return proveBit(ctx, claim.commitment, yes, blind);
-    const under = below(q, yes);
-    return proveRange(ctx, bits[q.kind], under ? q.limit - 1 - value : value - q.limit, blind, under);
-  });
-  return { batch, statements, proofs };
+  const credentials: Uint8Array[] = [];
+  const ranges: Opening[] = [];
+  let status: boolean | undefined;
+  let mask = 0;
+  for (const [i, q] of request.questions.entries()) {
+    if (!selected[i]) continue;
+    const { issuer, commitment, signature, value, blind } = records.attributes[q.kind];
+    const yes = matches(q, value);
+    mask |= (yes ? 1 : 2) << (2 * i);
+    if (q.kind === 'age') mask |= ageIssuers.findIndex((source) => issuer === source) << 6;
+    credentials.push(concatBytes(decode(commitment, 32), decode(signature, 64)));
+    if (q.kind === 'veteran') status = yes;
+    else ranges.push({ ...range(q, commitment, yes), value, blind });
+  }
+  const digest = credentials.length === kinds.length ? new Uint8Array() : decode(records.batch, 32);
+  const header = concatBytes(Uint8Array.of(mask), digest, ...credentials);
+  const ctx = context(request, header);
+  const { veteran } = records.attributes;
+  const bit = status === undefined ? new Uint8Array() : proveBit(ctx, veteran.commitment, status, veteran.blind);
+  return concatBytes(header, bit, ranges.length ? proveRange(ctx, ranges) : new Uint8Array());
 }
 
-export function verify(request: Request, response: unknown): Answer[] | null {
+export function verify(request: Request, response: Uint8Array): Answer[] | null {
   try {
-    if (!current(request) || !shape(response, 'batch', 'statements', 'proofs')) return null;
-    const { batch, statements, proofs } = response as Response;
-    decode(batch, 32);
-    if (!Array.isArray(statements) || !Array.isArray(proofs) || !statements.some(Boolean) ||
-        statements.length !== request.questions.length || proofs.length !== statements.length) return null;
+    if (!current(request)) return null;
+    const reader = new Reader(response);
+    const mask = reader.byte();
+    const ageIssuer = ageIssuers[mask >> 6];
+    const flags = request.questions.map((_, i) => (mask >> (2 * i)) & 3);
+    if (!ageIssuer || (mask & 63) >= 4 ** flags.length || flags.includes(3) || !flags.some(Boolean)) return null;
+    if (ageIssuer !== 'utah' && !request.questions.some((q, i) => q.kind === 'age' && flags[i])) return null;
+    const digest = flags.filter(Boolean).length === kinds.length ? null : reader.take(32);
+    const claims: Attestation[] = [];
     const results: Answer[] = [];
+    const ranges: Range[] = [];
     for (const [i, question] of request.questions.entries()) {
-      const claim = statements[i];
-      const proof = proofs[i];
-      if (claim === null && proof === null) {
+      if (!flags[i]) {
         results.push({ question, result: null });
         continue;
       }
-      if (!claim || !shape(claim, 'issuer', 'commitment', 'signature', 'answer') || (claim.answer !== 'Y' && claim.answer !== 'N') ||
-          typeof proof !== 'string' || !signed(question.kind, batch, claim)) return null;
-      const ctx = context(request, batch, statements, i);
-      const yes = claim.answer === 'Y';
-      const valid = question.kind === 'veteran'
-        ? checkBit(ctx, claim.commitment, yes, proof)
-        : checkRange(ctx, bits[question.kind], claim.commitment, question.limit, below(question, yes), proof);
-      if (!valid) return null;
-      results.push({ question, result: yes, issuer: claim.issuer });
+      const issuer = question.kind === 'veteran' ? 'va' : question.kind === 'income' ? 'irs' : ageIssuer;
+      const commitment = b64u(reader.take(32));
+      claims.push({ issuer, commitment, signature: b64u(reader.take(64)) });
+      const result = flags[i] === 1;
+      results.push({ question, result, issuer });
+      if (question.kind !== 'veteran') ranges.push(range(question, commitment, result));
     }
+    const batch = b64u(digest ?? setDigest(claims.map((c) => c.commitment)));
+    const answered = results.filter((a) => a.result !== null);
+    if (!claims.every((c, i) => signed(answered[i].question.kind, batch, c))) return null;
+    const ctx = context(request, reader.prefix());
+    const first = answered[0];
+    if (first.question.kind === 'veteran' && !checkBit(ctx, claims[0].commitment, !!first.result, reader.take(64))) return null;
+    if (ranges.length) {
+      if (!checkRange(ctx, ranges, reader.rest())) return null;
+    } else reader.end();
     return results;
   } catch {
     return null;
   }
 }
 
-export function seal(request: Request, response: Response | 'declined') {
-  return jweEncrypt(decode(request.key, 65), { nonce: request.nonce, response });
+const suite = utf8('Login sample / QR reply / v1');
+const compress = (key: Uint8Array) => p256.Point.fromBytes(key).toBytes(true);
+const expand = (key: Uint8Array) => p256.Point.fromBytes(key).toBytes(false);
+
+export function seal(request: Request, response: Uint8Array | 'declined') {
+  if (!current(request) || (response !== 'declined' && !response.length)) throw new Error('Invalid reply');
+  const plain = response === 'declined' ? new Uint8Array() : response;
+  const { enc, cipherText } = hpkeSeal(expand(request.key), suite, requestBytes(request), plain, newKeyPair(randomBytes));
+  return concatBytes(compress(enc), cipherText);
 }
 
 export function ask(asker: PersonaId, questions: Question[], purpose: Request['purpose'] = null) {
   const key = newKeyPair(randomBytes);
-  const request: Request = { asker, purpose, nonce: b64u(randomBytes(32)), issued: Date.now(), key: b64u(key.publicKey), questions };
-  if (!current(request)) throw new Error('Invalid request');
+  const request = sign(asker, compress(key.publicKey), questions, purpose);
   let used = false;
   return {
     request,
-    open(envelope: string): Answer[] | 'declined' | null {
-      if (used || !current(request) || typeof envelope !== 'string' || envelope.length > 16000) return null;
-      used = true;
+    open(bytes: Uint8Array): Answer[] | 'declined' | null {
+      if (used || !current(request) || bytes.length < 49 || bytes.length > 1200) return null;
       try {
-        const { payload } = jweDecrypt(key, envelope);
-        if (!shape(payload, 'nonce', 'response')) return null;
-        const { nonce, response } = payload as { nonce: string; response: unknown };
-        if (nonce !== request.nonce) return null;
-        return response === 'declined' ? response : verify(request, response);
+        const response = hpkeOpen(key, expand(bytes.subarray(0, 33)), suite, requestBytes(request), bytes.subarray(33));
+        const result = response.length ? verify(request, response) : 'declined';
+        if (result) used = true;
+        return result;
       } catch {
         return null;
       }

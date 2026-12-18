@@ -21,7 +21,7 @@ export type Scenario = {
 export const SCENARIOS: Scenario[] = [
   { id: 'first', person: 'jordan', title: 'First IRS sign-in', about: 'Not verified yet. Uses a Utah digital identity.', verified: false },
   { id: 'verified', person: 'jordan', title: 'Already verified', about: 'A wallet with cards, family and activity.', verified: true },
-  { id: 'answer', person: 'jordan', title: 'Answer a volunteer', about: 'Ready for Casey’s questions in a second tab.', verified: true },
+  { id: 'answer', person: 'jordan', title: 'Answer a volunteer', about: 'Scan Casey’s code and choose what to answer.', verified: true },
   { id: 'answer-no', person: 'jordan', title: 'One answer is No', about: 'The same grant, with income right at the limit.', verified: true },
   { id: 'renewal', person: 'jordan', title: 'Medicaid review due', about: 'Utah asks the family to review its coverage.', verified: true, alert: true },
   { id: 'mismatch', person: 'jordan', title: 'Review where records disagree', about: 'A wage report doesn’t match the review.', verified: true, alert: true, records: 'differ' },

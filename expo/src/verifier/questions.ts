@@ -16,7 +16,7 @@ export const dollars = (amount: number) => '$' + amount.toLocaleString('en-US');
 export const kinds = ['veteran', 'age', 'income'] as const;
 export type Kind = Question['kind'];
 export const bits = { veteran: 1, age: 8, income: 24 };
-export const agencies = { va: 'VA', utah: 'Utah', passport: 'State Department', irs: 'IRS' };
+export const agencies = { va: 'VA', utah: 'Utah', ny: 'New York', passport: 'State Department', irs: 'IRS' };
 export type Issuer = keyof typeof agencies;
 const fields = { veteran: 'veteran', age: 'age in years on 2026-12-13', income: '2025 household income in whole dollars' };
 export const grant = 'Cinder Mill trades training grant';
@@ -24,9 +24,11 @@ export const grant = 'Cinder Mill trades training grant';
 export type Request = {
   asker: PersonaId;
   purpose: typeof grant | null;
-  nonce: string;
+  nonce: Uint8Array;
   issued: number;
-  key: string;
+  expires: number;
+  key: Uint8Array;
+  signature: Uint8Array;
   questions: Question[];
 };
 

@@ -1434,6 +1434,8 @@ def keyboard_cases(w: Wallet):
 
     initial = w.box(CARDS["refund"])["y"]
     press("Tab")
+    focus("Add a credential or relationship")
+    press("Tab")
     focus("Addresses differ")
     press("Enter")
     w.see("Mailing addresses")
@@ -3025,8 +3027,9 @@ def shapes(w: Wallet):
             for name in order:
                 check(name, "pocket")
             w.check_strips(40 if h == 664 and len(order) == 7 else 44)
-            w.in_view(re.compile(r"^Add$"))
+            expect(page.get_by_role("button", name="Add a credential or relationship")).to_be_in_viewport(ratio=1)
             w.in_view("Verify someone", one_line=True)
+            expect(page.get_by_role("button", name="Scan a request")).to_be_in_viewport(ratio=1)
 
     def copy(name):
         w.tap_label("Add to your phone’s wallet")
@@ -4349,33 +4352,29 @@ def verify_people(w: Wallet):
     page = w.page
     other = page.context.new_page()
     holder = Wallet(other, w.url, w.shots)
-    fetched = []
-    def track(r):
-        if "/sample-" in r.url:
-            fetched.append(r.url)
-
-    page.on("request", track)
-    other.add_init_script("""
-      const deliver = BroadcastChannel.prototype.postMessage;
-      window.sentReplies = [];
-      BroadcastChannel.prototype.postMessage = function (message) {
-        if (message.type === 'reply') {
-          window.sentReplies.push(message);
-          if (window.damageReply) {
-            const parts = message.envelope.split('.');
-            parts[3] = (parts[3][0] === 'a' ? 'b' : 'a') + parts[3].slice(1);
-            message = { ...message, envelope: parts.join('.') };
-          }
-        }
-        return deliver.call(this, message);
-      };
-    """)
     questions = ["Are you a veteran?", "Are you under 55?", "Was your 2025 household income under $60,000?"]
     topics = ["Veteran", "Under 55", "2025 household income under $60,000"]
     sources = ["VA", "Utah", "IRS"]
-    sizes = {}
+    watch = """
+      const deliver = BroadcastChannel.prototype.postMessage;
+      window.shots = 0;
+      BroadcastChannel.prototype.postMessage = function (message) {
+        if (this.name.startsWith('login-sample-camera:') && message !== 'scan') {
+          if (Object.keys(message).sort().join() !== 'data,height,width' ||
+              !(message.data instanceof Uint8ClampedArray) ||
+              message.width !== message.height || message.data.length !== message.width ** 2 * 4)
+            throw new Error('Only camera pixels can cross');
+          window.shots++;
+          window.lastShot = message;
+          if (window.damage) message.data.fill(255);
+          if (window.replay) message = window.replay;
+        }
+        return deliver.call(this, message);
+      };
+    """
 
     def start(height, sample="answer"):
+        page.context.set_offline(False)
         for phone, who in [(w, "ask"), (holder, sample)]:
             phone.page.set_viewport_size({"width": 390, "height": height})
             phone.page.goto(w.url + "?start=" + who)
@@ -4383,9 +4382,12 @@ def verify_people(w: Wallet):
             phone.see("Verified person")
             phone.page.get_by_text("Hold to choose a person").wait_for(state="detached")
             phone.page.evaluate("document.fonts.ready")
+            phone.page.evaluate("() => {" + watch + "}")
             phone.in_view("Verify someone", one_line=True)
+            phone.in_view("Scan a request", one_line=True)
             phone.in_view("Concept, sample data", one_line=True)
         holder.in_view("Ready to answer a request", one_line=True)
+        page.context.set_offline(True)
 
     def check_copy(p, words):
         copy = p.locator('[role="region"]:not([inert])').last.inner_text()
@@ -4395,7 +4397,26 @@ def verify_people(w: Wallet):
             assert text not in copy, (text, copy)
         assert "?" not in p.url and "#" not in p.url, p.url
 
-    def choose(age="Under 55", income="$60,000"):
+    def code(phone, title):
+        region = phone.page.get_by_role("region", name=title)
+        expect(region).to_be_visible()
+        expect(region.get_by_text("Expires in")).to_be_in_viewport(ratio=1)
+        expect(region.get_by_text(re.compile(r"^[45]:[0-5][0-9]$"))).to_be_visible()
+        canvas = region.locator("canvas")
+        expect(canvas).to_be_in_viewport(ratio=1)
+        dimensions = canvas.evaluate("""c => {
+          const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+          return [c.width, c.height, data.filter((x,i)=> i%4===0 && x===0).length / c.width**2]
+        }""")
+        assert dimensions[0] == dimensions[1] >= 500 and 0.22 < dimensions[2] < 0.55, dimensions
+        return dimensions[:2]
+
+    def scan(phone, action):
+        phone.tap(action)
+        phone.in_view("Browser harness", one_line=True)
+        phone.in_view("Cancel", one_line=True)
+
+    def choose(age="Under 55", income="$60,000", read=True):
         w.tap("Verify someone")
         w.see("Veteran status")
         w.in_view("Veterans under 55. Income under $60,000.", one_line=True)
@@ -4408,19 +4429,38 @@ def verify_people(w: Wallet):
         w.in_view("Ask 3 questions", one_line=True)
         w.in_view("They see your name and can decline.")
         w.step("grant questions", 500, marked=True)
+        shown = page.evaluate("window.shots")
         w.tap("Ask 3 questions")
-        holder.see("Review answers")
-        w.see("Questions sent")
-        holder.see("Casey Morgan")
-        holder.in_view("Decline")
-        w.in_view("Cancel request")
+        code(w, "Show your request")
+        check_copy(page, ["Casey Morgan", "3 questions"])
+        w.in_view("Let them scan first. Then scan their reply.", one_line=True)
+        w.in_view("Scan their reply")
+        holder.in_view("Scan a request")
+        assert shown == page.evaluate("window.shots")
+        if read:
+            scan(holder, "Scan a request")
+            holder.in_view("Casey Morgan · 3 questions")
+            holder.see("Review answers")
+            holder.in_view("Decline")
+            assert page.evaluate("window.shots") == shown + 1
 
-    def submit():
-        other.get_by_role("button", name=re.compile("Send .*Face ID")).click()
-        other.get_by_label("Face ID passed", exact=True).wait_for()
-        w.see("Their answers")
-        holder.see("Answers sent")
-        page.wait_for_timeout(550)
+    def prepare(decline=False):
+        previous = other.evaluate("window.shots")
+        count = 0 if decline else other.get_by_role("switch", checked=True).count()
+        if decline:
+            holder.tap("Decline")
+        else:
+            other.get_by_role("button", name=re.compile("Show .*Face ID")).click()
+            other.get_by_label("Face ID passed", exact=True).wait_for()
+        dimensions = code(holder, "You declined" if decline else "Show your proof")
+        summary = f"3 questions · {count} " + ("answer" if count == 1 else "answers")
+        check_copy(other, ["For Casey Morgan", summary])
+        holder.in_view(summary, one_line=True)
+        holder.in_view("Nothing else is in this code.", one_line=True)
+        holder.in_view("Casey sees only “Declined.”" if decline else "Only Casey can read your answers.")
+        w.in_view("Scan their reply")
+        assert other.evaluate("window.shots") == previous
+        return dimensions
 
     def finish():
         for phone in (w, holder):
@@ -4439,49 +4479,37 @@ def verify_people(w: Wallet):
             start(height, "answer-no" if run == "no" else "answer")
             choose()
             check_copy(other, ["Verified name", "Cinder Mill", "isn’t verified", *questions, *sources])
-            holder.in_view("Only answers left on will be sent.")
+            holder.in_view("Choose which answers go in your code.")
             expect(other.get_by_role("switch", checked=True)).to_have_count(2 if run == "no" else 3)
             if run == "no":
                 holder.in_view("at least $60,000")
-                holder.in_view("Send 2 with Face ID")
+                holder.in_view("Show 2 with Face ID")
                 holder.tap_label("Share “No”")
             if run == "skip":
                 holder.tap_label("Share “Yes” for “Was your 2025 household income")
             count = 2 if run == "skip" else 3
-            holder.in_view(f"Send {count} with Face ID")
+            holder.in_view(f"Show {count} with Face ID", one_line=True)
             holder.step(f"grant review {run} at {height}", 500, marked=True)
+            prepare(run == "decline")
+            scan(w, "Scan their reply")
+            w.in_view("Reply code read")
             if run == "decline":
-                holder.tap("Decline")
                 w.see("No answers were shared.")
-                holder.see("You declined")
                 check_copy(page, ["Declined"])
-                copy = page.get_by_role("region", name="Declined").inner_text()
-                assert not any(x in copy for x in [*topics, "Yes", "Jordan", "Casey", "IRS", "VA", "proof"]), copy
+                expect(page.get_by_role("region", name="Declined").get_by_text(re.compile(r"^(Yes|No|Not shared)$"))).to_have_count(0)
             else:
-                submit()
+                w.see("Their answers")
+                check_copy(page, [*topics, "Nothing else was shared.", f"{count} answers verified", "Zero-knowledge proof checked here"])
+                region = page.get_by_role("region", name="Their answers")
                 last = {"yes": "Yes", "no": "No", "skip": "Not shared"}[run]
-                check_copy(page, [*topics, *sources[:2], f"{count} answers verified", "Zero-knowledge proof", "Nothing else was shared."])
-                for p, title in [(page, "Their answers"), (other, "Answers sent")]:
-                    region = p.get_by_role("region", name=title)
-                    answers = region.get_by_text(re.compile(r"^(Yes|No|Not shared)$"))
-                    expect(answers).to_have_text(["Yes", "Yes", last])
-                    if run == "skip":
-                        expect(region.get_by_text("IRS", exact=True)).to_have_count(0)
-                    else:
-                        expect(region.get_by_text("IRS", exact=True)).to_be_visible()
-            packets = other.evaluate("window.sentReplies")
-            assert len(packets) == 1 and set(packets[0]) == {"type", "nonce", "envelope"}
-            reply = packets[0]["envelope"]
-            sizes[run] = len(reply)
-            assert len(reply.split(".")) == 5
-            if run == "decline":
-                assert len(reply) < 700
-            elif run == "skip":
-                assert 1600 < len(reply) < 6000
-            else:
-                assert 9000 < len(reply) < 16000
+                expect(region.get_by_text(re.compile(r"^(Yes|No|Not shared)$"))).to_have_text(["Yes", "Yes", last])
+                for agency in sources:
+                    expect(region.get_by_text(agency, exact=True)).to_have_count(0 if run == "skip" and agency == "IRS" else 1)
+                if run == "skip":
+                    w.in_view("A skipped answer could be Yes or No.")
+            assert other.evaluate("window.shots") == 1
             w.step("grant result " + run, 500, marked=True)
-            holder.step("grant receipt " + run, 500, marked=True)
+            holder.step("grant reply code " + run, 500, marked=True)
             finish()
             status = "No answers shared" if run == "decline" else f"{count} of 3 answered"
             history(w, "You asked", status)
@@ -4497,17 +4525,21 @@ def verify_people(w: Wallet):
             if run in ("yes", "skip", "decline"):
                 for phone in (w, holder):
                     phone.tap("Wallet")
+                other.evaluate("window.replay = window.lastShot")
                 choose("Under 35", "$80,000")
                 holder.in_view("Casey already asked about a different limit.")
-                holder.in_view("Only answers left on will be sent.")
+                holder.in_view("Choose which answers go in your code.")
                 holder.in_view("IRS · Limit locked")
                 expect(other.get_by_role("switch")).to_have_count(1)
-                holder.in_view("Send 1 with Face ID")
-                submit()
+                holder.in_view("Show 1 with Face ID")
+                prepare()
+                scan(w, "Scan their reply")
+                w.in_view("Use the reply to this request. Nothing saved.")
+                other.evaluate("window.replay = null")
+                w.tap("Scan again")
+                w.see("Their answers")
                 expect(page.get_by_role("region", name="Their answers").get_by_text("Not shared", exact=True)).to_have_count(2)
-                w.step("grant different limits blocked", 500, marked=True)
-        w.expect("the size of the reply doesn't give away a No", sizes["no"], sizes["yes"])
-        assert not fetched, fetched
+                w.step("limits and replay checked", 500, marked=True)
 
         start(664)
         choose("Under 35", "$40,000")
@@ -4516,67 +4548,45 @@ def verify_people(w: Wallet):
         expect(other.get_by_role("switch", checked=False)).to_have_count(2)
         holder.tap_label("Share “Yes”")
         holder.in_view("Turn on an answer or decline.")
-        expect(other.get_by_role("button", name="Send with Face ID")).to_be_disabled()
+        expect(other.get_by_role("button", name="Show with Face ID")).to_be_disabled()
         holder.tap_label("Share “No” for “Are you under 35")
         holder.tap_label("Share “No” for “Was your 2025 household income")
-        holder.in_view("Only answers left on will be sent.")
-        submit()
-        expect(page.get_by_role("region", name="Their answers").get_by_text("No", exact=True)).to_have_count(2)
+        holder.tap_label("Close", exact=True)
+        holder.in_view("Casey Morgan is asking")
+        holder.tap("Review request")
+        expect(other.get_by_role("switch", checked=True)).to_have_count(2)
+        holder.in_view("VA · Not in code")
+        prepare()
+        scan(w, "Scan their reply")
+        w.see("Their answers")
+        expect(page.get_by_role("region", name="Their answers").get_by_text(re.compile(r"^(Yes|No|Not shared)$"))).to_have_text(["Not shared", "No", "No"])
         w.step("two negative answers by choice", 500, marked=True)
 
         start(664)
-        w.tap("Verify someone")
-        age = page.get_by_role("radiogroup", name="Age", exact=True)
-        age.get_by_role("radio", name="Skip").focus()
-        page.keyboard.press("ArrowRight")
-        expect(age.get_by_role("radio", name="21+")).to_be_checked()
-        w.tap("Ask 1 question")
-        holder.see("Are you 21 or older?")
-        holder.tap_label("Share “Yes”")
-        holder.see("Utah · Won’t send")
-        holder.tap_label("Close")
-        holder.in_view("Casey Morgan is asking")
-        holder.tap("Review questions")
-        holder.see("Are you 21 or older?")
-        holder.in_view("Utah · Won’t send")
-        expect(other.get_by_role("switch", checked=True)).to_have_count(0)
-        expect(other.get_by_role("button", name="Send with Face ID")).to_be_disabled()
-        w.tap("Cancel request")
-        holder.see("Request ended")
-        holder.tap("Done")
-        choose()
-        holder.tap("Send 3 with Face ID")
-        other.get_by_label("Face ID", exact=True).wait_for()
-        w.tap("Cancel request")
-        holder.see("Request ended")
-        holder.step("cancel during Face ID", 1800, marked=True)
-        assert not other.evaluate("window.sentReplies")
-        holder.tap("Done")
-        choose()
-        other.evaluate("window.damageReply = true")
-        holder.tap("Send 3 with Face ID")
-        w.see("Couldn’t verify")
-        check_copy(page, ["No answers were saved."])
-        w.tap("Try again")
-        w.see("Ask 3 questions")
-        w.tap_label("Close")
+        scan(holder, "Scan a request")
+        holder.tap("Cancel")
+        choose(read=False)
+        scan(w, "Scan their reply")
+        w.tap("Cancel")
+        code(w, "Show your request")
+        page.evaluate("window.damage = true")
+        scan(holder, "Scan a request")
+        holder.in_view("Use a current request from someone else.")
+        page.evaluate("window.damage = false")
+        holder.tap("Scan again")
+        holder.see("Review answers")
+        prepare()
+        other.evaluate("window.damage = true")
+        scan(w, "Scan their reply")
+        w.in_view("Use the reply to this request. Nothing saved.")
+        w.tap("Cancel")
+        w.tap_label("Close", exact=True)
         w.tap("Activity")
         expect(page.get_by_text("You asked", exact=True)).to_have_count(0)
-        w.step("grant tampering saves no answers", 500)
+        w.step("damaged codes save no answers", 500)
+        code(holder, "Show your proof")
 
-        start(664)
-        other.route("**/sample-jordan.json", lambda route: route.fulfill(json={}), times=1)
-        choose()
-        holder.in_view("Couldn’t confirm your records. Nothing sent.")
-        expect(other.get_by_role("switch")).to_have_count(0)
-        expect(other.get_by_role("button", name="Decline")).to_be_enabled()
-        assert not other.evaluate("window.sentReplies")
-        holder.tap("Try again")
-        holder.in_view("Send 3 with Face ID")
-        holder.tap("Decline")
-        w.see("No answers were shared.")
-        holder.step("grant record check and retry", 500, marked=True)
-
+        page.context.set_offline(False)
         other.goto("about:blank")
         page.goto(w.url + "?start=verified")
         w.see("Verified person")
@@ -4589,19 +4599,22 @@ def verify_people(w: Wallet):
             w.tap("Open the other phone")
         peer = opened.value
         try:
+            peer.get_by_role("button", name="Scan a request").click()
             review = peer.get_by_role("region", name="Review answers")
             expect(review.get_by_text("Jordan Rivera", exact=True)).to_be_visible()
             expect(review.get_by_text("State Department", exact=True)).to_be_visible()
             expect(review.get_by_text("Cinder Mill")).to_have_count(0)
-            review.get_by_role("button", name="Send 1 with Face ID").click()
+            review.get_by_role("button", name="Show 1 with Face ID").click()
+            expect(peer.get_by_text("Only Jordan can read your answers.")).to_be_visible()
+            expect(peer.get_by_text("1 question · 1 answer")).to_be_visible()
+            scan(w, "Scan their reply")
             w.see("Their answers")
             check_copy(page, ["21 or older", "State Department", "Yes", "1 answer verified"])
-            w.step("personal request opens other phone", 500, marked=True)
+            w.step("same app, roles reversed", 500, marked=True)
         finally:
             peer.close()
-        assert not fetched, fetched
     finally:
-        page.remove_listener("request", track)
+        page.context.set_offline(False)
         other.close()
         w.errors.extend(holder.errors)
         w.failed.extend(holder.failed)

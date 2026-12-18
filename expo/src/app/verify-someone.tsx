@@ -1,52 +1,37 @@
-import { Redirect, useFocusEffect } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { Segmented, Toggle } from '../components/controls';
 import { Button } from '../components/glass';
-import { RequestScreen } from '../components/request';
 import { Screen } from '../components/screen';
-import { IconTile, Intro, Note, Seal, Sheet, Txt } from '../components/ui';
-import { feel } from '../feel';
+import { Intro, Note, Seal, Sheet, Txt } from '../components/ui';
 import { useShort } from '../frame';
-import { closeFlow } from '../navigation';
 import { recordCheck, usePersona, useWallet } from '../store';
 import { C, type } from '../theme';
-import { available, openOtherPhone, present, sampleMark } from '../verifier/channel';
+import { available, sampleMark } from '../verifier/channel';
+import { Code, useExpiry } from '../verifier/code';
 import { ask } from '../verifier/proof';
 import { ages, dollars, grant, incomes, type Answer, type Question } from '../verifier/questions';
-import { Ended, QuestionLine, Receipt } from '../verifier/receipt';
+import { Ended, Receipt } from '../verifier/receipt';
+import { requestBytes } from '../verifier/request';
 
 type Attempt = ReturnType<typeof ask>;
 type Result = Answer[] | 'declined' | 'expired' | 'failed';
 
-function WaitingForAnswers({ attempt, finish }: { attempt: Attempt; finish: (result: Result) => void }) {
+function ShowRequest({ attempt, finish }: { attempt: Attempt; finish: (result: Result) => void }) {
   const { request } = attempt;
-  const [paired, setPaired] = useState(false);
-  const person = usePersona();
-  useFocusEffect(useCallback(() => present(attempt, () => setPaired(true), (result) => {
-    if (result && result !== 'expired') recordCheck('asked', request, result);
-    if (!Array.isArray(result)) feel('tick', 'light');
-    finish(result ?? 'failed');
-  }), [attempt, finish, request]));
-  return (
-    <RequestScreen
-      followup
-      screenMark={sampleMark}
-      title={paired ? 'Questions sent' : 'Ask in person'}
-      name={person.name}
-      mark={<IconTile name="person" size={48} />}
-      ask={request.purpose ?? 'Personal request'}
-      access="Once"
-      accessLabel="Asking"
-      note={<Note>{paired ? 'They can skip any question or decline. Give them room to decide.' : 'Open the other phone in a second tab in this browser.'}</Note>}
-      lead={paired ? 'Waiting for their decision.' : 'This request lasts five minutes.'}
-      actions={paired
-        ? <Button label="Cancel request" onPress={closeFlow} sound="back" />
-        : <Button primary label="Open the other phone" onPress={() => openOtherPhone(request.asker)} />}>
-      {request.questions.map((q) => <QuestionLine key={q.kind} question={q} />)}
-    </RequestScreen>
-  );
+  const [bytes] = useState(() => requestBytes(request));
+  const expire = useCallback(() => finish('expired'), [finish]);
+  useExpiry(request.expires, expire);
+  const accept = useCallback((bytes: Uint8Array) => {
+    const result = attempt.open(bytes);
+    if (!result) return false;
+    recordCheck('asked', request, result);
+    finish(result);
+    return true;
+  }, [attempt, finish, request]);
+  return <Code request={request} bytes={bytes} accept={accept} />;
 }
 
 function Field({ title, from }: { title: string; from: string }) {
@@ -73,7 +58,7 @@ export default function VerifySomeone() {
     setResult(value);
   }, []);
   if (!available) return <Redirect href="/" />;
-  if (attempt) return <WaitingForAnswers attempt={attempt} finish={finish} />;
+  if (attempt) return <ShowRequest attempt={attempt} finish={finish} />;
   if (result === 'declined') return <Ended title="Declined" message="No answers were shared." />;
   if (result === 'failed' || result === 'expired') return (
     <Ended title={result === 'expired' ? 'Request expired' : 'Couldn’t verify'} message="No answers were saved. You can ask again." retry={() => setResult(undefined)} />

@@ -24,7 +24,9 @@ import { lockLine } from '../../notify/inbox';
 import { interrupts } from '../../notify/model';
 import { clearQuestions, dismissReviewAlert, receiveQuestions, seeNotice, takeLanding, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
-import { available, listen, pairedStart, sampleMark, watch } from '../../verifier/channel';
+import { available, sampleMark, verificationStart } from '../../verifier/channel';
+import { Scanner, useExpiry } from '../../verifier/code';
+import type { Request } from '../../verifier/questions';
 
 export default function Wallet() {
   const { surface, sessions, proof } = useWallet();
@@ -84,15 +86,17 @@ function VerifiedWallet() {
   const want = `${person.id}-${opening}-${count}`;
   const focused = useIsFocused();
   const pending = incoming?.request;
-  useEffect(() => {
-    if (!available || !pairedStart(scenario)) return;
-    if (pending) return watch(pending, () => clearQuestions(pending));
-    if (focused) return listen(person.id, (request) => {
-      if (!receiveQuestions(request)) return;
-      feel('tick', 'light');
-      router.push('/answer');
-    });
-  }, [focused, pending, person.id, scenario]);
+  const [scanning, setScanning] = useState(false);
+  const accept = useCallback((request: Request) => {
+    if (!receiveQuestions(request)) return false;
+    setScanning(false);
+    router.push('/answer');
+    return true;
+  }, []);
+  const expire = useCallback(() => {
+    if (pending) clearQuestions(pending);
+  }, [pending]);
+  useExpiry(pending?.expires, expire);
   const [playing, setPlaying] = useState(focused ? want : '');
   useFocusEffect(useCallback(() => setPlaying(want), [want]));
 
@@ -110,23 +114,24 @@ function VerifiedWallet() {
   const space = usable - header - pocket - tabs - 8;
   const full = geometry('person', frame.width - 40).height;
   const strip = short && count >= 7 ? 40 : 44;
-  const showCount = space >= (pairedStart(scenario) ? 84 + count * strip : full + count * 40) + 28;
+  const showCount = space >= (verificationStart(scenario) ? 84 + count * strip : full + count * 40) + 28;
   const compact = count > 7 && space < 86 + count * 40;
   const room = space - (showCount ? 28 : 0) + (compact ? 62 : 0);
-  const height = Math.max(compact ? 78 : pairedStart(scenario) ? 84 : 86, Math.min(full, room - count * strip));
+  const height = Math.max(compact ? 78 : verificationStart(scenario) ? 84 : 86, Math.min(full, room - count * strip));
   const step = Math.max(28, Math.min(count < 6 ? 66 : 54, Math.floor((room - height) / count)));
-  const verify = () => router.push(incoming ? '/answer' : '/verify-someone');
-  const verifyLabel = incoming ? 'Review questions' : 'Verify someone';
-  const smallAction = compact && available ? verifyLabel : comparison;
+  const verify = () => router.push('/verify-someone');
+  const scan = () => pending ? router.push('/answer') : setScanning(true);
+  const scanLabel = pending ? 'Review request' : 'Scan a request';
+  const smallAction = compact && available ? 'Verify someone' : comparison;
 
   if (!playing) return null;
   return (
     <Screen
       title="Wallet"
-      mark={pairedStart(scenario) ? sampleMark : undefined}
-      nav={compact ? 'plus' : undefined}
+      mark={verificationStart(scenario) ? sampleMark : undefined}
+      nav={available || compact ? 'plus' : undefined}
       tabs
-      overlay={<ReviewAlert key={playing} />}
+      overlay={scanning ? <Scanner side="request" accept={accept} cancel={() => setScanning(false)} /> : <ReviewAlert key={playing} />}
       besideTitle={smallAction ? (
         <Tap accessibilityRole="button" accessibilityLabel={smallAction} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={compact && available ? verify : () => mismatch ? router.push('/compare') : openRecord('dmv')}>
           <Glass radius={18} style={{ height: 36, paddingLeft: 14, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -135,7 +140,18 @@ function VerifiedWallet() {
           </Glass>
         </Tap>
       ) : null}
-      right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
+      right={(
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {compact && available ? (
+            <Tap accessibilityRole="button" accessibilityLabel={scanLabel} onPress={scan}>
+              <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="qr" size={22} color="#FFFFFF" />
+              </Glass>
+            </Tap>
+          ) : null}
+          <Avatar initials={person.initials} onPress={() => router.push('/account')} />
+        </View>
+      )}
       stack={<PeekStack key={playing} ids={order} step={step} />}
       card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp height={height} tilt="free" onPress={() => router.push('/person')} design="person" />}
       actions={compact ? null : (
@@ -143,16 +159,16 @@ function VerifiedWallet() {
           {available ? (
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <Button label={verifyLabel} icon="verify" onPress={verify} />
+                <Button label="Verify someone" icon={frame.width >= 380 ? "verify" : undefined} onPress={verify} />
               </View>
-              <View style={{ width: 104 }}>
-                <Button label="Add" accessibilityLabel="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />
+              <View style={{ flex: 1 }}>
+                <Button label={scanLabel} icon={frame.width >= 380 ? "qr" : undefined} onPress={scan} />
               </View>
             </View>
           ) : <Button label="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />}
           {!showCount ? null : (
             <Txt style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center' }]}>
-              {pending ? `${PERSONAS[pending.asker].name} is asking` : scenario === 'ask' ? 'Cinder Mill · Grant intake volunteer' : pairedStart(scenario) ? 'Ready to answer a request' : summary}
+              {pending ? `${PERSONAS[pending.asker].name} is asking` : scenario === 'ask' ? 'Cinder Mill · Grant intake volunteer' : verificationStart(scenario) ? 'Ready to answer a request' : summary}
             </Txt>
           )}
         </>

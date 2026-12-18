@@ -35,12 +35,12 @@ export function AnswerLine({ answer, control, muted }: { answer: Answer; control
   const { question, result, issuer } = answer;
   const yes = result && !muted;
   const locked = !!control && result === null;
-  const status = locked ? ' · Limit locked' : muted ? ' · Won’t send' : '';
+  const status = locked ? ' · Limit locked' : muted ? ' · Not in code' : '';
   return (
     <View style={{ minHeight: short ? 54 : 74, paddingVertical: short ? 5 : 12, borderTopWidth: 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <View style={{ flex: 1, gap: 2 }}>
         <Txt style={type(16, 21, 600)}>{control ? questionText(question) : topic(question)}</Txt>
-        <Txt style={type(13.5, 18, 500, C.ink2)}>{issuer ? source(question, issuer) + status : 'No proof sent'}</Txt>
+        <Txt style={type(13.5, 18, 500, C.ink2)}>{issuer ? source(question, issuer) + status : 'No proof shared'}</Txt>
       </View>
       {locked ? null : (
         <View style={{ minWidth: 44, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: yes ? '#E1F3E8' : '#EDF1F6' }}>
@@ -54,18 +54,18 @@ export function AnswerLine({ answer, control, muted }: { answer: Answer; control
 
 const done = <Button primary label="Done" sound="back" onPress={closeFlow} />;
 
-export function Receipt({ answers, to }: { answers: Answer[]; to?: string }) {
+export function Receipt({ answers }: { answers: Answer[] }) {
   const count = answers.filter((a) => a.result !== null).length;
   const countLabel = count === 1 ? '1 answer' : `${count} answers`;
   return (
     <RequestScreen
       followup
-      title={to ? 'Answers sent' : 'Their answers'}
+      title="Their answers"
       screenMark={sampleMark}
-      name={to ?? `${countLabel} verified`}
-      ask={to ? `${countLabel} shared once` : 'Zero-knowledge proof checked here'}
-      mark={to ? <IconTile name="person" size={48} /> : <Stamp size={48} fill={C.green} check="#FFFFFF" delay={200} />}
-      accessLabel={to ? 'Sent' : 'Checked'}
+      name={`${countLabel} verified`}
+      ask="Zero-knowledge proof checked here"
+      mark={<Stamp size={48} fill={C.green} check="#FFFFFF" delay={200} />}
+      accessLabel="Checked"
       access="Just now"
       lead="Nothing else was shared."
       note={count < answers.length ? <Note>A skipped answer could be Yes or No.</Note> : undefined}

@@ -163,7 +163,7 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
         {overlay}
         <View style={styles.bar}>
           {nav ? <NavButton kind={nav} sound={backSound} /> : short && besideTitle ? null : <View style={styles.barSide} />}
-          <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, short && besideTitle ? { paddingHorizontal: 0, alignItems: 'flex-start' } : null, small]}>
+          <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, short && besideTitle ? { paddingLeft: nav ? 12 : 0, paddingRight: 0, alignItems: 'flex-start' } : null, small]}>
             <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} aria-level={short ? 1 : undefined} style={[type(tabs ? 20 : 18, 24, 700, '#FFFFFF'), onDenim, { letterSpacing: -0.2 }]}>
               {title}
             </Txt>
