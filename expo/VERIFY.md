@@ -1,29 +1,38 @@
-# Verify someone
+# Two codes, one Login app
 
-**Unaudited demonstration code.** Casey Morgan volunteers at Cinder Mill. Its trades training grant, the people, the records and the issuers are invented. No agency is involved. Cinder Mill decides whom to fund.
+**Unaudited demonstration code.** The people, Cinder Mill grant and agency records are invented. No agency is involved. Cinder Mill decides who qualifies.
 
-## What the phones check
+## Two scans
 
-[The sample issuers](scripts/make_answers.ts) sign once, offline. Each signs a Pedersen commitment `C = rG + vH` with its own disposable P-256 key. G is the [ristretto255](https://www.rfc-editor.org/rfc/rfc9496) base point. H is a [hash to the group](https://www.rfc-editor.org/rfc/rfc9380#appendix-B) with a fixed label. The signature covers the source, field, domain, commitment and a common digest of the sample set so different sets cannot be spliced. Only public keys are pinned. The answering page fetches the sample values and random openings. Running `npx tsx scripts/make_answers.ts` in `expo/` replaces all the fixtures and keys together.
+Casey’s phone [signs the request](src/verifier/request.ts) with a sample P-256 identity key. Jordan’s phone checks Casey’s name and signature before review. The code carries the purpose, questions, limits, issue and expiry times, a fresh 32-byte nonce and a one-use public key.
 
-[The proof](src/verifier/range.ts) works in whole years on December 13, 2026 (8 bits) and whole dollars of 2025 household income (24 bits). The grant's household measure is a separate sample from adjusted gross income in Records. Issuers are trusted to enforce these domains.
+Jordan’s phone [makes the proof](src/verifier/proof.ts) and encrypts it to that key with [HPKE](src/online/hpke.ts). The entire signed request is authenticated as associated data. Casey’s phone verifies each issuer signature and proof. It accepts one valid reply within five minutes. A skip omits that credential. Declining encrypts an empty message.
 
-* For **under T**, Yes proves that `T − 1 − v` is in range. No proves that `v − T` is in range. Equality gives No. “At least” reverses the answers.
-* The phone commits to each weighted bit with blinds summing to the distance's blind. A Schnorr OR proof shows each commitment opens to zero or its power of two. The verifier checks their sum against `(T − 1)H − C` or `C − TH`. A negative distance cannot wrap into this small range.
-* For veteran status, the phone proves knowledge of the opening of `C − answer·H` to zero.
+Each phone shows **one static QR code at error correction M**. The messages use binary fields and compressed points. Expo Camera reads text, so [the encoder](src/verifier/qr.ts) uses [Base45](https://www.rfc-editor.org/rfc/rfc9285) in QR alphanumeric mode. Each character pair takes 11 bits. Packed sizes include mode and length, rounded up before padding and error correction.
 
-[Fiat–Shamir challenges](src/verifier/proof.ts) bind the proof to the signed statements, answer and omission choices, question and bit positions, and full request including the asker, one-use key, time, purpose, questions and 32-byte nonce. A skipped item carries no credential. A decline carries no answers. A failed check never becomes No.
+| Grant run | Proof bytes | Binary bytes | Characters | Packed bytes | QR version |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Signed request | — | 194 | 296 | 206 | 10 |
+| Three Yes, or two Yes and a No | 672 | 1,010 | 1,520 | 1,047 | 26 |
+| Skip income | 544 | 818 | 1,232 | 849 | 23 |
+| Decline | — | 49 | 79 | 56 | 4 |
 
-## Where the demonstration stops
+The full reply adds one flag byte, three 32-byte commitments, three 64-byte signatures and 49 encryption bytes. [Tests](src/verifier/qr.test.ts) decode the rendered images and verify all four outcomes.
 
-Two pages in one browser act the handoff over BroadcastChannel. Use one pair at a time. The first other listening page gets the request. The encrypted reply really crosses between them using the [existing JWE code](src/online/jwe.ts). The requester checks it once within five minutes, then keeps the questions, answers, sources and request details in Activity. No proof bytes or holder name go into that log.
+## What Casey verifies
 
-The name comes from the signed-in sample. The handoff trusts that page. Sign-in, affiliation, proximity and Face ID establish no real identity. All openings are public fixtures. Anyone can play either part or match a commitment to its sample.
+[Sample issuers](scripts/make_answers.ts) sign [Pedersen commitments](src/verifier/pedersen.ts) `C = rG + vH` offline. G is the [ristretto255](https://www.rfc-editor.org/rfc/rfc9496) base point. H and proof generators use [hash-to-group](https://www.rfc-editor.org/rfc/rfc9380#appendix-B) with distinct labels. Each signature covers the issuer, field, domain, commitment and a common set digest to prevent mixing people’s records. A partial reply includes that 32-byte digest. Casey computes it for a full reply. Issuer keys are discarded after signing.
 
-Yes and No use one-byte codes and equal-size proofs for a given question. Reply size can still reveal omissions. Commitments, signatures and the set digest link presentations. Timing, source and refusals also leak information. No can reveal a lower bound. Defaulting No to off may make omissions suggestive. After a reply, even a decline, the first line for each topic and asker holds for this visit. Reloads, collusion, screenshots and pressure at a counter remain possible.
+* **Under T** means proving `T − 1 − v` is in range for Yes or `v − T` for No. Equality gives No. “At least” reverses the answers. The verifier derives both commitments from C. Issuers enforce 8-bit ages on December 13, 2026 and 24-bit whole dollars for 2025 household income, so negative differences cannot wrap into range. Household income differs from adjusted gross income in Records.
+* One [aggregate Bulletproof](src/verifier/range.ts) covers both distances. Each has its own power of the challenge z and its own bit weights. Padding has zero weight. The [inner product](https://doc-internal.dalek.rs/bulletproofs/notes/inner_product_proof/index.html) folds 32 positions in five rounds, eight in three for age alone. A Schnorr proof shows the veteran commitment minus the claimed bit times H opens to zero.
+* Fiat–Shamir binds both proofs to the signed request, commitments, signatures, answers and omissions. This custom [range proof](https://crypto.stanford.edu/bulletproofs/) has no interoperability or side-channel review.
 
-A real service needs another way to apply, enforceable limits, corrections, expiry, revocation and authenticated requests. Use an independently reviewed, unlinkable proof that also checks the issuer signature and holder key in private.
+## What’s acted and what leaks
 
-## Why this proof
+After loading, two tabs on one origin work offline. **Browser harness** passes [canvas pixels over BroadcastChannel](src/verifier/channel.ts) to the QR decoder. It holds the frame for 1.1 seconds to show what it read. Camera and Face ID are acted. There’s no pairing or server. The [phone path](src/verifier/optics.tsx) uses Expo Camera, local biometrics and temporary screen brightness. It hasn’t run on a device.
 
-[NIST](https://pages.nist.gov/800-63-4/sp800-63c.html#derived-attribute-values) describes answering with a derived fact. An ISO 18013-5 mobile ID’s [age_over_NN](https://developers.google.com/wallet/identity/verify/supported-credential-attributes) settles a precomputed question. A signed 21+ alone cannot settle under 55. Google’s [Longfellow](https://github.com/longfellow-zk/longfellow-zk) can prove claims about signed mdocs, including age. [BBS](https://datatracker.ietf.org/doc/draft-irtf-cfrg-bbs-signatures/) and the [W3C suite](https://www.w3.org/TR/vc-di-bbs/) support unlinkable selective disclosure. An arbitrary comparison needs more. [EUDI’s discussion](https://github.com/eu-digital-identity-wallet/eudi-doc-architecture-and-reference-framework/blob/main/docs/discussion-topics/g-zero-knowledge-proof.md) distinguishes what different parties can link. [Bulletproofs](https://crypto.stanford.edu/bulletproofs/) compress range proofs. Here a larger, linear proof keeps each check small enough to read.
+The sample request keys and record openings are public. Anyone can play either part. A verified sample name establishes no affiliation. Anyone seeing a request can answer or decline. Jordan’s Activity records what was shown, without confirming receipt. Casey’s keeps the questions, answers, sources and request details.
+
+Commitments, signatures and digests link presentations. Code size can give away a skip or refusal. Timing and sources can leak information. A threshold No reveals a bound and starts switched off. One limit per asker and topic applies after any reply this visit. Reloads, collusion, screenshots and coercion remain possible.
+
+A real service needs private alternatives, enforceable limits, corrections, revocation and reviewed unlinkable proofs covering issuers and holder keys. [NIST](https://pages.nist.gov/800-63-4/sp800-63c.html#derived-attribute-values) describes derived facts. ISO 18013-5’s [age_over_NN](https://developers.google.com/wallet/identity/verify/supported-credential-attributes) for 21 cannot settle under 55. Google’s [Longfellow](https://github.com/longfellow-zk/longfellow-zk) checks age on signed mdocs. [BBS](https://datatracker.ietf.org/doc/draft-irtf-cfrg-bbs-signatures/) and the [W3C suite](https://www.w3.org/TR/vc-di-bbs/) support unlinkable selective disclosure. A chosen threshold needs a comparison too. [EUDI](https://github.com/eu-digital-identity-wallet/eudi-doc-architecture-and-reference-framework/blob/main/docs/discussion-topics/g-zero-knowledge-proof.md) discusses who can link presentations.

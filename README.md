@@ -2,7 +2,7 @@
 
 See what each agency has on file. Prove something about yourself, or verify someone else with a few yes-or-no questions. Each state and agency stays the authority for its own records. You decide which answers to share.
 
-This is a personal concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples, and the codes do not scan.
+This is a personal concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples. The request and reply in **Verify someone** use scannable QR codes.
 
 - [Read the write-up](https://slavingia.github.io/gsa/)
 - [Open the prototype](https://slavingia.github.io/gsa/prototype/)
@@ -13,9 +13,15 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 
 Casey Morgan volunteers at Cinder Mill. Its trades training grant is for veterans under 55 whose household income was under $60,000 in 2025. Why should Jordan Rivera have to bring three records to answer three questions?
 
-Open [Casey](https://slavingia.github.io/gsa/prototype/?start=ask) and [Jordan](https://slavingia.github.io/gsa/prototype/?start=answer) in two tabs of the same browser. On Casey’s phone tap **Verify someone**, turn on veteran status, pick **Under 55** and **$60,000**, then ask. Jordan sees Casey’s verified name, previews each answer and can send, skip or decline. Try [Jordan right at the limit](https://slavingia.github.io/gsa/prototype/?start=answer-no) in place of the second tab. “No” starts switched off. Jordan can choose to send it. Both phones keep a record in Activity.
+Open [Casey](https://slavingia.github.io/gsa/prototype/?start=ask) and [Jordan](https://slavingia.github.io/gsa/prototype/?start=answer) in two tabs of the same browser. Both use the same Login app. Try one pair at a time.
 
-The pages act the handoff and Face ID. Casey’s phone checks [a real zero-knowledge proof](expo/VERIFY.md) against sample signatures for VA, Utah and the IRS. To try it locally, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory prototype` here. Open `http://127.0.0.1:8000/?start=ask` and choose **Open the other phone** after asking.
+1. Casey taps **Verify someone**, [picks the three questions](assets/screens/verify-ask.webp) and shows the request code.
+2. Jordan taps **Scan a request**, checks Casey’s verified name and previews the answers. Jordan can skip one, decline them all or approve with Face ID.
+3. Casey taps **Scan their reply**. The phone checks [a real zero-knowledge proof](expo/VERIFY.md) against sample signatures for VA, Utah and the IRS. Both people can look back in Activity.
+
+Replace Jordan’s tab with [the example right at the limit](https://slavingia.github.io/gsa/prototype/?start=answer-no). “No” starts switched off. Jordan can choose to share it.
+
+Both phones work offline once the pages load. The browser simulates Face ID and passes the QR image between tabs in place of a camera. This flow hasn’t run on a device. To try it locally, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory prototype` here. Open `http://127.0.0.1:8000/?start=ask` and choose **Open the other phone** after asking.
 
 With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/walkthrough.py` records all four outcomes in `.result/walkthrough.mp4`.
 
@@ -64,7 +70,7 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | --- | --- | --- | --- |
 | Jordan Rivera | First IRS sign-in | [`first`](https://slavingia.github.io/gsa/prototype/?start=first) (the default; `utah` still works) | IRS sign-in, not verified, with a Utah digital identity in the phone’s wallet |
 | Jordan Rivera | Already verified | [`verified`](https://slavingia.github.io/gsa/prototype/?start=verified) | The wallet |
-| Jordan Rivera | Answer a volunteer | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer) | Ready for Casey’s questions |
+| Jordan Rivera | Answer a volunteer | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer) | Scan Casey’s request |
 | Jordan Rivera | One answer is No | [`answer-no`](https://slavingia.github.io/gsa/prototype/?start=answer-no) | The same grant, with income right at the limit |
 | Jordan Rivera | Medicaid review due | [`renewal`](https://slavingia.github.io/gsa/prototype/?start=renewal) | The wallet, with a notification from Utah |
 | Jordan Rivera | Review where records disagree | [`mismatch`](https://slavingia.github.io/gsa/prototype/?start=mismatch) | The same, where wage records list a second employer |
