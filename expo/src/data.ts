@@ -117,7 +117,7 @@ export type LogEntry = {
   title: string;
   what: string;
   meta: string;
-  status: 'Active' | 'Shared' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Verified' | 'Pulled' | 'Exported' | 'Refused' | 'Blocked' | 'In review';
+  status: 'Active' | 'Shared' | 'Shown' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Verified' | 'Pulled' | 'Exported' | 'Refused' | 'Blocked' | 'In review';
   receipt?: Receipt;
   check?: History;
   pull?: RecordId;

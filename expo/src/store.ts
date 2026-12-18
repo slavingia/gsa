@@ -265,7 +265,7 @@ export function recordCheck(role: History['role'], request: Request, result: Ans
     id: 'check-' + ++sequence, title, icon: 'person',
     what: declined ? 'No answers shared' : `${count} of ${questions.length} answered`,
     meta: `${purpose ?? 'Personal request'} · ${when}`,
-    status: declined ? 'Declined' : asked ? 'Verified' : 'Shared',
+    status: declined ? 'Declined' : asked ? 'Verified' : 'Shown',
     check: { role, asker, answers },
   };
   set({ ...state, log: [entry, ...state.log], incoming: asked ? state.incoming : null });
