@@ -4,7 +4,7 @@ import { PublicSans_600SemiBold } from '@expo-google-fonts/public-sans/600SemiBo
 import { PublicSans_700Bold } from '@expo-google-fonts/public-sans/700Bold';
 import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800ExtraBold';
 import { useFonts } from 'expo-font';
-import { SplashScreen, Stack, type ErrorBoundaryProps } from 'expo-router';
+import { router, SplashScreen, Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, Text, useWindowDimensions, View } from 'react-native';
@@ -13,11 +13,21 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Tap } from '../../components/motion';
 import { loadSounds } from '../../feel';
+import { on } from '../../flags';
 import { FrameContext } from '../../frame';
 import { C } from '../../theme';
 import { Cover } from '../cover';
+import { listen } from '../push/arrive';
+import { parse, pathOf } from '../push/contract';
+import { Banner } from '../push/parts';
+import { redirectSystemPath } from './+native-intent';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+function openNotice(payload: unknown) {
+  const notice = parse(payload);
+  router.navigate(redirectSystemPath({ path: notice ? pathOf(notice) : '/', initial: false }));
+}
 
 export default function Layout() {
   const [ready, error] = useFonts({ PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold });
@@ -25,6 +35,7 @@ export default function Layout() {
   useEffect(() => {
     loadSounds();
   }, []);
+  useEffect(() => (on('accountAlerts') ? listen() : undefined), []);
   useEffect(() => {
     if (!ready && !error) return;
     const late = setTimeout(() => SplashScreen.hide(), 700);
@@ -42,6 +53,7 @@ export default function Layout() {
           <FrameContext.Provider value={{ width, height, framed }}>
             <View style={framed ? { width, height, borderRadius: 44, overflow: 'hidden' } : { flex: 1, alignSelf: 'stretch' }}>
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.navy } }} />
+              {on('accountAlerts') ? <Banner onOpen={openNotice} /> : null}
               <Cover />
             </View>
           </FrameContext.Provider>

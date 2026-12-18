@@ -360,3 +360,35 @@ export function dated(iso: string, language: 'en' | 'es' = FOUND_IN): string {
     return iso;
   }
 }
+
+export const P = {
+  entry: 'Alerts',
+  entryOff: 'Get sign-in alerts',
+  back: 'Back',
+  close: 'Close',
+  done: 'Done',
+  ask: { title: 'Get sign-in alerts', line: 'Know when your account is used.', yes: 'Turn on alerts', no: 'Not now', what: 'An alert says only that something happened. It never names you, a website or an agency unless you ask for details.' },
+  phone: { title: 'Allow notifications?', line: 'Your phone asks this next.', yes: 'Allow', no: 'Don’t allow' },
+  blocked: { title: 'Alerts are off', line: 'Allow notifications in Settings.', open: 'Open Settings', web: 'Allow notifications for this phone in Settings, then come back.' },
+  on: { title: 'Alerts', line: 'Choose what this phone tells you.', off: 'Turn off alerts', kinds: 'Tell me about' },
+  kinds: {
+    sign_in: ['Sign-ins', 'Someone signs in to your account.'],
+    account_change: ['Account changes', 'A password, email or sign-in method changes.'],
+  },
+  previews: ['Show details', 'Alerts name the website signed in to. Anyone who sees your screen can read them.'],
+  failed: 'That did not save. Try again.',
+  lock: { title: 'Unlock to see it', line: 'Your alert is inside.', open: 'Unlock', reason: 'Unlock Login', failed: 'That did not unlock. Try again.' },
+  list: { title: 'Account activity', line: 'From Login.gov, newest first.', none: 'Nothing new', noneLine: 'No account activity to show.', methods: 'Review sign-in methods', notYou: 'Not you? Change your password on the website.', again: 'Try again', signIn: 'Sign in', over: 'Sign in to see it', overLine: 'You were signed out to keep you safe.' },
+  banner: 'Tap to open',
+  channels: { security: ['Sign-ins', 'A new sign-in to your account'], account: ['Account changes', 'A change to your password, email or sign-in methods'] },
+} as const;
+
+export function timed(iso: string, now: number = Date.now()): string {
+  const then = new Date(iso);
+  if (Number.isNaN(then.getTime())) return '';
+  const minutes = Math.max(0, Math.round((now - then.getTime()) / 60000));
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.round(minutes / 60)} hr ago`;
+  return then.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}

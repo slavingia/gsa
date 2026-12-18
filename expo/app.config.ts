@@ -35,10 +35,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const profile = profileOf(process.env.APP_PROFILE);
   if (profile !== profileOf(process.env.EXPO_PUBLIC_APP_PROFILE)) throw new Error('Set APP_PROFILE and EXPO_PUBLIC_APP_PROFILE to the same profile.');
   if ((process.env.LOGIN_TRIAL === '1') !== (process.env.EXPO_PUBLIC_LOGIN_TRIAL === '1')) throw new Error('Set LOGIN_TRIAL and EXPO_PUBLIC_LOGIN_TRIAL together.');
+  if ((process.env.LOGIN_PUSH === '1') !== (process.env.EXPO_PUBLIC_LOGIN_PUSH === '1')) throw new Error('Set LOGIN_PUSH and EXPO_PUBLIC_LOGIN_PUSH together.');
   const base = config as ExpoConfig;
   if (profile === 'concept') return base;
 
   const { name, routes } = PROFILES.production;
+  const pushed = process.env.LOGIN_PUSH === '1';
   const keep = new Set(['expo-font', 'expo-splash-screen', 'react-native-nfc-manager']);
   const linked = process.env.LOGIN_LINK_DOMAIN;
   const plugins: Plugin[] = (base.plugins ?? []).filter((plugin) => keep.has(String(named(plugin)))).map((plugin) => {
@@ -48,6 +50,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     if (named(plugin) === 'expo-splash-screen') return ['expo-splash-screen', { backgroundColor: '#1B2A4E', image: './assets/marks/login-white.png', imageWidth: 240, resizeMode: 'contain' }];
     return plugin;
   });
+  plugins.push(['expo-local-authentication', { faceIDPermission: 'Login uses Face ID before it shows your account activity.' }]);
+  plugins.push(['expo-notifications', { enableRemoteNotifications: pushed, enableBackgroundRemoteNotifications: false, defaultChannel: 'security', color: '#1B2A4E' }]);
   return {
     ...base,
     name,
@@ -73,8 +77,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...base.android,
       package: process.env.LOGIN_ANDROID_PACKAGE ?? PLACEHOLDER_ID,
       versionCode: Number(process.env.LOGIN_BUILD ?? 1),
-      permissions: ['android.permission.NFC', 'android.permission.CAMERA'],
-      blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.VIBRATE'],
+      permissions: ['android.permission.NFC', 'android.permission.CAMERA', 'android.permission.POST_NOTIFICATIONS'],
+      googleServicesFile: process.env.LOGIN_GOOGLE_SERVICES || undefined,
+      blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.VIBRATE', 'android.permission.RECEIVE_BOOT_COMPLETED'],
       allowBackup: false,
       intentFilters: linked ? [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: linked, pathPrefix: '/verify/passport_chip' }, { scheme: 'https', host: linked, pathPrefix: '/verify/digital_id' }], category: ['BROWSABLE', 'DEFAULT'] }] : undefined,
     },
