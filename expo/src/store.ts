@@ -15,6 +15,7 @@ import { freshSignIn, type SignIn } from './proof/app-link';
 import { returnSignIn } from './proof/simulator';
 import { options, type Method } from './proof/options';
 import { UNLOCK } from './unlock';
+import type { Answer, History, Request } from './verifier/questions';
 
 export type Ended = { text: string; undo: () => void };
 
@@ -95,6 +96,7 @@ type State = {
   log: LogEntry[];
   deposit: Deposit | null;
   income: IncomeProof | null;
+  incoming: { request: Request; choices?: boolean[] } | null;
   renewal: Renewal | null;
   /** What agencies sent through Login.gov, newest first, and the ones the person has looked at. */
   notices: Notice[];
@@ -126,6 +128,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     log: proof ? PERSONAS[personaId].log : [],
     deposit: null,
     income: null,
+    incoming: null,
     renewal: proof && PERSONAS[personaId].review
       ? { records: keep?.renewal?.records ?? chosen.records ?? 'agree', change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && chosen.alert === true }
       : null,
@@ -233,6 +236,39 @@ export function useFamily() {
 
 export function usePersona() {
   return PERSONAS[useWallet().personaId];
+}
+
+export function receiveQuestions(request: Request) {
+  if (!state.proof || state.incoming || state.personaId === request.asker) return false;
+  set({ ...state, incoming: { request } });
+  return true;
+}
+
+export function chooseAnswers(request: Request, choices: boolean[]) {
+  if (state.incoming?.request === request) set({ ...state, incoming: { request, choices } });
+}
+
+export function clearQuestions(request: Request) {
+  if (state.incoming?.request === request) set({ ...state, incoming: null });
+}
+
+export function recordCheck(role: History['role'], request: Request, result: Answer[] | 'declined') {
+  const asked = role === 'asked';
+  if (!state.proof || (asked ? request.asker !== state.personaId : state.incoming?.request !== request)) return;
+  const { asker, questions, purpose } = request;
+  const declined = result === 'declined';
+  const answers = declined ? questions.map((question) => ({ question, result: null })) : result;
+  const count = answers.filter((a) => a.result !== null).length;
+  const title = asked ? 'You asked' : PERSONAS[asker].name + ' asked';
+  const when = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const entry: LogEntry = {
+    id: 'check-' + ++sequence, title, icon: 'person',
+    what: declined ? 'No answers shared' : `${count} of ${questions.length} answered`,
+    meta: `${purpose ?? 'Personal request'} · ${when}`,
+    status: declined ? 'Declined' : asked ? 'Verified' : 'Shared',
+    check: { role, asker, answers },
+  };
+  set({ ...state, log: [entry, ...state.log], incoming: asked ? state.incoming : null });
 }
 
 /** Switches to another sample person. Their wallet starts fresh. */

@@ -10,6 +10,9 @@ import { Heading, IconTile, Sheet, Txt } from '../../components/ui';
 import type { LogEntry } from '../../data';
 import { useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
+import { sampleMark } from '../../verifier/channel';
+import { source } from '../../verifier/questions';
+import { outcome, topic } from '../../verifier/receipt';
 
 const COLOR: Record<LogEntry['status'], string> = { Active: C.green, Shared: C.ink2, Declined: C.red, Expired: C.ink2, Ended: C.ink2, Deposited: C.green, Verified: C.green, Pulled: C.ink2, Exported: C.ink2, Refused: C.ink2, Blocked: C.ink2, 'In review': C.blue };
 
@@ -35,6 +38,16 @@ function Entry({ e, first, fresh, onEnd }: { e: LogEntry; first: boolean; fresh:
               <EndShare label={receipt ? `End sharing ${e.title}` : e.delegate ? `End access for ${e.delegate.name}` : `End sharing with ${e.title}${e.copy ? ` for ${e.what}` : ''}`} onPress={onEnd} />
             ) : null}
           </View>
+          {e.check ? (
+            <View style={{ marginTop: 6, gap: 6 }}>
+              {e.check.answers.map(({ question, issuer, result }) => (
+                <View key={question.kind} style={{ flexDirection: 'row', gap: 8 }}>
+                  <Txt style={[type(14, 18, 400), { flex: 1 }]}>{topic(question)}{issuer ? ` · ${source(question, issuer)}` : ''}</Txt>
+                  {e.status === 'Declined' ? null : <Txt style={type(14, 18, 600, result === null ? C.ink2 : C.ink)}>{outcome(result)}</Txt>}
+                </View>
+              ))}
+            </View>
+          ) : null}
           {receipt ? (
             <View>
               <Tap accessibilityRole="button" accessibilityLabel={`${details ? 'Hide details' : 'See details'} · ${e.title}`}
@@ -78,10 +91,21 @@ function Log() {
     }, [log]),
   );
   const active = log.filter((e) => e.status === 'Active');
-  const past = log.filter((e) => e.status !== 'Active');
+  const checks = log.filter((e) => e.check);
+  const past = log.filter((e) => e.status !== 'Active' && !e.check);
   const key = (e: LogEntry) => `${e.id}-${e.status}`;
   return (
-    <Screen title="Activity" tabs notice={notice}>
+    <Screen title="Activity" tabs notice={notice} mark={checks.length ? sampleMark : undefined}>
+      {checks.length ? (
+        <View>
+          <Heading>Questions and answers</Heading>
+          <Sheet>
+            {checks.map((e, i) => (
+              <Entry key={key(e)} e={e} first={i === 0} fresh={fresh.includes(key(e))} />
+            ))}
+          </Sheet>
+        </View>
+      ) : null}
       <Sessions />
       <Heading
         mt={14}

@@ -181,12 +181,15 @@ class Wallet:
             )""")
             self.expect(f"{text} on one line", lines, 1)
 
-    def step(self, name, settle=0):
+    def step(self, name, settle=0, marked=False):
         if settle and (self.shots or settle >= 700):
             self.page.wait_for_timeout(settle)
         copy = self.page.locator('[role="region"]:not([inert]), [role="tabpanel"]:not([inert])').evaluate_all(
             "els => els.map(el => el.innerText).join(' ').toLowerCase()"
         )
+        if marked:
+            self.expect(f"{name} marks the sample", "concept, sample data" in copy, True)
+            copy = copy.replace("concept, sample data", "")
         extras = [term for term in ("sample", "simulated", "test key", "this demo", "prototype", "proposed") if term in copy]
         self.expect(f"{name} does not call itself a sample", extras, [])
         fields = self.page.locator('input:visible, textarea:visible, [contenteditable="true"]:visible')
@@ -535,7 +538,7 @@ def proof_cases(w: Wallet):
     w.tap_label("Back")
     w.step("old license and current military ID")
     w.tap("Wallet")
-    w.tap("Add a credential or relationship")
+    w.tap_label("Add a credential or relationship")
     w.tap("A card from an agency")
     w.see("Military Annual Pass")
     w.tap("Add the pass")
@@ -603,7 +606,7 @@ def family_cases(w: Wallet):
     w.expect("the children row returns to Delegates", w.at("/delegates"), True)
     w.tap_label("Back")
     w.tap("Wallet")
-    w.tap("Add a credential or relationship")
+    w.tap_label("Add a credential or relationship")
     w.tap("A child")
     w.tap("Agree and check records")
     w.see("Add Leo to Family")
@@ -616,7 +619,7 @@ def family_cases(w: Wallet):
     w.see("Leo Rivera")
     w.tap("Done")
     w.expect("Family opened from Add closes to Wallet", w.at(""), True)
-    w.tap("Add a credential or relationship")
+    w.tap_label("Add a credential or relationship")
     w.tap("A child")
     w.expect("the existing child opens Family", w.at("/family"), True)
     w.expect("no more children offered", w.held("Add a child"), False)
@@ -626,7 +629,7 @@ def family_cases(w: Wallet):
     w.tap_label("Account and settings")
     w.tap("Casey Morgan")
     w.tap_label("Close")
-    w.tap("Add a credential or relationship")
+    w.tap_label("Add a credential or relationship")
     w.tap("A child")
     w.tap("Agree and check records")
     w.see("Add Avery to Family")
@@ -839,7 +842,7 @@ def address_and_family(w: Wallet):
 
 
 def add_and_delegate(w: Wallet, start):
-    w.tap("Add a credential or relationship")
+    w.tap_label("Add a credential or relationship")
     w.see("A card from an agency")
     w.step("add", 600)
     w.tap("A card from an agency")
@@ -852,12 +855,12 @@ def add_and_delegate(w: Wallet, start):
     w.see("13 cards")
     w.step("wallet, with the pass", 2200)
     w.expect("the pass is tucked in last", w.order(), start + ["parks"])
-    w.tap("Add a credential or relationship")
+    w.tap_label("Add a credential or relationship")
     w.tap("A card from an agency")
     w.see("Nothing new today")
     w.step("agencies asked again", 400)
     w.tap("Done")
-    w.tap("Add a credential or relationship")
+    w.tap_label("Add a credential or relationship")
     w.tap("Someone to act for you")
     w.see("For how long")
     w.tap("Morgan Lee")
@@ -870,7 +873,7 @@ def add_and_delegate(w: Wallet, start):
     w.tap("Done")
     w.see("1 acting for you")
     w.step("wallet, one delegate", 500)
-    w.tap("Add a credential or relationship")
+    w.tap_label("Add a credential or relationship")
     w.tap("Someone you act for")
     w.see("Who acts for you")
     w.see("Sam, Mia and Leo")
@@ -977,7 +980,7 @@ def second_wallet(w: Wallet, start):
     w.in_view("Coming home")
     w.step("check-in approved", 600)
     w.tap_label("Back")
-    w.tap("Add a credential or relationship")
+    w.tap_label("Add a credential or relationship")
     w.tap("A child")
     w.tap("Agree and check records")
     w.see("Add Avery to Family")
@@ -1116,7 +1119,7 @@ def navigation_cases(w: Wallet):
     w.tap_label("End access for Pat Morgan")
     w.see("Access ended for Pat")
     w.tap("Wallet")
-    w.tap("Add a credential or relationship")
+    w.tap_label("Add a credential or relationship")
     w.tap("Someone you act for")
     w.expect("Pat's grant ended in both places", w.held("End access for Pat Morgan"), False)
     w.tap_label("Back")
@@ -1149,12 +1152,12 @@ def short_cases(w: Wallet):
     w.in_view("The preparer needs", one_line=True)
     w.tap_label("Close")
     w.tap("Wallet")
-    w.tap("Add a credential or relationship")
+    w.tap_label("Add a credential or relationship")
     w.tap("Someone to act for you", wait=600)
     w.in_view("No end")
     w.in_view("VA sees Alex", one_line=True)
     w.tap_label("Close")
-    w.tap("Add a credential or relationship")
+    w.tap_label("Add a credential or relationship")
     w.tap("A card from an agency")
     w.see("Add the pass")
     w.page.wait_for_timeout(700)
@@ -2403,7 +2406,7 @@ def family_scope(w: Wallet):
             approve_record(w, "Approve updates")
             w.tap("Done")
             record_tab(w, "Wallet")
-            w.tap("Add a credential or relationship")
+            w.tap_label("Add a credential or relationship")
             w.tap("A child")
             w.tap("Agree and check records", wait=55)
             page.clock.fast_forward(2300)
@@ -2501,7 +2504,8 @@ def open_wallet(w: Wallet, name):
     w.step(f"{name} at the IRS", 650)
     w.tap("Login.gov app")
     w.see("Verified person")
-    w.see("Add a credential or relationship")
+    w.see("Verify someone")
+    expect(w.page.get_by_label("Add a credential or relationship")).to_be_visible()
     w.step("wallet after verification", 1800)
     w.expect("return to Wallet", w.at(""), True)
     w.expect("one wallet navigation after verification", w.page.locator('[role="tablist"]').count(), 1)
@@ -3009,7 +3013,8 @@ def shapes(w: Wallet):
             for name in order:
                 check(name, "pocket")
             w.check_strips(40 if h == 664 and len(order) == 7 else 44)
-            w.in_view("Add a credential or relationship")
+            w.in_view(re.compile(r"^Add$"))
+            w.in_view("Verify someone", one_line=True)
 
     def copy(name):
         w.tap_label("Add to your phone’s wallet")
@@ -3075,7 +3080,7 @@ def shapes(w: Wallet):
             if name not in ("family", "refund"):
                 copy(name)
             w.tap_label("Back")
-        w.tap("Add a credential or relationship")
+        w.tap_label("Add a credential or relationship")
         w.tap("A card from an agency")
         w.tap("Add the pass")
         both("parks")
@@ -3083,7 +3088,7 @@ def shapes(w: Wallet):
         copy("parks")
         w.tap_label("Back")
         pocket()
-        w.tap("Add a credential or relationship")
+        w.tap_label("Add a credential or relationship")
         w.tap("Someone to act for you")
         w.tap("90 days")
         w.tap("Ask Riley to accept" if casey else "Ask Alex to accept")
@@ -3743,7 +3748,7 @@ def income(w: Wallet):
             presenting = False
             page.context.set_offline(False)
             w.tap("Wallet")
-            w.tap("Add a credential or relationship")
+            w.tap_label("Add a credential or relationship")
             w.tap("Proof of income")
             answer("declined")
             w.see("Your earlier proof is unchanged")
@@ -3753,7 +3758,7 @@ def income(w: Wallet):
             w.tap("Activity")
             w.see("Nothing shared")
             w.tap("Wallet")
-            w.tap("Add a credential or relationship")
+            w.tap_label("Add a credential or relationship")
             w.tap("A card from an agency")
             w.see("Add the pass")
             w.tap("Add the pass", wait=700)
@@ -3924,6 +3929,9 @@ def notices(w: Wallet):
 PEOPLE = [
     ("first", "First IRS sign-in", "", "Sign in to your account"),
     ("verified", "Already verified", "", "Addresses differ"),
+    ("ask", "Verify someone", "", "Cinder Mill · Grant intake volunteer"),
+    ("answer", "Answer a volunteer", "", "Ready to answer a request"),
+    ("answer-no", "One answer is No", "", "Ready to answer a request"),
     ("renewal", "Medicaid review due", "", "Utah DWS: A review is due soon"),
     ("mismatch", "Review where records disagree", "", "Utah DWS: A review is due soon"),
     ("tow", "At the tow yard", "/tow", "Cinderwash Tow Yard"),
@@ -4013,7 +4021,7 @@ def personas(w: Wallet):
         w.visible(page.get_by_role("button", name=re.compile("^" + re.escape(title) + r"\. "))).click()
         w.see(first)
         w.expect(f"{start} lands on its first screen", w.at(path), True)
-        w.step(f"{start} starts", 1500)
+        w.step(f"{start} starts", 1500, marked=start in ("ask", "answer", "answer-no"))
         if path in ("/tow", "/income-request"):
             w.tap_label("Close")
         elif path == "/refund":
@@ -4325,7 +4333,244 @@ def api(w: Wallet):
             mock.wait(timeout=5)
 
 
+def verify_people(w: Wallet):
+    page = w.page
+    other = page.context.new_page()
+    holder = Wallet(other, w.url, w.shots)
+    fetched = []
+    def track(r):
+        if "/sample-" in r.url:
+            fetched.append(r.url)
+
+    page.on("request", track)
+    other.add_init_script("""
+      const deliver = BroadcastChannel.prototype.postMessage;
+      window.sentReplies = [];
+      BroadcastChannel.prototype.postMessage = function (message) {
+        if (message.type === 'reply') {
+          window.sentReplies.push(message);
+          if (window.damageReply) {
+            const parts = message.envelope.split('.');
+            parts[3] = (parts[3][0] === 'a' ? 'b' : 'a') + parts[3].slice(1);
+            message = { ...message, envelope: parts.join('.') };
+          }
+        }
+        return deliver.call(this, message);
+      };
+    """)
+    questions = ["Are you a veteran?", "Are you under 55?", "Was your 2025 household income under $60,000?"]
+    topics = ["Veteran", "Under 55", "2025 household income under $60,000"]
+    sources = ["VA", "Utah", "IRS"]
+
+    def start(height, sample="answer"):
+        for phone, who in [(w, "ask"), (holder, sample)]:
+            phone.page.set_viewport_size({"width": 390, "height": height})
+            phone.page.goto(w.url + "?start=" + who)
+        for phone in (w, holder):
+            phone.see("Verified person")
+            phone.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+            phone.page.evaluate("document.fonts.ready")
+            phone.in_view("Verify someone", one_line=True)
+            phone.in_view("Concept, sample data", one_line=True)
+        holder.in_view("Ready to answer a request", one_line=True)
+
+    def check_copy(p, words):
+        copy = p.locator('[role="region"]:not([inert])').last.inner_text()
+        for text in words:
+            assert text in copy, (text, copy)
+        for text in ["Jordan", "Rivera", "04/12", "1988", "52640", "52,640", "72,410", "A06853247", "SSN"]:
+            assert text not in copy, (text, copy)
+        assert "?" not in p.url and "#" not in p.url, p.url
+
+    def choose(age="Under 55", income="$60,000"):
+        w.tap("Verify someone")
+        w.see("Veteran status")
+        w.in_view("Veterans under 55. Income under $60,000.", one_line=True)
+        expect(page.get_by_role("button", name="Ask in person")).to_be_disabled()
+        expect(page.get_by_role("radio", name="Skip", checked=True)).to_have_count(2)
+        expect(page.get_by_role("switch", checked=True)).to_have_count(0)
+        w.tap_label("Ask about veteran status")
+        page.get_by_role("radio", name=age, exact=True).click()
+        page.get_by_role("radio", name=income, exact=True).click()
+        w.in_view("Ask 3 questions", one_line=True)
+        w.in_view("They see your name and can decline.")
+        w.step("grant questions", 500, marked=True)
+        w.tap("Ask 3 questions")
+        holder.see("Review answers")
+        w.see("Questions sent")
+        holder.see("Casey Morgan")
+        holder.in_view("Decline")
+        w.in_view("Cancel request")
+
+    def submit():
+        other.get_by_role("button", name=re.compile("Send .*Face ID")).click()
+        other.get_by_label("Face ID passed", exact=True).wait_for()
+        w.see("Their answers")
+        holder.see("Answers sent")
+        page.wait_for_timeout(550)
+
+    def finish():
+        for phone in (w, holder):
+            phone.tap("Done")
+            phone.see("Verify someone")
+
+    def history(phone, title, count):
+        phone.tap("Activity")
+        phone.see("Questions and answers")
+        phone.in_view(title)
+        phone.in_view(count)
+        phone.step("grant activity " + ("asker" if phone is w else "answerer"), 450, marked=True)
+
+    try:
+        for height, run in [(844, "yes"), (664, "no"), (664, "skip"), (844, "decline")]:
+            start(height, "answer-no" if run == "no" else "answer")
+            choose()
+            check_copy(other, ["Verified name", "Cinder Mill", "isn’t verified", *questions, *sources])
+            holder.in_view("Only answers left on will be sent.")
+            expect(other.get_by_role("switch", checked=True)).to_have_count(2 if run == "no" else 3)
+            if run == "no":
+                holder.in_view("at least $60,000")
+                holder.in_view("Send 2 with Face ID")
+                holder.tap_label("Share “No”")
+            if run == "skip":
+                holder.tap_label("Share “Yes” for “Was your 2025 household income")
+            count = 2 if run == "skip" else 3
+            holder.in_view(f"Send {count} with Face ID")
+            holder.step(f"grant review {run} at {height}", 500, marked=True)
+            if run == "decline":
+                holder.tap("Decline")
+                w.see("No answers were shared.")
+                holder.see("You declined")
+                check_copy(page, ["Declined"])
+                copy = page.get_by_role("region", name="Declined").inner_text()
+                assert not any(x in copy for x in [*topics, "Yes", "Jordan", "Casey", "IRS", "VA", "proof"]), copy
+            else:
+                submit()
+                last = {"yes": "Yes", "no": "No", "skip": "Not shared"}[run]
+                check_copy(page, [*topics, *sources[:2], f"{count} answers verified", "Zero-knowledge proof", "Nothing else was shared."])
+                for p, title in [(page, "Their answers"), (other, "Answers sent")]:
+                    region = p.get_by_role("region", name=title)
+                    answers = region.get_by_text(re.compile(r"^(Yes|No|Not shared)$"))
+                    expect(answers).to_have_text(["Yes", "Yes", last])
+                    if run == "skip":
+                        expect(region.get_by_text("IRS", exact=True)).to_have_count(0)
+                    else:
+                        expect(region.get_by_text("IRS", exact=True)).to_be_visible()
+            packets = other.evaluate("window.sentReplies")
+            assert len(packets) == 1 and set(packets[0]) == {"type", "nonce", "envelope"}
+            reply = packets[0]["envelope"]
+            assert len(reply.split(".")) == 5
+            if run == "decline":
+                assert len(reply) < 700
+            elif run == "skip":
+                assert 1600 < len(reply) < 6000
+            else:
+                assert 9000 < len(reply) < 16000
+            w.step("grant result " + run, 500, marked=True)
+            holder.step("grant receipt " + run, 500, marked=True)
+            finish()
+            status = "No answers shared" if run == "decline" else f"{count} of 3 answered"
+            history(w, "You asked", status)
+            history(holder, "Casey Morgan asked", status)
+            for phone in (w, holder):
+                phone.in_view("2025 household income under $60,000")
+                if run != "decline":
+                    phone.in_view("Veteran · VA")
+                    phone.in_view("Under 55 · Utah")
+                if run == "skip":
+                    phone.in_view("Not shared")
+            assert "Jordan" not in page.get_by_role("tabpanel", name="Activity").inner_text()
+            if run in ("yes", "skip", "decline"):
+                for phone in (w, holder):
+                    phone.tap("Wallet")
+                choose("Under 35", "$80,000")
+                holder.in_view("Casey already asked about a different limit.")
+                holder.in_view("Only answers left on will be sent.")
+                holder.in_view("IRS · Limit locked")
+                expect(other.get_by_role("switch")).to_have_count(1)
+                holder.in_view("Send 1 with Face ID")
+                submit()
+                expect(page.get_by_role("region", name="Their answers").get_by_text("Not shared", exact=True)).to_have_count(2)
+                w.step("grant different limits blocked", 500, marked=True)
+        assert not fetched, fetched
+
+        start(664)
+        w.tap("Verify someone")
+        age = page.get_by_role("radiogroup", name="Age", exact=True)
+        age.get_by_role("radio", name="Skip").focus()
+        page.keyboard.press("ArrowRight")
+        expect(age.get_by_role("radio", name="21+")).to_be_checked()
+        w.tap("Ask 1 question")
+        holder.see("Are you 21 or older?")
+        holder.tap_label("Share “Yes”")
+        holder.see("Utah · Won’t send")
+        holder.tap_label("Close")
+        holder.in_view("Casey Morgan is asking")
+        holder.tap("Review questions")
+        holder.see("Are you 21 or older?")
+        holder.in_view("Utah · Won’t send")
+        expect(other.get_by_role("switch", checked=True)).to_have_count(0)
+        expect(other.get_by_role("button", name="Send with Face ID")).to_be_disabled()
+        w.tap("Cancel request")
+        holder.see("Request ended")
+        holder.tap("Done")
+        choose()
+        other.evaluate("window.damageReply = true")
+        holder.tap("Send 3 with Face ID")
+        w.see("Couldn’t verify")
+        check_copy(page, ["No answers were saved."])
+        w.tap("Try again")
+        w.see("Ask 3 questions")
+        w.tap_label("Close")
+        w.tap("Activity")
+        expect(page.get_by_text("You asked", exact=True)).to_have_count(0)
+        w.step("grant tampering saves no answers", 500)
+
+        start(664)
+        other.route("**/sample-jordan.json", lambda route: route.fulfill(json={}), times=1)
+        choose()
+        holder.in_view("Couldn’t confirm your records. Nothing sent.")
+        expect(other.get_by_role("switch")).to_have_count(0)
+        expect(other.get_by_role("button", name="Decline")).to_be_enabled()
+        assert not other.evaluate("window.sentReplies")
+        holder.tap("Try again")
+        holder.in_view("Send 3 with Face ID")
+        holder.tap("Decline")
+        w.see("No answers were shared.")
+        holder.step("grant record check and retry", 500, marked=True)
+
+        other.goto("about:blank")
+        page.goto(w.url + "?start=verified")
+        w.see("Verified person")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        w.tap("Verify someone")
+        page.get_by_role("radio", name="21+", exact=True).click()
+        w.tap("Ask 1 question")
+        w.in_view("Open the other phone", one_line=True)
+        with page.context.expect_page() as opened:
+            w.tap("Open the other phone")
+        peer = opened.value
+        try:
+            review = peer.get_by_role("region", name="Review answers")
+            expect(review.get_by_text("Jordan Rivera", exact=True)).to_be_visible()
+            expect(review.get_by_text("State Department", exact=True)).to_be_visible()
+            expect(review.get_by_text("Cinder Mill")).to_have_count(0)
+            review.get_by_role("button", name="Send 1 with Face ID").click()
+            w.see("Their answers")
+            check_copy(page, ["21 or older", "State Department", "Yes", "1 answer verified"])
+            w.step("personal request opens other phone", 500, marked=True)
+        finally:
+            peer.close()
+        assert not fetched, fetched
+    finally:
+        page.remove_listener("request", track)
+        other.close()
+        w.errors.extend(holder.errors)
+        w.failed.extend(holder.failed)
+
+
 CASES = {
+    "verify": verify_people,
     "chip": chip_reader,
     "personas": personas,
     "renewal": renewal,
@@ -4377,7 +4622,8 @@ def main():
 
     with serve() as url, sync_playwright() as pw:
         browser = pw.chromium.launch()
-        page = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2 if args.shots else 1)
+        context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2 if args.shots else 1)
+        page = context.new_page()
         wallet = Wallet(page, url, args.shots)
         try:
             for key in args.case or CASES:

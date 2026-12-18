@@ -1,5 +1,6 @@
 import { Redirect, router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FullCard } from '../../components/cards';
@@ -13,7 +14,7 @@ import { Screen } from '../../components/screen';
 import { Start } from '../../components/start';
 import { PeekStack } from '../../components/stack';
 import { Icon, Txt } from '../../components/ui';
-import { heldFor } from '../../data';
+import { heldFor, PERSONAS } from '../../data';
 import { feel, timeline } from '../../feel';
 import { useFrame, useShort } from '../../frame';
 import { difference } from '../../records/compare';
@@ -21,8 +22,9 @@ import { openRecord } from '../../records/directory';
 import { dateInReview } from '../../records/routes';
 import { lockLine } from '../../notify/inbox';
 import { interrupts } from '../../notify/model';
-import { dismissReviewAlert, seeNotice, takeLanding, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
+import { clearQuestions, dismissReviewAlert, receiveQuestions, seeNotice, takeLanding, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
+import { available, listen, pairedStart, sampleMark, watch } from '../../verifier/channel';
 
 export default function Wallet() {
   const { surface, sessions, proof } = useWallet();
@@ -61,7 +63,7 @@ function ReviewAlert() {
 }
 
 function VerifiedWallet() {
-  const { opening, order, children, files, copies, log } = useWallet();
+  const { opening, order, children, files, copies, log, scenario, incoming } = useWallet();
   useEffect(() => {
     const to = takeLanding();
     if (to) router.navigate(to);
@@ -81,6 +83,16 @@ function VerifiedWallet() {
   // wallet is back in view. A new card comes up out of the pocket with the rest.
   const want = `${person.id}-${opening}-${count}`;
   const focused = useIsFocused();
+  const pending = incoming?.request;
+  useEffect(() => {
+    if (!available || !pairedStart(scenario)) return;
+    if (pending) return watch(pending, () => clearQuestions(pending));
+    if (focused) return listen(person.id, (request) => {
+      if (!receiveQuestions(request)) return;
+      feel('tick', 'light');
+      router.push('/answer');
+    });
+  }, [focused, pending, person.id, scenario]);
   const [playing, setPlaying] = useState(focused ? want : '');
   useFocusEffect(useCallback(() => setPlaying(want), [want]));
 
@@ -97,23 +109,28 @@ function VerifiedWallet() {
   const tabs = 79;
   const space = usable - header - pocket - tabs - 8;
   const full = geometry('person', frame.width - 40).height;
-  const showCount = space >= full + 28 + count * 40;
+  const strip = short && count >= 7 ? 40 : 44;
+  const showCount = space >= (pairedStart(scenario) ? 84 + count * strip : full + count * 40) + 28;
   const compact = count > 7 && space < 86 + count * 40;
   const room = space - (showCount ? 28 : 0) + (compact ? 62 : 0);
-  const height = Math.max(compact ? 78 : 86, Math.min(full, room - count * (short && count >= 7 ? 40 : 44)));
+  const height = Math.max(compact ? 78 : pairedStart(scenario) ? 84 : 86, Math.min(full, room - count * strip));
   const step = Math.max(28, Math.min(count < 6 ? 66 : 54, Math.floor((room - height) / count)));
+  const verify = () => router.push(incoming ? '/answer' : '/verify-someone');
+  const verifyLabel = incoming ? 'Review questions' : 'Verify someone';
+  const smallAction = compact && available ? verifyLabel : comparison;
 
   if (!playing) return null;
   return (
     <Screen
       title="Wallet"
+      mark={pairedStart(scenario) ? sampleMark : undefined}
       nav={compact ? 'plus' : undefined}
       tabs
       overlay={<ReviewAlert key={playing} />}
-      besideTitle={comparison ? (
-        <Tap accessibilityRole="button" accessibilityLabel={comparison} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={() => mismatch ? router.push('/compare') : openRecord('dmv')}>
+      besideTitle={smallAction ? (
+        <Tap accessibilityRole="button" accessibilityLabel={smallAction} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={compact && available ? verify : () => mismatch ? router.push('/compare') : openRecord('dmv')}>
           <Glass radius={18} style={{ height: 36, paddingLeft: 14, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>{comparison}</Txt>
+            <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>{smallAction}</Txt>
             <Icon name="next" size={16} color="#FFFFFF" />
           </Glass>
         </Tap>
@@ -123,10 +140,19 @@ function VerifiedWallet() {
       card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp height={height} tilt="free" onPress={() => router.push('/person')} design="person" />}
       actions={compact ? null : (
         <>
-          <Button label="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />
+          {available ? (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Button label={verifyLabel} icon="verify" onPress={verify} />
+              </View>
+              <View style={{ width: 104 }}>
+                <Button label="Add" accessibilityLabel="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />
+              </View>
+            </View>
+          ) : <Button label="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />}
           {!showCount ? null : (
             <Txt style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center' }]}>
-              {summary}
+              {pending ? `${PERSONAS[pending.asker].name} is asking` : scenario === 'ask' ? 'Cinder Mill · Grant intake volunteer' : pairedStart(scenario) ? 'Ready to answer a request' : summary}
             </Txt>
           )}
         </>

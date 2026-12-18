@@ -37,6 +37,7 @@ const ICONS = {
   bank: '<path d="M4 9.5l8-5 8 5M5.5 10v7M10 10v7M14 10v7M18.5 10v7M4 19.5h16"/>',
   building: '<path d="M4 20h16M6 20V9l6-4 6 4v11M10 20v-6h4v6"/>',
   person: '<circle cx="12" cy="8.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5"/>',
+  verify: '<circle cx="9" cy="7.5" r="3.7"/><path d="M2 20c0-4 3.1-6.5 7-6.5 1.1 0 2.1.2 3 .6M13.5 18l2.6 2.6 6-7"/>',
   qr: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/>',
   plane: '<path d="M12 3c.8 0 1.4.7 1.4 1.6V9l7 4.2v1.9l-7-2v4.2l2.1 1.6V20L12 19.2 8.5 20v-1.1l2.1-1.6v-4.2l-7 2v-1.9l7-4.2V4.6C10.6 3.7 11.2 3 12 3z"/>',
   id: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16c.4-1.6 1.5-2.4 3-2.4s2.6.8 3 2.4M14.5 10h3.5M14.5 13.5h3.5"/>',
