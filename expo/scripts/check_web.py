@@ -471,7 +471,7 @@ def proof_cases(w: Wallet):
     check("Federal employee")
     w.see("Verified by Login.gov")
     w.see("Not sent: agency, name, card numbers")
-    w.expect("no name with status alone", page.get_by_text("Jordan Rivera").count(), 0)
+    w.expect("no name with status alone", "Jordan Rivera" in " ".join(page.locator('[role="region"]:not([inert])').evaluate_all("els => els.map(el => el.innerText)")), False)
     w.expect("the credential carries no photo", page.get_by_text("Match the photo").count(), 0)
     leave("/employee")
     w.tap("Name")

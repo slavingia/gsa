@@ -118,7 +118,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     proof,
     personaId,
     order: proof ? PERSONAS[personaId].cards.filter((id) => id !== chosen.without) : [],
-    federal: proof === 'preset' && !chosen.without && PERSONAS[personaId].cards.some((id) => id === 'employee' || id === 'cac')
+    federal: proof && !chosen.without && PERSONAS[personaId].cards.some((id) => id === 'employee' || id === 'cac')
       ? { level: 2, on: 'December 10', withdrawn: chosen.card === 'revoked' }
       : null,
     children: proof ? PERSONAS[personaId].children : [],
