@@ -137,19 +137,9 @@ export default function Alerts() {
 
   if (stage === "unasked" || !choice) {
     return (
-      <Screen
-        title={P.ask.title}
-        line={P.ask.line}
-        alert={alert}
-        action={
-          <Pair>
-            <Button label={P.ask.yes} disabled={busy} onPress={start} />
-            <Quiet label={P.ask.no} onPress={back} />
-          </Pair>
-        }
-      >
+      <Frame title={P.ask.title} line={alert ?? P.ask.line} back={P.ask.no} onBack={back} action={<Button label={P.ask.yes} disabled={busy} onPress={start} />}>
         <Note center>{P.ask.what}</Note>
-      </Screen>
+      </Frame>
     );
   }
 
