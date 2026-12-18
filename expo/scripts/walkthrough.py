@@ -294,7 +294,36 @@ class Phones:
             self.shot(side, f"{index+2+side:02d}-activity-{tag}")
         if first:
             self.hold(4.5)
+        if number == 4:
+            self.after_decline()
         assert not self.errors, self.errors
+
+    def after_decline(self):
+        ask, answer = self.pages
+        self.tap(2, "Wallet", "tab", after=32)
+        self.tap(0, "Verify someone")
+        self.tap(0, "Under 35", "radio")
+        self.tap(0, "$80,000", "radio")
+        self.tap(0, "Ask 2 questions")
+        expect(answer.get_by_text("These limits are locked. You can decline.")).to_be_visible()
+        expect(answer.get_by_role("switch")).to_have_count(0)
+        self.clock.run_for(900)
+        self.shot(0, "27-changed-limits")
+        self.shot(1, "28-locked")
+        self.clock.fast_forward(300001)
+        self.clock.run_for(900)
+        expect(ask.get_by_role("region", name="Request expired")).to_be_visible()
+        expect(answer.get_by_role("region", name="Request ended")).to_be_visible()
+        self.shot(0, "29-expired")
+        self.shot(1, "30-ended")
+        answer.close()
+        self.tap(0, "Try again")
+        self.tap(0, re.compile("Ask about veteran"), "switch")
+        self.tap(0, "Under 55", "radio")
+        self.tap(0, "$60,000", "radio")
+        self.tap(0, "Ask 3 questions")
+        expect(ask.get_by_role("button", name="Open the other phone")).to_be_visible()
+        self.shot(0, "31-open-other-phone")
 
 
 def run(browser, url, height, film=None):
