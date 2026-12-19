@@ -16,6 +16,7 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 - `prototype/` is the prototype's web build, committed so GitHub Pages can serve it.
 - `notify/` is a notification service agencies could share, with [its design](docs/notifications/README.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
 - `docs/idp-api/`, `idp-mock/` and `examples/agency-ui/` are a sketch of the app as the identity provider's own front end: a design, an API contract, a mock of it, and an invented agency's pages around it.
+- `gateway/` puts Login.gov sign-in in front of a website without changing the website, with [its design](docs/gateway/README.md) and [an invented city's site](examples/town-site/) behind it. `node gateway/demo.mjs` runs all of it on one computer.
 
 ## Running the prototype
 
@@ -91,6 +92,18 @@ The first line starts a mock of the API on `127.0.0.1:4180` and an invented agen
 These are the only screens that take a typed password or code. Never type a real one.
 
 `node --test` in `idp-mock/` runs its tests. `python3 scripts/check_web.py --case api` in `expo/` drives the screens against it.
+
+## The gateway
+
+What would it take for a town with a website and no developer to use Login.gov? [`docs/gateway/`](docs/gateway/README.md) works through it: the site's address points at a gateway, the owner lists which paths need a sign-in or a verified identity, and the site receives one signed header saying who is asking. [`gateway/`](gateway/README.md) is that gateway, as a reverse proxy in Node and as a Worker for an edge the site already sits behind. It is one person's sketch. No city has asked for it.
+
+```
+node gateway/demo.mjs
+```
+
+That starts a mock of Login.gov, the invented City of Anytown's site and the gateway in front of it, on `127.0.0.1:8800`. It needs Node 22 and nothing else. The home page is public, the permit form needs a sign-in and fills in the email, and the records request needs a verified identity. The mock offers two invented people and nothing is typed. Open the city's own port, `8802`, and its protected pages refuse you.
+
+`node --test` in `gateway/` runs its tests against the mock. The gateway has never signed anyone in at Login.gov.
 
 ## The passport chip reader
 
