@@ -8,7 +8,7 @@ import { FACTS } from './facts';
 import { answer, ask, seal } from './proof';
 import { PROGRAMS, standing } from './programs';
 import { codeText, modules, readCode, renderCode, type Side } from './qr';
-import { ask as q, CAP, grant, grantQuestions, held, type Question } from './questions';
+import { ask as q, CAP, fits, grant, grantQuestions, held, type Question } from './questions';
 import { readRequest, requestBytes } from './request';
 import { sampleRecords } from './samples';
 
@@ -22,7 +22,14 @@ test('Base45 matches the RFC 9285 examples and rejects malformed codes and the w
   for (const text of ['', 'L1Q:.', 'L1Q:A.', 'L1Q:::.', 'L1Q::::.', 'L1Q:abc.', 'L1Q:BB8']) assert.equal(readCode('request', text), null);
 });
 
-const LARGEST = 133;
+const LARGEST = 185;
+const SKIP = 1394;
+const FULL = 1890;
+const WIDEST = [[2178, 177], [2131, 173], [2130, 173], [1906, 165]];
+const SINGLE: Record<string, number> = {
+  age: 1202, person: 1154, agi: 1250, filed: 306, household: 1058, 'household-size': 307, 'no-balance': 994, veteran: 306, honorable: 306, rating: 1202, 'post-911': 306,
+  'va-health': 994, survivor: 994, ssi: 994, ssdi: 994, retirement: 994, benefit: 1298, 'ssn-match': 306, payee: 994, active: 994, dependent: 994, reserve: 994, retired: 306,
+};
 
 function scan(side: Side, bytes: Uint8Array, size: number) {
   const matrix = modules(side, bytes);
@@ -43,8 +50,8 @@ test('two rendered QR scans suffice offline for Yes, No, a skip and decline with
     const records = sampleRecords('jordan', outcome === 'no');
     const payload = outcome === 'decline' ? 'declined' : answer(read, records, [true, outcome !== 'skip', true]);
     const sealed = seal(read, payload);
-    assert.equal(sealed.length, outcome === 'decline' ? 49 : outcome === 'skip' ? 762 : 954);
-    const proof = scan('reply', sealed, 656);
+    assert.equal(sealed.length, outcome === 'decline' ? 49 : outcome === 'skip' ? SKIP : FULL);
+    const proof = scan('reply', sealed, 925);
     const result = asker.open(proof);
     if (outcome === 'decline') assert.equal(result, 'declined');
     else {
@@ -55,38 +62,32 @@ test('two rendered QR scans suffice offline for Yes, No, a skip and decline with
   }
 });
 
-test('the largest reply the cap allows still fits one version 27 code and scans from pixels', () => {
+test('the largest reply the rules allow still fits one code at error correction M and scans from pixels', () => {
   const rosa = sampleRecords('rosa', false);
   const widest: Question[][] = [
-    [q('age', 3), q('agi', 0), q('household-size'), q('benefit', 1)],
-    [q('age', 3), q('agi', 0), q('ssi'), q('benefit', 1)],
-    [q('age', 3), q('agi', 0), q('household', 0), q('benefit', 1)],
+    [q('agi', 0), q('ssi'), q('retirement'), q('benefit', 1)],
+    [q('age', 3), q('agi', 0), q('household-size'), q('ssi')],
+    [q('person'), q('agi', 0), q('ssi'), q('retirement')],
+    [q('no-balance'), q('ssi'), q('ssdi'), q('retirement')],
   ];
   const sizes = widest.map((questions) => {
-    assert.equal(questions.length, CAP);
+    assert(fits(questions) && questions.length === CAP);
     const asker = ask('casey', questions);
     const request = readRequest(scan('request', requestBytes(asker.request), 520));
     assert(request);
     const reply = seal(request, answer(request, rosa, questions.map(() => true)));
-    const result = asker.open(scan('reply', reply, 656));
+    const result = asker.open(scan('reply', reply, 925));
     assert(Array.isArray(result) && result.every((a) => a.result !== null));
-    return [reply.length, modules('reply', reply).length];
+    return [reply.length, modules('reply', reply).length - 8];
   });
-  assert.deepEqual(sizes, [[1083, 133], [1082, 133], [1018, 129]]);
-  let most = 0;
-  const thresholds = FACTS.filter((f) => f.shape === 'threshold').map((f) => f.bits);
-  const others = FACTS.length - thresholds.length;
-  for (let count = 0; count <= Math.min(CAP, thresholds.length); count++) {
-    const bits = thresholds.slice().sort((a, b) => b - a).slice(0, count).reduce((s, b) => s + b, 0);
-    const rest = Math.min(CAP - count, others);
-    const range = bits ? 9 * 32 + 64 * Math.ceil(Math.log2(bits)) : 0;
-    most = Math.max(most, 49 + 1 + 8 + (count + rest) * 64 + 32 + (rest ? 64 + 1 : 0) + range);
-  }
-  assert.equal(most, 1083);
+  assert.deepEqual(sizes, WIDEST);
+  assert(!fits([q('age', 3), q('agi', 0), q('benefit', 1)]));
+  assert(!fits([q('person'), q('agi', 0), q('benefit', 1)]));
 });
 
 test('every single question scans as one code, with only that agency’s proof inside', () => {
   const people = [sampleRecords('jordan', false), sampleRecords('rosa', false)];
+  const single: Record<string, number> = {};
   for (const f of FACTS) {
     const question = q(f.id);
     const records = people.find((p) => held(p, question));
@@ -95,10 +96,11 @@ test('every single question scans as one code, with only that agency’s proof i
     const request = readRequest(scan('request', requestBytes(asker.request), 520));
     assert(request);
     const reply = seal(request, answer(request, records, [true]));
-    assert.equal(reply.length, f.shape === 'threshold' ? (f.bits === 8 ? 634 : f.bits === 16 ? 698 : 762) : f.shape === 'value' ? 219 : 218);
-    const result = asker.open(scan('reply', reply, 580));
+    single[f.id] = reply.length;
+    const result = asker.open(scan('reply', reply, 925));
     assert(Array.isArray(result) && result[0].result !== null);
   }
+  assert.deepEqual(single, SINGLE);
 });
 
 test('every program a sample person meets scans as one prepared code, and a desk code is tiny', () => {
@@ -110,12 +112,12 @@ test('every program a sample person meets scans as one prepared code, and a desk
       const found = standing(p, records, everything);
       if (found.state !== 'met') continue;
       const bytes = prepare(records, { program: p, route: found.route, office: 1, link: false });
-      const result = checkProof(scan('proof', bytes, 580)!);
+      const result = checkProof(scan('proof', bytes, 925)!);
       assert(result.ok && result.program === p);
       sizes[`${person} ${p.id}`] = bytes.length;
     }
   }
-  assert.deepEqual(sizes, { 'rosa lifeline': 194, 'rosa snap': 867, 'rosa fee-waiver': 194, 'rosa senior-pass': 610, 'rosa access-pass': 194, 'rosa energy': 931, 'jordan property-tax': 738 });
+  assert.deepEqual(sizes, { 'rosa lifeline': 970, 'rosa snap': 1419, 'rosa fee-waiver': 970, 'rosa senior-pass': 1178, 'rosa access-pass': 970, 'rosa energy': 1659, 'jordan property-tax': 1370 });
   const desk = deskCode(2);
   assert.deepEqual(readDesk(scan('desk', deskBytes(desk), 400)!), desk);
   assert.equal(modules('desk', deskBytes(desk)).length, 33);

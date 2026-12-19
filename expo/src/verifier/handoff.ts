@@ -4,15 +4,18 @@ import { concatBytes, randomBytes } from '@noble/hashes/utils.js';
 
 import { b64u, fromUtf8, unb64u, utf8 } from '../online/b64';
 import { Reader, read32, uint32 } from './bytes';
-import { attributeBits, attributeKey, factByCode, pickerOrder, type AgencyId, type Fact } from './facts';
+import { attributeKey, factByCode, freshness, pickerOrder, type AgencyId, type Fact } from './facts';
 import keys from './issuers.json';
-import { commit, decode, F } from './pedersen';
+import { SIGNATURE } from './bbs';
+import { decode } from './pedersen';
 import { signed } from './proof';
 import type { Attribute, Records } from './questions';
-import { sign, verifyOne } from './signature';
+import { sign, SIGNED, verifyOne } from './signature';
 
 export const RETURNS = ['https://slavingia.github.io/gsa/prototype/'];
-const domain = utf8('Login sample / agency return / v1');
+const domain = utf8('Login sample / agency return / v2');
+const two = (n: number) => Uint8Array.of(n >> 8, n & 255);
+const read16 = (r: Reader) => r.byte() * 256 + r.byte();
 
 export type Ask = { agency: AgencyId; nonce: Uint8Array; subject: string; facts: number[]; back: string };
 export type Status = 'facts' | 'declined' | 'none' | 'refused';
@@ -64,16 +67,16 @@ export function readBack(hash: string) {
 
 const bound = (ask: Ask, body: Uint8Array) => concatBytes(domain, sha256(askBytes(ask)), body);
 
-export function answer(ask: Ask, records: Records | null, secret: string, status: Status = 'facts') {
-  const head = (s: Status) => concatBytes(Uint8Array.of(1, pickerOrder.indexOf(ask.agency), STATUS.indexOf(s)), ask.nonce);
+export function answer(ask: Ask, records: Records | null, secret: bigint, status: Status = 'facts') {
+  const head = (s: Status) => concatBytes(Uint8Array.of(RETURN_VERSION, pickerOrder.indexOf(ask.agency), STATUS.indexOf(s)), ask.nonce);
   if (status === 'declined') return head('declined');
-  const finish = (body: Uint8Array) => concatBytes(body, sign(bound(ask, body), F.fromBytes(decode(secret, 32))));
+  const finish = (body: Uint8Array) => concatBytes(body, sign(bound(ask, body), secret));
   if (!RETURNS.includes(ask.back) || status === 'refused') return finish(head('refused'));
   const found = records && records.subject === ask.subject
     ? ask.facts.map((code) => ({ code, attribute: records.attributes[attributeKey(factByCode(code)!)] })) : [];
   if (!found.length || found.some((item) => !item.attribute)) return finish(head('none'));
   return finish(concatBytes(head('facts'), Uint8Array.of(found.length), ...found.map(({ code, attribute }) => concatBytes(
-    Uint8Array.of(code), uint32(attribute.value), decode(attribute.blind, 32), decode(attribute.commitment, 32), decode(attribute.signature, 64),
+    Uint8Array.of(code), uint32(attribute.value), two(attribute.attested), two(attribute.until ?? 0), decode(attribute.signature, SIGNATURE),
   ))));
 }
 
@@ -82,11 +85,13 @@ export type Back =
   | { ok: true; status: 'declined' | 'none' | 'refused'; agency: AgencyId }
   | { ok: false };
 
+export const RETURN_VERSION = 2;
+
 export function readReturn(bytes: Uint8Array, ask: Ask): Back {
   try {
-    if (bytes.length > 1800) return { ok: false };
+    if (bytes.length > 1400) return { ok: false };
     const r = new Reader(bytes);
-    if (r.byte() !== 1 || pickerOrder[r.byte()] !== ask.agency) return { ok: false };
+    if (r.byte() !== RETURN_VERSION || pickerOrder[r.byte()] !== ask.agency) return { ok: false };
     const status = STATUS[r.byte()];
     if (!status || !equalBytes(r.take(16), ask.nonce)) return { ok: false };
     if (status === 'declined') {
@@ -101,15 +106,18 @@ export function readReturn(bytes: Uint8Array, ask: Ask): Back {
         const f = factByCode(code)!;
         if (r.byte() !== code) return { ok: false };
         const value = read32(r);
-        const attribute = { value, blind: b64u(r.take(32)), commitment: b64u(r.take(32)), signature: b64u(r.take(64)) };
-        if (value >= 2 ** attributeBits(f) || commit(value, attribute.blind).commitment !== attribute.commitment || !signed(f, ask.subject, attribute)) return { ok: false };
+        const attested = read16(r);
+        const until = read16(r);
+        const dated = !!freshness(f).until;
+        const attribute: Attribute = { value, attested, ...(dated ? { until } : {}), signature: b64u(r.take(SIGNATURE)) };
+        if ((!dated && until) || !signed(f, ask.subject, attribute)) return { ok: false };
         attributes[attributeKey(f)] = attribute;
       }
     }
     const body = r.prefix().slice();
-    const signature = r.take(64);
+    const signature = r.take(SIGNED);
     r.end();
-    if (!verifyOne(signature, bound(ask, body), decode(keys[ask.agency], 32))) return { ok: false };
+    if (!verifyOne(signature, bound(ask, body), decode(keys[ask.agency].transport, 48))) return { ok: false };
     return status === 'facts' ? { ok: true, status, agency: ask.agency, attributes } : { ok: true, status, agency: ask.agency };
   } catch {
     return { ok: false };

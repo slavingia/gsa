@@ -4,15 +4,14 @@ import { concatBytes, randomBytes } from '@noble/hashes/utils.js';
 
 import { b64u, unb64u, utf8 } from '../online/b64';
 import { Reader, read32, uint32 } from './bytes';
-import { fact } from './facts';
-import { decode } from './pedersen';
-import { check, credential, prove, readCredential, type Claim, type Seen } from './proof';
+import { dayOf, fact } from './facts';
+import { check, credential, prove, readCredential, validOn, type Claim, type Seen } from './proof';
 import { OFFICES, programByCode, resolve, type Program } from './programs';
-import { CAP, held, matches, type Answer, type Records } from './questions';
+import { fits, held, matches, type Answer, type Records } from './questions';
 
 export const shown = 5 * 60 * 1000;
 export const linked = 24 * 60 * 60 * 1000;
-const domain = utf8('Login sample / prepared proof / v1');
+const domain = utf8('Login sample / prepared proof / v2');
 
 export type Desk = { office: number; challenge: Uint8Array; issued: number };
 
@@ -43,19 +42,19 @@ export type Make = { program: Program; route: number; office: number; link: bool
 export function prepare(records: Records, { program, route, office, link, desk, now = Date.now() }: Make) {
   const people = records.attributes['irs.household']?.value;
   const questions = resolve(program.routes[route], people);
-  if (!questions || questions.length > CAP || !OFFICES[office] || (desk && link)) throw new Error('Cannot prepare');
+  if (!questions || !fits(questions) || !OFFICES[office] || (desk && link)) throw new Error('Cannot prepare');
   const claims: Claim[] = questions.map((question) => {
     const attribute = held(records, question);
-    if (!attribute || !matches(question, attribute.value)) throw new Error('Not met');
+    if (!attribute || !matches(question, attribute.value) || !validOn(fact(question.fact), attribute, dayOf(now))) throw new Error('Not met');
     return { question, yes: true, ...attribute };
   });
   const minted = Math.floor(now / 1000);
   const header = concatBytes(
-    Uint8Array.of(1, program.code, route, desk ? desk.office : office, link ? 1 : 0), uint32(minted), randomBytes(16),
+    Uint8Array.of(2, program.code, route, desk ? desk.office : office, link ? 1 : 0), uint32(minted), randomBytes(16),
     desk ? concatBytes(Uint8Array.of(1), desk.challenge) : Uint8Array.of(0),
-    decode(records.subject, 8), ...claims.map(credential),
+    ...claims.map(credential),
   );
-  return concatBytes(header, prove(sha256(concatBytes(domain, header)), records.subject, claims));
+  return concatBytes(header, prove(sha256(concatBytes(domain, header)), dayOf(minted * 1000), records.subject, claims));
 }
 
 export type Checked =
@@ -64,9 +63,9 @@ export type Checked =
 
 export function checkProof(bytes: Uint8Array, { now = Date.now(), desk, seen, office: here }: { now?: number; desk?: Desk | null; seen?: Set<string>; office?: number } = {}): Checked {
   try {
-    if (bytes.length > 1200) return { ok: false, why: 'invalid' };
+    if (bytes.length > 2400) return { ok: false, why: 'invalid' };
     const reader = new Reader(bytes);
-    if (reader.byte() !== 1) return { ok: false, why: 'invalid' };
+    if (reader.byte() !== 2) return { ok: false, why: 'invalid' };
     const program = programByCode(reader.byte());
     const route = reader.byte();
     const office = reader.byte();
@@ -76,7 +75,6 @@ export function checkProof(bytes: Uint8Array, { now = Date.now(), desk, seen, of
     const bound = reader.byte();
     if (!program || !program.routes[route] || !OFFICES[office] || kind > 1 || bound > 1 || (bound && kind)) return { ok: false, why: 'invalid' };
     const challenge = bound ? reader.take(16) : null;
-    const subject = b64u(reader.take(8));
     const first = program.routes[route].needs[0];
     const items: Seen[] = [];
     let people: number | undefined;
@@ -88,7 +86,7 @@ export function checkProof(bytes: Uint8Array, { now = Date.now(), desk, seen, of
     const questions = resolve(program.routes[route], people);
     if (!questions || (people !== undefined && (people < 1 || people > 20))) return { ok: false, why: 'invalid' };
     for (const question of questions.slice(items.length)) items.push(readCredential(reader, question, true));
-    if (!check(sha256(concatBytes(domain, reader.prefix())), subject, items, reader)) return { ok: false, why: 'invalid' };
+    if (!check(sha256(concatBytes(domain, reader.prefix())), dayOf(minted), items, reader)) return { ok: false, why: 'invalid' };
     const expires = minted + (kind ? linked : shown);
     if (now < minted - 60000 || now >= expires) return { ok: false, why: 'expired' };
     if (challenge && !(desk && desk.office === office && equalBytes(desk.challenge, challenge))) return { ok: false, why: 'other-desk' };
@@ -105,7 +103,7 @@ export function checkProof(bytes: Uint8Array, { now = Date.now(), desk, seen, of
 export const linkFragment = (bytes: Uint8Array) => 'p=' + b64u(bytes);
 
 export function readFragment(hash: string) {
-  const match = /^#?p=([A-Za-z0-9_-]{40,1700})$/.exec(hash);
+  const match = /^#?p=([A-Za-z0-9_-]{40,3300})$/.exec(hash);
   if (!match) return null;
   try {
     const bytes = unb64u(match[1]);

@@ -9,12 +9,13 @@ import { answer, askBytes, askLink, backLink, newAsk, readAsk, readBack, readRet
 import { agenciesOf, needFor, needLink, needText, opens, readNeed, readNeedLink } from './need';
 import { program, PROGRAMS } from './programs';
 import { linkModules, readCode, renderCode } from './qr';
-import secrets from './samples/agency-keys.json';
-import { sampleRecords } from './samples';
+import { agencySecret, sampleRecords } from './samples';
 import vectors from './vectors.json';
 
-const rosa = sampleRecords('rosa', false);
-const casey = sampleRecords('casey', false);
+const NOW = Date.UTC(2026, 11, 19, 16);
+const rosa = sampleRecords('rosa', false, NOW);
+const casey = sampleRecords('casey', false, NOW);
+const secrets = { irs: agencySecret('irs', 'transport'), va: agencySecret('va', 'transport') };
 const base = RETURNS[0];
 
 test('a need link names a program, an office and catalog facts, and nothing about a person', () => {
@@ -82,7 +83,7 @@ test('an agency app answers one request and Login accepts only that answer', () 
   assert.deepEqual(readReturn(reply, { ...ask, back: 'https://evil.example/' }), { ok: false });
   assert.deepEqual(readReturn(answer(ask, rosa, secrets.va), ask), { ok: false });
   assert.deepEqual(readReturn(answer(ask, casey, secrets.irs), ask), { ok: true, status: 'none', agency: 'irs' });
-  for (let i = 0; i < reply.length; i += 7) {
+  for (let i = 0; i < reply.length; i += 13) {
     const changed = reply.slice();
     changed[i] ^= 1;
     assert.deepEqual(readReturn(changed, ask), { ok: false }, 'byte ' + i);

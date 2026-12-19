@@ -15,10 +15,10 @@ import { answer } from '../verifier/handoff';
 import { own, useRecords } from '../verifier/mine';
 import { readNeed } from '../verifier/need';
 import { Approval, Display } from '../verifier/optics';
+import { agencySecret } from '../verifier/samples';
 import { OFFICES, standing as stand } from '../verifier/programs';
 import { modules } from '../verifier/qr';
 import { held, topic } from '../verifier/questions';
-import secrets from '../verifier/samples/agency-keys.json';
 
 const LOOK: Partial<Record<AgencyId, { bar: string; name: string }>> = {
   irs: { bar: '#00599C', name: 'IRS' },
@@ -131,7 +131,7 @@ function Hand() {
   const found = records ? facts.filter((f) => records.attributes[attributeKey(f)]) : [];
   const back = (status: 'facts' | 'declined') => {
     setFace(false);
-    returnFromAgency(answer(ask, records, secrets[agency], status));
+    returnFromAgency(answer(ask, records, agencySecret(agency, 'transport'), status));
     router.back();
   };
   const clip = !apps.includes(agency);
@@ -152,13 +152,13 @@ function Hand() {
         {found.length ? <Rows rows={found.map((f) => [f.shape === 'value' ? 'Household size' : f.name, own(f, records!.attributes[attributeKey(f)].value)])} /> : null}
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: green }} />
-          <Txt style={[type(13.5, 19, 500, gray), { flex: 1 }]}>{`Signed by ${a.name} for this request only. ${a.name} isn’t told where you use it.`}</Txt>
+          <Txt style={[type(13.5, 19, 500, gray), { flex: 1 }]}>{`Signed by ${a.name}. ${a.name} isn’t told where you use it.`}</Txt>
         </View>
         {clip ? <Body small>{`You are signed in to ${a.name} for this one answer. Nothing is kept on this phone by ${a.name} afterward.`}</Body> : null}
         <Action label={found.length ? 'Send with Face ID' : 'Tell Login.gov'} onPress={() => (found.length ? setFace(true) : back('facts'))} busy={face} />
         <Action outline label="Cancel" onPress={() => back('declined')} />
         <Link center label="Browser harness: return a forged answer" onPress={() => {
-          returnFromAgency(answer(ask, records, secrets[agency === 'irs' ? 'ssa' : 'irs']));
+          returnFromAgency(answer(ask, records, agencySecret(agency === 'irs' ? 'ssa' : 'irs', 'transport')));
           router.back();
         }} />
       </View>

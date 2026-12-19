@@ -7,9 +7,10 @@ import { checkProof, deskBytes, deskCode, linked, linkFragment, prepare, readDes
 import { ceiling, guideline, program, PROGRAMS, standing } from './programs';
 import { sampleRecords } from './samples';
 
-const rosa = sampleRecords('rosa', false);
-const jordan = sampleRecords('jordan', false);
-const casey = sampleRecords('casey', false);
+const NOW = Date.UTC(2026, 11, 19, 16);
+const rosa = sampleRecords('rosa', false, NOW);
+const jordan = sampleRecords('jordan', false, NOW);
+const casey = sampleRecords('casey', false, NOW);
 const everything = ['login', 'irs', 'va', 'ssa', 'dod'];
 const lifeline = program('lifeline')!;
 const snap = program('snap')!;
@@ -35,9 +36,9 @@ test('what each sample person appears to meet, and which agency is still missing
 });
 
 test('a prepared proof carries only the program’s answers and verifies with no request', () => {
-  const now = Date.UTC(2026, 11, 19, 16);
+  const now = NOW;
   const bytes = prepare(rosa, { program: snap, route: 0, office: 1, link: false, now });
-  assert.equal(bytes.length, 5 + 4 + 16 + 1 + 8 + 2 * 64 + 1 + 32 + 64 + 608);
+  assert.equal(bytes.length, 5 + 4 + 16 + 1 + 1 + 192 + 304 + 64 + 14 * 48 + 160);
   const result = checkProof(bytes, { now: now + 1000 });
   assert(result.ok);
   assert.deepEqual(result.answers, [{ question: { fact: 'household-size' }, result: true, value: 2 }, { question: { fact: 'agi', limit: 28133, under: true }, result: true }]);
@@ -49,7 +50,7 @@ test('a prepared proof carries only the program’s answers and verifies with no
 });
 
 test('a proof is tied to its program, route, office and time, and every byte matters', () => {
-  const now = Date.UTC(2026, 11, 19, 16);
+  const now = NOW;
   const bytes = prepare(rosa, { program: lifeline, route: 1, office: 2, link: false, now });
   for (let i = 0; i < bytes.length; i += i < 40 ? 1 : 37) {
     const changed = bytes.slice();
@@ -61,7 +62,7 @@ test('a proof is tied to its program, route, office and time, and every byte mat
   asSnap[2] = 0;
   assert.deepEqual(checkProof(asSnap, { now }), { ok: false, why: 'invalid' });
   const size = bytes.slice();
-  size[5 + 4 + 16 + 1 + 8 + 64] = 3;
+  size[5 + 4 + 16 + 1] = 3;
   assert.deepEqual(checkProof(size, { now }), { ok: false, why: 'invalid' });
   assert.deepEqual(checkProof(bytes, { now: now + shown }), { ok: false, why: 'expired' });
   assert.deepEqual(checkProof(bytes, { now: now - 61000 }), { ok: false, why: 'expired' });
@@ -69,7 +70,7 @@ test('a proof is tied to its program, route, office and time, and every byte mat
 });
 
 test('a desk remembers what it has seen, and its own code upgrades a proof to fresh', () => {
-  const now = Date.UTC(2026, 11, 19, 16);
+  const now = NOW;
   const seen = new Set<string>();
   const bytes = prepare(rosa, { program: lifeline, route: 0, office: 0, link: false, now });
   assert(checkProof(bytes, { now, seen }).ok);
@@ -93,10 +94,10 @@ test('a desk remembers what it has seen, and its own code upgrades a proof to fr
 });
 
 test('a link keeps the proof in the fragment, lasts a day and stays short', () => {
-  const now = Date.UTC(2026, 11, 19, 16);
+  const now = NOW;
   const bytes = prepare(rosa, { program: snap, route: 0, office: 1, link: true, now });
   const fragment = linkFragment(bytes);
-  assert(fragment.length < 1200);
+  assert(fragment.length < 2000);
   assert.deepEqual(readFragment('#' + fragment), bytes);
   assert.equal(readFragment('#p=' + 'A'.repeat(10)), null);
   assert.equal(readFragment('#' + fragment + '='), null);

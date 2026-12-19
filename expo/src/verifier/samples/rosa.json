@@ -1,113 +1,23 @@
 {
-  "subject": "WeB0kI0USOM",
-  "attributes": {
-    "login.age": {
-      "commitment": "BBRYqUX0uMEXij4MgOvAdJ_CAKJdsxXY6k10cWnsjDE",
-      "blind": "s1ysanDz6Ic1GyMnHggNO2amVGT5O5GtYiloi4Minww",
-      "value": 67,
-      "signature": "zBlICpfOPgOVWCjWk2Ut_dQyqeVMWQU4OBrLF9qunRdkVJTUYAa5Go1ggwV4acLj0cQZcqB0AJI8opFbKztqDA"
-    },
-    "login.person": {
-      "commitment": "lpYxXFSOMmVC1LRJUjL7o5oMdx9cTtyk-7LINe1vTCw",
-      "blind": "qSOx3QG7KtCpysA_rO7AMg_-w--g03nZ6gpvl6EJMQU",
-      "value": 1,
-      "signature": "5IaGBOX7py-BK_Gvi23w35d1_G5ToZgj6ntOq1FuxSTOEY-RoMgnVEjEpyX7v82TGbo0Uvy-117EV1gFbQdNCw"
-    },
-    "irs.agi": {
-      "commitment": "yl-yNpR-3Eeg2I5SZ_LLTjPgi5tkV2W6Pn3mKCRzgGo",
-      "blind": "QOuFVtsDoojrkaAB18OlFsg050RjfPSjZYoDwweXdwY",
-      "value": 19840,
-      "signature": "_PCvLtzI4WLXV92AVvMxJjgFCMn370qTqj_nMjCgaWfFq2Dm06BWZxnTgQrOQRcsmGrPPH2bn8qSOp4Go7L8DQ"
-    },
-    "irs.filed": {
-      "commitment": "HJkCTA3_ENYkJd7vLW0N2zX7PuF_4ceeEkXd45L7dAY",
-      "blind": "A8uNu4qHZLQ_tDzkgaA-OZ2LinSlVyFfX1BtBMPBZgI",
-      "value": 1,
-      "signature": "muWVmcCbw7UaWi-EyVivllv4wgOIPBGK49ADFoe54j7OhGPxLfUT61241tfnTeA63z5pcp-GLSHe2xCVMwUrDA"
-    },
-    "irs.household": {
-      "commitment": "8CC12PDryUqZa9hV3IcSzuriyCgKSsCcKoepMP8CpSU",
-      "blind": "ESdQLG5qrqM4uWyeClErDjsdFCuzm_o7vu_jfTDp_ws",
-      "value": 2,
-      "signature": "-pOzH7V25bOjY5zEuRFK2o4YbP_OZTx2bvAApbIDiiqUmVplbMK93RN6-OYczf8rdc8mfhumOnN4T1T9slFqBg"
-    },
-    "irs.no-balance": {
-      "commitment": "EtYxYq385ZI97wQnm6G4RfGsd-huRYDZqnPOGDCyr2U",
-      "blind": "zaM5Ysl7rZP0umw3NC-2OZWPdr5BZm75XCOGWeIeCwI",
-      "value": 1,
-      "signature": "wmGGqXMEFEMa9qTwcRtgQrC5HiPTfuoLGKtdUD_BdhXw87pdZIXP0OUvl-un-52iJLrR7nXEY4HPo4YaNhiSBA"
-    },
-    "va.veteran": {
-      "commitment": "mhCUcxw11Mz2ZxQokkrSNPvFSJY6S2fZapadrXVEvDs",
-      "blind": "xRy4KAxAwO29Mct5QVxDkPjOC3QinSQKuCXc_qojtwo",
-      "value": 0,
-      "signature": "fCVqJA9_qkrh_apNbtA80IRqOGmh5mGEWtRQKStNlGlkGUATdzzkpeXsRAR_EXoFWuZtZfFp-XJ-ID76WrOjDw"
-    },
-    "va.honorable": {
-      "commitment": "nrd7eailJXylU0AIGYP0rlUa9m-ewnKFbaw5qbhRbjs",
-      "blind": "rxHg0UnrVuixDRfECWO0b5Uu58JoE7ATK6qLwFc6CQg",
-      "value": 0,
-      "signature": "ovacUnMsE_iIPjY-fvzSSkhiVN4InMlLWPP6i0utehlyZKpeX0Q2ruHGAXviicvVENR1FWjAqYGwQmnP3aQHAA"
-    },
-    "va.rating": {
-      "commitment": "yN_JsegQAncgG3X594qASH8PdW5DzE_XXQ1RVcVqaQI",
-      "blind": "ta2npNBHE9IonxLI7JOU9tGyTSH2auSVzMwTiBX3UAg",
-      "value": 0,
-      "signature": "oJXKPdxcg1KDs61U05Y-5VoJ2ErszhN7iSq1GIxRZ00h7oO50xRiBsCsDz3C8uXwQCAfHcvifLcGrxQGQU6iDw"
-    },
-    "va.post-911": {
-      "commitment": "ypFKQGmmmKapocNIYPYmn-7BpmIKU0PcOrsb8S87MHo",
-      "blind": "5Pb6GI0nr1XGzOUdk_m-vN_mdepo7Rl1OYX7Ip0OzQY",
-      "value": 0,
-      "signature": "gDHaR41_9tL19ktAO-0K35ZJJ3aRcUkb5vLnXxiULVeUdvgdZpSEm5fDlW0vA3i_Qqoi6-hoXkWuCEn1ADAYAA"
-    },
-    "va.va-health": {
-      "commitment": "gjSIQRuEEiP11OdM0A4-zJ4F_jpVyj5nK7BWsHHKDQg",
-      "blind": "I327s0AyDJ5_t1EjkFqJXPN_eVmUnFUPnHNyOFPeEwg",
-      "value": 0,
-      "signature": "dK9Cw5a8TQH8uonGEwap9Mo-HaGNA44ua8bVB3eomkV42GYRzTJwiyRhumwJuK3dkeYybmB0tGVn1LQBqaMLAw"
-    },
-    "va.survivor": {
-      "commitment": "7qu0PvjdqmdSZep1HcKS_Y6gA__xb164neT_SehdtWU",
-      "blind": "O6Zn5p19j5Ff1_ULhLZwPEmdfuaNwqu0tgRbWsrjpgU",
-      "value": 1,
-      "signature": "4Aac-bj0rEvfCmp7TrU5qgDGhQS2ZcsAEzOzwNakHk0Xp0LfgjsXqv3a5rm_CsPvLDj23l481Re1XNtGjQNDAQ"
-    },
-    "ssa.ssi": {
-      "commitment": "KIL1ZEgDT3gO4BEEX6Rs-P_mKRWC7AF5LCwqcjOU0Vc",
-      "blind": "KksbMdpzS4RhORx_ahtAMq9Q0kGtSUWYnoMmoMEJUgo",
-      "value": 1,
-      "signature": "ykpqvNcHLOTa8IOlBeGku-3TcCMemc2j1WRdE5392h8culOJi_Y58xRInZucx9JCBBIp28cuCWUJXVvGpJt3AA"
-    },
-    "ssa.ssdi": {
-      "commitment": "NPkPYY-AEp0rYDZ8oA6ggPqV_LXiR2JAMAxrbKXEhz4",
-      "blind": "SiOqH16d54tfbs4TGL2AHrEvAlmanm8ktNwYxA-PjQQ",
-      "value": 0,
-      "signature": "Fk24mywsQ8k9Ykr5erp1tQ-3xR6QNZ00Q1KE7DI0SxrRzSUXx6VesX2AiOp45VNhktZQc4RFBj0qQGA4xtD0CA"
-    },
-    "ssa.retirement": {
-      "commitment": "erg9ywhN_IbRmLuIUOgjByuH9vtlBa6BIw6yI6fYaBk",
-      "blind": "H6clTITc3gDWRvyDZXJNxfVEzKW0zvs8wzZHyaYVmAc",
-      "value": 1,
-      "signature": "CF4VOIKH0c1Zxj1xfo9_TBWHCRHiiXzfzd9vaPZVajfY8TOLQozY2aumFeVGR_tuRBo-D5dQApSr7oq4MK7vCA"
-    },
-    "ssa.benefit": {
-      "commitment": "sgRhmbwXiOTqcC4JEKlQyjnHOy3XUIZNtmcriQMbpHM",
-      "blind": "kuaJYFKKE9WWVHEWdW4TrutvJ2awfPzX3WfEgiHgxgM",
-      "value": 1180,
-      "signature": "gsvGq7n1gbJLx6G2e03giBWRPVfxTZ3mgttdyA9sBTjmJR59XrIy7MnJXpbNfuVVlGAX1KIDyP8XKF1khBrIBw"
-    },
-    "ssa.ssn-match": {
-      "commitment": "lNrwPm3JAmaU2enNesKXMVcjEQZj9bVosTujU5deVw8",
-      "blind": "QyseBdROuQwU6bkIKw6s-X4WeLKtBkY0BNh0T8rGcws",
-      "value": 1,
-      "signature": "WtsBf94HhOm7E_SQPsCQESL4q8hWW9eeFzkHq_XW71BGGlsP4TCPuwowSQZg0TtIkaP6JuUb7txzygmbXwrBDg"
-    },
-    "ssa.payee": {
-      "commitment": "mI-96uEVQdD66zjcrMKtgfjHoOheyn0E1ywY4eTtQBA",
-      "blind": "MK0oHCO-mF7NiP1F43HLxPYtut-E3J0pI1Dr4o41bwc",
-      "value": 0,
-      "signature": "-AANgekPbL_YzkS9KFVI22mtdy4nrtXBAHWBKxyTn3AYQCf9hD7c83JWXMU7w7qPtrCWYyEan14W6bJdNCk8CQ"
-    }
+  "subject": "6NMxjmUgI7w",
+  "values": {
+    "login.age": 67,
+    "login.person": 1,
+    "irs.agi": 19840,
+    "irs.filed": 1,
+    "irs.household": 2,
+    "irs.no-balance": 1,
+    "va.veteran": 0,
+    "va.honorable": 0,
+    "va.rating": 0,
+    "va.post-911": 0,
+    "va.va-health": 0,
+    "va.survivor": 1,
+    "ssa.ssi": 1,
+    "ssa.ssdi": 0,
+    "ssa.retirement": 1,
+    "ssa.benefit": 1180,
+    "ssa.ssn-match": 1,
+    "ssa.payee": 0
   }
 }

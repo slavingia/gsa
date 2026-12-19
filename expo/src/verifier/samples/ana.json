@@ -1,41 +1,11 @@
 {
-  "subject": "0bsmPctcrUo",
-  "attributes": {
-    "login.age": {
-      "commitment": "GhDz_jfGiLcpCbyIgGelimfYN5y1FKOo69-cAw6M8lI",
-      "blind": "7-4qFH8ONcxYvoUlaM4_CCXc9Kuwl_DMDYFhpA07ggc",
-      "value": 35,
-      "signature": "6BH7JdUfh81UNIvfpap0QwHIJuYr46jzdz2mV8BOnBPgw524Rdjz1Wfv2ZGYDnOVZLksYgWn5CJJ1kRdfro2DQ"
-    },
-    "login.person": {
-      "commitment": "OJSov5T50lKkt6bXDF-JpV5r5yhKGnS0JANLql0XcyY",
-      "blind": "YvUosGatjYKvbdYk5WRv78XYrTHmglFM3J3o8sTYIgc",
-      "value": 1,
-      "signature": "FvQgZIaWcKmDBqZqIra531_2od6S-bM7hM3toh7yn3Nz339AmNksFWdV2rFQQY4KvtoHfiqVZ_W1Mf-JreRMDA"
-    },
-    "irs.agi": {
-      "commitment": "SlNJk-69VWOa61hneymbMFSRQDP7oOot8D851NrhxFU",
-      "blind": "Mtm8VcGte2Z1AqsGzEj1FMIMcyN9Ow01Kc_QmkFQNgc",
-      "value": 38200,
-      "signature": "wvhslSfg0rl1lA6UCoM2yfLlQJ1TqBWv0eLRIQPcxlS_kEL4T_76iUe7iD7mDb8VKXhq-tFAQwnka5wSzS9qAg"
-    },
-    "irs.filed": {
-      "commitment": "BNGHIUwSAhBEnVrxf8RZUk-BJwvBXYsnXpCOusYnSGE",
-      "blind": "pArr5ZQoteqDDquTE226JoB4BBuRw7XqkKQ5_9z--AU",
-      "value": 1,
-      "signature": "LpGgOy585GGIRK3wZGVrgNBZsIguBzoqExK68PHYPWtN0ufa7-cITYQi2lyT5R3q-VSayyqH_mLcXwkj1b_yAQ"
-    },
-    "irs.household": {
-      "commitment": "RpwGUnLBlR3RblIA2EVPWKmWfIuCWf87ltDcuwcoMUY",
-      "blind": "PyN2t3rHcXwXkrXaC4YRbPp9_FMtj4lJnhpxJy_LFAE",
-      "value": 2,
-      "signature": "dNEtDClDldogaJsLB58ps7foT7590QlDyWyZkYpePF8A8cNGlESFb_Tc-xmDGS7KEU2RO47-mv5wYXCT74wECQ"
-    },
-    "irs.no-balance": {
-      "commitment": "hkwNzpOsxKloiEzqADl4AHxiPWoWXepZmlgDsg2deg4",
-      "blind": "HfcLLP4EeBavTD2x05-ahlLZ9fT_cF4afzPagwqESgM",
-      "value": 0,
-      "signature": "HqPT_BUM_m0nTTZltmfBOpjenWQ4PB7hJPUA7CLclGSNudpa24f-3PczmRVwVvxTVqeSL15wgZIeceeCRYPBAA"
-    }
+  "subject": "fVv_ZQGENrY",
+  "values": {
+    "login.age": 35,
+    "login.person": 1,
+    "irs.agi": 38200,
+    "irs.filed": 1,
+    "irs.household": 2,
+    "irs.no-balance": 0
   }
 }

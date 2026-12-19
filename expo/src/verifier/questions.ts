@@ -1,12 +1,15 @@
 import type { PersonaId } from '../data';
 import { utf8 } from '../online/b64';
-import { AGENCIES, attributeBits, attributeKey, dollars, fact, lineLabel, type AgencyId, type Fact, type FactId, type Line } from './facts';
+import { AGENCIES, attributeBits, attributeKey, dollars, fact, freshness, lineLabel, type AgencyId, type Fact, type FactId, type Line } from './facts';
 
 export { dollars } from './facts';
 
 export type Question = { fact: FactId; limit?: number; under?: boolean };
 
 export const CAP = 4;
+export const LINES = 2;
+export const heavy = (q: Question) => fact(q.fact).shape === 'threshold' || !!freshness(fact(q.fact)).until;
+export const fits = (questions: Question[]) => questions.length <= CAP && questions.filter(heavy).length <= LINES;
 export const grant = 'Cinder Mill trades training grant';
 
 export function ask(id: FactId, line = 0): Question {
@@ -78,12 +81,9 @@ export function matches(q: Question, value: number) {
   return q.under ? value < q.limit! : value >= q.limit!;
 }
 
-export function signingInput(agency: AgencyId, attribute: string, bits: number, subject: string, commitment: string) {
-  return utf8(JSON.stringify(['Login sample / attribute / v2', agency, attribute, bits, subject, commitment]));
-}
-
-export function attributeInput(f: Fact, subject: string, commitment: string) {
-  return signingInput(f.agency, f.field, attributeBits(f), subject, commitment);
+export function factHeader(f: Fact) {
+  const { window = 0, until = false } = freshness(f);
+  return utf8(JSON.stringify(['Login sample / fact / v3', f.agency, f.field, attributeBits(f), window, until]));
 }
 
 export type Request = {
@@ -97,8 +97,7 @@ export type Request = {
   questions: Question[];
 };
 
-export type Attestation = { commitment: string; signature: string };
-export type Attribute = Attestation & { value: number; blind: string };
+export type Attribute = { value: number; attested: number; until?: number; signature: string };
 export type Records = { subject: string; attributes: Record<string, Attribute> };
 export type Answer = { question: Question; result: boolean | null; value?: number };
 export type History = { role: 'asked' | 'answered' | 'prepared'; asker: PersonaId; answers: Answer[] };

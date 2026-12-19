@@ -1,7 +1,22 @@
 {
-  "login": "liI4-X5wXcd4VYQiKzyqOs12ysyl9tKXJzKBZos7AA0",
-  "irs": "1bkZbcR2am_KrR-R_GXXp1gGQiNwNmBuOySBPpxLIgs",
-  "va": "OzOEEQzFDRTTBHCqxg83QmYaJ54vZUfiNCLyd0nU_gg",
-  "ssa": "a3Le0GINoDmLsfL-i9pDyCvUOUUv2zZ9-mqApHNexQ4",
-  "dod": "oFMiUAsmNThFZHIP3RNtWQM9XpmKsTC9CLPJSK5wlAg"
+  "login": {
+    "bbs": "a-xHvAUJCdZTui81f7nzwjKC-XPcpF-_4GmPmCyllxQ",
+    "transport": "aKQFEouimor-ckIxMsYPDxLp7WpLXQ6HvHQqRxIBFnc"
+  },
+  "irs": {
+    "bbs": "FtmxPxtDdb5-hOqPMYwhaxRMHSIkdyo2M4HdzCJRTro",
+    "transport": "RJu7H5B6NLcBghA43N72DXn8Jzf4cLU--xmGFzeWkEU"
+  },
+  "va": {
+    "bbs": "D6cuuncgkMbJMsbE0bHZ_6QJyHdZnlq2BgCGoFCL8eI",
+    "transport": "OwjaNWuxUu4J4JHWD4zmhU31jhTbcmBsNGkGylHcw20"
+  },
+  "ssa": {
+    "bbs": "B5w4gFsMwd3nky0KEKitujK36vP6u_9-lW6MbsZWykE",
+    "transport": "WgTfcmet6TbPIIQVKmYZtyViKMe1c0EW-ZxJm2WkI2M"
+  },
+  "dod": {
+    "bbs": "WBwuhS3IRFE3ED16K4Y9-k5raUoBzJsY8oisTNgtxac",
+    "transport": "Q54jUgU5GexpiwFwyUQOKSbTyIvOoHIXU39rFVxtuBI"
+  }
 }

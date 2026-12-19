@@ -102,6 +102,42 @@ export function fact(id: FactId) {
 }
 
 export const factByCode = (code: number) => byCode.get(code);
+
+export type Freshness = { window?: number; until?: true; why: string };
+
+const FRESH: Record<string, Freshness> = {
+  'login.age': { window: 31, why: 'Age in whole years changes on a birthday' },
+  'login.person': { until: true, why: 'Verification lapses on a set date' },
+  'irs.agi': { why: 'A filed figure for a closed year' },
+  'irs.filed': { why: 'A filed return stays filed' },
+  'irs.household': { why: 'A filed figure for a closed year' },
+  'irs.no-balance': { window: 30, why: 'A balance can appear any month' },
+  'va.veteran': { why: 'Past service does not change' },
+  'va.honorable': { why: 'A discharge is rarely changed' },
+  'va.rating': { window: 90, why: 'Ratings are re-evaluated' },
+  'va.post-911': { why: 'Past service does not change' },
+  'va.va-health': { window: 90, why: 'Enrollment can end' },
+  'va.survivor': { window: 90, why: 'Survivor benefits can end' },
+  'ssa.ssi': { window: 35, why: 'Paid monthly and can stop' },
+  'ssa.ssdi': { window: 35, why: 'Paid monthly and can stop' },
+  'ssa.retirement': { window: 35, why: 'Paid monthly and can stop' },
+  'ssa.benefit': { window: 35, why: 'The amount changes with each adjustment' },
+  'ssa.ssn-match': { why: 'A number and name on file' },
+  'ssa.payee': { window: 90, why: 'A payee can be replaced' },
+  'dod.active': { window: 30, why: 'Duty status changes' },
+  'dod.dependent': { window: 30, why: 'Dependent status changes' },
+  'dod.reserve': { window: 30, why: 'Duty status changes' },
+  'dod.retired': { why: 'Retirement is permanent' },
+};
+
+export function freshness(f: Fact): Freshness {
+  const found = FRESH[`${f.agency}.${f.attribute}`];
+  if (!found) throw new Error('No freshness rule');
+  return found;
+}
+
+export const DAY = 86400000;
+export const dayOf = (ms: number) => Math.floor(ms / DAY);
 export const factsFrom = (agency: AgencyId) => FACTS.filter((f) => f.agency === agency);
 export const attributeKey = (f: Fact) => `${f.agency}.${f.attribute}`;
 export const attributeBits = (f: Fact) => (f.shape === 'status' ? 1 : f.bits);

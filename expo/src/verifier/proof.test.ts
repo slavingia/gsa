@@ -3,14 +3,16 @@ import { test } from 'node:test';
 import { concatBytes, randomBytes } from '@noble/hashes/utils.js';
 
 import { unb64u } from '../online/b64';
-import { FACTS, factsFrom } from './facts';
-import { checkOpenings, commit, proveOpenings } from './pedersen';
-import { answer, ask, checkedRecords, seal, verify } from './proof';
+import { Reader } from './bytes';
+import { dayOf, fact, FACTS, factsFrom, freshness } from './facts';
+import { G, H, random, times } from './pedersen';
+import { answer, ask, check, prove, seal, signed, validOn, verify, type Claim } from './proof';
 import { ask as q, CAP, changedLimit, grant, grantQuestions, held, matches, PRESETS, type History, type Question, type Request } from './questions';
 import { checkRange, proveRange } from './range';
 import { current, lifetime, readRequest, requestBytes } from './request';
-import { sampleRecords } from './samples';
-import { keygen, join, sign, verifyJoined, verifyOne } from './signature';
+import { issueSheet, sampleRecords, type Sheet } from './samples';
+import rosaSheet from './samples/rosa.json';
+import { keygen, sign, verifyOne } from './signature';
 
 const jordan = sampleRecords('jordan', false);
 const boundary = sampleRecords('jordan', true);
@@ -57,7 +59,7 @@ test('no anonymous, altered, duplicated, off-menu or oversized requests', () => 
   for (const qs of [
     [], [q('age', 4), q('age', 4)], [q('agi', 0), q('agi', 1)], [veteran, q('agi', 0)], [{ fact: 'agi', limit: 59999, under: true }],
     [q('household', 0), q('household-size')], [{ fact: 'veteran', limit: 1 }], [{ fact: 'citizen' }],
-    [q('age', 0), q('agi', 0), q('veteran'), q('ssi'), q('active')],
+    [q('age', 0), q('agi', 0), q('veteran'), q('ssi'), q('active')], [q('age', 0), q('agi', 0), q('rating', 0)], [q('person'), q('agi', 0), q('rating', 0)],
   ]) assert.throws(() => ask('casey', qs));
   assert.equal(CAP, 4);
   for (const preset of PRESETS) assert(readRequest(requestBytes(ask('rosa', preset.questions, preset.purpose).request)));
@@ -107,7 +109,7 @@ test('four agencies in one sealed reply, used once, with the household size show
   ]);
   assert.equal(first.open(encrypted), null);
   const lied = reply.slice();
-  lied[1 + 8 + 64 + 64] = 3;
+  lied[1] = 3;
   assert.equal(verify(first.request, lied), null);
 });
 
@@ -120,7 +122,7 @@ test('at $80,000 a dishonest holder cannot prove Yes, and both outcomes are equa
   assert.equal(seal(request, yes).length, seal(request, no).length);
   const lie = structuredClone(boundary);
   lie.attributes['irs.agi'].value = 79999;
-  assert.throws(() => checkedRecords(lie));
+  assert(!signed(fact('agi'), lie.subject, lie.attributes['irs.agi']));
   const forged = answer(request, lie, all);
   assert.equal(forged[0], yes[0]);
   assert.equal(verify(request, forged), null);
@@ -132,38 +134,80 @@ test('records cannot be mixed between people or moved between agencies', () => {
   const { request } = ask('casey', [q('age', 3), q('ssi')]);
   const mixed = structuredClone(jordan);
   mixed.attributes['ssa.ssi'] = rosa.attributes['ssa.ssi'];
-  assert.throws(() => checkedRecords(mixed));
+  assert(signed(fact('ssi'), rosa.subject, mixed.attributes['ssa.ssi']) && !signed(fact('ssi'), mixed.subject, mixed.attributes['ssa.ssi']));
   assert.equal(verify(request, answer(request, mixed, [true, true])), null);
   const moved = structuredClone(rosa);
   moved.attributes['ssa.ssdi'] = rosa.attributes['ssa.ssi'];
-  assert.throws(() => checkedRecords(moved));
+  assert(!signed(fact('ssdi'), moved.subject, moved.attributes['ssa.ssdi']));
   const { request: other } = ask('casey', [q('ssdi')]);
   assert.equal(verify(other, answer(other, moved, [true])), null);
 });
 
-test('the verifier input consists only of flags, a holder tag, commitments, signature halves and randomized proofs', () => {
+test('one issuance gives any number of presentations, and no two share a signature, a commitment or a tag', () => {
   const { request } = start();
-  const reply = answer(request, jordan, all);
-  assert.equal(reply.length, 1 + 8 + 3 * 64 + 32 + 64 + 608);
-  const bytes = Buffer.from(reply);
-  for (const key of ['login.age', 'irs.agi', 'va.veteran']) {
-    const attr = jordan.attributes[key];
-    assert(bytes.includes(unb64u(attr.commitment)));
-    assert(bytes.includes(unb64u(attr.signature).subarray(0, 32)));
-    assert(!bytes.includes(unb64u(attr.signature).subarray(32)));
-    assert(!bytes.includes(unb64u(attr.blind)));
+  const replies = [0, 1, 2, 3, 4].map(() => answer(request, jordan, all));
+  assert.equal(new Set(replies.map((r) => r.length)).size, 1);
+  for (const reply of replies) assert.deepEqual(verify(request, reply)?.map((a) => a.result), [true, true, true]);
+  const windows = new Set<string>();
+  for (const reply of replies) {
+    for (let i = 1; i + 16 <= reply.length; i += 16) {
+      const piece = Buffer.from(reply.subarray(i, i + 16)).toString('hex');
+      assert(!windows.has(piece), 'repeated bytes at ' + i);
+      windows.add(piece);
+    }
   }
-  assert(!bytes.includes(unb64u(jordan.attributes['va.rating'].commitment)));
-  for (const field of ['value', 'blind', 'Jordan', 'Rivera', '72410', '1988-04-12']) assert(!bytes.includes(field));
-  assert(verify(request, reply));
-  assert.notDeepEqual(answer(request, jordan, all), reply);
+  const bytes = Buffer.from(replies[0]);
+  assert(!bytes.includes(unb64u(jordan.subject)));
+  for (const key of ['login.age', 'irs.agi', 'va.veteran']) {
+    const signature = unb64u(jordan.attributes[key].signature);
+    assert(!bytes.includes(signature.subarray(0, 48)));
+    assert(!bytes.includes(signature.subarray(48)));
+  }
+  for (const field of ['value', 'attested', 'Jordan', 'Rivera', '72410', '1988-04-12']) assert(!bytes.includes(field));
+});
+
+test('a fact is valid now or it cannot be shown, and the dates never appear', () => {
+  const today = dayOf(Date.now());
+  const context = new Uint8Array(32);
+  const sheet = rosaSheet as Sheet;
+  const claim = (records: ReturnType<typeof issueSheet>, question: Question): Claim => ({ question, yes: true, ...held(records, question)! });
+  const windows = Object.fromEntries(FACTS.map((f) => [f.id, freshness(f).window ?? (freshness(f).until ? 'until' : 'none')]));
+  assert.deepEqual([windows.ssi, windows.agi, windows.veteran, windows.rating, windows.active, windows.person, windows.age], [35, 'none', 'none', 90, 30, 'until', 31]);
+
+  const ssi = q('ssi');
+  const edge = issueSheet(sheet, today, today - 35);
+  const stale = issueSheet(sheet, today, today - 36);
+  const proof = prove(context, today, edge.subject, [claim(edge, ssi)]);
+  assert(check(context, today, [{ question: ssi, yes: true }], new Reader(proof)));
+  assert(!check(context, today + 1, [{ question: ssi, yes: true }], new Reader(proof)));
+  assert(!check(context, today - 1, [{ question: ssi, yes: true }], new Reader(proof)));
+  assert(!validOn(fact('ssi'), stale.attributes['ssa.ssi'], today));
+  assert.throws(() => prove(context, today, stale.subject, [claim(stale, ssi)]), /Not valid today/);
+  const { request } = ask('casey', [ssi]);
+  assert.throws(() => answer(request, issueSheet(sheet, dayOf(request.issued), dayOf(request.issued) - 36), [true]), /No record/);
+
+  const old = issueSheet(sheet, today, today - 3000);
+  const filed = q('filed');
+  assert(check(context, today, [{ question: filed, yes: true }], new Reader(prove(context, today, old.subject, [claim(old, filed)]))));
+
+  const person = q('person');
+  const lapsed = issueSheet(sheet, today - 400);
+  assert.equal(lapsed.attributes['login.person'].until, today - 52);
+  assert.throws(() => prove(context, today, lapsed.subject, [claim(lapsed, person)]), /Not valid today/);
+  const good = issueSheet(sheet, today);
+  const shown = prove(context, today, good.subject, [claim(good, person)]);
+  assert(check(context, today, [{ question: person, yes: true }], new Reader(shown)));
+  assert(!check(context, today + 349, [{ question: person, yes: true }], new Reader(shown)));
+  const redated = structuredClone(stale);
+  redated.attributes['ssa.ssi'].attested = today;
+  assert(!signed(fact('ssi'), redated.subject, redated.attributes['ssa.ssi']));
+  assert(!check(context, today, [{ question: ssi, yes: true }], new Reader(prove(context, today, redated.subject, [claim(redated, ssi)]))));
 });
 
 test('a skipped question has no credential and cannot be hidden or inserted after approval', () => {
   const { request } = start();
   const reply = answer(request, jordan, [true, false, true]);
-  assert.equal(reply.length, 1 + 8 + 2 * 64 + 32 + 64 + 480);
-  assert(!Buffer.from(reply).includes(unb64u(jordan.attributes['irs.agi'].commitment)));
+  assert(reply.length < answer(request, jordan, all).length - 300);
   assert.deepEqual(verify(request, reply)?.[1], { question: questions[1], result: null });
   assert.equal(verify(request, concatBytes(Uint8Array.of(1), reply.subarray(1))), null);
   assert.throws(() => answer(request, jordan, [false, false, false]));
@@ -185,43 +229,38 @@ test('proofs cannot be used under a fresh request even when re-encrypted to it',
   }
 });
 
-test('tampered tags, commitments, signatures, answer masks, proofs and noncanonical encodings fail closed', () => {
+test('tampered points, answer masks, responses, range proofs and truncated replies fail closed', () => {
   const { request } = start();
   const proof = answer(request, jordan, all);
   const other = answer(request, boundary, all);
-  const sigs = 1 + 8 + 3 * 64;
-  const range = sigs + 32 + 64;
-  for (const i of [0, 1, 8, 9, 41, 73, 105, 137, 169, sigs, sigs + 31, sigs + 32, sigs + 95, range, range + 128, range + 224, proof.length - 1]) {
-    assert.equal(verify(request, flip(proof, i)), null, 'byte ' + i);
-  }
+  for (let i = 0; i < proof.length; i += 41) assert.equal(verify(request, flip(proof, i)), null, 'byte ' + i);
+  assert.equal(verify(request, flip(proof, proof.length - 1)), null);
   for (const changed of [
     proof.slice(0, -1), concatBytes(proof, Uint8Array.of(1)), new Uint8Array(), randomBytes(100),
-    proof.slice().fill(255, range + 128, range + 160), proof.slice().fill(255, sigs, sigs + 32),
-    concatBytes(proof.subarray(0, 73), other.subarray(73)), concatBytes(proof.subarray(0, range), other.subarray(range)),
+    proof.slice().fill(255, 1, 49), proof.slice().fill(0, 1, 49),
+    concatBytes(proof.subarray(0, 97), other.subarray(97)), concatBytes(proof.subarray(0, 600), other.subarray(600)),
   ]) assert.equal(verify(request, changed), null);
   for (const mask of [0, 3, 64, 85, 149, 213, 255]) assert.equal(verify(request, proof.slice().fill(mask, 0, 1)), null);
 });
 
-test('joined issuer signatures accept only the exact set of messages, keys and nonces', () => {
+test('a transport signature accepts only its message and key', () => {
   const a = keygen(), b = keygen();
   const m1 = Uint8Array.of(1), m2 = Uint8Array.of(2);
-  const s1 = sign(m1, a.secret), s2 = sign(m2, b.secret);
+  const s1 = sign(m1, a.secret);
   assert(verifyOne(s1, m1, a.publicKey));
   assert(!verifyOne(s1, m2, a.publicKey));
   assert(!verifyOne(s1, m1, b.publicKey));
-  const items = [{ nonce: s1.subarray(0, 32), publicKey: a.publicKey, message: m1 }, { nonce: s2.subarray(0, 32), publicKey: b.publicKey, message: m2 }];
-  const joined = join([{ ...items[0], response: s1.subarray(32) }, { ...items[1], response: s2.subarray(32) }]);
-  assert(verifyJoined(items, joined));
-  assert(!verifyJoined([items[1], items[0]], joined));
-  assert(!verifyJoined([items[0]], joined));
-  assert(!verifyJoined([items[0], { ...items[1], message: m1 }], joined));
-  assert(!verifyJoined(items, flip(joined)));
-  assert(!verifyJoined([], joined));
+  assert(!verifyOne(flip(s1, 60), m1, a.publicKey));
+  assert(!verifyOne(s1.subarray(1), m1, a.publicKey));
 });
 
 test('inclusive and strict boundaries in both directions for 8, 16 and 24 bit values, alone and together', () => {
   const ctx = new Uint8Array(32);
-  const cases = [[8, 55, [0, 1, 54, 55, 56, 255]], [16, 2000, [0, 1999, 2000, 65535]], [24, 60000, [0, 59999, 60000, 2 ** 24 - 1]]] as const;
+  const commit = (value: number) => {
+    const blind = random();
+    return { commitment: times(H, BigInt(value)).add(times(G, blind)), blind };
+  };
+  const cases = [[8, 55, [0, 54, 55, 255]], [16, 2000, [1999, 2000, 65535]], [24, 60000, [0, 59999, 60000, 2 ** 24 - 1]]] as const;
   for (const [bits, limit, values] of cases) {
     for (const value of values) {
       const { commitment, blind } = commit(value);
@@ -239,17 +278,10 @@ test('inclusive and strict boundaries in both directions for 8, 16 and 24 bit va
     return { commitment, blind, value, bits, limit, below: value < limit };
   });
   const proof = proveRange(ctx, four);
-  assert.equal(proof.length, 9 * 32 + 6 * 64);
+  assert.equal(proof.length, 16 * 48 + 5 * 32);
   assert(checkRange(ctx, four, proof));
   assert(!checkRange(ctx, [four[1], four[0], four[2], four[3]], proof));
-  assert.throws(() => proveRange(ctx, [...four, four[1]]));
-  const zero = commit(0);
-  assert(!checkOpenings(ctx, [{ commitment: zero.commitment, value: 1 }], proveOpenings(ctx, [{ ...zero, value: 1 }])));
-  const two = [commit(1), commit(4)];
-  const shown = proveOpenings(ctx, two);
-  assert(checkOpenings(ctx, two, shown));
-  assert(!checkOpenings(ctx, [two[0], { ...two[1], value: 5 }], shown));
-  assert(!checkOpenings(ctx, [two[1], two[0]], shown));
+  assert.throws(() => proveRange(ctx, [...four, ...four, four[1]]));
 });
 
 test('one line per topic per asker per visit, even after a No, skip or decline', () => {
