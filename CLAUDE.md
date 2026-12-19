@@ -119,6 +119,16 @@ See [measurements, assumptions and marks](.github/pr/verify/SOURCES.md#shape-and
 - Native push is written and has never run: `notify/native.mjs`, `expo/src/notify/native.ts` and `plugins/with-notify.js`, on only with `NOTIFY_NATIVE=1` and `EXPO_PUBLIC_NOTIFY_NATIVE=1`.
 - A notification is never the only notice of a deadline, and nothing may say or imply that Login.gov, GSA, an agency, Apple or Google has agreed to any of this. Sample notices are about a refund to claim, a passport and a benefit review. Check with `--case notices`.
 
+### The gateway
+
+- `gateway/` puts Login.gov sign-in in front of a site without changing the site. `docs/gateway/README.md` is its design, with sources and what it does not solve, and `examples/town-site/` is an invented city's site behind it. Keep the three in step, keep `gateway/` dependency-free and keep its tests passing (`node --test`, also run by `npm test` in `expo/`).
+- `core.mjs` is the decision for every request and uses only `fetch` and Web Crypto, because `server.mjs` (Node) and `worker.mjs` (a Worker) both run it. Do not import a `node:` module there. `keys.mjs` has the same rule for `makeKeys`, so it can run in a browser.
+- The rules the tests hold: a path with no rule needs a sign-in; an address a server could read two ways is refused; anything a visitor sends named `Login-Gateway-*` is removed; a public page is told nothing about who is looking; a return from Login.gov counts only in the browser that began it; an ID token is checked for signature, issuer, audience, expiry, nonce and both hashes; a lower level than was asked for is refused; a response that carried the header is never left cacheable; a person returns only to a path on the same site; the log holds a method, a path and a status. A Social Security number scope is refused at start-up. Do not loosen one of these to make something work.
+- The gateway proves itself to Login.gov with `private_key_jwt`, as Login.gov requires. Do not add a client secret.
+- `mock-login.mjs` stands in for Login.gov. It follows the pages at developers.login.gov/oidc/ and refuses what they say Login.gov refuses. When those pages change, change the mock and then the gateway. It must say on its page that it is not Login.gov.
+- Never commit a key. `keys.mjs` refuses to write inside the repository, and `gateway/.gitignore` covers `.dev.vars`.
+- What has been run: the tests, the demo in a browser, and the Worker in workerd under `wrangler dev`. It has never signed anyone in at Login.gov or its sandbox and has never been deployed. Say so wherever the gateway is described, and do not say or imply that Login.gov, GSA, a city, Cloudflare or Akamai has agreed to any of it.
+
 ## Pull requests
 
 Any PR that changes how a screen or the page looks puts before and after screenshots in the PR description itself, not only in the diff.
