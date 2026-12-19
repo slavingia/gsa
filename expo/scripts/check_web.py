@@ -13,6 +13,7 @@ Pass --shots to keep screenshots. Run --help to list the available cases.
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import io
 import os
@@ -5249,6 +5250,48 @@ def need_cases(w: Wallet):
         expect(camera.get_by_text("Harlow County energy help")).to_be_visible()
         expect(camera.get_by_text("Receives retirement benefits")).to_be_visible()
         camera.close()
+
+        close_pair(w, others)
+        others = []
+        app = "https://apps.example/irs/"
+        page.route(app + "**", lambda route: route.fulfill(content_type="text/html", body="<!doctype html><title>Another app</title><p>An agency’s own app would open here.</p>"))
+
+        def leave():
+            press("Open the IRS app")
+            page.wait_for_url(app + "?ask=*")
+            text = page.url.split("?ask=")[1]
+            ask = base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+            w.expect("the request is version 1 for the IRS", list(ask[:2]), [1, 1])
+            w.expect("it asks for household size and income", list(ask[26:29]), [2, 6, 3])
+            w.expect("it returns to this app", ask[30:].decode(), w.url)
+            return ask[2:18]
+
+        def back(reply):
+            page.goto(w.url + "#back=" + base64.urlsafe_b64encode(reply).decode().rstrip("="))
+            w.see("Harlow County benefits office asks for this")
+            w.expect("the return is taken out of the address", "#" in page.url, False)
+
+        try:
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.goto(w.url + "?need=" + ENERGY + "&irs-app=" + app)
+            w.see("What to bring · Concept, sample data")
+            press("Open the Login.gov app")
+            w.see("0 of 2 agencies answered")
+            back(bytes([2, 1, 1]) + leave())
+            w.see("0 of 2 agencies answered")
+            w.see("Step 1 of 2. You approve in each agency’s app.")
+            w.step("cancelled in another app, the row stays open", 400, marked=True)
+            back(bytes([2, 1, 3]) + leave() + bytes(80))
+            w.see("That didn’t come from the IRS app for this request. Nothing was added.")
+            w.see("0 of 2 agencies answered")
+            w.step("a forged return from another app is refused", 400, marked=True)
+            page.goto(w.url + "?start=desk&irs-app=" + app)
+            press("Show what you need")
+            page.get_by_role("button", name="SNAP").click()
+            w.see(f"{len(app) + len('?need=1.2.1.d.6_3p130')} characters. It says what is asked and holds nothing about you. Paper records are welcome too.")
+        finally:
+            page.unroute(app + "**")
+            page.evaluate("sessionStorage.clear()")
     finally:
         close_pair(w, others)
 

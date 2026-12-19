@@ -6,14 +6,16 @@ import { PROGRAMS, standing } from './programs';
 import { sampleRecords } from './samples';
 
 export function useRecords() {
-  const { personaId, scenario } = useWallet();
+  const { personaId, scenario, received, absent } = useWallet();
   return useMemo(() => {
     try {
-      return sampleRecords(personaId, scenario === 'answer-no');
+      const records = sampleRecords(personaId, scenario === 'answer-no');
+      const kept = Object.entries(records.attributes).filter(([key]) => !absent.some((agency) => key.startsWith(agency + '.')));
+      return { ...records, attributes: { ...Object.fromEntries(kept), ...received } };
     } catch {
       return null;
     }
-  }, [personaId, scenario]);
+  }, [personaId, scenario, received, absent]);
 }
 
 export function attributesFrom(agency: AgencyId) {

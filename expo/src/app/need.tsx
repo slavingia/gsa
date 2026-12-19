@@ -6,6 +6,7 @@ import { Action, Body, gray, ink, Page, Title } from '../components/portal/page'
 import { Txt } from '../components/ui';
 import { useWallet } from '../store';
 import { type } from '../theme';
+import { agencyApp } from '../verifier/apps';
 import { ClipCard, clipLabel } from '../verifier/clip';
 import { AGENCIES } from '../verifier/facts';
 import { agenciesOf, appName, itemFact, itemLabel, needFor, opens, readNeed } from '../verifier/need';
@@ -42,6 +43,7 @@ export default function NeedPage() {
   const to = opens(routes);
   const direct = to.app === 'agency' && program ? to.agency : null;
   const installed = direct && apps.includes(direct);
+  const own = installed ? agencyApp(direct) : null;
   const several = agenciesOf(routes).length > 1;
   const login = apps.includes('login');
   if (card) {
@@ -73,8 +75,8 @@ export default function NeedPage() {
           </View>
         ))}
         {program && !listed ? <Body small>{`This code lists something different from the usual ${program.name} requirements. The usual list is shown.`}</Body> : null}
-        {direct ? <Action label={installed ? `Open the ${appName(direct)}` : clipLabel(direct)} onPress={() => router.replace({ pathname: '/agency', params: { agency: direct, direct: '1' } })} /> : null}
-        {direct ? <Body small>{installed ? `Everything here comes from ${AGENCIES[direct].name}, so its own app can make the proof. In this concept the ${appName(direct)} is a stand-in.`
+        {direct ? <Action label={installed ? `Open the ${appName(direct)}` : clipLabel(direct)} onPress={() => (own ? location.assign(`${own}?need=${errand!.need}`) : router.replace({ pathname: '/agency', params: { agency: direct, direct: '1' } }))} /> : null}
+        {direct ? <Body small>{installed ? `Everything here comes from ${AGENCIES[direct].name}, so its own app can make the proof.${own ? '' : ` In this concept the ${appName(direct)} is a stand-in.`}`
           : `Everything here comes from ${AGENCIES[direct].name}. Its app isn’t on this phone, so a small part of it opens instead. Nothing to install.`}</Body> : null}
         {program ? <Action outline={!!direct} label={direct ? 'Use Login.gov instead' : login ? 'Open the Login.gov app' : 'Open Login.gov'} onPress={() => (login ? router.replace('/checklist') : setCard(true))} /> : <Action label="Open Your proofs" onPress={proofs} />}
         {program && !login ? <Body small>The Login.gov app isn’t on this phone, so a small part of it opens instead. Nothing to install.</Body> : null}

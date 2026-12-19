@@ -17,8 +17,10 @@ import { options, type Method } from './proof/options';
 import { UNLOCK } from './unlock';
 import { readFragment } from './verifier/bundle';
 import { AGENCIES, type AgencyId } from './verifier/facts';
-import { readReturn, type Ask as AgencyAsk } from './verifier/handoff';
-import type { Answer, History, Request } from './verifier/questions';
+import { askBytes, askLink, readAsk, readBack, readReturn, type Ask as AgencyAsk } from './verifier/handoff';
+import { agencyApp } from './verifier/apps';
+import { b64u, unb64u } from './online/b64';
+import type { Answer, Attribute, History, Request } from './verifier/questions';
 
 export type Ended = { text: string; undo: () => void };
 
@@ -102,6 +104,8 @@ type State = {
   incoming: { request: Request; choices?: boolean[] } | null;
   facts: AgencyId[];
   apps: AgencyId[];
+  received: Record<string, Attribute>;
+  absent: AgencyId[];
   errand: Errand | null;
   renewal: Renewal | null;
   /** What agencies sent through Login.gov, newest first, and the ones the person has looked at. */
@@ -137,6 +141,8 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     incoming: null,
     facts: proof ? (chosen.person === personaId ? chosen.facts : undefined) ?? ['login', 'irs', 'va', 'ssa', 'dod'] : [],
     apps: (chosen.person === personaId ? chosen.apps : undefined) ?? ['login', 'irs', 'va', 'ssa'],
+    received: {},
+    absent: [],
     errand: proof && (arrivedNeed || chosen.lands === '/need') && chosen.person === personaId ? { need: arrivedNeed ?? DEFAULT_NEED, ask: null, refused: null } : null,
     renewal: proof && PERSONAS[personaId].review
       ? { records: keep?.renewal?.records ?? chosen.records ?? 'agree', change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && chosen.alert === true }
@@ -196,6 +202,8 @@ let receipt: Promise<IncomeProof | Outcome> | undefined;
     receipt = Promise.resolve('invalid');
   }
 }
+
+const ERRAND = 'login-sample-errand';
 
 export const resumingIncome = !!receipt;
 
@@ -307,6 +315,18 @@ export function askAgency(ask: AgencyAsk) {
   if (state.errand) set({ ...state, errand: { ...state.errand, ask, refused: null } });
 }
 
+export function leaveForAgency(ask: AgencyAsk) {
+  const app = agencyApp(ask.agency);
+  if (!app || !state.errand) return false;
+  try {
+    sessionStorage.setItem(ERRAND, JSON.stringify({ wallet: { ...state, errand: { ...state.errand, ask: null } }, sequence, ask: b64u(askBytes(ask)) }));
+    location.assign(askLink(app, ask));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function returnFromAgency(bytes: Uint8Array | null) {
   const errand = state.errand;
   if (!errand?.ask) return;
@@ -315,7 +335,9 @@ export function returnFromAgency(bytes: Uint8Array | null) {
   const back = bytes ? readReturn(bytes, ask) : { ok: false as const };
   const refused = !back.ok ? `That didn’t come from the ${name} app for this request. Nothing was added.`
     : back.status === 'refused' ? `The ${name} app couldn’t answer this request. Nothing was added.` : null;
-  set({ ...state, errand: { ...errand, ask: null, refused } });
+  const received = back.ok && back.status === 'facts' ? { ...state.received, ...back.attributes } : state.received;
+  const absent = back.ok && back.status === 'none' ? [...state.absent, ask.agency] : state.absent;
+  set({ ...state, received, absent, errand: { ...errand, ask: null, refused } });
   if (back.ok && back.status === 'facts') addFacts(ask.agency, Object.keys(back.attributes).length);
   if (back.ok && back.status === 'none') addFacts(ask.agency, 0);
 }
@@ -899,3 +921,31 @@ export function setAlerts(change: (alerts: Alerts) => Alerts) {
 }
 
 export const alertsNow = () => state.alerts;
+
+function resumeErrand() {
+  if (typeof location !== 'undefined' && typeof sessionStorage !== 'undefined') {
+    try {
+      const record = sessionStorage.getItem(ERRAND);
+      const back = readBack(location.hash);
+      if (record && back) {
+        sessionStorage.removeItem(ERRAND);
+        history.replaceState(history.state, '', location.pathname + location.search);
+        const saved: { wallet: State; sequence: number; ask: string } = JSON.parse(record);
+        const ask = readAsk(unb64u(saved.ask));
+        const wallet = saved.wallet;
+        if (ask && Number.isSafeInteger(saved.sequence) && wallet?.surface === 'wallet' && wallet.proof && wallet.errand &&
+            Object.hasOwn(PERSONAS, wallet.personaId) && Array.isArray(wallet.facts) && Array.isArray(wallet.log)) {
+          chosen = scenarioFor(wallet.scenario);
+          state = { ...wallet, errand: { ...wallet.errand, ask, refused: null } };
+          sequence = saved.sequence;
+          returnFromAgency(back);
+          landing = '/checklist';
+          return true;
+        }
+      }
+    } catch {}
+  }
+  return false;
+}
+
+export const resumingErrand = resumeErrand();

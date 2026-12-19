@@ -23,7 +23,7 @@ import { RecordTransfer } from '../records/transfer';
 import { loadSounds } from '../feel';
 import { Arrivals } from '../notify/inbox';
 import { FrameContext } from '../frame';
-import { advanceHandoff, changeHandoff, clearShowing, namedStart, replayOpening, resumingIncome, useWallet } from '../store';
+import { advanceHandoff, changeHandoff, clearShowing, namedStart, replayOpening, resumingErrand, resumingIncome, useWallet } from '../store';
 import { C } from '../theme';
 
 // Keep the splash up until the typeface is ready, so the first frame is the real one.
@@ -89,7 +89,7 @@ function WalletFrame() {
 
 function Opening() {
   const { handoff } = useWallet();
-  const [opened, setOpened] = useState(resumingIncome);
+  const [opened, setOpened] = useState(resumingIncome || resumingErrand);
   useEffect(() => {
     if (!handoff?.request || ['sending', 'expired', 'failed'].includes(handoff.step)) return;
     const timer = setTimeout(() => changeHandoff(handoff, 'expired'), (handoff.request.iat + 300) * 1000 - Date.now());

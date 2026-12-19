@@ -8,7 +8,8 @@ import { arrivedProof } from '../store';
 import { type } from '../theme';
 import { checkProof, deskBytes, deskCode, shown, type Checked, type Desk } from '../verifier/bundle';
 import { needUrl, openLink } from '../verifier/channel';
-import { needFor, needText } from '../verifier/need';
+import { agencyApp } from '../verifier/apps';
+import { needFor, needText, opens } from '../verifier/need';
 import { Scanner, type Capture } from '../verifier/code';
 import { AGENCIES } from '../verifier/facts';
 import { Display } from '../verifier/optics';
@@ -115,7 +116,10 @@ const POSTERS = ['energy', 'lifeline', 'snap', 'property-tax'].map((id) => PROGR
 function Poster({ close }: { close: () => void }) {
   const focused = useIsFocused();
   const [program, setProgram] = useState<Program>(POSTERS[0]);
-  const link = needUrl(needText(needFor(program, OFFICE, 'd')));
+  const need = needFor(program, OFFICE, 'd');
+  const to = opens(need.routes);
+  const app = to.app === 'agency' ? agencyApp(to.agency) : null;
+  const link = app ? `${app}?need=${needText(need)}` : needUrl(needText(need));
   const matrix = useMemo(() => linkModules(link), [link]);
   return (
     <View style={{ padding: 20, gap: 14 }}>

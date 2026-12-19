@@ -6,7 +6,8 @@ import { Screen } from '../components/screen';
 import { chevron, Heading, Note, Row, Sheet, Status, Txt } from '../components/ui';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
-import { askAgency, useWallet } from '../store';
+import { askAgency, leaveForAgency, useWallet } from '../store';
+import { agencyApp, ownAddress } from '../verifier/apps';
 import { C, type } from '../theme';
 import { sampleMark } from '../verifier/channel';
 import { clipLabel } from '../verifier/clip';
@@ -45,7 +46,9 @@ export default function Checklist() {
   const empty = asked.find((a) => facts.includes(a) && !routes.flat().some((item) => itemFact(item).agency === a && records?.attributes[attributeKey(itemFact(item))]));
   const open = (agency: AgencyId) => {
     if (!records) return;
-    askAgency(newAsk(agency, records.subject, routes.flat().map(itemFact)));
+    const wanted = routes.flat().map(itemFact);
+    if (agencyApp(agency) && leaveForAgency(newAsk(agency, records.subject, wanted, ownAddress()))) return;
+    askAgency(newAsk(agency, records.subject, wanted));
     router.push('/agency');
   };
   const ready = standing.state === 'met';

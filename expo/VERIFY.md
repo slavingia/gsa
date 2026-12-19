@@ -221,6 +221,8 @@ The Login app does not fetch each agency’s facts itself here. For each agency 
 
 The stand-ins for the IRS, VA and SSA apps are one component ([`agency.tsx`](src/app/agency.tsx)) with three headers. They are labelled stand-ins. No agency built or agreed to any of this.
 
+**Another app in place of a stand-in.** A browser harness setting gives an agency app’s address: `?irs-app=<address>`, `?va-app=` or `?ssa-app=` ([`apps.ts`](src/verifier/apps.ts)), an `https` address or one on this computer, kept for the tab. With it, “Open the IRS app” leaves this page for `<address>?ask=…` with this page as the return address, and a poster for a program only that agency answers points at `<address>?need=…`. Before it leaves, the page saves the open request and the wallet in the tab’s session storage. When `#back=` arrives it restores them, checks the return as below, takes the fragment out of the address and shows the checklist. A `#back=` with no saved request is ignored. Nothing about the other app is in this repo: only its address.
+
 **Without the apps.** Installing three or four apps to apply for one benefit is real friction. On iPhone the answer drawn here is an App Clip: the same link opens the full app when it is installed and a small part of it when it is not. The clip does one job: sign in, show what will be sent, take one approval, return. The first scan of a poster by someone without the Login app opens a Login clip that shows the checklist. A clip was never compiled or invoked on a device for this draft. See [docs/app-clips](../docs/app-clips/README.md) for what Apple’s documentation says, what it does not say and the configuration a build would need. Android has no equivalent today: Google ended Google Play Instant in December 2025. So “Ask through your Login.gov sign-in instead”, the way Your proofs already works, stays on every row. It is the route on Android, on iOS before 17, and wherever a clip will not open.
 
 **Beside the sealed draft ([#61](https://github.com/slavingia/gsa/pull/61)).** There the IRS app seals a figure, Login.gov attests to the seal without seeing it, and a batch of eight one-use seals keeps presentations from linking until they run out. Here the agency’s app signs each fact once with BBS, so the agency needs a key, and one signature gives unlimited presentations that do not link. What #61 should take from this: the batch of eight becomes unnecessary if its attestation is a BBS signature over the seal, and an attested day inside the proof replaces a count of uses. What it would give up is P-256. The request and return below only carry bytes between two apps; a merged branch could carry sealed, attested facts in the same envelope.
@@ -246,9 +248,11 @@ https://<agency host>/<path>?ask=<b64u(request)>
 | 1 | count of facts, 1 to 12 |
 | count | fact codes from the table above, one per signed attribute, all from this agency |
 | 1 | length of the return address |
-| length | return address, UTF-8, an `https` link the agency has on its list for Login |
+| length | return address, UTF-8, an `https` link the agency has on its list for Login (a local test may list an address on the same computer) |
 
 The agency app must refuse to return anything but `refused` to an address not on its list. It shows the person each value it will send and takes one approval.
+
+A request the agency app can read but cannot answer (a fact code it does not know, a fact another agency signs, the same attribute twice, a holder tag that is not the signed-in person’s) gets `refused`. A request it cannot read at all (cut short, or a version above `01`) gets no return, because its return address cannot be trusted: the app says so and the person goes back by hand. For a higher version it says “update to read this”.
 
 ### 2. The return, agency to Login
 
@@ -283,11 +287,11 @@ signature = A (48 bytes, compressed G1) ‖ e (32 bytes)
 
 The agency sets `attested` to the day it answers. An agency app that answers from a cached record must use the day the record was confirmed, not today.
 
-Login accepts a return only if the version and agency match the open request, the nonce is the one it sent, the count and codes match in order, every value is in range, every BBS signature verifies for the holder tag and dates given, and the transport signature verifies. Anything else is refused whole. A fact that has gone stale is kept but cannot be shown: the proof would fail. A request is answered once: Login forgets the nonce when a return arrives or the person cancels.
+Login keeps the facts a return carries and makes its proofs from those signatures, not from a copy of its own. After a `no record` return it holds nothing from that agency. It accepts a return only if the version and agency match the open request, the nonce is the one it sent, the count and codes match in order, every value is in range, every BBS signature verifies for the holder tag and dates given, and the transport signature verifies. Anything else is refused whole. A fact that has gone stale is kept but cannot be shown: the proof would fail. A request is answered once: Login forgets the nonce when a return arrives or the person cancels.
 
 ### 3. A producing agency
 
-When a `need=` link lands in an agency’s app because the routing rule chose it, that app makes the prepared proof itself: the `L1P:` code in “Your proofs”, with the same bytes and the same checks at the desk.
+When a `need=` link lands in an agency’s app because the routing rule chose it (`https://<agency host>/<path>?need=<text>`, the same text as on Login’s host), that app makes the prepared proof itself: the `L1P:` code in “Your proofs”, with the same bytes and the same checks at the desk.
 
 ### 4. Worked example
 
@@ -317,7 +321,7 @@ Not confirmed from Apple’s pages: that a clip may open another app’s univers
 
 ## What’s acted and what leaks
 
-After loading, tabs on one origin work with no further requests. **Browser harness** passes [canvas pixels over BroadcastChannel](src/verifier/channel.ts) to the QR decoder in place of a camera. Camera and Face ID are acted. Moving between the Login app, an agency app and an App Clip is acted too: they are screens of one web app, and the request and return travel through its memory in the byte formats above, not through links between installed apps. The [phone path](src/verifier/optics.tsx) uses Expo Camera and local biometrics. It has not run on a device.
+After loading, tabs on one origin work with no further requests. **Browser harness** passes [canvas pixels over BroadcastChannel](src/verifier/channel.ts) to the QR decoder in place of a camera. Camera and Face ID are acted. Moving between the Login app, an agency app and an App Clip is acted too: they are screens of one web app, and the request and return travel through its memory in the byte formats above, not through links between installed apps. The one exception is the harness setting above, where the request and the return are real links between two web pages on different origins. The [phone path](src/verifier/optics.tsx) uses Expo Camera and local biometrics. It has not run on a device.
 
 The sample request keys and agency keys are public, so anyone can play either part. A verified sample name establishes no affiliation. Presentations of one fact do not link to each other or to issuance. Code size, timing and the agencies named can leak. One line per asker and topic applies after any reply in a visit. Reloads, collusion, screenshots and coercion remain possible.
 

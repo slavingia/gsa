@@ -8,7 +8,7 @@ export const verificationStart = (id: ScenarioId | null) => starts.includes(id);
 export const browser = typeof document !== 'undefined';
 export const available = !browser || typeof BroadcastChannel === 'function';
 
-function root() {
+export function root() {
   const entry = document.querySelector<HTMLScriptElement>('script[src*="_expo/static/js/web/"]')?.src;
   return entry ? new URL('../../../../', entry) : new URL('./', location.href);
 }
