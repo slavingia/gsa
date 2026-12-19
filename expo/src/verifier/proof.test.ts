@@ -3,17 +3,24 @@ import { test } from 'node:test';
 import { concatBytes, randomBytes } from '@noble/hashes/utils.js';
 
 import { unb64u } from '../online/b64';
-import { checkBit, commit, proveBit } from './pedersen';
-import { answer, ask, checkedRecords, seal, verify } from './proof';
-import { ages, changedLimit, grant, incomes, type History, type Question, type Request } from './questions';
+import { Reader } from './bytes';
+import { dayOf, fact, FACTS, factsFrom, freshness } from './facts';
+import { G, H, random, times } from './pedersen';
+import { answer, ask, check, prove, seal, signed, validOn, verify, type Claim } from './proof';
+import { ask as q, CAP, changedLimit, grant, grantQuestions, held, matches, PRESETS, type History, type Question, type Request } from './questions';
 import { checkRange, proveRange } from './range';
 import { current, lifetime, readRequest, requestBytes } from './request';
-import { sampleRecords } from './samples';
+import { issueSheet, sampleRecords, type Sheet } from './samples';
+import rosaSheet from './samples/rosa.json';
+import { keygen, sign, verifyOne } from './signature';
 
 const jordan = sampleRecords('jordan', false);
 const boundary = sampleRecords('jordan', true);
-const veteran: Question = { kind: 'veteran' };
-const questions: Question[] = [veteran, ages[2], incomes[1]];
+const casey = sampleRecords('casey', false);
+const ana = sampleRecords('ana', false);
+const rosa = sampleRecords('rosa', false);
+const veteran = q('veteran');
+const questions = grantQuestions;
 const start = () => ask('casey', questions, grant);
 const all = [true, true, true];
 
@@ -38,47 +45,84 @@ test('the signed request carries the name, purpose, exact lines, nonce, key and 
   assert.equal(readRequest(concatBytes(wire, Uint8Array.of(0))), null);
 });
 
-test('no anonymous, altered, duplicated or off-menu questions', () => {
+test('no anonymous, altered, duplicated, off-menu or oversized requests', () => {
   const { request } = start();
   const other = start().request;
   const changes: Partial<Request>[] = [
     { asker: 'ana' }, { asker: 'anonymous' as Request['asker'] }, { key: other.key }, { nonce: other.nonce },
-    { issued: request.issued - 1000, expires: request.expires - 1000 }, { purpose: null },
-    { questions: [veteran, ages[1], incomes[1]] }, { signature: other.signature },
+    { issued: request.issued - 1000, expires: request.expires - 1000 }, { purpose: null }, { purpose: 'Senior discount' },
+    { questions: [q('age', 3), q('agi', 2), veteran] }, { signature: other.signature },
   ];
   for (const changed of changes) assert(!current({ ...request, ...changed }));
   assert.throws(() => ask('jordan', questions, grant));
-  for (const qs of [[], [ages[2], ages[2]], [incomes[0], incomes[1]], [incomes[0], veteran], [{ ...incomes[0], limit: 59999 }]]) {
-    assert.throws(() => ask('casey', qs));
-  }
+  assert.throws(() => ask('casey', [veteran], 'A purpose nobody listed'));
+  for (const qs of [
+    [], [q('age', 4), q('age', 4)], [q('agi', 0), q('agi', 1)], [veteran, q('agi', 0)], [{ fact: 'agi', limit: 59999, under: true }],
+    [q('household', 0), q('household-size')], [{ fact: 'veteran', limit: 1 }], [{ fact: 'citizen' }],
+    [q('age', 0), q('agi', 0), q('veteran'), q('ssi'), q('active')], [q('age', 0), q('agi', 0), q('rating', 0)], [q('person'), q('agi', 0), q('rating', 0)],
+  ]) assert.throws(() => ask('casey', qs));
+  assert.equal(CAP, 4);
+  for (const preset of PRESETS) assert(readRequest(requestBytes(ask('rosa', preset.questions, preset.purpose).request)));
 });
 
-test('three agencies, one sealed reply, one use, only questions, issuers and answers kept', () => {
-  const first = start();
-  const second = start();
-  assert.notDeepEqual(first.request.nonce, second.request.nonce);
-  assert.notDeepEqual(first.request.key, second.request.key);
-  const reply = answer(first.request, jordan, all);
+test('every askable fact proves Yes and No from the agency that signed it, and nothing without a record', () => {
+  const people = { jordan, casey, ana, rosa };
+  const seen = new Map<string, Set<boolean>>();
+  for (const f of FACTS) {
+    const options: Question[] = f.shape === 'threshold' ? f.lines.map((_, i) => q(f.id, i)) : [q(f.id)];
+    for (const question of options) {
+      for (const [name, records] of Object.entries(people)) {
+        const { request } = ask(name === 'casey' ? 'jordan' : 'casey', [question]);
+        const attribute = held(records, question);
+        if (!attribute) {
+          assert.throws(() => answer(request, records, [true]), /No record/);
+          continue;
+        }
+        const expected = matches(question, attribute.value);
+        const result = verify(request, answer(request, records, [true]));
+        assert.equal(result?.[0].result, expected, `${f.id} ${name}`);
+        if (f.shape === 'value') assert.equal(result?.[0].value, attribute.value);
+        if (f.shape !== 'value') seen.set(f.id, (seen.get(f.id) ?? new Set()).add(expected));
+      }
+    }
+  }
+  const oneSided = FACTS.filter((f) => f.shape !== 'value' && seen.get(f.id)?.size !== 2).map((f) => f.id);
+  assert.deepEqual(oneSided, ['person', 'filed', 'ssdi', 'ssn-match', 'dependent', 'reserve', 'retired']);
+  assert.deepEqual(Object.keys(ana.attributes).map((k) => k.split('.')[0]).filter((a, i, list) => list.indexOf(a) === i), ['login', 'irs']);
+  assert.equal(held(ana, veteran), undefined);
+  assert.equal(held(rosa, q('active')), undefined);
+  assert.equal(held(casey, veteran), undefined);
+  assert.equal(factsFrom('va').length + factsFrom('ssa').length + factsFrom('dod').length + factsFrom('irs').length + factsFrom('login').length, 23);
+});
+
+test('four agencies in one sealed reply, used once, with the household size shown outright', () => {
+  const qs = [q('age', 3), q('household-size'), q('ssi'), q('benefit', 1)];
+  const first = ask('casey', qs);
+  const second = ask('casey', qs);
+  const reply = answer(first.request, rosa, [true, true, true, true]);
   const encrypted = seal(first.request, reply);
   assert.equal(second.open(encrypted), null);
   assert.equal(first.open(flip(encrypted, 40)), null);
   assert.deepEqual(first.open(encrypted), [
-    { question: veteran, issuer: 'va', result: true },
-    { question: ages[2], issuer: 'utah', result: true },
-    { question: incomes[1], issuer: 'irs', result: true },
+    { question: qs[0], result: true }, { question: qs[1], result: true, value: 2 },
+    { question: qs[2], result: true }, { question: qs[3], result: true },
   ]);
   assert.equal(first.open(encrypted), null);
+  const lied = reply.slice();
+  lied[1] = 3;
+  assert.equal(verify(first.request, lied), null);
 });
 
-test('at $60,000 a dishonest holder cannot prove Yes, and both outcomes are equally long', () => {
+test('at $80,000 a dishonest holder cannot prove Yes, and both outcomes are equally long', () => {
   const { request } = start();
   const yes = answer(request, jordan, all);
   const no = answer(request, boundary, all);
-  assert.deepEqual(verify(request, no)?.map((a) => a.result), [true, true, false]);
+  assert.deepEqual(verify(request, yes)?.map((a) => a.result), [true, true, true]);
+  assert.deepEqual(verify(request, no)?.map((a) => a.result), [true, false, true]);
   assert.equal(seal(request, yes).length, seal(request, no).length);
   const lie = structuredClone(boundary);
-  lie.attributes.income.value = 59999;
-  assert.throws(() => checkedRecords(lie));
+  lie.attributes['irs.agi'].value = 79999;
+  assert(!signed(fact('agi'), lie.subject, lie.attributes['irs.agi']));
   const forged = answer(request, lie, all);
   assert.equal(forged[0], yes[0]);
   assert.equal(verify(request, forged), null);
@@ -86,43 +130,86 @@ test('at $60,000 a dishonest holder cannot prove Yes, and both outcomes are equa
   assert.equal(verify(request, no), null);
 });
 
-test('the same app proves No for veteran status, 21 or older from a passport and an income No', () => {
-  const { request } = ask('jordan', [veteran, ages[0], incomes[0]]);
-  const casey = structuredClone(sampleRecords('casey', false));
-  const proof = answer(request, casey, all);
-  assert.deepEqual(verify(request, proof)?.map((a) => a.result), [false, true, false]);
-  assert.equal(verify(request, proof)?.[1]?.issuer, 'passport');
-  casey.attributes.veteran.value = 1;
-  assert.equal(verify(request, answer(request, casey, all)), null);
-  casey.attributes.age.value = 20;
-  assert.equal(verify(request, answer(request, casey, [false, true, false])), null);
-  const ana = answer(request, sampleRecords('ana', false), [false, true, false]);
-  assert.equal(verify(request, ana)?.[1]?.issuer, 'ny');
+test('records cannot be mixed between people or moved between agencies', () => {
+  const { request } = ask('casey', [q('age', 3), q('ssi')]);
+  const mixed = structuredClone(jordan);
+  mixed.attributes['ssa.ssi'] = rosa.attributes['ssa.ssi'];
+  assert(signed(fact('ssi'), rosa.subject, mixed.attributes['ssa.ssi']) && !signed(fact('ssi'), mixed.subject, mixed.attributes['ssa.ssi']));
+  assert.equal(verify(request, answer(request, mixed, [true, true])), null);
+  const moved = structuredClone(rosa);
+  moved.attributes['ssa.ssdi'] = rosa.attributes['ssa.ssi'];
+  assert(!signed(fact('ssdi'), moved.subject, moved.attributes['ssa.ssdi']));
+  const { request: other } = ask('casey', [q('ssdi')]);
+  assert.equal(verify(other, answer(other, moved, [true])), null);
 });
 
-test('the verifier input consists only of flags, signed commitments and randomized proofs', () => {
+test('one issuance gives any number of presentations, and no two share a signature, a commitment or a tag', () => {
   const { request } = start();
-  const reply = answer(request, jordan, all);
-  assert.equal(reply.length, 1 + 3 * (32 + 64) + 64 + 608);
-  const bytes = Buffer.from(reply);
-  for (const attr of Object.values(jordan.attributes)) {
-    assert(bytes.includes(unb64u(attr.signature)));
-    assert(bytes.includes(unb64u(attr.commitment)));
-    assert(!bytes.includes(unb64u(attr.blind)));
+  const replies = [0, 1, 2, 3, 4].map(() => answer(request, jordan, all));
+  assert.equal(new Set(replies.map((r) => r.length)).size, 1);
+  for (const reply of replies) assert.deepEqual(verify(request, reply)?.map((a) => a.result), [true, true, true]);
+  const windows = new Set<string>();
+  for (const reply of replies) {
+    for (let i = 1; i + 16 <= reply.length; i += 16) {
+      const piece = Buffer.from(reply.subarray(i, i + 16)).toString('hex');
+      assert(!windows.has(piece), 'repeated bytes at ' + i);
+      windows.add(piece);
+    }
   }
-  for (const field of ['value', 'blind', 'Jordan', 'Rivera', '52640', '1988-04-12']) assert(!bytes.includes(field));
-  assert(verify(request, reply));
-  assert.notDeepEqual(answer(request, jordan, all), reply);
+  const bytes = Buffer.from(replies[0]);
+  assert(!bytes.includes(unb64u(jordan.subject)));
+  for (const key of ['login.age', 'irs.agi', 'va.veteran']) {
+    const signature = unb64u(jordan.attributes[key].signature);
+    assert(!bytes.includes(signature.subarray(0, 48)));
+    assert(!bytes.includes(signature.subarray(48)));
+  }
+  for (const field of ['value', 'attested', 'Jordan', 'Rivera', '72410', '1988-04-12']) assert(!bytes.includes(field));
+});
+
+test('a fact is valid now or it cannot be shown, and the dates never appear', () => {
+  const today = dayOf(Date.now());
+  const context = new Uint8Array(32);
+  const sheet = rosaSheet as Sheet;
+  const claim = (records: ReturnType<typeof issueSheet>, question: Question): Claim => ({ question, yes: true, ...held(records, question)! });
+  const windows = Object.fromEntries(FACTS.map((f) => [f.id, freshness(f).window ?? (freshness(f).until ? 'until' : 'none')]));
+  assert.deepEqual([windows.ssi, windows.agi, windows.veteran, windows.rating, windows.active, windows.person, windows.age], [35, 'none', 'none', 90, 30, 'until', 31]);
+
+  const ssi = q('ssi');
+  const edge = issueSheet(sheet, today, today - 35);
+  const stale = issueSheet(sheet, today, today - 36);
+  const proof = prove(context, today, edge.subject, [claim(edge, ssi)]);
+  assert(check(context, today, [{ question: ssi, yes: true }], new Reader(proof)));
+  assert(!check(context, today + 1, [{ question: ssi, yes: true }], new Reader(proof)));
+  assert(!check(context, today - 1, [{ question: ssi, yes: true }], new Reader(proof)));
+  assert(!validOn(fact('ssi'), stale.attributes['ssa.ssi'], today));
+  assert.throws(() => prove(context, today, stale.subject, [claim(stale, ssi)]), /Not valid today/);
+  const { request } = ask('casey', [ssi]);
+  assert.throws(() => answer(request, issueSheet(sheet, dayOf(request.issued), dayOf(request.issued) - 36), [true]), /No record/);
+
+  const old = issueSheet(sheet, today, today - 3000);
+  const filed = q('filed');
+  assert(check(context, today, [{ question: filed, yes: true }], new Reader(prove(context, today, old.subject, [claim(old, filed)]))));
+
+  const person = q('person');
+  const lapsed = issueSheet(sheet, today - 400);
+  assert.equal(lapsed.attributes['login.person'].until, today - 52);
+  assert.throws(() => prove(context, today, lapsed.subject, [claim(lapsed, person)]), /Not valid today/);
+  const good = issueSheet(sheet, today);
+  const shown = prove(context, today, good.subject, [claim(good, person)]);
+  assert(check(context, today, [{ question: person, yes: true }], new Reader(shown)));
+  assert(!check(context, today + 349, [{ question: person, yes: true }], new Reader(shown)));
+  const redated = structuredClone(stale);
+  redated.attributes['ssa.ssi'].attested = today;
+  assert(!signed(fact('ssi'), redated.subject, redated.attributes['ssa.ssi']));
+  assert(!check(context, today, [{ question: ssi, yes: true }], new Reader(prove(context, today, redated.subject, [claim(redated, ssi)]))));
 });
 
 test('a skipped question has no credential and cannot be hidden or inserted after approval', () => {
   const { request } = start();
-  const reply = answer(request, jordan, [true, true, false]);
-  assert.equal(reply.length, 1 + 32 + 2 * 96 + 64 + 480);
-  assert(!Buffer.from(reply).includes(unb64u(jordan.attributes.income.commitment)));
-  assert.deepEqual(verify(request, reply)?.[2], { question: incomes[1], result: null });
-  const stripped = concatBytes(Uint8Array.of(1), reply.subarray(1, 129), reply.subarray(225, 289));
-  assert.equal(verify(request, stripped), null);
+  const reply = answer(request, jordan, [true, false, true]);
+  assert(reply.length < answer(request, jordan, all).length - 300);
+  assert.deepEqual(verify(request, reply)?.[1], { question: questions[1], result: null });
+  assert.equal(verify(request, concatBytes(Uint8Array.of(1), reply.subarray(1))), null);
   assert.throws(() => answer(request, jordan, [false, false, false]));
   const check = start();
   const declined = seal(check.request, 'declined');
@@ -135,33 +222,46 @@ test('proofs cannot be used under a fresh request even when re-encrypted to it',
   const { request } = start();
   for (const selected of [[true, false, false], [false, true, true]]) {
     const proof = answer(request, jordan, selected);
-    for (const attempt of [start(), ask('ana', questions), ask('casey', [veteran, ages[1], incomes[1]], grant)]) {
+    for (const attempt of [start(), ask('ana', questions), ask('casey', [q('age', 3), q('agi', 2), veteran], grant)]) {
       assert.equal(verify(attempt.request, proof), null);
       assert.equal(attempt.open(seal(attempt.request, proof)), null);
     }
   }
 });
 
-test('tampered signatures, issuer, answer mask, batch, proof and noncanonical encodings fail closed', () => {
+test('tampered points, answer masks, responses, range proofs and truncated replies fail closed', () => {
   const { request } = start();
   const proof = answer(request, jordan, all);
-  const partial = answer(request, jordan, [true, true, false]);
   const other = answer(request, boundary, all);
-  const range = 1 + 3 * 96 + 64;
-  for (const i of [0, 1, 33, 97, 129, 193, 225, 289, 321, range, range + 32, range + 128, range + 224, proof.length - 1]) {
-    assert.equal(verify(request, flip(proof, i)), null, 'byte ' + i);
-  }
+  for (let i = 0; i < proof.length; i += 41) assert.equal(verify(request, flip(proof, i)), null, 'byte ' + i);
+  assert.equal(verify(request, flip(proof, proof.length - 1)), null);
   for (const changed of [
-    flip(partial, 3), proof.slice(0, -1), concatBytes(proof, Uint8Array.of(1)), new Uint8Array(), randomBytes(100),
-    proof.slice().fill(255, range + 128, range + 160), proof.slice().fill(255, 321, 353),
-    concatBytes(proof.subarray(0, 193), other.subarray(193)), concatBytes(proof.subarray(0, range), other.subarray(range)),
+    proof.slice(0, -1), concatBytes(proof, Uint8Array.of(1)), new Uint8Array(), randomBytes(100),
+    proof.slice().fill(255, 1, 49), proof.slice().fill(0, 1, 49),
+    concatBytes(proof.subarray(0, 97), other.subarray(97)), concatBytes(proof.subarray(0, 600), other.subarray(600)),
   ]) assert.equal(verify(request, changed), null);
   for (const mask of [0, 3, 64, 85, 149, 213, 255]) assert.equal(verify(request, proof.slice().fill(mask, 0, 1)), null);
 });
 
-test('inclusive and strict boundaries, both directions, maximal values and the padded income-only proof', () => {
+test('a transport signature accepts only its message and key', () => {
+  const a = keygen(), b = keygen();
+  const m1 = Uint8Array.of(1), m2 = Uint8Array.of(2);
+  const s1 = sign(m1, a.secret);
+  assert(verifyOne(s1, m1, a.publicKey));
+  assert(!verifyOne(s1, m2, a.publicKey));
+  assert(!verifyOne(s1, m1, b.publicKey));
+  assert(!verifyOne(flip(s1, 60), m1, a.publicKey));
+  assert(!verifyOne(s1.subarray(1), m1, a.publicKey));
+});
+
+test('inclusive and strict boundaries in both directions for 8, 16 and 24 bit values, alone and together', () => {
   const ctx = new Uint8Array(32);
-  for (const [bits, limit, values] of [[8, 55, [0, 1, 54, 55, 56, 255]], [24, 60000, [0, 59999, 60000, 2 ** 24 - 1]]] as const) {
+  const commit = (value: number) => {
+    const blind = random();
+    return { commitment: times(H, BigInt(value)).add(times(G, blind)), blind };
+  };
+  const cases = [[8, 55, [0, 54, 55, 255]], [16, 2000, [1999, 2000, 65535]], [24, 60000, [0, 59999, 60000, 2 ** 24 - 1]]] as const;
+  for (const [bits, limit, values] of cases) {
     for (const value of values) {
       const { commitment, blind } = commit(value);
       const target = { commitment, below: value < limit, bits, limit };
@@ -173,21 +273,31 @@ test('inclusive and strict boundaries, both directions, maximal values and the p
       assert.throws(() => proveRange(ctx, [{ ...opening, below: !target.below }]));
     }
   }
-  const zero = commit(0);
-  assert(!checkBit(ctx, zero.commitment, true, proveBit(ctx, zero.commitment, true, zero.blind)));
+  const four = [[8, 65, 67], [24, 40000, 19840], [8, 2, 2], [16, 2000, 1180]].map(([bits, limit, value]) => {
+    const { commitment, blind } = commit(value);
+    return { commitment, blind, value, bits, limit, below: value < limit };
+  });
+  const proof = proveRange(ctx, four);
+  assert.equal(proof.length, 16 * 48 + 5 * 32);
+  assert(checkRange(ctx, four, proof));
+  assert(!checkRange(ctx, [four[1], four[0], four[2], four[3]], proof));
+  assert.throws(() => proveRange(ctx, [...four, ...four, four[1]]));
 });
 
-test('one age and income line per asker per visit, even after a No, skip or decline', () => {
+test('one line per topic per asker per visit, even after a No, skip or decline', () => {
   const history: History[] = [{ role: 'answered', asker: 'casey', answers: [
-    { question: incomes[1], result: false }, { question: ages[2], result: null },
+    { question: q('agi', 1), result: false }, { question: q('age', 4), result: null }, { question: q('household-size'), result: null },
   ] }];
-  assert(changedLimit(history, 'casey', incomes[0]));
-  assert(changedLimit(history, 'casey', ages[1]));
-  assert(!changedLimit(history, 'casey', incomes[1]));
-  assert(!changedLimit(history, 'ana', incomes[0]));
-  history.unshift({ role: 'answered', asker: 'casey', answers: [{ question: incomes[0], result: null }] });
-  assert(!changedLimit(history, 'casey', incomes[1]));
-  assert(changedLimit(history, 'casey', incomes[0]));
+  assert(changedLimit(history, 'casey', q('agi', 0)));
+  assert(changedLimit(history, 'casey', q('age', 1)));
+  assert(changedLimit(history, 'casey', q('household', 0)));
+  assert(!changedLimit(history, 'casey', q('agi', 1)));
+  assert(!changedLimit(history, 'casey', q('household-size')));
+  assert(!changedLimit(history, 'ana', q('agi', 0)));
+  assert(!changedLimit(history, 'casey', q('rating', 0)));
+  history.unshift({ role: 'answered', asker: 'casey', answers: [{ question: q('agi', 0), result: null }] });
+  assert(!changedLimit(history, 'casey', q('agi', 1)));
+  assert(changedLimit(history, 'casey', q('agi', 0)));
   assert(!changedLimit(history, 'casey', veteran));
-  assert(!changedLimit([], 'casey', incomes[2]));
+  assert(!changedLimit([], 'casey', q('agi', 2)));
 });

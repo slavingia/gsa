@@ -1,11 +1,11 @@
 import { encodeQR } from 'qr';
 
-export type Side = 'request' | 'reply';
-const prefix = { request: 'L1Q:', reply: 'L1A:' };
+export type Side = 'request' | 'reply' | 'proof' | 'desk';
+const prefix = { request: 'L1Q:', reply: 'L1A:', proof: 'L1P:', desk: 'L1D:' };
 const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 
 export function codeText(side: Side, bytes: Uint8Array) {
-  if (!bytes.length || bytes.length > 1200) throw new Error('Unexpected code length');
+  if (!bytes.length || bytes.length > 2256) throw new Error('Unexpected code length');
   let text = prefix[side];
   for (let i = 0; i < bytes.length; i += 2) {
     const pair = i + 1 < bytes.length;
@@ -17,7 +17,7 @@ export function codeText(side: Side, bytes: Uint8Array) {
 }
 
 export function readCode(side: Side, text: string) {
-  if (!text.startsWith(prefix[side]) || !text.endsWith('.') || text.length > 1805) return null;
+  if (!text.startsWith(prefix[side]) || !text.endsWith('.') || text.length > 3396) return null;
   const data = text.slice(4, -1);
   if (!data.length || data.length % 3 === 1) return null;
   const bytes: number[] = [];
@@ -35,6 +35,11 @@ export function readCode(side: Side, text: string) {
 
 export function modules(side: Side, bytes: Uint8Array) {
   return encodeQR(codeText(side, bytes), 'raw', { encoding: 'alphanumeric', ecc: 'medium', border: 4 });
+}
+
+export function linkModules(link: string) {
+  if (link.length > 300) throw new Error('Unexpected link length');
+  return encodeQR(link, 'raw', { ecc: 'medium', border: 4 });
 }
 
 export type Frame = { width: number; height: number; data: Uint8ClampedArray };

@@ -16,36 +16,39 @@ import { Code, useExpiry } from '../verifier/code';
 import { Approval } from '../verifier/optics';
 import { answer, seal } from '../verifier/proof';
 import { current } from '../verifier/request';
-import { changedLimit, dollars, matches, questionText, type Answer, type Question, type Request } from '../verifier/questions';
+import { fact } from '../verifier/facts';
+import { grant } from '../verifier/questions';
+import { agencyOf, changedLimit, held, matches, meaning, questionText, type Answer, type Request } from '../verifier/questions';
 import { AnswerLine, Ended, outcome, QuestionLine } from '../verifier/receipt';
 import { sampleRecords } from '../verifier/samples';
 
 type Result = { bytes: Uint8Array; answerCount: number } | 'failed' | 'expired';
 
-function meaning(question: Question) {
-  if (question.kind === 'income') return `your household income was at least ${dollars(question.limit)}`;
-  if (question.kind === 'age') return `you’re ${question.under ? 'at least' : 'under'} ${question.limit}`;
-  return 'you aren’t a veteran';
-}
+type Preview = Answer & { state?: 'locked' | 'none' | 'absent' };
 
-function disclosure(first: string, preview: Answer[], on: boolean[]) {
-  const limited = preview.some((a) => a.result === null);
+function disclosure(first: string, preview: Preview[], on: boolean[]) {
+  const limited = preview.some((a) => a.state === 'locked');
   const negative = preview.filter((a) => a.result === false);
-  if (!negative.length) return limited
-    ? `${first} already asked about a different limit. Only one per topic is allowed.`
-    : 'Your birth date, income amount, service record and ID number stay private.';
-  const facts = negative.map((a) => meaning(a.question)).join(' and ');
-  if (negative.length > 1) return `Sharing both “No” answers tells ${first} ${facts}.`;
-  const sent = on[preview.indexOf(negative[0])];
-  const warning = `“No” ${sent ? 'tells' : 'would tell'} ${first} ${facts}.`;
-  return limited ? `One limit per topic. ${warning}` : `${warning} The record stays private.`;
+  const number = preview.find((a, i) => a.value !== undefined && on[i]);
+  const missing = preview.some((a) => a.state === 'none' || a.state === 'absent');
+  if (negative.length) {
+    const facts = negative.map((a) => meaning(a.question)).join(' and ');
+    if (negative.length > 1) return `Sharing every “No” tells ${first} ${facts}.`;
+    const sent = on[preview.indexOf(negative[0])];
+    const warning = `“No” ${sent ? 'tells' : 'would tell'} ${first} ${facts}.`;
+    return limited ? `One limit per topic. ${warning}` : `${warning} The record stays private.`;
+  }
+  if (limited) return `${first} already asked about a different limit. Only one per topic is allowed.`;
+  if (number) return `${first} sees the number ${number.value} itself, not only yes or no.`;
+  if (missing) return `${first} sees “Not shared,” the same as a skipped question.`;
+  return 'Only yes or no leaves your phone. The records stay private.';
 }
 
 function Review({ request, finish }: { request: Request; finish: (result: Result) => void }) {
   const { asker, purpose, questions } = request;
   const { first, name } = PERSONAS[asker];
   const short = useShort();
-  const { incoming, log, scenario, personaId } = useWallet();
+  const { incoming, log, scenario, personaId, facts } = useWallet();
   const records = useMemo(() => {
     try {
       return sampleRecords(personaId, scenario === 'answer-no');
@@ -55,11 +58,16 @@ function Review({ request, finish }: { request: Request; finish: (result: Result
   }, [personaId, scenario]);
   const history = log.flatMap((entry) => entry.check ?? []);
   const locked = questions.map((q) => changedLimit(history, asker, q));
-  const preview = records ? questions.map((question, i) => {
-    const { issuer, value } = records.attributes[question.kind];
-    return { question, issuer, result: locked[i] ? null : matches(question, value) };
+  const preview: Preview[] = records ? questions.map((question, i) => {
+    const attribute = held(records, question);
+    if (!facts.includes(agencyOf(question))) return { question, result: null, state: 'absent' };
+    if (!attribute) return { question, result: null, state: 'none' };
+    if (locked[i]) return { question, result: null, state: 'locked' };
+    const shown = fact(question.fact).shape === 'value' ? { value: attribute.value } : {};
+    return { question, result: matches(question, attribute.value), ...shown };
   }) : [];
-  const on = preview.map((a, i) => !locked[i] && (incoming?.choices?.[i] ?? a.result === true));
+  const open = preview.some((a) => !a.state);
+  const on = preview.map((a, i) => !a.state && (incoming?.choices?.[i] ?? a.result === true));
   const [nudge, setNudge] = useState(0);
   const [face, setFace] = useState(false);
   const [cancelled, setCancelled] = useState(false);
@@ -70,7 +78,7 @@ function Review({ request, finish }: { request: Request; finish: (result: Result
       const payload = declined ? 'declined' : records && answer(request, records, on);
       if (!payload) return;
       const bytes = seal(request, payload);
-      const result = declined ? 'declined' : preview.map((a, i) => on[i] ? a : { question: a.question, result: null });
+      const result = declined ? 'declined' : preview.map((a, i): Answer => on[i] ? { question: a.question, result: a.result, ...(a.value === undefined ? {} : { value: a.value }) } : { question: a.question, result: null });
       recordCheck('answered', request, result);
       finish({ bytes, answerCount: declined ? 0 : count });
     } catch {
@@ -81,7 +89,7 @@ function Review({ request, finish }: { request: Request; finish: (result: Result
     ? count ? `Show ${count} ${count === 1 ? 'answer' : 'answers'}` : 'Show answers'
     : count ? `Show ${count} with ${UNLOCK}` : `Show with ${UNLOCK}`;
   const lead = cancelled ? 'Nothing shared. Try again or decline.' : count ? 'Choose which answers go in your code.'
-    : locked.every(Boolean) ? 'These limits are locked. You can decline.' : 'Turn on an answer or decline.';
+    : !open ? 'Nothing here can be answered. You can decline.' : 'Turn on an answer or decline.';
   return (
     <RequestScreen
       followup
@@ -96,7 +104,7 @@ function Review({ request, finish }: { request: Request; finish: (result: Result
       nudge={nudge}
       note={records ? <Note>{disclosure(first, preview, on)}</Note> : undefined}
       overlay={face ? <Approval onPassed={() => prepare(false)} onCancel={() => { setFace(false); setCancelled(true); }} /> : null}
-      actions={!records || locked.every(Boolean) ? <Button label="Decline" onPress={() => prepare(true)} sound="back" /> : (
+      actions={!records || !open ? <Button label="Decline" onPress={() => prepare(true)} sound="back" /> : (
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <View style={{ flex: 1 }}>
             <Button primary label={label} busy={face} disabled={!count} onDisabledPress={() => setNudge(nudge + 1)} onPress={() => setFace(true)} sound="send" />
@@ -108,14 +116,14 @@ function Review({ request, finish }: { request: Request; finish: (result: Result
       )}>
       {purpose ? (
         <View style={{ borderTopWidth: 1, borderColor: C.hair, paddingVertical: short ? 7 : 12 }}>
-          <Txt style={type(14, 19, 500)}>{`${first} says it’s for the ${purpose}. The organization isn’t verified.`}</Txt>
+          <Txt style={type(14, 19, 500)}>{purpose === grant ? `${first} says it’s for the ${purpose}. The organization isn’t verified.` : `${first} says it’s for “${purpose}.” That isn’t verified.`}</Txt>
         </View>
       ) : null}
       {records ? preview.map((a, i) => (
-        <AnswerLine key={a.question.kind} answer={a} muted={!on[i]} control={locked[i]
-          ? <Icon name="lock" size={20} color={C.ink2} />
-          : <Toggle label={`Share “${outcome(a.result)}” for “${questionText(a.question)}”`} disabled={face} value={on[i]} onChange={(value) => chooseAnswers(request, on.map((v, j) => j === i ? value : v))} />} />
-      )) : questions.map((q) => <QuestionLine key={q.kind} question={q} />)}
+        <AnswerLine key={a.question.fact} answer={a} muted={!on[i]} state={a.state}
+          control={a.state === 'locked' ? <Icon name="lock" size={20} color={C.ink2} /> : a.state ? null
+            : <Toggle label={`Share “${outcome(a.result, a.value)}” for “${questionText(a.question)}”`} disabled={face} value={on[i]} onChange={(value) => chooseAnswers(request, on.map((v, j) => j === i ? value : v))} />} />
+      )) : questions.map((q) => <QuestionLine key={q.fact} question={q} />)}
     </RequestScreen>
   );
 }

@@ -1,26 +1,27 @@
 {
-  "batch": "JrCNC37lb3YRzbHtkdRp2AY8n06Rq7Sl3a9S7tt1u64",
-  "attributes": {
-    "veteran": {
-      "issuer": "va",
-      "commitment": "FgQ-tBKtWVI8ZUdDajW9Kp2ubyeXnSzmFZTxn0b1shU",
-      "blind": "0FdN4ukexNXNu_zlAsfLI6pVfDWWO47DAZTL_QMTvw8",
-      "value": 1,
-      "signature": "3qocKnNd2DrGpC-bfL5J-obTuyBn5bvqWYWqdfopqWsaIbaSrwRRRnDyhD7vYuVQQLuJP3-oBA_JTYCDC6VE3A"
-    },
-    "age": {
-      "issuer": "utah",
-      "commitment": "ilzI3wXmhcKZcA1yqaL14Svw9vQD3csmr_q9MfKuXAM",
-      "blind": "GiY7XPMbDFdQtZWifyu8UYaemFXu8xIFwl5pLuoJnw4",
-      "value": 38,
-      "signature": "bP3YVor00DLuagMUoNd--MIxVTeOUzl_Z16WgSed7qQdQGMssY09zWJrM-0e2TXD6Fw-bf9DIgtuSZBWFhU6jQ"
-    },
-    "income": {
-      "issuer": "irs",
-      "commitment": "YGRwmJFVTCB2ICiUsYREwQ68JlggpfvQbOjqj8y7gBE",
-      "blind": "0ulFpTLR9LqCs224Yyc20sXBNlApJbLj9WPWdgh80gc",
-      "value": 60000,
-      "signature": "NcbK8vYLrwM2hwLkvPveOq9T_fNCy_AcCR8R7NbD9oUZCGmjH7kfbfWDh4liJiUop9G9shqUzxt9EmQ94abLug"
-    }
+  "subject": "_B6jzVlE4UE",
+  "values": {
+    "login.age": 38,
+    "login.person": 1,
+    "irs.agi": 80000,
+    "irs.filed": 1,
+    "irs.household": 4,
+    "irs.no-balance": 1,
+    "va.veteran": 1,
+    "va.honorable": 1,
+    "va.rating": 30,
+    "va.post-911": 1,
+    "va.va-health": 1,
+    "va.survivor": 0,
+    "ssa.ssi": 0,
+    "ssa.ssdi": 0,
+    "ssa.retirement": 0,
+    "ssa.benefit": 0,
+    "ssa.ssn-match": 1,
+    "ssa.payee": 1,
+    "dod.active": 0,
+    "dod.dependent": 0,
+    "dod.reserve": 0,
+    "dod.retired": 0
   }
 }

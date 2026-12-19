@@ -1,0 +1,23 @@
+{
+  "subject": "6NMxjmUgI7w",
+  "values": {
+    "login.age": 67,
+    "login.person": 1,
+    "irs.agi": 19840,
+    "irs.filed": 1,
+    "irs.household": 2,
+    "irs.no-balance": 1,
+    "va.veteran": 0,
+    "va.honorable": 0,
+    "va.rating": 0,
+    "va.post-911": 0,
+    "va.va-health": 0,
+    "va.survivor": 1,
+    "ssa.ssi": 1,
+    "ssa.ssdi": 0,
+    "ssa.retirement": 1,
+    "ssa.benefit": 1180,
+    "ssa.ssn-match": 1,
+    "ssa.payee": 0
+  }
+}

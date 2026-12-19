@@ -2,22 +2,26 @@ import { Redirect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
-import { Segmented, Toggle } from '../components/controls';
+import { Chip, Toggle } from '../components/controls';
 import { Button } from '../components/glass';
+import { Tap } from '../components/motion';
 import { Screen } from '../components/screen';
-import { Intro, Note, Seal, Sheet, Txt } from '../components/ui';
+import { chevron, Heading, Icon, Intro, Note, Row, Sheet, Txt } from '../components/ui';
 import { useShort } from '../frame';
+import { scenario as scenarioRow } from '../scenarios';
 import { recordCheck, usePersona, useWallet } from '../store';
 import { C, type } from '../theme';
 import { available, sampleMark } from '../verifier/channel';
 import { Code, useExpiry } from '../verifier/code';
+import { AGENCIES, COMING, FACTS, fact, factsFrom, lineChip, pickerOrder, type AgencyId, type Fact } from '../verifier/facts';
 import { ask } from '../verifier/proof';
-import { ages, dollars, grant, incomes, type Answer, type Question } from '../verifier/questions';
-import { Ended, Receipt } from '../verifier/receipt';
+import { ask as line, CAP, heavy, LINES, grant, grantQuestions, PRESETS, sameQuestion, source, topic, topicKey, type Answer, type Preset, type Question } from '../verifier/questions';
+import { AgencyMark, Ended, Receipt } from '../verifier/receipt';
 import { requestBytes } from '../verifier/request';
 
 type Attempt = ReturnType<typeof ask>;
 type Result = Answer[] | 'declined' | 'expired' | 'failed';
+type Pane = 'home' | 'add' | 'coming' | AgencyId;
 
 function ShowRequest({ attempt, finish }: { attempt: Attempt; finish: (result: Result) => void }) {
   const { request } = attempt;
@@ -34,11 +38,37 @@ function ShowRequest({ attempt, finish }: { attempt: Attempt; finish: (result: R
   return <Code request={request} bytes={bytes} accept={accept} />;
 }
 
-function Field({ title, from }: { title: string; from: string }) {
+const GRANT: Preset = { id: 'grant', title: 'Cinder Mill grant', sub: 'Veteran · Under 55 · Income under $80,000', purpose: grant, questions: grantQuestions };
+const same = (a: Question[], b: Question[]) => a.length === b.length && a.every((q, i) => sameQuestion(q, b[i]));
+const sorted = (questions: Question[]) => questions.slice().sort((a, b) => fact(a.fact).code - fact(b.fact).code);
+
+function FactRow({ f, chosen, full, change, first }: { f: Fact; chosen: Question[]; full: boolean; change: (next: Question | null, f: Fact) => void; first: boolean }) {
+  const short = useShort();
+  const current = chosen.find((q) => q.fact === f.id);
+  const weighty = heavy({ fact: f.id }) && chosen.filter(heavy).length >= LINES;
+  const blocked = (full || weighty) && !chosen.some((q) => topicKey(q) === topicKey({ fact: f.id }));
+  const box = { paddingVertical: short ? 8 : 11, borderColor: C.hair, borderTopWidth: first ? 0 : 1 };
+  if (f.shape !== 'threshold') {
+    return (
+      <View style={[box, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+        <View style={{ flex: 1, gap: 1 }}>
+          <Txt style={type(16, 21, 600)}>{f.name}</Txt>
+          <Txt style={type(13.5, 18, 400, C.ink2)}>{f.shape === 'value' ? 'They see the number itself' : 'Yes or no'}</Txt>
+        </View>
+        <Toggle label={`Ask: ${f.asks}`} value={!!current} disabled={blocked} onChange={(on) => change(on ? { fact: f.id } : null, f)} />
+      </View>
+    );
+  }
   return (
-    <View style={{ gap: 1 }}>
-      <Txt style={type(16, 21, 600)}>{title}</Txt>
-      <Txt style={type(13.5, 18, 500, C.ink2)}>{from}</Txt>
+    <View style={[box, { gap: 4 }]}>
+      <Txt style={type(16, 21, 600)}>{f.name}</Txt>
+      <View accessibilityRole="radiogroup" accessibilityLabel={f.name} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
+        {f.lines.map((l, i) => {
+          const option = line(f.id, i);
+          const on = !!current && sameQuestion(current, option);
+          return <Chip key={i} role="checkbox" label={lineChip(f, l)} name={topic(option)} selected={on} disabled={blocked} onPress={() => change(on ? null : option, f)} />;
+        })}
+      </View>
     </View>
   );
 }
@@ -47,9 +77,9 @@ export default function VerifySomeone() {
   const { scenario } = useWallet();
   const person = usePersona();
   const short = useShort();
-  const [veteran, setVeteran] = useState(false);
-  const [age, setAge] = useState(0);
-  const [income, setIncome] = useState(0);
+  const presets = scenario === 'ask' ? [GRANT, ...PRESETS] : PRESETS;
+  const [chosen, setChosen] = useState<Question[]>(() => presets.find((p) => p.id === (scenario && scenarioRow(scenario).preset))?.questions ?? []);
+  const [view, setView] = useState<Pane>('home');
   const [attempt, setAttempt] = useState<Attempt>();
   const [result, setResult] = useState<Result>();
   const [nudge, setNudge] = useState(0);
@@ -64,51 +94,98 @@ export default function VerifySomeone() {
     <Ended title={result === 'expired' ? 'Request expired' : 'Couldn’t verify'} message="No answers were saved. You can ask again." retry={() => setResult(undefined)} />
   );
   if (result) return <Receipt answers={result} />;
-  const questions: Question[] = [];
-  if (veteran) questions.push({ kind: 'veteran' });
-  if (age) questions.push(ages[age - 1]);
-  if (income) questions.push(incomes[income - 1]);
-  const purpose = scenario === 'ask' ? grant : null;
-  const count = questions.length;
+  const preset = presets.find((p) => same(p.questions, chosen));
+  const count = chosen.length;
+  const full = count >= CAP;
+  const change = (next: Question | null, f: Fact) => {
+    const rest = chosen.filter((q) => topicKey(q) !== topicKey({ fact: f.id }));
+    setChosen(sorted(next ? [...rest, next] : rest));
+  };
   const send = () => {
     try {
-      setAttempt(ask(person.id, questions, purpose));
+      setAttempt(ask(person.id, chosen, preset?.purpose ?? null));
     } catch {
       finish('failed');
     }
   };
-  const row = { paddingVertical: short ? 8 : 14, gap: short ? 6 : 10, borderColor: C.hair, borderTopWidth: 1 };
+  const done = <Button primary label="Done" onPress={() => setView(view === 'coming' ? 'add' : 'home')} />;
+
+  if (view === 'coming') return (
+    <Screen title="Coming later" nav="close" mark={sampleMark} lead="These can’t be asked yet." actions={done}>
+      {COMING.map((group) => (
+        <View key={group.title}>
+          <Heading>{group.title}</Heading>
+          <Intro>{group.about}</Intro>
+          <Sheet mt={8}>
+            {group.facts.map((f, i) => <Row key={f.name} first={i === 0} minHeight={56} title={f.name} sub={`${f.source} · ${f.why}`} />)}
+          </Sheet>
+        </View>
+      ))}
+    </Screen>
+  );
+
+  if (view === 'add') return (
+    <Screen title="Add a question" nav="close" mark={sampleMark} lead={full ? `${CAP} questions is the most one code holds.` : 'Each answer comes from the agency that holds it.'} actions={done}>
+      <Sheet mt={short ? 8 : 16}>
+        {pickerOrder.map((agency, i) => {
+          const picked = chosen.filter((q) => fact(q.fact).agency === agency).length;
+          const total = factsFrom(agency).length;
+          return (
+            <Row key={agency} first={i === 0} minHeight={62} left={<AgencyMark agency={agency} size={36} />} title={AGENCIES[agency].full}
+              sub={`${total} facts${picked ? ` · ${picked} chosen` : ''}`} right={chevron} onPress={() => setView(agency)} />
+          );
+        })}
+      </Sheet>
+      <Sheet mt={12}>
+        <Row first minHeight={62} title="Coming later" sub="Medicaid, SNAP, citizenship and 18 more" right={chevron} onPress={() => setView('coming')} />
+      </Sheet>
+    </Screen>
+  );
+
+  if (view !== 'home') {
+    const facts = factsFrom(view);
+    return (
+      <Screen title={AGENCIES[view].name} nav="close" mark={sampleMark} lead={full ? `${CAP} questions is the most one code holds.` : `${count} of ${CAP} chosen. Two lines at most.`} actions={done}>
+        <Sheet mt={short ? 8 : 16} style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+          {facts.map((f, i) => <FactRow key={f.id} f={f} chosen={chosen} full={full} change={change} first={i === 0} />)}
+        </Sheet>
+        <Note>{`${AGENCIES[view].full} signs each fact. You get yes or no, never the record.`}</Note>
+      </Screen>
+    );
+  }
+
   return (
     <Screen
       title="Verify someone"
       nav="close"
       mark={sampleMark}
-      lead={count ? 'They see your name and can decline.' : 'Choose at least one question.'}
+      lead={count ? 'They see your name and can decline.' : 'Choose a check, or add a question.'}
       nudge={nudge}
-      actions={<Button primary label={count === 0 ? 'Ask in person' : `Ask ${count} ${count === 1 ? 'question' : 'questions'}`} disabled={!count} onDisabledPress={() => setNudge(nudge + 1)} onPress={send} sound="send" />}>
-      <Intro>{purpose ? 'Veterans under 55. Income under $60,000.' : 'Ask only what you need. You’ll get yes or no.'}</Intro>
-      <Sheet mt={short ? 10 : 18} style={{ paddingHorizontal: 16, paddingBottom: 2 }}>
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: short ? 10 : 16 }}>
-          <Seal size={38} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Txt style={type(18, 23, 700)}>{person.name}</Txt>
-            <Txt style={type(14, 19, 400, C.ink2)}>{purpose ?? 'Asking as yourself'}</Txt>
-          </View>
-        </View>
-        <View style={[row, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
-          <Field title="Veteran status" from="VA" />
-          <Toggle label="Ask about veteran status" value={veteran} onChange={setVeteran} />
-        </View>
-        <View style={row}>
-          <Field title="Age" from="State or passport" />
-          <Segmented inset label="Age" options={['Skip', ...ages.map((q) => q.under ? `Under ${q.limit}` : `${q.limit}+`)]} index={age} onChange={setAge} />
-        </View>
-        <View style={row}>
-          <Field title="2025 household income" from="IRS · Under this amount" />
-          <Segmented inset label="2025 household income under" options={['Skip', ...incomes.map((q) => dollars(q.limit))]} index={income} onChange={setIncome} />
+      actions={<Button primary label={count === 0 ? 'Choose what to ask' : `Ask ${count} ${count === 1 ? 'question' : 'questions'}`} disabled={!count} onDisabledPress={() => setNudge(nudge + 1)} onPress={send} sound="send" />}>
+      <Intro>Ask only what you need. You get yes or no from the agency that knows.</Intro>
+      <Heading mt={short ? 10 : 16}>Common checks</Heading>
+      <Sheet style={{ paddingHorizontal: 12, paddingVertical: 6 }}>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Common checks" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
+          {presets.map((p) => <Chip key={p.id} role="radio" label={p.title} name={`${p.title}: ${p.sub}`} selected={preset === p} onPress={() => setChosen(p.questions)} />)}
         </View>
       </Sheet>
-      <Note>{purpose ? 'Ask only what you need. One limit per topic.' : 'One age limit and one income limit per person.'}</Note>
+      <Heading mt={short ? 10 : 16}>{count ? `You’ll ask · ${count} of ${CAP}` : 'You’ll ask'}</Heading>
+      <Sheet>
+        {chosen.map((q, i) => (
+          <Row key={q.fact} first={i === 0} minHeight={58} left={<AgencyMark agency={fact(q.fact).agency} size={32} />} title={topic(q)}
+            sub={fact(q.fact).shape === 'value' ? `${source(q)} · The number is shown` : `${source(q)} · Yes or no`}
+            right={(
+              <Tap accessibilityRole="button" accessibilityLabel={`Remove ${topic(q)}`} onPress={() => setChosen(chosen.filter((c) => c !== q))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}>
+                <Icon name="close" size={18} color={C.ink2} />
+              </Tap>
+            )} />
+        ))}
+        {full ? null : (
+          <Row first={!count} minHeight={58} left={<View style={{ width: 32, alignItems: 'center' }}><Icon name="plus" size={20} color={C.blue} /></View>}
+            title={count ? 'Add another question' : 'Add a question'} sub={`${FACTS.length} facts from ${pickerOrder.length} agencies`} right={chevron} onPress={() => setView('add')} />
+        )}
+      </Sheet>
+      <Note>{preset ? `${person.name} asks for “${preset.purpose}.” The purpose isn’t verified.` : `Asking as ${person.name}. Two lines and ${CAP} questions at most.`}</Note>
     </Screen>
   );
 }

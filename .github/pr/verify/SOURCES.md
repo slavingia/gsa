@@ -103,6 +103,64 @@ Checked December 14, 2026. The program, the name Juniper Pool, the year and limi
 - [26 USC § 6103](https://www.law.cornell.edu/uscode/text/26/6103) addresses access by the taxpayer in subsection (e) and disclosure to a designee in (c). [The regulation](https://www.law.cornell.edu/cfr/text/26/301.6103%28c%29-1) describes a separate, reproducible authorization, its contents, signature and date. The general 120-day receipt deadline concerns that authorization. It does not set a card lifetime.
 - [Taxpayer First Act § 2202](https://www.irs.gov/newsroom/taxpayer-first-act-provisions) limits a designee’s use to the agreed purpose and restricts onward disclosure. The two decisions in the [demonstration](../../../expo/INCOME.md) illustrate an intent to respect those limits. Who receives the information, who signs, what constitutes permission, and whether to disclose joint status all need review.
 
+## Programs checked from collected proofs
+
+Checked December 19, 2026, by reading the pages linked here. The catalog of facts follows [issue #62](https://github.com/slavingia/gsa/issues/62). None of those facts was checked against an agency’s own documentation, no agency has agreed to issue any of them, and no program office has agreed to accept a code. Rosa Delgado, the Harlow County benefits office, the Cinder Mill library and the Wexcombe phone shop are invented.
+
+**Read on the page**
+
+- [HHS poverty guidelines](https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines): the page shows 2026 figures, $15,960 for one person in the 48 contiguous states and D.C. The app adds $5,680 a person. The page states that increment only for households above eight people, so the figures for two to eight are computed, not copied.
+- [Lifeline](https://www.usac.org/lifeline/consumer-eligibility/): “gross household income at or below 135% of the Federal Poverty Guidelines”, or participation in a listed program. Supplemental Security Income is listed.
+- [National parks passes](https://www.nps.gov/planyourvisit/passes.htm): the Senior Pass is for U.S. citizens and permanent residents 62 and older. The Access Pass is for U.S. citizens and residents with a permanent disability.
+- [USCIS Form I-912](https://www.uscis.gov/i-912): a fee waiver can rest on receipt of a means-tested benefit.
+
+**Not confirmed. Treat as assumed.**
+
+- SNAP’s gross income test at 130% of the guideline. The [FNS eligibility page](https://www.fns.usda.gov/snap/recipient/eligibility) refused the request, so this figure is from memory. Households with an elderly or disabled member are generally exempt from the gross test, and Rosa is 67, so her SNAP example is a simplification.
+- The fee waiver’s 150% income line, and SSI as a qualifying means-tested benefit. The I-912 page read here states neither.
+- An SSI or SSDI award as accepted proof for the Access Pass. The parks page read here does not list documents.
+- Utah’s veteran property tax exemption starting at a 10% rating. The [state tax page](https://propertytax.utah.gov/tax-relief/veterans-exemption/) refused the request.
+
+**Invented or assumed in the design**
+
+- Adjusted gross income on one 2025 return stands in for current household income. Every income program above looks at current income, usually monthly, and counts a household differently from a tax return. The app says so on each program and calls the result “Looks met”, never “eligible”.
+- The number of people on a return stands in for household size.
+- That an agency would sign a yes-or-no fact for a wallet, the terms shown (three months for SSA, one month for DoD, one year for VA), and the codes, link and checker page.
+- Citizenship or residency, which both parks passes require, is not checked.
+
+## A poster link, agency apps and App Clips
+
+Read December 19, 2026. The full table, with each quotation and its effect on the design, is in [docs/app-clips](../../../docs/app-clips/README.md).
+
+**Read on the page**
+
+- Apple, [Configuring App Clip experiences](https://developer.apple.com/documentation/appclip/configuring-the-launch-experience-of-your-app-clip): a clip opens from a QR code and, on iOS 17 and later, from a link in another app; that works for a default experience and not for an advanced one; once the full app is installed it takes every invocation.
+- Apple, [Choosing the right functionality for your App Clip](https://developer.apple.com/documentation/appclip/choosing-the-right-functionality-for-your-app-clip): size limits, no background activity, no custom URL schemes, sign-in through `ASWebAuthenticationSession`, and “App Clips can’t share data with any other app except its corresponding full app.”
+- Apple, [Sharing data between your App Clip and your full app](https://developer.apple.com/documentation/appclip/sharing-data-between-your-app-clip-and-your-full-app): keychain items a clip stores reach its full app from iOS 15.4.
+- Apple, [Responding to invocations](https://developer.apple.com/documentation/appclip/responding-to-invocations) and [Associating your App Clip with your website](https://developer.apple.com/documentation/appclip/associating-your-app-clip-with-your-website).
+- Google, [Google Play Instant](https://developer.android.com/topic/google-play-instant): “Starting December 2025, Instant Apps cannot be published through Google Play, and all Google Play services Instant APIs will no longer work.”
+
+**Not confirmed**
+
+- That a clip may open another app’s universal link, that one clip can open another, that a link’s fragment reaches the app, how long a clip’s data is kept, and that Face ID works in a clip. None of the pages read says.
+- The size table’s last row read “iOS 27.3 and later, 25 MB” on the day it was read. It is recorded as served.
+- Whether Google’s shutdown took effect on the date announced. Only the notice was read.
+
+**Invented or assumed**
+
+- Harlow County energy help is an invented program, so that one code needs two agencies.
+- That the IRS, VA or SSA has an app that would answer another app, sign facts or ship an App Clip. The IRS, VA and SSA screens are stand-ins.
+- That an office would print such a code. The link is not signed because no registry of office keys exists.
+
+## Unlimited shows and attested dates
+
+- BBS signatures: [draft-irtf-cfrg-bbs-signatures](https://datatracker.ietf.org/doc/draft-irtf-cfrg-bbs-signatures/). The code follows its structure and is not interoperable with it. The two-point, two-scalar presentation follows Tessaro and Zhu, [Revisiting BBS Signatures](https://eprint.iacr.org/2023/275). Neither was re-read while writing this; the construction was written from memory of them and has had no review.
+- Range proofs: Bünz and others, [Bulletproofs](https://eprint.iacr.org/2017/1066), moved to BLS12-381 G1.
+- Curve arithmetic and pairings: `@noble/curves`, the version already pinned in `expo/package.json`.
+- The freshness windows in `FRESH` (`expo/src/verifier/facts.ts`) are invented for the demonstration: 30 to 35 days for a monthly status, 90 for a rating or an enrollment, none for a fact about the past. No agency set them and none was checked against an agency’s rules.
+- That BLS12-381 and BBS are outside FIPS 186-5’s approved curves and signatures is stated from general knowledge, not from a page fetched for this change.
+- Timings were taken in headless Chromium on a laptop, plain and with the processor throttled four times. No phone was timed. A version 40 QR code was decoded from rendered pixels only, never by a phone camera.
+
 ## Existing examples carried forward
 
 - [TSA accepts physical Department of Defense IDs](https://www.tsa.gov/travel/security-screening/identification). See [TSA’s military traveler guidance](https://www.tsa.gov/travel/tsa-cares/military-travelers) and [Defense Travel Management Office](https://www.travel.dod.mil/About/News/Article/Article/4197736/dod-guidance-on-foreign-travel/) on using a DoD ID number as a Known Traveler Number and opting in for DoD civilians. The phone badge and release to an airline remain proposals.

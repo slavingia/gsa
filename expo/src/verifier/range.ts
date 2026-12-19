@@ -1,22 +1,20 @@
 import { pippenger } from '@noble/curves/abstract/curve.js';
-import { ristretto255_hasher } from '@noble/curves/ed25519.js';
-import { bytesToNumberLE } from '@noble/curves/utils.js';
 import { sha512 } from '@noble/hashes/sha2.js';
 import { concatBytes } from '@noble/hashes/utils.js';
 
 import { utf8 } from '../online/b64';
 import { Reader } from './bytes';
-import { F, G, H, Point, random, readBlind, readPoint, times, type Element } from './pedersen';
+import { F, G, generator, H, Point, POINT, random, readElement, scalarFrom, times, type Element } from './pedersen';
 
-export type Range = { commitment: string; limit: number; below: boolean; bits: number };
-export type Opening = Range & { value: number; blind: string };
+export type Range = { commitment: Element; limit: number; below: boolean; bits: number };
+export type Opening = Range & { value: number; blind: bigint };
+export const RANGE_BITS = 128;
 
 const vector = <T>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
 const sum = (v: bigint[]) => v.reduce((s, x) => F.add(s, x), 0n);
 const dot = (a: bigint[], b: bigint[]) => sum(a.map((x, i) => F.mul(x, b[i])));
 const plus = (a: bigint[], x: bigint, b: bigint[]) => a.map((v, i) => F.add(v, F.mul(x, b[i])));
-const mult = (points: Element[], scalars: bigint[]) =>
-  points.reduce((s, p, i) => s.add(times(p, scalars[i])), Point.ZERO);
+const mult = (points: Element[], scalars: bigint[]) => (points.length > 8 ? pippenger(Point, points, scalars.map((s) => F.create(s))) : points.reduce((s, p, i) => s.add(times(p, scalars[i])), Point.ZERO));
 
 function powers(x: bigint, n: number) {
   const out = [1n];
@@ -28,7 +26,7 @@ function generators(name: string) {
   const points: Element[] = [];
   return (n: number) => {
     while (points.length < n) {
-      points.push(ristretto255_hasher.hashToCurve(utf8(`Login sample / Bulletproof / ${name} / ${points.length}`)));
+      points.push(generator(`Bulletproof / ${name} / ${points.length}`));
     }
     return points.slice(0, n);
   };
@@ -38,22 +36,22 @@ const left = generators('G');
 const right = generators('H');
 
 function distance({ commitment, limit, below }: Range) {
-  const point = readPoint(commitment);
+  const point = commitment;
   return below ? times(H, BigInt(limit - 1)).subtract(point) : point.subtract(times(H, BigInt(limit)));
 }
 
 function transcript(context: Uint8Array, ranges: Range[]) {
   const widths = ranges.map((r) => r.bits);
   const total = widths.reduce((s, width) => s + width, 0);
-  if (!total || total > 32 || !widths.every((w) => w === 8 || w === 24) || context.length !== 32) {
+  if (!total || total > RANGE_BITS || !widths.every((w) => w === 8 || w === 16 || w === 24) || context.length !== 32) {
     throw new Error('Bad range domains');
   }
   const n = 2 ** Math.ceil(Math.log2(total));
   const values = ranges.map(distance);
-  let state = sha512(concatBytes(utf8('Login sample / Bulletproof / v1'), context, Uint8Array.of(...widths), ...values.map((p) => p.toBytes())));
+  let state = sha512(concatBytes(utf8('Login sample / Bulletproof / v2'), context, Uint8Array.of(...widths), ...values.map((p) => p.toBytes())));
   function challenge(tag: string, ...parts: Uint8Array[]) {
     state = sha512(concatBytes(state, utf8(tag), ...parts));
-    const scalar = F.create(bytesToNumberLE(state));
+    const scalar = scalarFrom(state);
     if (!scalar) throw new Error('Zero challenge');
     return scalar;
   }
@@ -88,7 +86,7 @@ export function proveRange(context: Uint8Array, ranges: Opening[]) {
   const bits = ranges.flatMap(({ value, limit, below, bits }) => {
     const d = below ? limit - 1 - value : value - limit;
     if (!Number.isSafeInteger(d) || d < 0 || d >= 2 ** bits) throw new Error('Outside the range');
-    return vector(bits, (i) => BigInt((d >>> i) & 1));
+    return vector(bits, (i) => BigInt(Math.floor(d / 2 ** i) % 2));
   });
   while (bits.length < n) bits.push(0n);
   const aR = bits.map((v) => F.sub(v, 1n));
@@ -112,7 +110,7 @@ export function proveRange(context: Uint8Array, ranges: Opening[]) {
   let a = plus(l0, x, sL);
   let b = plus(r0, x, r1);
   const t = dot(a, b);
-  const blinds = ranges.map((r) => r.below ? F.neg(readBlind(r.blind)) : readBlind(r.blind));
+  const blinds = ranges.map((r) => r.below ? F.neg(r.blind) : r.blind);
   const tau = F.add(dot(Z, blinds), F.mul(x, F.add(tau1, F.mul(x, tau2))));
   const mu = F.add(alpha, F.mul(x, rho));
   const scalars = [t, tau, mu].map((s) => F.toBytes(s));
@@ -141,7 +139,7 @@ export function checkRange(context: Uint8Array, ranges: Range[], proof: Uint8Arr
   const { n, values, weights, challenge } = transcript(context, ranges);
   const reader = new Reader(proof);
   const point = () => {
-    const element = Point.fromBytes(reader.take(32));
+    const element = readElement(reader.take(POINT));
     if (element.equals(Point.ZERO)) throw new Error('Invalid proof point');
     return element;
   };
@@ -172,5 +170,5 @@ export function checkRange(context: Uint8Array, ranges: Range[], proof: Uint8Arr
   const g = folds.map((s) => F.neg(F.add(z, F.mul(a, s))));
   const h = plus(W, z, Y).map((v, i) => F.mul(inverses[i], F.sub(v, F.mul(b, folds[n - 1 - i]))));
   const inner = F.mul(w, F.sub(t, F.mul(a, b)));
-  return pippenger(Point, [...points, H, ...left(n), ...right(n)], [...coefficients, inner, ...g, ...h]).equals(Point.ZERO);
+  return pippenger(Point, [...points, H, ...left(n), ...right(n)], [...coefficients, inner, ...g, ...h].map((s) => F.create(s))).equals(Point.ZERO);
 }
