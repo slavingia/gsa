@@ -2,10 +2,10 @@ export type AgencyId = 'login' | 'irs' | 'va' | 'ssa' | 'dod';
 
 export const AGENCIES: Record<AgencyId, { name: string; full: string; title: string; holds: string; term: string; issued: string; expires: string; route?: string }> = {
   login: { name: 'Login.gov', full: 'Login.gov', title: 'Age and identity', holds: 'Your age, and that you’re a verified person', term: 'While you stay verified', issued: 'Dec 2, 2026', expires: 'Dec 2, 2027' },
-  irs: { name: 'IRS', full: 'Internal Revenue Service', title: 'Proof of income', holds: 'Income, household size and filing, from your 2025 return', route: 'Here the IRS signs each fact. In another draft the IRS app seals the figure and Login.gov attests to the seal.', term: 'Until next year’s return', issued: 'Dec 13, 2026', expires: 'Apr 15, 2027' },
-  va: { name: 'VA', full: 'Department of Veterans Affairs', title: 'Veteran status', holds: 'Service, discharge and disability rating', term: 'One year', issued: 'Dec 13, 2026', expires: 'Dec 13, 2027' },
-  ssa: { name: 'SSA', full: 'Social Security Administration', title: 'Social Security benefits', holds: 'SSI, SSDI, retirement and the monthly amount', term: 'Three months', issued: 'Dec 13, 2026', expires: 'Mar 13, 2027' },
-  dod: { name: 'DoD', full: 'Department of Defense', title: 'Military service', holds: 'Active duty, Reserve, dependent or retired', term: 'One month', issued: 'Dec 13, 2026', expires: 'Jan 13, 2027' },
+  irs: { name: 'IRS', full: 'Internal Revenue Service', title: 'Proof of income', holds: 'Income, household size and filing', route: 'Here the IRS signs each fact. In another draft the IRS app seals the figure and Login.gov attests to the seal.', term: 'Until next year’s return', issued: 'Dec 13, 2026', expires: 'Apr 15, 2027' },
+  va: { name: 'VA', full: 'Department of Veterans Affairs', title: 'Veteran status', holds: 'Service, discharge, disability rating', term: 'One year', issued: 'Dec 13, 2026', expires: 'Dec 13, 2027' },
+  ssa: { name: 'SSA', full: 'Social Security Administration', title: 'Social Security benefits', holds: 'SSI, SSDI, retirement, monthly amount', term: 'Three months', issued: 'Dec 13, 2026', expires: 'Mar 13, 2027' },
+  dod: { name: 'DoD', full: 'Department of Defense', title: 'Military service', holds: 'Active duty, Reserve, dependent, retired', term: 'One month', issued: 'Dec 13, 2026', expires: 'Jan 13, 2027' },
 };
 
 export const agencyOrder: AgencyId[] = ['irs', 'ssa', 'va', 'dod', 'login'];
@@ -121,7 +121,7 @@ export function lineLabel(f: ThresholdFact, { limit, under }: Line) {
 export function lineChip(f: ThresholdFact, { limit, under }: Line) {
   switch (f.unit) {
     case 'age': return under ? `Under ${limit}` : `${limit}+`;
-    case 'dollars': case 'monthly': return dollars(limit);
+    case 'dollars': case 'monthly': return `Under ${dollars(limit)}`;
     case 'people': return `${limit}+`;
     case 'percent': return `${limit}%`;
   }

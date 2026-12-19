@@ -45,7 +45,7 @@ function Header() {
   return (
     <View style={{ minHeight: 60, paddingHorizontal: 20, justifyContent: 'center', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderColor: '#D6D7D9' }}>
       <Txt style={type(16, 21, 700, ink)}>{OFFICES[OFFICE]}</Txt>
-      <Txt style={type(12.5, 17, 500, gray)}>Sample checker page · Concept, sample data</Txt>
+      <Txt style={type(12.5, 17, 500, gray)}>Checker page · Concept, sample data</Txt>
     </View>
   );
 }

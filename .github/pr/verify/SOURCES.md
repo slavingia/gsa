@@ -103,6 +103,31 @@ Checked December 14, 2026. The program, the name Juniper Pool, the year and limi
 - [26 USC § 6103](https://www.law.cornell.edu/uscode/text/26/6103) addresses access by the taxpayer in subsection (e) and disclosure to a designee in (c). [The regulation](https://www.law.cornell.edu/cfr/text/26/301.6103%28c%29-1) describes a separate, reproducible authorization, its contents, signature and date. The general 120-day receipt deadline concerns that authorization. It does not set a card lifetime.
 - [Taxpayer First Act § 2202](https://www.irs.gov/newsroom/taxpayer-first-act-provisions) limits a designee’s use to the agreed purpose and restricts onward disclosure. The two decisions in the [demonstration](../../../expo/INCOME.md) illustrate an intent to respect those limits. Who receives the information, who signs, what constitutes permission, and whether to disclose joint status all need review.
 
+## Programs checked from collected proofs
+
+Checked December 19, 2026, by reading the pages linked here. The catalog of facts follows [issue #62](https://github.com/slavingia/gsa/issues/62). None of those facts was checked against an agency’s own documentation, no agency has agreed to issue any of them, and no program office has agreed to accept a code. Rosa Delgado, the Harlow County benefits office, the Cinder Mill library and the Wexcombe phone shop are invented.
+
+**Read on the page**
+
+- [HHS poverty guidelines](https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines): the page shows 2026 figures, $15,960 for one person in the 48 contiguous states and D.C. The app adds $5,680 a person. The page states that increment only for households above eight people, so the figures for two to eight are computed, not copied.
+- [Lifeline](https://www.usac.org/lifeline/consumer-eligibility/): “gross household income at or below 135% of the Federal Poverty Guidelines”, or participation in a listed program. Supplemental Security Income is listed.
+- [National parks passes](https://www.nps.gov/planyourvisit/passes.htm): the Senior Pass is for U.S. citizens and permanent residents 62 and older. The Access Pass is for U.S. citizens and residents with a permanent disability.
+- [USCIS Form I-912](https://www.uscis.gov/i-912): a fee waiver can rest on receipt of a means-tested benefit.
+
+**Not confirmed. Treat as assumed.**
+
+- SNAP’s gross income test at 130% of the guideline. The [FNS eligibility page](https://www.fns.usda.gov/snap/recipient/eligibility) refused the request, so this figure is from memory. Households with an elderly or disabled member are generally exempt from the gross test, and Rosa is 67, so her SNAP example is a simplification.
+- The fee waiver’s 150% income line, and SSI as a qualifying means-tested benefit. The I-912 page read here states neither.
+- An SSI or SSDI award as accepted proof for the Access Pass. The parks page read here does not list documents.
+- Utah’s veteran property tax exemption starting at a 10% rating. The [state tax page](https://propertytax.utah.gov/tax-relief/veterans-exemption/) refused the request.
+
+**Invented or assumed in the design**
+
+- Adjusted gross income on one 2025 return stands in for current household income. Every income program above looks at current income, usually monthly, and counts a household differently from a tax return. The app says so on each program and calls the result “Looks met”, never “eligible”.
+- The number of people on a return stands in for household size.
+- That an agency would sign a yes-or-no fact for a wallet, the terms shown (three months for SSA, one month for DoD, one year for VA), and the codes, link and checker page.
+- Citizenship or residency, which both parks passes require, is not checked.
+
 ## Existing examples carried forward
 
 - [TSA accepts physical Department of Defense IDs](https://www.tsa.gov/travel/security-screening/identification). See [TSA’s military traveler guidance](https://www.tsa.gov/travel/tsa-cares/military-travelers) and [Defense Travel Management Office](https://www.travel.dod.mil/About/News/Article/Article/4197736/dod-guidance-on-foreign-travel/) on using a DoD ID number as a Known Traveler Number and opting in for DoD civilians. The phone badge and release to an airline remain proposals.

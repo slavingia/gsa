@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { inStep } from '../../scripts/make_facts';
 import { checkProof, deskBytes, deskCode, linked, linkFragment, prepare, readDesk, readFragment, shown } from './bundle';
 import { ceiling, guideline, program, PROGRAMS, standing } from './programs';
 import { sampleRecords } from './samples';
@@ -12,10 +14,10 @@ const everything = ['login', 'irs', 'va', 'ssa', 'dod'];
 const lifeline = program('lifeline')!;
 const snap = program('snap')!;
 
-test('the 2025 poverty guideline and each program line by household size', () => {
-  assert.deepEqual([1, 2, 4, 8].map(guideline), [15650, 21150, 32150, 54150]);
-  assert.deepEqual([130, 135, 150].map((percent) => ceiling(percent, 2)), [27495, 28552, 31725]);
-  assert.equal(ceiling(130, 4), 41795);
+test('the 2026 poverty guideline and each program line by household size', () => {
+  assert.deepEqual([1, 2, 4, 8].map(guideline), [15960, 21640, 33000, 55720]);
+  assert.deepEqual([130, 135, 150].map((percent) => ceiling(percent, 2)), [28132, 29214, 32460]);
+  assert.equal(ceiling(130, 4), 42900);
 });
 
 test('what each sample person appears to meet, and which agency is still missing', () => {
@@ -25,7 +27,7 @@ test('what each sample person appears to meet, and which agency is still missing
   assert.deepEqual(met(rosa, ['login', 'irs']), ['met', 'met', 'met', 'met', 'missing', 'missing']);
   assert.deepEqual(met(jordan, everything), ['unmet', 'unmet', 'unmet', 'unmet', 'unmet', 'met']);
   assert.deepEqual(met(casey, everything), ['unmet', 'unmet', 'unmet', 'unmet', 'unmet', 'unmet']);
-  assert.deepEqual(standing(lifeline, rosa, ['login', 'irs']), { state: 'met', route: 1, questions: [{ fact: 'household-size' }, { fact: 'agi', limit: 28553, under: true }] });
+  assert.deepEqual(standing(lifeline, rosa, ['login', 'irs']), { state: 'met', route: 1, questions: [{ fact: 'household-size' }, { fact: 'agi', limit: 29215, under: true }] });
   assert.deepEqual(standing(lifeline, rosa, everything), { state: 'met', route: 0, questions: [{ fact: 'ssi' }] });
   assert.deepEqual(standing(lifeline, rosa, ['login']), { state: 'missing', agencies: ['ssa', 'irs'] });
 });
@@ -36,7 +38,7 @@ test('a prepared proof carries only the program’s answers and verifies with no
   assert.equal(bytes.length, 5 + 4 + 16 + 1 + 8 + 2 * 64 + 1 + 32 + 64 + 608);
   const result = checkProof(bytes, { now: now + 1000 });
   assert(result.ok);
-  assert.deepEqual(result.answers, [{ question: { fact: 'household-size' }, result: true, value: 2 }, { question: { fact: 'agi', limit: 27496, under: true }, result: true }]);
+  assert.deepEqual(result.answers, [{ question: { fact: 'household-size' }, result: true, value: 2 }, { question: { fact: 'agi', limit: 28133, under: true }, result: true }]);
   assert.deepEqual([result.program.id, result.office, result.fresh, result.link, result.expires - result.minted], ['snap', 1, false, false, shown]);
   for (const text of ['19840', 'Rosa', 'Delgado']) assert(!Buffer.from(bytes).includes(text));
   assert.throws(() => prepare(jordan, { program: snap, route: 0, office: 1, link: false, now }), /Not met/);
@@ -103,4 +105,8 @@ test('a link keeps the proof in the fragment, lasts a day and stays short', () =
   const short = prepare(rosa, { program: snap, route: 0, office: 1, link: false, now });
   short[4] = 1;
   assert.deepEqual(checkProof(short, { now }), { ok: false, why: 'invalid' });
+});
+
+test('the facts table in VERIFY.md is the catalog', () => {
+  assert(inStep(readFileSync('VERIFY.md', 'utf8')), 'run npx tsx scripts/make_facts.ts');
 });

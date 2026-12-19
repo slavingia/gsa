@@ -24,10 +24,9 @@ import { AgencyMark } from '../verifier/receipt';
 
 type Made = { bytes: Uint8Array; expires: number; answers: Answer[]; office: number; fresh: boolean; link?: string };
 
-function proves(q: Question, people?: number) {
+function proves(q: Question) {
   const f = fact(q.fact);
   if (f.shape === 'value') return `Household size, shown as a number`;
-  if (f.id === 'agi' && people) return `2025 adjusted gross income at or under $${(q.limit! - 1).toLocaleString('en-US')}`;
   return topic(q);
 }
 
@@ -112,6 +111,7 @@ export default function ProgramScreen() {
   const [face, setFace] = useState<'code' | 'link' | null>(null);
   const [scanning, setScanning] = useState(false);
   const [made, setMade] = useState<Made>();
+  const [failed, setFailed] = useState(false);
   const read = (bytes: Uint8Array): Capture | null => {
     const found = readDesk(bytes);
     return found ? { label: OFFICES[found.office], finish: () => { setDesk(found); setScanning(false); return true; } } : null;
@@ -126,12 +126,13 @@ export default function ProgramScreen() {
     try {
       const bound = !link && desk && readDesk(deskBytes(desk)) ? desk : null;
       const bytes = prepare(records, { program, route: standing.route, office, link, desk: bound });
-      const result = checkProof(bytes);
-      if (!result.ok) return;
+      const result = checkProof(bytes, { desk: bound });
+      if (!result.ok) return setFailed(true);
+      setFailed(false);
       recordPrepared(program.name, OFFICES[result.office], result.answers, link);
       setMade({ bytes, expires: result.expires, answers: result.answers, office: result.office, fresh: result.fresh, link: link ? proofLink(linkFragment(bytes)) : undefined });
     } catch {
-      setMade(undefined);
+      setFailed(true);
     }
   };
 
@@ -140,9 +141,8 @@ export default function ProgramScreen() {
 
   const head = (
     <Sheet mt={short ? 8 : 16} style={{ padding: 16, gap: 2 }}>
-      <Txt style={type(19, 24, 700)}>{program.name}</Txt>
-      <Txt style={type(14.5, 20, 400, C.ink2)}>{program.what}</Txt>
-      <Txt style={type(13.5, 19, 500, C.ink2)}>{`Decided by: ${program.decides}`}</Txt>
+      <Txt style={type(16, 22, 600)}>{program.what}</Txt>
+      <Txt style={type(13.5, 19, 500, C.ink2)}>{`Decided by: ${program.decides.charAt(0).toLowerCase()}${program.decides.slice(1)}`}</Txt>
     </Sheet>
   );
 
@@ -184,7 +184,7 @@ export default function ProgramScreen() {
   const agencies = [...new Set(questions.map(agencyOf))] as AgencyId[];
   return (
     <Screen title={program.name} nav="back" mark={sampleMark}
-      lead={desk ? `Bound to ${OFFICES[desk.office]}.` : 'You meet what can be checked here.'}
+      lead={failed ? 'Couldn’t make the code. Try again.' : desk ? `Bound to ${OFFICES[desk.office]}.` : 'You meet what can be checked here.'}
       overlay={face ? <Approval onPassed={() => make(face === 'link')} onCancel={() => setFace(null)} />
         : scanning ? <Scanner side="desk" title="Scan the desk’s code" failure="Use the code on the desk’s own page." read={read} cancel={() => setScanning(false)} /> : null}
       actions={(
@@ -203,7 +203,7 @@ export default function ProgramScreen() {
       <Heading>{`The code proves · ${agencies.length} ${agencies.length === 1 ? 'agency' : 'agencies'}`}</Heading>
       <Sheet>
         {questions.map((q, i) => (
-          <Row key={q.fact} first={i === 0} minHeight={58} left={<AgencyMark agency={agencyOf(q)} size={32} />} title={proves(q, people)}
+          <Row key={q.fact} first={i === 0} minHeight={58} left={<AgencyMark agency={agencyOf(q)} size={32} />} title={proves(q)}
             sub={fact(q.fact).shape === 'value' ? `${source(q)} · They see ${people}` : `${source(q)} · They see Yes`}
             right={<Icon name="check" size={20} color={C.green} sw={2.4} />} />
         ))}

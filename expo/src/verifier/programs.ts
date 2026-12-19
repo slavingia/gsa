@@ -1,7 +1,7 @@
 import { dollars, type FactId } from './facts';
 import { agencyOf, ask, held, matches, type Question, type Records } from './questions';
 
-export const GUIDELINE = { year: 2025, one: 15650, each: 5500 };
+export const GUIDELINE = { year: 2026, one: 15960, each: 5680 };
 export const guideline = (people: number) => GUIDELINE.one + GUIDELINE.each * (people - 1);
 export const ceiling = (percent: number, people: number) => Math.floor(guideline(people) * percent / 100);
 
@@ -23,7 +23,7 @@ const income = (percent: number): Route => ({
 });
 
 export const PROGRAMS: Program[] = [
-  { id: 'lifeline', code: 1, name: 'Lifeline', what: 'A monthly discount on phone or internet service', decides: 'Your phone company or the Lifeline administrator',
+  { id: 'lifeline', code: 1, name: 'Lifeline', what: 'A monthly discount on phone or internet service', decides: 'Your phone company',
     caveat: 'Lifeline looks at current income. This shows last year’s return.',
     routes: [{ label: 'You receive SSI', needs: [{ fact: 'ssi' }] }, income(135)] },
   { id: 'snap', code: 2, name: 'SNAP', what: 'Help buying food', decides: 'Your state’s SNAP office',
@@ -43,7 +43,7 @@ export const PROGRAMS: Program[] = [
     routes: [{ label: 'A veteran rated 10% or more', needs: [{ fact: 'veteran' }, { fact: 'rating', line: 0 }] }] },
 ];
 
-export const OFFICES = ['Any office', 'Harlow County benefits office', 'Cinder Mill library help desk', 'Wexcombe Street phone shop'];
+export const OFFICES = ['Any office', 'Harlow County benefits office', 'Cinder Mill library', 'Wexcombe phone shop'];
 
 export const program = (id: string) => PROGRAMS.find((p) => p.id === id);
 export const programByCode = (code: number) => PROGRAMS.find((p) => p.code === code);

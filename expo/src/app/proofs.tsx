@@ -22,7 +22,7 @@ export default function Proofs() {
     const a = AGENCIES[agency];
     const added = facts.includes(agency);
     const count = records ? attributesFrom(agency).filter((f) => records.attributes[attributeKey(f)]).length : 0;
-    const sub = !added ? a.holds : count ? `${a.name} · ${count} facts · Expires ${a.expires}` : `${a.name} has no record for you`;
+    const sub = !added ? a.holds : count ? `${count} facts · Expires ${a.expires}` : `${a.name} has no record for you`;
     return (
       <Row key={agency} first={first} minHeight={tall ? 76 : 64} left={<AgencyMark agency={agency} size={tall ? 44 : 38} />} title={a.title} sub={sub}
         label={`${a.title}. ${sub}. ${added ? 'Added' : 'Add'}`}

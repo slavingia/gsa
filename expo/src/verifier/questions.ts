@@ -49,7 +49,7 @@ export function topic(q: Question) {
   if (f.shape !== 'threshold') return f.label;
   const line = lineOf(q);
   switch (f.id) {
-    case 'agi': return `2025 adjusted gross income under ${dollars(line.limit)}`;
+    case 'agi': return f.lines.some((l) => l.limit === line.limit) ? `2025 adjusted gross income under ${dollars(line.limit)}` : `2025 adjusted gross income at or under ${dollars(line.limit - 1)}`;
     case 'household': return `${line.limit} or more on the 2025 return`;
     case 'rating': return `Disability rating ${line.limit}% or more`;
     case 'benefit': return `Monthly benefit under ${dollars(line.limit)}`;

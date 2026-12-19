@@ -392,7 +392,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     initials: 'RD',
     about: 'Retired, on a fixed income, raising a grandson',
     born: '08/11/1959',
-    cards: ['license'],
+    cards: [],
     refund: { amount: '$212', accounts: [{ bank: larkspur, kind: 'Checking', mask: '•••• 0577' }, { bank: chase, kind: 'Savings', mask: '•••• 0340' }] },
     children: [],
     nextChild: { name: 'Mateo Delgado', first: 'Mateo', age: 8, born: '10/02/2018' },
