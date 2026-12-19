@@ -45,7 +45,7 @@ function distance({ commitment, limit, below }: Range) {
 function transcript(context: Uint8Array, ranges: Range[]) {
   const widths = ranges.map((r) => r.bits);
   const total = widths.reduce((s, width) => s + width, 0);
-  if (!total || total > 32 || !widths.every((w) => w === 8 || w === 24) || context.length !== 32) {
+  if (!total || total > 64 || !widths.every((w) => w === 8 || w === 16 || w === 24) || context.length !== 32) {
     throw new Error('Bad range domains');
   }
   const n = 2 ** Math.ceil(Math.log2(total));
@@ -88,7 +88,7 @@ export function proveRange(context: Uint8Array, ranges: Opening[]) {
   const bits = ranges.flatMap(({ value, limit, below, bits }) => {
     const d = below ? limit - 1 - value : value - limit;
     if (!Number.isSafeInteger(d) || d < 0 || d >= 2 ** bits) throw new Error('Outside the range');
-    return vector(bits, (i) => BigInt((d >>> i) & 1));
+    return vector(bits, (i) => BigInt(Math.floor(d / 2 ** i) % 2));
   });
   while (bits.length < n) bits.push(0n);
   const aR = bits.map((v) => F.sub(v, 1n));

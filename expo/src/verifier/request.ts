@@ -6,26 +6,36 @@ import { concatBytes, randomBytes } from '@noble/hashes/utils.js';
 import { PERSONAS, type PersonaId } from '../data';
 import { fromUtf8, utf8 } from '../online/b64';
 import { Reader, read32, uint32 } from './bytes';
-import { ages, grant, incomes, type Question, type Request } from './questions';
+import { fact, factByCode } from './facts';
+import { CAP, grant, PURPOSES, topicKey, type Question, type Request } from './questions';
 
 export const lifetime = 5 * 60 * 1000;
-const domain = utf8('Login sample / signed request / v1');
+const domain = utf8('Login sample / signed request / v2');
 const sampleSecret = (id: PersonaId) => sha256(utf8('Public sample key for ' + id));
 const sampleKeys = new Map(Object.values(PERSONAS).map(({ id }) => [id, p256.getPublicKey(sampleSecret(id))]));
-const menu: Question[] = [{ kind: 'veteran' }, ...ages, ...incomes];
 
 function question(q: Question) {
-  if (q.kind === 'veteran') return Uint8Array.of(1);
-  if (q.kind === 'age') return Uint8Array.of(q.under ? 2 : 3, q.limit);
-  return concatBytes(Uint8Array.of(4), uint32(q.limit));
+  const f = fact(q.fact);
+  if (f.shape !== 'threshold') {
+    if (q.limit !== undefined || q.under !== undefined) throw new Error('Unknown question');
+    return Uint8Array.of(f.code, 0);
+  }
+  const line = f.lines.findIndex((l) => l.limit === q.limit && l.under === !!q.under);
+  if (line < 0) throw new Error('Unknown question');
+  return Uint8Array.of(f.code, line + 1);
 }
 
 function readQuestion(reader: Reader): Question {
-  const kind = reader.byte();
-  if (kind === 1) return { kind: 'veteran' };
-  if (kind === 2 || kind === 3) return { kind: 'age', under: kind === 2, limit: reader.byte() };
-  if (kind === 4) return { kind: 'income', limit: read32(reader) };
-  throw new Error('Unknown question');
+  const f = factByCode(reader.byte());
+  const line = reader.byte();
+  if (!f) throw new Error('Unknown question');
+  if (f.shape !== 'threshold') {
+    if (line) throw new Error('Unknown question');
+    return { fact: f.id };
+  }
+  const found = f.lines[line - 1];
+  if (!found) throw new Error('Unknown question');
+  return { fact: f.id, limit: found.limit, under: found.under };
 }
 
 function text(value: string) {
@@ -34,18 +44,19 @@ function text(value: string) {
 }
 
 function body({ asker, purpose, issued, expires, nonce, key, questions }: Omit<Request, 'signature'>) {
-  if (!sampleKeys.has(asker) || !(purpose === null || (asker === 'casey' && purpose === grant)) ||
+  if (!sampleKeys.has(asker) || !(purpose === null || (PURPOSES.includes(purpose) && (purpose !== grant || asker === 'casey'))) ||
       expires - issued !== lifetime || nonce.length !== 32 || key.length !== 33 || !p256.utils.isValidPublicKey(key) ||
-      !questions.length || questions.length > 3) throw new Error('Invalid request');
+      !questions.length || questions.length > CAP) throw new Error('Invalid request');
   let previous = 0;
+  const topics = new Set<string>();
   const items = questions.map((q) => {
-    const item = menu.find((option) => JSON.stringify(q) === JSON.stringify(option));
-    const topic = q.kind === 'veteran' ? 1 : q.kind === 'age' ? 2 : 3;
-    if (!item || topic <= previous) throw new Error('Unknown or repeated question');
-    previous = topic;
-    return question(item);
+    const { code } = fact(q.fact);
+    if (code <= previous || topics.has(topicKey(q))) throw new Error('Unknown or repeated question');
+    previous = code;
+    topics.add(topicKey(q));
+    return question(q);
   });
-  return concatBytes(Uint8Array.of(1), text(PERSONAS[asker].name), text(purpose ?? ''),
+  return concatBytes(Uint8Array.of(2), text(PERSONAS[asker].name), text(purpose ?? ''),
     uint32(issued / 1000), uint32(expires / 1000), nonce, key, Uint8Array.of(items.length), ...items);
 }
 
@@ -73,15 +84,15 @@ export function current(request: Request, now = Date.now()) {
 export function readRequest(bytes: Uint8Array, now = Date.now()): Request | null {
   try {
     const r = new Reader(bytes);
-    if (r.byte() !== 1) return null;
+    if (r.byte() !== 2) return null;
     const name = fromUtf8(r.take(r.byte()));
     const asker = Object.values(PERSONAS).find((p) => p.name === name)?.id;
     const purpose = fromUtf8(r.take(r.byte()));
-    if (!asker || (purpose !== '' && purpose !== grant)) return null;
+    if (!asker || (purpose !== '' && !PURPOSES.includes(purpose))) return null;
     const issued = read32(r) * 1000, expires = read32(r) * 1000;
     const nonce = r.take(32), key = r.take(33);
     const count = r.byte();
-    if (count < 1 || count > 3) return null;
+    if (count < 1 || count > CAP) return null;
     const questions = Array.from({ length: count }, () => readQuestion(r));
     const request: Request = { asker, purpose: purpose || null, issued, expires, nonce, key, questions, signature: r.take(64) };
     r.end();

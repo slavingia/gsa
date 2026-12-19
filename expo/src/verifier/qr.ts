@@ -1,7 +1,7 @@
 import { encodeQR } from 'qr';
 
-export type Side = 'request' | 'reply';
-const prefix = { request: 'L1Q:', reply: 'L1A:' };
+export type Side = 'request' | 'reply' | 'proof' | 'desk';
+const prefix = { request: 'L1Q:', reply: 'L1A:', proof: 'L1P:', desk: 'L1D:' };
 const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 
 export function codeText(side: Side, bytes: Uint8Array) {

@@ -126,7 +126,7 @@ export type LogEntry = {
   request?: AskId | RecordRequestId;
 };
 
-export type PersonaId = 'jordan' | 'casey' | 'ana';
+export type PersonaId = 'jordan' | 'casey' | 'ana' | 'rosa';
 
 export type IncomeChange = 'job' | 'hours' | 'lost';
 
@@ -381,6 +381,39 @@ export const PERSONAS: Record<PersonaId, Persona> = {
       actFor: [],
     },
     log: [],
+  },
+  rosa: {
+    id: 'rosa',
+    passport: { number: 'A04417726', expires: '22 JUL 2031' },
+    arrival: { code: 'CMH', city: 'Columbus', goods: 'Nothing to declare' },
+    name: 'Rosa Delgado',
+    license: { category: 'D', state: 'Ohio', agency: 'Ohio Bureau of Motor Vehicles', issuer: 'Ohio BMV', number: 'TK480217', expires: '08/11/2029' },
+    first: 'Rosa',
+    initials: 'RD',
+    about: 'Retired, on a fixed income, raising a grandson',
+    born: '08/11/1959',
+    cards: ['license'],
+    refund: { amount: '$212', accounts: [{ bank: larkspur, kind: 'Checking', mask: '•••• 0577' }, { bank: chase, kind: 'Savings', mask: '•••• 0340' }] },
+    children: [],
+    nextChild: { name: 'Mateo Delgado', first: 'Mateo', age: 8, born: '10/02/2018' },
+    asks: [],
+    identity: {
+      idAddress: '214 Quillfeather Ave, Harlow, OH 43199',
+      currentAddress: '214 Quillfeather Ave, Harlow, OH 43199',
+      moves: ['9 Tannery Bend Rd, Harlow, OH 43199', '51 Oxbow Mill Ct, Dayton, OH 45402'],
+    },
+    delegation: {
+      agency: 'Social Security',
+      can: ['Talk to Social Security for you', 'See your benefit letters', 'Report a change', 'Update your address'],
+      people: [
+        { name: 'Ines Delgado', sub: 'Daughter · verified person', icon: 'heart' },
+        { name: 'Paul Okafor', sub: 'Benefits counselor · verified person', icon: 'person' },
+      ],
+      actFor: [],
+    },
+    log: [
+      { id: 'ssa-letter', icon: 'heart', title: 'my Social Security', what: 'Benefit letter', meta: 'SSA · one-time, Dec 1', status: 'Shared' },
+    ],
   },
 };
 
