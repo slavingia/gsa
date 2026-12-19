@@ -8,6 +8,8 @@ import { ApiError, createIdp } from './core.mjs';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
 const AGENCY_ONLY = [/^\/api\/openid_connect\/(token|userinfo|certs)$/, /^\/\.well-known\//, /^\/api\/v1\/authorizations\//];
+// Public keys. A checker's page reads them from any origin, and sends nothing about anyone to do it.
+const OPEN = [/^\/api\/sealed_facts\/keys$/];
 
 export function createApp(options = {}) {
   const agencyOrigins = options.agencyOrigins ?? ['http://127.0.0.1:4190', 'http://localhost:4190'];
@@ -71,6 +73,10 @@ export function createApp(options = {}) {
     if (pathname.startsWith('/api/v1/account/connected_services/') && method === 'DELETE') return idp.revokeService(bearer(request), decodeURIComponent(pathname.split('/').pop()));
     if (pathname === '/api/v1/account/remembered_devices' && method === 'DELETE') return idp.forgetDevices(bearer(request));
 
+    if (method === 'GET' && pathname === '/api/sealed_facts/keys') return idp.sealKeys();
+    if (method === 'POST' && pathname === '/api/sealed_facts/seals') return idp.seal(bearer(request), await body(request));
+    if (method === 'POST' && pathname === '/mock/sealing_token') return idp.mockSealingToken((await body(request))?.fact);
+
     if (method === 'GET' && pathname === '/mock/inbox') return idp.mockInbox();
     if (method === 'GET' && pathname === '/mock/events') return { notice: 'Mock only. Stands in for the analytics events the server logs.', events: idp.events.slice(-100) };
 
@@ -82,6 +88,7 @@ export function createApp(options = {}) {
     const origin = request.headers.origin;
     const front = origin && idp.allowedOrigins.has(origin);
     const agency = origin && agencyOrigins.includes(origin) && AGENCY_ONLY.some((p) => p.test(url.pathname));
+    const open = OPEN.some((p) => p.test(url.pathname));
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
     if (front || agency) {
       headers['Access-Control-Allow-Origin'] = origin;
@@ -89,14 +96,16 @@ export function createApp(options = {}) {
       headers['Access-Control-Allow-Headers'] = 'Authorization, Content-Type';
       headers['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS';
       headers['Access-Control-Max-Age'] = '600';
+    } else if (open) {
+      headers['Access-Control-Allow-Origin'] = '*';
     }
     const send = (status, json) => {
       response.writeHead(status, json === undefined ? headers : { ...headers, 'Content-Type': 'application/json; charset=utf-8' });
       response.end(json === undefined ? undefined : JSON.stringify(json));
     };
-    if (request.method === 'OPTIONS') return send(front || agency ? 204 : 403);
+    if (request.method === 'OPTIONS') return send(front || agency || open ? 204 : 403);
     try {
-      if (origin && !front && !agency && url.pathname.startsWith('/api/')) {
+      if (origin && !front && !agency && !open && url.pathname.startsWith('/api/')) {
         throw new ApiError(403, 'origin_not_allowed', 'This API answers Login.gov’s own pages. An agency’s page can use only the token, userinfo and key endpoints.');
       }
       const result = await route(request, url);

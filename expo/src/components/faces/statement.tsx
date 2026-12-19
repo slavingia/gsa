@@ -17,7 +17,7 @@ const wave = Array.from({ length: 23 }, (_, i) => `M167 ${156 + i}Q${258 + i} ${
 type Statement = keyof typeof statements;
 
 function useRecord({ design, child, delegate, pocket: propsPocket }: Print) {
-  const { children, deposit, renewal, income } = useWallet();
+  const { children, deposit, renewal, income, sealed } = useWallet();
   const person = usePersona();
   const amount = person.refund.amount;
   switch (design) {
@@ -28,6 +28,8 @@ function useRecord({ design, child, delegate, pocket: propsPocket }: Print) {
       return { subject: person.name, detail: 'Verified payee · 2025 tax year', tag: `${amount} · ${status}` };
     }
     case 'income':
+      // A sealed amount prints no answer: there is none until someone asks, and the amount is never printed.
+      if (sealed) return { subject: 'Sealed amount', detail: `${sealed.year} AGI · ${sealed.status === 'joint' ? 'Joint return' : 'Single'}`, tag: propsPocket ? `${sealed.year} AGI` : 'Sealed' };
       return {
         subject: income?.attribute.agi_under ? 'Yes, under $55,000' : 'No, $55,000 or more',
         detail: income ? '2025 AGI · ' + returnStatus(income.attribute) : '',

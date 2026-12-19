@@ -23,7 +23,7 @@ import { RecordTransfer } from '../records/transfer';
 import { loadSounds } from '../feel';
 import { Arrivals } from '../notify/inbox';
 import { FrameContext } from '../frame';
-import { advanceHandoff, changeHandoff, clearShowing, namedStart, replayOpening, resumingIncome, useWallet } from '../store';
+import { advanceHandoff, changeHandoff, clearAnswered, clearShowing, namedStart, replayOpening, resumingIncome, useWallet } from '../store';
 import { C } from '../theme';
 
 // Keep the splash up until the typeface is ready, so the first frame is the real one.
@@ -149,6 +149,7 @@ function Routes() {
   const result = still ? 'none' : 'fade';
   useEffect(() => {
     if (pathname !== '/present' && pathname !== '/check') clearShowing();
+    if (pathname !== '/sealed-ask' && pathname !== '/sealed-code' && pathname !== '/sealed-check') clearAnswered();
   }, [pathname]);
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
@@ -173,6 +174,11 @@ function Routes() {
         <Stack.Screen name="record-request" options={{ title: 'Record request', animation: sheet }} />
         <Stack.Screen name="income-request" options={{ title: 'Proof of income', animation: sheet }} />
         <Stack.Screen name="income" options={{ title: 'Income proof' }} />
+        <Stack.Screen name="seal" options={{ title: 'Add to Login.gov', animation: sheet }} />
+        <Stack.Screen name="sealed-fact" options={{ title: 'Sealed proof' }} />
+        <Stack.Screen name="sealed-ask" options={{ title: 'Answer a question', animation: sheet }} />
+        <Stack.Screen name="sealed-code" options={{ title: 'Show this code' }} />
+        <Stack.Screen name="sealed-check" options={{ title: 'What they see' }} />
         <Stack.Screen name="person" options={{ title: 'Verified person' }} />
         <Stack.Screen name="family" options={{ title: 'Family' }} />
         <Stack.Screen name="family-record" options={{ title: 'Child’s card' }} />
@@ -226,6 +232,7 @@ function Routes() {
       <Stack.Screen name="nearby" options={{ title: 'Read an ID nearby' }} />
       <Stack.Screen name="piv" options={{ title: 'Read a federal ID card' }} />
       <Stack.Screen name="license-scan" options={{ title: 'Read a license barcode' }} />
+      <Stack.Screen name="verifier" options={{ title: 'Check an answer', animation: sheet }} />
       <Stack.Screen name="idp" options={{ title: 'Login.gov account', animation: sheet }} />
       <Stack.Screen name="idp-account" options={{ title: 'Your account' }} />
       <Stack.Screen name="account" options={{ title: 'Account', animation: sheet }} />

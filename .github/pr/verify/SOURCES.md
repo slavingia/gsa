@@ -103,6 +103,25 @@ Checked December 14, 2026. The program, the name Juniper Pool, the year and limi
 - [26 USC § 6103](https://www.law.cornell.edu/uscode/text/26/6103) addresses access by the taxpayer in subsection (e) and disclosure to a designee in (c). [The regulation](https://www.law.cornell.edu/cfr/text/26/301.6103%28c%29-1) describes a separate, reproducible authorization, its contents, signature and date. The general 120-day receipt deadline concerns that authorization. It does not set a card lifetime.
 - [Taxpayer First Act § 2202](https://www.irs.gov/newsroom/taxpayer-first-act-provisions) limits a designee’s use to the agreed purpose and restricts onward disclosure. The two decisions in the [demonstration](../../../expo/INCOME.md) illustrate an intent to respect those limits. Who receives the information, who signs, what constitutes permission, and whether to disclose joint status all need review.
 
+## A sealed income amount
+
+Checked December 18, 2026. The program is the same invented one as above. Eight seals at a time, a 30-day life, a list of one question and a 32-bit range are Sahil Lavingia’s design choices. No agency has approved this concept, and Login.gov has not agreed to sign anything. The IRS screen in the prototype is a drawing of what the IRS app could show. It is not the IRS app.
+
+- The proof is the range proof in [Bulletproofs: Short Proofs for Confidential Transactions and More](https://eprint.iacr.org/2017/1066) by Bünz, Bootle, Boneh, Poelstra, Wuille and Maxwell (IEEE S&P 2018). The current version of that paper corrects how challenges are derived. The transcript here hashes the commitment, the question and the signed seal before the first challenge for the same reason.
+- The code’s text uses [RFC 9285, The Base45 Data Encoding](https://www.rfc-editor.org/rfc/rfc9285) (August 2022), which exists so that bytes fit a QR code’s alphanumeric mode.
+- The implementation was written for this concept and has not been reviewed by anyone. It is not constant time. [The notes](../../../expo/SEALED.md#boundaries) list what a real build needs first.
+
+### Facts from other agencies
+
+Added December 19, 2026. The same seal carries four more facts: Social Security earnings for a year, a VA combined disability rating, Medicare Part B enrollment and Utah Medicaid coverage. Juniper Housing Authority, Juniper County Assessor, Juniper Mutual and Juniper Power are invented, as are their programs and the limits of $60,000 and 30%. They are not taken from a real rent rule, property tax exemption, Medigap rule or utility discount, and none was looked up for this. SSA, the VA, CMS and Utah’s Department of Workforce Services have not been asked, and none has an app that does this. Which law governs each agency’s release of the fact, even to the person’s own phone, has not been checked by anyone.
+
+### What is invented or assumed
+
+- That an agency’s app may seal a figure it already shows a person, and that Login.gov would sign a seal it cannot open. Neither has been asked.
+- That the amount in a seal is true. Login.gov vouches that a listed, attested app made the seal for a verified person. It does not see the figure.
+- That showing one answer from your own phone fits the confidentiality rules above. Nobody with authority has said so.
+- That a camera reads a code of 101 squares a side from a phone’s screen at a desk. It was read here by a browser from a still picture only.
+
 ## Existing examples carried forward
 
 - [TSA accepts physical Department of Defense IDs](https://www.tsa.gov/travel/security-screening/identification). See [TSA’s military traveler guidance](https://www.tsa.gov/travel/tsa-cares/military-travelers) and [Defense Travel Management Office](https://www.travel.dod.mil/About/News/Article/Article/4197736/dod-guidance-on-foreign-travel/) on using a DoD ID number as a Known Traveler Number and opting in for DoD civilians. The phone badge and release to an airline remain proposals.

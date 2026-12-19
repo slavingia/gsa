@@ -15,12 +15,12 @@ const navy = '#002D62';
 const blue = '#00599C';
 const line = '#D6D7D9';
 const white = '#FFFFFF';
-const font = (size: number, height: number, bold = false, color = ink) => ({
+export const font = (size: number, height: number, bold = false, color = ink) => ({
   ...type(size, height, bold ? 700 : 400, color),
   ...(Platform.OS === 'web' ? { fontFamily: bold ? 'IRSBold' : 'IRSRegular' } : {}),
 });
 
-function Header({ session }: { session?: Session }) {
+export function Header({ session }: { session?: Session }) {
   const short = useShort();
   const banner = useSignInAlert(session);
   return (
