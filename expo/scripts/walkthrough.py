@@ -170,8 +170,106 @@ class Phones:
             assert sum(image.convert("L").histogram()[230:]) > 30000 or "scan" in name, f"Empty screen in {file}"
 
 
+def need(browser, url, height, film):
+    chapter = "01 / 03 &nbsp; · &nbsp; A poster says what to bring"
+    office = ("Harlow County benefits office", "WEB PAGE, NO APP")
+    p = Phones(browser, url, height, film, ["ready", "desk"], [("Rosa Delgado", "APPLICANT"), office])
+    p.say(chapter, "The office prints one small code per program. It is a plain link with nothing about anyone.")
+    p.tap(1, "Show what you need", after=0.6)
+    p.shot(1, "need-poster")
+    p.hold(3.4)
+    p.pages[0].goto(url + "?start=need-clip&need=1.7.1.d.6_3p150_16")
+    p.wait(0, "What to bring · Concept, sample data")
+    p.pages[0].get_by_text("Hold to choose a person").wait_for(state="detached")
+    p.roll(0.8)
+    p.say(chapter, "Rosa’s camera opens it: two facts from the IRS and one from Social Security.")
+    p.shot(0, "need-bring")
+    p.hold(3.2)
+    p.tap(0, "Open Login.gov", after=0.8)
+    p.say(chapter, "She has none of these apps. An App Clip opens instead: nothing to install.")
+    p.shot(0, "need-clip-login")
+    p.hold(2.4)
+    p.tap(0, "Open", after=1.0)
+    p.say(chapter, "Two agencies, so Login.gov keeps the checklist and each agency answers for itself.")
+    p.shot(0, "need-checklist")
+    p.hold(2.6)
+    for agency, name, words in (("IRS", "irs", "The IRS clip shows what it will send. One approval, and it returns."),
+                                ("SSA", "ssa", "Then Social Security’s. Each answer is signed for this request only.")):
+        p.tap(0, f"Open {agency}", after=0.8)
+        p.shot(0, f"need-clip-{name}")
+        p.tap(0, "Open", after=0.9)
+        p.say(chapter, words)
+        p.shot(0, f"need-app-{name}")
+        p.hold(2.6)
+        if not film and name == "irs":
+            p.tap(0, "Cancel")
+            p.tap(0, "Open IRS")
+            p.tap(0, "Open")
+            p.tap(0, "Browser harness: return a forged answer")
+            p.shot(0, "need-forged")
+            p.tap(0, "Open IRS")
+            p.tap(0, "Open")
+        p.tap(0, re.compile("^Send with"), after=0.5)
+        p.wait(0, "1 of 2 agencies answered" if name == "irs" else "2 of 2 agencies answered")
+        p.roll(0.9)
+        p.shot(0, f"need-after-{name}")
+    p.say(chapter, "Ready. Login.gov checked both signatures and makes one code.")
+    p.hold(2.4)
+    p.tap(0, "Get your code", after=0.9)
+    p.shot(0, "need-program")
+    p.tap(0, re.compile("^Show code with"), after=0.5)
+    p.wait(0, "Show this code")
+    p.roll(0.8)
+    p.shot(0, "need-code")
+    p.tap(1, "Back to checking", after=0.5)
+    p.tap(1, "Scan their code", after=0.6)
+    p.wait(1, "CHECKED")
+    p.roll(0.6)
+    p.say(chapter, "The desk’s page checks it: three answers, two agencies, no amounts.")
+    p.shot(1, "need-checked")
+    p.hold(3.6)
+    p.close()
+    if film:
+        return
+    for person, link, name in (("need", "1.2.1.d.6_3p130", "need-one-agency"), ("need", "1.6.1.d.8_10a10", "need-no-app"),
+                               ("need", "2.7.1.d.6", "need-newer"), ("need", "1.99.1.d.14", "need-unknown")):
+        p = Phones(browser, url, height, None, [f"{person}&need={link}"], [])
+        p.shot(0, name)
+        if name == "need-one-agency":
+            p.tap(0, "Open the IRS app")
+            p.shot(0, "need-direct")
+            p.tap(0, re.compile("^Show code with"))
+            p.wait(0, "Show this code")
+            p.shot(0, "need-direct-code")
+        if name == "need-no-app":
+            p.tap(0, "Open VA")
+            p.shot(0, "need-clip-va")
+        p.close()
+    p = Phones(browser, url, height, None, ["need"], [])
+    p.tap(0, "Open the Login.gov app")
+    p.shot(0, "need-checklist-apps")
+    p.tap(0, re.compile("^Open the IRS app"))
+    p.shot(0, "need-full-app-irs")
+    p.close()
+    p = Phones(browser, url, height, None, ["need-jordan"], [])
+    p.tap(0, "Open the Login.gov app")
+    p.tap(0, re.compile("^Open the IRS app"))
+    p.tap(0, re.compile("^Send with"))
+    p.wait(0, "The office decides.")
+    p.shot(0, "need-unmet")
+    p.close()
+    p = Phones(browser, url, height, None, ["need-casey&need=1.6.1.d.8_10a10"], [])
+    p.tap(0, "Use Login.gov instead")
+    p.tap(0, re.compile("^Open the VA app"))
+    p.shot(0, "need-app-va")
+    p.tap(0, "Tell Login.gov")
+    p.wait(0, "The office decides.")
+    p.shot(0, "need-no-record")
+    p.close()
+
+
 def ready(browser, url, height, film):
-    chapter = "01 / 02 &nbsp; · &nbsp; Get ready for an appointment"
+    chapter = "02 / 03 &nbsp; · &nbsp; Get ready for an appointment"
     p = Phones(browser, url, height, film, ["ready", "desk"], [("Rosa Delgado", "APPLICANT"), ("Harlow County benefits office", "WEB PAGE, NO APP")])
     face = re.compile("^Show code with")
 
@@ -193,8 +291,9 @@ def ready(browser, url, height, film):
     p.hold(3.2)
     add("Proof of income", "irs", "Proof of income comes from the IRS. One approval with Face ID. Nothing is typed.")
     add("Social Security benefits", "ssa", "Then Social Security: she receives SSI.")
-    add("Military service", "dod", "The Defense Department has no record for her. That is not a No.", "Nothing to save")
-    p.say(chapter, "Facts from three agencies. The app shows the programs they appear to meet.")
+    if not film:
+        add("Military service", "dod", "The Defense Department has no record for her. That is not a No.", "Nothing to save")
+    p.say(chapter, "Facts from two agencies. The app shows the programs they appear to meet.")
     p.shot(0, "proofs-collected")
     p.hold(3.6)
     if not film:
@@ -278,7 +377,7 @@ def ready(browser, url, height, film):
 
 
 def asked(browser, url, height, film, tag, starts, people, opening, questions, review, closing, decline=False):
-    chapter = "02 / 02 &nbsp; · &nbsp; Verify someone"
+    chapter = "03 / 03 &nbsp; · &nbsp; Verify someone"
     p = Phones(browser, url, height, film, starts, people)
     p.say(chapter, opening)
     p.shot(0, f"ask-{tag}-picker")
@@ -327,6 +426,7 @@ def asked(browser, url, height, film, tag, starts, people, opening, questions, r
 
 
 def play(browser, url, height, film):
+    need(browser, url, height, film)
     ready(browser, url, height, film)
     casey = ("Casey Morgan", "ASKING")
     asked(browser, url, height, film, "senior", ["ask-senior", "rosa-verified"], [casey, ("Rosa Delgado", "ANSWERING")],
@@ -337,6 +437,8 @@ def play(browser, url, height, film):
           "A veteran’s property tax exemption needs two answers from VA.", "2 questions",
           "Jordan’s rating is 30%. The question is only whether it is 10% or more.",
           "Two yes answers and a real zero-knowledge proof. The rating stays on Jordan’s phone.")
+    if film:
+        return
     asked(browser, url, height, film, "none", ["ask-property", "ana-verified"], [casey, ("Ana Lima", "ANSWERING")],
           "Ana has no VA record at all.", "2 questions",
           "“Can’t answer” is its own state. It is not a No, and Casey won’t see which it was.",
@@ -380,7 +482,7 @@ def main():
                 probe = subprocess.check_output([str(Path(ffmpeg).with_name("ffprobe")), "-v", "error", "-show_streams", "-of", "json", str(temp)])
                 video = json.loads(probe)["streams"][0]
                 assert video["codec_name"] == "h264" and (video["width"], video["height"]) == (WIDTH, HEIGHT)
-                assert int(video["nb_frames"]) == film.frames and 60 <= float(video["duration"]) <= 100, video["duration"]
+                assert int(video["nb_frames"]) == film.frames and 60 <= float(video["duration"]) < 110, video["duration"]
                 assert temp.stat().st_size < 15_000_000
                 temp.replace(FILM)
                 print(f"{FILM} · H.264 · {FPS} fps · {film.frames / FPS:.1f} seconds · {FILM.stat().st_size:,} bytes")

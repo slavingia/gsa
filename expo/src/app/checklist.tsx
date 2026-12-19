@@ -9,6 +9,7 @@ import { closeFlow } from '../navigation';
 import { askAgency, useWallet } from '../store';
 import { C, type } from '../theme';
 import { sampleMark } from '../verifier/channel';
+import { clipLabel } from '../verifier/clip';
 import { AGENCIES, attributeKey, type AgencyId } from '../verifier/facts';
 import { newAsk } from '../verifier/handoff';
 import { useRecords } from '../verifier/mine';
@@ -44,20 +45,20 @@ export default function Checklist() {
   const empty = asked.find((a) => facts.includes(a) && !routes.flat().some((item) => itemFact(item).agency === a && records?.attributes[attributeKey(itemFact(item))]));
   const open = (agency: AgencyId) => {
     if (!records) return;
-    if (!apps.includes(agency)) return router.push({ pathname: '/proof-source', params: { agency } });
     askAgency(newAsk(agency, records.subject, routes.flat().map(itemFact)));
     router.push('/agency');
   };
   const ready = standing.state === 'met';
+  const login = apps.includes('login');
   const lead = errand?.refused ?? (ready ? 'Ready. You meet what can be checked here.'
     : next ? `Step ${done + 1} of ${asked.length}. You approve in each agency’s app.`
     : empty ? 'This can’t be checked here. The office decides.' : 'Not met by the checked facts. The office decides.');
   const action = ready
     ? <Button primary icon="qr" label="Get your code" onPress={() => router.replace({ pathname: '/program', params: need.source === 'w' ? { id: program.id, at: String(need.office), site: '1' } : { id: program.id, at: String(need.office) } })} />
-    : next ? <Button primary label={apps.includes(next) ? `Open the ${appName(next)}` : `Ask ${AGENCIES[next].name} through Login.gov`} onPress={() => open(next)} sound="send" />
+    : next ? <Button primary label={apps.includes(next) ? `Open the ${appName(next)}` : clipLabel(next)} onPress={() => open(next)} sound="send" />
     : <Button primary label="Done" onPress={() => closeFlow('/proofs')} sound="back" />;
   return (
-    <Screen title={program.name} nav="close" mark={sampleMark} lead={lead} actions={action}>
+    <Screen title={program.name} nav="close" mark={login ? sampleMark : 'App Clip · ' + sampleMark} lead={lead} actions={action}>
       <Sheet mt={short ? 8 : 16} style={{ padding: 16, gap: 2 }}>
         <Txt style={type(16, 22, 600)}>{`${OFFICES[need.office]} asks for this`}</Txt>
         <Txt style={type(13.5, 19, 500, C.ink2)}>{need.source === 'w' ? 'From a website link · Not signed' : 'From a printed code · Not signed'}</Txt>
@@ -70,7 +71,7 @@ export default function Checklist() {
           const held = facts.includes(agency);
           const found = held && records && items.some((item) => records.attributes[attributeKey(itemFact(item))]);
           const here = apps.includes(agency);
-          const state = held ? (found ? 'Have it' : 'No record') : agency === next ? (here ? 'Open app' : 'No app') : 'Not needed yet';
+          const state = held ? (found ? 'Have it' : 'No record') : agency === next ? (here ? 'Open app' : 'App Clip') : 'Not needed yet';
           const sub = items.map(itemLabel).join(' · ');
           return (
             <Row key={agency} first={i === 0} minHeight={64} left={<AgencyMark agency={agency} size={36} />} title={a.full} sub={sub}
@@ -80,20 +81,20 @@ export default function Checklist() {
           );
         })}
       </Sheet>
-      {next && apps.includes(next) ? (
+      {next ? (
         <Sheet mt={10}>
-          <Row first minHeight={56} title={`Don’t have the ${appName(next)}?`} sub="Ask through your Login.gov sign-in instead." right={chevron}
+          <Row first minHeight={56} title={apps.includes(next) ? `Don’t have the ${appName(next)}?` : 'App Clip won’t open?'} sub="Ask through your Login.gov sign-in instead." right={chevron}
             onPress={() => router.push({ pathname: '/proof-source', params: { agency: next } })} />
         </Sheet>
       ) : null}
-      {next && !apps.includes(next) ? <Note>{`The ${appName(next)} isn’t on this phone. You can get it from the App Store, or ask through your Login.gov sign-in now.`}</Note> : null}
+      {next && !apps.includes(next) ? <Note>{`The ${appName(next)} isn’t on this phone, so a small part of it opens. Nothing to install.`}</Note> : null}
       {!ready && !next ? (
         <Sheet mt={10} style={{ padding: 16 }}>
           <Txt style={type(15.5, 22, 500)}>{!empty ? 'The facts on file don’t meet this requirement. The office may count things an agency record doesn’t show, so you can still apply with paper.' : `${AGENCIES[empty].name} has no record for you, so this can’t be checked here. You can still apply with paper.`}</Txt>
         </Sheet>
       ) : null}
       {!listed ? <Note>{`This code lists something different from the usual ${program.name} requirements. The app uses the usual list.`}</Note> : null}
-      <Note>{`${program.caveat} You can stop and come back from Your proofs.`}</Note>
+      <Note>{login ? `${program.caveat} You can stop and come back from Your proofs.` : `${program.caveat} This is a small part of the Login.gov app. Get the app to keep these proofs for next time.`}</Note>
       <View style={{ height: 8 }} />
     </Screen>
   );

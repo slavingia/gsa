@@ -69,7 +69,7 @@ Each fact names one agency, and both phones and Activity show that agency beside
 
 ## What the issuers sign
 
-[Sample issuers](scripts/make_answers.ts) for Login.gov, the IRS, VA, SSA and DoD each sign [Pedersen commitments](src/verifier/pedersen.ts) `C = rG + vH` on [ristretto255](https://www.rfc-editor.org/rfc/rfc9496), one per fact. H and the proof generators come from [hash-to-group](https://www.rfc-editor.org/rfc/rfc9380#appendix-B) with distinct labels. A signature covers the issuer, the field, the commitment and an 8-byte holder tag, so one person’s facts cannot be mixed with another’s or moved between agencies. Issuer keys are discarded after signing. Values agree with the sample people in `src/data.ts`.
+[Sample issuers](scripts/make_answers.ts) for Login.gov, the IRS, VA, SSA and DoD each sign [Pedersen commitments](src/verifier/pedersen.ts) `C = rG + vH` on [ristretto255](https://www.rfc-editor.org/rfc/rfc9496), one per fact. H and the proof generators come from [hash-to-group](https://www.rfc-editor.org/rfc/rfc9380#appendix-B) with distinct labels. A signature covers the issuer, the field, the commitment and an 8-byte holder tag, so one person’s facts cannot be mixed with another’s or moved between agencies. The sample issuer keys are kept in [`agency-keys.json`](src/verifier/samples/agency-keys.json), because the agency stand-ins sign hand-offs with them. They are sample keys and protect nothing. Values agree with the sample people in `src/data.ts`.
 
 The signatures are [Schnorr on ristretto255](src/verifier/signature.ts), half-aggregated: the code carries one 32-byte nonce per fact and a single 32-byte joined response for all of them. That saves 32 bytes a fact and is why four questions fit one code. This construction has no review.
 
@@ -127,9 +127,135 @@ The [checker](src/app/desk.tsx) is a plain web page with no sign-in. It verifies
 
 **Not solved.** Nothing binds a proof to the person holding the phone: someone could show a relative’s code, so the desk is told to check a photo ID. “Seen once” is per browser, not shared between desks. The five-minute window still allows a relay. The issue and expiry days of a credential are shown to the holder but are not in what the issuer signs, so the checker cannot enforce them, and nothing can be revoked. A link can be forwarded. Last year’s adjusted gross income is not this month’s income.
 
+## A code that says what you need
+
+An office prints one small QR code per program. It is a plain `https` link, so a phone’s own camera opens it. It names the program, the office and the catalog facts the program checks. It holds nothing about a person, no nonce and no secret, so the same code can sit on a poster for a year.
+
+```
+https://<host>/<path>?need=<version>.<program>.<office>.<source>.<routes>
+```
+
+| Part | Form | Meaning |
+| --- | --- | --- |
+| version | `1` | This format. A reader that sees a higher number says “update to read this” and opens nothing. |
+| program | decimal | The program’s code in [`programs.ts`](src/verifier/programs.ts). An unknown code is shown as “a program this page doesn’t know”, with the listed facts. |
+| office | decimal | Index into `OFFICES`. `0` is any office. |
+| source | `d` or `w` | Printed at a desk, or a link on the office’s website. With `w` the app offers “Send back to the site”, which is the same link hand-off as before. |
+| routes | items joined by `_`, routes joined by `~` | Each route is one way to meet the program. Any one route is enough. At most four routes of four items. |
+
+An item is a fact’s code from the table above, then nothing (a status or a shown value), `u<limit>` (under the limit), `a<limit>` (at least the limit) or `p<percent>` (income at or under that percent of the poverty guideline for the household size in the same route). [`need.ts`](src/verifier/need.ts) writes and reads it, and refuses anything that does not read back to the same text.
+
+| Program | Link at the sample office | Opens |
+| --- | --- | --- |
+| lifeline | `https://slavingia.github.io/gsa/prototype/?need=1.1.1.d.14~6_3p135` | Login |
+| snap | `https://slavingia.github.io/gsa/prototype/?need=1.2.1.d.6_3p130` | IRS app |
+| fee-waiver | `https://slavingia.github.io/gsa/prototype/?need=1.3.1.d.14~6_3p150` | Login |
+| senior-pass | `https://slavingia.github.io/gsa/prototype/?need=1.4.1.d.1a62` | Login |
+| access-pass | `https://slavingia.github.io/gsa/prototype/?need=1.5.1.d.14~15` | SSA app |
+| property-tax | `https://slavingia.github.io/gsa/prototype/?need=1.6.1.d.8_10a10` | VA app |
+| energy | `https://slavingia.github.io/gsa/prototype/?need=1.7.1.d.6_3p150_16` | Login |
+
+The longest sample link is 66 characters and draws as a version 5 QR code (37 modules) at error correction M. A prepared proof for the same program is version 20 or more.
+
+**Routing.** [`opens`](src/verifier/need.ts) is the one rule: if every fact in every route comes from one agency and that agency has its own app, that app makes the proof. Otherwise the Login app does. On a phone a link belongs to one host, and a host belongs to one app, so whoever prints the code applies the rule and puts the same `need=` text on that agency’s host or on Login’s. Either app must accept any `need=` and pass it to the other when the rule says so. In this prototype there is one host, and the page the link opens shows the choice.
+
+**Not signed.** Anyone can print one of these. This draft does not sign them, because no registry of office keys exists to check a signature against, and an invented registry would be decoration. The honest minimum is what the app does instead: for a program it knows, it uses its own rule from `programs.ts` and treats the link’s list as advisory, saying so when the two differ; it says “Not signed” on the checklist; and nothing leaves the phone until the person shows a code, which names the program and office on screen first. The remaining risk is a false poster that asks for more than a program needs. A real service should sign office links with a key registered to the office and show an unsigned one as unverified.
+
+## The checklist and the agency apps
+
+The Login app does not fetch each agency’s facts itself here. For each agency the program needs and the phone does not yet hold, it hands off to that agency’s own app. The person approves there once. That app sends signed facts back, Login verifies them, ticks the row and moves to the next. Login.gov’s own facts need no hand-off. The checklist shows the count, returns to the same place each time, and can be left and resumed from Your proofs.
+
+- Everything already held goes straight to Ready.
+- Cancel in the agency app returns with the row still open.
+- A return that fails any check is refused with one plain line and adds nothing.
+- An agency with no record says so, signed. That is not a No.
+- When a held fact already fails a route, the app stops asking other agencies for that route and says the requirement is not met by the checked facts, that the office decides and that paper still works. It never blocks.
+- Ready leads to the same code, desk-first upgrade and link as Your proofs.
+
+The stand-ins for the IRS, VA and SSA apps are one component ([`agency.tsx`](src/app/agency.tsx)) with three headers. They are labelled stand-ins. No agency built or agreed to any of this.
+
+**Without the apps.** Installing three or four apps to apply for one benefit is real friction. On iPhone the answer drawn here is an App Clip: the same link opens the full app when it is installed and a small part of it when it is not. The clip does one job: sign in, show what will be sent, take one approval, return. The first scan of a poster by someone without the Login app opens a Login clip that shows the checklist. A clip was never compiled or invoked on a device for this draft. See [docs/app-clips](../docs/app-clips/README.md) for what Apple’s documentation says, what it does not say and the configuration a build would need. Android has no equivalent today: Google ended Google Play Instant in December 2025. So “Ask through your Login.gov sign-in instead”, the way Your proofs already works, stays on every row. It is the route on Android, on iOS before 17, and wherever a clip will not open.
+
+**Beside the sealed draft ([#61](https://github.com/slavingia/gsa/pull/61)).** There the IRS app seals a figure, Login.gov attests to the seal without seeing it, and seals are one-use, so no agency key is needed and presentations do not link. Here the agency’s app signs each fact itself, so the agency needs a key, and the signatures repeat. The request and return below only carry bytes between two apps; a merged branch could carry sealed, attested facts in the same envelope.
+
+## For an agency app
+
+This is everything an agency’s own app must accept and return. It uses only this repo’s formats. [`handoff.ts`](src/verifier/handoff.ts) is the reference and [`vectors.json`](src/verifier/vectors.json) has test vectors, written by [`make_vectors.ts`](scripts/make_vectors.ts) and checked by [`need.test.ts`](src/verifier/need.test.ts). Sample keys only: [`agency-keys.json`](src/verifier/samples/agency-keys.json) holds the sample agencies’ secret keys so the stand-ins can sign. Unaudited demonstration cryptography.
+
+Bytes are big-endian. `b64u` is base64url without padding. Agency codes: 0 Login.gov, 1 IRS, 2 VA, 3 SSA, 4 DoD.
+
+### 1. The request, Login to agency
+
+```
+https://<agency host>/<path>?ask=<b64u(request)>
+```
+
+| Bytes | Field |
+| --- | --- |
+| 1 | version, `01` |
+| 1 | agency code |
+| 16 | nonce, random per request |
+| 8 | holder tag, the one Login.gov’s own facts are signed with |
+| 1 | count of facts, 1 to 12 |
+| count | fact codes from the table above, one per signed attribute, all from this agency |
+| 1 | length of the return address |
+| length | return address, UTF-8, an `https` link the agency has on its list for Login |
+
+The agency app must refuse to return anything but `refused` to an address not on its list. It shows the person each value it will send and takes one approval.
+
+### 2. The return, agency to Login
+
+```
+<return address>#back=<b64u(return)>
+```
+
+| Bytes | Field |
+| --- | --- |
+| 1 | version, `01` |
+| 1 | agency code |
+| 1 | status: `00` facts, `01` declined, `02` no record, `03` refused |
+| 16 | the request’s nonce |
+| 1 | count, only with status `00`, equal to the request’s count |
+| 133 each | only with status `00`, in the request’s order: fact code (1), value (4), blinding (32), commitment (32), the agency’s signature on the attribute (64) |
+| 64 | Schnorr signature, absent only with `01` declined |
+
+The last signature is by the agency’s issuer key over `utf8("Login sample / agency return / v1") ‖ SHA-256(request bytes) ‖ every return byte before the signature`. Hashing the whole request binds the return to the nonce, the holder tag, the facts asked and the return address. The attribute signature is the one in “What the issuers sign”.
+
+Login accepts a return only if the version and agency match the open request, the nonce is the one it sent, the count and codes match in order, every value is in range, every commitment opens to its value, every attribute signature verifies for the holder tag, and the last signature verifies. Anything else is refused whole. A request is answered once: Login forgets the nonce when a return arrives or the person cancels.
+
+### 3. A producing agency
+
+When a `need=` link lands in an agency’s app because the routing rule chose it, that app makes the prepared proof itself: the `L1P:` code in “Your proofs”, with the same bytes and the same checks at the desk.
+
+### 4. Worked example
+
+Rosa’s Login app asks the sample IRS for four attributes (codes [3, 4, 5, 7]) with return address `https://slavingia.github.io/gsa/prototype/`. The request is 74 bytes:
+
+```
+010162ac2e4f87dee7be24faf540f7f3b93f59e074908d1448e304030405072a68747470733a2f2f736c6176696e6769612e6769746875622e696f2f6773612f70726f746f747970652f
+```
+
+```
+https://apps.example/irs/?ask=AQFirC5Ph97nviT69UD387k_WeB0kI0USOMEAwQFBypodHRwczovL3NsYXZpbmdpYS5naXRodWIuaW8vZ3NhL3Byb3RvdHlwZS8
+```
+
+The return with status `00` is 616 bytes (19 + 4 × 133 + 64), an 870-character link. It begins `01010062ac2e4f87dee7be24faf540f7f3b93f` and then the count `04`. Declined is 19 bytes: `01010162ac2e4f87dee7be24faf540f7f3b93f`. Refused and no record are 83 bytes. The file has each in full, the values to expect, eight `need=` texts a reader must refuse, and a prepared proof with the time to check it at.
+
+### 5. App Clips
+
+One link shape serves the full app and a clip, because Apple hands the same invocation URL to whichever is present.
+
+- Register the request path under the app’s **default** App Clip experience with an associated website. Apple’s table says a link opened from another app works for that kind and not for an advanced experience, and that it carries URL parameters.
+- Keep everything in the query (`?ask=`) and the fragment (`#back=`). A clip cannot register a custom URL scheme, so there is no `agency://` form.
+- The clip must be able to handle the bare path with no parameters.
+- A clip keeps no session for later. It signs the person in, answers once and returns.
+- The full app must do everything the clip does, because once installed it takes every invocation.
+
+Not confirmed from Apple’s pages: that a clip may open another app’s universal link to return; that the fragment reaches the receiving app; and that a Login clip left for an agency clip is resumed with its state. A Login clip must save the open request before it leaves.
+
 ## What’s acted and what leaks
 
-After loading, tabs on one origin work with no further requests. **Browser harness** passes [canvas pixels over BroadcastChannel](src/verifier/channel.ts) to the QR decoder in place of a camera. Camera and Face ID are acted. The [phone path](src/verifier/optics.tsx) uses Expo Camera and local biometrics. It has not run on a device.
+After loading, tabs on one origin work with no further requests. **Browser harness** passes [canvas pixels over BroadcastChannel](src/verifier/channel.ts) to the QR decoder in place of a camera. Camera and Face ID are acted. Moving between the Login app, an agency app and an App Clip is acted too: they are screens of one web app, and the request and return travel through its memory in the byte formats above, not through links between installed apps. The [phone path](src/verifier/optics.tsx) uses Expo Camera and local biometrics. It has not run on a device.
 
 The sample request keys and record openings are public, so anyone can play either part. A verified sample name establishes no affiliation. Commitments, signatures and the holder tag are the same every time, so two checkers who compare notes can link presentations. Code size, timing and the agencies named can leak. One line per asker and topic applies after any reply in a visit. Reloads, collusion, screenshots and coercion remain possible.
 

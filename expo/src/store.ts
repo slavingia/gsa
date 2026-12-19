@@ -136,7 +136,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     income: null,
     incoming: null,
     facts: proof ? (chosen.person === personaId ? chosen.facts : undefined) ?? ['login', 'irs', 'va', 'ssa', 'dod'] : [],
-    apps: (chosen.person === personaId ? chosen.apps : undefined) ?? ['irs', 'va', 'ssa'],
+    apps: (chosen.person === personaId ? chosen.apps : undefined) ?? ['login', 'irs', 'va', 'ssa'],
     errand: proof && (arrivedNeed || chosen.lands === '/need') && chosen.person === personaId ? { need: arrivedNeed ?? DEFAULT_NEED, ask: null, refused: null } : null,
     renewal: proof && PERSONAS[personaId].review
       ? { records: keep?.renewal?.records ?? chosen.records ?? 'agree', change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && chosen.alert === true }

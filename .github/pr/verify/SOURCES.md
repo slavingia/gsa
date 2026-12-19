@@ -128,6 +128,30 @@ Checked December 19, 2026, by reading the pages linked here. The catalog of fact
 - That an agency would sign a yes-or-no fact for a wallet, the terms shown (three months for SSA, one month for DoD, one year for VA), and the codes, link and checker page.
 - Citizenship or residency, which both parks passes require, is not checked.
 
+## A poster link, agency apps and App Clips
+
+Read December 19, 2026. The full table, with each quotation and its effect on the design, is in [docs/app-clips](../../../docs/app-clips/README.md).
+
+**Read on the page**
+
+- Apple, [Configuring App Clip experiences](https://developer.apple.com/documentation/appclip/configuring-the-launch-experience-of-your-app-clip): a clip opens from a QR code and, on iOS 17 and later, from a link in another app; that works for a default experience and not for an advanced one; once the full app is installed it takes every invocation.
+- Apple, [Choosing the right functionality for your App Clip](https://developer.apple.com/documentation/appclip/choosing-the-right-functionality-for-your-app-clip): size limits, no background activity, no custom URL schemes, sign-in through `ASWebAuthenticationSession`, and “App Clips can’t share data with any other app except its corresponding full app.”
+- Apple, [Sharing data between your App Clip and your full app](https://developer.apple.com/documentation/appclip/sharing-data-between-your-app-clip-and-your-full-app): keychain items a clip stores reach its full app from iOS 15.4.
+- Apple, [Responding to invocations](https://developer.apple.com/documentation/appclip/responding-to-invocations) and [Associating your App Clip with your website](https://developer.apple.com/documentation/appclip/associating-your-app-clip-with-your-website).
+- Google, [Google Play Instant](https://developer.android.com/topic/google-play-instant): “Starting December 2025, Instant Apps cannot be published through Google Play, and all Google Play services Instant APIs will no longer work.”
+
+**Not confirmed**
+
+- That a clip may open another app’s universal link, that one clip can open another, that a link’s fragment reaches the app, how long a clip’s data is kept, and that Face ID works in a clip. None of the pages read says.
+- The size table’s last row read “iOS 27.3 and later, 25 MB” on the day it was read. It is recorded as served.
+- Whether Google’s shutdown took effect on the date announced. Only the notice was read.
+
+**Invented or assumed**
+
+- Harlow County energy help is an invented program, so that one code needs two agencies.
+- That the IRS, VA or SSA has an app that would answer another app, sign facts or ship an App Clip. The IRS, VA and SSA screens are stand-ins.
+- That an office would print such a code. The link is not signed because no registry of office keys exists.
+
 ## Existing examples carried forward
 
 - [TSA accepts physical Department of Defense IDs](https://www.tsa.gov/travel/security-screening/identification). See [TSA’s military traveler guidance](https://www.tsa.gov/travel/tsa-cares/military-travelers) and [Defense Travel Management Office](https://www.travel.dod.mil/About/News/Article/Article/4197736/dod-guidance-on-foreign-travel/) on using a DoD ID number as a Known Traveler Number and opting in for DoD civilians. The phone badge and release to an airline remain proposals.

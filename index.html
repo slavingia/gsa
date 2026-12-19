@@ -72,6 +72,8 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 .shots:focus-visible{outline:3px solid var(--blue);outline-offset:-4px}
 .shots.three{--n:3;max-width:900px}
 .shots.four{--n:4}
+.poster{max-width:340px;margin:36px auto 0;padding:26px 24px;background:#fff;border:2px solid #14213d;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:#14213d;box-shadow:0 14px 30px rgba(20,33,61,.18)}
+.poster b{font-size:24px;line-height:1.2}.poster span{font-size:15px;line-height:1.4}.poster small{font-size:11.5px;letter-spacing:.04em;color:#5c6578}
 .shots.two{--n:2;max-width:590px}
 .shot img{width:100%;border-radius:11.5% / 5.3%;box-shadow:0 1px 2px rgba(20,33,61,.28),0 22px 46px rgba(20,33,61,.24)}
 .shot.paper img{border-radius:4px;box-shadow:0 0 0 1px rgba(20,33,61,.12),0 12px 28px rgba(20,33,61,.12)}
@@ -264,6 +266,27 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <li><b>You decide what to share</b><span>You see who’s asking, what they need and why. Some answers are for one use. Others come with an end date.</span></li>
       <li><b>You can look back</b><span>Activity shows what you asked and answered, sign-ins, copies and payments. You can end a session or withdraw an active share there.</span></li>
     </ul>
+  </div>
+</section>
+
+<section class="sec" id="what-to-bring">
+  <div class="wrap">
+    <h2>What if the poster told my phone what to bring?</h2>
+    <p class="lead">An office prints one small code per program. It’s a plain link: it names the facts the program checks and holds nothing about anyone.</p>
+    <div class="poster" role="group" aria-label="A printed poster with a QR code">
+      <small>HARLOW COUNTY BENEFITS OFFICE</small>
+      <b>Applying for energy help?</b>
+      <span>Point your phone’s camera here to see what to bring. You can prove it from your phone.</span>
+      <img src="assets/screens/need-poster-code.svg" width="180" height="180" loading="lazy" decoding="async" alt="A small QR code holding a 66-character link.">
+      <small>Paper records are welcome too. Invented program, sample office.</small>
+    </div>
+    <div class="shots four" role="group" aria-label="Scan the poster, follow the checklist, show one code">
+      <figure class="shot"><img src="assets/screens/need-bring.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A web page lists three facts for Harlow County energy help: two from the IRS and one from Social Security."><figcaption><b><span class="n">1</span><span>The camera opens it</span></b>No app needed to read what’s asked.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/need-checklist.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A checklist with the IRS and Social Security, none answered yet, and a button to open the IRS."><figcaption><b><span class="n">2</span><span>A checklist</span></b>Facts from two agencies, so Login.gov keeps the list.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/need-app-irs.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A stand-in for an IRS App Clip shows household size and income and asks to send them to the Login.gov app."><figcaption><b><span class="n">3</span><span>Each agency answers</span></b>Its own app, or a small part of it, shows what it will send. One approval.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/need-after-ssa.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The checklist shows two of two agencies answered and a button to get one code."><figcaption><b><span class="n">4</span><span>Ready</span></b>One code or link, checked by the same web page.</figcaption></figure>
+    </div>
+    <p class="after">Try it <a href="prototype/?start=need-clip" target="_blank" rel="noopener">with no apps installed</a> or <a href="prototype/?start=need" target="_blank" rel="noopener">with them</a>. The agency apps here are stand-ins: no agency built or agreed to this. I haven’t compiled an App Clip or run one on a phone, and Apple’s pages don’t say whether a clip may hand its answer back to another app. Android has nothing like a clip since Google ended Play Instant. The poster’s link isn’t signed. <a href="https://github.com/slavingia/gsa/blob/main/docs/app-clips/README.md">What’s unbuilt</a> and <a href="https://github.com/slavingia/gsa/blob/main/expo/VERIFY.md#for-an-agency-app">the format an agency’s app would implement</a>.</p>
   </div>
 </section>
 

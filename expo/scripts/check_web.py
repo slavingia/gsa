@@ -3946,7 +3946,7 @@ def notices(w: Wallet):
     w.step("empty inbox", 400)
 
 
-MARKED = ("ask", "answer", "answer-no", "ask-senior", "ask-property", "ask-phone", "ready", "rosa-verified", "desk", "need", "need-jordan", "need-casey")
+MARKED = ("ask", "answer", "answer-no", "ask-senior", "ask-property", "ask-phone", "ready", "rosa-verified", "desk", "need", "need-clip", "need-jordan", "need-casey")
 PEOPLE = [
     ("first", "First IRS sign-in", "", "Sign in to your account"),
     ("verified", "Already verified", "", "Addresses differ"),
@@ -3958,6 +3958,7 @@ PEOPLE = [
     ("ask-phone", "Check for a phone discount", "/verify-someone", "Receives SSI"),
     ("ready", "Getting ready for a benefits appointment", "/proofs", "Open a program to show one code."),
     ("need", "Scanned an office’s poster", "/need", "Harlow County energy help"),
+    ("need-clip", "Scanned a poster with no apps installed", "/need", "Harlow County energy help"),
     ("need-jordan", "Scanned a poster, and the answer is no", "/need", "Harlow County energy help"),
     ("need-casey", "Scanned a poster, and an agency has no record", "/need", "Harlow County energy help"),
     ("rosa-verified", "Proofs already collected", "", "Rosa Delgado"),
@@ -5114,11 +5115,19 @@ def need_cases(w: Wallet):
 
         arrive("1.6.1.d.8_10a10")
         w.see("Veteran property tax exemption")
-        w.see("Everything here comes from VA. The VA app isn’t on this phone, so the Login.gov app can ask for you.")
-        press("Open the Login.gov app")
-        w.see("The VA app isn’t on this phone. You can get it from the App Store, or ask through your Login.gov sign-in now.")
+        w.see("Everything here comes from VA. Its app isn’t on this phone, so a small part of it opens instead. Nothing to install.")
+        press("Open VA")
+        w.see("App Clip · A small part of the VA app. Nothing to install. Stand-in, concept, sample data.")
+        w.see("Make a code for Veteran property tax exemption")
+        w.step("the VA clip card", 400, marked=True)
+        press("Open$")
+        w.see("App Clip · Stand-in for the VA app · Concept, sample data")
+        w.see("Your VA record doesn’t meet this requirement, or there is no record. The office may count things a record doesn’t show, so you can still apply with paper.")
+        press("Back")
+        press("Use Login.gov instead")
+        w.see("The VA app isn’t on this phone, so a small part of it opens. Nothing to install.")
         w.step("the agency app is not installed", 400, marked=True)
-        press("Ask VA through Login.gov")
+        press("App Clip won’t open")
         page.get_by_role("button", name=re.compile("^Add with")).click()
         w.see("Added to your proofs.")
         w.tap("Done")
@@ -5135,7 +5144,7 @@ def need_cases(w: Wallet):
         w.see("Your VA record doesn’t meet this requirement, or there is no record. The office may count things a record doesn’t show, so you can still apply with paper.")
         w.step("the VA app has nothing to show", 400, marked=True)
         press("Back")
-        press("Use the Login.gov app instead")
+        press("Use Login.gov instead")
         press("Open the VA app")
         w.see("We have no record for you")
         w.see("Department of Veterans Affairs has nothing on file for these facts. Your Login.gov app will be told that, and nothing else.")
@@ -5145,6 +5154,39 @@ def need_cases(w: Wallet):
         w.see("This can’t be checked here. The office decides.")
         w.see("VA has no record for you, so this can’t be checked here. You can still apply with paper.")
         w.step("an agency with no record", 400, marked=True)
+
+        for height in (844, 664):
+            arrive(ENERGY, start="need-clip", height=height)
+            w.see("The Login.gov app isn’t on this phone, so a small part of it opens instead. Nothing to install.")
+            press("Open Login.gov")
+            w.see("Collect proof for Harlow County energy help")
+            w.see("App Clip · A small part of the Login.gov app. Nothing to install. Stand-in, concept, sample data.")
+            w.step(f"the Login clip card at {height}", 400, marked=True)
+            press("Open$")
+            w.see("App Clip · Concept, sample data")
+            w.see("0 of 2 agencies answered")
+            w.see("The IRS app isn’t on this phone, so a small part of it opens. Nothing to install.")
+            w.step(f"checklist in a clip at {height}", 400, marked=True)
+            press("Open IRS")
+            w.see("Send proof to your Login.gov app")
+            w.step(f"the IRS clip card at {height}", 400, marked=True)
+            press("Not now")
+            w.see("0 of 2 agencies answered")
+            press("Open IRS")
+            press("Open$")
+            w.see("App Clip · Stand-in for the IRS app · Concept, sample data")
+            w.see("You are signed in to IRS for this one answer. Nothing is kept on this phone by IRS afterward.")
+            w.see("$19,840")
+            w.step(f"the IRS clip asks at {height}", 400, marked=True)
+            press("Send with")
+            w.see("1 of 2 agencies answered")
+            press("Open SSA")
+            press("Open$")
+            press("Send with")
+            w.see("2 of 2 agencies answered")
+            w.see("Ready. You meet what can be checked here.")
+            w.see("This county program is invented, to show facts from two agencies in one code. This is a small part of the Login.gov app. Get the app to keep these proofs for next time.")
+            w.step(f"ready in a clip at {height}", 400, marked=True)
 
         arrive(ENERGY, start="need-jordan")
         press("Open the Login.gov app")

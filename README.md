@@ -9,6 +9,18 @@ This is a personal concept by Sahil Lavingia. It is not an official Login.gov or
 
 Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-sample.pdf) or [earnings CSV](assets/samples/ssa-earnings-dec-2-2026-sample.csv). Both files came from the prototype.
 
+## A poster that says what to bring
+
+Open [the office’s poster link](https://slavingia.github.io/gsa/prototype/?start=need-clip) as a phone with none of the apps, or [with the apps installed](https://slavingia.github.io/gsa/prototype/?start=need).
+
+1. The office prints one small QR code per program. It is a plain link, 66 characters at most, that names the program and the facts it checks. It holds nothing about anyone.
+2. If every fact comes from one agency with its own app, that app makes the proof. If they span agencies, the Login app keeps a checklist.
+3. For each agency the Login app opens that agency’s own app. The person approves once there, the app returns signed facts, and Login verifies them and moves on.
+4. Without the apps, the same links open App Clips on iPhone. Android has no equivalent since Google ended Play Instant, so asking through a Login.gov sign-in stays on every row.
+5. Ready leads to the same one code or link, checked by the same web page.
+
+The agency apps and clips are stand-ins drawn in a browser. No App Clip was compiled or run on a device, and whether a clip may return to another vendor’s app is not confirmed. See [docs/app-clips](docs/app-clips/README.md). The link, the request and return an agency’s app must implement, and test vectors are in [expo/VERIFY.md](expo/VERIFY.md#for-an-agency-app). The link is not signed, and the notes say why.
+
 ## Your proofs
 
 Open [Rosa Delgado’s phone](https://slavingia.github.io/gsa/prototype/?start=ready) and [a caseworker’s web page](https://slavingia.github.io/gsa/prototype/?start=desk) in two tabs of the same browser.
@@ -98,6 +110,10 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Casey Morgan | Check for a phone discount | [`ask-phone`](https://slavingia.github.io/gsa/prototype/?start=ask-phone) | Verify someone, with one question for SSA |
 | Casey Morgan | A caseworker’s web page | [`desk`](https://slavingia.github.io/gsa/prototype/?start=desk) | A web page that checks a prepared proof |
 | Rosa Delgado | Getting ready for a benefits appointment | [`ready`](https://slavingia.github.io/gsa/prototype/?start=ready) | Your proofs, with only Login.gov’s facts held |
+| Rosa Delgado | Scanned an office’s poster | [`need`](https://slavingia.github.io/gsa/prototype/?start=need) | What to bring, with the IRS and SSA stand-in apps installed |
+| Rosa Delgado | Scanned a poster with no apps installed | [`need-clip`](https://slavingia.github.io/gsa/prototype/?start=need-clip) | What to bring, with App Clip stand-ins |
+| Jordan Rivera | Scanned a poster, and the answer is no | [`need-jordan`](https://slavingia.github.io/gsa/prototype/?start=need-jordan) | What to bring; the checked facts don’t meet it |
+| Casey Morgan | Scanned a poster, and an agency has no record | [`need-casey`](https://slavingia.github.io/gsa/prototype/?start=need-casey) | What to bring |
 | Rosa Delgado | Proofs already collected | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) | The wallet |
 | Ana Lima | No Social Security number | [`ana`](https://slavingia.github.io/gsa/prototype/?start=ana) | IRS sign-in, not verified. Other ways to verify leads to a passport chip and the IRS’s record of a taxpayer ID. |
 | Ana Lima | Verified with a taxpayer ID | [`ana-verified`](https://slavingia.github.io/gsa/prototype/?start=ana-verified) | The wallet |

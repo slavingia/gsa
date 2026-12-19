@@ -3,7 +3,7 @@ import type { ScenarioId } from '../scenarios';
 import type { Frame } from './qr';
 
 export const sampleMark = 'Concept, sample data';
-const starts: (ScenarioId | null)[] = ['ask', 'answer', 'answer-no', 'ready', 'need', 'need-jordan', 'need-casey', 'rosa-verified', 'ask-senior', 'ask-property', 'ask-phone'];
+const starts: (ScenarioId | null)[] = ['ask', 'answer', 'answer-no', 'ready', 'need', 'need-clip', 'need-jordan', 'need-casey', 'rosa-verified', 'ask-senior', 'ask-property', 'ask-phone'];
 export const verificationStart = (id: ScenarioId | null) => starts.includes(id);
 export const browser = typeof document !== 'undefined';
 export const available = !browser || typeof BroadcastChannel === 'function';

@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Action, Body, gray, ink, Page, Title } from '../components/portal/page';
 import { Txt } from '../components/ui';
 import { useWallet } from '../store';
 import { type } from '../theme';
+import { ClipCard, clipLabel } from '../verifier/clip';
 import { AGENCIES } from '../verifier/facts';
 import { agenciesOf, appName, itemFact, itemLabel, needFor, opens, readNeed } from '../verifier/need';
 import { OFFICES } from '../verifier/programs';
@@ -22,6 +24,7 @@ function Header({ office }: { office: string }) {
 export default function NeedPage() {
   const { errand, apps } = useWallet();
   const read = readNeed(errand?.need);
+  const [card, setCard] = useState(false);
   const proofs = () => router.replace('/proofs');
   if (!read.ok) {
     return (
@@ -40,6 +43,14 @@ export default function NeedPage() {
   const direct = to.app === 'agency' && program ? to.agency : null;
   const installed = direct && apps.includes(direct);
   const several = agenciesOf(routes).length > 1;
+  const login = apps.includes('login');
+  if (card) {
+    return (
+      <Page title="Login.gov App Clip" background="#5B6472" enter={false}>
+        <ClipCard agency="login" does={`Collect proof for ${program ? program.name : 'this office'}`} open={() => router.replace('/checklist')} cancel={() => setCard(false)} />
+      </Page>
+    );
+  }
   return (
     <Page title="What to bring" header={<Header office={OFFICES[need.office]} />} enter={false}>
       <View style={{ padding: 20, gap: 14 }}>
@@ -62,10 +73,11 @@ export default function NeedPage() {
           </View>
         ))}
         {program && !listed ? <Body small>{`This code lists something different from the usual ${program.name} requirements. The usual list is shown.`}</Body> : null}
-        {direct && installed ? <Action label={`Open the ${appName(direct)}`} onPress={() => router.replace({ pathname: '/agency', params: { agency: direct, direct: '1' } })} /> : null}
-        {direct && installed ? <Body small>{`Everything here comes from ${AGENCIES[direct].name}, so its own app can make the proof. In this concept the ${appName(direct)} is a stand-in.`}</Body> : null}
-        {direct && !installed ? <Body small>{`Everything here comes from ${AGENCIES[direct].name}. The ${appName(direct)} isn’t on this phone, so the Login.gov app can ask for you.`}</Body> : null}
-        {program ? <Action outline={!!installed} label={installed ? 'Use the Login.gov app instead' : 'Open the Login.gov app'} onPress={() => router.replace('/checklist')} /> : <Action label="Open Your proofs" onPress={proofs} />}
+        {direct ? <Action label={installed ? `Open the ${appName(direct)}` : clipLabel(direct)} onPress={() => router.replace({ pathname: '/agency', params: { agency: direct, direct: '1' } })} /> : null}
+        {direct ? <Body small>{installed ? `Everything here comes from ${AGENCIES[direct].name}, so its own app can make the proof. In this concept the ${appName(direct)} is a stand-in.`
+          : `Everything here comes from ${AGENCIES[direct].name}. Its app isn’t on this phone, so a small part of it opens instead. Nothing to install.`}</Body> : null}
+        {program ? <Action outline={!!direct} label={direct ? 'Use Login.gov instead' : login ? 'Open the Login.gov app' : 'Open Login.gov'} onPress={() => (login ? router.replace('/checklist') : setCard(true))} /> : <Action label="Open Your proofs" onPress={proofs} />}
+        {program && !login ? <Body small>The Login.gov app isn’t on this phone, so a small part of it opens instead. Nothing to install.</Body> : null}
         {several ? <Body small>These facts come from more than one agency. The Login.gov app walks you through each one.</Body> : null}
         <Body small>Anyone can print a code like this, and it isn’t signed. It only says what is asked. Nothing leaves your phone until you show a code. Paper records work too.</Body>
       </View>

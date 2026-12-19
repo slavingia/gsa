@@ -8,6 +8,7 @@ import { useFrame } from '../frame';
 import { recordPrepared, returnFromAgency, useWallet } from '../store';
 import { type } from '../theme';
 import { checkProof, prepare } from '../verifier/bundle';
+import { ClipCard } from '../verifier/clip';
 import { Expiry } from '../verifier/code';
 import { AGENCIES, attributeKey, fact, factByCode, type AgencyId } from '../verifier/facts';
 import { answer } from '../verifier/handoff';
@@ -25,12 +26,12 @@ const LOOK: Partial<Record<AgencyId, { bar: string; name: string }>> = {
   ssa: { bar: '#0B4778', name: 'Social Security' },
 };
 
-function Header({ agency }: { agency: AgencyId }) {
+function Header({ agency, clip }: { agency: AgencyId; clip: boolean }) {
   const look = LOOK[agency]!;
   return (
     <View style={{ minHeight: 64, paddingHorizontal: 20, justifyContent: 'center', backgroundColor: look.bar }}>
       <Txt style={type(18, 23, 700, '#FFFFFF')}>{look.name}</Txt>
-      <Txt style={type(12.5, 17, 500, '#DCE7F5')}>{`Stand-in for the ${AGENCIES[agency].name} app · Concept, sample data`}</Txt>
+      <Txt style={type(12.5, 17, 500, '#DCE7F5')}>{`${clip ? 'App Clip · Stand-in' : 'Stand-in'} for the ${AGENCIES[agency].name} app · Concept, sample data`}</Txt>
     </View>
   );
 }
@@ -49,7 +50,9 @@ function Rows({ rows }: { rows: [string, string][] }) {
 }
 
 function Direct({ agency }: { agency: AgencyId }) {
-  const { errand } = useWallet();
+  const { errand, apps } = useWallet();
+  const clip = !apps.includes(agency);
+  const [card, setCard] = useState(clip);
   const records = useRecords();
   const focused = useIsFocused();
   const frame = useFrame();
@@ -71,8 +74,15 @@ function Direct({ agency }: { agency: AgencyId }) {
     setMade({ bytes, expires: result.expires });
   };
   const size = Math.min(frame.width - 40, 320);
+  if (card) {
+    return (
+      <Page title={`${AGENCIES[agency].name} App Clip`} background="#5B6472">
+        <ClipCard agency={agency} does={`Make a code for ${program.name}`} open={() => setCard(false)} cancel={leave} />
+      </Page>
+    );
+  }
   return (
-    <Page title={`${AGENCIES[agency].name} app`} header={<Header agency={agency} />}>
+    <Page title={`${AGENCIES[agency].name} app`} header={<Header agency={agency} clip={clip} />}>
       {face ? <Approval onPassed={make} onCancel={() => setFace(false)} /> : null}
       <View style={{ padding: 20, gap: 14 }}>
         {made && matrix ? (
@@ -109,9 +119,10 @@ function Direct({ agency }: { agency: AgencyId }) {
 }
 
 function Hand() {
-  const { errand } = useWallet();
+  const { errand, apps } = useWallet();
   const records = useRecords();
   const [face, setFace] = useState(false);
+  const [opened, setOpened] = useState(false);
   const ask = errand?.ask;
   if (!ask || !LOOK[ask.agency]) return <Redirect href="/checklist" />;
   const { agency } = ask;
@@ -123,8 +134,16 @@ function Hand() {
     returnFromAgency(answer(ask, records, secrets[agency], status));
     router.back();
   };
+  const clip = !apps.includes(agency);
+  if (clip && !opened) {
+    return (
+      <Page title={`${a.name} App Clip`} background="#5B6472">
+        <ClipCard agency={agency} does="Send proof to your Login.gov app" open={() => setOpened(true)} cancel={() => back('declined')} />
+      </Page>
+    );
+  }
   return (
-    <Page title={`${a.name} app`} header={<Header agency={agency} />}>
+    <Page title={`${a.name} app`} header={<Header agency={agency} clip={clip} />}>
       {face ? <Approval onPassed={() => back('facts')} onCancel={() => setFace(false)} /> : null}
       <View style={{ padding: 20, gap: 14 }}>
         <Title>{found.length ? 'Send these to your Login.gov app?' : 'We have no record for you'}</Title>
@@ -135,6 +154,7 @@ function Hand() {
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: green }} />
           <Txt style={[type(13.5, 19, 500, gray), { flex: 1 }]}>{`Signed by ${a.name} for this request only. ${a.name} isn’t told where you use it.`}</Txt>
         </View>
+        {clip ? <Body small>{`You are signed in to ${a.name} for this one answer. Nothing is kept on this phone by ${a.name} afterward.`}</Body> : null}
         <Action label={found.length ? 'Send with Face ID' : 'Tell Login.gov'} onPress={() => (found.length ? setFace(true) : back('facts'))} busy={face} />
         <Action outline label="Cancel" onPress={() => back('declined')} />
         <Link center label="Browser harness: return a forged answer" onPress={() => {
