@@ -97,7 +97,7 @@ function Result({ result, at, again }: Seen & { again: () => void }) {
             <AgencyMark agency={agencyOf(question)} size={32} />
             <View style={{ flex: 1 }}>
               <Txt style={type(16, 21, 600, ink)}>{topic(question)}</Txt>
-              <Txt style={type(13.5, 18, 500, gray)}>{`Signed by ${AGENCIES[agencyOf(question)].name}`}</Txt>
+              <Txt style={type(13.5, 18, 500, gray)}>{`Signed by ${AGENCIES[agencyOf(question)].name} · Valid now`}</Txt>
             </View>
             <Txt style={type(16, 21, 700, green)}>{value === undefined ? 'Yes' : String(value)}</Txt>
           </View>

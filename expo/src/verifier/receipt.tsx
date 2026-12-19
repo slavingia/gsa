@@ -83,7 +83,7 @@ export function Receipt({ answers }: { answers: Answer[] }) {
       mark={<Stamp size={48} fill={C.green} check="#FFFFFF" delay={200} />}
       accessLabel="Checked"
       access="Just now"
-      lead="Nothing else was shared."
+      lead="Each is valid now. Nothing else was shared."
       note={count < answers.length ? <Note>“Not shared” can mean skipped, or no record. It is not a No.</Note> : undefined}
       actions={done}>
       {answers.map((answer) => <AnswerLine key={answer.question.fact} answer={answer} />)}

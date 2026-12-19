@@ -4801,7 +4801,7 @@ def fact_cases(w: Wallet):
         page.get_by_role("checkbox", name="2025 adjusted gross income under $40,000", exact=True).click()
         page.get_by_role("switch", name="Ask: How many people are on their 2025 return?").click()
         expect(page.get_by_role("checkbox", name="2 or more on the 2025 return")).to_be_enabled()
-        w.see("3 of 4 chosen. One line per topic.")
+        w.see("3 of 4 chosen. Two lines at most.")
         w.step("lines for the IRS", 400, marked=True)
         w.tap("Done")
         w.tap_label("Add another question")
@@ -4812,7 +4812,7 @@ def fact_cases(w: Wallet):
         w.tap("Done")
         expect(page.get_by_text("Add another question")).to_have_count(0)
         w.see("You’ll ask · 4 of 4")
-        w.see("Asking as Casey Morgan. One line per topic, 4 questions at most.")
+        w.see("Asking as Casey Morgan. Two lines and 4 questions at most.")
         w.see("IRS · The number is shown")
         w.step("four questions from two agencies", 400, marked=True)
         exchange(holder, other, None, ["Yes", "2", "Yes", "Yes"])
@@ -4922,7 +4922,7 @@ def ready_cases(w: Wallet):
             desk.see("CHECKED")
             body = desk_copy(d)
             for text in ["SNAP", "Meets the checked requirement: income at or under 130% of the poverty guideline.", "People on the 2025 return", "2025 adjusted gross income at or under $28,132",
-                         "Signed by IRS", "not for this desk alone. Check a photo ID.", "Nothing else was shared: no name, no amount, no record. Your office decides."]:
+                         "Signed by IRS · Valid now", "not for this desk alone. Check a photo ID.", "Nothing else was shared: no name, no amount, no record. Your office decides."]:
                 assert text in body, (text, body)
             for text in ["Rosa", *PRIVATE, "FRESH"]:
                 assert text not in body, (text, body)
@@ -4975,7 +4975,7 @@ def ready_cases(w: Wallet):
             page.get_by_role("button", name="Share the link").click()
             w.see("Link copied")
             link = page.evaluate("navigator.clipboard.readText()")
-            assert "?start=desk#p=" in link and 1100 < len(link.split("#p=")[1]) < 1200, (len(link), link[:120])
+            assert "?start=desk#p=" in link and 1800 < len(link.split("#p=")[1]) < 2000, (len(link), link[:120])
             requests = []
             reader = page.context.new_page()
             reader.on("request", lambda r: requests.append(r.url))
@@ -5052,7 +5052,7 @@ def need_cases(w: Wallet):
         w.see("Send these to your Login.gov app?")
         for value in values:
             w.see(value)
-        w.see(f"Signed by {agency} for this request only. {agency} isn’t told where you use it.")
+        w.see(f"Signed by {agency}. {agency} isn’t told where you use it.")
         w.step(f"{agency} app asks before sending", 400, marked=True)
         if send:
             press("Send with")

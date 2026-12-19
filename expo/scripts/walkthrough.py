@@ -194,7 +194,7 @@ def need(browser, url, height, film):
     p.shot(0, "need-checklist")
     p.hold(2.6)
     for agency, name, words in (("IRS", "irs", "The IRS clip shows what it will send. One approval, and it returns."),
-                                ("SSA", "ssa", "Then Social Security’s. Each answer is signed for this request only.")):
+                                ("SSA", "ssa", "Then Social Security’s. Each fact comes back signed and dated.")):
         p.tap(0, f"Open {agency}", after=0.8)
         p.shot(0, f"need-clip-{name}")
         p.tap(0, "Open", after=0.9)

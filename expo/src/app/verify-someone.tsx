@@ -15,7 +15,7 @@ import { available, sampleMark } from '../verifier/channel';
 import { Code, useExpiry } from '../verifier/code';
 import { AGENCIES, COMING, FACTS, fact, factsFrom, lineChip, pickerOrder, type AgencyId, type Fact } from '../verifier/facts';
 import { ask } from '../verifier/proof';
-import { ask as line, CAP, grant, grantQuestions, PRESETS, sameQuestion, source, topic, topicKey, type Answer, type Preset, type Question } from '../verifier/questions';
+import { ask as line, CAP, heavy, LINES, grant, grantQuestions, PRESETS, sameQuestion, source, topic, topicKey, type Answer, type Preset, type Question } from '../verifier/questions';
 import { AgencyMark, Ended, Receipt } from '../verifier/receipt';
 import { requestBytes } from '../verifier/request';
 
@@ -45,7 +45,8 @@ const sorted = (questions: Question[]) => questions.slice().sort((a, b) => fact(
 function FactRow({ f, chosen, full, change, first }: { f: Fact; chosen: Question[]; full: boolean; change: (next: Question | null, f: Fact) => void; first: boolean }) {
   const short = useShort();
   const current = chosen.find((q) => q.fact === f.id);
-  const blocked = full && !chosen.some((q) => topicKey(q) === topicKey({ fact: f.id }));
+  const weighty = heavy({ fact: f.id }) && chosen.filter(heavy).length >= LINES;
+  const blocked = (full || weighty) && !chosen.some((q) => topicKey(q) === topicKey({ fact: f.id }));
   const box = { paddingVertical: short ? 8 : 11, borderColor: C.hair, borderTopWidth: first ? 0 : 1 };
   if (f.shape !== 'threshold') {
     return (
@@ -144,7 +145,7 @@ export default function VerifySomeone() {
   if (view !== 'home') {
     const facts = factsFrom(view);
     return (
-      <Screen title={AGENCIES[view].name} nav="close" mark={sampleMark} lead={full ? `${CAP} questions is the most one code holds.` : `${count} of ${CAP} chosen. One line per topic.`} actions={done}>
+      <Screen title={AGENCIES[view].name} nav="close" mark={sampleMark} lead={full ? `${CAP} questions is the most one code holds.` : `${count} of ${CAP} chosen. Two lines at most.`} actions={done}>
         <Sheet mt={short ? 8 : 16} style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
           {facts.map((f, i) => <FactRow key={f.id} f={f} chosen={chosen} full={full} change={change} first={i === 0} />)}
         </Sheet>
@@ -184,7 +185,7 @@ export default function VerifySomeone() {
             title={count ? 'Add another question' : 'Add a question'} sub={`${FACTS.length} facts from ${pickerOrder.length} agencies`} right={chevron} onPress={() => setView('add')} />
         )}
       </Sheet>
-      <Note>{preset ? `${person.name} asks for “${preset.purpose}.” The purpose isn’t verified.` : `Asking as ${person.name}. One line per topic, ${CAP} questions at most.`}</Note>
+      <Note>{preset ? `${person.name} asks for “${preset.purpose}.” The purpose isn’t verified.` : `Asking as ${person.name}. Two lines and ${CAP} questions at most.`}</Note>
     </Screen>
   );
 }

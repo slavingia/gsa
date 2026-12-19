@@ -1,21 +1,27 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { AGENCIES, COMING, FACTS, lineChip, pickerOrder } from '../src/verifier/facts';
+import { AGENCIES, COMING, FACTS, freshness, lineChip, pickerOrder } from '../src/verifier/facts';
 
 const shape = { status: 'Yes or no', threshold: 'Yes or no against a line', value: 'The number is shown' };
-const bits = { status: 'one signed bit', threshold: 'range proof', value: 'signed value, opened' };
+const bits = { status: 'value disclosed', threshold: 'range proof', value: 'value disclosed' };
+
+function valid(f: (typeof FACTS)[number]) {
+  const { window, until, why } = freshness(f);
+  const rule = window !== undefined ? `Attested in the last ${window} days` : until ? 'Before its valid-until date' : 'Does not change, no date check';
+  return `${rule}. ${why}.`;
+}
 
 export function factsTable() {
   const rows = pickerOrder.flatMap((agency) => FACTS.filter((f) => f.agency === agency).map((f) => {
     const lines = f.shape === 'threshold' ? f.lines.map((line) => lineChip(f, line)).join(', ') : '—';
     const proof = f.shape === 'threshold' ? `${f.bits}-bit ${bits.threshold}` : bits[f.shape];
-    return `| ${f.code} | ${AGENCIES[agency].name} | ${f.name} | ${shape[f.shape]} | ${lines} | ${proof} | ${f.checks} |`;
+    return `| ${f.code} | ${AGENCIES[agency].name} | ${f.name} | ${shape[f.shape]} | ${lines} | ${proof} | ${valid(f)} | ${f.checks} |`;
   }));
   const later = COMING.flatMap((group) => group.facts.map((f) => `| ${group.title} | ${f.name} | ${f.source} | ${f.why} |`));
   return [
-    '| Code | Signed by | Fact | Answer | Lines offered | Proof | Who checks this today |',
-    '| ---: | --- | --- | --- | --- | --- | --- |',
+    '| Code | Signed by | Fact | Answer | Lines offered | Proof | Valid now means | Who checks this today |',
+    '| ---: | --- | --- | --- | --- | --- | --- | --- |',
     ...rows,
     '',
     `${FACTS.length} askable facts from ${pickerOrder.length} sample issuers. These can’t be asked yet, and the picker says why:`,
