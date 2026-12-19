@@ -1,0 +1,101 @@
+// What the three example pages share: a few DOM helpers, the demo sign-in, and the one drawing of a form's choices.
+// Every word a person reads on these pages comes from the agency's template or from this file. None comes from the other person.
+
+export const $ = (id) => document.getElementById(id);
+
+const kept = (children) => children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false);
+
+export function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kept(children));
+  return node;
+}
+
+/** Replaces what a node holds. Lists are flattened and anything empty is left out, which the DOM's own call would print as a word. */
+export const put = (node, ...children) => node.replaceChildren(...kept(children));
+
+export const fill = (select, items) => select.replaceChildren(...items.map(([value, label]) => el('option', { value, textContent: label })));
+
+/** An agency's name at the start of a sentence: "The IRS", "VA". */
+export const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+/** "an enrolled agent", "a certified public accountant": a designation inside a sentence. */
+export const a = (label) => `${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label.toLowerCase()}`;
+
+export const when = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+export const STATES = { waiting: 'Waiting for the code to be entered', opened: 'Opened, waiting for an answer', signed: 'Signed by both', declined: 'Declined', cancelled: 'Cancelled', expired: 'Expired', pending: 'Signed, waiting for the agency to record it', active: 'Active', refused: 'Not recorded', ended: 'Ended' };
+
+export const ENDED = { revoked: 'by the person', withdrawn: 'the representative withdrew', replaced: 'replaced by a newer appointment', expired: 'it ran out' };
+
+export function nav(current) {
+  const pages = [['/representative/', '1. A representative asks'], ['/person/', '2. The person answers'], ['/agency/', '3. The agency records it']];
+  return el('nav', { ariaLabel: 'The three sides' }, pages.map(([href, label]) => Object.assign(el('a', { href, textContent: label }), href === current ? { ariaCurrent: 'page' } : {})));
+}
+
+/** The demo's stand-in for being signed in to Login.gov: pick one of the invented people. */
+export async function signedIn(select, people, onChange) {
+  const setup = await fetch('/demo/setup').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!setup) return null;
+  fill(select, setup.people.filter((p) => people.includes(p.id)).map((p) => [p.id, p.verified ? p.name : `${p.name} (not verified)`]));
+  const remembered = sessionStorage.getItem(`as:${location.pathname}`);
+  if (remembered && people.includes(remembered)) select.value = remembered;
+  const go = async () => {
+    sessionStorage.setItem(`as:${location.pathname}`, select.value);
+    const session = await fetch('/demo/sessions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account: select.value }) }).then((r) => r.json());
+    onChange(session, setup);
+  };
+  select.addEventListener('change', go);
+  await go();
+  return setup;
+}
+
+const check = (name, value, text, checked, disabled = false) => el('label', { className: 'check' }, el('input', { type: 'checkbox', name, value, checked, disabled }), el('span', { textContent: text }));
+
+/**
+ * Draws what a form lets someone choose, and reads the choices back.
+ * `form` is the template as the service describes it, `offered` is everything the template offers, and `asked` is what a representative asked for.
+ * With `asked`, only that is shown, already ticked: the person can take things out and cannot add any.
+ */
+export function choices(form, offered, asked = null, { terms = form.terms, year = new Date().getFullYear() } = {}) {
+  const acts = asked ? asked.acts : offered.acts;
+  const matters = asked ? asked.matters : offered.matters;
+  const years = asked ? asked.periods : form.future === null ? null : Array.from({ length: 4 + form.future }, (_, i) => year - 3 + i);
+  const always = acts.filter((a) => !a.optional);
+  const optional = acts.filter((a) => a.optional);
+  const box = el('div', {},
+    always.length ? el('ul', { className: 'plain' }, always.map((a) => el('li', { textContent: a.text }))) : null,
+    optional.map((a) => check('act', a.id, a.text, !!asked)),
+    form.never.length ? el('fieldset', {}, el('legend', { textContent: 'Never, whatever is ticked' }), el('ul', { className: 'plain never' }, form.never.map((n) => el('li', { textContent: n })))) : null,
+    matters ? el('fieldset', {}, el('legend', { textContent: 'For these matters' }), matters.map((m) => check('matter', m.id, m.form ? `${m.text} · Form ${m.form}` : m.text, !!asked))) : null,
+    years ? el('fieldset', {}, el('legend', { textContent: 'For these years' }), el('div', { className: 'years' }, years.map((y) => check('year', String(y), String(y), !!asked)))) : null,
+    terms ? el('fieldset', {}, el('legend', { textContent: 'For how long' }), terms.map((t, i) => el('label', { className: 'check' }, el('input', { type: 'radio', name: 'term', value: String(t), checked: i === 0 }), el('span', { textContent: t === null ? 'Until one of you ends it' : t === 365 ? '1 year' : `${t} days` })))) : null,
+  );
+  const ticked = (name) => [...box.querySelectorAll(`input[name=${name}]:checked`)].map((i) => i.value);
+  box.read = () => {
+    const chosen = { acts: ticked('act') };
+    if (matters) chosen.matters = ticked('matter');
+    if (years) chosen.periods = ticked('year').map(Number);
+    if (terms) chosen.term = ticked('term')[0] === 'null' ? null : Number(ticked('term')[0]);
+    return chosen;
+  };
+  return box;
+}
+
+/** A form from the public directory, in the shape `choices` draws. */
+export const drawable = (f) => ({ never: f.never, terms: f.terms ?? null, future: f.periods?.future ?? null });
+
+/** One appointment as a row: who, where, under which form, what, and how it stands. */
+export function row(a, title, ...more) {
+  const state = a.state === 'ended' ? `Ended: ${ENDED[a.reason] ?? a.reason}` : a.state === 'refused' ? `Not recorded: ${a.reason}` : STATES[a.state];
+  const detail = [a.matters?.map((m) => m.text).join(', '), a.periods?.join(', ')].filter(Boolean).join(' · ');
+  return el('div', { className: 'row' },
+    el('b', { textContent: title }),
+    el('div', { className: 'sub', textContent: `${a.agency.name} · ${a.form.number}` }),
+    el('div', { className: 'sub', textContent: a.acts.map((x) => x.text).join('. ') }),
+    detail ? el('div', { className: 'sub', textContent: detail }) : null,
+    el('span', { className: `state ${a.state}`, textContent: state }),
+    a.recorded && a.record ? el('div', { className: 'hint', textContent: `In ${a.agency.record} as ${a.record}` }) : null,
+    more,
+  );
+}
