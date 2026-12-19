@@ -101,12 +101,12 @@ function ShowLink({ program, made }: { program: Program; made: Made & { link: st
 }
 
 export default function ProgramScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, at, site } = useLocalSearchParams<{ id: string; at?: string; site?: string }>();
   const { facts } = useWallet();
   const records = useRecords();
   const short = useShort();
   const program = find(id);
-  const [office, setOffice] = useState(0);
+  const [office, setOffice] = useState(() => (OFFICES[Number(at)] ? Number(at) : 0));
   const [desk, setDesk] = useState<Desk | null>(null);
   const [face, setFace] = useState<'code' | 'link' | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -193,8 +193,8 @@ export default function ProgramScreen() {
             <Button primary icon="qr" label={`Show code with ${UNLOCK}`} busy={face === 'code'} onPress={() => setFace('code')} sound="send" />
           </View>
           {browser && !desk ? (
-            <View style={{ width: 96 }}>
-              <Button label="Link" accessibilityLabel="Send as a link" disabled={!!face} onPress={() => setFace('link')} />
+            <View style={{ width: site ? 112 : 96 }}>
+              <Button label={site ? 'To site' : 'Link'} accessibilityLabel={site ? 'Send back to the site' : 'Send as a link'} disabled={!!face} onPress={() => setFace('link')} />
             </View>
           ) : null}
         </View>

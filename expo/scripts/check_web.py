@@ -3946,7 +3946,7 @@ def notices(w: Wallet):
     w.step("empty inbox", 400)
 
 
-MARKED = ("ask", "answer", "answer-no", "ask-senior", "ask-property", "ask-phone", "ready", "rosa-verified", "desk")
+MARKED = ("ask", "answer", "answer-no", "ask-senior", "ask-property", "ask-phone", "ready", "rosa-verified", "desk", "need", "need-jordan", "need-casey")
 PEOPLE = [
     ("first", "First IRS sign-in", "", "Sign in to your account"),
     ("verified", "Already verified", "", "Addresses differ"),
@@ -3957,6 +3957,9 @@ PEOPLE = [
     ("ask-property", "Check a veteran’s rating", "/verify-someone", "Disability rating 10% or more"),
     ("ask-phone", "Check for a phone discount", "/verify-someone", "Receives SSI"),
     ("ready", "Getting ready for a benefits appointment", "/proofs", "Open a program to show one code."),
+    ("need", "Scanned an office’s poster", "/need", "Harlow County energy help"),
+    ("need-jordan", "Scanned a poster, and the answer is no", "/need", "Harlow County energy help"),
+    ("need-casey", "Scanned a poster, and an agency has no record", "/need", "Harlow County energy help"),
     ("rosa-verified", "Proofs already collected", "", "Rosa Delgado"),
     ("desk", "A caseworker’s web page", "/desk", "Check a proof"),
     ("renewal", "Medicaid review due", "", "Utah DWS: A review is due soon"),
@@ -4053,7 +4056,7 @@ def personas(w: Wallet):
             w.tap_label("Close" if path == "/verify-someone" else "Back", exact=True)
             w.see("Verified person")
             continue
-        if path == "/desk":
+        if path in ("/desk", "/need"):
             continue
         if path in ("/tow", "/income-request"):
             w.tap_label("Close")
@@ -5024,7 +5027,192 @@ def ready_cases(w: Wallet):
         close_pair(w, others)
 
 
+def need_cases(w: Wallet):
+    page = w.page
+    others = []
+    ENERGY = "1.7.1.d.6_3p150_16"
+
+    def press(name, phone=None):
+        phone = phone or w
+        phone.visible(phone.page.get_by_role("button", name=re.compile("^" + name))).click()
+        phone.page.wait_for_timeout(150)
+
+    def arrive(need, start=None, height=844):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + "?" + (f"start={start}&" if start else "") + "need=" + need)
+        w.see("What to bring · Concept, sample data")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        page.evaluate("document.fonts.ready")
+        page.wait_for_timeout(500)
+
+    def hand(agency, values, send=True):
+        press(f"Open the {agency} app")
+        w.see(f"Stand-in for the {agency} app · Concept, sample data")
+        w.see("Send these to your Login.gov app?")
+        for value in values:
+            w.see(value)
+        w.see(f"Signed by {agency} for this request only. {agency} isn’t told where you use it.")
+        w.step(f"{agency} app asks before sending", 400, marked=True)
+        if send:
+            press("Send with")
+        else:
+            press("Cancel")
+        w.see("Harlow County benefits office asks for this")
+
+    try:
+        for height in (844, 664):
+            arrive(ENERGY, height=height)
+            for text in ["Harlow County benefits office", "What to bring · Concept, sample data", "Harlow County energy help", "Household size",
+                         "2025 adjusted gross income at or under 150% of the poverty guideline", "Receives retirement benefits", "From IRS", "From SSA",
+                         "These facts come from more than one agency. The Login.gov app walks you through each one.",
+                         "Anyone can print a code like this, and it isn’t signed. It only says what is asked. Nothing leaves your phone until you show a code. Paper records work too."]:
+                w.see(text)
+            w.expect("several agencies go to Login", page.get_by_role("button", name=re.compile("^Open the IRS app")).count(), 0)
+            w.step(f"what to bring at {height}", 500, marked=True)
+            press("Open the Login.gov app")
+            w.see("0 of 2 agencies answered")
+            w.see("Step 1 of 2. You approve in each agency’s app.")
+            w.see("From a printed code · Not signed")
+            w.see("Don’t have the IRS app?")
+            expect(page.get_by_role("button", name=re.compile("^Open the IRS app"))).to_be_in_viewport(ratio=1)
+            w.step(f"checklist at {height}", 500, marked=True)
+            hand("IRS", ["$19,840", "2 people"], send=False)
+            w.see("0 of 2 agencies answered")
+            press("Open the IRS app")
+            press("Browser harness: return a forged answer")
+            w.see("That didn’t come from the IRS app for this request. Nothing was added.")
+            w.see("0 of 2 agencies answered")
+            w.step("a forged answer is refused", 400, marked=True)
+            hand("IRS", ["$19,840", "2 people"])
+            w.see("1 of 2 agencies answered")
+            w.see("Step 2 of 2. You approve in each agency’s app.")
+            w.step(f"one agency answered at {height}", 400, marked=True)
+            w.tap_label("Close", exact=True)
+            w.see("Verified person")
+            page.get_by_role("tab", name="Share").click()
+            press("Your proofs")
+            press("Continue: Harlow County energy help")
+            w.see("1 of 2 agencies answered")
+            hand("SSA", ["Yes"])
+            w.see("2 of 2 agencies answered")
+            w.see("Ready. You meet what can be checked here.")
+            w.step(f"ready at {height}", 400, marked=True)
+            press("Get your code")
+            w.see("Harlow County energy help")
+            page.get_by_role("button", name=re.compile("^Show code with")).click()
+            shown_code(w, "Show this code")
+            w.step(f"the one code at {height}", 400, marked=True)
+
+        arrive("1.7.1.w.6_3p150_16", start="rosa-verified")
+        press("Open the Login.gov app")
+        w.see("From a website link · Not signed")
+        w.see("Ready. You meet what can be checked here.")
+        w.see("2 of 2 agencies answered")
+        press("Get your code")
+        expect(page.get_by_role("button", name="Send back to the site")).to_be_visible()
+        w.step("a site gets a link back", 400, marked=True)
+
+        arrive("1.6.1.d.8_10a10")
+        w.see("Veteran property tax exemption")
+        w.see("Everything here comes from VA. The VA app isn’t on this phone, so the Login.gov app can ask for you.")
+        press("Open the Login.gov app")
+        w.see("The VA app isn’t on this phone. You can get it from the App Store, or ask through your Login.gov sign-in now.")
+        w.step("the agency app is not installed", 400, marked=True)
+        press("Ask VA through Login.gov")
+        page.get_by_role("button", name=re.compile("^Add with")).click()
+        w.see("Added to your proofs.")
+        w.tap("Done")
+        w.see("1 of 1 agencies answered")
+        w.see("Not met by the checked facts. The office decides.")
+        w.see("The facts on file don’t meet this requirement. The office may count things an agency record doesn’t show, so you can still apply with paper.")
+        w.step("asked through Login.gov, and the answer is no", 400, marked=True)
+        w.tap("Done")
+        w.see("Verified person")
+
+        arrive("1.6.1.d.8_10a10", start="need-casey")
+        w.see("Everything here comes from VA, so its own app can make the proof. In this concept the VA app is a stand-in.")
+        press("Open the VA app")
+        w.see("Your VA record doesn’t meet this requirement, or there is no record. The office may count things a record doesn’t show, so you can still apply with paper.")
+        w.step("the VA app has nothing to show", 400, marked=True)
+        press("Back")
+        press("Use the Login.gov app instead")
+        press("Open the VA app")
+        w.see("We have no record for you")
+        w.see("Department of Veterans Affairs has nothing on file for these facts. Your Login.gov app will be told that, and nothing else.")
+        w.step("the VA app has no record", 400, marked=True)
+        press("Tell Login.gov")
+        w.see("No record")
+        w.see("This can’t be checked here. The office decides.")
+        w.see("VA has no record for you, so this can’t be checked here. You can still apply with paper.")
+        w.step("an agency with no record", 400, marked=True)
+
+        arrive(ENERGY, start="need-jordan")
+        press("Open the Login.gov app")
+        press("Open the IRS app")
+        press("Send with")
+        w.see("Not met by the checked facts. The office decides.")
+        w.see("The facts on file don’t meet this requirement. The office may count things an agency record doesn’t show, so you can still apply with paper.")
+        w.step("the answer is no", 400, marked=True)
+
+        for need, title, body in [
+            ("2.7.1.d.6", "This code is newer than this page", "Update the Login.gov app to read it. Your proofs still work as they are."),
+            ("1.2.1.d.3", "Not a code this page can read", "The code is damaged or was changed. Nothing was opened or sent."),
+            ("1.99.1.d.14", "A program this page doesn’t know", "The code lists these facts. Check with the office before you share anything."),
+        ]:
+            arrive(need)
+            w.see(title)
+            w.see(body)
+            w.step(title, 300, marked=True)
+            press("Open Your proofs")
+            w.see("Your proofs")
+        arrive("1.2.1.d.6_3p130_14")
+        w.see("This code lists something different from the usual SNAP requirements. The usual list is shown.")
+
+        for height in (844, 664):
+            close_pair(w, others)
+            others = pair(w, ["need&need=1.2.1.d.6_3p130", "desk"], height)
+            d = others[0].page
+            w.see("SNAP")
+            w.see("Everything here comes from IRS, so its own app can make the proof. In this concept the IRS app is a stand-in.")
+            w.step(f"one agency, its own app at {height}", 400, marked=True)
+            press("Open the IRS app")
+            w.see("Stand-in for the IRS app · Concept, sample data")
+            w.see("The office sees these answers and the agency that signed them. It doesn’t see the amount.")
+            private_copy(page, ["People on the 2025 return", "2025 adjusted gross income at or under $28,132"], ["19,840", "Rosa", "Delgado"])
+            w.step(f"the IRS app offers the code at {height}", 400, marked=True)
+            go_quiet(w)
+            press("Show code with")
+            w.see("Show this code")
+            w.step(f"the IRS app shows the code at {height}", 400, marked=True)
+            scan_with(others[0], "Scan their code")
+            others[0].see("CHECKED")
+            others[0].see("Signed by IRS")
+            w.expect("the phone sent nothing", w.sent, [])
+            others[0].step(f"the desk checks the IRS app’s code at {height}", 400, marked=True)
+
+        close_pair(w, others)
+        others = pair(w, ["ready", "desk"], 844)
+        d = others[0].page
+        press("Show what you need", others[0])
+        others[0].see("Applying for Harlow County energy help?")
+        others[0].see("Point your phone’s camera here to see what to bring. You can prove it from your phone.")
+        others[0].step("the office poster", 400, marked=True)
+        w.tap_label("Back", exact=True)
+        scan_with(w, "Scan a request")
+        w.see("0 of 2 agencies answered")
+        w.step("scanned inside the Login app", 400, marked=True)
+        with d.context.expect_page() as opened:
+            others[0].tap("Browser harness: open it as a phone’s camera would")
+        camera = opened.value
+        expect(camera.get_by_text("Harlow County energy help")).to_be_visible()
+        expect(camera.get_by_text("Receives retirement benefits")).to_be_visible()
+        camera.close()
+    finally:
+        close_pair(w, others)
+
+
 CASES = {
+    "need": need_cases,
     "verify": verify_people,
     "facts": fact_cases,
     "ready": ready_cases,

@@ -41,6 +41,10 @@ export const PROGRAMS: Program[] = [
   { id: 'property-tax', code: 6, name: 'Veteran property tax exemption', what: 'A lower property tax bill in Utah', decides: 'Your county',
     caveat: 'Utah’s rule is used as the example. Counties ask for more than this.',
     routes: [{ label: 'A veteran rated 10% or more', needs: [{ fact: 'veteran' }, { fact: 'rating', line: 0 }] }] },
+  { id: 'energy', code: 7, name: 'Harlow County energy help', what: 'Help with a winter heating bill', decides: 'the county’s energy office',
+    caveat: 'This county program is invented, to show facts from two agencies in one code.',
+    routes: [{ label: 'Income at or under 150% of the poverty guideline, and you receive retirement benefits',
+      needs: [{ fact: 'household-size' }, { fact: 'agi', percent: 150 }, { fact: 'retirement' }] }] },
 ];
 
 export const OFFICES = ['Any office', 'Harlow County benefits office', 'Cinder Mill library', 'Wexcombe phone shop'];
@@ -74,16 +78,18 @@ export function standing(p: Program, records: Records | null, heldAgencies: stri
   for (const [index, route] of p.routes.entries()) {
     const wanted = route.needs.map((need) => agencyOf({ fact: need.fact }));
     const absent = wanted.filter((a) => !heldAgencies.includes(a));
+    const questions = resolve(route, people);
+    const passes = (q: Question) => {
+      const attribute = records && held(records, q);
+      return !!attribute && matches(q, attribute.value);
+    };
     if (absent.length) {
-      absent.forEach((a) => missing.add(a));
+      const failed = records && questions?.some((q) => heldAgencies.includes(agencyOf(q)) && !passes(q));
+      if (!failed) absent.forEach((a) => missing.add(a));
       continue;
     }
-    const questions = resolve(route, people);
     if (!questions || !records) continue;
-    if (questions.every((q) => {
-      const attribute = held(records, q);
-      return attribute && matches(q, attribute.value);
-    })) return { state: 'met', route: index, questions };
+    if (questions.every(passes)) return { state: 'met', route: index, questions };
   }
   return missing.size ? { state: 'missing', agencies: [...missing] } : { state: 'unmet' };
 }

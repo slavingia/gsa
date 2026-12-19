@@ -37,6 +37,11 @@ export function modules(side: Side, bytes: Uint8Array) {
   return encodeQR(codeText(side, bytes), 'raw', { encoding: 'alphanumeric', ecc: 'medium', border: 4 });
 }
 
+export function linkModules(link: string) {
+  if (link.length > 300) throw new Error('Unexpected link length');
+  return encodeQR(link, 'raw', { ecc: 'medium', border: 4 });
+}
+
 export type Frame = { width: number; height: number; data: Uint8ClampedArray };
 
 export function renderCode(matrix: boolean[][], size: number): Frame {

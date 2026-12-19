@@ -22,14 +22,16 @@ test('the 2026 poverty guideline and each program line by household size', () =>
 
 test('what each sample person appears to meet, and which agency is still missing', () => {
   const met = (records: typeof rosa, agencies: string[]) => PROGRAMS.map((p) => standing(p, records, agencies).state);
-  assert.deepEqual(met(rosa, everything), ['met', 'met', 'met', 'met', 'met', 'unmet']);
-  assert.deepEqual(met(rosa, ['login']), ['missing', 'missing', 'missing', 'met', 'missing', 'missing']);
-  assert.deepEqual(met(rosa, ['login', 'irs']), ['met', 'met', 'met', 'met', 'missing', 'missing']);
-  assert.deepEqual(met(jordan, everything), ['unmet', 'unmet', 'unmet', 'unmet', 'unmet', 'met']);
-  assert.deepEqual(met(casey, everything), ['unmet', 'unmet', 'unmet', 'unmet', 'unmet', 'unmet']);
+  assert.deepEqual(met(rosa, everything), ['met', 'met', 'met', 'met', 'met', 'unmet', 'met']);
+  assert.deepEqual(met(rosa, ['login']), ['missing', 'missing', 'missing', 'met', 'missing', 'missing', 'missing']);
+  assert.deepEqual(met(rosa, ['login', 'irs']), ['met', 'met', 'met', 'met', 'missing', 'missing', 'missing']);
+  assert.deepEqual(met(jordan, everything), ['unmet', 'unmet', 'unmet', 'unmet', 'unmet', 'met', 'unmet']);
+  assert.deepEqual(met(casey, everything), ['unmet', 'unmet', 'unmet', 'unmet', 'unmet', 'unmet', 'unmet']);
   assert.deepEqual(standing(lifeline, rosa, ['login', 'irs']), { state: 'met', route: 1, questions: [{ fact: 'household-size' }, { fact: 'agi', limit: 29215, under: true }] });
   assert.deepEqual(standing(lifeline, rosa, everything), { state: 'met', route: 0, questions: [{ fact: 'ssi' }] });
   assert.deepEqual(standing(lifeline, rosa, ['login']), { state: 'missing', agencies: ['ssa', 'irs'] });
+  assert.deepEqual(standing(program('energy')!, jordan, ['login', 'irs']), { state: 'unmet' });
+  assert.deepEqual(standing(program('energy')!, rosa, ['login', 'irs']), { state: 'missing', agencies: ['ssa'] });
 });
 
 test('a prepared proof carries only the program’s answers and verifies with no request', () => {

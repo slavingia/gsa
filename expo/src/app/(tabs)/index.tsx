@@ -22,10 +22,10 @@ import { openRecord } from '../../records/directory';
 import { dateInReview } from '../../records/routes';
 import { lockLine } from '../../notify/inbox';
 import { interrupts } from '../../notify/model';
-import { clearQuestions, dismissReviewAlert, receiveQuestions, seeNotice, takeLanding, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
+import { beginErrand, clearQuestions, dismissReviewAlert, receiveQuestions, seeNotice, takeLanding, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 import { available, sampleMark, verificationStart } from '../../verifier/channel';
-import { askFailure, readAsk, Scanner, useExpiry } from '../../verifier/code';
+import { askFailure, readAsk, readPoster, Scanner, useExpiry } from '../../verifier/code';
 import type { Request } from '../../verifier/questions';
 
 export default function Wallet() {
@@ -94,6 +94,7 @@ function VerifiedWallet() {
     return true;
   }, []);
   const read = useMemo(() => readAsk(accept), [accept]);
+  const poster = useMemo(() => readPoster((need) => { setScanning(false); beginErrand(need); router.push('/checklist'); }), []);
   const expire = useCallback(() => {
     if (pending) clearQuestions(pending);
   }, [pending]);
@@ -131,7 +132,7 @@ function VerifiedWallet() {
       mark={verificationStart(scenario) ? sampleMark : undefined}
       nav={compact ? 'plus' : undefined}
       tabs
-      overlay={scanning ? <Scanner side="request" title="Scan a request" failure={askFailure} read={read} cancel={() => setScanning(false)} /> : <ReviewAlert key={playing} />}
+      overlay={scanning ? <Scanner side="request" title="Scan a request" failure={askFailure} read={read} link={poster} cancel={() => setScanning(false)} /> : <ReviewAlert key={playing} />}
       besideTitle={smallAction ? (
         <Tap accessibilityRole="button" accessibilityLabel={smallAction} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={pending ? scan : () => mismatch ? router.push('/compare') : openRecord('dmv')}>
           <Glass radius={18} style={{ height: 36, paddingLeft: 14, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 4 }}>

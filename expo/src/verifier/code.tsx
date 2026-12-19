@@ -15,6 +15,7 @@ import { C, onDenim, type } from '../theme';
 import { browser, openOtherPhone, sampleMark } from './channel';
 import { Camera, Display } from './optics';
 import { useWallet } from '../store';
+import { readNeed, readNeedLink } from './need';
 import { modules, readCode, type Side } from './qr';
 import type { Request } from './questions';
 import { current, readRequest } from './request';
@@ -55,7 +56,7 @@ export function Expiry({ expires, label = 'Expires in' }: { expires: number; lab
 }
 
 export type Capture = { label: string; finish: () => boolean };
-type ScanProps = { side: Side; title: string; failure: string; read: (bytes: Uint8Array) => Capture | null; cancel: () => void };
+type ScanProps = { side: Side; title: string; failure: string; read: (bytes: Uint8Array) => Capture | null; link?: (text: string) => Capture | null; cancel: () => void };
 
 function questionCount(request: Request) {
   const count = request.questions.length;
@@ -72,7 +73,16 @@ export function readAsk(accept: (request: Request) => boolean) {
 export const askFailure = 'Use a current request from someone else.';
 const names = { request: 'request', reply: 'reply', proof: 'proof', desk: 'desk' };
 
-export function Scanner({ side, title, failure, read: parse, cancel }: ScanProps) {
+export function readPoster(open: (need: string) => void) {
+  return (text: string): Capture | null => {
+    const need = readNeedLink(text);
+    const read = readNeed(need);
+    if (!need || (!read.ok && read.why !== 'newer')) return null;
+    return { label: read.ok && read.program ? `${read.program.name} · what you need` : 'A code that says what to bring', finish: () => { open(need); return true; } };
+  };
+}
+
+export function Scanner({ side, title, failure, read: parse, link, cancel }: ScanProps) {
   const [error, setError] = useState('');
   const [captured, setCaptured] = useState<Capture>();
   const focused = useIsFocused();
@@ -80,10 +90,10 @@ export function Scanner({ side, title, failure, read: parse, cancel }: ScanProps
   const size = Math.max(170, Math.min(342, frame.width - 56, frame.height - 288));
   const read = useCallback((text: string | null) => {
     const bytes = text && readCode(side, text);
-    const found = bytes && parse(bytes);
+    const found = (bytes && parse(bytes)) || (text && link?.(text));
     if (found) setCaptured(found);
     else setError(!browser && !text ? 'Allow camera access in Settings to scan.' : failure);
-  }, [failure, parse, side]);
+  }, [failure, link, parse, side]);
   useEffect(() => {
     if (!focused || !captured) return;
     const timer = setTimeout(() => {

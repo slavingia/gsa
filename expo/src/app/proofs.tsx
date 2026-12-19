@@ -8,14 +8,17 @@ import { C } from '../theme';
 import { sampleMark } from '../verifier/channel';
 import { AGENCIES, agencyOrder, attributeKey, type AgencyId } from '../verifier/facts';
 import { attributesFrom, useRecords, useStandings } from '../verifier/mine';
+import { readNeed } from '../verifier/need';
+import { OFFICES } from '../verifier/programs';
 import { AgencyMark } from '../verifier/receipt';
 
 const ORDER = { met: 0, missing: 1, unmet: 2 };
 
 export default function Proofs() {
-  const { facts } = useWallet();
+  const { facts, errand } = useWallet();
   const records = useRecords();
   const short = useShort();
+  const asked = readNeed(errand?.need);
   const standings = useStandings().slice().sort((a, b) => ORDER[a.standing.state] - ORDER[b.standing.state]);
   const met = standings.filter((s) => s.standing.state === 'met').length;
   const source = (agency: AgencyId, first: boolean, tall?: boolean) => {
@@ -33,6 +36,11 @@ export default function Proofs() {
   return (
     <Screen title="Your proofs" nav="back" mark={sampleMark} lead={met ? 'Open a program to show one code.' : 'Add proof of income to start.'}>
       <Intro>Facts agencies confirm about you. You show a yes or no, never the record.</Intro>
+      {asked.ok && asked.program ? (
+        <Sheet mt={short ? 10 : 16}>
+          <Row first minHeight={62} title={`Continue: ${asked.program.name}`} sub={`What ${OFFICES[asked.need.office]} asked for`} right={chevron} onPress={() => router.push('/checklist')} />
+        </Sheet>
+      ) : null}
       <Sheet mt={short ? 10 : 16}>{source('irs', true, true)}</Sheet>
       <Sheet mt={10}>{agencyOrder.slice(1).map((agency, i) => source(agency, i === 0))}</Sheet>
       <Heading>{met ? `You may qualify · ${met}` : 'You may qualify'}</Heading>

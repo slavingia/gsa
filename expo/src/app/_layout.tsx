@@ -171,6 +171,9 @@ function Routes() {
         <Stack.Screen name="proof-source" options={{ title: 'Add a proof', animation: sheet }} />
         <Stack.Screen name="program" options={{ title: 'Program' }} />
         <Stack.Screen name="desk" options={{ title: 'Check a proof', animation: 'none' }} />
+        <Stack.Screen name="need" options={{ title: 'What you need', animation: 'none' }} />
+        <Stack.Screen name="checklist" options={{ title: 'Checklist' }} />
+        <Stack.Screen name="agency" options={{ title: 'Agency app', animation: sheet }} />
         <Stack.Screen name="record-list" options={{ title: 'Agencies' }} />
         <Stack.Screen name="record" options={{ title: 'Agency record' }} />
         <Stack.Screen name="compare" options={{ title: 'Compare records' }} />

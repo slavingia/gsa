@@ -115,7 +115,7 @@ test('every program a sample person meets scans as one prepared code, and a desk
       sizes[`${person} ${p.id}`] = bytes.length;
     }
   }
-  assert.deepEqual(sizes, { 'rosa lifeline': 194, 'rosa snap': 867, 'rosa fee-waiver': 194, 'rosa senior-pass': 610, 'rosa access-pass': 194, 'jordan property-tax': 738 });
+  assert.deepEqual(sizes, { 'rosa lifeline': 194, 'rosa snap': 867, 'rosa fee-waiver': 194, 'rosa senior-pass': 610, 'rosa access-pass': 194, 'rosa energy': 931, 'jordan property-tax': 738 });
   const desk = deskCode(2);
   assert.deepEqual(readDesk(scan('desk', deskBytes(desk), 400)!), desk);
   assert.equal(modules('desk', deskBytes(desk)).length, 33);

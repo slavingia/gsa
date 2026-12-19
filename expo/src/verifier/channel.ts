@@ -3,7 +3,7 @@ import type { ScenarioId } from '../scenarios';
 import type { Frame } from './qr';
 
 export const sampleMark = 'Concept, sample data';
-const starts: (ScenarioId | null)[] = ['ask', 'answer', 'answer-no', 'ready', 'rosa-verified', 'ask-senior', 'ask-property', 'ask-phone'];
+const starts: (ScenarioId | null)[] = ['ask', 'answer', 'answer-no', 'ready', 'need', 'need-jordan', 'need-casey', 'rosa-verified', 'ask-senior', 'ask-property', 'ask-phone'];
 export const verificationStart = (id: ScenarioId | null) => starts.includes(id);
 export const browser = typeof document !== 'undefined';
 export const available = !browser || typeof BroadcastChannel === 'function';
@@ -21,6 +21,9 @@ export function openOtherPhone(asker: PersonaId, scenario: ScenarioId | null) {
 export function openDesk() {
   window.open(new URL('?start=desk', root()).href, '_blank', 'noopener');
 }
+
+export const needUrl = (text: string) => new URL('?need=' + text, root()).href;
+export const openLink = (link: string) => window.open(link, '_blank', 'noopener');
 
 export const proofLink = (fragment: string) => new URL('?start=desk#' + fragment, root()).href;
 

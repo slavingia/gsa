@@ -2,16 +2,18 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { Action, Body, gray, green, ink, Page, Title } from '../components/portal/page';
+import { Action, Body, gray, green, ink, Link, Page, Title } from '../components/portal/page';
 import { Icon, Txt } from '../components/ui';
 import { arrivedProof } from '../store';
 import { type } from '../theme';
 import { checkProof, deskBytes, deskCode, shown, type Checked, type Desk } from '../verifier/bundle';
+import { needUrl, openLink } from '../verifier/channel';
+import { needFor, needText } from '../verifier/need';
 import { Scanner, type Capture } from '../verifier/code';
 import { AGENCIES } from '../verifier/facts';
 import { Display } from '../verifier/optics';
-import { OFFICES } from '../verifier/programs';
-import { modules } from '../verifier/qr';
+import { OFFICES, PROGRAMS, type Program } from '../verifier/programs';
+import { linkModules, modules } from '../verifier/qr';
 import { agencyOf, topic } from '../verifier/questions';
 import { AgencyMark } from '../verifier/receipt';
 
@@ -108,10 +110,38 @@ function Result({ result, at, again }: Seen & { again: () => void }) {
   );
 }
 
+const POSTERS = ['energy', 'lifeline', 'snap', 'property-tax'].map((id) => PROGRAMS.find((p) => p.id === id)!);
+
+function Poster({ close }: { close: () => void }) {
+  const focused = useIsFocused();
+  const [program, setProgram] = useState<Program>(POSTERS[0]);
+  const link = needUrl(needText(needFor(program, OFFICE, 'd')));
+  const matrix = useMemo(() => linkModules(link), [link]);
+  return (
+    <View style={{ padding: 20, gap: 14 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Program" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+        {POSTERS.map((p) => <Link key={p.id} label={p === program ? `${p.name} ✓` : p.name} onPress={() => setProgram(p)} />)}
+      </View>
+      <View style={{ borderWidth: 2, borderColor: ink, padding: 18, gap: 10, alignItems: 'center' }}>
+        <Txt style={type(13, 18, 700, gray)}>{OFFICES[OFFICE].toUpperCase()}</Txt>
+        <Txt accessibilityRole="header" style={[type(24, 29, 700, ink), { textAlign: 'center' }]}>{`Applying for ${program.name}?`}</Txt>
+        <Txt style={[type(15, 21, 500, ink), { textAlign: 'center' }]}>Point your phone’s camera here to see what to bring. You can prove it from your phone.</Txt>
+        <View accessible accessibilityRole="image" accessibilityLabel={`What you need for ${program.name}`} style={{ width: 196, height: 196, backgroundColor: '#FFFFFF' }}>
+          {focused ? <Display matrix={matrix} size={196} /> : null}
+        </View>
+        <Txt style={[type(12, 17, 500, gray), { textAlign: 'center' }]}>{`${link.length} characters. It says what is asked and holds nothing about you. Paper records are welcome too.`}</Txt>
+      </View>
+      <Link center label="Browser harness: open it as a phone’s camera would" onPress={() => openLink(link)} />
+      <Action outline label="Back to checking" onPress={close} />
+    </View>
+  );
+}
+
 export default function DeskPage() {
   const focused = useIsFocused();
   const [desk, setDesk] = useState<Desk | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [poster, setPoster] = useState(false);
   const [found, setFound] = useState<Seen | null>(() => arrivedProof ? run(arrivedProof, null) : null);
   const check = useCallback((bytes: Uint8Array, current: Desk | null) => {
     setFound(run(bytes, current));
@@ -128,7 +158,7 @@ export default function DeskPage() {
   return (
     <Page title="Check a proof" header={<Header />} enter={false}>
       {scanning ? <Scanner side="proof" title="Scan their code" failure="That isn’t a proof code. Nothing was accepted." read={read} cancel={() => setScanning(false)} /> : null}
-      {found ? <Result {...found} again={() => setFound(null)} /> : (
+      {poster ? <Poster close={() => setPoster(false)} /> : found ? <Result {...found} again={() => setFound(null)} /> : (
         <View style={{ padding: 20, gap: 14 }}>
           <Title>Check a proof</Title>
           <Body>{matrix ? 'Have them scan this first. Their code is then made for this desk, right now.' : 'Ask the person to show the code from their Login.gov app. This page checks it here and sends nothing anywhere.'}</Body>
@@ -139,6 +169,7 @@ export default function DeskPage() {
           ) : null}
           <Action label="Scan their code" onPress={() => setScanning(true)} />
           {matrix ? null : <Action outline label="Show this desk’s code first" onPress={() => setDesk(deskCode(OFFICE))} />}
+          {matrix ? null : <Action outline label="Show what you need" onPress={() => setPoster(true)} />}
           <Body small>You will see yes-or-no answers and the agency behind each. You won’t see a name, an amount or a record.</Body>
         </View>
       )}

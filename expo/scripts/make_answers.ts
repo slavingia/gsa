@@ -5,6 +5,7 @@ import { b64u } from '../src/online/b64';
 import { attributeBits, attributeKey, FACTS, type AgencyId } from '../src/verifier/facts';
 import { commit } from '../src/verifier/pedersen';
 import { attributeInput } from '../src/verifier/questions';
+import { F } from '../src/verifier/pedersen';
 import { keygen, sign } from '../src/verifier/signature';
 
 const keys: Record<AgencyId, ReturnType<typeof keygen>> = { login: keygen(), irs: keygen(), va: keygen(), ssa: keygen(), dod: keygen() };
@@ -37,6 +38,7 @@ const jordan = (agi: number): Sheet => ({
   dod: civilian,
 });
 
+write('src/verifier/samples/agency-keys.json', Object.fromEntries(Object.entries(keys).map(([issuer, key]) => [issuer, b64u(F.toBytes(key.secret))])));
 write('src/verifier/issuers.json', Object.fromEntries(Object.entries(keys).map(([issuer, key]) => [issuer, b64u(key.publicKey)])));
 issue('jordan', jordan(72410));
 issue('jordan-at-limit', jordan(80000));
