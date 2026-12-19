@@ -167,6 +167,10 @@ function Routes() {
       <Stack.Protected guard={!!proof}>
         <Stack.Screen name="verify-someone" options={{ title: 'Verify someone', animation: sheet }} />
         <Stack.Screen name="answer" options={{ title: 'Review questions', animation: sheet }} />
+        <Stack.Screen name="proofs" options={{ title: 'Your proofs' }} />
+        <Stack.Screen name="proof-source" options={{ title: 'Add a proof', animation: sheet }} />
+        <Stack.Screen name="program" options={{ title: 'Program' }} />
+        <Stack.Screen name="desk" options={{ title: 'Check a proof', animation: 'none' }} />
         <Stack.Screen name="record-list" options={{ title: 'Agencies' }} />
         <Stack.Screen name="record" options={{ title: 'Agency record' }} />
         <Stack.Screen name="compare" options={{ title: 'Compare records' }} />

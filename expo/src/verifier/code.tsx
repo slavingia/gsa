@@ -14,7 +14,8 @@ import { closeFlow } from '../navigation';
 import { C, onDenim, type } from '../theme';
 import { browser, openOtherPhone, sampleMark } from './channel';
 import { Camera, Display } from './optics';
-import { modules, readCode } from './qr';
+import { useWallet } from '../store';
+import { modules, readCode, type Side } from './qr';
 import type { Request } from './questions';
 import { current, readRequest } from './request';
 
@@ -26,23 +27,23 @@ export function useExpiry(expires: number | undefined, end: () => void) {
   }, [expires, end]);
 }
 
-function Expiry({ request }: { request: Request }) {
+export function Expiry({ expires, label = 'Expires in' }: { expires: number; label?: string }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       const time = Date.now();
       setNow(time);
-      const left = request.expires - time;
+      const left = expires - time;
       if (left > 0) timer = setTimeout(tick, left % 1000 || 1000);
     };
     tick();
     return () => clearTimeout(timer);
-  }, [request.expires]);
-  const left = Math.max(0, Math.ceil((request.expires - now) / 1000));
+  }, [expires]);
+  const left = Math.max(0, Math.ceil((expires - now) / 1000));
   return (
     <View style={{ alignItems: 'flex-end', gap: 1 }}>
-      <Txt style={type(13, 18, 500, C.ink2)}>Expires in</Txt>
+      <Txt style={type(13, 18, 500, C.ink2)}>{label}</Txt>
       <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
         <Icon name="clock" size={15} color={C.ink2} />
         <Txt style={[type(16, 21, 600), { fontVariant: ['tabular-nums'] }]}>
@@ -53,42 +54,36 @@ function Expiry({ request }: { request: Request }) {
   );
 }
 
-type ScanProps = { cancel: () => void } & (
-  | { side: 'request'; accept: (request: Request) => boolean }
-  | { side: 'reply'; accept: (bytes: Uint8Array) => boolean }
-);
-
-type Capture = { label: string; finish: () => boolean };
+export type Capture = { label: string; finish: () => boolean };
+type ScanProps = { side: Side; title: string; failure: string; read: (bytes: Uint8Array) => Capture | null; cancel: () => void };
 
 function questionCount(request: Request) {
   const count = request.questions.length;
   return `${count} ${count === 1 ? 'question' : 'questions'}`;
 }
 
-export function Scanner({ side, accept, cancel }: ScanProps) {
+export function readAsk(accept: (request: Request) => boolean) {
+  return (bytes: Uint8Array): Capture | null => {
+    const signed = readRequest(bytes);
+    return signed ? { label: `${PERSONAS[signed.asker].name} · ${questionCount(signed)}`, finish: () => current(signed) && accept(signed) } : null;
+  };
+}
+
+export const askFailure = 'Use a current request from someone else.';
+const names = { request: 'request', reply: 'reply', proof: 'proof', desk: 'desk' };
+
+export function Scanner({ side, title, failure, read: parse, cancel }: ScanProps) {
   const [error, setError] = useState('');
   const [captured, setCaptured] = useState<Capture>();
   const focused = useIsFocused();
   const frame = useFrame();
-  const request = side === 'request';
   const size = Math.max(170, Math.min(342, frame.width - 56, frame.height - 288));
-  const failure = request ? 'Use a current request from someone else.' : 'Use the reply to this request. Nothing saved.';
   const read = useCallback((text: string | null) => {
     const bytes = text && readCode(side, text);
-    if (bytes && side === 'reply') {
-      setCaptured({ label: 'Reply code read', finish: () => accept(bytes) });
-      return;
-    }
-    if (bytes && side === 'request') {
-      const signed = readRequest(bytes);
-      if (signed) {
-        const label = `${PERSONAS[signed.asker].name} · ${questionCount(signed)}`;
-        setCaptured({ label, finish: () => current(signed) && accept(signed) });
-        return;
-      }
-    }
-    setError(!browser && !text ? 'Allow camera access in Settings to scan.' : failure);
-  }, [accept, failure, side]);
+    const found = bytes && parse(bytes);
+    if (found) setCaptured(found);
+    else setError(!browser && !text ? 'Allow camera access in Settings to scan.' : failure);
+  }, [failure, parse, side]);
   useEffect(() => {
     if (!focused || !captured) return;
     const timer = setTimeout(() => {
@@ -101,13 +96,13 @@ export function Scanner({ side, accept, cancel }: ScanProps) {
     return () => clearTimeout(timer);
   }, [captured, failure, focused]);
   if (!focused) return null;
-  const guide = browser ? `Show the ${side} code in the other tab.` : 'Fit the whole QR code inside the frame.';
+  const guide = browser ? `Show the ${names[side]} code in the other tab.` : 'Fit the whole QR code inside the frame.';
   return (
     <Modal transparent onRequestClose={cancel} animationType="none">
       <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: '#09142A', alignItems: 'center', justifyContent: 'center' }}>
         <Rise style={{ gap: 18, alignItems: 'center', width: size }}>
           <Txt style={type(12, 18, 600, C.soft)}>{browser ? 'Browser harness · ' : ''}{sampleMark}</Txt>
-          <Txt accessibilityRole="header" style={type(25, 30, 700, '#FFFFFF')}>{error ? 'Couldn’t read that code' : request ? 'Scan a request' : 'Scan their reply'}</Txt>
+          <Txt accessibilityRole="header" style={type(25, 30, 700, '#FFFFFF')}>{error ? 'Couldn’t read that code' : title}</Txt>
           <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', backgroundColor: '#030813', borderRadius: 24, overflow: 'hidden' }}>
             {error ? <Icon name="qr" size={64} color={C.soft} /> : <Camera size={browser ? size - 48 : size} read={read} />}
             <Svg aria-hidden width={size} height={size} style={{ position: 'absolute', pointerEvents: 'none' }} viewBox="0 0 340 340">
@@ -125,6 +120,24 @@ export function Scanner({ side, accept, cancel }: ScanProps) {
   );
 }
 
+export function Harness({ label, onPress }: { label: string; onPress: () => void }) {
+  if (!browser) return null;
+  return (
+    <Tap accessibilityRole="button" accessibilityLabel={`Browser harness: ${label}`} onPress={onPress}
+      style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 6 }}>
+      <Txt style={[type(12.5, 18, 600, C.soft), onDenim]}>Browser harness ·</Txt>
+      <Txt style={[type(13.5, 19, 600, '#FFFFFF'), onDenim]}>{label}</Txt>
+      <Icon name="next" size={14} color="#FFFFFF" />
+    </Tap>
+  );
+}
+
+export function codeSize(frame: { width: number; height: number }, short: boolean, modules: number, used = 374) {
+  const room = Math.min(frame.width - 56, short ? Math.max(224, frame.height - used) : 328);
+  const aligned = Math.floor((room * 2) / modules) * modules / 2;
+  return room - aligned < 12 ? aligned : room;
+}
+
 type CodeProps = { request: Request; bytes: Uint8Array } & (
   | { answerCount: number; accept?: never }
   | { answerCount?: never; accept: (bytes: Uint8Array) => boolean }
@@ -137,9 +150,9 @@ export function Code({ request, bytes, answerCount, accept }: CodeProps) {
   const short = useShort();
   const reply = answerCount !== undefined;
   const matrix = useMemo(() => modules(reply ? 'reply' : 'request', bytes), [bytes, reply]);
-  const room = Math.min(frame.width - 56, short ? Math.max(224, frame.height - 374) : 328);
-  const aligned = Math.floor((room * 2) / matrix.length) * matrix.length / 2;
-  const size = room - aligned < 12 ? aligned : room;
+  const size = codeSize(frame, short, matrix.length);
+  const { scenario } = useWallet();
+  const read = useCallback((bytes: Uint8Array): Capture => ({ label: 'Reply code read', finish: () => !!accept?.(bytes) }), [accept]);
   const { name, first } = PERSONAS[request.asker];
   const title = !reply ? 'Show your request' : answerCount ? 'Show your proof' : 'You declined';
   const subtitle = questionCount(request) + (reply ? ` · ${answerCount} ${answerCount === 1 ? 'answer' : 'answers'}` : '');
@@ -150,7 +163,7 @@ export function Code({ request, bytes, answerCount, accept }: CodeProps) {
       nav="close"
       mark={sampleMark}
       lead={reply ? 'Nothing else is in this code.' : 'Let them scan first. Then scan their reply.'}
-      overlay={scanning && accept ? <Scanner side="reply" accept={accept} cancel={() => setScanning(false)} /> : null}
+      overlay={scanning && accept ? <Scanner side="reply" title="Scan their reply" failure="Use the reply to this request. Nothing saved." read={read} cancel={() => setScanning(false)} /> : null}
       actions={reply
         ? <Button primary label="Done" onPress={closeFlow} sound="back" />
         : <Button primary icon="qr" label="Scan their reply" onPress={() => setScanning(true)} />}>
@@ -161,7 +174,7 @@ export function Code({ request, bytes, answerCount, accept }: CodeProps) {
             <Txt style={type(18, 23, 700)}>{reply ? 'For ' : ''}{name}</Txt>
             <Txt style={type(14, 19, 500, C.ink2)}>{subtitle}</Txt>
           </View>
-          <Expiry request={request} />
+          <Expiry expires={request.expires} />
         </View>
         <View accessible accessibilityRole="image" accessibilityLabel={`${title}. QR code ${reply ? 'for' : 'from'} ${name}, ${subtitle}.`} style={{ width: size, height: size, backgroundColor: '#FFFFFF' }}>
           {focused && !scanning ? <Display matrix={matrix} size={size} /> : null}
@@ -171,13 +184,7 @@ export function Code({ request, bytes, answerCount, accept }: CodeProps) {
         <Txt style={[type(15, 21, 500, '#FFFFFF'), onDenim, { textAlign: 'center', marginTop: short ? 10 : 18 }]}>
           {answerCount ? `Only ${first} can read your answers.` : `${first} sees only “Declined.”`}
         </Txt>
-      ) : browser ? (
-        <Tap accessibilityRole="button" accessibilityLabel="Open the other phone" onPress={() => openOtherPhone(request.asker)}
-          style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 6 }}>
-          <Txt style={[type(14, 19, 600, '#FFFFFF'), onDenim]}>Open the other phone</Txt>
-          <Icon name="next" size={16} color="#FFFFFF" />
-        </Tap>
-      ) : null}
+      ) : <Harness label="Open the other phone" onPress={() => openOtherPhone(request.asker, scenario)} />}
     </Screen>
   );
 }

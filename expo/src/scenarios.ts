@@ -1,11 +1,13 @@
 import type { Href } from 'expo-router';
 
 import type { PersonaId } from './data';
+import type { AgencyId } from './verifier/facts';
 
 export type ScenarioId =
   | 'first' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices'
   | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api'
-  | 'ask' | 'answer' | 'answer-no';
+  | 'ask' | 'answer' | 'answer-no'
+  | 'ready' | 'desk' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone';
 
 export type Scenario = {
   id: ScenarioId;
@@ -16,6 +18,8 @@ export type Scenario = {
   alert?: boolean;
   records?: 'agree' | 'differ';
   lands?: Href;
+  facts?: AgencyId[];
+  preset?: string;
 };
 
 export const SCENARIOS: Scenario[] = [
@@ -34,6 +38,12 @@ export const SCENARIOS: Scenario[] = [
   { id: 'casey', person: 'casey', title: 'Passport first', about: 'Not verified yet. The state has no mobile ID.', verified: false },
   { id: 'casey-verified', person: 'casey', title: 'Name change and a military ID', about: 'A new name on the passport, an old one elsewhere.', verified: true },
   { id: 'ask', person: 'casey', title: 'Verify someone', about: 'A volunteer at Cinder Mill checks a trades grant.', verified: true },
+  { id: 'ask-senior', person: 'casey', title: 'Check a senior discount', about: 'One question, answered from Login.gov alone.', verified: true, lands: '/verify-someone', preset: 'senior' },
+  { id: 'ask-property', person: 'casey', title: 'Check a veteran’s rating', about: 'Two questions for a property tax exemption.', verified: true, lands: '/verify-someone', preset: 'property' },
+  { id: 'ask-phone', person: 'casey', title: 'Check for a phone discount', about: 'One question about SSI, answered from Social Security.', verified: true, lands: '/verify-someone', preset: 'phone' },
+  { id: 'ready', person: 'rosa', title: 'Getting ready for a benefits appointment', about: 'Collects proofs from three agencies and shows one code.', verified: true, lands: '/proofs', facts: ['login'] },
+  { id: 'rosa-verified', person: 'rosa', title: 'Proofs already collected', about: 'Answers a question, or shows a code for a program.', verified: true },
+  { id: 'desk', person: 'casey', title: 'A caseworker’s web page', about: 'Checks a prepared proof. No app and no sign-in.', verified: true, lands: '/desk' },
   { id: 'ana', person: 'ana', title: 'No Social Security number', about: 'Not verified yet. Has a taxpayer ID.', verified: false },
   { id: 'ana-verified', person: 'ana', title: 'Verified with a taxpayer ID', about: 'A wallet with one card from the IRS.', verified: true },
 ];

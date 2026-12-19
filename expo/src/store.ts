@@ -15,6 +15,8 @@ import { freshSignIn, type SignIn } from './proof/app-link';
 import { returnSignIn } from './proof/simulator';
 import { options, type Method } from './proof/options';
 import { UNLOCK } from './unlock';
+import { readFragment } from './verifier/bundle';
+import { AGENCIES, type AgencyId } from './verifier/facts';
 import type { Answer, History, Request } from './verifier/questions';
 
 export type Ended = { text: string; undo: () => void };
@@ -97,6 +99,7 @@ type State = {
   deposit: Deposit | null;
   income: IncomeProof | null;
   incoming: { request: Request; choices?: boolean[] } | null;
+  facts: AgencyId[];
   renewal: Renewal | null;
   /** What agencies sent through Login.gov, newest first, and the ones the person has looked at. */
   notices: Notice[];
@@ -129,6 +132,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     deposit: null,
     income: null,
     incoming: null,
+    facts: proof ? (chosen.person === personaId ? chosen.facts : undefined) ?? ['login', 'irs', 'va', 'ssa', 'dod'] : [],
     renewal: proof && PERSONAS[personaId].review
       ? { records: keep?.renewal?.records ?? chosen.records ?? 'agree', change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && chosen.alert === true }
       : null,
@@ -142,7 +146,8 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
 }
 
 const query = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
-const start = query?.get('authorization') ? 'api' : query?.get('start') ?? null;
+export const arrivedProof = typeof location === 'undefined' ? null : readFragment(location.hash);
+const start = query?.get('authorization') ? 'api' : query?.get('start') ?? (arrivedProof ? 'desk' : null);
 export const namedStart = start !== null || Boolean(process.env.EXPO_PUBLIC_START_AT);
 const connected = query?.has('notify') ?? false;
 let chosen = scenarioFor(start);
@@ -269,6 +274,29 @@ export function recordCheck(role: History['role'], request: Request, result: Ans
     check: { role, asker, answers },
   };
   set({ ...state, log: [entry, ...state.log], incoming: asked ? state.incoming : null });
+}
+
+export function addFacts(agency: AgencyId, found: number) {
+  if (!state.proof || state.facts.includes(agency)) return;
+  const entry: LogEntry = {
+    id: 'facts-' + agency, icon: 'doc', title: AGENCIES[agency].full,
+    what: found ? `${found} facts added to your proofs` : 'No record found for you',
+    meta: `Your wallet only · ${TODAY}`, status: 'Pulled',
+  };
+  set({ ...state, facts: [...state.facts, agency], log: [entry, ...state.log] });
+}
+
+export function recordPrepared(program: string, office: string, answers: Answer[], link: boolean) {
+  if (!state.proof) return;
+  const when = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const entry: LogEntry = {
+    id: 'check-' + ++sequence, title: program, icon: 'qr',
+    what: link ? 'Proof sent as a link' : 'Proof shown as a code',
+    meta: `${office} · ${when}`,
+    status: link ? 'Shared' : 'Shown',
+    check: { role: 'prepared', asker: state.personaId, answers },
+  };
+  set({ ...state, log: [entry, ...state.log] });
 }
 
 /** Switches to another sample person. Their wallet starts fresh. */

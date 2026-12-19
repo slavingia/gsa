@@ -5,6 +5,7 @@ import { Screen } from '../../components/screen';
 import { chevron, Heading, IconTile, Intro, Row, Sheet, type IconName } from '../../components/ui';
 import { CARDS, type Copyable } from '../../data';
 import { openRequest } from '../../records/directory';
+import { available } from '../../verifier/channel';
 import { useAsks, usePersona, useRecordRequests, useReview, useWallet } from '../../store';
 
 /** Something each card can prove face to face, in the order the rows are listed. */
@@ -63,6 +64,9 @@ export default function Share() {
       <Intro>See who’s asking and why. Approve only what you want to share, or decline.</Intro>
       <Heading>Benefits</Heading>
       <Benefits />
+      <Sheet mt={10}>
+        <Row first minHeight={68} left={<IconTile name="qr" />} title="Your proofs" sub="Income and benefits, ready as one code." right={chevron} onPress={() => router.push('/proofs')} />
+      </Sheet>
       <Heading>{inbox.length ? `Requests · ${inbox.length}` : 'Requests'}</Heading>
       <Sheet>
         {inbox.length === 0 ? <Row first minHeight={68} left={<IconTile name="check" />} title="No open requests" sub="Agencies and apps that ask will appear here." /> : null}
@@ -84,7 +88,8 @@ export default function Share() {
       </Sheet>
       <Heading>Other people</Heading>
       <Sheet>
-        <Row first minHeight={68} left={<IconTile name="person" />} title="Let someone act for you" sub="A spouse, a child or a caregiver." right={chevron} onPress={() => router.push('/delegates')} />
+        {available ? <Row first minHeight={68} left={<IconTile name="verify" />} title="Verify someone" sub="Ask up to four yes-or-no questions." right={chevron} onPress={() => router.push('/verify-someone')} /> : null}
+        <Row first={!available} minHeight={68} left={<IconTile name="person" />} title="Let someone act for you" sub="A spouse, a child or a caregiver." right={chevron} onPress={() => router.push('/delegates')} />
       </Sheet>
       <Heading>Other wallets</Heading>
       <Sheet>

@@ -40,10 +40,10 @@ function Entry({ e, first, fresh, onEnd }: { e: LogEntry; first: boolean; fresh:
           </View>
           {e.check ? (
             <View style={{ marginTop: 6, gap: 6 }}>
-              {e.check.answers.map(({ question, issuer, result }) => (
-                <View key={question.kind} style={{ flexDirection: 'row', gap: 8 }}>
-                  <Txt style={[type(14, 18, 400), { flex: 1 }]}>{topic(question)}{issuer ? ` · ${source(question, issuer)}` : ''}</Txt>
-                  {e.status === 'Declined' ? null : <Txt style={type(14, 18, 600, result === null ? C.ink2 : C.ink)}>{outcome(result)}</Txt>}
+              {e.check.answers.map(({ question, result, value }) => (
+                <View key={question.fact} style={{ flexDirection: 'row', gap: 8 }}>
+                  <Txt style={[type(14, 18, 400), { flex: 1 }]}>{topic(question)} · {source(question)}</Txt>
+                  {e.status === 'Declined' ? null : <Txt style={type(14, 18, 600, result === null ? C.ink2 : C.ink)}>{outcome(result, value)}</Txt>}
                 </View>
               ))}
             </View>
