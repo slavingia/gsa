@@ -152,6 +152,15 @@ Read December 19, 2026. The full table, with each quotation and its effect on th
 - That the IRS, VA or SSA has an app that would answer another app, sign facts or ship an App Clip. The IRS, VA and SSA screens are stand-ins.
 - That an office would print such a code. The link is not signed because no registry of office keys exists.
 
+## Unlimited shows and attested dates
+
+- BBS signatures: [draft-irtf-cfrg-bbs-signatures](https://datatracker.ietf.org/doc/draft-irtf-cfrg-bbs-signatures/). The code follows its structure and is not interoperable with it. The two-point, two-scalar presentation follows Tessaro and Zhu, [Revisiting BBS Signatures](https://eprint.iacr.org/2023/275). Neither was re-read while writing this; the construction was written from memory of them and has had no review.
+- Range proofs: Bünz and others, [Bulletproofs](https://eprint.iacr.org/2017/1066), moved to BLS12-381 G1.
+- Curve arithmetic and pairings: `@noble/curves`, the version already pinned in `expo/package.json`.
+- The freshness windows in `FRESH` (`expo/src/verifier/facts.ts`) are invented for the demonstration: 30 to 35 days for a monthly status, 90 for a rating or an enrollment, none for a fact about the past. No agency set them and none was checked against an agency’s rules.
+- That BLS12-381 and BBS are outside FIPS 186-5’s approved curves and signatures is stated from general knowledge, not from a page fetched for this change.
+- Timings were taken in headless Chromium on a laptop, plain and with the processor throttled four times. No phone was timed. A version 40 QR code was decoded from rendered pixels only, never by a phone camera.
+
 ## Existing examples carried forward
 
 - [TSA accepts physical Department of Defense IDs](https://www.tsa.gov/travel/security-screening/identification). See [TSA’s military traveler guidance](https://www.tsa.gov/travel/tsa-cares/military-travelers) and [Defense Travel Management Office](https://www.travel.dod.mil/About/News/Article/Article/4197736/dod-guidance-on-foreign-travel/) on using a DoD ID number as a Known Traveler Number and opting in for DoD civilians. The phone badge and release to an airline remain proposals.

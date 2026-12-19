@@ -30,7 +30,7 @@ Open [Rosa Delgado’s phone](https://slavingia.github.io/gsa/prototype/?start=r
 3. She opens one and taps **Show code with Face ID**. The caseworker’s page scans it and shows the answers with the agency behind each, and no name, amount or record.
 4. **Link** sends the same proof in the part of a link after the `#`, which no server receives.
 
-The 23 facts, the proofs behind them, the sizes and what is not solved are in [expo/VERIFY.md](expo/VERIFY.md). The program rules and what is assumed are in [the source ledger](.github/pr/verify/SOURCES.md#programs-checked-from-collected-proofs). None of the facts was checked against an agency’s own documentation, and no agency or program office has agreed to any of this.
+Each fact is signed once and can be shown any number of times: every showing is a fresh zero-knowledge proof, so two showings cannot be linked to each other or to the agency’s signature. A fact that can change carries the day the agency attested it, hidden, and the proof says only that it is valid now. This uses BBS signatures on BLS12-381, which is not a FIPS-approved curve, and it roughly doubles the size of the codes. It is unaudited demonstration cryptography. The 23 facts, the proofs behind them, the sizes and what is not solved are in [expo/VERIFY.md](expo/VERIFY.md). The program rules and what is assumed are in [the source ledger](.github/pr/verify/SOURCES.md#programs-checked-from-collected-proofs). None of the facts was checked against an agency’s own documentation, and no agency or program office has agreed to any of this.
 
 ## Verify someone
 
