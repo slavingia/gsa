@@ -157,10 +157,10 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <h1>The Login app</h1>
       <p class="lede">See your records. Prove something about yourself. Verify someone else with a few yes‑or‑no questions.</p>
       <p><a class="try" href="prototype/">Open the prototype</a></p>
-      <p class="hint">Start at the IRS, <a href="prototype/?start=verified">start signed in</a> or <a href="#verify-someone">verify someone</a>.</p>
+      <p class="hint">Start at the IRS, <a href="prototype/?start=verified">start signed in</a> <a href="#your-proofs">get ready for an appointment</a> or <a href="#verify-someone">verify someone</a>.</p>
       <p class="note">A design concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples.</p>
     </div>
-    <figure class="hero-phone"><img src="assets/screens/main.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="Jordan Rivera’s signed-in home screen with six cards and buttons to verify someone or scan a request."></figure>
+    <figure class="hero-phone"><img src="assets/screens/main.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="Jordan Rivera’s signed-in home screen with six cards and a small button to scan a request."></figure>
   </div>
   <div class="pocket"><svg aria-hidden="true" viewBox="0 0 1200 20" preserveAspectRatio="none"><g fill="none" stroke-linecap="round" stroke-dasharray="6 4.5"><path d="M0 10.9H1200" stroke="rgba(3,10,30,.40)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M0 10H1200" stroke="#D1AC6A" stroke-opacity=".7" stroke-width="1.7" vector-effect="non-scaling-stroke"/></g></svg></div>
 </header>
@@ -267,17 +267,31 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
+<section class="sec" id="your-proofs">
+  <div class="wrap">
+    <h2>What if I could walk in ready?</h2>
+    <p class="lead">Rosa has a benefits appointment. Proof of income is the big one. With a fact or two from other agencies, could she arrive with one code?</p>
+    <div class="shots four" role="group" aria-label="Collect proofs, see what they meet, show one code">
+      <figure class="shot"><img src="assets/screens/proofs-collected.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Your proofs lists facts held from the IRS, Social Security and Login.gov, and five programs that look met."><figcaption><b><span class="n">1</span><span>Collect</span></b>One approval per agency. Proof of income comes first. Nothing is typed.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/program-snap.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The SNAP screen lists the two answers the code would prove, both from the IRS, and who the code is made for."><figcaption><b><span class="n">2</span><span>See what it meets</span></b>“Looks met” covers what can be checked here. The office decides.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/program-code.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A QR code for SNAP with two answers and a five-minute countdown."><figcaption><b><span class="n">3</span><span>Show one code</span></b>Made with Face&nbsp;ID as she shows it. It carries answers, not her income.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/desk-checked.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A caseworker’s web page shows Checked, the household number and a Yes for the income line, each signed by the IRS."><figcaption><b><span class="n">4</span><span>A web page checks it</span></b>The caseworker needs no app. Or Rosa sends the same proof as a link.</figcaption></figure>
+    </div>
+    <p class="after">Try <a href="prototype/?start=ready" target="_blank" rel="noopener">Rosa’s&nbsp;phone</a> and <a href="prototype/?start=desk" target="_blank" rel="noopener">the caseworker’s&nbsp;page</a> in two tabs of the same browser. I haven’t checked these facts against any agency’s documentation, and no agency or benefits office has agreed to any of it. Last year’s tax return isn’t this month’s income. The proofs are real but unaudited, and <a href="https://github.com/slavingia/gsa/blob/main/expo/VERIFY.md">the notes</a> list what they don’t solve.</p>
+  </div>
+</section>
+
 <section class="sec" id="verify-someone">
   <div class="wrap">
     <h2>What if I’m the one asking?</h2>
-    <p class="lead">I made up a trades training grant at Cinder Mill. Casey volunteers there. To see if Jordan qualifies, Casey needs three answers. Why ask for discharge papers, a driver’s license and a tax return?</p>
+    <p class="lead">A county clerk needs two answers for a veteran’s property tax exemption. Why ask for discharge papers and a rating letter?</p>
     <div class="shots four" role="group" aria-label="Two scans in the same Login app">
-      <figure class="shot"><img src="assets/screens/verify-request.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey Morgan shows a QR code with three signed questions and a five-minute expiry."><figcaption><b><span class="n">1</span><span>Verify someone</span></b>Casey picks three questions. A veteran? Under 55? Household income under $60,000 in 2025?</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/verify-review.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan sees Casey’s verified name, each answer and its source, switches, Face ID and Decline."><figcaption><b><span class="n">2</span><span>Scan the request</span></b>Jordan sees Casey’s verified name and all three answers in the same app. “No” starts switched off.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/verify-ask.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey Morgan’s Verify someone screen with common checks and two questions for VA chosen."><figcaption><b><span class="n">1</span><span>Verify someone</span></b>Casey taps a common check, or adds up to four questions. Twenty-three facts from five agencies.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/verify-review.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan sees Casey’s verified name, each answer with the agency behind it, switches, Face ID and Decline."><figcaption><b><span class="n">2</span><span>Scan the request</span></b>Jordan sees who’s asking and each answer beside its agency. “No” starts switched off.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/verify-proof.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan shows a second QR code containing the proof encrypted for Casey’s phone."><figcaption><b><span class="n">3</span><span>Show the proof</span></b>Skip one, decline them all or approve with Face&nbsp;ID. Only Casey’s phone can read the reply.</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/verify-answers.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey’s phone verifies three Yes answers backed by VA, Utah and the IRS."><figcaption><b><span class="n">4</span><span>Yes, yes, yes</span></b>Casey scans. VA for service, Utah for age, the IRS for income. Jordan’s records stay private.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/verify-answers.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey’s phone verifies two Yes answers, each from VA."><figcaption><b><span class="n">4</span><span>Yes, yes</span></b>A veteran, rated 10% or more. The rating itself stays on Jordan’s phone.</figcaption></figure>
     </div>
-    <p class="after">Try <a href="prototype/?start=ask" target="_blank" rel="noopener">Casey’s&nbsp;phone</a> and <a href="prototype/?start=answer" target="_blank" rel="noopener">Jordan’s&nbsp;phone</a> in two tabs of the same browser. The browser stands in for the cameras and Face ID. The codes and the zero-knowledge proof work offline with sample signatures.</p>
+    <p class="after">Try <a href="prototype/?start=ask-property" target="_blank" rel="noopener">Casey’s&nbsp;phone</a> and <a href="prototype/?start=answer" target="_blank" rel="noopener">Jordan’s&nbsp;phone</a> in two tabs of the same browser. The browser stands in for the cameras and Face ID. The codes and the zero-knowledge proof work offline with sample signatures.</p>
   </div>
 </section>
 

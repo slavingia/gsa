@@ -9,21 +9,31 @@ This is a personal concept by Sahil Lavingia. It is not an official Login.gov or
 
 Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-sample.pdf) or [earnings CSV](assets/samples/ssa-earnings-dec-2-2026-sample.csv). Both files came from the prototype.
 
+## Your proofs
+
+Open [Rosa Delgado’s phone](https://slavingia.github.io/gsa/prototype/?start=ready) and [a caseworker’s web page](https://slavingia.github.io/gsa/prototype/?start=desk) in two tabs of the same browser.
+
+1. Under **Your proofs**, Rosa adds proof of income from the IRS, then her Social Security benefits. Each is one approval with Face ID. Nothing is typed.
+2. The app lists the programs her facts appear to meet: Lifeline, SNAP’s gross income test, a USCIS fee waiver, two parks passes. “Looks met” covers only what can be checked. The office decides.
+3. She opens one and taps **Show code with Face ID**. The caseworker’s page scans it and shows the answers with the agency behind each, and no name, amount or record.
+4. **Link** sends the same proof in the part of a link after the `#`, which no server receives.
+
+The 23 facts, the proofs behind them, the sizes and what is not solved are in [expo/VERIFY.md](expo/VERIFY.md). The program rules and what is assumed are in [the source ledger](.github/pr/verify/SOURCES.md#programs-checked-from-collected-proofs). None of the facts was checked against an agency’s own documentation, and no agency or program office has agreed to any of this.
+
 ## Verify someone
 
-Casey Morgan volunteers at Cinder Mill. Its trades training grant is for veterans under 55 whose household income was under $60,000 in 2025. Why should Jordan Rivera have to bring three records to answer three questions?
+The same facts can be asked for. Casey Morgan opens **Verify someone** under Share, taps a common check or adds up to four questions from five agencies, and shows a request code. The other person taps the small code button on their Wallet tab, reviews each answer beside the agency it comes from, and approves with Face ID. “No” starts switched off. A fact with no record reads “Can’t answer”, and the asker sees it as “Not shared”.
 
-Open [Casey](https://slavingia.github.io/gsa/prototype/?start=ask) and [Jordan](https://slavingia.github.io/gsa/prototype/?start=answer) in two tabs of the same browser. Both use the same Login app. Try one pair at a time.
+| Check | Casey | Answerer |
+| --- | --- | --- |
+| A senior discount: 65 or older, from Login.gov | [`ask-senior`](https://slavingia.github.io/gsa/prototype/?start=ask-senior) | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) |
+| A property tax exemption: veteran, rated 10% or more, from VA | [`ask-property`](https://slavingia.github.io/gsa/prototype/?start=ask-property) | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer) |
+| A phone discount: receives SSI, from SSA | [`ask-phone`](https://slavingia.github.io/gsa/prototype/?start=ask-phone) | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) |
+| The Cinder Mill grant: under 55, adjusted gross income under $80,000 on one return, veteran | [`ask`](https://slavingia.github.io/gsa/prototype/?start=ask) | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer), or [`answer-no`](https://slavingia.github.io/gsa/prototype/?start=answer-no) right at the limit |
 
-1. Casey taps **Verify someone**, [picks the three questions](assets/screens/verify-ask.webp) and shows the request code.
-2. Jordan taps **Scan a request**, checks Casey’s verified name and previews the answers. Jordan can skip one, decline them all or approve with Face ID.
-3. Casey taps **Scan their reply**. The phone checks [a real zero-knowledge proof](expo/VERIFY.md) against sample signatures for VA, Utah and the IRS. Both people can look back in Activity.
+Open one pair at a time in two tabs of the same browser. The browser acts Face ID and passes the QR image between tabs in place of a camera, and every such control is labelled **Browser harness**. The proofs are real and unaudited. This flow hasn’t run on a device. To try it locally, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory prototype` here and open `http://127.0.0.1:8000/?start=ready`.
 
-Replace Jordan’s tab with [the example right at the limit](https://slavingia.github.io/gsa/prototype/?start=answer-no). “No” starts switched off. Jordan can choose to share it.
-
-Both phones work offline once the pages load. The browser simulates Face ID and passes the QR image between tabs in place of a camera. This flow hasn’t run on a device. To try it locally, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory prototype` here. Open `http://127.0.0.1:8000/?start=ask` and choose **Open the other phone** after asking.
-
-With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/walkthrough.py` records all four outcomes in `.result/walkthrough.mp4`.
+With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/walkthrough.py` takes stills of each screen at two heights and records `.result/facts-walkthrough.mp4`.
 
 ## What is here
 
@@ -83,6 +93,12 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Casey Morgan | Passport first | [`casey`](https://slavingia.github.io/gsa/prototype/?start=casey) | IRS sign-in, not verified. Login.gov offers a passport book in Casey’s current name. |
 | Casey Morgan | Name change and a military ID | [`casey-verified`](https://slavingia.github.io/gsa/prototype/?start=casey-verified) | The wallet |
 | Casey Morgan | Verify someone | [`ask`](https://slavingia.github.io/gsa/prototype/?start=ask) | Signed in as the volunteer |
+| Casey Morgan | Check a senior discount | [`ask-senior`](https://slavingia.github.io/gsa/prototype/?start=ask-senior) | Verify someone, with one question chosen |
+| Casey Morgan | Check a veteran’s rating | [`ask-property`](https://slavingia.github.io/gsa/prototype/?start=ask-property) | Verify someone, with two questions for VA |
+| Casey Morgan | Check for a phone discount | [`ask-phone`](https://slavingia.github.io/gsa/prototype/?start=ask-phone) | Verify someone, with one question for SSA |
+| Casey Morgan | A caseworker’s web page | [`desk`](https://slavingia.github.io/gsa/prototype/?start=desk) | A web page that checks a prepared proof |
+| Rosa Delgado | Getting ready for a benefits appointment | [`ready`](https://slavingia.github.io/gsa/prototype/?start=ready) | Your proofs, with only Login.gov’s facts held |
+| Rosa Delgado | Proofs already collected | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) | The wallet |
 | Ana Lima | No Social Security number | [`ana`](https://slavingia.github.io/gsa/prototype/?start=ana) | IRS sign-in, not verified. Other ways to verify leads to a passport chip and the IRS’s record of a taxpayer ID. |
 | Ana Lima | Verified with a taxpayer ID | [`ana-verified`](https://slavingia.github.io/gsa/prototype/?start=ana-verified) | The wallet |
 
