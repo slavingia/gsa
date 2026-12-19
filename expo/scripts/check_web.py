@@ -3979,6 +3979,64 @@ def sealed(w: Wallet):
     w.see("Add your income to Login.gov, sealed")
     seal(w)
     w.expect("sealing again gives eight more", answers_left(w), "8")
+
+    # The same flow for a fact from each other agency. Each has its own page, its own question and its own words,
+    # and none has a card: it is kept under Share. The figure is on the agency's page and nowhere after it.
+    for start, heading, figure, title, stays, program, asks, words, source, logged in AGENCIES:
+        for height in (844, 664):
+            page.set_viewport_size({"width": 390, "height": height})
+            page.goto(w.url + "?start=" + start)
+            w.see(heading)
+            page.get_by_text("Hold to choose a person").wait_for(state="detached")
+            w.see(figure)
+            for text in ("Seal and add to Login.gov", "Not now"):
+                w.in_view(text)
+            page.wait_for_timeout(900)
+            w.step(f"{start}: the agency offers to seal, {height}", 400)
+            w.tap("Seal and add to Login.gov")
+            w.visible(page.get_by_text("Saved to wallet", exact=True)).wait_for(timeout=20000)
+            w.see(stays)
+            w.expect(f"{start}: kept at its own screen", w.at("/sealed-fact"), True)
+            w.expect(f"{start}: the figure is not on the wallet's screen", page.get_by_text(figure, exact=True).locator("visible=true").count(), 0)
+            w.expect(f"{start}: eight answers to give", answers_left(w), "8")
+            w.in_view("Answer a question")
+            page.wait_for_timeout(700)
+            w.step(f"{start}: saved, {height}", 400)
+            w.tap("Answer a question", 600)
+            w.see(asks + " Yes or no.")
+            w.tap("Use a listed question", 500)
+            w.see(program)
+            for text in ("Answer with a code", "Don’t answer"):
+                w.in_view(text)
+            w.step(f"{start}: the question, {height}", 400)
+            w.tap("Answer with a code")
+            w.see("Show this code")
+            w.see(words)
+            page.wait_for_timeout(700)
+            w.in_view("See what they see")
+            answer = qr_read.read(code_squares(w, "QR code with your answer and its proof"))
+            w.expect(f"{start}: the code is an answer", answer.startswith("LGP1:"), True)
+            w.step(f"{start}: the answer as a code, {height}", 400)
+            w.tap("See what they see")
+            w.in_view("Proof confirmed · signed by Login.gov", one_line=True)
+            for value in (words, asks, source):
+                w.expect(f"{start}: they see {value}", w.visible(page.get_by_text(value, exact=True)).count(), 1)
+            w.expect(f"{start}: they see no figure", page.get_by_text(figure, exact=True).locator("visible=true").count(), 0)
+            w.step(f"{start}: what the checker sees, {height}", 500)
+            w.tap("Done", 700)
+            w.expect(f"{start}: one answer used one seal", answers_left(w), "7")
+            w.tap("Done", 700)
+            w.tap("Share", 500)
+            w.see("Sealed proofs")
+            w.see(title)
+            w.step(f"{start}: listed under Share, {height}", 400)
+            w.tap(title, 600)
+            w.expect(f"{start}: Share opens it again", answers_left(w), "7")
+            w.tap("Done", 700)
+            w.tap("Activity", 500)
+            w.see(logged)
+            w.expect(f"{start}: Activity keeps no figure", page.get_by_text(figure, exact=True).locator("visible=true").count(), 0)
+            w.step(f"{start}: in Activity, {height}", 400)
     w.expect("the page asked nothing of any other host", outside, [])
 
     # Together. A Login.gov service signs the seals, and a second device at the pool's desk asks and checks.
@@ -4076,7 +4134,7 @@ def sealed(w: Wallet):
             second = sealed_verify.check(answer, asked, keys)
             day = second["iat"] if isinstance(second, dict) else None
             person.expect("an independent checker agrees", second, {
-                "under": word == "yes", "verifier": "Juniper Pool", "purpose": "Juniper Pool fee waiver", "limit": 55000,
+                "under": word == "yes", "yes": word == "yes", "fact": "agi", "verifier": "Juniper Pool", "purpose": "Juniper Pool fee waiver", "limit": 55000,
                 "year": 2025, "status": "joint", "iat": day, "exp": day + 30 * 86400 if day is not None else None,
             })
             person.expect("the seal is dated by the day", day is not None and day % 86400 == 0 and 0 <= time.time() - day < 2 * 86400, True)
@@ -4105,6 +4163,70 @@ def sealed(w: Wallet):
         # Someone over the limit gets a proof too, and it says no.
         ask_and_answer("sealed-over", "$72,410", "no")
         desk.expect("the desk asked Login.gov only for its public keys", [(method, path) for method, path, _ in desk.asked], [("GET", "/api/sealed_facts/keys")])
+
+        # The desk can ask any listed question, and each agency's fact is sealed by its own app and checked the same way.
+        for start, heading, figure, title, stays, program, asks, words, source, logged in AGENCIES:
+            fact = FACT_OF[start]
+            desk.page.goto(w.url + "?start=checker&ask=" + fact + linked)
+            desk.see("Ask one question")
+            desk.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+            desk.page.wait_for_timeout(900)
+            asked = qr_read.read(code_squares(desk, "QR code with your question"))
+            show_to_camera(code_squares(desk, "QR code with your question"), lens)
+            desk.step(f"the desk asks about {fact}", 300)
+            shot(desk, f"the desk asks about {fact}")
+            person.page.goto(w.url + "?start=" + start + linked)
+            person.see(heading)
+            person.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+            person.asked.clear()
+            person.tap("Seal and add to Login.gov")
+            person.visible(person.page.get_by_text("Saved to wallet", exact=True)).wait_for(timeout=20000)
+            body = json.loads(person.asked[-1][2])
+            person.expect(f"{fact}: Login.gov is sent only the fact, the year, a status and the seals", [sorted(body), body["fact"], body["status"], len(body["seals"])], [["fact", "seals", "status", "year"], fact, "current", 8])
+            person.expect(f"{fact}: the token is asked for by fact", json.loads(person.asked[1][2]), {"fact": fact})
+            person.page.wait_for_timeout(700)
+            person.tap("Answer a question", 600)
+            person.tap("Scan their code")
+            person.visible(person.page.get_by_text(program, exact=True)).wait_for(timeout=20000)
+            person.page.wait_for_timeout(900)
+            shot(person, f"the scanned question about {fact}")
+            person.tap("Answer with a code")
+            person.see(words)
+            person.page.wait_for_timeout(700)
+            squares = code_squares(person, "QR code with your answer and its proof")
+            answer = qr_read.read(squares)
+            show_to_camera(squares, lens)
+            desk.tap("Scan their answer")
+            desk.visible(desk.page.get_by_text("Proof confirmed · signed by Login.gov", exact=True)).wait_for(timeout=20000)
+            desk.expect(f"{fact}: the desk is told {words}", desk.visible(desk.page.get_by_text(words, exact=True)).count(), 1)
+            desk.expect(f"{fact}: the desk is shown no figure", desk.page.get_by_text(figure, exact=True).locator("visible=true").count(), 0)
+            desk.page.wait_for_timeout(900)
+            desk.step(f"the desk is told about {fact}")
+            shot(desk, f"the desk is told about {fact}")
+            second = sealed_verify.check(answer, asked, keys)
+            person.expect(f"{fact}: an independent checker agrees", isinstance(second, dict) and [second["yes"], second["fact"], second["status"]], [True, fact, "current"])
+            # An answer about one fact, shown to a question about another, is refused by both checkers.
+            other = next(f for f in FACT_OF.values() if f != fact)
+            desk.page.goto(w.url + "?start=checker&ask=" + other + linked)
+            desk.see("Ask one question")
+            desk.page.wait_for_timeout(900)
+            elsewhere = qr_read.read(code_squares(desk, "QR code with your question"))
+            person.expect(f"{fact}: no answer to a question about {other}", sealed_verify.check(answer, elsewhere, keys), "mismatch")
+        desk.tap("Scan their answer")
+        desk.visible(desk.page.get_by_text("Answer to another question", exact=True)).wait_for(timeout=20000)
+        desk.step("an answer about another fact is refused")
+        desk.page.goto(w.url + "?start=checker" + linked)
+        desk.see("Ask about income")
+        desk.tap("Ask something else", 500)
+        desk.see("Choose a question")
+        for start, heading, figure, title, stays, program, asks, words, source, logged in AGENCIES:
+            desk.see(asks)
+        desk.page.wait_for_timeout(600)
+        desk.step("the desk chooses a question")
+        shot(desk, "the desk chooses a question")
+        desk.tap("VA rating 30% or more?", 600)
+        desk.see("Ask one question")
+        desk.see("VA rating 30% or more? The answer is yes or no. You never see the rating.")
 
         # With the service stopped nothing is added, and the desk says it cannot check.
         mock.terminate()
@@ -4235,6 +4357,20 @@ def notices(w: Wallet):
     w.step("empty inbox", 400)
 
 
+# A start, the agency page's heading and the figure on it, the wallet's name for the proof, what stays on the phone,
+# the question in full, the question in short, the answer, who the checker is told it is from, and the Activity line.
+AGENCIES = [
+    ("sealed-va", "Add your rating to Login.gov, sealed", "40%", "Rating proof", "The rating never leaves this device.",
+     "Is your VA disability rating 30% or more?", "VA rating 30% or more?", "Yes, 30% or more", "VA", "VA rating 30% or more? Yes"),
+    ("sealed-medicare", "Add Part B to Login.gov, sealed", "Enrolled", "Medicare Part B proof", "Only a yes or no leaves this device.",
+     "Are you enrolled in Medicare Part B?", "Enrolled in Medicare Part B?", "Yes, enrolled in Part B", "Medicare", "Enrolled in Medicare Part B? Yes"),
+    ("sealed-utah", "Add your coverage to Login.gov, sealed", "Covered", "Utah Medicaid proof", "Only a yes or no leaves this device.",
+     "Are you covered by Utah Medicaid?", "Covered by Utah Medicaid?", "Yes, covered by Medicaid", "Utah DWS", "Covered by Utah Medicaid? Yes"),
+    ("sealed-ssa", "Add your earnings to Login.gov, sealed", "$46,250", "Earnings proof", "The amount never leaves this device.",
+     "Were your 2025 earnings on record at Social Security under $60,000?", "2025 earnings under $60,000?", "Yes, under $60,000", "SSA", "2025 earnings under $60,000? Yes"),
+]
+FACT_OF = {"sealed-va": "va_rating", "sealed-medicare": "medicare_b", "sealed-utah": "medicaid_ut", "sealed-ssa": "ssa_earnings"}
+
 PEOPLE = [
     ("first", "First IRS sign-in", "", "Sign in to your account"),
     ("verified", "Already verified", "", "Addresses differ"),
@@ -4246,10 +4382,14 @@ PEOPLE = [
     ("refund", "Refund ready to claim", "/refund", "Where should it go?"),
     ("records", "Records to see and share", "/records", "See what agencies keep."),
     ("notices", "Notifications from three agencies", "/notifications", "Agencies reach you here through Login.gov."),
+    ("sealed-va", "A VA rating, sealed", "/seal", "Add your rating to Login.gov, sealed"),
+    ("sealed-medicare", "Medicare Part B, sealed", "/seal", "Add Part B to Login.gov, sealed"),
+    ("sealed-utah", "Utah Medicaid, sealed", "/seal", "Add your coverage to Login.gov, sealed"),
     ("casey", "Passport first", "", "Sign in to your account"),
     ("casey-verified", "Name change and a military ID", "", "Names differ"),
     ("sealed", "Sealed income for a fee waiver", "/seal", "Add your income to Login.gov, sealed"),
-    ("checker", "At the pool’s desk", "/verifier", "Check an income answer"),
+    ("sealed-ssa", "Social Security earnings, sealed", "/seal", "Add your earnings to Login.gov, sealed"),
+    ("checker", "At the pool’s desk", "/verifier", "Check an answer"),
     ("ana", "No Social Security number", "", "Sign in to your account"),
     ("ana-verified", "Verified with a taxpayer ID", "", "2 cards · last checked today"),
 ]

@@ -75,7 +75,7 @@ export function createApp(options = {}) {
 
     if (method === 'GET' && pathname === '/api/sealed_facts/keys') return idp.sealKeys();
     if (method === 'POST' && pathname === '/api/sealed_facts/seals') return idp.seal(bearer(request), await body(request));
-    if (method === 'POST' && pathname === '/mock/sealing_token') return idp.mockSealingToken();
+    if (method === 'POST' && pathname === '/mock/sealing_token') return idp.mockSealingToken((await body(request))?.fact);
 
     if (method === 'GET' && pathname === '/mock/inbox') return idp.mockInbox();
     if (method === 'GET' && pathname === '/mock/events') return { notice: 'Mock only. Stands in for the analytics events the server logs.', events: idp.events.slice(-100) };

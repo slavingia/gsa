@@ -5,19 +5,24 @@ import { Code } from '../components/code';
 import { Waiting } from '../components/controls';
 import { Action, blue, Body, Close, gray, Link, LoginHeader, Page, Title } from '../components/portal/page';
 import { canScan, CodeScanner } from '../components/scanner';
-import { asked, Told } from '../components/told';
+import { Told } from '../components/told';
 import { Txt } from '../components/ui';
 import { feel } from '../feel';
+import { Tap } from '../components/motion';
 import { useFrame, useShort } from '../frame';
 import { closeFlow } from '../navigation';
 import { type } from '../theme';
+import { SOURCES } from '../sealing';
 import { loginKeys, sealService } from '../zk/login';
-import { ANSWER, check, newAsk, type Answer, type Refusal, type Trust } from '../zk/sealed';
+import { ANSWER, check, isFact, newAsk, PROGRAMS, type Answer, type Program, type Refusal, type Trust } from '../zk/sealed';
 
 const line = '#D6D7D9';
+/** A link can open the page on one agency's question: ?ask=va_rating. Otherwise it starts on the first. */
+const linked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('ask');
+const first = PROGRAMS.find((p) => isFact(linked) && p.fact === linked) ?? PROGRAMS[0];
 
 /**
- * The checker's side, as a page a pool's staff could open on any phone. It shows one listed question as a code,
+ * The checker's side, as a page a desk's staff could open on any phone. It shows one listed question as a code,
  * scans the answer, and checks the proof on this device against Login.gov's public keys. Nothing about the person
  * is sent anywhere: the only request this page makes is for those keys, before anyone is asked anything.
  */
@@ -26,7 +31,9 @@ export default function Verifier() {
   const frame = useFrame();
   const [trust, setTrust] = useState<Trust | 'down' | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [question, setQuestion] = useState(newAsk);
+  const [program, setProgram] = useState<Program>(first);
+  const [choosing, setChoosing] = useState(false);
+  const [question, setQuestion] = useState(() => newAsk(first));
   const [scanning, setScanning] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [result, setResult] = useState<Answer | Refusal | null>(null);
@@ -44,7 +51,7 @@ export default function Verifier() {
   const tick = useEffectEvent(() => {
     const time = Date.now();
     setNow(time);
-    if (!scanning && !result && question.ask.iat + 270 <= time / 1000) setQuestion(newAsk());
+    if (!scanning && !result && question.ask.iat + 270 <= time / 1000) setQuestion(newAsk(program));
   });
   useEffect(() => {
     const timer = setInterval(tick, 1000);
@@ -55,7 +62,13 @@ export default function Verifier() {
   const again = () => {
     setResult(null);
     setBlocked(false);
-    setQuestion(newAsk());
+    setQuestion(newAsk(program));
+  };
+  const choose = (next: Program) => {
+    setProgram(next);
+    setQuestion(newAsk(next));
+    setChoosing(false);
+    setBlocked(false);
   };
   const read = (text: string) => {
     setScanning(false);
@@ -72,9 +85,9 @@ export default function Verifier() {
 
   if (!sealService || !trust || trust === 'down') {
     return (
-      <Page title="Check an income answer" header={header}>
+      <Page title="Check an answer" header={header}>
         <View style={frameStyle}>
-          <Title>Check an income answer</Title>
+          <Title>Check an answer</Title>
           {!sealService ? (
             <>
               <Body>This page checks an answer against Login.gov’s public keys, and it has no Login.gov service on this computer to get them from.</Body>
@@ -99,13 +112,13 @@ export default function Verifier() {
 
   if (result) {
     return (
-      <Page title="Income answer" header={header}>
+      <Page title="Their answer" header={header}>
         <View style={frameStyle}>
           <Title>{typeof result === 'object' ? 'Their answer' : 'No answer'}</Title>
           <View style={{ borderWidth: 1, borderColor: line, borderRadius: 8, overflow: 'hidden' }}>
             <Told result={result} />
           </View>
-          <Body small>Checked on this device. Nothing about the person was sent to Login.gov or the IRS.</Body>
+          <Body small>{`Checked on this device. Nothing about the person was sent to Login.gov or ${SOURCES[program.fact].short}.`}</Body>
           <Action label="Ask someone else" onPress={again} />
           {typeof result === 'object' ? null : <Link label="Scan again" center onPress={() => { setResult(null); setScanning(true); }} />}
         </View>
@@ -126,14 +139,35 @@ export default function Verifier() {
     );
   }
 
+  if (choosing) {
+    return (
+      <Page title="Choose a question" header={header}>
+        <View style={frameStyle}>
+          <Title>Choose a question</Title>
+          <Body small>Each has a fixed limit, so a number can’t be found by asking again.</Body>
+          <View style={{ borderWidth: 1, borderColor: line, borderRadius: 8, overflow: 'hidden' }}>
+            {PROGRAMS.map((listed, i) => (
+              <Tap key={listed.purpose} accessibilityRole="button" accessibilityLabel={`${listed.purpose}. ${listed.asked}`} onPress={() => choose(listed)}
+                style={{ paddingHorizontal: 16, paddingVertical: short ? 9 : 12, borderTopWidth: i ? 1 : 0, borderColor: line, backgroundColor: listed === program ? '#EFF6FB' : '#FFFFFF' }}>
+                <Txt style={type(16, 21, 700, '#1B1B1B')}>{listed.asked}</Txt>
+                <Txt style={type(14, 19, 400, gray)}>{`${listed.purpose} · from ${listed.source}`}</Txt>
+              </Tap>
+            ))}
+          </View>
+        </View>
+      </Page>
+    );
+  }
+
   const size = Math.min(frame.width - 84, short ? 190 : 240);
+  const title = program.fact === 'agi' ? 'Ask about income' : 'Ask one question';
   return (
-    <Page title="Ask about income" header={header}>
+    <Page title={title} header={header}>
       <View style={frameStyle}>
-        <Title>Ask about income</Title>
+        <Title>{title}</Title>
         <View style={{ gap: 2 }}>
           <Txt style={type(17, 23, 700, '#1B1B1B')}>{purpose}</Txt>
-          <Body>{asked(question.ask)} The answer is yes or no. You never see the amount.</Body>
+          <Body>{`${program.asked} The answer is yes or no.${SOURCES[program.fact].never}`}</Body>
         </View>
         <View style={{ alignItems: 'center', gap: 8, borderWidth: 1, borderColor: line, borderRadius: 8, paddingVertical: short ? 10 : 16 }}>
           <Code text={question.text} size={size} label="QR code with your question" />
@@ -144,6 +178,7 @@ export default function Verifier() {
         {canScan
           ? <Action label="Scan their answer" onPress={() => { setBlocked(false); setScanning(true); }} />
           : <Body small>This device has no camera to scan an answer with. Open this page on a phone.</Body>}
+        <Link label="Ask something else" center onPress={() => setChoosing(true)} />
       </View>
     </Page>
   );

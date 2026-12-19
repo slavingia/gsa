@@ -1,5 +1,6 @@
-// A sealed income amount: what the IRS app seals, what Login.gov signs without seeing, what the wallet holds, what a
-// checker asks and what the wallet answers. The contract is in SEALED.md.
+// A sealed fact: what an agency's app seals, what Login.gov signs without seeing, what the wallet holds, what a
+// checker asks and what the wallet answers. It began with an income amount and the IRS app. Every fact is a whole
+// number, and a yes or no is the number 1 or 0. The contract is in SEALED.md.
 import { p256 } from '@noble/curves/nist.js';
 import { fromByteArray, toByteArray } from 'base64-js';
 
@@ -8,24 +9,71 @@ import { decode45, encode45 } from './base45';
 import { bases, BITS, concat, mod, msm, randomScalar, readPoint, toBig, toBytes, utf8 } from './group';
 import { prove, PROOF_BYTES, verify } from './range';
 
-export const FACT = 'agi';
+/** The facts an agency's app can seal, and the public detail that travels with each: a return type, or `current`. */
+export const FACTS = {
+  agi: ['single', 'joint'],
+  ssa_earnings: ['current'],
+  va_rating: ['current'],
+  medicare_b: ['current'],
+  medicaid_ut: ['current'],
+} as const;
+export type Fact = keyof typeof FACTS;
+export const isFact = (value: unknown): value is Fact => typeof value === 'string' && Object.hasOwn(FACTS, value);
 /** Seals made at a time. Each is shown once, so two showings cannot be matched by their seal. */
 export const SEALS = 8;
 export const ASK = 'LGR1:';
 export const ANSWER = 'LGP1:';
-/** The questions the wallet will answer. One entry, so nobody can move the limit about to find the amount. */
-export const PROGRAMS = [{ verifier: 'Juniper Pool', ...program, fact: FACT }] as const;
+/**
+ * A question the wallet will answer. `yes` says which side of the limit is a yes: under it, or at it and over.
+ * The words are here, with the limit, so the wallet and the checker say the same thing and neither takes its
+ * wording from a code.
+ */
+export type Program = {
+  verifier: string; purpose: string; fact: Fact; year: number; limit: number; yes: 'under' | 'over';
+  source: string; asked: string; question: string; words: readonly [yes: string, no: string];
+};
+/** One question for each fact, each with a fixed limit, so nobody can move a limit about to find a number. */
+export const PROGRAMS: readonly Program[] = [
+  {
+    verifier: 'Juniper Pool', ...program, fact: 'agi', yes: 'under', source: 'IRS', asked: '2025 AGI under $55,000?',
+    question: 'Was your 2025 adjusted gross income under $55,000?', words: ['Yes, under $55,000', 'No, not under $55,000'],
+  },
+  {
+    verifier: 'Juniper Housing Authority', purpose: 'Juniper Housing rent review', fact: 'ssa_earnings', year: 2025, limit: 60000, yes: 'under', source: 'SSA',
+    asked: '2025 earnings under $60,000?', question: 'Were your 2025 earnings on record at Social Security under $60,000?',
+    words: ['Yes, under $60,000', 'No, not under $60,000'],
+  },
+  {
+    verifier: 'Juniper County Assessor', purpose: 'Veteran property tax relief', fact: 'va_rating', year: 2026, limit: 30, yes: 'over', source: 'VA',
+    asked: 'VA rating 30% or more?', question: 'Is your VA disability rating 30% or more?',
+    words: ['Yes, 30% or more', 'No, not 30% or more'],
+  },
+  {
+    verifier: 'Juniper Mutual', purpose: 'Medigap application', fact: 'medicare_b', year: 2026, limit: 1, yes: 'over', source: 'Medicare',
+    asked: 'Enrolled in Medicare Part B?', question: 'Are you enrolled in Medicare Part B?',
+    words: ['Yes, enrolled in Part B', 'No, not enrolled in Part B'],
+  },
+  {
+    verifier: 'Juniper Power', purpose: 'Juniper Power bill discount', fact: 'medicaid_ut', year: 2026, limit: 1, yes: 'over', source: 'Utah DWS',
+    asked: 'Covered by Utah Medicaid?', question: 'Are you covered by Utah Medicaid?',
+    words: ['Yes, covered by Medicaid', 'No, not covered by Medicaid'],
+  },
+];
+export const programFor = (told: { fact: Fact; purpose: string; limit: number; year: number }) =>
+  PROGRAMS.find((p) => p.fact === told.fact && p.purpose === told.purpose && p.limit === told.limit && p.year === told.year);
+/** The answer in words that cannot be read the wrong way round. */
+export const inWords = (program: Program, under: boolean) => program.words[(program.yes === 'under') === under ? 0 : 1];
 
-export type Status = 'single' | 'joint';
-export type Claims = { iss: string; fact: typeof FACT; year: number; status: Status; seal: string; iat: number; exp: number };
+export type Status = (typeof FACTS)[Fact][number];
+export type Claims = { iss: string; fact: Fact; year: number; status: Status; seal: string; iat: number; exp: number };
 /** Who signs seals, and the keys they sign with. */
 export type Trust = { issuer: string; keys: Record<string, JsonWebKey> };
 export type Opening = { r: string; seal: string };
 export type Held = { r: string; token: string };
 /** What the wallet keeps: the amount, and the seals Login.gov signed that have not been shown yet. */
-export type Sealed = { amount: number; year: number; status: Status; trust: Trust; seals: Held[]; made: number; iat: number; exp: number };
-export type Ask = { v: 1; verifier: string; purpose: string; fact: typeof FACT; year: number; limit: number; nonce: string; iat: number };
-export type Answer = { under: boolean; verifier: string; purpose: string; limit: number; year: number; status: Status; iat: number; exp: number };
+export type Sealed = { fact: Fact; amount: number; year: number; status: Status; trust: Trust; seals: Held[]; made: number; iat: number; exp: number };
+export type Ask = { v: 1; verifier: string; purpose: string; fact: Fact; year: number; limit: number; nonce: string; iat: number };
+export type Answer = { under: boolean; verifier: string; purpose: string; fact: Fact; limit: number; year: number; status: Status; iat: number; exp: number };
 export type Refusal = 'invalid' | 'mismatch' | 'untrusted' | 'expired';
 
 const seconds = () => Math.floor(Date.now() / 1000);
@@ -44,7 +92,7 @@ const validKid = (kid: unknown): kid is string => typeof kid === 'string' && /^[
 /** Login.gov dates a seal by the day, so the date cannot tell two people's seals apart. */
 export const sealDay = (now = seconds()) => now - (now % 86400);
 
-/** The IRS app's part: hide the amount in `count` seals. Only the holder of `r` can prove anything about one. */
+/** The agency app's part: hide the amount in `count` seals. Only the holder of `r` can prove anything about one. */
 export function sealAmount(amount: number, count = SEALS): Opening[] {
   if (!Number.isSafeInteger(amount)) throw new Error('Not a whole amount');
   const { G, H } = bases();
@@ -58,8 +106,8 @@ function readClaims(bytes: Uint8Array): Claims {
   const text = strict.decode(bytes);
   const c = JSON.parse(text);
   const claims: Claims = { iss: c.iss, fact: c.fact, year: c.year, status: c.status, seal: c.seal, iat: c.iat, exp: c.exp };
-  if (text !== JSON.stringify(claims) || typeof c.iss !== 'string' || c.fact !== FACT || !Number.isSafeInteger(c.year) ||
-      (c.status !== 'single' && c.status !== 'joint') || !Number.isSafeInteger(c.iat) || !Number.isSafeInteger(c.exp) ||
+  if (text !== JSON.stringify(claims) || typeof c.iss !== 'string' || !isFact(c.fact) || !Number.isSafeInteger(c.year) ||
+      !(FACTS[c.fact as Fact] as readonly string[]).includes(c.status) || !Number.isSafeInteger(c.iat) || !Number.isSafeInteger(c.exp) ||
       c.iat < 0 || c.iat % 86400 || c.exp !== c.iat + lifetime) throw new Error('Invalid claims');
   readPoint(unb64(c.seal, 33));
   return claims;
@@ -81,10 +129,10 @@ function readToken(token: string) {
 }
 
 /**
- * The IRS app's check before it hands anything over: Login.gov signed exactly the seals it was sent, for this year
- * and return status, with a key on Login.gov's list. Anything else and no card is made.
+ * The agency app's check before it hands anything over: Login.gov signed exactly the seals it was sent, for this
+ * fact, year and status, with a key on Login.gov's list. Anything else and nothing is kept.
  */
-export function acceptSeals(amount: number, year: number, status: Status, openings: Opening[], tokens: string[], trust: Trust, now = seconds()): Sealed | undefined {
+export function acceptSeals(fact: Fact, amount: number, year: number, status: Status, openings: Opening[], tokens: string[], trust: Trust, now = seconds()): Sealed | undefined {
   try {
     if (!openings.length || openings.length !== tokens.length) return;
     const { G, H } = bases();
@@ -92,11 +140,11 @@ export function acceptSeals(amount: number, year: number, status: Status, openin
       const { kid, claims, input, signature } = readToken(token);
       const mine = b64(msm([G, H], [BigInt(amount), toBig(unb64(openings[i].r, 32))]).toBytes(true));
       if (!signedBy(trust, kid, input, signature) || claims.iss !== trust.issuer || claims.seal !== mine || claims.seal !== openings[i].seal ||
-          claims.year !== year || claims.status !== status || claims.iat > now || claims.exp <= now) throw new Error('Not what was asked');
+          claims.fact !== fact || claims.year !== year || claims.status !== status || claims.iat > now || claims.exp <= now) throw new Error('Not what was asked');
       return claims;
     });
     if (new Set(read.map((c) => c.seal)).size !== read.length || read.some((c) => c.iat !== read[0].iat)) return;
-    return { amount, year, status, trust, seals: openings.map(({ r }, i) => ({ r, token: tokens[i] })), made: tokens.length, iat: read[0].iat, exp: read[0].exp };
+    return { fact, amount, year, status, trust, seals: openings.map(({ r }, i) => ({ r, token: tokens[i] })), made: tokens.length, iat: read[0].iat, exp: read[0].exp };
   } catch {
     return;
   }
@@ -106,9 +154,9 @@ const isNonce = (value: unknown): value is string => typeof value === 'string' &
 const askText = (ask: Ask) => ASK + encode45(utf8(JSON.stringify(ask)));
 
 /** The checker's part: one question from the list, with a number used once so an old answer cannot be replayed. */
-export function newAsk(now = seconds()) {
-  const { verifier, purpose, year, limit } = PROGRAMS[0];
-  const ask: Ask = { v: 1, verifier, purpose, fact: FACT, year, limit, nonce: b64(crypto.getRandomValues(new Uint8Array(16))), iat: now };
+export function newAsk(program: Program = PROGRAMS[0], now = seconds()) {
+  const { verifier, purpose, fact, year, limit } = program;
+  const ask: Ask = { v: 1, verifier, purpose, fact, year, limit, nonce: b64(crypto.getRandomValues(new Uint8Array(16))), iat: now };
   return { ask, text: askText(ask) };
 }
 
@@ -118,9 +166,9 @@ export function parseAsk(text: string): Ask | 'invalid' | 'unknown' {
     if (!text.startsWith(ASK) || text.length > 720) return 'invalid';
     const a = JSON.parse(strict.decode(decode45(text.slice(ASK.length))));
     const ask: Ask = { v: a.v, verifier: a.verifier, purpose: a.purpose, fact: a.fact, year: a.year, limit: a.limit, nonce: a.nonce, iat: a.iat };
-    if (text !== askText(ask) || a.v !== 1 || a.fact !== FACT || typeof a.verifier !== 'string' || typeof a.purpose !== 'string' ||
+    if (text !== askText(ask) || a.v !== 1 || !isFact(a.fact) || typeof a.verifier !== 'string' || typeof a.purpose !== 'string' ||
         !Number.isSafeInteger(a.year) || !Number.isSafeInteger(a.limit) || !isNonce(a.nonce) || !Number.isSafeInteger(a.iat)) return 'invalid';
-    const listed = PROGRAMS.some((p) => p.verifier === ask.verifier && p.purpose === ask.purpose && p.year === ask.year && p.limit === ask.limit);
+    const listed = PROGRAMS.some((p) => p.verifier === ask.verifier && p.purpose === ask.purpose && p.fact === ask.fact && p.year === ask.year && p.limit === ask.limit);
     return listed ? ask : 'unknown';
   } catch {
     return 'invalid';
@@ -138,7 +186,7 @@ const context = (ask: string, input: string, under: boolean) => {
 /** Whether the wallet can answer this question from this card at all. */
 export function canAnswer(sealed: Sealed, ask: Ask, now = seconds()) {
   const gap = sealed.amount < ask.limit ? ask.limit - 1 - sealed.amount : sealed.amount - ask.limit;
-  return ask.year === sealed.year && sealed.seals.length > 0 && sealed.exp > now && gap < 2 ** BITS;
+  return ask.fact === sealed.fact && ask.year === sealed.year && sealed.seals.length > 0 && sealed.exp > now && gap < 2 ** BITS;
 }
 
 /**
@@ -186,14 +234,14 @@ export function check(answer: string, question: string, trust: Trust, now = seco
     const claims = readClaims(body);
     const input = header(kid) + '.' + b64(body);
     if (!signedBy(trust, kid, input, signature) || claims.iss !== trust.issuer) return 'untrusted';
-    if (claims.year !== ask.year) return 'mismatch';
+    if (claims.fact !== ask.fact || claims.year !== ask.year) return 'mismatch';
     if (claims.iat > now) return 'invalid';
     if (claims.exp <= now) return 'expired';
     const C = readPoint(unb64(claims.seal, 33));
     const { G } = bases();
     const gap = under ? msm([G, C], [BigInt(ask.limit - 1), -1n]) : msm([C, G], [1n, BigInt(-ask.limit)]);
     if (!verify(gap, proof, context(question, input, under))) return 'invalid';
-    return { under, verifier: ask.verifier, purpose: ask.purpose, limit: ask.limit, year: claims.year, status: claims.status, iat: claims.iat, exp: claims.exp };
+    return { under, verifier: ask.verifier, purpose: ask.purpose, fact: ask.fact, limit: ask.limit, year: claims.year, status: claims.status, iat: claims.iat, exp: claims.exp };
   } catch {
     return 'invalid';
   }

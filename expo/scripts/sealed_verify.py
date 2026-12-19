@@ -26,7 +26,17 @@ ROUNDS = 5
 DOMAIN = "login.gov sealed fact v1"
 LIFETIME = 30 * 86400
 ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:"
-PROGRAMS = [("Juniper Pool", "Juniper Pool fee waiver", 2025, 55000)]
+# The statuses Login.gov signs for each fact, then the listed questions: who asks, why, about which fact and year,
+# the fixed limit, and whether "yes" means under it. A yes-or-no fact is sealed as 1 or 0 and asked with a limit of 1.
+FACTS = {"agi": ("single", "joint"), "ssa_earnings": ("current",), "va_rating": ("current",), "medicare_b": ("current",), "medicaid_ut": ("current",)}
+PROGRAMS = [
+    ("Juniper Pool", "Juniper Pool fee waiver", "agi", 2025, 55000),
+    ("Juniper Housing Authority", "Juniper Housing rent review", "ssa_earnings", 2025, 60000),
+    ("Juniper County Assessor", "Veteran property tax relief", "va_rating", 2026, 30),
+    ("Juniper Mutual", "Medigap application", "medicare_b", 2026, 1),
+    ("Juniper Power", "Juniper Power bill discount", "medicaid_ut", 2026, 1),
+]
+YES_UNDER = {"agi": True, "ssa_earnings": True, "va_rating": False, "medicare_b": False, "medicaid_ut": False}
 ZERO = (0, 1, 0)
 
 
@@ -271,11 +281,11 @@ def read_ask(question: str) -> dict:
         raise ValueError("not a question")
     given = json.loads(decode45(question[5:]).decode("utf-8", "strict"))
     ask = {name: given.get(name) for name in ("v", "verifier", "purpose", "fact", "year", "limit", "nonce", "iat")}
-    if question != "LGR1:" + encode45(compact(ask).encode()) or type(ask["v"]) is not int or ask["v"] != 1 or ask["fact"] != "agi":
+    if question != "LGR1:" + encode45(compact(ask).encode()) or type(ask["v"]) is not int or ask["v"] != 1 or ask["fact"] not in FACTS:
         raise ValueError("not a canonical question")
     if not whole(ask["iat"]) or len(unb64(ask["nonce"], 16)) != 16:
         raise ValueError("not a canonical question")
-    if (ask["verifier"], ask["purpose"], ask["year"], ask["limit"]) not in PROGRAMS:
+    if (ask["verifier"], ask["purpose"], ask["fact"], ask["year"], ask["limit"]) not in PROGRAMS:
         raise ValueError("not a listed question")
     return ask
 
@@ -301,9 +311,9 @@ def check(answer: str, question: str, trust: dict, now: int | None = None):
             return "invalid"
         given = json.loads(body.decode("utf-8", "strict"))
         claims = {name: given.get(name) for name in ("iss", "fact", "year", "status", "seal", "iat", "exp")}
-        if body.decode() != compact(claims) or not isinstance(claims["iss"], str) or claims["fact"] != "agi":
+        if body.decode() != compact(claims) or not isinstance(claims["iss"], str) or claims["fact"] not in FACTS:
             return "invalid"
-        if claims["status"] not in ("single", "joint") or not all(whole(claims[name]) for name in ("year", "iat", "exp")):
+        if claims["status"] not in FACTS[claims["fact"]] or not all(whole(claims[name]) for name in ("year", "iat", "exp")):
             return "invalid"
         if claims["iat"] < 0 or claims["iat"] % 86400 or claims["exp"] != claims["iat"] + LIFETIME:
             return "invalid"
@@ -313,7 +323,7 @@ def check(answer: str, question: str, trust: dict, now: int | None = None):
         key = next((k for k in trust["keys"] if k.get("kid") == kid and k.get("kty") == "EC" and k.get("crv") == "P-256"), None)
         if not key or not verify_es256(key, signing_input.encode(), signature) or claims["iss"] != trust["issuer"]:
             return "untrusted"
-        if claims["year"] != ask["year"]:
+        if claims["fact"] != ask["fact"] or claims["year"] != ask["year"]:
             return "mismatch"
         if claims["iat"] > now:
             return "invalid"
@@ -328,7 +338,7 @@ def check(answer: str, question: str, trust: dict, now: int | None = None):
         if not verify_range(gap, proof, context):
             return "invalid"
         return {
-            "under": under, "verifier": ask["verifier"], "purpose": ask["purpose"], "limit": ask["limit"],
+            "under": under, "yes": under == YES_UNDER[ask["fact"]], "fact": ask["fact"], "verifier": ask["verifier"], "purpose": ask["purpose"], "limit": ask["limit"],
             "year": claims["year"], "status": claims["status"], "iat": claims["iat"], "exp": claims["exp"],
         }
     except (ValueError, KeyError, IndexError, TypeError):

@@ -9,8 +9,29 @@ import { askLogin } from './login';
 import { squares } from './qr';
 import { prove, PROOF_BYTES, verify } from './range';
 import {
-  acceptSeals, ANSWER, ASK, askIsCurrent, b64, canAnswer, check, header, newAsk, parseAsk, present, sealAmount, sealDay, unb64,
-  type Ask, type Sealed, type Status, type Trust,
+  acceptSeals,
+  ANSWER,
+  ASK,
+  askIsCurrent,
+  b64,
+  canAnswer,
+  check,
+  header,
+  newAsk,
+  parseAsk,
+  present,
+  sealAmount,
+  sealDay,
+  unb64,
+  type Ask,
+  type Sealed,
+  type Status,
+  type Trust,
+  FACTS,
+  PROGRAMS,
+  inWords,
+  programFor,
+  type Fact,
 } from './sealed';
 
 const now = 1800000000;
@@ -32,13 +53,13 @@ function login(issuer = 'http://127.0.0.1:4180', kid = 'test-key') {
 
 function card(amount: number, status: Status = 'single', service = login(), count = 3): Sealed {
   const openings = sealAmount(amount, count);
-  const sealed = acceptSeals(amount, 2025, status, openings, openings.map((o) => service.token(o.seal, 2025, status)), service.trust, now);
+  const sealed = acceptSeals('agi', amount, 2025, status, openings, openings.map((o) => service.token(o.seal, 2025, status)), service.trust, now);
   assert.ok(sealed);
   return sealed;
 }
 
 const ask = (changes: Partial<Ask> = {}) => {
-  const made = newAsk(now).ask;
+  const made = newAsk(undefined, now).ask;
   return ASK + encode45(utf8(JSON.stringify({ ...made, ...changes })));
 };
 
@@ -106,7 +127,7 @@ test('under, not under and the limit itself, for a plain, a joint and a negative
       const question = ask();
       const answer = present(sealed, question);
       assert.deepEqual(check(answer, question, service.trust, now), {
-        under, verifier: 'Juniper Pool', purpose: 'Juniper Pool fee waiver', limit: 55000, year: 2025, status, iat: day, exp: day + lifetime,
+        under, fact: 'agi', verifier: 'Juniper Pool', purpose: 'Juniper Pool fee waiver', limit: 55000, year: 2025, status, iat: day, exp: day + lifetime,
       });
     }
   }
@@ -146,9 +167,9 @@ test('the wallet answers only the listed question, and only while it is fresh', 
   for (const changes of [{ v: 2 }, { fact: 'wages' }, { nonce: 'short' }, { nonce: 'A'.repeat(22) + '=' }, { iat: 1.5 }, { extra: 1 }] as object[]) {
     assert.equal(parseAsk(ask(changes)), 'invalid');
   }
-  const made = newAsk(now);
+  const made = newAsk(undefined, now);
   assert.deepEqual(parseAsk(made.text), made.ask);
-  assert.notEqual(newAsk(now).ask.nonce, made.ask.nonce);
+  assert.notEqual(newAsk(undefined, now).ask.nonce, made.ask.nonce);
   assert.equal(unb64(made.ask.nonce, 16).length, 16);
   const { iat, ...rest } = made.ask;
   const reordered = ASK + encode45(utf8(JSON.stringify({ iat, ...rest })));
@@ -210,26 +231,26 @@ test('the IRS app takes only what it asked Login.gov to sign', () => {
   const service = login();
   const openings = sealAmount(45050, 4);
   const tokens = openings.map((o) => service.token(o.seal, 2025, 'single'));
-  const good = acceptSeals(45050, 2025, 'single', openings, tokens, service.trust, now);
+  const good = acceptSeals('agi', 45050, 2025, 'single', openings, tokens, service.trust, now);
   assert.equal(good?.seals.length, 4);
   assert.equal(good?.made, 4);
   assert.equal(new Set(openings.map((o) => o.seal)).size, 4);
   const other = sealAmount(45050, 1)[0];
   for (const bad of [
-    acceptSeals(45051, 2025, 'single', openings, tokens, service.trust, now),
-    acceptSeals(45050, 2024, 'single', openings, tokens, service.trust, now),
-    acceptSeals(45050, 2025, 'joint', openings, tokens, service.trust, now),
-    acceptSeals(45050, 2025, 'single', openings, tokens, login().trust, now),
-    acceptSeals(45050, 2025, 'single', openings, tokens.slice(1), service.trust, now),
-    acceptSeals(45050, 2025, 'single', openings, [tokens[1], tokens[0], ...tokens.slice(2)], service.trust, now),
-    acceptSeals(45050, 2025, 'single', openings, [service.token(other.seal, 2025, 'single'), ...tokens.slice(1)], service.trust, now),
-    acceptSeals(45050, 2025, 'single', openings, [tokens[0] + 'A', ...tokens.slice(1)], service.trust, now),
-    acceptSeals(45050, 2025, 'single', openings, tokens, service.trust, day + lifetime),
-    acceptSeals(45050, 2025, 'single', [], [], service.trust, now),
-    acceptSeals(45050, 2025, 'single', openings, openings.map((o) => service.token(o.seal, 2025, 'single', { exp: day + lifetime + 1 })), service.trust, now),
-    acceptSeals(45050, 2025, 'single', openings, openings.map((o) => service.token(o.seal, 2025, 'single', { iat: day + 1, exp: day + 1 + lifetime })), service.trust, now),
-    acceptSeals(45050, 2025, 'single', openings, openings.map((o) => service.token(o.seal, 2025, 'single', { name: 'Example' })), service.trust, now),
-    acceptSeals(45050, 2025, 'single', openings, openings.map((o) => service.token(o.seal, 2025, 'single', { fact: 'wages' })), service.trust, now),
+    acceptSeals('agi', 45051, 2025, 'single', openings, tokens, service.trust, now),
+    acceptSeals('agi', 45050, 2024, 'single', openings, tokens, service.trust, now),
+    acceptSeals('agi', 45050, 2025, 'joint', openings, tokens, service.trust, now),
+    acceptSeals('agi', 45050, 2025, 'single', openings, tokens, login().trust, now),
+    acceptSeals('agi', 45050, 2025, 'single', openings, tokens.slice(1), service.trust, now),
+    acceptSeals('agi', 45050, 2025, 'single', openings, [tokens[1], tokens[0], ...tokens.slice(2)], service.trust, now),
+    acceptSeals('agi', 45050, 2025, 'single', openings, [service.token(other.seal, 2025, 'single'), ...tokens.slice(1)], service.trust, now),
+    acceptSeals('agi', 45050, 2025, 'single', openings, [tokens[0] + 'A', ...tokens.slice(1)], service.trust, now),
+    acceptSeals('agi', 45050, 2025, 'single', openings, tokens, service.trust, day + lifetime),
+    acceptSeals('agi', 45050, 2025, 'single', [], [], service.trust, now),
+    acceptSeals('agi', 45050, 2025, 'single', openings, openings.map((o) => service.token(o.seal, 2025, 'single', { exp: day + lifetime + 1 })), service.trust, now),
+    acceptSeals('agi', 45050, 2025, 'single', openings, openings.map((o) => service.token(o.seal, 2025, 'single', { iat: day + 1, exp: day + 1 + lifetime })), service.trust, now),
+    acceptSeals('agi', 45050, 2025, 'single', openings, openings.map((o) => service.token(o.seal, 2025, 'single', { name: 'Example' })), service.trust, now),
+    acceptSeals('agi', 45050, 2025, 'single', openings, openings.map((o) => service.token(o.seal, 2025, 'single', { fact: 'wages' })), service.trust, now),
   ]) assert.equal(bad, undefined);
 });
 
@@ -246,12 +267,12 @@ test('amounts too far from the limit to prove are refused, not wrapped', () => {
 
 test('the acted Login.gov signs with a key that exists for the visit only, and only its own answers check out', async () => {
   const openings = sealAmount(45050, 2);
-  const first = await askLogin({ year: 2025, status: 'single', seals: openings.map((o) => o.seal) });
-  const second = await askLogin({ year: 2025, status: 'single', seals: openings.map((o) => o.seal) });
+  const first = await askLogin({ fact: 'agi', year: 2025, status: 'single', seals: openings.map((o) => o.seal) });
+  const second = await askLogin({ fact: 'agi', year: 2025, status: 'single', seals: openings.map((o) => o.seal) });
   assert.notDeepEqual(first.trust.keys, second.trust.keys);
-  const sealed = acceptSeals(45050, 2025, 'single', openings, first.tokens, first.trust);
+  const sealed = acceptSeals('agi', 45050, 2025, 'single', openings, first.tokens, first.trust);
   assert.ok(sealed);
-  assert.equal(acceptSeals(45050, 2025, 'single', openings, first.tokens, second.trust), undefined);
+  assert.equal(acceptSeals('agi', 45050, 2025, 'single', openings, first.tokens, second.trust), undefined);
   const made = newAsk();
   const result = check(present(sealed, made.text), made.text, first.trust);
   assert.equal(typeof result === 'object' && result.under, true);
@@ -278,4 +299,69 @@ test('the seal hides the amount: the same amount sealed twice looks unrelated, a
   assert.throws(() => unb64(a.seal.slice(1), 33));
   assert.throws(() => unb64('!', 1));
   assert.equal(b64(unb64(a.r, 32)), a.r);
+});
+
+// Every listed question, from the fact it is about: a holding on the yes side and one on the no side.
+const HOLDINGS: Record<Fact, [yes: number, no: number]> = {
+  agi: [45050, 61200],
+  ssa_earnings: [38400, 72000],
+  va_rating: [40, 10],
+  medicare_b: [1, 0],
+  medicaid_ut: [1, 0],
+};
+
+function holding(fact: Fact, amount: number, service = login()): Sealed {
+  const program = PROGRAMS.find((p) => p.fact === fact)!;
+  const status = FACTS[fact][0];
+  const openings = sealAmount(amount, 2);
+  const sealed = acceptSeals(fact, amount, program.year, status, openings, openings.map((o) => service.token(o.seal, program.year, status, { fact })), service.trust, now);
+  assert.ok(sealed);
+  return sealed;
+}
+
+test('each agency’s question is answered yes and no in its own words, and the proof says which', () => {
+  assert.deepEqual(PROGRAMS.map((p) => p.fact).sort(), Object.keys(FACTS).sort());
+  for (const program of PROGRAMS) {
+    const service = login();
+    const [yes, no] = HOLDINGS[program.fact];
+    for (const [amount, word] of [[yes, 'Yes'], [no, 'No']] as const) {
+      const sealed = holding(program.fact, amount, service);
+      const question = newAsk(program, now).text;
+      const told = check(present(sealed, question), question, service.trust, now);
+      assert.ok(typeof told === 'object', `${program.fact} ${amount}: ${String(told)}`);
+      assert.equal(told.fact, program.fact);
+      assert.equal(told.under, amount < program.limit);
+      assert.ok(inWords(program, told.under).startsWith(word), `${program.fact} ${amount}`);
+      assert.equal(programFor(told), program);
+    }
+  }
+});
+
+test('a seal for one fact answers no question about another, however the answer is put together', () => {
+  const service = login();
+  const rating = holding('va_rating', 40, service);
+  const partB = holding('medicare_b', 1, service);
+  const medicaid = PROGRAMS.find((p) => p.fact === 'medicaid_ut')!;
+  const question = newAsk(medicaid, now);
+  // The wallet will not answer from the wrong holding.
+  assert.equal(canAnswer(rating, question.ask), false);
+  assert.equal(canAnswer(partB, question.ask), false);
+  assert.throws(() => present(partB, question.text));
+  // A wallet changed to say its Part B seal is a Medicaid one makes a proof, and the signed fact gives it away.
+  const forged = present({ ...partB, fact: 'medicaid_ut' }, question.text);
+  assert.equal(check(forged, question.text, service.trust, now), 'mismatch');
+  // Nor does Login.gov's signature carry over: the same seal signed as another fact is another token.
+  const opening = sealAmount(1, 1);
+  assert.equal(acceptSeals('medicaid_ut', 1, 2026, 'current', opening, [service.token(opening[0].seal, 2026, 'current', { fact: 'medicare_b' })], service.trust, now), undefined);
+  assert.equal(acceptSeals('va_rating', 40, 2026, 'single', opening, [service.token(opening[0].seal, 2026, 'single', { fact: 'va_rating' })], service.trust, now), undefined);
+});
+
+test('a limit that is not the listed one is no question at all, for every agency', () => {
+  for (const program of PROGRAMS) {
+    const made = newAsk(program, now).ask;
+    for (const changes of [{ limit: program.limit + 1 }, { limit: program.limit - 1 }, { year: program.year - 1 }, { purpose: 'Something else' }, { fact: 'wages' }]) {
+      const text = ASK + encode45(utf8(JSON.stringify({ ...made, ...changes })));
+      assert.equal(typeof parseAsk(text), 'string', `${program.fact} ${JSON.stringify(changes)}`);
+    }
+  }
 });

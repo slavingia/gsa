@@ -4,6 +4,8 @@ A design concept by Sahil Lavingia. No agency has approved it or reviewed it. Ju
 
 [`INCOME.md`](INCOME.md) has the IRS sign one answer to one question. Here nobody signs an answer. The IRS app seals the amount on the phone, Login.gov signs the seal without being able to open it, and the wallet proves on the spot that the sealed amount is under a limit. The pool learns yes or no. The IRS learns nothing about where the proof is used, and its servers are not changed.
 
+The same flow carries a fact from any agency whose app could seal it. [Five are built](#one-flow-five-agencies): the IRS, Social Security, the VA, Medicare and Utah's Medicaid agency. The income case below is the worked example, and the others differ only in the page that seals and the question that is asked.
+
 ## Who learns what
 
 | | Sees | Never sees |
@@ -46,6 +48,30 @@ IDP_FRONTEND=http://127.0.0.1:4173/ node idp-mock/server.mjs
 The desk shows a question as a code. The person scans it, answers, and shows a code back. The desk scans that and checks it on its own device against the public keys it fetched before anyone was asked anything. A browser gives a page the camera only on `localhost`, `127.0.0.1` or HTTPS.
 
 A link can name a service on the same computer only. Any other host in `?seal=` is ignored, so a link cannot make the page take someone else's keys for Login.gov's. A build can name any host with `EXPO_PUBLIC_SEAL_SERVICE`.
+
+## One flow, five agencies
+
+Every fact is a whole number. A yes-or-no fact is sealed as 1 and asked with a limit of 1, so one proof and one format serve all of them. Each fact has one listed question with a fixed limit, and each question says which side of the limit is yes.
+
+| Agency's app | Fact Login.gov signs | What is sealed for the sample person | Listed question | Invented checker | Start |
+| --- | --- | --- | --- | --- | --- |
+| IRS | `agi` | 2025 adjusted gross income | Under $55,000? | Juniper Pool, a fee waiver | `sealed`, `sealed-over` |
+| Social Security | `ssa_earnings` | 2025 earnings on the earnings record | Under $60,000? | Juniper Housing Authority, a rent review | `sealed-ssa` |
+| VA | `va_rating` | Combined disability rating, 40% | 30% or more? | Juniper County Assessor, property tax relief | `sealed-va` |
+| Medicare (CMS) | `medicare_b` | Enrolled in Part B | Enrolled? | Juniper Mutual, a Medigap application | `sealed-medicare` |
+| Utah Workforce Services | `medicaid_ut` | Covered by Medicaid | Covered? | Juniper Power, a bill discount | `sealed-utah` |
+
+To show one agency its own case, open its start for the person's side and `?start=checker&ask=<fact>` for the checker's, both with `&seal=` as [below](#with-a-logingov-service-and-a-second-device). On the checker's page **Ask something else** lists all five.
+
+What holds for each of them:
+
+- The agency's page shows the figure it already holds and seals it on the phone. After that the figure is on no screen of the wallet, in no code and in no request. The VA proof says "30% or more" and not 40%. The Medicare proof carries no Medicare number, and the Medicaid proof no case.
+- Login.gov is sent the fact's name, a year, a status and eight seals. For the four new facts the status is `current`.
+- Each agency's app may ask for seals of its own fact only. A seal signed as one fact answers no question about another: the wallet refuses, and so does each checker, because the fact is inside what Login.gov signed.
+- Only `agi` has a card, shared with [`INCOME.md`](INCOME.md). The others are kept under **Sealed proofs** on Share.
+- A yes-or-no fact that is not true is not sealed at all. The agency's page is not offered, so there is no proof of "not enrolled" to be asked for.
+
+What is invented: every checker, every program and every limit. No real property tax relief, rent review, Medigap rule or utility discount is described, and the thresholds are not taken from one. None of these agencies has been asked, and nothing here says how any of them would fit this to its own confidentiality rules (38 U.S.C. 5701 for VA records, the Privacy Act and Social Security's rules for earnings, HIPAA and the Medicaid confidentiality rules for coverage). A fact that changes during the year, like coverage or a rating, is only as fresh as its seal, which lasts 30 days.
 
 ## How it works
 
@@ -95,9 +121,9 @@ Two routes. [`docs/idp-api/openapi.yaml`](../docs/idp-api/openapi.yaml) has the 
 
 Seals are signed with a key of their own, so a seal can never be taken for an ID token.
 
-## What the IRS app does
+## What an agency's app does
 
-Only the wallet is in this repository, so `src/app/seal.tsx` draws the IRS app's side. It is a guess at that screen, and the IRS app is not changed by any of this. The real one would:
+Only the wallet is in this repository, so `src/app/seal.tsx` draws each agency's side from `src/sealing.ts`. Each is a guess at that screen. No agency's app is changed by any of this. For the IRS, the real one would:
 
 1. Read the adjusted gross income, tax year and filing status it already shows the person.
 2. Call `sealAmount(amount)` for 8 seals and the numbers that open them.
@@ -125,7 +151,7 @@ Only the wallet is in this repository, so `src/app/seal.tsx` draws the IRS app's
 cd expo
 npx tsx --require ./scripts/stub-images.cjs --test src/zk/*.test.ts   # the proof, the format, the refusals
 node --test ../idp-mock/*.test.mjs                                   # the two routes
-python3 scripts/check_web.py --case sealed                            # the screens, alone and with two devices
+python3 scripts/check_web.py --case sealed                            # the screens for all five, alone and with two devices
 ```
 
-The browser check walks the flow at both phone heights. It then starts `idp-mock` and two browsers whose cameras are fed each other's code, reads the code off the page square by square, verifies it with the Python checker, and confirms that no request carried the amount. It also shows an answer to the next question, which must be refused.
+The browser check walks the flow at both phone heights. It then starts `idp-mock` and two browsers whose cameras are fed each other's code, reads the code off the page square by square, verifies it with the Python checker, and confirms that no request carried the amount. It also shows an answer to the next question, which must be refused. Then it seals each other agency's fact through the service, has the second device ask that agency's question, and shows each answer to a question about a different fact, which the Python checker must refuse.

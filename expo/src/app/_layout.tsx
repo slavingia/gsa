@@ -174,7 +174,8 @@ function Routes() {
         <Stack.Screen name="record-request" options={{ title: 'Record request', animation: sheet }} />
         <Stack.Screen name="income-request" options={{ title: 'Proof of income', animation: sheet }} />
         <Stack.Screen name="income" options={{ title: 'Income proof' }} />
-        <Stack.Screen name="seal" options={{ title: 'Add income to Login.gov', animation: sheet }} />
+        <Stack.Screen name="seal" options={{ title: 'Add to Login.gov', animation: sheet }} />
+        <Stack.Screen name="sealed-fact" options={{ title: 'Sealed proof' }} />
         <Stack.Screen name="sealed-ask" options={{ title: 'Answer a question', animation: sheet }} />
         <Stack.Screen name="sealed-code" options={{ title: 'Show this code' }} />
         <Stack.Screen name="sealed-check" options={{ title: 'What they see' }} />
@@ -231,7 +232,7 @@ function Routes() {
       <Stack.Screen name="nearby" options={{ title: 'Read an ID nearby' }} />
       <Stack.Screen name="piv" options={{ title: 'Read a federal ID card' }} />
       <Stack.Screen name="license-scan" options={{ title: 'Read a license barcode' }} />
-      <Stack.Screen name="verifier" options={{ title: 'Check an income answer', animation: sheet }} />
+      <Stack.Screen name="verifier" options={{ title: 'Check an answer', animation: sheet }} />
       <Stack.Screen name="idp" options={{ title: 'Login.gov account', animation: sheet }} />
       <Stack.Screen name="idp-account" options={{ title: 'Your account' }} />
       <Stack.Screen name="account" options={{ title: 'Account', animation: sheet }} />

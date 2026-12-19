@@ -100,6 +100,18 @@ const VERIFIED_SCOPES = ['profile', 'address'];
 /** The apps that may ask for seals to be signed, and the facts each may seal. An invented app, as the agencies are. */
 export const SEALERS = {
   'urn:example:agency:tax-app': { name: 'Tax agency app', facts: ['agi'] },
+  'urn:example:agency:benefits-app': { name: 'Benefits agency app', facts: ['ssa_earnings'] },
+  'urn:example:agency:veterans-app': { name: 'Veterans agency app', facts: ['va_rating'] },
+  'urn:example:agency:health-app': { name: 'Health coverage app', facts: ['medicare_b'] },
+  'urn:example:state:benefits-app': { name: 'State benefits app', facts: ['medicaid_ut'] },
+};
+/** The public detail that travels with each fact: a return type for a tax figure, `current` for the rest. */
+export const SEALED_FACTS = {
+  agi: ['single', 'joint'],
+  ssa_earnings: ['current'],
+  va_rating: ['current'],
+  medicare_b: ['current'],
+  medicaid_ut: ['current'],
 };
 
 /** A seal is a compressed P-256 point in base64url. It says nothing about what is sealed in it. */
@@ -881,8 +893,8 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       if (!SEALERS[grant.client_id]?.facts.includes(fact)) fail(403, 'fact_not_allowed', 'This app is not on the list for sealing that fact.');
       if (!grant.verified) fail(403, 'identity_not_verified', 'Seals are signed only for a person whose identity is verified.');
       const thisYear = new Date(now()).getUTCFullYear();
-      if (!Number.isInteger(year) || year < thisYear - 7 || year > thisYear || (status !== 'single' && status !== 'joint')) {
-        fail(422, 'seal_invalid', 'Send a tax year and a return type of single or joint.');
+      if (!Number.isInteger(year) || year < thisYear - 7 || year > thisYear || !SEALED_FACTS[fact].includes(status)) {
+        fail(422, 'seal_invalid', 'Send a year, and the status this fact takes: single or joint for a tax figure, current for the rest.');
       }
       if (!Array.isArray(seals) || !seals.length || seals.length > LIMITS.sealsPerRequest || new Set(seals).size !== seals.length || !seals.every(isSeal)) {
         fail(422, 'seal_invalid', `Send 1 to ${LIMITS.sealsPerRequest} different seals, each a compressed P-256 point in base64url.`);
@@ -907,9 +919,9 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       return { tokens, expires_at: exp };
     },
 
-    mockSealingToken() {
+    mockSealingToken(fact) {
       const account = [...accounts.values()].find((a) => a.verified);
-      const client_id = Object.keys(SEALERS)[0];
+      const client_id = Object.keys(SEALERS).find((id) => SEALERS[id].facts.includes(fact)) ?? Object.keys(SEALERS)[0];
       const access = token(32);
       const sub = createHash('sha256').update(`${account.id}:${client_id}`).digest('hex').slice(0, 32);
       accessTokens.set(access, { claims: { sub }, expires: now() + 15 * MINUTE, client_id, verified: true });

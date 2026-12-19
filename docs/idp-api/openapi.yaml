@@ -552,9 +552,9 @@ components:
       additionalProperties: false
       required: [fact, year, status, seals]
       properties:
-        fact: { type: string, enum: [agi], description: What is sealed. The client must be listed for it. }
-        year: { type: integer, description: The tax year. }
-        status: { type: string, enum: [single, joint], description: The return type. A joint figure covers both spouses. }
+        fact: { type: string, enum: [agi, ssa_earnings, va_rating, medicare_b, medicaid_ut], description: What is sealed. The client must be listed for this fact. A client listed for one fact is refused for any other. }
+        year: { type: integer, description: The tax year for agi, the earnings year for ssa_earnings, and the current year for the others. }
+        status: { type: string, enum: [single, joint, current], description: For agi the return type, single or joint. A joint figure covers both spouses. For every other fact, current. Any other pairing is refused. }
         seals:
           type: array
           minItems: 1

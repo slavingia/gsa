@@ -7,8 +7,9 @@ import { Told } from '../components/told';
 import { Note, Sheet } from '../components/ui';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
-import { useWallet } from '../store';
-import { check, type Answer, type Refusal } from '../zk/sealed';
+import { SOURCES } from '../sealing';
+import { heldSealed, useWallet } from '../store';
+import { check, parseAsk, type Answer, type Refusal } from '../zk/sealed';
 
 /**
  * The checker's side of the code, on this device: the same check a checker's own device runs, on the same bytes the
@@ -16,25 +17,29 @@ import { check, type Answer, type Refusal } from '../zk/sealed';
  */
 export default function SealedCheck() {
   const short = useShort();
-  const { answered, sealed } = useWallet();
+  const wallet = useWallet();
+  const { answered } = wallet;
+  const ask = answered ? parseAsk(answered.question) : null;
+  const sealed = ask && typeof ask === 'object' ? heldSealed(wallet, ask.fact) : null;
+  const source = ask && typeof ask === 'object' ? SOURCES[ask.fact] : null;
   const [result, setResult] = useState<Answer | Refusal | null>(null);
   useEffect(() => {
     if (!answered || !sealed) return;
     const timer = setTimeout(() => setResult(check(answered.answer, answered.question, sealed.trust)), 420);
     return () => clearTimeout(timer);
   }, [answered, sealed]);
-  if (!answered || !sealed) return <Redirect href="/income" />;
+  if (!answered || !sealed || !source) return <Redirect href="/" />;
   const passed = !!result && typeof result === 'object';
   return (
     <Screen
       title="What they see"
       nav="back"
-      lead={passed ? 'Checked without contacting the IRS or Login.gov.' : 'Their device checks the proof itself.'}
+      lead={passed ? `Checked without contacting ${source.short} or Login.gov.` : 'Their device checks the proof itself.'}
       actions={<Button primary label="Done" onPress={closeFlow} sound="back" />}>
       <Sheet mt={short ? 10 : 16}>
         <Told result={result} />
       </Sheet>
-      {passed ? <Note>Not sent: the amount, your name and your tax records.</Note> : null}
+      {passed ? <Note>{`Not sent: ${source.notSent}.`}</Note> : null}
     </Screen>
   );
 }

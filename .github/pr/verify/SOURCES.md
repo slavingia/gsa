@@ -111,6 +111,10 @@ Checked December 18, 2026. The program is the same invented one as above. Eight 
 - The code’s text uses [RFC 9285, The Base45 Data Encoding](https://www.rfc-editor.org/rfc/rfc9285) (August 2022), which exists so that bytes fit a QR code’s alphanumeric mode.
 - The implementation was written for this concept and has not been reviewed by anyone. It is not constant time. [The notes](../../../expo/SEALED.md#boundaries) list what a real build needs first.
 
+### Facts from other agencies
+
+Added December 19, 2026. The same seal carries four more facts: Social Security earnings for a year, a VA combined disability rating, Medicare Part B enrollment and Utah Medicaid coverage. Juniper Housing Authority, Juniper County Assessor, Juniper Mutual and Juniper Power are invented, as are their programs and the limits of $60,000 and 30%. They are not taken from a real rent rule, property tax exemption, Medigap rule or utility discount, and none was looked up for this. SSA, the VA, CMS and Utah’s Department of Workforce Services have not been asked, and none has an app that does this. Which law governs each agency’s release of the fact, even to the person’s own phone, has not been checked by anyone.
+
 ### What is invented or assumed
 
 - That an agency’s app may seal a figure it already shows a person, and that Login.gov would sign a seal it cannot open. Neither has been asked.

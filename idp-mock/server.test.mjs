@@ -467,3 +467,20 @@ test('over HTTP: anyone may read the seal keys, and only Login.gov’s own pages
     server.close();
   }
 });
+
+test('each agency’s app seals its own fact and no other', () => {
+  const { idp, fails } = world();
+  const facts = { agi: 'joint', ssa_earnings: 'current', va_rating: 'current', medicare_b: 'current', medicaid_ut: 'current' };
+  for (const [fact, status] of Object.entries(facts)) {
+    const { access_token } = idp.mockSealingToken(fact);
+    const year = fact === 'agi' || fact === 'ssa_earnings' ? 2025 : 2026;
+    const { tokens } = idp.seal(access_token, { fact, year, status, seals: [aSeal()] });
+    const claims = JSON.parse(Buffer.from(tokens[0].split('.')[1], 'base64url'));
+    assert.deepEqual([claims.fact, claims.year, claims.status], [fact, year, status]);
+    for (const other of Object.keys(facts)) {
+      if (other !== fact) fails(() => idp.seal(access_token, { fact: other, year: 2025, status: facts[other], seals: [aSeal()] }), 'fact_not_allowed');
+    }
+    // A status that belongs to another kind of fact is refused.
+    fails(() => idp.seal(access_token, { fact, year, status: status === 'current' ? 'joint' : 'current', seals: [aSeal()] }), 'seal_invalid');
+  }
+});

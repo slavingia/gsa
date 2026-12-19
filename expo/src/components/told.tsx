@@ -2,24 +2,21 @@ import { View } from 'react-native';
 
 import { useShort } from '../frame';
 import { C, type } from '../theme';
-import type { Answer, Refusal } from '../zk/sealed';
+import { inWords, programFor, type Answer, type Refusal } from '../zk/sealed';
 import { Stamp } from './cards';
 import { Txt } from './ui';
 
 const refusals: Record<Refusal, [string, string]> = {
-  invalid: ['Proof didn’t pass', 'Ask for proof of income another way.'],
+  invalid: ['Proof didn’t pass', 'Ask for proof another way.'],
   mismatch: ['Answer to another question', 'Ask the person to scan your code and show a new one.'],
   untrusted: ['Not signed by Login.gov', 'This answer can’t be relied on.'],
-  expired: ['Seal expired', 'Ask the person to seal their income again.'],
+  expired: ['Seal expired', 'Ask the person to seal it again.'],
 };
 
 /** A seal is dated by the day, in UTC, so its dates read the same on every phone. */
 export const sealDate = (time: number) => new Date(time * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 export const dollars = (amount: number) => '$' + amount.toLocaleString('en-US');
 export const returnType = (status: Answer['status']) => (status === 'joint' ? 'Joint return' : 'Single');
-export const asked = (told: Pick<Answer, 'year' | 'limit'>) => `${told.year} AGI under ${dollars(told.limit)}?`;
-/** The answer in words that cannot be read the wrong way round. */
-export const inWords = (told: Pick<Answer, 'under' | 'limit'>) => (told.under ? `Yes, under ${dollars(told.limit)}` : `No, not under ${dollars(told.limit)}`);
 
 /**
  * What a checker is told after scanning an answer. The answer leads, in words, so a glance at the mark alone cannot
@@ -28,8 +25,9 @@ export const inWords = (told: Pick<Answer, 'under' | 'limit'>) => (told.under ? 
  */
 export function Told({ result }: { result: Answer | Refusal | null }) {
   const short = useShort();
-  if (!result || typeof result === 'string') {
-    const [title, sub] = result ? refusals[result] : ['Checking the proof', 'On this device.'];
+  const program = result && typeof result === 'object' ? programFor(result) : undefined;
+  if (!result || typeof result === 'string' || !program) {
+    const [title, sub] = result ? refusals[typeof result === 'string' ? result : 'invalid'] : ['Checking the proof', 'On this device.'];
     return (
       <View accessibilityLiveRegion="polite" style={{ padding: 18, gap: 6 }}>
         <Txt style={type(20, 24, 700, result ? C.red : C.ink)}>{title}</Txt>
@@ -37,19 +35,20 @@ export function Told({ result }: { result: Answer | Refusal | null }) {
       </View>
     );
   }
+  const said = inWords(program, result.under);
   const lines = [
     ['For', result.purpose],
-    ['Asked', asked(result)],
-    ['Return type', returnType(result.status)],
+    ['Asked', program.asked],
+    ...(result.fact === 'agi' ? [['Return type', returnType(result.status)]] : [['From', program.source]]),
     ['Sealed', sealDate(result.iat)],
     ['Expires', sealDate(result.exp)],
   ];
   return (
     <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: 18, paddingTop: short ? 10 : 18, paddingBottom: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: short ? 10 : 16 }}>
-        <Stamp size={48} fill={result.under ? C.green : C.ink2} check="#FFFFFF" delay={260} />
+        <Stamp size={48} fill={said.startsWith('Yes') ? C.green : C.ink2} check="#FFFFFF" delay={260} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{inWords(result)}</Txt>
+          <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{said}</Txt>
           <Txt style={type(14, 19, 400, C.ink2)}>Proof confirmed · signed by Login.gov</Txt>
         </View>
       </View>

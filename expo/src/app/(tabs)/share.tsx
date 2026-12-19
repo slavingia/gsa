@@ -6,6 +6,7 @@ import { chevron, Heading, IconTile, Intro, Row, Sheet, type IconName } from '..
 import { CARDS, type Copyable } from '../../data';
 import { openRequest } from '../../records/directory';
 import { useAsks, usePersona, useRecordRequests, useReview, useWallet } from '../../store';
+import { SOURCES } from '../../sealing';
 
 /** Something each card can prove face to face, in the order the rows are listed. */
 const PROVE: { card: Exclude<Copyable, 'person'>; icon: IconName; title: string; sub: string }[] = [
@@ -41,7 +42,8 @@ function Benefits() {
 }
 
 export default function Share() {
-  const { order, files } = useWallet();
+  const { order, files, sealedFacts } = useWallet();
+  const sealed = Object.values(sealedFacts);
   const asks = useAsks();
   const records = useRecordRequests();
   const requests = records.map((plan) => ({
@@ -61,6 +63,20 @@ export default function Share() {
   return (
     <Screen title="Share" tabs>
       <Intro>See who’s asking and why. Approve only what you want to share, or decline.</Intro>
+      {sealed.length ? (
+        <>
+          <Heading>Sealed proofs</Heading>
+          <Sheet>
+            {sealed.map((held, i) => {
+              const source = SOURCES[held.fact];
+              return (
+                <Row key={held.fact} first={i === 0} minHeight={68} left={source.mark ? <Mark name={source.mark} /> : <IconTile name="health" />} title={source.title}
+                  sub={held.seals.length ? 'Answer one question, yes or no.' : 'Used up. Seal it again.'} right={chevron} onPress={() => router.push({ pathname: '/sealed-fact', params: { fact: held.fact } })} />
+              );
+            })}
+          </Sheet>
+        </>
+      ) : null}
       <Heading>Benefits</Heading>
       <Benefits />
       <Heading>{inbox.length ? `Requests · ${inbox.length}` : 'Requests'}</Heading>

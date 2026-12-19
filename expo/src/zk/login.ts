@@ -6,7 +6,7 @@ import { p256 } from '@noble/curves/nist.js';
 
 import { isDemoPublicKey, json, lifetime } from '../proof/income';
 import { utf8 } from './group';
-import { b64, FACT, header, sealDay, type Status, type Trust } from './sealed';
+import { b64, header, sealDay, type Fact, type Status, type Trust } from './sealed';
 
 const ACTED_ISSUER = 'acted:login.gov';
 const ACTED_KID = 'acted-for-this-visit';
@@ -36,7 +36,7 @@ function named() {
 export const sealService = named();
 
 export type Signed = { trust: Trust; tokens: string[] };
-type Request = { year: number; status: Status; seals: string[] };
+type Request = { fact: Fact; year: number; status: Status; seals: string[] };
 
 async function call<T>(path: string, signal?: AbortSignal, body?: unknown, token?: string): Promise<T> {
   const headers: Record<string, string> = {};
@@ -63,12 +63,12 @@ export async function loginKeys(signal?: AbortSignal): Promise<Trust> {
   return trust;
 }
 
-function acted({ year, status, seals }: Request): Signed {
+function acted({ fact, year, status, seals }: Request): Signed {
   const secret = p256.utils.randomSecretKey();
   const point = p256.getPublicKey(secret, false);
   const iat = sealDay();
   const tokens = seals.map((seal) => {
-    const input = header(ACTED_KID) + '.' + json({ iss: ACTED_ISSUER, fact: FACT, year, status, seal, iat, exp: iat + lifetime });
+    const input = header(ACTED_KID) + '.' + json({ iss: ACTED_ISSUER, fact, year, status, seal, iat, exp: iat + lifetime });
     return input + '.' + b64(p256.sign(utf8(input), secret, { lowS: false }));
   });
   const key = { kty: 'EC', crv: 'P-256', x: b64(point.subarray(1, 33)), y: b64(point.subarray(33)) };
@@ -76,17 +76,17 @@ function acted({ year, status, seals }: Request): Signed {
 }
 
 /**
- * Asks Login.gov to sign the seals. What goes out is the tax year, the return status and the seals. The amount and
- * the numbers that open the seals never leave the phone.
+ * Asks Login.gov to sign the seals. What goes out is the fact's name, its year, its status and the seals. The amount
+ * and the numbers that open the seals never leave the phone.
  *
  * An agency's app already holds the person's access token from signing in. This prototype has no real sign-in on this
- * path, so the mock hands the sample account a token: that one route exists only in the mock.
+ * path, so the mock hands the sample account a token for the agency app that seals this fact: that one route exists only in the mock.
  */
 export async function askLogin(request: Request, signal?: AbortSignal): Promise<Signed> {
   if (!sealService) return acted(request);
   const trust = await loginKeys(signal);
-  const { access_token } = await call<{ access_token: string }>('/mock/sealing_token', signal, {});
-  const { tokens } = await call<{ tokens: string[] }>('/api/sealed_facts/seals', signal, { fact: FACT, ...request }, access_token);
+  const { access_token } = await call<{ access_token: string }>('/mock/sealing_token', signal, { fact: request.fact });
+  const { tokens } = await call<{ tokens: string[] }>('/api/sealed_facts/seals', signal, request, access_token);
   if (!Array.isArray(tokens) || tokens.some((token) => typeof token !== 'string')) throw new Error('Unreadable answer');
   return { trust, tokens };
 }
