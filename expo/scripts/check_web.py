@@ -4888,7 +4888,7 @@ def ready_cases(w: Wallet):
             w.expect("income unlocks three programs", [status(p) for p in ["Lifeline", "SNAP", "USCIS fee waiver", "Access Pass"]], ["Looks met", "Looks met", "Looks met", "Add SSA"])
             add("Social Security benefits", "SSA", 6)
             add("Military service", "DoD", 0, found=False)
-            w.see("You may qualify · 5")
+            w.see("You may qualify · 6")
             w.see("“Looks met” covers only what can be checked here. The office decides.")
             w.step(f"proofs collected at {height}", 500, marked=True)
             press(w, "Proof of income")
