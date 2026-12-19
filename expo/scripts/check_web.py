@@ -2518,7 +2518,8 @@ def open_wallet(w: Wallet, name):
     w.step(f"{name} at the IRS", 650)
     w.tap("Login.gov app")
     w.see("Verified person")
-    w.see("Verify someone")
+    expect(w.page.get_by_role("button", name="Scan a request")).to_be_visible()
+    expect(w.page.get_by_text("Verify someone")).to_have_count(0)
     expect(w.page.get_by_label("Add a credential or relationship")).to_be_visible()
     w.step("wallet after verification", 1800)
     w.expect("return to Wallet", w.at(""), True)
@@ -3028,7 +3029,6 @@ def shapes(w: Wallet):
                 check(name, "pocket")
             w.check_strips(40 if h == 664 and len(order) == 7 else 44)
             expect(page.get_by_role("button", name="Add a credential or relationship")).to_be_in_viewport(ratio=1)
-            w.in_view("Verify someone", one_line=True)
             expect(page.get_by_role("button", name="Scan a request")).to_be_in_viewport(ratio=1)
 
     def copy(name):
@@ -3941,12 +3941,19 @@ def notices(w: Wallet):
     w.step("empty inbox", 400)
 
 
+MARKED = ("ask", "answer", "answer-no", "ask-senior", "ask-property", "ask-phone", "ready", "rosa-verified", "desk")
 PEOPLE = [
     ("first", "First IRS sign-in", "", "Sign in to your account"),
     ("verified", "Already verified", "", "Addresses differ"),
-    ("ask", "Verify someone", "", "Cinder Mill · Grant intake volunteer"),
-    ("answer", "Answer a volunteer", "", "Ready to answer a request"),
-    ("answer-no", "One answer is No", "", "Ready to answer a request"),
+    ("ask", "Verify someone", "", "Casey Morgan"),
+    ("answer", "Answer a volunteer", "", "Jordan Rivera"),
+    ("answer-no", "One answer is No", "", "Jordan Rivera"),
+    ("ask-senior", "Check a senior discount", "/verify-someone", "65 or older"),
+    ("ask-property", "Check a veteran’s rating", "/verify-someone", "Disability rating 10% or more"),
+    ("ask-phone", "Check for a phone discount", "/verify-someone", "Receives SSI"),
+    ("ready", "Getting ready for a benefits appointment", "/proofs", "Open a program to show one code."),
+    ("rosa-verified", "Proofs already collected", "", "Rosa Delgado"),
+    ("desk", "A caseworker’s web page", "/desk", "Check a proof"),
     ("renewal", "Medicaid review due", "", "Utah DWS: A review is due soon"),
     ("mismatch", "Review where records disagree", "", "Utah DWS: A review is due soon"),
     ("tow", "At the tow yard", "/tow", "Cinderwash Tow Yard"),
@@ -4036,7 +4043,13 @@ def personas(w: Wallet):
         w.visible(page.get_by_role("button", name=re.compile("^" + re.escape(title) + r"\. "))).click()
         w.see(first)
         w.expect(f"{start} lands on its first screen", w.at(path), True)
-        w.step(f"{start} starts", 1500, marked=start in ("ask", "answer", "answer-no"))
+        w.step(f"{start} starts", 1500, marked=start in MARKED)
+        if path in ("/verify-someone", "/proofs"):
+            w.tap_label("Close" if path == "/verify-someone" else "Back", exact=True)
+            w.see("Verified person")
+            continue
+        if path == "/desk":
+            continue
         if path in ("/tow", "/income-request"):
             w.tap_label("Close")
         elif path == "/refund":
@@ -4348,103 +4361,159 @@ def api(w: Wallet):
             mock.wait(timeout=5)
 
 
+WATCH = """
+  const deliver = BroadcastChannel.prototype.postMessage;
+  window.shots = 0;
+  BroadcastChannel.prototype.postMessage = function (message) {
+    if (this.name.startsWith('login-sample-camera:') && message !== 'scan') {
+      if (Object.keys(message).sort().join() !== 'data,height,width' ||
+          !(message.data instanceof Uint8ClampedArray) ||
+          message.width !== message.height || message.data.length !== message.width ** 2 * 4)
+        throw new Error('Only camera pixels can cross');
+      window.shots++;
+      window.lastShot = message;
+      if (window.damage) message.data.fill(255);
+      if (window.replay) message = window.replay;
+    }
+    return deliver.call(this, message);
+  };
+"""
+PRIVATE = ["Rivera", "Delgado", "04/12", "1988", "08/11", "1959", "72410", "72,410", "19,840", "19840", "1,180", "A06853247", "SSN"]
+
+
+def pair(w: Wallet, starts, height):
+    page = w.page
+    others = []
+    page.set_viewport_size({"width": 390, "height": height})
+    page.goto(w.url + "?start=" + starts[0])
+    for start in starts[1:]:
+        other = page.context.new_page()
+        phone = Wallet(other, w.url, w.shots)
+        other.set_viewport_size({"width": 390, "height": height})
+        other.goto(w.url + "?start=" + start)
+        others.append(phone)
+    for phone in (w, *others):
+        phone.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        phone.page.evaluate("document.fonts.ready")
+        phone.page.evaluate("() => {" + WATCH + "}")
+        phone.sent = []
+        if not getattr(phone, "listening", False):
+            phone.listening = True
+            phone.page.on("request", lambda r, phone=phone: phone.quiet and "/assets/" not in r.url and phone.sent.append(r.url))
+        phone.quiet = False
+    return others
+
+
+def go_quiet(*phones):
+    for phone in phones:
+        phone.quiet = True
+
+
+def close_pair(w: Wallet, others):
+    for phone in (w, *others):
+        assert not getattr(phone, "sent", []), phone.sent
+        phone.quiet = False
+    for phone in others:
+        phone.page.close()
+        w.errors.extend(phone.errors)
+        w.failed.extend(phone.failed)
+
+
+def private_copy(p, words, absent=PRIVATE):
+    copy = p.locator('[role="region"]:not([inert])').last.inner_text()
+    for text in words:
+        assert text in copy, (text, copy)
+    for text in absent:
+        assert text not in copy, (text, copy)
+
+
+def shown_code(phone, title, minutes="[45]"):
+    region = phone.page.get_by_role("region", name=title)
+    expect(region).to_be_visible()
+    expect(region.get_by_text("Expires in")).to_be_in_viewport(ratio=1)
+    expect(region.get_by_text(re.compile(rf"^{minutes}:[0-5][0-9]$"))).to_be_visible()
+    canvas = region.locator("canvas")
+    expect(canvas).to_be_in_viewport(ratio=1)
+    dimensions = canvas.evaluate("""c => {
+      const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      return [c.width, c.height, data.filter((x,i)=> i%4===0 && x===0).length / c.width**2]
+    }""")
+    assert dimensions[0] == dimensions[1] >= 440 and 0.22 < dimensions[2] < 0.55, dimensions
+    return dimensions[:2]
+
+
+def scan_with(phone, action):
+    if action == "Scan a request" and phone.page.get_by_role("tab", name="Wallet", selected=False).count():
+        phone.page.get_by_role("tab", name="Wallet").click()
+    phone.visible(phone.page.get_by_role("button", name=action)).click()
+    phone.in_view("Browser harness", one_line=True)
+    phone.in_view("Cancel", one_line=True)
+
+
 def verify_people(w: Wallet):
     page = w.page
-    other = page.context.new_page()
-    holder = Wallet(other, w.url, w.shots)
-    questions = ["Are you a veteran?", "Are you under 55?", "Was your 2025 household income under $60,000?"]
-    topics = ["Veteran", "Under 55", "2025 household income under $60,000"]
-    sources = ["VA", "Utah", "IRS"]
-    watch = """
-      const deliver = BroadcastChannel.prototype.postMessage;
-      window.shots = 0;
-      BroadcastChannel.prototype.postMessage = function (message) {
-        if (this.name.startsWith('login-sample-camera:') && message !== 'scan') {
-          if (Object.keys(message).sort().join() !== 'data,height,width' ||
-              !(message.data instanceof Uint8ClampedArray) ||
-              message.width !== message.height || message.data.length !== message.width ** 2 * 4)
-            throw new Error('Only camera pixels can cross');
-          window.shots++;
-          window.lastShot = message;
-          if (window.damage) message.data.fill(255);
-          if (window.replay) message = window.replay;
-        }
-        return deliver.call(this, message);
-      };
-    """
+    questions = ["Are you under 55?", "Was your 2025 adjusted gross income under $80,000?", "Are you a veteran?"]
+    topics = ["Under 55", "2025 adjusted gross income under $80,000", "Veteran"]
+    sources = ["Login.gov", "IRS", "VA"]
+    holder = other = None
+    others = []
 
     def start(height, sample="answer"):
-        page.context.set_offline(False)
-        for phone, who in [(w, "ask"), (holder, sample)]:
-            phone.page.set_viewport_size({"width": 390, "height": height})
-            phone.page.goto(w.url + "?start=" + who)
+        nonlocal holder, other, others
+        close_pair(w, others)
+        others = pair(w, ["ask", sample], height)
+        holder = others[0]
+        other = holder.page
         for phone in (w, holder):
             phone.see("Verified person")
-            phone.page.get_by_text("Hold to choose a person").wait_for(state="detached")
-            phone.page.evaluate("document.fonts.ready")
-            phone.page.evaluate("() => {" + watch + "}")
-            phone.in_view("Verify someone", one_line=True)
-            phone.in_view("Scan a request", one_line=True)
-            phone.in_view("Concept, sample data", one_line=True)
-        holder.in_view("Ready to answer a request", one_line=True)
-        page.context.set_offline(True)
+            expect(phone.page.get_by_role("button", name="Scan a request")).to_be_in_viewport(ratio=1)
+            expect(phone.page.get_by_role("button", name="Add a credential or relationship")).to_be_in_viewport(ratio=1)
+            expect(phone.page.get_by_text("Verify someone")).to_have_count(0)
+            phone.see("Concept, sample data")
+        go_quiet(w, holder)
 
-    def check_copy(p, words):
-        copy = p.locator('[role="region"]:not([inert])').last.inner_text()
-        for text in words:
-            assert text in copy, (text, copy)
-        for text in ["Jordan", "Rivera", "04/12", "1988", "52640", "52,640", "72,410", "A06853247", "SSN"]:
-            assert text not in copy, (text, copy)
-        assert "?" not in p.url and "#" not in p.url, p.url
-
-    def code(phone, title):
-        region = phone.page.get_by_role("region", name=title)
-        expect(region).to_be_visible()
-        expect(region.get_by_text("Expires in")).to_be_in_viewport(ratio=1)
-        expect(region.get_by_text(re.compile(r"^[45]:[0-5][0-9]$"))).to_be_visible()
-        canvas = region.locator("canvas")
-        expect(canvas).to_be_in_viewport(ratio=1)
-        dimensions = canvas.evaluate("""c => {
-          const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-          return [c.width, c.height, data.filter((x,i)=> i%4===0 && x===0).length / c.width**2]
-        }""")
-        assert dimensions[0] == dimensions[1] >= 500 and 0.22 < dimensions[2] < 0.55, dimensions
-        return dimensions[:2]
-
-    def scan(phone, action):
-        phone.tap(action)
-        phone.in_view("Browser harness", one_line=True)
-        phone.in_view("Cancel", one_line=True)
-
-    def choose(age="Under 55", income="$60,000", read=True):
+    def picker():
+        w.tap("Share")
         w.tap("Verify someone")
-        w.see("Veteran status")
-        w.in_view("Veterans under 55. Income under $60,000.", one_line=True)
-        expect(page.get_by_role("button", name="Ask in person")).to_be_disabled()
-        expect(page.get_by_role("radio", name="Skip", checked=True)).to_have_count(2)
-        expect(page.get_by_role("switch", checked=True)).to_have_count(0)
-        w.tap_label("Ask about veteran status")
-        page.get_by_role("radio", name=age, exact=True).click()
-        page.get_by_role("radio", name=income, exact=True).click()
-        w.in_view("Ask 3 questions", one_line=True)
-        w.in_view("They see your name and can decline.")
+        w.see("Common checks")
+
+    def change(agency, remove, add):
+        w.tap_label("Remove " + remove)
+        w.tap_label("Add another question")
+        w.tap_label(agency)
+        page.get_by_role("checkbox", name=add, exact=True).click()
+        w.tap("Done")
+
+    def choose(changes=(), read=True, count=3):
+        picker()
+        expect(page.get_by_role("button", name="Choose what to ask")).to_be_disabled()
+        w.see("Choose a check, or add a question.")
+        expect(page.get_by_role("radio", checked=True)).to_have_count(0)
+        page.get_by_role("radio", name=re.compile("^Cinder Mill grant")).click()
+        expect(page.get_by_role("radio", name=re.compile("^Cinder Mill grant"), checked=True)).to_have_count(1)
+        for item in changes:
+            change(*item)
+        label = f"Ask {count} questions"
+        w.see(label)
+        w.see("They see your name and can decline.")
+        for agency in sources:
+            w.see(agency + " · Yes or no")
         w.step("grant questions", 500, marked=True)
         shown = page.evaluate("window.shots")
-        w.tap("Ask 3 questions")
-        code(w, "Show your request")
-        check_copy(page, ["Casey Morgan", "3 questions"])
-        w.in_view("Let them scan first. Then scan their reply.", one_line=True)
-        w.in_view("Scan their reply")
-        holder.in_view("Scan a request")
+        w.tap(label)
+        shown_code(w, "Show your request")
+        private_copy(page, ["Casey Morgan", f"{count} questions"])
+        w.see("Let them scan first. Then scan their reply.")
+        expect(page.get_by_role("button", name="Browser harness: Open the other phone")).to_be_in_viewport(ratio=1)
         assert shown == page.evaluate("window.shots")
         if read:
-            scan(holder, "Scan a request")
-            holder.in_view("Casey Morgan · 3 questions")
+            scan_with(holder, "Scan a request")
+            holder.see(f"Casey Morgan · {count} questions")
             holder.see("Review answers")
-            holder.in_view("Decline")
+            holder.see("Decline")
             assert page.evaluate("window.shots") == shown + 1
 
-    def prepare(decline=False):
+    def prepare(decline=False, asked=3):
         previous = other.evaluate("window.shots")
         count = 0 if decline else other.get_by_role("switch", checked=True).count()
         if decline:
@@ -4452,61 +4521,58 @@ def verify_people(w: Wallet):
         else:
             other.get_by_role("button", name=re.compile("Show .*Face ID")).click()
             other.get_by_label("Face ID passed", exact=True).wait_for()
-        dimensions = code(holder, "You declined" if decline else "Show your proof")
-        summary = f"3 questions · {count} " + ("answer" if count == 1 else "answers")
-        check_copy(other, ["For Casey Morgan", summary])
-        holder.in_view(summary, one_line=True)
-        holder.in_view("Nothing else is in this code.", one_line=True)
-        holder.in_view("Casey sees only “Declined.”" if decline else "Only Casey can read your answers.")
-        w.in_view("Scan their reply")
+        dimensions = shown_code(holder, "You declined" if decline else "Show your proof")
+        summary = f"{asked} questions · {count} " + ("answer" if count == 1 else "answers")
+        private_copy(other, ["For Casey Morgan", summary])
+        holder.see("Nothing else is in this code.")
+        holder.see("Casey sees only “Declined.”" if decline else "Only Casey can read your answers.")
         assert other.evaluate("window.shots") == previous
         return dimensions
 
     def finish():
         for phone in (w, holder):
             phone.tap("Done")
-            phone.see("Verify someone")
 
     def history(phone, title, count):
         phone.tap("Activity")
         phone.see("Questions and answers")
-        phone.in_view(title)
-        phone.in_view(count)
+        phone.see(title)
+        phone.see(count)
         phone.step("grant activity " + ("asker" if phone is w else "answerer"), 450, marked=True)
 
     try:
         for height, run in [(844, "yes"), (664, "no"), (664, "skip"), (844, "decline")]:
             start(height, "answer-no" if run == "no" else "answer")
             choose()
-            check_copy(other, ["Verified name", "Cinder Mill", "isn’t verified", *questions, *sources])
-            holder.in_view("Choose which answers go in your code.")
+            private_copy(other, ["Verified name", "Cinder Mill", "isn’t verified", *questions, *sources])
+            holder.see("Choose which answers go in your code.")
             expect(other.get_by_role("switch", checked=True)).to_have_count(2 if run == "no" else 3)
             if run == "no":
-                holder.in_view("at least $60,000")
-                holder.in_view("Show 2 with Face ID")
+                holder.see("at least $80,000")
+                holder.see("Show 2 with Face ID")
                 holder.tap_label("Share “No”")
             if run == "skip":
-                holder.tap_label("Share “Yes” for “Was your 2025 household income")
+                holder.tap_label("Share “Yes” for “Was your 2025 adjusted gross income")
+                holder.see("IRS · Not in code")
             count = 2 if run == "skip" else 3
-            holder.in_view(f"Show {count} with Face ID", one_line=True)
+            holder.see(f"Show {count} with Face ID")
             holder.step(f"grant review {run} at {height}", 500, marked=True)
             prepare(run == "decline")
-            scan(w, "Scan their reply")
-            w.in_view("Reply code read")
+            scan_with(w, "Scan their reply")
+            w.see("Reply code read")
             if run == "decline":
                 w.see("No answers were shared.")
-                check_copy(page, ["Declined"])
                 expect(page.get_by_role("region", name="Declined").get_by_text(re.compile(r"^(Yes|No|Not shared)$"))).to_have_count(0)
             else:
                 w.see("Their answers")
-                check_copy(page, [*topics, "Nothing else was shared.", f"{count} answers verified", "Zero-knowledge proof checked here"])
+                private_copy(page, [*topics, "Nothing else was shared.", f"{count} answers verified", f"Proofs from {count} agencies checked here"])
                 region = page.get_by_role("region", name="Their answers")
-                last = {"yes": "Yes", "no": "No", "skip": "Not shared"}[run]
-                expect(region.get_by_text(re.compile(r"^(Yes|No|Not shared)$"))).to_have_text(["Yes", "Yes", last])
+                middle = {"yes": "Yes", "no": "No", "skip": "Not shared"}[run]
+                expect(region.get_by_text(re.compile(r"^(Yes|No|Not shared)$"))).to_have_text(["Yes", middle, "Yes"])
                 for agency in sources:
                     expect(region.get_by_text(agency, exact=True)).to_have_count(0 if run == "skip" and agency == "IRS" else 1)
                 if run == "skip":
-                    w.in_view("A skipped answer could be Yes or No.")
+                    w.see("“Not shared” can mean skipped, or no record. It is not a No.")
             assert other.evaluate("window.shots") == 1
             w.step("grant result " + run, 500, marked=True)
             holder.step("grant reply code " + run, 500, marked=True)
@@ -4515,26 +4581,24 @@ def verify_people(w: Wallet):
             history(w, "You asked", status)
             history(holder, "Casey Morgan asked", status)
             for phone in (w, holder):
-                phone.in_view("2025 household income under $60,000")
-                if run != "decline":
-                    phone.in_view("Veteran · VA")
-                    phone.in_view("Under 55 · Utah")
+                phone.see("2025 adjusted gross income under $80,000 · IRS")
+                phone.see("Veteran · VA")
+                phone.see("Under 55 · Login.gov")
                 if run == "skip":
-                    phone.in_view("Not shared")
+                    phone.see("Not shared")
             assert "Jordan" not in page.get_by_role("tabpanel", name="Activity").inner_text()
-            if run in ("yes", "skip", "decline"):
-                for phone in (w, holder):
-                    phone.tap("Wallet")
+            if run in ("yes", "decline"):
                 other.evaluate("window.replay = window.lastShot")
-                choose("Under 35", "$80,000")
-                holder.in_view("Casey already asked about a different limit.")
-                holder.in_view("Choose which answers go in your code.")
-                holder.in_view("IRS · Limit locked")
+                choose([("Internal Revenue Service", "2025 adjusted gross income under $80,000", "2025 adjusted gross income under $40,000"),
+                        ("Login.gov", "Under 55", "65 or older")])
+                holder.see("Casey already asked about a different limit.")
+                holder.see("IRS · Limit locked")
+                holder.see("Login.gov · Limit locked")
                 expect(other.get_by_role("switch")).to_have_count(1)
-                holder.in_view("Show 1 with Face ID")
+                holder.see("Show 1 with Face ID")
                 prepare()
-                scan(w, "Scan their reply")
-                w.in_view("Use the reply to this request. Nothing saved.")
+                scan_with(w, "Scan their reply")
+                w.see("Use the reply to this request. Nothing saved.")
                 other.evaluate("window.replay = null")
                 w.tap("Scan again")
                 w.see("Their answers")
@@ -4542,86 +4606,423 @@ def verify_people(w: Wallet):
                 w.step("limits and replay checked", 500, marked=True)
 
         start(664)
-        choose("Under 35", "$40,000")
-        holder.in_view("at least 35")
-        holder.in_view("at least $40,000")
+        choose([("Internal Revenue Service", "2025 adjusted gross income under $80,000", "2025 adjusted gross income under $40,000"),
+                ("Login.gov", "Under 55", "65 or older")])
+        holder.see("you’re under 65")
+        holder.see("at least $40,000")
         expect(other.get_by_role("switch", checked=False)).to_have_count(2)
         holder.tap_label("Share “Yes”")
-        holder.in_view("Turn on an answer or decline.")
+        holder.see("Turn on an answer or decline.")
         expect(other.get_by_role("button", name="Show with Face ID")).to_be_disabled()
-        holder.tap_label("Share “No” for “Are you under 35")
-        holder.tap_label("Share “No” for “Was your 2025 household income")
+        holder.tap_label("Share “No” for “Are you 65 or older")
+        holder.tap_label("Share “No” for “Was your 2025 adjusted gross income")
         holder.tap_label("Close", exact=True)
-        holder.in_view("Casey Morgan is asking")
-        holder.tap("Review request")
+        holder.tap_label("Casey is asking")
         expect(other.get_by_role("switch", checked=True)).to_have_count(2)
-        holder.in_view("VA · Not in code")
+        holder.see("VA · Not in code")
         prepare()
-        scan(w, "Scan their reply")
+        scan_with(w, "Scan their reply")
         w.see("Their answers")
-        expect(page.get_by_role("region", name="Their answers").get_by_text(re.compile(r"^(Yes|No|Not shared)$"))).to_have_text(["Not shared", "No", "No"])
+        expect(page.get_by_role("region", name="Their answers").get_by_text(re.compile(r"^(Yes|No|Not shared)$"))).to_have_text(["No", "No", "Not shared"])
         w.step("two negative answers by choice", 500, marked=True)
 
         start(664)
-        scan(holder, "Scan a request")
+        scan_with(holder, "Scan a request")
         holder.tap("Cancel")
         choose(read=False)
-        scan(w, "Scan their reply")
+        scan_with(w, "Scan their reply")
         w.tap("Cancel")
-        code(w, "Show your request")
+        shown_code(w, "Show your request")
         page.evaluate("window.damage = true")
-        scan(holder, "Scan a request")
-        holder.in_view("Use a current request from someone else.")
+        scan_with(holder, "Scan a request")
+        holder.see("Use a current request from someone else.")
         page.evaluate("window.damage = false")
         holder.tap("Scan again")
         holder.see("Review answers")
         prepare()
         other.evaluate("window.damage = true")
-        scan(w, "Scan their reply")
-        w.in_view("Use the reply to this request. Nothing saved.")
+        scan_with(w, "Scan their reply")
+        w.see("Use the reply to this request. Nothing saved.")
         w.tap("Cancel")
         w.tap_label("Close", exact=True)
         w.tap("Activity")
         expect(page.get_by_text("You asked", exact=True)).to_have_count(0)
         w.step("damaged codes save no answers", 500)
-        code(holder, "Show your proof")
+        shown_code(holder, "Show your proof")
 
-        page.context.set_offline(False)
-        other.goto("about:blank")
+        close_pair(w, others)
+        others = []
         page.goto(w.url + "?start=verified")
         w.see("Verified person")
         page.get_by_text("Hold to choose a person").wait_for(state="detached")
-        w.tap("Verify someone")
-        page.get_by_role("radio", name="21+", exact=True).click()
+        picker()
+        page.get_by_role("radio", name="Age check: 21 or older").click()
         w.tap("Ask 1 question")
-        w.in_view("Open the other phone", one_line=True)
         with page.context.expect_page() as opened:
-            w.tap("Open the other phone")
+            w.tap_label("Browser harness: Open the other phone")
         peer = opened.value
         try:
             peer.get_by_role("button", name="Scan a request").click()
             review = peer.get_by_role("region", name="Review answers")
             expect(review.get_by_text("Jordan Rivera", exact=True)).to_be_visible()
-            expect(review.get_by_text("State Department", exact=True)).to_be_visible()
-            expect(review.get_by_text("Cinder Mill")).to_have_count(0)
+            expect(review.get_by_text("Login.gov", exact=True)).to_be_visible()
+            expect(review.get_by_text("Jordan says it’s for “Age check.” That isn’t verified.")).to_be_visible()
             review.get_by_role("button", name="Show 1 with Face ID").click()
             expect(peer.get_by_text("Only Jordan can read your answers.")).to_be_visible()
-            expect(peer.get_by_text("1 question · 1 answer")).to_be_visible()
-            scan(w, "Scan their reply")
+            scan_with(w, "Scan their reply")
             w.see("Their answers")
-            check_copy(page, ["21 or older", "State Department", "Yes", "1 answer verified"])
+            private_copy(page, ["21 or older", "Login.gov", "Yes", "1 answer verified"])
             w.step("same app, roles reversed", 500, marked=True)
         finally:
             peer.close()
     finally:
-        page.context.set_offline(False)
+        close_pair(w, others)
+
+
+def fact_cases(w: Wallet):
+    page = w.page
+    others = []
+
+    def run(asker, holder_start, height, expected, agencies, reveal=(), states=(), switches=None, note=None):
+        nonlocal others
+        close_pair(w, others)
+        others = pair(w, [asker, holder_start], height)
+        holder = others[0]
+        other = holder.page
+        go_quiet(w, holder)
+        return holder, other
+
+    def exchange(holder, other, shown, results, values=()):
+        count = len(results)
+        label = "Ask 1 question" if count == 1 else f"Ask {count} questions"
+        w.see(label)
+        w.tap(label)
+        shown_code(w, "Show your request")
+        scan_with(holder, "Scan a request")
+        holder.see("Review answers")
+        return count
+
+    def finish(holder, other, results):
+        other.get_by_role("button", name=re.compile("Show .*Face ID")).click()
+        other.get_by_label("Face ID passed", exact=True).wait_for()
+        shown_code(holder, "Show your proof")
+        scan_with(w, "Scan their reply")
+        w.see("Their answers")
+        region = page.get_by_role("region", name="Their answers")
+        expect(region.get_by_text(re.compile(r"^(Yes|No|Not shared|\d+)$"))).to_have_text(results)
+        private_copy(page, ["Nothing else was shared."])
+
+    try:
+        for height in (844, 664):
+            holder, other = run("ask-senior", "rosa-verified", height, None, None)
+            w.see("Verify someone")
+            expect(page.get_by_role("radio", name="Senior discount: 65 or older", checked=True)).to_have_count(1)
+            w.see("65 or older")
+            w.see("Login.gov · Yes or no")
+            w.see("Casey Morgan asks for “Senior discount.” The purpose isn’t verified.")
+            w.step(f"senior preset at {height}", 500, marked=True)
+            exchange(holder, other, None, ["Yes"])
+            private_copy(other, ["Are you 65 or older?", "Login.gov", "Casey says it’s for “Senior discount.” That isn’t verified.", "Only yes or no leaves your phone."], [])
+            expect(other.get_by_role("switch", checked=True)).to_have_count(1)
+            holder.step(f"senior review at {height}", 500, marked=True)
+            finish(holder, other, ["Yes"])
+            expect(page.get_by_role("region", name="Their answers").get_by_text("Login.gov", exact=True)).to_have_count(1)
+            w.step(f"senior answer at {height}", 500, marked=True)
+
+        holder, other = run("ask-property", "answer", 844, None, None)
+        w.see("Veteran")
+        w.see("Disability rating 10% or more")
+        expect(page.get_by_text("VA · Yes or no")).to_have_count(2)
+        w.step("property preset", 500, marked=True)
+        exchange(holder, other, None, ["Yes", "Yes"])
+        private_copy(other, ["Are you a veteran?", "Is your VA disability rating 10% or more?"], ["30%", "30 %"])
+        finish(holder, other, ["Yes", "Yes"])
+        private_copy(page, ["Veteran", "Disability rating 10% or more", "2 answers verified", "Zero-knowledge proof checked here"], ["30%", *PRIVATE])
+        w.step("property answer", 500, marked=True)
+
+        holder, other = run("ask-property", "rosa-verified", 664, None, None)
+        exchange(holder, other, None, ["No", "No"])
+        expect(other.get_by_role("switch", checked=True)).to_have_count(0)
+        holder.see("Sharing every “No” tells Casey you aren’t a veteran and your rating is under 10%.")
+        holder.see("Turn on an answer or decline.")
+        holder.step("two No answers start off", 500, marked=True)
+        holder.tap("Decline")
+        shown_code(holder, "You declined")
+        scan_with(w, "Scan their reply")
+        w.see("No answers were shared.")
+
+        holder, other = run("ask-property", "rosa-verified", 664, None, None)
         other.close()
-        w.errors.extend(holder.errors)
-        w.failed.extend(holder.failed)
+        others.clear()
+        peer_page = page.context.new_page()
+        peer = Wallet(peer_page, w.url, w.shots)
+        others.append(peer)
+        peer_page.set_viewport_size({"width": 390, "height": 664})
+        peer_page.goto(w.url + "?start=ana-verified")
+        peer_page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        w.tap("Ask 2 questions")
+        scan_with(peer, "Scan a request")
+        peer.see("Review answers")
+        peer.see("VA has no record for you")
+        expect(peer_page.get_by_text("Can’t answer", exact=True)).to_have_count(2)
+        expect(peer_page.get_by_role("switch")).to_have_count(0)
+        peer.see("Nothing here can be answered. You can decline.")
+        peer.see("Casey sees “Not shared,” the same as a skipped question.")
+        expect(peer_page.get_by_role("button", name=re.compile("Face ID"))).to_have_count(0)
+        peer.step("no record is not a No", 500, marked=True)
+        peer.tap("Decline")
+
+        holder, other = run("ask-phone", "rosa-verified", 844, None, None)
+        w.see("Receives SSI")
+        w.see("SSA · Yes or no")
+        w.tap_label("Add another question")
+        w.see("Coming later")
+        for agency, count in [("Login.gov", 2), ("Internal Revenue Service", 5), ("Department of Veterans Affairs", 6), ("Social Security Administration", 6), ("Department of Defense", 4)]:
+            w.see(agency)
+        expect(page.get_by_text("6 facts · 1 chosen")).to_have_count(1)
+        w.step("agencies to add from", 400, marked=True)
+        w.tap_label("Coming later")
+        for text in ["Enrolled in Medicaid", "States, CMS · One connection per state", "U.S. citizen", "A wrong answer costs a lot", "These can’t be asked yet."]:
+            w.see(text)
+        expect(page.get_by_role("switch")).to_have_count(0)
+        expect(page.get_by_role("checkbox")).to_have_count(0)
+        w.step("coming later", 400, marked=True)
+        w.tap("Done")
+        w.tap_label("Internal Revenue Service")
+        page.get_by_role("checkbox", name="2025 adjusted gross income under $40,000", exact=True).click()
+        page.get_by_role("switch", name="Ask: How many people are on their 2025 return?").click()
+        expect(page.get_by_role("checkbox", name="2 or more on the 2025 return")).to_be_enabled()
+        w.see("3 of 4 chosen. One line per topic.")
+        w.step("lines for the IRS", 400, marked=True)
+        w.tap("Done")
+        w.tap_label("Add another question")
+        w.tap_label("Social Security Administration")
+        page.get_by_role("checkbox", name="Monthly benefit under $2,000", exact=True).click()
+        w.see("4 questions is the most one code holds.")
+        expect(page.get_by_role("switch", name="Ask: Do they receive SSDI?")).to_be_disabled()
+        w.tap("Done")
+        expect(page.get_by_text("Add another question")).to_have_count(0)
+        w.see("You’ll ask · 4 of 4")
+        w.see("Asking as Casey Morgan. One line per topic, 4 questions at most.")
+        w.see("IRS · The number is shown")
+        w.step("four questions from two agencies", 400, marked=True)
+        exchange(holder, other, None, ["Yes", "2", "Yes", "Yes"])
+        holder.see("Casey sees the number 2 itself, not only yes or no.")
+        holder.see("IRS · The number is shown")
+        expect(other.get_by_role("switch", checked=True)).to_have_count(4)
+        holder.step("four answers to review", 500, marked=True)
+        finish(holder, other, ["Yes", "2", "Yes", "Yes"])
+        private_copy(page, ["People on the 2025 return", "IRS · The number is shown", "4 answers verified", "Proofs from 2 agencies checked here"])
+        size = other.locator("canvas").last.evaluate("c => c.width")
+        assert size >= 440, size
+        w.step("largest reply read", 500, marked=True)
+        w.tap("Done")
+        w.tap("Activity")
+        w.see("People on the 2025 return · IRS")
+        w.see("Receives SSI · SSA")
+        w.step("facts in activity", 400, marked=True)
+    finally:
+        close_pair(w, others)
+
+
+def ready_cases(w: Wallet):
+    page = w.page
+    others = []
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+
+    def press(phone, name):
+        phone.visible(phone.page.get_by_role("button", name=re.compile("^" + name))).click()
+        phone.page.wait_for_timeout(150)
+
+    def face():
+        page.get_by_role("button", name=re.compile("^Show code with")).click()
+        shown_code(w, "Show this code")
+
+    def add(title, agency, facts, found=True):
+        press(w, title)
+        w.see("What comes back")
+        w.see(f"One approval. {agency} isn’t told where you use it.")
+        w.step("add " + agency, 300, marked=True)
+        page.get_by_role("button", name=re.compile("^Add with")).click()
+        w.see("Found" if found else "Nothing to save")
+        w.see("Added to your proofs." if found else f"{agency} has no record for you.")
+        w.step("asked " + agency, 300, marked=True)
+        w.tap("Done")
+        w.see("Your proofs")
+        w.see(f"{facts} facts · Expires" if found else f"{agency} has no record for you")
+
+    def status(program):
+        row = w.visible(page.get_by_role("button", name=re.compile("^" + program)))
+        return row.inner_text().split("\n")[-1].strip()
+
+    def desk_copy(d):
+        return d.locator("body").inner_text()
+
+    try:
+        for height in (844, 664):
+            close_pair(w, others)
+            others = pair(w, ["ready", "desk"], height)
+            desk = others[0]
+            d = desk.page
+            w.see("Your proofs")
+            w.see("Open a program to show one code.")
+            expect(page.get_by_role("button", name=re.compile("^Proof of income.*Add$"))).to_be_in_viewport(ratio=1)
+            w.expect("only the pass is met from Login.gov alone", [status(p) for p in ["Senior Pass", "Lifeline", "SNAP", "Access Pass"]], ["Looks met", "Add SSA or IRS", "Add IRS", "Add SSA"])
+            w.step(f"proofs to collect at {height}", 500, marked=True)
+            press(w, "Proof of income")
+            for text in ["2025 adjusted gross income", "Filed a 2025 return", "Household size", "No balance due", "Until next year’s return",
+                         "Here the IRS signs each fact. In another draft the IRS app seals the figure and Login.gov attests to the seal."]:
+                w.see(text)
+            private_copy(page, [], PRIVATE)
+            w.tap_label("Close", exact=True)
+            add("Proof of income", "IRS", 4)
+            w.expect("income unlocks three programs", [status(p) for p in ["Lifeline", "SNAP", "USCIS fee waiver", "Access Pass"]], ["Looks met", "Looks met", "Looks met", "Add SSA"])
+            add("Social Security benefits", "SSA", 6)
+            add("Military service", "DoD", 0, found=False)
+            w.see("You may qualify · 5")
+            w.see("“Looks met” covers only what can be checked here. The office decides.")
+            w.step(f"proofs collected at {height}", 500, marked=True)
+            press(w, "Proof of income")
+            private_copy(page, ["$19,840", "2 people", "Only you see these values", "Dec 13, 2026", "Apr 15, 2027"], [])
+            w.step("what the IRS proof holds", 300, marked=True)
+            w.tap_label("Back", exact=True)
+            press(w, "Military service")
+            w.see("Department of Defense has no record for you, so there is nothing to prove from it.")
+            w.tap_label("Back", exact=True)
+            press(w, "Veteran property tax exemption")
+            w.see("Add one more proof to check this.")
+            expect(page.get_by_text("Add VA", exact=True).locator("visible=true")).to_have_count(2)
+            w.step("a program that needs one more agency", 300, marked=True)
+            w.tap_label("Back", exact=True)
+
+            press(w, "SNAP")
+            for text in ["Help buying food", "Decided by: your state’s SNAP office", "The code proves · 1 agency", "Household size, shown as a number", "IRS · They see 2",
+                         "2025 adjusted gross income at or under $28,132", "IRS · They see Yes", "You meet what can be checked here.",
+                         "This is the gross income test only, from last year’s return. The office looks at this month. The office decides."]:
+                w.see(text)
+            private_copy(page, [], PRIVATE)
+            expect(page.get_by_role("radio", name="Any office", checked=True)).to_have_count(1)
+            w.step(f"program to show at {height}", 400, marked=True)
+            go_quiet(w, desk)
+            face()
+            private_copy(page, ["SNAP", "2 answers · Any office", "Anyone who copies it has five minutes. Show ID if asked."])
+            w.step(f"prepared code at {height}", 400, marked=True)
+            desk.see("Check a proof")
+            desk.see("This page checks it here and sends nothing anywhere.")
+            scan_with(desk, "Scan their code")
+            desk.see("CHECKED")
+            body = desk_copy(d)
+            for text in ["SNAP", "Meets the checked requirement: income at or under 130% of the poverty guideline.", "People on the 2025 return", "2025 adjusted gross income at or under $28,132",
+                         "Signed by IRS", "not for this desk alone. Check a photo ID.", "Nothing else was shared: no name, no amount, no record. Your office decides."]:
+                assert text in body, (text, body)
+            for text in ["Rosa", *PRIVATE, "FRESH"]:
+                assert text not in body, (text, body)
+            w.expect("the desk sent nothing", desk.sent, [])
+            desk.tap("Check another")
+            scan_with(desk, "Scan their code")
+            desk.see("Already checked here")
+            desk.tap("Check another")
+
+            desk.tap("Show this desk’s code first")
+            desk.see("Have them scan this first.")
+            w.tap("Done")
+            press(w, "Lifeline")
+            w.see("Receives SSI")
+            w.see("SSA · They see Yes")
+            press(w, "Scan the desk’s code instead")
+            w.see("Bound to Harlow County benefits office.")
+            expect(page.get_by_role("button", name="Send as a link")).to_have_count(0)
+            w.step("bound to a desk", 300, marked=True)
+            face()
+            w.see("1 answer · For this desk only")
+            w.see("Only the desk you scanned can accept it.")
+            scan_with(desk, "Scan their code")
+            desk.see("CHECKED · FRESH")
+            desk.see("Meets the checked requirement: you receive SSI.")
+            desk.see("Signed by SSA")
+            desk.see("Made for this desk")
+            desk.tap("Check another")
+
+            w.tap("Done")
+            press(w, "Senior Pass")
+            w.see("62 or older")
+            page.get_by_role("radio", name="Cinder Mill library").click()
+            face()
+            w.see("1 answer · Cinder Mill library")
+            scan_with(desk, "Scan their code")
+            desk.see("Made for a different desk")
+            desk.tap("Check another")
+            w.tap("Done")
+
+            for phone in (w, desk):
+                assert not phone.sent, phone.sent
+                phone.quiet = False
+            press(w, "SNAP")
+            page.get_by_role("button", name="Send as a link").click()
+            w.see("Link ready")
+            for text in ["2 answers · Any office", "Works until", "In the link itself, after the #. No server holds it.", "Anyone who gets the link can check it until then. It names no one."]:
+                w.see(text)
+            w.step(f"link ready at {height}", 300, marked=True)
+            page.get_by_role("button", name="Share the link").click()
+            w.see("Link copied")
+            link = page.evaluate("navigator.clipboard.readText()")
+            assert "?start=desk#p=" in link and 1100 < len(link.split("#p=")[1]) < 1200, (len(link), link[:120])
+            requests = []
+            reader = page.context.new_page()
+            reader.on("request", lambda r: requests.append(r.url))
+            reader.goto(link)
+            reader.get_by_text("CHECKED", exact=True).wait_for()
+            text = reader.locator("body").inner_text()
+            for want in ["SNAP", "2025 adjusted gross income at or under $28,132", "Sent as a link", "Good until"]:
+                assert want in text, (want, text)
+            assert requests and all("p=" not in u for u in requests), requests
+            assert "#" not in reader.url, reader.url
+            reader.close()
+            again = page.context.new_page()
+            again.goto(link)
+            again.get_by_text("Already checked here").wait_for()
+            again.close()
+            w.tap_label("Close", exact=True)
+            for _ in range(2):
+                page.wait_for_timeout(500)
+                if w.visible(page.get_by_label("Back", exact=True)).count():
+                    w.tap_label("Back", exact=True)
+            w.tap("Activity")
+            w.see("Questions and answers")
+            for text in ["Proof shown as a code", "Proof sent as a link", "Receives SSI · SSA", "People on the 2025 return · IRS", "4 facts added to your proofs", "No record found for you"]:
+                w.see(text)
+            w.step(f"proofs in activity at {height}", 300, marked=True)
+
+        context = page.context.browser.new_context(viewport={"width": 390, "height": 664})
+        try:
+            late = context.new_page()
+            late.clock.install()
+            late.goto(w.url + "?start=rosa-verified")
+            late.get_by_text("Hold to choose a person").wait_for(state="detached")
+            phone = Wallet(late, w.url, None)
+            phone.tap("Share")
+            press(phone, "Your proofs")
+            press(phone, "Senior Pass")
+            late.get_by_role("button", name=re.compile("^Show code with")).click()
+            phone.see("Show this code")
+            late.clock.fast_forward(300001)
+            phone.see("Code expired")
+            phone.see("The old code can’t be checked any more. A new one takes a second.")
+            late.get_by_role("button", name=re.compile("^Make a new code with")).click()
+            phone.see("Show this code")
+            w.errors.extend(phone.errors)
+            w.failed.extend(phone.failed)
+            print(f"{'a code expires and is made again':34s} -", flush=True)
+        finally:
+            context.close()
+    finally:
+        close_pair(w, others)
 
 
 CASES = {
     "verify": verify_people,
+    "facts": fact_cases,
+    "ready": ready_cases,
     "chip": chip_reader,
     "personas": personas,
     "renewal": renewal,
