@@ -44,7 +44,7 @@
 </main>
 <script type="module">
   import { personClient } from '../client.mjs';
-  import { $, ask, cap, choices, connect, drawable, el, fill, put, row, signedIn, STATES, top, when } from '../page.mjs';
+  import { $, ask, cap, choices, connect, drawable, el, fill, put, row, shared, signedIn, STATES, top, when } from '../page.mjs';
 
   const api = await connect();
   $('nav').replaceWith(...top('person', api));
@@ -106,7 +106,7 @@
       r.code ? [el('div', { className: 'code', textContent: r.code }), el('div', { className: 'sub', textContent: `Give this code to the person you chose. It works for one person, until ${when(r.expires_at)}.` })] : null,
       el('span', { className: `state ${r.state}`, textContent: STATES[r.state] }),
     )));
-    const waiting = localStorage.getItem('delegate:code');
+    const waiting = shared.get('code');
     Object.assign($('paste'), { hidden: !waiting, textContent: `Use ${waiting}, from the first page` });
   }
 
@@ -114,7 +114,7 @@
     try {
       drawRequest(await client.open(code));
       say('said', null);
-      localStorage.removeItem('delegate:code');
+      shared.drop('code');
       $('code').value = '';
     } catch (e) {
       say('said', e.message);
@@ -122,7 +122,7 @@
     refresh();
   };
   $('open').addEventListener('click', () => open($('code').value));
-  $('paste').addEventListener('click', () => open(localStorage.getItem('delegate:code')));
+  $('paste').addEventListener('click', () => open(shared.get('code')));
   $('form').addEventListener('change', drawStart);
   $('start').addEventListener('click', async () => {
     const { agency, form } = forms[$('form').value];

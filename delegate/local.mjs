@@ -17,6 +17,15 @@ function forgetful() {
   return { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => void kept.set(key, value), removeItem: (key) => void kept.delete(key) };
 }
 
+/** A browser can refuse a page its storage by throwing the moment the page reaches for it. */
+function own() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 function usable(storage) {
   try {
     storage.setItem('delegate:probe', '1');
@@ -31,7 +40,7 @@ function usable(storage) {
  * Returns `fetcher`, which answers what `fetch` would have asked a running service, and `reset`, which forgets everything.
  * `storage` and `locks` are the browser's own unless a test hands in others.
  */
-export async function localService({ storage = globalThis.localStorage, locks = globalThis.navigator?.locks, now = Date.now } = {}) {
+export async function localService({ storage = own(), locks = globalThis.navigator?.locks, now = Date.now } = {}) {
   const forgets = !storage || !usable(storage);
   const kept = forgets ? forgetful() : storage;
   // One request at a time, across every tab that shares the storage, so two pages cannot write over each other.

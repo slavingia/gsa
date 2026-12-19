@@ -34,12 +34,11 @@
 <script type="module">
   import { agencyClient } from '../../delegate/client.mjs';
   import { readStatement } from '../../delegate/keys.mjs';
-  import { $, ask, cap, connect, el, fill, pageURL, put, top } from '../../delegate/page.mjs';
+  import { $, ask, cap, connect, el, fill, pageURL, put, tab, top } from '../../delegate/page.mjs';
 
   const api = await connect();
   $('nav').replaceWith(...top('site', api));
   const [setup, directory, published] = await Promise.all(['/demo/setup', '/v1/forms', '/v1/keys'].map((path) => ask(api, path)));
-  const VISIT = 'delegate:visit';
   const did = [];
   let visit = null;
   let watching = null;
@@ -74,9 +73,9 @@
   async function arrive(token) {
     const claims = await readStatement(token, { jwk: published.keys[0], typ: 'login-acting+jwt' });
     if (!agencyOf(claims.aud) || typeof claims.exp !== 'number') throw new Error('It is not addressed to an agency this app knows');
-    const used = JSON.parse(sessionStorage.getItem('delegate:arrived') ?? '[]');
+    const used = JSON.parse(tab.get('arrived') ?? '[]');
     if (used.includes(claims.jti)) throw new Error('It was already used once');
-    sessionStorage.setItem('delegate:arrived', JSON.stringify([...used, claims.jti].slice(-40)));
+    tab.set('arrived', JSON.stringify([...used, claims.jti].slice(-40)));
     return { agency: claims.aud, appointment: claims.appointment, person: claims.sub, actor: claims.act.sub, as: claims.act.as ?? null, org: claims.act.org ?? null, details: claims.authorization_details[0] };
   }
 
@@ -87,7 +86,7 @@
     const person = nameAt(agency.id, visit.person);
     const client = clientFor(agency.id);
     const back = () => {
-      sessionStorage.removeItem(VISIT);
+      tab.drop('visit');
       location.href = pageURL('representative');
     };
     const scope = [
@@ -109,7 +108,7 @@
     );
     const over = (why) => {
       clearInterval(watching);
-      sessionStorage.removeItem(VISIT);
+      tab.drop('visit');
       $('banner').className = 'acting over';
       put($('banner'),
         el('h2', { textContent: 'No longer acting' }),
@@ -175,11 +174,11 @@
       history.replaceState(null, '', location.pathname + location.search);
       try {
         visit = await arrive(token);
-        sessionStorage.setItem(VISIT, JSON.stringify(visit));
+        tab.set('visit', JSON.stringify(visit));
       } catch (e) {
         say(`This app could not take the statement it was handed. ${e.message}. Start again from your clients on the first page.`);
       }
-    } else visit = JSON.parse(sessionStorage.getItem(VISIT) ?? 'null');
+    } else visit = JSON.parse(tab.get('visit') ?? 'null');
     if (visit) acting();
     else self();
   }

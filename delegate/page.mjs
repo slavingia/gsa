@@ -23,6 +23,19 @@ export const cap = (s) => s[0].toUpperCase() + s.slice(1);
 /** "an enrolled agent", "a certified public accountant": a designation inside a sentence. */
 export const an = (label) => `${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label.toLowerCase()}`;
 
+/**
+ * Small conveniences the pages keep in this browser, all under one prefix: `tab` for this tab, `shared` for every tab.
+ * A browser that will not keep them only loses the convenience.
+ */
+const keeping = (name) => ({
+  get: (key) => { try { return globalThis[name].getItem(`delegate:${key}`); } catch { return null; } },
+  set: (key, value) => { try { globalThis[name].setItem(`delegate:${key}`, value); } catch { /* nothing to keep it in */ } },
+  drop: (key) => { try { globalThis[name].removeItem(`delegate:${key}`); } catch { /* nothing to drop it from */ } },
+  clear: () => { try { for (const key of Object.keys(globalThis[name])) if (key.startsWith('delegate:')) globalThis[name].removeItem(key); } catch { /* nothing kept */ } },
+});
+export const tab = keeping('sessionStorage');
+export const shared = keeping('localStorage');
+
 export const when = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export const STATES = { waiting: 'Waiting for the code to be entered', opened: 'Opened, waiting for an answer', signed: 'Signed by both', declined: 'Declined', cancelled: 'Cancelled', expired: 'Expired', pending: 'Signed, waiting for the agency to record it', active: 'Active', refused: 'Not recorded', ended: 'Ended' };
@@ -58,7 +71,8 @@ export function top(current, api) {
   if (api.served) return [links];
   const over = el('button', { className: 'plain', textContent: 'Start over', onclick: async () => {
     await api.reset();
-    for (const store of [localStorage, sessionStorage]) for (const key of Object.keys(store)) if (/^(delegate:|as:|agency$)/.test(key)) store.removeItem(key);
+    shared.clear();
+    tab.clear();
     location.href = pageURL('representative');
   } });
   const words = api.forgets
@@ -72,10 +86,10 @@ export async function signedIn(api, select, people, onChange) {
   const setup = await ask(api, '/demo/setup');
   if (!setup) return null;
   fill(select, setup.people.filter((p) => people.includes(p.id)).map((p) => [p.id, p.verified ? p.name : `${p.name} (not verified)`]));
-  const remembered = sessionStorage.getItem(`as:${location.pathname}`);
+  const remembered = tab.get(`as:${location.pathname}`);
   if (remembered && people.includes(remembered)) select.value = remembered;
   const go = async () => {
-    sessionStorage.setItem(`as:${location.pathname}`, select.value);
+    tab.set(`as:${location.pathname}`, select.value);
     onChange(await ask(api, '/demo/sessions', { account: select.value }), setup);
   };
   select.addEventListener('change', go);

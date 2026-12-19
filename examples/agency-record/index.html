@@ -41,7 +41,7 @@
 <script type="module">
   import { agencyClient } from '../../delegate/client.mjs';
   import { readStatement } from '../../delegate/keys.mjs';
-  import { $, an, ask, connect, el, fill, top, when } from '../../delegate/page.mjs';
+  import { $, an, ask, connect, el, fill, tab, top, when } from '../../delegate/page.mjs';
 
   const api = await connect();
   $('nav').replaceWith(...top('agency', api));
@@ -132,10 +132,10 @@
   if (setup && directory) {
     $('unstarted').remove();
     fill($('agency'), directory.agencies.filter((a) => a.forms.some((f) => f.offered)).map((a) => [a.id, a.invented ? `${a.name} (invented)` : a.name]));
-    const remembered = sessionStorage.getItem('agency');
+    const remembered = tab.get('agency');
     if (remembered) $('agency').value = remembered;
     const choose = () => {
-      sessionStorage.setItem('agency', $('agency').value);
+      tab.set('agency', $('agency').value);
       agency = directory.agencies.find((a) => a.id === $('agency').value);
       const mine = setup.agencies.find((a) => a.id === agency.id);
       known = new Map(mine.people.map((p) => [p.sub, p.name]));

@@ -49,7 +49,7 @@
 </main>
 <script type="module">
   import { personClient } from '../../delegate/client.mjs';
-  import { $, an, ask, cap, choices, connect, drawable, el, fill, pageURL, row, signedIn, STATES, top, when } from '../../delegate/page.mjs';
+  import { $, an, ask, cap, choices, connect, drawable, el, fill, pageURL, row, shared, signedIn, STATES, top, when } from '../../delegate/page.mjs';
 
   const api = await connect();
   $('nav').replaceWith(...top('representative', api));
@@ -105,7 +105,7 @@
     const { agency, form } = forms[$('form').value];
     try {
       const asked = await client.start({ as: 'representative', agency: agency.id, form: form.id, ...(form.declares && $('declaration').checked ? { declaration: true } : {}), ...box.read() });
-      localStorage.setItem('delegate:code', asked.code);
+      shared.set('code', asked.code);
       say('said', null);
       draw();
     } catch (e) {
