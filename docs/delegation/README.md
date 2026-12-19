@@ -6,10 +6,10 @@ personal concept, not an official Login.gov or GSA product or plan. No agency, n
 Tax Commission has asked for it, reviewed it or agreed to it, and every person, organization and reference number in
 it is invented.
 
-It is built far enough to run: [`delegate/`](../../delegate/) is the service, [`openapi.yaml`](openapi.yaml) is its
-API, [`examples/representative/`](../../examples/representative/) is what a representative’s software would do,
-[`examples/agency-record/`](../../examples/agency-record/) is an agency’s side, and
-[`delegate/person/`](../../delegate/person/) stands in for the Login.gov app.
+It is built far enough to run, and [it runs in a browser with nothing behind it](https://slavingia.github.io/gsa/delegate/).
+[`delegate/`](../../delegate/) is the service and [`openapi.yaml`](openapi.yaml) is its API. Four pages are the four
+sides: [a representative](../../examples/representative/) and [the person](../../delegate/person/), who both stand in
+for the Login.gov app, [an agency’s desk](../../examples/agency-record/), and [the agency’s own app](../../examples/agency-site/).
 [What is real and what is acted](#what-is-real-and-what-is-acted) says exactly how far.
 
 ## The idea
@@ -38,14 +38,17 @@ one place, for all of them:
    decline.
 4. Login.gov sends the agency a signed statement of what the two of them signed. The agency writes it into its own
    file, or refuses. Until it is recorded nobody can act.
-5. When the representative signs in to the agency to work on the file, the agency asks Login.gov whether the
-   appointment stands at that moment, and gets a signed answer good for two minutes.
-6. The person sees everyone who acts for them at every agency in one list, sees each time it was used, and ends any of
+5. The representative’s clients are a list in the Login.gov app. They choose one and go to the agency from there. The
+   agency opens the same app the person uses, on that person’s account, with one banner on top that says who is
+   acting for whom.
+6. Before anything opens, the agency asks Login.gov whether the appointment stands at that moment, and gets a signed
+   answer good for two minutes.
+7. The person sees everyone who acts for them at every agency in one list, sees each time it was used, and ends any of
    them with one tap.
 
 **Login.gov runs the signing. The agency keeps the meaning and the record.** The IRS still decides who may practice
 before it, what Form 2848 allows and what its Centralized Authorization File says. It stops building the part that is
-the same at VA.
+the same at VA: the consent screen, the list of a professional’s clients, and a second app for professionals.
 
 ## The same two forms, everywhere
 
@@ -124,12 +127,47 @@ taxpayer keeps them, and VA’s regulation says [a new power of attorney revokes
 | Both signatures and when they were made | Whether to record the appointment, under its own reference |
 | The one list a person sees, across agencies | Its own file of who acts for whom, which stays the legal record |
 | Ending it at once, whoever ends it | Ending it for its own reasons |
+| The list of clients a representative starts from | Showing, on every screen, who is acting for whom |
 | A signed answer, each time, to “does this still stand?” | What the representative can then see and do in its systems |
-| A log of the above | Everything in the person’s file |
+| A log of the above | Everything in the person’s file, and its own log of what was done in it |
 
 A representative’s licence is the plainest case. The IRS knows a professional by a CAF number and decides who has
 authority to practice before it. Here the IRS tells Login.gov one thing, “list this person for Form 2848 as an enrolled
 agent”, and can take it back. Login.gov never sees a licence or a CAF number.
+
+## The same app, with a banner
+
+Today a professional gets a second product. The IRS has an online account for taxpayers and
+[a separate one for tax professionals](https://www.irs.gov/tax-professionals/tax-pro-account). A second product needs
+its own list of clients, its own way to move between them and its own version of every screen, and every agency that
+wants to serve representatives online has to build one.
+
+It does not have to. The appointments are at Login.gov, so the list of a representative’s clients is a screen in the
+Login.gov app. They choose a client there and go to the agency. What opens is the agency’s ordinary app, on that
+person’s account, exactly as the person would see it, with one banner at the very top:
+
+> **Dana Cruz** is acting for **Jordan Rivera**. Enrolled agent · Form 2848 · Income tax · 2025
+
+That banner is the whole of the professional product, and it is true: one person is using another’s account, with
+their permission, and everyone can see it. The agency builds no list of clients and no way to switch between them. Its
+app for professionals comes attached to the app it already has.
+
+Less to build is not nothing to build. The agency’s app has to do five things:
+
+1. **Check the statement it is handed.** It is signed by Login.gov, addressed to this agency, good for two minutes and
+   taken once.
+2. **Show the banner on every screen,** with both names from its own records. Login.gov sends identifiers.
+3. **Open only what the form covers.** The statement lists the acts, the matters and the years. Anything else in the
+   account is there and cannot be opened. What the form never allows, such as sending a refund somewhere, is not
+   offered at all.
+4. **Write both names in its own log.** “Dana Cruz, acting for Jordan Rivera, opened income tax, 2025.”
+5. **Ask again before each thing it opens.** If the person ended it a minute ago, the representative is signed out of
+   the account in front of them.
+
+One thing here can go badly wrong, so it is designed against. In the statement the subject is the person, and the one
+who signed in is `act`. An agency that read `sub` and ignored `act` would take the representative for the person. So
+this is never the token of an ordinary sign-in. It has its own type, and an agency receives one only after it has said
+that it shows who is acting.
 
 ## Privacy by construction
 
@@ -222,10 +260,12 @@ already uses.
 | `POST /v1/requests/open` | Enter a code. |
 | `POST /v1/requests/{id}/approve`, `/accept`, `/decline`, `/report` | Answer. |
 | `GET /v1/me/appointments`, `DELETE /v1/me/appointments/{id}` | The one list, and ending one. |
+| `POST /v1/me/appointments/{id}/visit` | Go to the agency for a client. Returns the statement its app opens with. |
 
-An agency that wants none of this in code could have none. A template with `records: false` is live when both have
-signed, and the invented city shows that case. How such an agency then learns who is acting is not built. The natural
-place is the sign-in itself, with `act` in the token Login.gov already sends.
+An agency whose form has `records: false` writes no code to take part in the signing: an appointment is live when both
+have signed, and the invented city shows that case. Its app still has to read the statement a representative arrives
+with. In this sketch the statement is handed over in the address of the page. In the real thing it would be the
+sign-in itself, with the same claims in the token the agency asked Login.gov for.
 
 ## States, and what stops them
 
@@ -300,12 +340,15 @@ These are questions, not conclusions. I am not a lawyer and none of this has bee
 
 | | |
 | --- | --- |
-| **Real, end to end** | The service and every rule above, with tests. The statements are signed and checked. The three pages run the whole story in a browser against it: ask, approve, record, act, end. |
-| **Acted** | Signing in. The pages pick one of seven invented people, where the app would have a Login.gov session and a face check. The agencies are invented integrations with keys made on first run, and their “own records” are a list of the same invented people. |
+| **Real, end to end** | The service and every rule above, with tests. The statements are signed and checked. The four pages run the whole story in a browser against it: ask, approve, record, go to the agency for a client, be signed out when the person ends it. |
+| **Real, with nothing running** | [On the static site](https://slavingia.github.io/gsa/delegate/) there is no service, so each page runs the same service inside itself. Its state and its keys are kept in that browser and go nowhere. The statements are still signed and checked, with the browser’s own cryptography. |
+| **Acted** | Signing in. The pages pick one of seven invented people, where the app would have a Login.gov session and a face check. The agencies are invented integrations with keys made on first run, and their “own records” are a list of the same invented people. The agency’s own app is a sample account with nothing behind it. A representative arrives there with a statement in the address, where a real one would arrive by signing in. |
 | **Written from public sources, checked by no agency** | The eight templates. Each names its sources and what it leaves out. |
-| **Not built** | The screens in the Login.gov app. Anything that survives a restart. Templates as something an agency submits and a person reviews. Telling an agency who is acting at sign-in. Notifications. More than one language. An agency actually receiving any of this. |
+| **Not built** | The screens in the Login.gov app and in any agency’s real app. Anything that survives a restart of the service. Templates as something an agency submits and a person reviews. Arriving at an agency by signing in, with the statement in the token. Notifications. More than one language. An agency actually receiving any of this. |
 
 ### Run it
+
+Open [slavingia.github.io/gsa/delegate/](https://slavingia.github.io/gsa/delegate/) on a phone, or run the service:
 
 ```sh
 node delegate/server.mjs          # then open http://127.0.0.1:8794/
@@ -313,6 +356,10 @@ node delegate/server.mjs          # then open http://127.0.0.1:8794/
 ```
 
 The first page is a representative’s. Ask as Dana Cruz under Form 2848 and a code appears. The second page is the
-person’s: use the code as Jordan Rivera, take a year out and approve. The third is the IRS’s: record it, then ask
-whether it stands. Go back to the second page to see that it was used, and end it. Then try Utah’s form on the first
-page. Keys are made on first run in `delegate/.data/`, which is ignored by git.
+person’s: use the code as Jordan Rivera, take a year out and approve. The third is the IRS’s desk: record it. Back on
+the first page Jordan is now under Your clients. Go to the IRS for Jordan, and the fourth page opens: Jordan’s account
+with the banner on top and one year that opens. On the second page, see that it was used, end it, and watch the fourth
+page sign Dana out. Then try Utah’s form on the first page.
+
+The pages are the same files either way. Served by `server.mjs` they talk to it, and its keys are made on first run
+in `delegate/.data/`, which is ignored by git. On a static host they find no service and start one in the page.

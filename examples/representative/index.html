@@ -5,19 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ask to act for a client</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/delegate/page.css">
+<link rel="stylesheet" href="../../delegate/page.css">
 </head>
 <body>
 <main>
   <div id="nav"></div>
   <span class="mark">Concept, invented people</span>
   <h1>Ask to act for a client</h1>
-  <p class="lede">What a tax professional’s software, a veterans’ organization or a relative would do. Pick the agency’s own form, tick what you need, and hand your client a code. You type nothing about them and look nobody up.</p>
-  <p class="said" id="unserved">This page talks to a service on your own computer. In the repository, run <code>node delegate/server.mjs</code> and open <code>http://127.0.0.1:8794/</code>.</p>
+  <p class="lede">What a tax professional, a veterans’ organization or a relative would do in the Login.gov app. Pick the agency’s own form, tick what you need, and hand your client a code. You type nothing about them and look nobody up. Your clients are a list here, and you go to an agency for one of them from here.</p>
+  <p class="said" id="unstarted">This page has not started. It needs a current browser with JavaScript switched on.</p>
   <section>
     <h2>You are</h2>
     <select id="who" aria-label="You are"></select>
     <p class="hint" id="listed"></p>
+  </section>
+  <section>
+    <h2>Your clients</h2>
+    <div id="acting"></div>
+    <p class="said" id="actingSaid" hidden></p>
   </section>
   <section>
     <h2>Ask under a form</h2>
@@ -41,18 +46,15 @@
     <p class="said" id="openSaid" hidden></p>
     <div id="incoming"></div>
   </section>
-  <section>
-    <h2>People you act for</h2>
-    <div id="acting"></div>
-  </section>
 </main>
 <script type="module">
-  import { personClient } from '/delegate/client.mjs';
-  import { $, a as an, cap, choices, drawable, el, fill, nav, row, signedIn, STATES, when } from '/delegate/page.mjs';
+  import { personClient } from '../../delegate/client.mjs';
+  import { $, an, ask, cap, choices, connect, drawable, el, fill, pageURL, row, signedIn, STATES, top, when } from '../../delegate/page.mjs';
 
-  $('nav').replaceWith(nav('/representative/'));
+  const api = await connect();
+  $('nav').replaceWith(...top('representative', api));
   const say = (id, text) => Object.assign($(id), { hidden: !text, textContent: text ?? '' });
-  const directory = await fetch('/v1/forms').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const directory = await ask(api, '/v1/forms');
   const forms = (directory?.agencies ?? []).flatMap((agency) => agency.forms.map((form) => ({ agency, form })));
   const needs = { notary: ' (needs a notary)', ink: ' (needs ink)' };
   fill($('form'), forms.map(({ agency, form }, i) => [String(i), `${agency.name} · ${form.number}${needs[form.signature] ?? ''}`]));
@@ -69,6 +71,17 @@
     say('said', null);
   }
 
+  /** Start from here: Login.gov says who you are acting for, and the agency's own app opens with that at the top. */
+  async function visit(a) {
+    try {
+      const { assertion } = await client.visit(a.id);
+      location.href = `${pageURL('site')}#visit=${assertion}`;
+    } catch (e) {
+      say('actingSaid', e.message);
+      refresh();
+    }
+  }
+
   async function refresh() {
     if (!client) return;
     const [{ requests }, { by_me }] = await Promise.all([client.requests(), client.appointments()]);
@@ -80,8 +93,11 @@
       r.code ? el('div', { className: 'buttons' }, el('button', { className: 'quiet', textContent: 'Cancel', onclick: () => client.cancel(r.id).then(refresh) })) : null,
     )) : [el('p', { className: 'hint', textContent: 'None yet.' })]));
     $('acting').replaceChildren(...(by_me.length ? by_me.slice().reverse().map((a) => row(a, a.person,
-      ['pending', 'active'].includes(a.state) ? el('div', { className: 'buttons' }, el('button', { className: 'quiet', textContent: 'Withdraw', onclick: () => client.end(a.id).then(refresh) })) : null,
-    )) : [el('p', { className: 'hint', textContent: 'Nobody yet. A name appears here only after that person has approved.' })]));
+      ['pending', 'active'].includes(a.state) ? el('div', { className: 'buttons' },
+        a.state === 'active' ? el('button', { textContent: `Go to ${a.agency.said} for ${a.person.split(' ')[0]}`, onclick: () => visit(a) }) : null,
+        el('button', { className: 'quiet', textContent: 'Withdraw', onclick: () => client.end(a.id).then(refresh) }),
+      ) : null,
+    )) : [el('p', { className: 'hint', textContent: 'Nobody yet. A name appears here only after that person has approved, and you go to an agency for them from here.' })]));
   }
 
   $('form').addEventListener('change', draw);
@@ -119,16 +135,15 @@
   });
 
   if (directory) {
-    $('unserved').remove();
+    $('unstarted').remove();
     draw();
-    await signedIn($('who'), ['dana', 'robin', 'alex', 'lee'], async (session) => {
-      client = personClient({ base: location.origin, token: session.token });
+    await signedIn(api, $('who'), ['dana', 'robin', 'alex', 'lee'], async (session) => {
+      client = personClient({ base: api.base, token: session.token, fetcher: api.fetcher });
       const me = await client.me();
       const name = (id) => directory.agencies.find((a) => a.id === id);
       $('listed').textContent = me.listed.length ? me.listed.map((l) => `${cap(name(l.agency).said)} lists you for ${Object.entries(l.forms).map(([f, as]) => { const form = name(l.agency).forms.find((x) => x.id === f); return `${form.number} as ${an(form.designations[as])}`; }).join(' and ')}${l.organization ? `, with ${name(l.agency).organizations.find((o) => o.id === l.organization).name}` : ''}.`).join(' ') : me.verified ? 'No agency lists you. You can still be named on a form that needs no listing.' : 'Not verified by Login.gov, so no request can start.';
       $('incoming').replaceChildren();
-      say('said', null);
-      say('openSaid', null);
+      for (const id of ['said', 'openSaid', 'actingSaid']) say(id, null);
       refresh();
     });
     setInterval(refresh, 2500);

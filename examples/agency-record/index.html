@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>An agency’s desk</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/delegate/page.css">
+<link rel="stylesheet" href="../../delegate/page.css">
 </head>
 <body>
 <main>
@@ -13,7 +13,7 @@
   <span class="mark">Concept, invented people</span>
   <h1>An agency’s desk</h1>
   <p class="lede">What an agency does with its own key: say whom it lists, write what two people signed into its own file, ask whether it still stands, and end it. Login.gov sends it identifiers and choices. The names below come from the agency’s own records.</p>
-  <p class="said" id="unserved">This page talks to a service on your own computer. In the repository, run <code>node delegate/server.mjs</code> and open <code>http://127.0.0.1:8794/</code>.</p>
+  <p class="said" id="unstarted">This page has not started. It needs a current browser with JavaScript switched on.</p>
   <section>
     <h2>You are</h2>
     <select id="agency" aria-label="You are"></select>
@@ -39,13 +39,14 @@
   </section>
 </main>
 <script type="module">
-  import { agencyClient } from '/delegate/client.mjs';
-  import { readStatement } from '/delegate/keys.mjs';
-  import { $, a as an, el, fill, nav, when } from '/delegate/page.mjs';
+  import { agencyClient } from '../../delegate/client.mjs';
+  import { readStatement } from '../../delegate/keys.mjs';
+  import { $, an, ask, connect, el, fill, top, when } from '../../delegate/page.mjs';
 
-  $('nav').replaceWith(nav('/agency/'));
+  const api = await connect();
+  $('nav').replaceWith(...top('agency', api));
   const say = (text) => Object.assign($('said'), { hidden: !text, textContent: text ?? '' });
-  const [setup, directory, published] = await Promise.all(['/demo/setup', '/v1/forms', '/v1/keys'].map((path) => fetch(path).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+  const [setup, directory, published] = await Promise.all(['/demo/setup', '/v1/forms', '/v1/keys'].map((path) => ask(api, path)));
   const select = (items, value) => { const s = el('select'); fill(s, items); if (value !== undefined) s.value = value; return s; };
   let agency, client, known, shown = '';
 
@@ -129,7 +130,7 @@
   }
 
   if (setup && directory) {
-    $('unserved').remove();
+    $('unstarted').remove();
     fill($('agency'), directory.agencies.filter((a) => a.forms.some((f) => f.offered)).map((a) => [a.id, a.invented ? `${a.name} (invented)` : a.name]));
     const remembered = sessionStorage.getItem('agency');
     if (remembered) $('agency').value = remembered;
@@ -138,7 +139,7 @@
       agency = directory.agencies.find((a) => a.id === $('agency').value);
       const mine = setup.agencies.find((a) => a.id === agency.id);
       known = new Map(mine.people.map((p) => [p.sub, p.name]));
-      client = agencyClient({ base: location.origin, agency: agency.id, privateJwk: mine.privateJwk });
+      client = agencyClient({ base: api.base, agency: agency.id, privateJwk: mine.privateJwk, fetcher: api.fetcher });
       $('about').textContent = agency.record ? `Its record of who acts for whom: ${agency.record}.` : 'It keeps no record of its own, so an appointment is live as soon as both have signed.';
       say(null);
       $('proof').hidden = true;

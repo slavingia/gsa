@@ -15,7 +15,7 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 - `expo/` is the prototype, an Expo Router app with motion, sound and haptics.
 - `prototype/` is the prototype's web build, committed so GitHub Pages can serve it.
 - `notify/` is a notification service agencies could share, with [its design](docs/notifications/README.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
-- `delegate/` is one service for letting someone act for you at any agency, with each agency’s own form as a template: [its design](docs/delegation/README.md), [a representative’s side](examples/representative/) and [an agency’s](examples/agency-record/). `node delegate/server.mjs` runs the three sides in a browser.
+- `delegate/` is one service for letting someone act for you at any agency, with each agency’s own form as a template: [its design](docs/delegation/README.md), [a representative’s side](examples/representative/), [an agency’s desk](examples/agency-record/) and [the agency’s own app with a banner on top](examples/agency-site/). [It runs in a browser with nothing behind it](https://slavingia.github.io/gsa/delegate/), and `node delegate/server.mjs` runs the same pages against a service.
 - `docs/idp-api/`, `idp-mock/` and `examples/agency-ui/` are a sketch of the app as the identity provider's own front end: a design, an API contract, a mock of it, and an invented agency's pages around it.
 
 ## Running the prototype

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -7,9 +7,12 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { agencyClient, assertion, personClient } from './client.mjs';
+import { nodeCrypto } from './crypto.node.mjs';
+import { hmac, sha256, webCrypto } from './crypto.web.mjs';
 import { AGENCIES, LIMITS } from './forms.mjs';
 import { makeSigningKey, readStatement, signJwt } from './keys.mjs';
-import { handler, loadKeys, seed } from './server.mjs';
+import { localService } from './local.mjs';
+import { handler, loadKeys, seed, serviceFor } from './server.mjs';
 import { Refused, Service } from './service.mjs';
 
 const DAY = 86400000;
@@ -21,7 +24,7 @@ async function world(options = {}) {
   const login = await makeSigningKey();
   const clock = { at: Date.parse('2026-12-19T15:00:00Z') };
   const audit = [];
-  const service = new Service({ keys: Object.fromEntries(Object.entries(signing).map(([id, k]) => [id, k.jwk])), signing: login, secret: 'test-secret', now: () => clock.at, audit: (e) => audit.push(e), ...options });
+  const service = new Service({ keys: Object.fromEntries(Object.entries(signing).map(([id, k]) => [id, k.jwk])), signing: login, secret: 'test-secret', crypto: nodeCrypto(login), now: () => clock.at, audit: (e) => audit.push(e), ...options });
   seed(service);
   const who = (id) => service.accounts.get(id);
   const agency = (id) => service.agencies.get(id);
@@ -382,7 +385,7 @@ test('the log is chained, holds no name, and an agency reads only its own part o
 
 test('over HTTP: an agency signs every call, a call cannot be replayed, and the whole story runs with the two clients', async (t) => {
   const keys = await loadKeys(mkdtempSync(join(tmpdir(), 'delegate-')));
-  const service = new Service({ keys: Object.fromEntries(Object.entries(keys.agencies).map(([id, k]) => [id, k.jwk])), signing: keys.login, secret: keys.secret });
+  const service = serviceFor(keys);
   seed(service);
   const server = createServer(handler({ service, keys, demo: true }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -431,13 +434,14 @@ test('over HTTP: an agency signs every call, a call cannot be replayed, and the 
   const named = (host) => new Promise((done) => request({ host: '127.0.0.1', port: server.address().port, path: '/demo/setup', headers: { host } }, (res) => done(res.resume().statusCode)).end());
   assert.equal(await named('rebound.example'), 404);
   assert.equal(await named(`localhost:${server.address().port}`), 200);
-  for (const page of ['/representative/', '/person/', '/agency/', '/delegate/client.mjs']) assert.equal((await fetch(base + page)).status, 200, page);
-  for (const hidden of ['/delegate/service.mjs', '/delegate/.data/keys.json', '/person/../server.mjs']) assert.equal((await fetch(base + hidden)).status, 404, hidden);
+  for (const page of ['/examples/representative/', '/delegate/person/', '/examples/agency-record/', '/delegate/', '/delegate/client.mjs', '/delegate/where.mjs']) assert.equal((await fetch(base + page)).status, 200, page);
+  assert.match(await (await fetch(`${base}/delegate/where.mjs`)).text(), /export const service = '';/);
+  for (const hidden of ['/delegate/service.mjs', '/delegate/server.mjs', '/delegate/.data/keys.json', '/delegate/person/../server.mjs', '/examples/agency-sender/index.html']) assert.equal((await fetch(base + hidden)).status, 404, hidden);
 });
 
 test('without the demo switch there is no way to sign in as someone and no agency key to fetch', async (t) => {
   const keys = await loadKeys(mkdtempSync(join(tmpdir(), 'delegate-')));
-  const service = new Service({ keys: Object.fromEntries(Object.entries(keys.agencies).map(([id, k]) => [id, k.jwk])), signing: keys.login, secret: keys.secret });
+  const service = serviceFor(keys);
   const server = createServer(handler({ service, keys }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   t.after(() => server.close());
@@ -449,7 +453,7 @@ test('without the demo switch there is no way to sign in as someone and no agenc
 
 test('the API description lists every route the service answers, and no other', async () => {
   const keys = await loadKeys(mkdtempSync(join(tmpdir(), 'delegate-')));
-  const service = new Service({ keys: Object.fromEntries(Object.entries(keys.agencies).map(([id, k]) => [id, k.jwk])), signing: keys.login, secret: keys.secret });
+  const service = serviceFor(keys);
   const { routes } = handler({ service, keys });
   const described = [];
   let path = null;
@@ -464,4 +468,138 @@ test('the API description lists every route the service answers, and no other', 
   assert.equal(described.length, routes.length);
   for (const { method, path: p } of described) assert.equal(routes.filter((r) => r.method === method && r.pattern.test(sent(p))).length, 1, `${method} ${p} is described and not answered`);
   for (const r of routes) assert.ok(described.some((d) => d.method === r.method && r.pattern.test(sent(d.path))), `${r.method} ${r.pattern} is answered and not described`);
+});
+
+test('a representative goes to the agency from their own list of clients, with proof that says who is acting for whom', async () => {
+  const { service, who, agency, sub, appoint, read, audit } = await world();
+  const waiting = appoint('dana', 'jordan', IRS_2848, IRS_2848, null);
+  assert.throws(() => service.visit(who('dana'), waiting), refused('not_active'));
+  service.record(agency('irs'), waiting, { record: 'CAF-1' });
+  const went = service.visit(who('dana'), waiting);
+  assert.deepEqual([went.agency, went.expires_in], ['irs', LIMITS.acting]);
+  const claims = await read(went.assertion, 'irs', 'login-acting+jwt');
+  // The person is the subject and the one who signed in is the actor. An agency that read only `sub` would get this wrong, so it has its own type.
+  assert.deepEqual([claims.sub, claims.act, claims.aud], [sub('irs', 'jordan'), { sub: sub('irs', 'dana'), as: 'enrolled-agent' }, 'irs']);
+  assert.deepEqual(service.appointmentsOf(who('jordan')).for_me[0].used.map((u) => u.by), ['Dana Cruz']);
+  assert.deepEqual(audit.at(-1).actor, 'representative');
+  // Only the one appointed can go. Not a stranger, and not the person the appointment is about.
+  assert.throws(() => service.visit(who('alex'), waiting), refused('not_found'));
+  assert.throws(() => service.visit(who('jordan'), waiting), refused('not_found'));
+  // The agency stops listing Dana, and Dana is told it is the agency's doing.
+  service.setStanding(agency('irs'), sub('irs', 'dana'), { forms: {} });
+  assert.throws(() => service.visit(who('dana'), waiting), (e) => refused('no_standing')(e) && /The IRS no longer lists you/.test(e.message));
+  service.setStanding(agency('irs'), sub('irs', 'dana'), { forms: { 2848: 'enrolled-agent' } });
+  service.end(who('jordan'), waiting);
+  assert.throws(() => service.visit(who('dana'), waiting), refused('not_active'));
+  // Under an organization, anyone the agency lists with it can go.
+  const started = service.start(who('jordan'), { as: 'person', agency: 'va', form: '21-22', organization: 'cedarmere' });
+  const signed = service.accept(who('robin'), service.open(who('robin'), started.code).id, { declaration: true });
+  service.record(agency('va'), signed.id, {});
+  service.setStanding(agency('va'), sub('va', 'dana'), { forms: { '21-22': 'vso-representative' }, organization: 'cedarmere' });
+  assert.deepEqual((await read(service.visit(who('dana'), signed.id).assertion, 'va', 'login-acting+jwt')).act, { sub: sub('va', 'dana'), org: 'cedarmere', as: 'vso-representative' });
+});
+
+test('what has happened can be written down and read back into a service started later', async () => {
+  const before = await world();
+  const id = before.appoint('dana', 'jordan', IRS_2848);
+  const waiting = before.service.start(before.who('dana'), { as: 'representative', declaration: true, agency: 'irs', form: '2848', matters: ['civil-penalty'], periods: [2023] });
+  const session = before.service.signIn('jordan');
+  const kept = JSON.stringify(before.service.snapshot());
+  const after = new Service({ keys: Object.fromEntries(Object.entries(before.signing).map(([a, k]) => [a, k.jwk])), signing: before.login, secret: 'test-secret', crypto: nodeCrypto(before.login), now: () => before.clock.at });
+  after.restore(JSON.parse(kept));
+  assert.deepEqual(after.appointmentsOf(after.accounts.get('jordan')), before.service.appointmentsOf(before.who('jordan')));
+  assert.equal(after.session(`Bearer ${session.token}`).id, 'jordan');
+  assert.equal(after.open(after.accounts.get('casey'), waiting.code).form.number, 'Form 2848');
+  assert.doesNotThrow(() => after.acting(after.agencies.get('irs'), id, { representative: after.sub('irs', 'dana') }));
+  // The log goes on from where it stopped, in one chain.
+  const [next, last] = after.entries.slice(before.service.entries.length);
+  assert.deepEqual([next.prev, next.seq, last.prev, last.action], [before.service.chain, before.service.entries.length + 1, next.hash, 'acted']);
+  assert.equal(JSON.stringify(after.snapshot()).includes('Jordan Rivera'), false);
+});
+
+test('the hashing written out for a browser gives what Node gives, byte for byte', () => {
+  const samples = ['', 'abc', 'abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq', 'naïve — 日本語 🙂', ...[55, 56, 57, 63, 64, 65, 119, 120, 128, 1000].map((n) => 'a'.repeat(n))].map((text) => Buffer.from(text));
+  for (let length = 0; length < 300; length += 7) samples.push(randomBytes(length));
+  for (const bytes of samples) assert.equal(Buffer.from(sha256(bytes)).toString('hex'), createHash('sha256').update(bytes).digest('hex'), `sha256 of ${bytes.length} bytes`);
+  for (const size of [0, 1, 31, 32, 63, 64, 65, 200]) {
+    const key = randomBytes(size);
+    for (const bytes of samples.slice(0, 20)) assert.equal(Buffer.from(hmac(key, bytes)).toString('hex'), createHmac('sha256', key).update(bytes).digest('hex'), `hmac with a ${size}-byte key`);
+  }
+  const web = webCrypto();
+  assert.equal(web.sha('irs\njordan — ü'), createHash('sha256').update('irs\njordan — ü').digest('hex'));
+  assert.equal(web.mac('test-secret', 'irs\njordan'), createHmac('sha256', 'test-secret').update('irs\njordan').digest('hex'));
+  assert.equal(web.sign('anything'), null);
+  for (let i = 0; i < 500; i += 1) assert.ok(web.pick(31) >= 0 && web.pick(31) < 31);
+  assert.match(web.uuid(), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(Buffer.from(web.random(32), 'base64url').length, 32);
+});
+
+test('with nothing running: the service inside a page runs the same story, signs with Web Crypto, and keeps its state for the next page', async () => {
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, String(v)), removeItem: (k) => void store.delete(k) };
+  const base = 'https://login.invalid';
+  // Each page starts with nothing in memory. What they share is the storage.
+  const page = async () => {
+    const local = await localService({ storage });
+    const ask = async (path, body) => (await local.fetcher(new URL(path, base), body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {})).json();
+    const key = async (id) => (await ask('/demo/setup')).agencies.find((a) => a.id === id).privateJwk;
+    return {
+      local, ask, key,
+      person: async (account) => personClient({ base, token: (await ask('/demo/sessions', { account })).token, fetcher: local.fetcher }),
+      agency: async (id, signedBy = id) => agencyClient({ base, agency: id, privateJwk: await key(signedBy), fetcher: local.fetcher }),
+    };
+  };
+  const one = await page();
+  assert.equal(one.local.forgets, false);
+  assert.equal((await one.local.fetcher(new URL('/v1/standing', base))).status, 401);
+  const dana = await one.person('dana');
+  assert.deepEqual((await dana.me()).listed, [{ agency: 'irs', forms: { 2848: 'enrolled-agent' }, organization: null }]);
+  const asked = await dana.start({ as: 'representative', declaration: true, ...IRS_2848 });
+  await assert.rejects(dana.start({ as: 'representative', declaration: true, ...IRS_2848, note: 'call me' }), (e) => e.status === 400 && e.code === 'words_refused');
+
+  const two = await page();
+  const jordan = await two.person('jordan');
+  const signed = await jordan.approve((await jordan.open(asked.code)).id, { matters: ['income'], periods: [2025] });
+  assert.equal(signed.state, 'pending');
+
+  const three = await page();
+  const irs = await three.agency('irs');
+  const { keys: [published] } = await three.ask('/v1/keys');
+  const { appointments: [waiting] } = await irs.appointments('?state=pending');
+  const statement = await readStatement(waiting.statement, { jwk: published, audience: 'irs', typ: 'login-appointment+jwt' });
+  assert.deepEqual([statement.sub, statement.act.sub], [waiting.person, waiting.representative]);
+  assert.equal(JSON.stringify(waiting).includes('Jordan'), false);
+  assert.equal((await irs.record(signed.id, 'CAF-9')).state, 'active');
+  // An agency's call is checked in the page as it is over HTTP: another agency's key does not sign for the IRS, and an assertion works once.
+  await assert.rejects((await three.agency('irs', 'va')).standing(), (e) => e.status === 401 && e.code === 'bad_signature');
+  const once = await assertion({ agency: 'irs', privateJwk: await three.key('irs') });
+  const call = () => three.local.fetcher(new URL('/v1/standing', base), { headers: { authorization: `Bearer ${once}` } });
+  assert.deepEqual([(await call()).status, (await (await call()).json()).error], [200, 'replayed']);
+
+  // The first page has been open all along. It sees what the other two did, and Dana goes to the IRS for Jordan from it.
+  const { by_me: [client] } = await dana.appointments();
+  assert.deepEqual([client.person, client.state, client.record], ['Jordan Rivera', 'active', 'CAF-9']);
+  const went = await dana.visit(client.id);
+  const proof = await readStatement(went.assertion, { jwk: published, audience: 'irs', typ: 'login-acting+jwt' });
+  assert.deepEqual([proof.sub, proof.act.sub, proof.authorization_details[0].periods], [waiting.person, waiting.representative, [2025]]);
+  assert.equal((await jordan.appointments()).for_me[0].used.length, 1);
+  assert.equal((await jordan.end(client.id)).state, 'ended');
+  await assert.rejects(dana.visit(client.id), (e) => e.status === 409 && e.code === 'not_active');
+  await assert.rejects(irs.acting(client.id, waiting.representative), (e) => e.code === 'not_active');
+  assert.deepEqual((await irs.audit()).entries.map((e) => e.action), ['standing', 'signed', 'recorded', 'acted', 'ended']);
+  assert.equal(JSON.stringify([...store.values()]).includes('"unsigned"'), false);
+
+  // Starting over forgets all of it, keys included, and an open page carries on in the new world.
+  await one.local.reset();
+  const four = await page();
+  assert.deepEqual((await (await four.agency('irs')).appointments()).appointments, []);
+  assert.notEqual((await four.ask('/v1/keys')).keys[0].x, published.x);
+  await assert.rejects(dana.me(), (e) => e.status === 401);
+  assert.equal((await (await one.person('dana')).appointments()).by_me.length, 0);
+
+  // A browser that will not keep anything still runs one page. It says so, and the pages share nothing.
+  const refusing = { getItem: () => null, setItem: () => { throw new Error('denied'); }, removeItem: () => {} };
+  const alone = await localService({ storage: refusing });
+  assert.equal(alone.forgets, true);
+  assert.equal((await alone.fetcher(new URL('/health', base))).status, 200);
 });

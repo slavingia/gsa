@@ -1,5 +1,6 @@
-// What the three example pages share: a few DOM helpers, the demo sign-in, and the one drawing of a form's choices.
+// What the example pages share: where the service is, a few DOM helpers, the demo sign-in, and the one drawing of a form's choices.
 // Every word a person reads on these pages comes from the agency's template or from this file. None comes from the other person.
+// Every address here is relative to this file, so the pages work the same under any folder of a static host.
 
 export const $ = (id) => document.getElementById(id);
 
@@ -20,7 +21,7 @@ export const fill = (select, items) => select.replaceChildren(...items.map(([val
 export const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 /** "an enrolled agent", "a certified public accountant": a designation inside a sentence. */
-export const a = (label) => `${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label.toLowerCase()}`;
+export const an = (label) => `${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label.toLowerCase()}`;
 
 export const when = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -28,22 +29,54 @@ export const STATES = { waiting: 'Waiting for the code to be entered', opened: '
 
 export const ENDED = { revoked: 'by the person', withdrawn: 'the representative withdrew', replaced: 'replaced by a newer appointment', expired: 'it ran out' };
 
-export function nav(current) {
-  const pages = [['/representative/', '1. A representative asks'], ['/person/', '2. The person answers'], ['/agency/', '3. The agency records it']];
-  return el('nav', { ariaLabel: 'The three sides' }, pages.map(([href, label]) => Object.assign(el('a', { href, textContent: label }), href === current ? { ariaCurrent: 'page' } : {})));
+const PAGES = [
+  ['representative', '../examples/representative/', '1. A representative asks'],
+  ['person', './person/', '2. The person answers'],
+  ['agency', '../examples/agency-record/', '3. The agency records it'],
+  ['site', '../examples/agency-site/', '4. The agency’s own app'],
+];
+
+export const pageURL = (id) => new URL(PAGES.find(([key]) => key === id)[1], import.meta.url).href;
+
+/**
+ * Where the service is. When `server.mjs` serves this page it is at that address, over the network.
+ * On a static host nothing is running, so the page starts the same service inside itself and keeps its state in this browser.
+ */
+export async function connect() {
+  const { service } = await import('./where.mjs');
+  if (service !== null) return { served: true, base: new URL(service || '/', location.href).origin, fetcher: (url, init) => fetch(url, init) };
+  const { localService } = await import('./local.mjs');
+  return { served: false, base: 'https://login.invalid', ...(await localService()) };
+}
+
+/** One question to the service: the answer, or nothing if it refused or could not be reached. */
+export const ask = (api, path, body) => api.fetcher(new URL(path, api.base), body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => (r.ok ? r.json() : null), () => null);
+
+/** The top of every page: the four sides, and on a static host a line that says the page is running the service itself. */
+export function top(current, api) {
+  const links = el('nav', { ariaLabel: 'The four sides' }, PAGES.map(([key, , label]) => Object.assign(el('a', { href: pageURL(key), textContent: label }), key === current ? { ariaCurrent: 'page' } : {})));
+  if (api.served) return [links];
+  const over = el('button', { className: 'plain', textContent: 'Start over', onclick: async () => {
+    await api.reset();
+    for (const store of [localStorage, sessionStorage]) for (const key of Object.keys(store)) if (/^(delegate:|as:|agency$)/.test(key)) store.removeItem(key);
+    location.href = pageURL('representative');
+  } });
+  const words = api.forgets
+    ? 'No service is running here, so this page is the service. This browser will not let it keep anything, so the four pages cannot share what you do.'
+    : 'No service is running here, so this page is the service. What you do is kept in this browser and goes nowhere else.';
+  return [links, el('p', { className: 'where' }, words, ' ', api.forgets ? null : over)];
 }
 
 /** The demo's stand-in for being signed in to Login.gov: pick one of the invented people. */
-export async function signedIn(select, people, onChange) {
-  const setup = await fetch('/demo/setup').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+export async function signedIn(api, select, people, onChange) {
+  const setup = await ask(api, '/demo/setup');
   if (!setup) return null;
   fill(select, setup.people.filter((p) => people.includes(p.id)).map((p) => [p.id, p.verified ? p.name : `${p.name} (not verified)`]));
   const remembered = sessionStorage.getItem(`as:${location.pathname}`);
   if (remembered && people.includes(remembered)) select.value = remembered;
   const go = async () => {
     sessionStorage.setItem(`as:${location.pathname}`, select.value);
-    const session = await fetch('/demo/sessions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account: select.value }) }).then((r) => r.json());
-    onChange(session, setup);
+    onChange(await ask(api, '/demo/sessions', { account: select.value }), setup);
   };
   select.addEventListener('change', go);
   await go();

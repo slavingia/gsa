@@ -42,6 +42,7 @@ export function personClient({ base, token, fetcher = fetch }) {
     cancel: (id) => call('DELETE', `/v1/requests/${id}`),
     requests: () => call('GET', '/v1/me/requests'),
     appointments: () => call('GET', '/v1/me/appointments'),
+    visit: (id) => call('POST', `/v1/me/appointments/${id}/visit`),
     end: (id) => call('DELETE', `/v1/me/appointments/${id}`),
   };
 }

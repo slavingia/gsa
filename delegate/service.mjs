@@ -1,7 +1,8 @@
-import { createHash, createHmac, createPrivateKey, createPublicKey, randomBytes, randomInt, randomUUID, sign, timingSafeEqual, verify } from 'node:crypto';
+// The service itself. It imports nothing that only Node has, so the same file runs inside a page on a static host.
+// What differs between the two is handed in as `crypto`: see `crypto.node.mjs` and `crypto.web.mjs`.
 
 import { ACCOUNTS, AGENCIES, FREE_TEXT, LIMITS, REASONS, SIGNATURES } from './forms.mjs';
-import { publicJwk } from './keys.mjs';
+import { b64u, publicJwk, unb64u } from './keys.mjs';
 
 export class Refused extends Error {
   constructor(status, code, message, extra) {
@@ -16,18 +17,19 @@ const DAY = 86400000;
 const OPEN = ['waiting', 'opened'];
 const LIVE = ['pending', 'active'];
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const sha = (s) => createHash('sha256').update(s).digest('hex');
+// What changes while the service runs, and so what a page has to keep between visits. Replay and rate counters start again with each process.
+const KEPT = ['sessions', 'standing', 'requests', 'codes', 'appointments', 'tries', 'reported'];
 const iso = (ms) => (ms === null || ms === undefined ? null : new Date(ms).toISOString());
-const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const b64 = (value) => b64u(new TextEncoder().encode(JSON.stringify(value)));
+const unb64 = (part) => JSON.parse(new TextDecoder().decode(unb64u(part)));
 const shared = (a, b) => a.some((x) => b.includes(x));
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 export class Service {
-  constructor({ keys, signing, secret, now = Date.now, audit = () => {}, audience = 'login-delegate', issuer = 'login-delegate', limits = LIMITS, perMinute = 120 }) {
-    Object.assign(this, { secret, now, sink: audit, audience, issuer, limits, perMinute });
+  constructor({ keys, signing, secret, crypto, now = Date.now, audit = () => {}, audience = 'login-delegate', issuer = 'login-delegate', limits = LIMITS, perMinute = 120 }) {
+    Object.assign(this, { secret, crypto, now, sink: audit, audience, issuer, limits, perMinute });
     this.agencies = new Map(AGENCIES.map((a) => [a.id, { ...a, forms: new Map(a.forms.map((f) => [f.id, f])), key: keys[a.id] ? publicJwk(keys[a.id]) : null }]));
     this.accounts = new Map(ACCOUNTS.map((a) => [a.id, a]));
-    this.signer = createPrivateKey({ key: signing.privateJwk, format: 'jwk' });
     this.jwk = publicJwk(signing.jwk);
     this.subs = new Map();
     this.known = new Set();
@@ -52,13 +54,13 @@ export class Service {
 
   /** The identifier one agency has for one person. It differs at every agency, as Login.gov's does today. */
   sub(agency, account) {
-    const h = createHmac('sha256', this.secret).update(`${agency}\n${account}`).digest('hex');
+    const h = this.crypto.mac(this.secret, `${agency}\n${account}`);
     return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
   }
 
   log(actor, action, fields = {}) {
     const entry = { seq: this.entries.length + 1, at: iso(this.now()), actor, action, ...fields, prev: this.chain };
-    entry.hash = this.chain = sha(JSON.stringify(entry));
+    entry.hash = this.chain = this.crypto.sha(JSON.stringify(entry));
     this.entries.push(entry);
     this.sink(entry);
     return entry;
@@ -73,22 +75,27 @@ export class Service {
 
   // ---- An agency, signing each call with the key registered for its Login.gov integration ----
 
-  authenticate(header) {
+  /** Reads an agency's assertion without judging it yet. */
+  presented(header) {
     const token = /^Bearer (\S+)$/.exec(header ?? '')?.[1];
     const parts = token?.split('.') ?? [];
     if (parts.length !== 3) throw new Refused(401, 'no_assertion', 'Send Authorization: Bearer with a JWT signed by the key registered for your integration');
     let head, claims;
     try {
-      head = JSON.parse(Buffer.from(parts[0], 'base64url'));
-      claims = JSON.parse(Buffer.from(parts[1], 'base64url'));
+      head = unb64(parts[0]);
+      claims = unb64(parts[1]);
     } catch {
       throw new Refused(401, 'bad_assertion', 'The assertion is not a JWT');
     }
-    const agency = this.agencies.get(claims.iss);
-    if (!agency?.key || head.alg !== 'ES256' || claims.sub !== claims.iss) throw new Refused(401, 'unknown_issuer', 'No onboarded agency has this issuer');
-    const good = verify('sha256', Buffer.from(`${parts[0]}.${parts[1]}`), { key: createPublicKey({ key: agency.key, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }, Buffer.from(parts[2], 'base64url'));
+    const agency = this.agencies.get(claims?.iss);
+    if (!agency?.key || head?.alg !== 'ES256' || claims.sub !== claims.iss) throw new Refused(401, 'unknown_issuer', 'No onboarded agency has this issuer');
+    return { agency, claims, data: `${parts[0]}.${parts[1]}`, signature: parts[2] };
+  }
+
+  /** Admits a call once its assertion has been checked against the agency's registered key. `good` is the result of that check. */
+  admit({ agency, claims }, good) {
     const now = Math.floor(this.now() / 1000);
-    if (!good) throw new Refused(401, 'bad_signature', 'The assertion is not signed by the registered key');
+    if (good !== true) throw new Refused(401, 'bad_signature', 'The assertion is not signed by the registered key');
     if (claims.aud !== this.audience) throw new Refused(401, 'bad_audience', `The assertion must name ${this.audience} as its audience`);
     if (typeof claims.exp !== 'number' || claims.exp <= now || claims.exp > now + 300) throw new Refused(401, 'bad_expiry', 'The assertion must expire within five minutes');
     if (typeof claims.jti !== 'string' || claims.jti.length < 16) throw new Refused(401, 'bad_jti', 'The assertion needs a jti of at least 16 characters');
@@ -102,6 +109,12 @@ export class Service {
     this.rate.set(agency.id, { minute, count });
     if (count > this.perMinute) throw new Refused(429, 'rate_limited', 'Too many requests this minute', { retry_after: 60 - Math.floor((this.now() % 60000) / 1000) });
     return agency;
+  }
+
+  /** Both steps at once, where a signature can be checked on the spot. A browser checks it first and calls the two itself. */
+  authenticate(header) {
+    const seen = this.presented(header);
+    return this.admit(seen, this.crypto.verify(seen.agency.key, seen.data, seen.signature));
   }
 
   accountFor(agency, sub) {
@@ -184,20 +197,29 @@ export class Service {
    * The agency asks for proof that the appointment stands at this moment. The proof lasts two minutes and names the one who is acting.
    */
   acting(agency, id, body) {
-    const appointment = this.owned(agency, id);
+    const appointment = this.stands(this.owned(agency, id));
+    return this.proof(appointment, this.accountFor(agency, body?.representative), `agency:${agency.id}`);
+  }
+
+  stands(appointment) {
     this.lapse(appointment);
     if (appointment.state !== 'active') throw new Refused(409, 'not_active', `This appointment is ${appointment.state}`);
-    const actor = this.accountFor(agency, body?.representative);
+    return appointment;
+  }
+
+  /** Proof that `actor` may act under an appointment right now, whoever asked for it. The person sees each one. */
+  proof(appointment, actor, asker) {
+    const agency = this.agencies.get(appointment.agency);
     const form = agency.forms.get(appointment.form);
     const entry = this.standing.get(`${agency.id}\n${actor}`);
     const listed = !form.standing || !!entry?.forms[form.id];
     const named = appointment.organization ? entry?.organization === appointment.organization : actor === appointment.representative;
     if (!named) throw new Refused(403, 'not_the_representative', 'The person did not appoint this representative');
-    if (!listed) throw new Refused(403, 'no_standing', `You no longer list this representative for ${form.number}`);
+    if (!listed) throw new Refused(403, 'no_standing', asker === 'representative' ? `${cap(agency.said)} no longer lists you for ${form.number}` : `You no longer list this representative for ${form.number}`);
     const at = Math.floor(this.now() / 1000);
     const assertion = this.sign('login-acting+jwt', { ...this.claims(appointment, actor), exp: at + this.limits.acting });
     appointment.uses.push({ at: this.now(), by: actor });
-    this.log(`agency:${agency.id}`, 'acted', { ...this.facts(appointment), acting: this.sub(agency.id, actor) });
+    this.log(asker, 'acted', { ...this.facts(appointment), acting: this.sub(agency.id, actor) });
     return { assertion, expires_in: this.limits.acting };
   }
 
@@ -210,17 +232,19 @@ export class Service {
   signIn(id) {
     const account = this.accounts.get(id);
     if (!account) throw new Refused(404, 'unknown_account', 'No such account');
-    const token = randomBytes(32).toString('base64url');
-    this.sessions.set(sha(token), account.id);
+    const token = this.crypto.random(32);
+    this.sessions.set(this.crypto.sha(token), account.id);
+    // The demo signs in again on every page it opens. Keep the newest.
+    while (this.sessions.size > 60) this.sessions.delete(this.sessions.keys().next().value);
     return { token, account: account.id, name: account.name, verified: account.verified };
   }
 
+  /** Sessions are kept by the hash of a long random token, so looking one up gives nothing away about the others. */
   session(header) {
     const token = /^Bearer (\S+)$/.exec(header ?? '')?.[1];
-    const hash = token ? Buffer.from(sha(token)) : null;
-    const found = hash && [...this.sessions].find(([h]) => timingSafeEqual(Buffer.from(h), hash));
-    if (!found) throw new Refused(401, 'not_signed_in', 'Sign in to Login.gov first');
-    return this.accounts.get(found[1]);
+    const account = token ? this.sessions.get(this.crypto.sha(token)) : undefined;
+    if (!account) throw new Refused(401, 'not_signed_in', 'Sign in to Login.gov first');
+    return this.accounts.get(account);
   }
 
   me(account) {
@@ -291,7 +315,7 @@ export class Service {
     if ((this.reported.get(account.id) ?? 0) >= this.limits.reports) throw new Refused(403, 'paused', 'People reported requests from this account. It cannot start another until someone at Login.gov has looked');
     if ([...this.requests.values()].filter((r) => r.starter === account.id && OPEN.includes(r.state)).length >= this.limits.open) throw new Refused(429, 'too_many_open', `One account has at most ${this.limits.open} requests waiting at a time`);
     const now = this.now();
-    const request = { id: `req_${randomUUID().replaceAll('-', '')}`, agency: agency.id, form: form.id, as: body.as, starter: account.id, person: null, representative: null, organization: null, until: null, keep: false, state: 'waiting', created: now, expires: now + (form.pending ?? this.limits.pending) * DAY, opened: null, appointment: null };
+    const request = { id: `req_${this.crypto.uuid().replaceAll('-', '')}`, agency: agency.id, form: form.id, as: body.as, starter: account.id, person: null, representative: null, organization: null, until: null, keep: false, state: 'waiting', created: now, expires: now + (form.pending ?? this.limits.pending) * DAY, opened: null, appointment: null };
     if (body.as === 'representative') {
       const listed = this.listed(agency, form, account.id);
       if (form.names === 'organization' && !listed.organization) throw new Refused(403, 'no_standing', `${cap(agency.said)} has not listed you with an organization for ${form.number}`);
@@ -302,7 +326,7 @@ export class Service {
       if (form.names === 'organization' && !(agency.organizations ?? []).some((o) => o.id === body.organization)) throw new Refused(400, 'unknown_organization', `${form.number} appoints an organization ${agency.said} recognizes. Name one by its id`);
       Object.assign(request, { person: account.id, organization: form.names === 'organization' ? body.organization : null, asked: this.choices(form, body), until: this.term(form, body), keep: form.keep === true && body.keep === true, signed: { person: now } });
     }
-    do request.code = Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+    do request.code = Array.from({ length: 8 }, () => ALPHABET[this.crypto.pick(ALPHABET.length)]).join('');
     while (this.codes.has(request.code));
     this.codes.set(request.code, request.id);
     this.requests.set(request.id, request);
@@ -377,7 +401,7 @@ export class Service {
     const agency = this.agencies.get(request.agency);
     const form = agency.forms.get(request.form);
     const signed = { person: request.signed.person ?? now, representative: form.declares ? request.signed.representative ?? now : null };
-    const appointment = { id: `apt_${randomUUID().replaceAll('-', '')}`, agency: agency.id, form: form.id, organization: request.organization, designation: this.standing.get(`${agency.id}\n${chosen.representative}`)?.forms[form.id] ?? null, ...chosen, signed, state: form.records ? 'pending' : 'active', record: null, reason: null, endedBy: null, created: now, events: [], uses: [] };
+    const appointment = { id: `apt_${this.crypto.uuid().replaceAll('-', '')}`, agency: agency.id, form: form.id, organization: request.organization, designation: this.standing.get(`${agency.id}\n${chosen.representative}`)?.forms[form.id] ?? null, ...chosen, signed, state: form.records ? 'pending' : 'active', record: null, reason: null, endedBy: null, created: now, events: [], uses: [] };
     appointment.events.push({ state: appointment.state, at: now });
     this.appointments.set(appointment.id, appointment);
     Object.assign(request, { state: 'signed', appointment: appointment.id });
@@ -445,6 +469,16 @@ export class Service {
     return this.view(appointment, account);
   }
 
+  /**
+   * The representative starts from Login.gov: they choose someone they act for and go to the agency with proof of it.
+   * The agency then needs no list of a representative's clients and no way to switch between them.
+   */
+  visit(account, id) {
+    const appointment = this.appointments.get(id);
+    if (!appointment || !this.actsUnder(appointment, account.id)) throw new Refused(404, 'not_found', 'No appointment you act under has this id');
+    return { ...this.proof(this.stands(appointment), account.id, 'representative'), agency: appointment.agency };
+  }
+
   // ---- What both sides share ----
 
   move(appointment, state, actor) {
@@ -486,9 +520,21 @@ export class Service {
     for (const appointment of this.appointments.values()) this.lapse(appointment);
   }
 
+  /** A browser cannot sign on the spot. There the statement leaves in a wrapper, and `local.mjs` signs it before anyone reads it. */
   sign(typ, claims) {
     const data = `${b64({ alg: 'ES256', typ })}.${b64(claims)}`;
-    return `${data}.${sign('sha256', Buffer.from(data), { key: this.signer, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
+    const signature = this.crypto.sign(data);
+    return signature === null ? { unsigned: data } : `${data}.${signature}`;
+  }
+
+  /** Everything that has happened, as plain data, and the way back from it. */
+  snapshot() {
+    return { maps: Object.fromEntries(KEPT.map((name) => [name, [...this[name]]])), entries: this.entries, chain: this.chain };
+  }
+
+  restore(state) {
+    for (const name of KEPT) this[name] = new Map(state.maps[name]);
+    Object.assign(this, { entries: state.entries, chain: state.chain });
   }
 
   /** In the form the standards give: the person is the subject, the one acting is `act` (RFC 8693) and what they may do is `authorization_details` (RFC 9396). */
@@ -500,7 +546,7 @@ export class Service {
     if (appointment.organization) act.org = appointment.organization;
     const as = this.standing.get(`${appointment.agency}\n${actor}`)?.forms[appointment.form] ?? (actor === appointment.representative ? appointment.designation : null);
     if (as) act.as = as;
-    return { iss: this.issuer, aud: appointment.agency, iat: Math.floor(this.now() / 1000), jti: randomUUID(), appointment: appointment.id, sub: this.sub(appointment.agency, appointment.person), act, authorization_details: [details], signed: { person: iso(appointment.signed.person), representative: iso(appointment.signed.representative) }, record: appointment.record };
+    return { iss: this.issuer, aud: appointment.agency, iat: Math.floor(this.now() / 1000), jti: this.crypto.uuid(), appointment: appointment.id, sub: this.sub(appointment.agency, appointment.person), act, authorization_details: [details], signed: { person: iso(appointment.signed.person), representative: iso(appointment.signed.representative) }, record: appointment.record };
   }
 
   facts(appointment) {

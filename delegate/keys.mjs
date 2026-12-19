@@ -17,11 +17,26 @@ export async function makeSigningKey() {
   return { privateJwk: await subtle.exportKey('jwk', pair.privateKey), jwk: publicJwk(await subtle.exportKey('jwk', pair.publicKey)) };
 }
 
-export async function signJwt(claims, privateJwk, typ = 'JWT') {
+/** The ES256 signature of some text, in the form a JWT carries. */
+export async function signText(data, privateJwk) {
   const key = await subtle.importKey('jwk', privateJwk, curve, false, ['sign']);
+  return b64u(await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, text.encode(data)));
+}
+
+/** Whether `signature` is that signature of `data` under a public key. Anything malformed is simply not it. */
+export async function checkText(data, signature, jwk) {
+  try {
+    const key = await subtle.importKey('jwk', publicJwk(jwk), curve, false, ['verify']);
+    return await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, unb64u(signature), text.encode(data));
+  } catch {
+    return false;
+  }
+}
+
+export async function signJwt(claims, privateJwk, typ = 'JWT') {
   const head = b64u(text.encode(JSON.stringify({ alg: 'ES256', typ })));
   const body = b64u(text.encode(JSON.stringify(claims)));
-  return `${head}.${body}.${b64u(await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, text.encode(`${head}.${body}`)))}`;
+  return `${head}.${body}.${await signText(`${head}.${body}`, privateJwk)}`;
 }
 
 /**

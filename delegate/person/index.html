@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Someone asks to act for you</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/delegate/page.css">
+<link rel="stylesheet" href="../page.css">
 </head>
 <body>
 <main>
@@ -13,7 +13,7 @@
   <span class="mark">Concept, invented people</span>
   <h1>Someone asks to act for you</h1>
   <p class="lede">A stand-in for the Login.gov app, which is where this would live. Every line of a request comes from the agency’s own form or from Login.gov. The person asking chose from the form and typed nothing.</p>
-  <p class="said" id="unserved">This page talks to a service on your own computer. In the repository, run <code>node delegate/server.mjs</code> and open <code>http://127.0.0.1:8794/</code>.</p>
+  <p class="said" id="unstarted">This page has not started. It needs a current browser with JavaScript switched on.</p>
   <section>
     <h2>You are</h2>
     <select id="who" aria-label="You are"></select>
@@ -43,12 +43,13 @@
   </section>
 </main>
 <script type="module">
-  import { personClient } from '/delegate/client.mjs';
-  import { $, cap, choices, drawable, el, fill, nav, put, row, signedIn, STATES, when } from '/delegate/page.mjs';
+  import { personClient } from '../client.mjs';
+  import { $, ask, cap, choices, connect, drawable, el, fill, put, row, signedIn, STATES, top, when } from '../page.mjs';
 
-  $('nav').replaceWith(nav('/person/'));
+  const api = await connect();
+  $('nav').replaceWith(...top('person', api));
   const say = (id, text) => Object.assign($(id), { hidden: !text, textContent: text ?? '' });
-  const directory = await fetch('/v1/forms').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const directory = await ask(api, '/v1/forms');
   const forms = (directory?.agencies ?? []).flatMap((agency) => agency.forms.filter((f) => f.offered).map((form) => ({ agency, form })));
   fill($('form'), forms.map(({ agency, form }, i) => [String(i), `${agency.name} · ${form.number}`]));
   let client, box;
@@ -135,10 +136,10 @@
   });
 
   if (directory) {
-    $('unserved').remove();
+    $('unstarted').remove();
     drawStart();
-    await signedIn($('who'), ['jordan', 'casey', 'ana', 'lee'], (session) => {
-      client = personClient({ base: location.origin, token: session.token });
+    await signedIn(api, $('who'), ['jordan', 'casey', 'ana', 'lee'], (session) => {
+      client = personClient({ base: api.base, token: session.token, fetcher: api.fetcher });
       $('request').hidden = true;
       say('said', null);
       refresh();

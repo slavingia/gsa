@@ -557,6 +557,41 @@ paths:
                     description: Appointments this person acts under, alone or through an organization.
                     items: { $ref: '#/components/schemas/MyAppointment' }
         '401': { $ref: '#/components/responses/Refused' }
+  /v1/me/appointments/{id}/visit:
+    parameters:
+      - $ref: '#/components/parameters/appointment'
+    post:
+      tags: [Person]
+      summary: Go to the agency for someone you act for
+      description: |
+        A representative starts here, from their own list in the Login.gov app. The agency then needs no list of a
+        representative's clients and no way to switch between them: its own app opens for the person's account with
+        a statement that says who is acting, and its one job is to show that on every screen.
+
+        The answer is the statement an agency gets from `/v1/appointments/{id}/acting`, addressed to the agency, and
+        the person sees it as a use. It is refused with `not_active` once anyone has ended the appointment, and with
+        `no_standing` if the agency no longer lists the caller.
+
+        Its `sub` is the person and not whoever signed in. An agency that read `sub` and ignored `act` would take the
+        representative for the person, so this is never the token of an ordinary sign-in. It has its own type, and an
+        agency receives one only after it has said it can show who is acting.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: It stands. The app takes the statement to the agency.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [assertion, expires_in, agency]
+                properties:
+                  assertion: { type: string, description: 'A JWT of type `login-acting+jwt`, signed with the key at `/v1/keys`. Its claims are those of `ActingClaims`.' }
+                  expires_in: { type: integer, examples: [120], description: Seconds. }
+                  agency: { type: string, description: 'The agency it is addressed to.' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '403': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
   /v1/me/appointments/{id}:
     parameters:
       - $ref: '#/components/parameters/appointment'
