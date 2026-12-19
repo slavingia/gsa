@@ -105,7 +105,7 @@ function VerifiedWallet() {
   const held = heldFor(children, useAnswer('claim') === 'Shared');
   const kids = children.length === 1 ? 'child' : 'children';
   // The line has to fit on one row, so it says less about each thing when there is more to say.
-  const summary = [`${1 + count + held} cards`, held ? `${held} ${delegates.length ? 'for' : 'held for'} your ${kids}` : null, delegates.length ? `${delegates.length} acting for you` : null, held || delegates.length ? null : 'last checked today'].filter(Boolean).join(' · ');
+  const summary = [`${1 + count + held} ${1 + count + held === 1 ? 'card' : 'cards'}`, held ? `${held} ${delegates.length ? 'for' : 'held for'} your ${kids}` : null, delegates.length ? `${delegates.length} acting for you` : null, held || delegates.length ? null : 'last checked today'].filter(Boolean).join(' · ');
 
   const short = useShort();
   const usable = frame.height - Math.max(insets.top, 10) - Math.max(insets.bottom, 14);
