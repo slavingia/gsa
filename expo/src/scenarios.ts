@@ -4,7 +4,7 @@ import type { PersonaId } from './data';
 
 export type ScenarioId =
   | 'first' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices'
-  | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac';
+  | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'trump';
 
 export type Scenario = {
   id: ScenarioId;
@@ -17,10 +17,13 @@ export type Scenario = {
   lands?: Href;
   without?: 'employee' | 'cac';
   card?: 'reader' | 'revoked';
+  /** The app this start opens in, when it is not the IRS site. */
+  opens?: 'accounts';
 };
 
 export const SCENARIOS: Scenario[] = [
   { id: 'first', person: 'jordan', title: 'First IRS sign-in', about: 'Not verified yet. Uses a Utah digital identity.', verified: false },
+  { id: 'trump', person: 'jordan', title: 'Trump Account claimed', about: 'Not verified yet. Treasury has checked an ID.', verified: false, opens: 'accounts' },
   { id: 'verified', person: 'jordan', title: 'Already verified', about: 'A wallet with cards, family and activity.', verified: true },
   { id: 'renewal', person: 'jordan', title: 'Medicaid review due', about: 'Utah asks the family to review its coverage.', verified: true, alert: true },
   { id: 'mismatch', person: 'jordan', title: 'Review where records disagree', about: 'A wage report doesn’t match the review.', verified: true, alert: true, records: 'differ' },
