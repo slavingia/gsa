@@ -280,6 +280,7 @@ A screen that does worse on any of these for any group goes back.
 | Identity verification | Passport chip and mobile ID, read from samples, in test mode | Photos, selfie, SSN, phone, mail, Post Office |
 | Agency: authorize, consent, code, token, ID token, userinfo | Yes | SAML, logout from the agency, security events |
 | An agency's own pages | Tier 1 | Tiers 2 to 4 |
+| Signing a fact an agency's app sealed on the phone | Two routes, `POST /api/sealed_facts/seals` and `GET /api/sealed_facts/keys`. [`expo/SEALED.md`](../../expo/SEALED.md) has the design and its limits | Checking the app's attestation |
 
 To run it:
 

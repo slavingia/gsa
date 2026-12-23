@@ -4,7 +4,7 @@ import type { PersonaId } from './data';
 import type { AgencyId } from './verifier/facts';
 
 export type ScenarioId =
-  | 'first' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-clip' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone';
+  | 'first' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-clip' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
 
 export type Scenario = {
   id: ScenarioId;
@@ -38,6 +38,10 @@ export const SCENARIOS: Scenario[] = [
   { id: 'records', person: 'jordan', title: 'Records to see and share', about: 'What each agency has on file.', verified: true, lands: '/records' },
   { id: 'notices', person: 'jordan', title: 'Notifications from three agencies', about: 'One inbox. Each one opens with Face ID.', verified: true, lands: '/notifications' },
   { id: 'benefits', person: 'jordan', title: 'Benefits after a life event', about: 'One set of questions, every agency.', verified: true, lands: '/benefits' },
+  { id: 'sealed-over', person: 'jordan', title: 'Sealed income over the limit', about: 'The same proof, answering no.', verified: true, lands: '/seal' },
+  { id: 'sealed-va', person: 'jordan', title: 'A VA rating, sealed', about: 'Proves 30% or more. The rating stays on the phone.', verified: true, lands: '/seal?fact=va_rating' },
+  { id: 'sealed-medicare', person: 'jordan', title: 'Medicare Part B, sealed', about: 'Proves enrollment without the Medicare number.', verified: true, lands: '/seal?fact=medicare_b' },
+  { id: 'sealed-utah', person: 'jordan', title: 'Utah Medicaid, sealed', about: 'Proves coverage without the case.', verified: true, lands: '/seal?fact=medicaid_ut' },
   { id: 'api', person: 'jordan', title: 'Sign in against the API', about: 'Typed sign-in, driven by an API.', verified: true, lands: '/idp' },
   { id: 'piv', person: 'jordan', title: 'Add a PIV card', about: 'Reads the card, then puts it in the wallet.', verified: true, without: 'employee', lands: '/federal-read' },
   { id: 'piv-reader', person: 'jordan', title: 'A PIV card that needs a reader', about: 'An older card takes no PIN over the air.', verified: true, without: 'employee', card: 'reader', lands: '/federal-read' },
@@ -56,6 +60,9 @@ export const SCENARIOS: Scenario[] = [
   { id: 'need-casey', person: 'casey', title: 'Scanned a poster, and an agency has no record', about: 'The agency’s app says so. Paper still works.', verified: true, lands: '/need', facts: ['login'] },
   { id: 'rosa-verified', person: 'rosa', title: 'Proofs already collected', about: 'Answers a question, or shows a code for a program.', verified: true },
   { id: 'desk', person: 'casey', title: 'A caseworker’s web page', about: 'Checks a prepared proof. No app and no sign-in.', verified: true, lands: '/desk' },
+  { id: 'sealed', person: 'casey', title: 'Sealed income for a fee waiver', about: 'Proves a limit. The amount never leaves the phone.', verified: true, lands: '/seal' },
+  { id: 'sealed-ssa', person: 'casey', title: 'Social Security earnings, sealed', about: 'Proves a limit from the earnings record.', verified: true, lands: '/seal?fact=ssa_earnings' },
+  { id: 'checker', person: 'casey', title: 'At the pool’s desk', about: 'The checker’s side: ask, scan, see yes or no.', verified: true, lands: '/verifier' },
   { id: 'ana', person: 'ana', title: 'No Social Security number', about: 'Not verified yet. Has a taxpayer ID.', verified: false },
   { id: 'ana-verified', person: 'ana', title: 'Verified with a taxpayer ID', about: 'A wallet with one card from the IRS.', verified: true },
 ];

@@ -1,4 +1,4 @@
-import { createHash, createPublicKey, diffieHellman, generateKeyPairSync, randomBytes, randomInt, scryptSync, sign, timingSafeEqual, verify } from 'node:crypto';
+import { createHash, createPublicKey, diffieHellman, ECDH, generateKeyPairSync, randomBytes, randomInt, scryptSync, sign, timingSafeEqual, verify } from 'node:crypto';
 
 import { base32Encode, newSecret, otpauthUri, totp, verifyTotp } from './totp.mjs';
 import { checkAssertion, readRegistration, WebauthnError } from './webauthn.mjs';
@@ -19,6 +19,9 @@ export const LIMITS = {
   minPasswordLength: 12,
   approvalTtlMs: 2 * MINUTE,
   approvalsPerHour: 5,
+  sealsPerRequest: 16,
+  sealsPerDay: 64,
+  sealLifetimeDays: 30,
 };
 
 /** What a phone signs. One line per part, so no part can be mistaken for another. */
@@ -108,6 +111,36 @@ const ATTRIBUTE_LABELS = {
 
 const VERIFIED_SCOPES = ['profile', 'address'];
 
+/** The apps that may ask for seals to be signed, and the facts each may seal. An invented app, as the agencies are. */
+export const SEALERS = {
+  'urn:example:agency:tax-app': { name: 'Tax agency app', facts: ['agi'] },
+  'urn:example:agency:benefits-app': { name: 'Benefits agency app', facts: ['ssa_earnings'] },
+  'urn:example:agency:veterans-app': { name: 'Veterans agency app', facts: ['va_rating'] },
+  'urn:example:agency:health-app': { name: 'Health coverage app', facts: ['medicare_b'] },
+  'urn:example:state:benefits-app': { name: 'State benefits app', facts: ['medicaid_ut'] },
+};
+/** The public detail that travels with each fact: a return type for a tax figure, `current` for the rest. */
+export const SEALED_FACTS = {
+  agi: ['single', 'joint'],
+  ssa_earnings: ['current'],
+  va_rating: ['current'],
+  medicare_b: ['current'],
+  medicaid_ut: ['current'],
+};
+
+/** A seal is a compressed P-256 point in base64url. It says nothing about what is sealed in it. */
+function isSeal(value) {
+  if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{44}$/.test(value)) return false;
+  const point = Buffer.from(value, 'base64url');
+  if (point.toString('base64url') !== value || (point[0] !== 2 && point[0] !== 3)) return false;
+  try {
+    ECDH.convertKey(point, 'prime256v1', undefined, undefined, 'uncompressed');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * `sms` is the server's stance on text messages: `on` (as today), `existing` (nobody can add a phone; one already
  * on an account still works, and the app is offered in its place), or `off` (no text message is ever sent).
@@ -134,6 +167,9 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
   const counters = new Map();
   const signing = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const kid = 'concept-demo-key-1';
+  // Seals are signed with a key of their own, so a seal can never be taken for an ID token or the other way about.
+  const sealing = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const sealKid = 'concept-seal-key-1';
   const allowedOrigins = new Set([new URL(frontend).origin, new URL(issuer).origin, ...origins]);
 
   const emit = (name, properties = {}) => events.push({ name, at: now(), ...properties });
@@ -980,7 +1016,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       const claims = { sub: createHash('sha256').update(`${account.id}:${client_id}`).digest('hex').slice(0, 32) };
       for (const { name } of requested(authorization)) claims[name] = name === 'email' ? account.email : account.profile?.[name] ?? null;
       const access = token(32);
-      accessTokens.set(access, { claims, expires: now() + 15 * MINUTE });
+      accessTokens.set(access, { claims, expires: now() + 15 * MINUTE, client_id, verified: account.verified && authorization.acr === 'verified' });
       const header = { alg: 'ES256', typ: 'JWT', kid };
       const body = { iss: issuer, aud: client_id, iat: Math.floor(now() / 1000), exp: Math.floor(now() / 1000) + 900, nonce: authorization.nonce, acr: authorization.acr, ...claims };
       const signingInput = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(body))}`;
@@ -996,6 +1032,63 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
 
     jwks() {
       return { keys: [{ ...signing.publicKey.export({ format: 'jwk' }), kid, use: 'sig', alg: 'ES256' }] };
+    },
+
+    /** The public keys seals are signed with. Anyone may read them: a checker needs nothing else from Login.gov. */
+    sealKeys() {
+      return { issuer, keys: [{ ...sealing.publicKey.export({ format: 'jwk' }), kid: sealKid, use: 'sig', alg: 'ES256' }] };
+    },
+
+    /**
+     * Signs seals for a verified person, at the request of an app on the list. What arrives is the fact's name, a
+     * tax year, a return type and the seals. No amount arrives, a request that carries anything more is refused,
+     * and nothing here could open a seal to find one.
+     */
+    seal(bearer, request) {
+      const grant = bearer ? accessTokens.get(bearer) : null;
+      if (!grant || grant.expires < now()) fail(401, 'invalid_token', 'The access token is unknown or expired.');
+      const { fact, year, status, seals, ...more } = request && typeof request === 'object' ? request : {};
+      // Anything else is refused and never logged, so an app that sent the figure by mistake finds out at once.
+      if (Object.keys(more).length) fail(422, 'seal_invalid', 'Send only the fact, the year, the return type and the seals.');
+      if (!SEALERS[grant.client_id]?.facts.includes(fact)) fail(403, 'fact_not_allowed', 'This app is not on the list for sealing that fact.');
+      if (!grant.verified) fail(403, 'identity_not_verified', 'Seals are signed only for a person whose identity is verified.');
+      const thisYear = new Date(now()).getUTCFullYear();
+      if (!Number.isInteger(year) || year < thisYear - 7 || year > thisYear || !SEALED_FACTS[fact].includes(status)) {
+        fail(422, 'seal_invalid', 'Send a year, and the status this fact takes: single or joint for a tax figure, current for the rest.');
+      }
+      if (!Array.isArray(seals) || !seals.length || seals.length > LIMITS.sealsPerRequest || new Set(seals).size !== seals.length || !seals.every(isSeal)) {
+        fail(422, 'seal_invalid', `Send 1 to ${LIMITS.sealsPerRequest} different seals, each a compressed P-256 point in base64url.`);
+      }
+      const day = 24 * 60 * MINUTE;
+      const key = `seals:${grant.claims.sub}`;
+      const signed = (counters.get(key) ?? []).filter((t) => now() - t < day);
+      if (signed.length + seals.length > LIMITS.sealsPerDay) {
+        emit('rate_limited', { key: 'seals' });
+        fail(429, 'rate_limited', 'Too many seals for one day. Try again later.', { retry_after: Math.ceil((day - (now() - signed[0])) / 1000) });
+      }
+      counters.set(key, [...signed, ...seals.map(() => now())]);
+      // Dated by the day, so the date on a seal cannot tell two people apart or two of one person's seals.
+      const iat = Math.floor(now() / day) * 86_400;
+      const exp = iat + LIMITS.sealLifetimeDays * 86_400;
+      const head = b64url(JSON.stringify({ alg: 'ES256', typ: 'sealed-fact+jwt', kid: sealKid }));
+      const tokens = seals.map((seal) => {
+        const input = `${head}.${b64url(JSON.stringify({ iss: issuer, fact, year, status, seal, iat, exp }))}`;
+        return `${input}.${sign('sha256', Buffer.from(input), { key: sealing.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
+      });
+      emit('seals_signed', { client_id: grant.client_id, fact, year, count: seals.length });
+      return { tokens, expires_at: exp };
+    },
+
+    mockSealingToken(fact) {
+      const account = [...accounts.values()].find((a) => a.verified);
+      const client_id = Object.keys(SEALERS).find((id) => SEALERS[id].facts.includes(fact)) ?? Object.keys(SEALERS)[0];
+      const access = token(32);
+      const sub = createHash('sha256').update(`${account.id}:${client_id}`).digest('hex').slice(0, 32);
+      accessTokens.set(access, { claims: { sub }, expires: now() + 15 * MINUTE, client_id, verified: true });
+      return {
+        notice: 'Mock only. An agency’s app holds this token already, from a verified sign-in. The wallet prototype has no sign-in on this path.',
+        access_token: access, token_type: 'Bearer', expires_in: 900,
+      };
     },
 
     configuration() {

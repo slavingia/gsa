@@ -102,6 +102,7 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Jordan Rivera | Review where records disagree | [`mismatch`](https://slavingia.github.io/gsa/prototype/?start=mismatch) | The same, where wage records list a second employer |
 | Jordan Rivera | At the tow yard | [`tow`](https://slavingia.github.io/gsa/prototype/?start=tow) | The yard’s request |
 | Jordan Rivera | Income proof for a fee waiver | [`income`](https://slavingia.github.io/gsa/prototype/?start=income) | The pool’s question. The [local demonstration and message format](expo/INCOME.md) cover the signed round trip. |
+| Jordan Rivera | Sealed income over the limit | [`sealed-over`](https://slavingia.github.io/gsa/prototype/?start=sealed-over) | The same offer for an income over the limit. The proof says no. |
 | Jordan Rivera | Refund ready to claim | [`refund`](https://slavingia.github.io/gsa/prototype/?start=refund) | The refund card |
 | Jordan Rivera | Records to see and share | [`records`](https://slavingia.github.io/gsa/prototype/?start=records) | Records |
 | Jordan Rivera | Notifications from three agencies | [`notices`](https://slavingia.github.io/gsa/prototype/?start=notices) | The inbox, with a notice from the IRS arriving. [The design and the service behind it](docs/notifications/README.md). |
@@ -124,6 +125,12 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Jordan Rivera | Scanned a poster, and the answer is no | [`need-jordan`](https://slavingia.github.io/gsa/prototype/?start=need-jordan) | What to bring; the checked facts don’t meet it |
 | Casey Morgan | Scanned a poster, and an agency has no record | [`need-casey`](https://slavingia.github.io/gsa/prototype/?start=need-casey) | What to bring |
 | Rosa Delgado | Proofs already collected | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) | The wallet |
+| Jordan Rivera | A VA rating, sealed | [`sealed-va`](https://slavingia.github.io/gsa/prototype/?start=sealed-va) | A page in the VA’s style offers to seal a 40% rating. The wallet proves 30% or more to an invented county assessor without showing the rating. |
+| Jordan Rivera | Medicare Part B, sealed | [`sealed-medicare`](https://slavingia.github.io/gsa/prototype/?start=sealed-medicare) | Proves Part B enrollment to an invented insurer without the Medicare number. |
+| Jordan Rivera | Utah Medicaid, sealed | [`sealed-utah`](https://slavingia.github.io/gsa/prototype/?start=sealed-utah) | Proves Medicaid coverage to an invented utility without the case. |
+| Casey Morgan | Social Security earnings, sealed | [`sealed-ssa`](https://slavingia.github.io/gsa/prototype/?start=sealed-ssa) | Proves 2025 earnings under a limit to an invented housing authority without the amount. |
+| Casey Morgan | Sealed income for a fee waiver | [`sealed`](https://slavingia.github.io/gsa/prototype/?start=sealed) | The IRS app’s offer to seal an income amount. The wallet then proves a limit without showing the amount. [The design, the format and its limits](expo/SEALED.md). |
+| Casey Morgan | At the pool’s desk | [`checker`](https://slavingia.github.io/gsa/prototype/?start=checker) | The checker’s page. It needs the mock Login.gov service running on your computer, and says so when it is not. |
 | Ana Lima | No Social Security number | [`ana`](https://slavingia.github.io/gsa/prototype/?start=ana) | IRS sign-in, not verified. Other ways to verify leads to a passport chip and the IRS’s record of a taxpayer ID. |
 | Ana Lima | Verified with a taxpayer ID | [`ana-verified`](https://slavingia.github.io/gsa/prototype/?start=ana-verified) | The wallet |
 

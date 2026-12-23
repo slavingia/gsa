@@ -12,6 +12,7 @@ import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Fil
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 import { incomeAnswer, program, returnStatus, type IncomeProof, type Outcome } from './proof/income';
 import { askForIncome, receiveIncome } from './proof/income-link';
+import { inWords, programFor, type Answer as SealedAnswer, type Fact, type Sealed } from './zk/sealed';
 import { freshSignIn, type SignIn } from './proof/app-link';
 import { returnSignIn } from './proof/simulator';
 import { options, type Method } from './proof/options';
@@ -113,6 +114,12 @@ type State = {
   received: Record<string, Attribute>;
   absent: AgencyId[];
   errand: Errand | null;
+  /** An income amount the IRS app sealed. It backs the income card in place of a signed answer. */
+  sealed: Sealed | null;
+  /** Facts other agencies' apps sealed. They take no card in the pocket and are listed under Share. */
+  sealedFacts: Partial<Record<Fact, Sealed>>;
+  /** The question the wallet last answered from the sealed amount, and the code it answered with. */
+  answered: { question: string; answer: string } | null;
   renewal: Renewal | null;
   /** What agencies sent through Login.gov, newest first, and the ones the person has looked at. */
   notices: Notice[];
@@ -158,6 +165,9 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     received: {},
     absent: [],
     errand: proof && (arrivedNeed || chosen.lands === '/need') && chosen.person === personaId ? { need: arrivedNeed ?? DEFAULT_NEED, ask: null, refused: null } : null,
+    sealed: null,
+    sealedFacts: {},
+    answered: null,
     renewal: proof && PERSONAS[personaId].review
       ? { records: keep?.renewal?.records ?? chosen.records ?? 'agree', change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && chosen.alert === true }
       : null,
@@ -209,8 +219,8 @@ let receipt: Promise<IncomeProof | Outcome> | undefined;
   if (saved && Number.isSafeInteger(saved.sequence) && wallet?.surface === 'wallet' && wallet.proof &&
       Object.hasOwn(PERSONAS, wallet.personaId) && Array.isArray(wallet.sessions) && Array.isArray(wallet.log) &&
       Array.isArray(wallet.children) && wallet.address && Array.isArray(wallet.order) &&
-      wallet.order.every((id) => Object.hasOwn(CARDS, id)) && wallet.order.includes('income') === !!wallet.income?.attribute) {
-    state = wallet;
+      wallet.order.every((id) => Object.hasOwn(CARDS, id)) && wallet.order.includes('income') === !!(wallet.income?.attribute || wallet.sealed)) {
+    state = { ...wallet, sealedFacts: wallet.sealedFacts ?? {} };
     sequence = saved.sequence;
     receipt = received?.result;
   } else if (received) {
@@ -243,7 +253,65 @@ export function saveIncome(income: IncomeProof | 'declined') {
   const log = [entry, ...state.log];
   if (income === 'declined') return set({ ...state, log });
   const held = state.order.includes('income');
-  set({ ...state, income, log, order: held ? state.order : [...state.order, 'income'], fresh: held ? state.fresh : 'income' });
+  set({ ...state, income, sealed: null, answered: null, log, order: held ? state.order : [...state.order, 'income'], fresh: held ? state.fresh : 'income' });
+}
+
+const returnType = (status: Sealed['status']) => (status === 'joint' ? 'Joint return' : 'Single');
+
+/** The sealed fact the wallet holds for a name, wherever it is kept. */
+export const heldSealed = (wallet: Pick<State, 'sealed' | 'sealedFacts'>, fact: Fact) => (fact === 'agi' ? wallet.sealed : wallet.sealedFacts[fact]) ?? null;
+const SEALERS: Record<Fact, [title: string, what: string]> = {
+  agi: ['IRS income, sealed', 'AGI'],
+  ssa_earnings: ['Social Security earnings, sealed', 'earnings'],
+  va_rating: ['VA rating, sealed', 'rating'],
+  medicare_b: ['Medicare Part B, sealed', 'enrollment'],
+  medicaid_ut: ['Utah Medicaid, sealed', 'coverage'],
+};
+
+/** Puts a sealed fact in the wallet. A sealed income takes the income card's place. The rest are listed under Share. */
+export function saveSealed(sealed: Sealed) {
+  if (!state.proof) return;
+  if (sealed.fact !== 'agi') {
+    const [title, what] = SEALERS[sealed.fact];
+    const entry: LogEntry = { id: 'sealed-' + ++sequence, title, icon: 'doc', what: `${sealed.year} ${what} · not shared`, meta: 'Signed by Login.gov · on this device', status: 'Verified' };
+    set({ ...state, sealedFacts: { ...state.sealedFacts, [sealed.fact]: sealed }, answered: null, surface: 'wallet', log: [entry, ...state.log] });
+    return;
+  }
+  const entry: LogEntry = {
+    id: 'sealed-' + ++sequence, title: 'IRS income, sealed', icon: 'doc',
+    what: `${sealed.year} AGI · ${returnType(sealed.status)} · amount not shared`,
+    meta: 'Signed by Login.gov · on this device', status: 'Verified',
+  };
+  const held = state.order.includes('income');
+  set({
+    ...state, sealed, income: null, answered: null, surface: 'wallet', log: [entry, ...state.log],
+    order: held ? state.order : [...state.order, 'income'], fresh: held ? state.fresh : 'income',
+  });
+}
+
+/** One answer uses up one seal, so no two answers carry the same one. Activity keeps what was answered, never the amount. */
+export function answerSealed(question: string, answer: string, told: Pick<SealedAnswer, 'under' | 'limit' | 'purpose' | 'fact' | 'year'>) {
+  const sealed = heldSealed(state, told.fact);
+  const program = programFor(told);
+  if (!state.proof || !sealed?.seals.length || !program) return;
+  const said = inWords(program, told.under).startsWith('Yes') ? 'Yes' : 'No';
+  const entry: LogEntry = {
+    id: 'answered-' + ++sequence, icon: 'qr', title: told.purpose,
+    what: `${program.asked} ${said}` + (told.fact === 'agi' ? ` · ${returnType(sealed.status)}` : ''),
+    meta: 'A code · today', status: 'Shared',
+  };
+  const used = { ...sealed, seals: sealed.seals.slice(1) };
+  const kept = told.fact === 'agi' ? { sealed: used } : { sealedFacts: { ...state.sealedFacts, [told.fact]: used } };
+  set({ ...state, ...kept, answered: { question, answer }, log: [entry, ...state.log] });
+}
+
+export function declineSealed(purpose: string) {
+  if (!state.proof) return;
+  set({ ...state, log: [{ id: 'answered-' + ++sequence, icon: 'qr', title: purpose, what: 'Nothing shared', meta: 'Today', status: 'Declined' }, ...state.log] });
+}
+
+export function clearAnswered() {
+  if (state.answered) set({ ...state, answered: null });
 }
 
 const listeners = new Set<() => void>();
@@ -420,7 +488,7 @@ export function finishVerification(proof: Proof) {
 }
 
 export function useCard(id: CardId): CardDef {
-  const { children, personaId, deposit, renewal } = useWallet();
+  const { children, personaId, deposit, renewal, sealed } = useWallet();
   const card = CARDS[id];
   if (id === 'license') return { ...card, issuer: PERSONAS[personaId].license.issuer };
   if (id === 'refund') {
@@ -429,7 +497,7 @@ export function useCard(id: CardId): CardDef {
     return { ...card, issuer: `IRS · ${amount} · ${status}` };
   }
   if (id === 'family') return { ...card, issuer: childCount(children.length) };
-  if (id === 'income') return { ...card, issuer: 'IRS · 2025 AGI' };
+  if (id === 'income') return { ...card, issuer: sealed ? `IRS · ${sealed.year} AGI, sealed` : 'IRS · 2025 AGI' };
   if (id === 'medicaid') return { ...card, issuer: renewal?.status === 'renewed' ? 'DWS · Renewed' : 'DWS · In review' };
   return card;
 }

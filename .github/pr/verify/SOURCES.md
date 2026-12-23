@@ -176,6 +176,25 @@ Read December 19, 2026. The full table, with each quotation and its effect on th
 - That BLS12-381 and BBS are outside FIPS 186-5’s approved curves and signatures is stated from general knowledge, not from a page fetched for this change.
 - Timings were taken in headless Chromium on a laptop, plain and with the processor throttled four times. No phone was timed. A version 40 QR code was decoded from rendered pixels only, never by a phone camera.
 
+## A sealed income amount
+
+Checked December 18, 2026. The program is the same invented one as above. Eight seals at a time, a 30-day life, a list of one question and a 32-bit range are Sahil Lavingia’s design choices. No agency has approved this concept, and Login.gov has not agreed to sign anything. The IRS screen in the prototype is a drawing of what the IRS app could show. It is not the IRS app.
+
+- The proof is the range proof in [Bulletproofs: Short Proofs for Confidential Transactions and More](https://eprint.iacr.org/2017/1066) by Bünz, Bootle, Boneh, Poelstra, Wuille and Maxwell (IEEE S&P 2018). The current version of that paper corrects how challenges are derived. The transcript here hashes the commitment, the question and the signed seal before the first challenge for the same reason.
+- The code’s text uses [RFC 9285, The Base45 Data Encoding](https://www.rfc-editor.org/rfc/rfc9285) (August 2022), which exists so that bytes fit a QR code’s alphanumeric mode.
+- The implementation was written for this concept and has not been reviewed by anyone. It is not constant time. [The notes](../../../expo/SEALED.md#boundaries) list what a real build needs first.
+
+### Facts from other agencies
+
+Added December 19, 2026. The same seal carries four more facts: Social Security earnings for a year, a VA combined disability rating, Medicare Part B enrollment and Utah Medicaid coverage. Juniper Housing Authority, Juniper County Assessor, Juniper Mutual and Juniper Power are invented, as are their programs and the limits of $60,000 and 30%. They are not taken from a real rent rule, property tax exemption, Medigap rule or utility discount, and none was looked up for this. SSA, the VA, CMS and Utah’s Department of Workforce Services have not been asked, and none has an app that does this. Which law governs each agency’s release of the fact, even to the person’s own phone, has not been checked by anyone.
+
+### What is invented or assumed
+
+- That an agency’s app may seal a figure it already shows a person, and that Login.gov would sign a seal it cannot open. Neither has been asked.
+- That the amount in a seal is true. Login.gov vouches that a listed, attested app made the seal for a verified person. It does not see the figure.
+- That showing one answer from your own phone fits the confidentiality rules above. Nobody with authority has said so.
+- That a camera reads a code of 101 squares a side from a phone’s screen at a desk. It was read here by a browser from a still picture only.
+
 ## A claimed Trump Account added to Login.gov
 
 Checked December 23, 2026 through search results only. Treasury’s site, trumpaccounts.gov, its bulletins, the app stores, Robinhood’s site and the White House site could not be opened where this was written, so nothing below was read on the page itself. Read the linked pages before relying on any of it. Treasury, the IRS, BNY, Robinhood, GSA and Login.gov have not seen or agreed to any of this.
