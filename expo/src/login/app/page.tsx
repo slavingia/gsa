@@ -3,13 +3,16 @@ import { useEffect } from 'react';
 import { Linking } from 'react-native';
 
 import { feel } from '../../feel';
+import { on } from '../../flags';
 import { account, fail, forget, leaveFor, open, park, send, useAccount } from '../account';
+import { enter as startFinder } from '../benefits/answers';
 import { webauthn } from '../device';
 import { PARAM } from '../handoff';
 import { initial, shown, SIGN_OUT, type Form, type Submit, type Typed } from '../pages';
 import { Rendered } from '../render';
 import { pages } from '../session';
 import { Button, Screen } from '../ui';
+import { B } from '../words';
 
 export default function Flow() {
   const { page, turn, busy, error } = useAccount();
@@ -70,5 +73,11 @@ export default function Flow() {
 
   const follow = (href: string) => (to.inside(href) ? open(href) : /^https?:/i.test(href) ? null : Linking.openURL(href));
 
-  return <Rendered key={turn} page={page} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
+  const benefits = () => {
+    startFinder('/page');
+    router.push('/benefits');
+  };
+  const more = page.screen === 'account' && on('benefitFinder') ? [{ label: B.entry, sub: B.entrySub, onPress: benefits }] : undefined;
+
+  return <Rendered more={more} key={turn} page={page} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
 }
