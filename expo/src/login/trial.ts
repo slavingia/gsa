@@ -5,6 +5,7 @@ import { checkEvidence, type Evidence } from '../chip/evidence';
 import type { Anchor } from '../chip/sod';
 import type { Attestor } from './attested';
 import type { Attested } from './diagnostics';
+import { CHIP_PATH } from './handoff';
 import { base64url, utf8, type Request, type Response, type Transport } from './wire';
 
 export const TRIAL = process.env.EXPO_PUBLIC_LOGIN_TRIAL === '1';
@@ -23,7 +24,7 @@ const REASONS: [RegExp, string][] = [
   [/copy/, 'clone_check'],
 ];
 
-export function trialCode(evidence: Evidence, anchors: Anchor[], now: Date): string | null {
+function trialCode(evidence: Evidence, anchors: Anchor[], now: Date): string | null {
   const verdict = checkEvidence(evidence, anchors, now, { requireBound: true });
   const offers = !!evidence.data_groups['14'] || !!evidence.data_groups['15'];
   const reasons = verdict.reasons.filter((reason) => offers || evidence.device.clone_checks.length > 0 || !/ran no check/.test(reason));
@@ -36,7 +37,7 @@ export function trialTransport(anchors: () => Anchor[], now: () => number = Date
   const answer = (request: Request, status: number, body: unknown): Response => ({ url: request.url, status, body: JSON.stringify(body), type: 'application/json' });
   return async (request) => {
     const { pathname } = new URL(request.url);
-    if (pathname !== '/api/verify/passport_chip') return answer(request, 404, { error: 'Not found' });
+    if (pathname !== CHIP_PATH) return answer(request, 404, { error: 'Not found' });
     if (request.method === 'GET') {
       issued = base64url(random(24));
       return answer(request, 200, { nonce: issued, expires_in: 300, account: 'this trial build' });

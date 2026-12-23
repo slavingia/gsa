@@ -117,6 +117,8 @@ function passportClaims(dg1) {
   return { given_name: clean(given), family_name: clean(family), birthdate: date(zone.slice(57, 63), false), document_expires: date(zone.slice(65, 71), true), issuing_state: zone.slice(2, 5) };
 }
 
+const CAPTURE_PARAM = 'document-capture-session';
+const NONCE_SECONDS = 300;
 const CAPTURE_VALID_MS = 15 * 60_000;
 
 const STYLE = 'body{margin:0;background:#f0f0f0;color:#1b1b1b;font:17px/1.5 system-ui,sans-serif}main{max-width:30rem;margin:3rem auto;background:#fff;padding:2rem 2.25rem;border-radius:.5rem}h1{font-size:1.6rem;line-height:1.25;margin:0 0 1rem}input:not([type=hidden]):not([type=radio]):not([type=checkbox]){display:block;width:100%;box-sizing:border-box;font:inherit;padding:.55rem;margin:.35rem 0 1rem;border:1px solid #565c65;border-radius:.25rem}label{display:block;font-weight:600}button,.button{display:inline-block;font:inherit;font-weight:700;color:#fff;background:#005ea2;border:0;border-radius:.25rem;padding:.7rem 1.25rem;text-decoration:none;cursor:pointer}.usa-alert{border-left:.5rem solid #d54309;background:#f4e3db;padding:.75rem 1rem;margin-bottom:1rem}.usa-alert p{margin:0}.note{color:#565c65;font-size:.9rem}.done{border-left:.5rem solid #00a91c;background:#ecf3ec;padding:.75rem 1rem}code{word-break:break-all;font-size:.85rem}.mock{background:#1b1b1b;color:#fff;font-size:.8rem;padding:.3rem 1rem}';
@@ -598,7 +600,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
         }
         const native = /^\/api\/verify\/(passport_chip|digital_id|passport_chip\/selfie|passport_chip\/passkey)$/.exec(path)?.[1];
         if (native && (method === 'GET' || method === 'POST')) {
-          const uuid = String(method === 'GET' ? (url.searchParams.get('document-capture-session') ?? '') : (body.document_capture_session_uuid ?? ''));
+          const uuid = String(method === 'GET' ? (url.searchParams.get(CAPTURE_PARAM) ?? '') : (body.document_capture_session_uuid ?? ''));
           const capture = captures.get(uuid);
           if (!capture || capture.requested + CAPTURE_VALID_MS < now()) return sendJson(404, { error: 'not_found' });
           if (capture.cancelled) return sendJson(410, { error: 'cancelled' });
@@ -613,18 +615,18 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           capture.holder = session;
           if (method === 'GET') {
             const nonce = token(32);
-            session.chip = { nonce, uuid, kind: native, expires: now() + 300_000 };
+            session.chip = { nonce, uuid, kind: native, expires: now() + NONCE_SECONDS * 1000 };
             const account = idp.account(capture.bearer);
-            if (native === 'passport_chip') return sendJson(200, { nonce, expires_in: 300, app: gate, account: masked(account.email), ...(portrait || selfie ? { portrait: true } : {}) });
+            if (native === 'passport_chip') return sendJson(200, { nonce, expires_in: NONCE_SECONDS, app: gate, account: masked(account.email), ...(portrait || selfie ? { portrait: true } : {}) });
             if (native === 'digital_id') {
-              return sendJson(200, { nonce, expires_in: 300, digital_id: { apple_identity_document: true, openid4vp_dc_api: { request: JSON.stringify({ requests: [{ protocol: 'openid4vp-v1-unsigned', data: { response_type: 'vp_token', response_mode: 'dc_api.jwt', nonce, mock: true } }] }) } } });
+              return sendJson(200, { nonce, expires_in: NONCE_SECONDS, digital_id: { apple_identity_document: true, openid4vp_dc_api: { request: JSON.stringify({ requests: [{ protocol: 'openid4vp-v1-unsigned', data: { response_type: 'vp_token', response_mode: 'dc_api.jwt', nonce, mock: true } }] }) } } });
             }
-            if (native === 'passport_chip/selfie') return capture.portrait ? sendJson(200, { nonce, expires_in: 300, ...(selfieVendor ? { capture: { kind: selfieVendor, session_id: token(8) } } : {}) }) : refuse('chip_read_missing');
+            if (native === 'passport_chip/selfie') return capture.portrait ? sendJson(200, { nonce, expires_in: NONCE_SECONDS, ...(selfieVendor ? { capture: { kind: selfieVendor, session_id: token(8) } } : {}) }) : refuse('chip_read_missing');
             session.chip.challenge = token(32);
             const hint = masked(account.email);
             return sendJson(200, {
               nonce,
-              expires_in: 300,
+              expires_in: NONCE_SECONDS,
               public_key: {
                 challenge: session.chip.challenge,
                 rp: { id: relyingParty, name: 'Login.gov' },
@@ -735,7 +737,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
         const uuid = randomUUID();
         captures.set(uuid, { bearer: session.bearer, requested: now(), cancelled: false, result: null });
         session.capture = uuid;
-        const link = `${app}${app.includes('?') ? '&' : '?'}document-capture-session=${uuid}`;
+        const link = `${app}${app.includes('?') ? '&' : '?'}${CAPTURE_PARAM}=${uuid}`;
         const extra = `<div id="waiting"><p>Use the Login app to read your passport’s chip. Open this link on your phone, or scan it:</p><p><a class="button" id="app-link" href="${escape(link)}">Open the Login app</a></p><p><code>${escape(link)}</code></p><p class="note">The link works for 15 minutes. This page carries on by itself when the app has read your passport.</p><p class="note" id="status" role="status">Waiting for the app…</p></div><div id="done" class="done" hidden><p><strong>The app sent its result.</strong> On the real website the next step would be a photo of your face, to check the passport is yours. This mock stops here.</p></div><script>(function poll(){fetch('/verify/link_sent/poll',{credentials:'same-origin'}).then(function(r){if(r.status===200){document.getElementById('waiting').hidden=true;document.getElementById('done').hidden=false;document.querySelector('h1').textContent='Identity proved';}else if(r.status===202){setTimeout(poll,1500);}else{document.getElementById('status').textContent='This request has ended. Start again.';}}).catch(function(){setTimeout(poll,3000);});})();</script>`;
         return render({ path, screen: 'other', heading: 'Prove who you are with your passport', alert: null, errors: [], forms: [], data: { document_capture_session_uuid: uuid, link }, extra });
       }

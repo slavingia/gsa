@@ -1,3 +1,4 @@
+import AVFoundation
 import ExpoModulesCore
 import Foundation
 
@@ -12,6 +13,14 @@ public class LoginDeviceModule: Module {
       "cameraSupported": true,
       "passkeySupported": true,
     ])
+
+    AsyncFunction("cameraAccess") { () -> String in
+      switch AVCaptureDevice.authorizationStatus(for: .video) {
+      case .authorized: return "granted"
+      case .notDetermined: return "ask"
+      default: return "denied"
+      }
+    }
 
     AsyncFunction("createKey") { (id: String, _: String) -> [String: Any] in
       let point = try DeviceKey.create(id: id)

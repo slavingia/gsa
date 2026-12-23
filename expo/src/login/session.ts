@@ -11,7 +11,7 @@ import { TRIAL, TRIAL_ORIGIN, trialTransport } from './trial';
 import type { Transport } from './wire';
 import { asked } from './words';
 
-export const SERVER = TRIAL ? TRIAL_ORIGIN : (process.env.EXPO_PUBLIC_LOGIN_SERVER ?? '');
+const SERVER = TRIAL ? TRIAL_ORIGIN : (process.env.EXPO_PUBLIC_LOGIN_SERVER ?? '');
 
 export const APP_VERSION = Constants.expoConfig?.version ?? '0';
 
@@ -66,7 +66,7 @@ export const arrive = (next: Arrival | null) => {
   current = next;
 };
 
-export type Finished = { outcome: Outcome; acted: boolean; uuid: string; partial?: boolean };
+type Finished = { from?: 'passport'; outcome: Outcome; acted: boolean; uuid: string; partial?: boolean };
 
 let finished: Finished | null = null;
 

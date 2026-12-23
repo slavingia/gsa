@@ -12,6 +12,7 @@ import { useFrame } from '../../frame';
 import { account, leaveFor } from '../account';
 import { C, type } from '../../theme';
 import { here, present, ready, switchable, type Acting } from '../device';
+import { serverFailure } from '../failures';
 import { localRoute, localSession } from '../local';
 import { PARAM, reference, WalletError, type Readiness } from '../handoff';
 import { Seals, Wordmark, WORDMARK } from '../marks';
@@ -59,9 +60,12 @@ export default function Start() {
   const uuid = reference((params[PARAM] as string | string[] | undefined) ?? localSession());
   const sent = params.confirm;
   const confirm = typeof sent === 'string' && /^[\w-]{6,200}$/.test(sent) ? sent : null;
-  const [session, setSession] = useState<Arrival | null>(null);
+  const [handoff, setHandoff] = useState<Arrival | { uuid: string; title: string; line: string } | null>(null);
+  const current = handoff?.uuid === uuid ? handoff : null;
+  const session = current && 'chip' in current ? current : null;
+  const linkError = current && 'title' in current ? current : null;
+  const checking = !!uuid && !!server && !current;
   const [failed, setFailed] = useState<string | null>(null);
-  const [checking, setChecking] = useState(!!uuid && !!server);
   const [platform, setPlatform] = useState<'ios' | 'android'>('ios');
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<{ key: string; state: Readiness } | null>(null);
@@ -105,14 +109,20 @@ export default function Start() {
         if (!live) return;
         const next = { uuid, ...asked };
         arrive(next);
-        setSession(next);
-        setChecking(false);
+        setHandoff(next);
         if (localRoute() === 'passport') router.push('/passport');
       })
       .catch((error) => {
         if (!live) return;
-        setChecking(false);
-        setFailed(error instanceof ServerError ? error.message : W.welcome.openAgain);
+        arrive(null);
+        const failure = error instanceof ServerError ? error : new ServerError('network', W.ended.network);
+        const { title } = serverFailure(failure);
+        const line = !on('signIn') ? W.welcome.website
+          : failure.code === 'network' ? W.welcome.reconnect
+          : failure.code === 'rate_limited' ? W.welcome.later
+          : failure.code === 'unavailable' || failure.code === 'update' ? W.welcome.withoutScan
+          : W.welcome.restart;
+        setHandoff({ uuid, title, line });
       });
     return () => {
       live = false;
@@ -195,19 +205,22 @@ export default function Start() {
 
   const [inPerson] = useState(() => account().inPerson);
   const off = !server || checking || busy;
-  const said = !server ? W.welcome.noServer : failed;
-  const caption = !server || checking ? null : !session ? (on('signIn') ? W.welcome.soon : null) : state === 'old' ? (wallet.id === 'apple' ? W.welcome.newerApple : W.welcome.newerAndroid) : session.hint ? fill(W.welcome.account, session.hint) : null;
+  const said = !server ? W.welcome.noServer : linkError?.line ?? failed;
+  const caption = !server || checking || linkError ? null : !session ? (on('signIn') ? W.welcome.soon : null) : state === 'old' ? (wallet.id === 'apple' ? W.welcome.newerApple : W.welcome.newerAndroid) : session.hint ? fill(W.welcome.account, session.hint) : null;
   return (
     <View ref={root} testID="welcome" onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: C.navy }}>
       <Animated.View style={[StyleSheet.absoluteFill, material]}>
         <Denim />
+      </Animated.View>
+      <Animated.View testID="launch-mark" style={[{ position: 'absolute', zIndex: 1, left: size.width / 2 - REST / 2, top: size.height / 2 - (REST * WORDMARK) / 2, pointerEvents: 'none' }, mark]}>
+        <Wordmark width={REST} onLoad={() => requestAnimationFrame(() => SplashScreen.hide())} />
       </Animated.View>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top, paddingBottom: insets.bottom, paddingHorizontal: 24 }}>
         <View onLayout={settle} style={{ width: '100%', maxWidth: 345, gap: 18 }}>
           <View ref={slot} style={{ alignSelf: 'center', width: REST, height: REST * WORDMARK, marginBottom: 14 }} />
           {said ? (
             <Animated.View style={first}>
-              <Alert>{said}</Alert>
+              <Alert title={linkError?.title}>{said}</Alert>
             </Animated.View>
           ) : null}
           {note && !said ? (
@@ -243,7 +256,7 @@ export default function Start() {
               ) : null}
               {session.chip ? (
                 <Animated.View testID="welcome-scan" style={second}>
-                  <Button outline={state === 'ready'} label={W.passport.scan} disabled={off} onPress={scan} />
+                  <Button outline={state === 'ready'} label={W.passport.scan} description={session.hint && caption ? { id: 'account-hint', text: caption } : undefined} disabled={off} onPress={scan} />
                 </Animated.View>
               ) : null}
               {inPerson ? (
@@ -267,21 +280,22 @@ export default function Start() {
         </View>
       </View>
       <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 6, paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 14) + 10 }, last]}>
-        {caption ? <Txt style={[type(13, 18, 500, 'rgba(255,255,255,0.8)'), { textAlign: 'center' }]}>{caption}</Txt> : null}
+        {caption ? <Txt nativeID="account-hint" style={[type(13, 18, 500, 'rgba(255,255,255,0.8)'), { textAlign: 'center' }]}>{caption}</Txt> : null}
         {switchable ? (
-          <View accessibilityRole="radiogroup" accessibilityLabel="Browser harness: which phone and wallet to act" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
-            <Txt style={[type(12, 16, 500, 'rgba(255,255,255,0.6)'), { width: '100%', textAlign: 'center' }]}>Browser harness</Txt>
-            {(['ios', 'android'] as const).map((value) => (
-              <Pick key={value} label={value === 'ios' ? 'iPhone' : 'Android'} checked={platform === value} onPress={() => setPlatform(value)} />
-            ))}
-            {(['id', 'none', 'declines'] as const).map((value) => (
-              <Pick key={value} label={value === 'id' ? 'Has ID' : value === 'none' ? 'No ID' : 'Declines'} checked={acting === value} onPress={() => setActing(value)} />
-            ))}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
+            <Txt style={[type(12, 16, 500, 'rgba(255,255,255,0.6)'), { width: '100%', textAlign: 'center' }]}>{W.done.harness}</Txt>
+            <View accessibilityRole="radiogroup" accessibilityLabel={W.welcome.phone} style={{ flexDirection: 'row' }}>
+              {(['ios', 'android'] as const).map((value) => (
+                <Pick key={value} label={value === 'ios' ? 'iPhone' : 'Android'} checked={platform === value} onPress={() => setPlatform(value)} />
+              ))}
+            </View>
+            <View accessibilityRole="radiogroup" accessibilityLabel={W.welcome.wallet} style={{ flexDirection: 'row' }}>
+              {(['id', 'none', 'declines'] as const).map((value) => (
+                <Pick key={value} label={value === 'id' ? 'Has ID' : value === 'none' ? 'No ID' : 'Declines'} checked={acting === value} onPress={() => setActing(value)} />
+              ))}
+            </View>
           </View>
         ) : null}
-      </Animated.View>
-      <Animated.View testID="launch-mark" style={[{ position: 'absolute', left: size.width / 2 - REST / 2, top: size.height / 2 - (REST * WORDMARK) / 2, pointerEvents: 'none' }, mark]}>
-        <Wordmark width={REST} onLoad={() => requestAnimationFrame(() => SplashScreen.hide())} />
       </Animated.View>
     </View>
   );
