@@ -97,7 +97,7 @@ export default function Checklist() {
         </Sheet>
       ) : null}
       {!listed ? <Note>{`This code lists something different from the usual ${program.name} requirements. The app uses the usual list.`}</Note> : null}
-      <Note>{login ? `${program.caveat} You can stop and come back from Your proofs.` : `${program.caveat} This is a small part of the Login.gov app. Get the app to keep these proofs for next time.`}</Note>
+      <Note>{login ? `${program.caveat} You can stop and come back from Your proofs.` : `${program.caveat} This is a small part of the Login app. Get the app to keep these proofs for next time.`}</Note>
       <View style={{ height: 8 }} />
     </Screen>
   );

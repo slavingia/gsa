@@ -1,4 +1,4 @@
-# The Login.gov app
+# The Login app
 
 See what each agency has on file and download your own copy. When an agency asks for information, review the request, narrow it or decline. Share a personal copy through your phone’s share sheet. Login.gov would verify who you are without keeping the records. You can also prove one thing about yourself, or check someone else with a few yes-or-no questions.
 
@@ -14,8 +14,8 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 Open [the office’s poster link](https://slavingia.github.io/gsa/prototype/?start=need-clip) as a phone with none of the apps, or [with the apps installed](https://slavingia.github.io/gsa/prototype/?start=need).
 
 1. The office prints one small QR code per program. It is a plain link, 66 characters at most, that names the program and the facts it checks. It holds nothing about anyone.
-2. If every fact comes from one agency with its own app, that app makes the proof. If they span agencies, the Login.gov app keeps a checklist.
-3. For each agency the Login.gov app opens that agency’s own app. The person approves once there, the app returns signed facts, and Login verifies them and moves on.
+2. If every fact comes from one agency with its own app, that app makes the proof. If they span agencies, the Login app keeps a checklist.
+3. For each agency the Login app opens that agency’s own app. The person approves once there, the app returns signed facts, and Login verifies them and moves on.
 4. Without the apps, the same links open App Clips on iPhone. Android has no equivalent since Google ended Play Instant, so asking through a Login.gov sign-in stays on every row.
 5. Ready leads to the same one code or link, checked by the same web page.
 
@@ -150,7 +150,7 @@ Two of them answer the same question in different ways. `sealedFacts` uses a cur
 
 The plain **Login** app has its own flags in `expo/src/flags.ts`. The Amazon Rekognition face check there is for testing, and stays off unless a build sets `EXPO_PUBLIC_LOGIN_FACE_LIVENESS=rekognition`.
 
-The Pages links show these starts once this branch is published. Continue with Login.gov on the IRS page opens the Login.gov app, the phone checks your face, and Login.gov takes it from there. The face check is acted: it reads nothing.
+The Pages links show these starts once this branch is published. Continue with Login.gov on the IRS page opens the Login app, the phone checks your face, and Login.gov takes it from there. The face check is acted: it reads nothing.
 
 Utah’s [State-Endorsed Digital Identity program](https://sedi.utah.gov/what-is-sedi/) is law, but [Utah had not issued one to residents](https://sedi.utah.gov/faq/) when this was written, and [the mobile driver license program ends January 1, 2027](https://dld.utah.gov/utah-mdl/). The sign-in imagines a resident who holds one. Utah has not chosen a credential format. The prototype models an ISO mobile document. The Utah, IRS, TSA and CBP interactions here are proposals. [See the sources and the assumptions behind the screens](.github/pr/verify/SOURCES.md).
 
@@ -293,7 +293,7 @@ Start at `/prototype/?start=utah`. Keep the same tab open so it remembers the fi
 2. **Read the request.** In the phone’s wallet, open **See the data fields**. Login.gov asks for given and family names, birth date, ID number and expiration. The photo, address and driving privileges stay in the wallet. **Verify another way** is on this step too.
 3. **Share.** Press **Share with Login.gov**. The browser checks a signature made with a test key. There is no selfie and the camera is never requested.
 4. **Try a second visit.** Press **Sign out**, then **Continue with Login.gov**. This example assumes the phone is still signed in to Login.gov. The IRS opens immediately. Tap the Login.gov notification and choose **Yes, it was me**. Sign out and continue again. Open the new notification and choose **No, sign them out**. The IRS session ends. Press **Review Login.gov activity** to see the report. The banner, sessions and revocation all work inside this tab.
-5. **End a session later.** From Activity choose **Open IRS** and continue again. Dismiss the banner. Choose **Login.gov app** to see the verified card land. Press **Activity**, then **End session**. Check **Open IRS** for the signed-out page. Choose **Login.gov app** to return.
+5. **End a session later.** From Activity choose **Open IRS** and continue again. Dismiss the banner. Choose **Login app** to see the verified card land. Press **Activity**, then **End session**. Check **Open IRS** for the signed-out page. Choose **Login app** to return.
 6. **Choose what to show.** Pull the Utah license out of the pocket. Compare **Age**, **Driving** and **Whole card**. On **Age** press **Show a code**, then **See what they see**. The checker sees an age answer and a photo. Press **Done** and go back.
 7. **Fly and come home.** In **Share**, choose **TSA checkpoint**, then **Show QR code** and **See the officer’s reader**. After **Done**, choose **Tap**, **Tap to share** and **See the officer’s reader**. The proposed reader gets a name, birth date and photo and keeps nothing. TSA would have to accept this attestation. Carry physical ID. Press **Done**, then go back to **Share**. Open **Coming home**, press **Compare photos** and review the $18 book. Press **Send declaration**. Jordan still needs a physical passport and inspection by a CBP officer. No code scans, no NFC signal is sent and no information goes to an agency.
 

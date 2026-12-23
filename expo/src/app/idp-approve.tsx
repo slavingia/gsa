@@ -91,7 +91,7 @@ export default function Approve() {
   }
   return (
     <Screen title="Sign-in requests" nav="close" lead={ready ? 'Nothing is waiting.' : 'This phone is not set up yet.'} actions={done}>
-      <Intro>{ready ? 'When you sign in somewhere, the request appears here and you tap a number. Nothing is texted to you.' : 'Add the Login.gov app under Sign-in methods in your account, on this phone.'}</Intro>
+      <Intro>{ready ? 'When you sign in somewhere, the request appears here and you tap a number. Nothing is texted to you.' : 'Add the Login app under Sign-in methods in your account, on this phone.'}</Intro>
       <Problem error={error} />
       {ready && code ? (
         <>

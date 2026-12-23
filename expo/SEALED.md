@@ -129,7 +129,7 @@ Only the wallet is in this repository, so `src/app/seal.tsx` draws each agency's
 2. Call `sealAmount(amount)` for 8 seals and the numbers that open them.
 3. Send the seals, the year and the return type to `POST /api/sealed_facts/seals` with the person's access token and the app's attestation.
 4. Call `acceptSeals(...)` to confirm Login.gov signed exactly those seals.
-5. Hand the amount, the opening numbers and the signed seals to the Login.gov app on the same phone, and keep none of it.
+5. Hand the amount, the opening numbers and the signed seals to the Login app on the same phone, and keep none of it.
 
 `src/zk/` is plain TypeScript with two dependencies, `@noble/curves` and `@noble/hashes`, and can be used from the IRS app as it is. Step 5 is not built: in this prototype both sides are one page. The app hand-off in [`INCOME.md`](INCOME.md#paired-ios-simulator) is the place to add it.
 

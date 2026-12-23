@@ -239,7 +239,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
   function methodsOf(account) {
     const list = [];
     for (const key of account.passkeys) list.push({ id: key.id, method: 'webauthn', label: key.name, phishing_resistant: true, ...(key.publicKey ? { device_bound: !key.flags.backupEligible, attestation: key.attestation } : {}) });
-    if (account.app) list.push({ id: account.app.id, method: 'app', label: `Login.gov app on ${account.app.name}`, phishing_resistant: false });
+    if (account.app) list.push({ id: account.app.id, method: 'app', label: `Login app on ${account.app.name}`, phishing_resistant: false });
     if (account.totp) list.push({ id: account.totp.id, method: 'totp', label: account.totp.name, phishing_resistant: false });
     if (account.phone && sms !== 'off') list.push({ id: account.phone.id, method: 'sms', label: `Text message to ${maskPhone(account.phone.number)}`, phishing_resistant: false });
     if (account.backupCodes.size) list.push({ id: 'backup_codes', method: 'backup_code', label: `Backup codes (${account.backupCodes.size} left)`, phishing_resistant: false });
@@ -512,7 +512,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
         return { kind: 'setup_backup_codes', codes: flow.data.newCodes };
       }
       if (input.method === 'sms') {
-        if (sms !== 'on') fail(422, 'method_retired', 'Text messages can no longer be added. Use the Login.gov app or a passkey.', { field: 'method' });
+        if (sms !== 'on') fail(422, 'method_retired', 'Text messages can no longer be added. Use the Login app or a passkey.', { field: 'method' });
         return { kind: 'setup_phone' };
       }
       if (input.method === 'app') {
@@ -568,7 +568,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       }
       const id = token(9);
       account.app = { id, name, key: input.signing_key, secret: offlineSecret(shared, id), lastStep: -1, lastAsk: 0, added: now() };
-      account.history.unshift({ event: `Login.gov app added on ${name}`, at: now() });
+      account.history.unshift({ event: `Login app added on ${name}`, at: now() });
       flow.data.appChallenge = null;
       flow.data.device = id;
       emit('app_enrolled');
@@ -576,7 +576,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
     },
 
     setup_phone(flow, input) {
-      if (sms !== 'on') fail(422, 'method_retired', 'Text messages can no longer be added. Use the Login.gov app or a passkey.');
+      if (sms !== 'on') fail(422, 'method_retired', 'Text messages can no longer be added. Use the Login app or a passkey.');
       const phone = String(input.phone ?? '').trim();
       if (phone.replace(/\D/g, '').length < 10) fail(422, 'phone_invalid', 'Enter a phone number with its area code.', { field: 'phone' });
       const code = digits();
@@ -706,7 +706,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       methods: [
         { method: 'webauthn', label: 'Passkey', hint: 'Face, fingerprint or screen lock. Can’t be phished.', phishing_resistant: true },
         { method: 'totp', label: 'Authentication app', hint: 'A six-digit code from an app on your phone.', phishing_resistant: false },
-        { method: 'app', label: 'Login.gov app', hint: 'Tap a number on your phone. No code to type and no text message.', phishing_resistant: false },
+        { method: 'app', label: 'Login app', hint: 'Tap a number on your phone. No code to type and no text message.', phishing_resistant: false },
         ...(sms === 'on' ? [{ method: 'sms', label: 'Text message', hint: 'A code sent to your phone. Easiest to intercept.', phishing_resistant: false }] : []),
         { method: 'backup_codes', label: 'Backup codes', hint: 'Ten single-use codes to print or save.', phishing_resistant: false },
       ],

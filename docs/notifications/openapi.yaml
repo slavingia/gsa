@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Login.gov notifications (concept)
   version: 0.1.0
-  summary: One API for an agency to reach a person's phone through the Login.gov app.
+  summary: One API for an agency to reach a person's phone through the Login app.
   description: |
     A design concept by Sahil Lavingia. It is not an official Login.gov or GSA API and no agency has agreed to it.
     `notify/` in this repository implements every operation here. See `docs/notifications/README.md` for the design.
@@ -17,7 +17,7 @@ tags:
   - name: Agency
     description: Called by an onboarded agency, authenticated with a signed assertion.
   - name: Phone
-    description: Called by the Login.gov app on a person's phone.
+    description: Called by the Login app on a person's phone.
   - name: Public
 paths:
   /v1/recipients/{recipient}/keys:

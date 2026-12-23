@@ -98,7 +98,7 @@ function useFederalCheck(showing: Showing | null) {
 }
 
 /**
- * The other side of a code: what the person who scans it sees. It opens in the Login.gov app if they have it and
+ * The other side of a code: what the person who scans it sees. It opens in the Login app if they have it and
  * in a browser if they do not. They get the answer, a photo to match, and nothing the holder left switched off.
  */
 export default function Check() {
@@ -119,7 +119,7 @@ export default function Check() {
     <Screen
       title="What they see"
       nav="back"
-      lead={left ? (where === 0 ? 'Opened in the Login.gov app.' : 'Opened in the checker’s browser.') : 'Ask for a new code to check again.'}
+      lead={left ? (where === 0 ? 'Opened in the Login app.' : 'Opened in the checker’s browser.') : 'Ask for a new code to check again.'}
       actions={<Button primary label="Done" onPress={closeFlow} sound="back" />}>
       {dense ? null : <Intro>These are the details you shared.</Intro>}
       <View style={{ marginTop: short ? 8 : 14 }}>

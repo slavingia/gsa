@@ -282,12 +282,12 @@ function About() {
   return (
     <View style={{ width: 300, gap: 14 }}>
       <Text accessibilityRole="header" aria-level={1} style={{ fontFamily: 'PublicSans_800ExtraBold', fontSize: 34, lineHeight: 38, letterSpacing: -0.8, color: '#FFFFFF' }}>
-        The Login.gov app
+        The Login app
       </Text>
       <Text style={{ fontFamily: 'PublicSans_400Regular', fontSize: 16, lineHeight: 24, color: C.soft }}>
         A design concept by Sahil Lavingia that you can click through. It is not an official Login.gov or GSA product, and everything shown is sample data.
       </Text>
-      <Text style={{ fontFamily: 'PublicSans_400Regular', fontSize: 14.5, lineHeight: 21, color: '#93A3C4' }}>Sign in at the IRS, then open the Login.gov app. Use the round button in Login.gov to switch people, adjust sound or start over.</Text>
+      <Text style={{ fontFamily: 'PublicSans_400Regular', fontSize: 14.5, lineHeight: 21, color: '#93A3C4' }}>Sign in at the IRS, then open the Login app. Use the round button in Login.gov to switch people, adjust sound or start over.</Text>
       <Tap
         accessibilityRole="link"
         accessibilityLabel="Read about the concept"

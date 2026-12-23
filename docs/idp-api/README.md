@@ -220,7 +220,7 @@ Stated as tiers of a partner API, each with its own scope and agreement.
 | 1. Entry and exit | Its own page before (what it asks for and why, `login_hint`, starting at account creation) and its own page after (trading the code, checking the token) | Credentials, verification, consent |
 | 2. App hand-off | An app that opens Login.gov's app by app link and gets the answer on a return address it has claimed | The same, shown in Login.gov's app |
 | 3. Attested capture | Identity-verification capture steps in its own app or at its own counter: photos of an ID, an in-person check. It works under attestation, and submits evidence for Login.gov to verify. | The decision, the record, and every credential step |
-| 4. Requests through the wallet | Requests for attributes that the person answers in the Login.gov app, as the rest of this prototype shows | Consent |
+| 4. Requests through the wallet | Requests for attributes that the person answers in the Login app, as the rest of this prototype shows | Consent |
 
 The routes under `/api/proofing_agent/` suggest that a partner-facing proofing API is not a new idea for the service. This document does not claim to know how it is used.
 
@@ -271,7 +271,7 @@ A screen that does worse on any of these for any group goes back.
 |---|---|---|
 | Sign in, wrong password, lockout | Yes | |
 | Authentication app, backup codes, text message | Yes | Voice |
-| The Login.gov app answering instead of a text message, and turning text messages off ([design](app-approval.md)) | In the mock and the browser build | A phone build; delivery through Apple and Google; recovery for people left with no method |
+| The Login app answering instead of a text message, and turning text messages off ([design](app-approval.md)) | In the mock and the browser build | A phone build; delivery through Apple and Google; recovery for people left with no method |
 | Passkey | On the web, on `localhost`, in test mode (challenge, type and origin are checked; the signature is not) | Native; signature and attestation checks |
 | Create an account, confirm an email, add a second step | Yes | Rules of use |
 | Reset a password | Yes | |

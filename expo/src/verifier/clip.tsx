@@ -22,7 +22,7 @@ export function ClipCard({ agency, does, open, cancel }: { agency: AgencyId; doe
         </View>
         <Action label="Open" onPress={open} />
         <Action outline label="Not now" onPress={cancel} />
-        <Txt style={[type(12.5, 17, 500, gray), { textAlign: 'center' }]}>{`App Clip · A small part of the ${name} app. Nothing to install. Stand-in, concept, sample data.`}</Txt>
+        <Txt style={[type(12.5, 17, 500, gray), { textAlign: 'center' }]}>{`App Clip · A small part of the ${agency === 'login' ? 'Login' : name} app. Nothing to install. Stand-in, concept, sample data.`}</Txt>
       </View>
     </View>
   );

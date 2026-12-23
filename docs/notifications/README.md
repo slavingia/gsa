@@ -16,7 +16,7 @@ around it. Most agencies will never do that, and a person does not want forty go
 
 Login.gov is already the one thing those agencies share. When a person signs in to an agency through Login.gov, the
 agency receives an identifier for that person that only it holds: a different one at each agency
-([`sub`, a UUID unique to the agency](https://developers.login.gov/attributes/)). If the Login.gov app is on the
+([`sub`, a UUID unique to the agency](https://developers.login.gov/attributes/)). If the Login app is on the
 person's phone, that identifier is enough of an address:
 
 1. The agency calls one API with the identifier it already has, the name of a template it registered, and the
@@ -154,7 +154,7 @@ have no sender anyone can check.
 
 ## What depends on Apple and Google
 
-There is no way to wake an iPhone or an Android phone without them. A native Login.gov app would need an Apple
+There is no way to wake an iPhone or an Android phone without them. A native Login app would need an Apple
 Developer Program membership with the push capability and
 [a signing key for APNs](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns),
 and a Firebase project for [FCM](https://firebase.google.com/docs/cloud-messaging/concept-options). Both cap a

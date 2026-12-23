@@ -90,7 +90,7 @@ export function Ways() {
   const due = follow ? found?.review.followUp.due : found?.review.due;
   return (
     <DwsPage title="Other ways to complete your review" heading={follow ? 'Ways to send it to DWS' : 'Other ways to complete your review'}>
-      <Callout>Using the Login.gov app is optional. If you don’t use it, your coverage is not affected.</Callout>
+      <Callout>Using the Login app is optional. If you don’t use it, your coverage is not affected.</Callout>
       <Txt style={sans(16, 23)}>{follow ? `Send what DWS asked for by ${due}. Choose the way that works for you.` : `Your review is due ${due}. Choose the way that works for you.`}</Txt>
       <View>
         <Way first icon="doc" title="Online" lines={['jobs.utah.gov/mycase', follow ? 'Upload it in myCase.' : 'Complete your review in myCase.']} />
@@ -115,7 +115,7 @@ export function Declined() {
   ];
   return (
     <DwsPage title="Nothing was shared" heading="Nothing was shared">
-      <Callout>Using the Login.gov app is optional. Declining does not affect your coverage.</Callout>
+      <Callout>Using the Login app is optional. Declining does not affect your coverage.</Callout>
       <Txt style={sans(16, 23)}>We did not receive anything from Login.gov or the IRS. Your regular review still applies.</Txt>
       <Txt accessibilityRole="header" aria-level={2} style={sans(18, 24, true, ink)}>What happens next</Txt>
       <View style={{ gap: 10 }}>

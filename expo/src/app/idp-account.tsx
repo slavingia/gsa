@@ -116,7 +116,7 @@ export default function IdpAccount() {
       <Heading>Sign-in methods</Heading>
       {approving && account.move_off_text_messages ? (
         <Sheet style={{ marginBottom: 8 }}>
-          <Row first minHeight={66} left={<IconTile name="phone" />} title="Stop relying on text messages" sub="Add the Login.gov app. It asks you instead of texting a code." right={chevron} onPress={() => run(async () => void (await idp.addAuthenticator()), () => router.replace('/idp'))} />
+          <Row first minHeight={66} left={<IconTile name="phone" />} title="Stop relying on text messages" sub="Add the Login app. It asks you instead of texting a code." right={chevron} onPress={() => run(async () => void (await idp.addAuthenticator()), () => router.replace('/idp'))} />
         </Sheet>
       ) : null}
       {approving && account.authenticators.some((a) => a.method === 'app') ? (

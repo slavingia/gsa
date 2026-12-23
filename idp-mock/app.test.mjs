@@ -22,7 +22,7 @@ function world(options = {}) {
     const flow = idp.createFlow({ kind: 'sign_in' });
     return { flow, step: go(flow, 'email_password', { email: who.email, password: who.password }).step };
   };
-  /** Signs in with the authentication app, then adds the Login.gov app on a phone. */
+  /** Signs in with the authentication app, then adds the Login app on a phone. */
   const enrol = (device = phone(), name = 'Jordan’s iPhone') => {
     const { flow } = password();
     go(flow, 'switch_mfa', { method: 'totp' });

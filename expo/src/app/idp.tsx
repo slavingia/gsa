@@ -20,7 +20,7 @@ import { C, type } from '../theme';
 type View_ = { title: string; lead: string; body: ReactNode; actions?: ReactNode };
 
 const METHOD_LINK: Record<Authenticator['method'], string> = {
-  app: 'Use the Login.gov app instead',
+  app: 'Use the Login app instead',
   totp: 'Use your authentication app instead',
   sms: 'Get a text message instead',
   backup_code: 'Use a backup code instead',
@@ -243,7 +243,7 @@ export default function Idp() {
       case 'mfa_app':
         return {
           title: 'Check your phone',
-          lead: `Tap ${step.number} in the Login.gov app.`,
+          lead: `Tap ${step.number} in the Login app.`,
           body: (
             <>
               <Sheet mt={16}>

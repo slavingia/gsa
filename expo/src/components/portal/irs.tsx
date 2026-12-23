@@ -43,9 +43,9 @@ export function Header({ session }: { session?: Session }) {
           <View style={{ borderBottomColor: '#FFFFFF', borderBottomWidth: 3, paddingTop: 2 }}>
             <Txt style={font(16, 40, true, white)}>Account Home</Txt>
           </View>
-          <Tap accessibilityRole="button" accessibilityLabel="Login.gov app" disabled={!!banner} onPress={goToWallet} style={{ ...linkTarget, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+          <Tap accessibilityRole="button" accessibilityLabel="Login app" disabled={!!banner} onPress={goToWallet} style={{ ...linkTarget, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
             <Icon name="wallet" color={white} size={18} />
-            <Txt style={font(16, 22, false, white)}>Login.gov app</Txt>
+            <Txt style={font(16, 22, false, white)}>Login app</Txt>
           </Tap>
         </View>
       ) : null}
@@ -98,8 +98,8 @@ function SignIn({ last }: { last?: Session }) {
             <PrintedMark name="white" width={118} height={17} />
           </Tap>
         </View>
-        {last ? <Tap accessibilityRole="button" accessibilityLabel="Login.gov app" onPress={goToWallet} style={{ ...linkTarget, alignSelf: 'flex-start', justifyContent: 'center', minHeight: 44 }}>
-          <Txt style={[font(17, 23, true, blue), { textDecorationLine: 'underline' }]}>Login.gov app</Txt>
+        {last ? <Tap accessibilityRole="button" accessibilityLabel="Login app" onPress={goToWallet} style={{ ...linkTarget, alignSelf: 'flex-start', justifyContent: 'center', minHeight: 44 }}>
+          <Txt style={[font(17, 23, true, blue), { textDecorationLine: 'underline' }]}>Login app</Txt>
         </Tap> : null}
         <View style={{ marginTop: short ? 10 : 25, borderBottomWidth: 1, borderColor: line }}>
           <Disclosure label="What do I need to sign in?">If you haven’t verified your identity with Login.gov, have your ID ready. You can use a digital identity from your state or choose another way to verify.</Disclosure>
