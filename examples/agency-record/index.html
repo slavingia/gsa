@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An agency’s desk</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../delegate/page.css">
+</head>
+<body>
+<main>
+  <div id="nav"></div>
+  <span class="mark">Concept, invented people</span>
+  <h1>An agency’s desk</h1>
+  <p class="lede">What an agency does with its own key: say whom it lists, write what two people signed into its own file, ask whether it still stands, and end it. Login.gov sends it identifiers and choices. The names below come from the agency’s own records.</p>
+  <p class="said" id="unstarted">This page has not started. It needs a current browser with JavaScript switched on.</p>
+  <section>
+    <h2>You are</h2>
+    <select id="agency" aria-label="You are"></select>
+    <p class="hint" id="about"></p>
+  </section>
+  <section id="listing">
+    <h2>Whom you list</h2>
+    <div id="standing"></div>
+  </section>
+  <section>
+    <h2>Signed by both, waiting for you</h2>
+    <div id="pending"></div>
+  </section>
+  <section>
+    <h2>In your file</h2>
+    <div id="active"></div>
+    <p class="said" id="said" hidden></p>
+    <pre id="proof" hidden></pre>
+  </section>
+  <section>
+    <h2>Your part of Login.gov’s log</h2>
+    <pre id="log"></pre>
+  </section>
+</main>
+<script type="module">
+  import { agencyClient } from '../../delegate/client.mjs';
+  import { readStatement } from '../../delegate/keys.mjs';
+  import { $, an, ask, connect, el, fill, tab, top, when } from '../../delegate/page.mjs';
+
+  const api = await connect();
+  $('nav').replaceWith(...top('agency', api));
+  const say = (text) => Object.assign($('said'), { hidden: !text, textContent: text ?? '' });
+  const [setup, directory, published] = await Promise.all(['/demo/setup', '/v1/forms', '/v1/keys'].map((path) => ask(api, path)));
+  const select = (items, value) => { const s = el('select'); fill(s, items); if (value !== undefined) s.value = value; return s; };
+  let agency, client, known, shown = '';
+
+  const short = (sub) => `${sub.slice(0, 8)}…`;
+  const person = (sub) => `${known.get(sub) ?? 'someone'} (${short(sub)})`;
+  const what = (a) => [a.acts.join(', '), a.matters?.join(', '), a.periods?.join(', ')].filter(Boolean).join(' · ');
+
+  async function refresh() {
+    const [{ listed }, { appointments }, { entries }] = [await client.standing(), await client.appointments(), await client.audit()];
+    // Draw again only when something changed, so a reference being typed is not wiped by the next look.
+    const state = JSON.stringify([agency.id, listed, appointments.map((a) => [a.id, a.state, a.record, a.reason]), entries.length]);
+    if (state === shown) return;
+    shown = state;
+    const standingForms = agency.forms.filter((f) => f.standing && f.offered);
+    $('listing').hidden = !standingForms.length;
+    $('standing').replaceChildren(...['dana', 'robin', 'alex'].map((id) => {
+      const mine = setup.agencies.find((a) => a.id === agency.id).people.find((p) => p.account === id);
+      const now = listed.find((l) => l.representative === mine.sub)?.forms ?? {};
+      return el('div', { className: 'row' }, el('b', { textContent: mine.name }), standingForms.map((form) => {
+        const choice = select([['', 'Not listed'], ...Object.entries(form.designations)], now[form.id] ?? '');
+        choice.setAttribute('aria-label', `${mine.name} on ${form.number}`);
+        choice.addEventListener('change', async () => {
+          const forms = { ...now, [form.id]: choice.value };
+          if (!choice.value) delete forms[form.id];
+          const organization = Object.keys(forms).some((f) => agency.forms.find((x) => x.id === f).names === 'organization') ? agency.organizations[0].id : null;
+          await client.list(mine.sub, forms, organization).catch((e) => say(e.message));
+          refresh();
+        });
+        return [el('label', { textContent: form.number }), choice];
+      }));
+    }));
+    const waiting = appointments.filter((a) => a.state === 'pending');
+    $('pending').replaceChildren(...(waiting.length ? await Promise.all(waiting.map(async (a) => {
+      const signed = await readStatement(a.statement, { jwk: published.keys[0], audience: agency.id, typ: 'login-appointment+jwt' }).then(() => 'Statement checked against Login.gov’s published key', (e) => `Statement did not check: ${e.message}`);
+      const form = agency.forms.find((f) => f.id === a.form);
+      const ref = el('input', { type: 'text', value: `${agency.id.toUpperCase()}-${a.id.slice(4, 10).toUpperCase()}`, ariaLabel: 'Your reference' });
+      const reason = select(Object.entries(directory.reasons.refuse));
+      reason.setAttribute('aria-label', 'Why not');
+      return el('div', { className: 'row' },
+        el('b', { textContent: `${form.number}: ${person(a.representative)} for ${person(a.person)}` }),
+        el('div', { className: 'sub', textContent: `${a.as ? `Listed as ${an(form.designations[a.as])} · ` : ''}${what(a)}` }),
+        el('div', { className: 'hint', textContent: `${signed}. Person signed ${when(a.signed.person)}${a.signed.representative ? `, representative ${when(a.signed.representative)}` : ''}.` }),
+        el('label', { textContent: `Your reference in ${agency.record}` }), ref,
+        el('div', { className: 'buttons' }, el('button', { textContent: 'Record it', onclick: () => client.record(a.id, ref.value).then(refresh, (e) => say(e.message)) })),
+        el('label', { textContent: 'Or refuse, with one of these reasons' }), reason,
+        el('div', { className: 'buttons' }, el('button', { className: 'quiet', textContent: 'Refuse', onclick: () => client.refuse(a.id, reason.value).then(refresh) })),
+      );
+    })) : [el('p', { className: 'hint', textContent: 'Nothing. You hear of a request only after both people have signed.' })]));
+    const rest = appointments.filter((a) => a.state !== 'pending').reverse();
+    $('active').replaceChildren(...(rest.length ? rest.map((a) => {
+      const form = agency.forms.find((f) => f.id === a.form);
+      const members = a.organization ? listed.filter((l) => l.organization === a.organization && l.forms[a.form]).map((l) => l.representative) : [a.representative];
+      const actor = select((members.length ? members : [a.representative]).map((sub) => [sub, person(sub)]));
+      actor.setAttribute('aria-label', 'Who signed in');
+      const reason = select(Object.entries(directory.reasons.end));
+      reason.setAttribute('aria-label', 'Why');
+      return el('div', { className: 'row' },
+        el('b', { textContent: `${form.number}: ${a.organization ? agency.organizations.find((o) => o.id === a.organization).name : person(a.representative)} for ${person(a.person)}` }),
+        el('div', { className: 'sub', textContent: what(a) }),
+        el('span', { className: `state ${a.state}`, textContent: a.state === 'active' ? `In your file${a.record ? ` as ${a.record}` : ''}` : a.state === 'refused' ? `You refused: ${a.reason}` : `Ended by ${a.ended_by === 'service' ? 'Login.gov' : `the ${a.ended_by}`}: ${a.reason}` }),
+        a.state === 'active' ? [
+          el('label', { textContent: 'A representative signs in to work on this file' }), actor,
+          el('div', { className: 'buttons' }, el('button', { textContent: 'Ask Login.gov if it stands', onclick: async () => {
+            try {
+              const { assertion, expires_in } = await client.acting(a.id, actor.value);
+              const claims = await readStatement(assertion, { jwk: published.keys[0], audience: agency.id, typ: 'login-acting+jwt' });
+              say(`It stands. Proof checked against Login.gov’s key, good for ${expires_in} seconds:`);
+              Object.assign($('proof'), { hidden: false, textContent: JSON.stringify(claims, null, 2) });
+            } catch (e) {
+              say(`No: ${e.message}`);
+              $('proof').hidden = true;
+            }
+            refresh();
+          } })),
+          el('label', { textContent: 'Or end it in your own records' }), reason,
+          el('div', { className: 'buttons' }, el('button', { className: 'quiet', textContent: 'End it', onclick: () => client.end(a.id, reason.value).then(refresh) })),
+        ] : null,
+      );
+    }) : [el('p', { className: 'hint', textContent: 'Nothing yet.' })]));
+    $('log').textContent = entries.map((e) => `${String(e.seq).padStart(3)}  ${e.at.slice(11, 19)}  ${e.action.padEnd(9)} ${e.actor}`).join('\n') || 'Empty.';
+  }
+
+  if (setup && directory) {
+    $('unstarted').remove();
+    fill($('agency'), directory.agencies.filter((a) => a.forms.some((f) => f.offered)).map((a) => [a.id, a.invented ? `${a.name} (invented)` : a.name]));
+    const remembered = tab.get('agency');
+    if (remembered) $('agency').value = remembered;
+    const choose = () => {
+      tab.set('agency', $('agency').value);
+      agency = directory.agencies.find((a) => a.id === $('agency').value);
+      const mine = setup.agencies.find((a) => a.id === agency.id);
+      known = new Map(mine.people.map((p) => [p.sub, p.name]));
+      client = agencyClient({ base: api.base, agency: agency.id, privateJwk: mine.privateJwk, fetcher: api.fetcher });
+      $('about').textContent = agency.record ? `Its record of who acts for whom: ${agency.record}.` : 'It keeps no record of its own, so an appointment is live as soon as both have signed.';
+      say(null);
+      $('proof').hidden = true;
+      refresh();
+    };
+    $('agency').addEventListener('change', choose);
+    choose();
+    setInterval(refresh, 4000);
+  }
+</script>
+</body>
+</html>

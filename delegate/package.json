@@ -1,0 +1,11 @@
+{
+  "name": "login-delegate",
+  "private": true,
+  "type": "module",
+  "description": "One service for letting someone act for you at any agency: each agency's own form is a template, two verified people sign once, and the agency keeps the record.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}
