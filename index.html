@@ -123,6 +123,25 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 .materials b{color:var(--ink);font-weight:600}
 .open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:64px;margin-top:36px}
 
+.status{margin-top:14px;max-width:40em;font-size:14.5px;line-height:1.6;color:var(--muted)}
+.status span,.tag{display:inline-block;padding:1px 10px;border-radius:11px;font-size:13px;line-height:1.55;font-weight:600;white-space:nowrap;color:var(--ink);background:#E5EAF4}
+.status span{margin-right:10px}
+.status span.in,.tag.in{color:#FFFFFF;background:var(--ink)}
+.sub{margin-top:72px}
+.shot.page img{border-radius:10px;box-shadow:0 0 0 1px rgba(20,33,61,.14),0 12px 28px rgba(20,33,61,.14)}
+.shots.wide{--n:1;max-width:820px;gap:40px}
+.poster{max-width:340px;margin:36px auto 0;padding:26px 24px;background:#FFFFFF;border:2px solid var(--ink);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:var(--ink);box-shadow:0 14px 30px rgba(20,33,61,.18)}
+.poster b{font-size:24px;line-height:1.2}
+.poster span{font-size:15px;line-height:1.4}
+.poster small{font-size:11.5px;letter-spacing:.04em;color:#5C6578}
+.ledger{width:100%;border-collapse:collapse;margin-top:36px;font-size:16px;line-height:1.45;text-align:left}
+.ledger caption{text-align:left;margin-bottom:6px;font-size:15.5px;color:var(--muted)}
+.ledger th,.ledger td{vertical-align:top;text-align:left;padding:14px 20px 14px 0;border-bottom:1px solid var(--line);text-wrap:pretty}
+.ledger thead th{padding-bottom:10px;font-size:14px;font-weight:600;color:var(--muted)}
+.ledger tbody th{width:46%;font-weight:600}
+.ledger td:last-child{padding-right:0;font-size:15.5px;color:var(--muted)}
+.ledger .group th{padding:36px 0 10px;font-size:20px;line-height:1.25;letter-spacing:-.01em;font-weight:700}
+
 .foot{color:#D5DDEC;font-size:14.5px;line-height:1.55;border-top:1px solid rgba(214,226,250,.30);background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 44%,rgba(3,10,30,.22)),#424C63 url(assets/steel.webp) 0 0/352px 128px}
 .foot .wrap{padding-top:36px;padding-bottom:44px}
 .foot p{max-width:46em;text-shadow:0 1px 1px rgba(3,10,30,.45)}
@@ -144,6 +163,16 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   .shot.paper{max-width:360px;margin:16px auto 0}
   .materials{grid-template-columns:minmax(0,1fr);gap:22px}
   .open{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:900px){
+  .sub{margin-top:52px}
+  .shots.wide .shot{flex-basis:min(150vw,620px)}
+  .ledger,.ledger tbody{display:block}
+  .ledger caption{display:block}
+  .ledger thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+  .ledger tr{display:grid;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .ledger tr th,.ledger tr td{display:block;border:none;padding:0;width:auto}
+  .ledger tr.group{padding:26px 0 8px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -172,6 +201,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <h2>What this is, and isn’t</h2>
       <p class="lead">This isn’t a national ID. States and agencies keep issuing their own credentials and keeping their own records. The app is the part that sits on your side. It’s where you see your records, hold your credentials and answer when an agency asks for something.</p>
       <p class="lead">I’d build it in the open. The design is for the app and the code that checks a credential to be open source, so a state, an agency or anyone else can read what it does.</p>
+      <p class="lead">This page grows with the work. Each idea says where it stands: in the prototype you can open, in a draft I haven’t merged, or set aside. <a href="#ideas">The whole list is at the end</a>.</p>
     </div>
     <ul class="rules">
       <li><b>For you</b><span>See what agencies hold about you. Approve or decline what they ask for. Look back at everything you shared.</span></li>
@@ -253,7 +283,21 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="real-passport">
+  <div class="wrap">
+    <h2>What is one read of a real passport worth?</h2>
+    <p class="status"><span class="in">In the prototype</span>Pull requests <a href="https://github.com/slavingia/gsa/pull/2">2</a> and <a href="https://github.com/slavingia/gsa/pull/31">31</a>. <a href="https://github.com/slavingia/gsa/issues/44">Issue 44</a> lists what’s left.</p>
+    <p class="lead">On December 15, 2026 the app read a real U.S. passport on an iPhone. The chip opened, all four files matched the list its issuer signed, and the signer chained to the U.S. country certificate. So the reader now says what a read is worth. Is the chip genuine? Is it in date? Did it give a photo to match a face? Only all three count as evidence.</p>
+    <div class="shots three" role="group" aria-label="The chip reader on a sample passport and a sample identity card">
+      <figure class="shot"><img src="assets/screens/reader-chip.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Read a passport chip: a sample passport for Ana Lima. Opened with PACE and encrypted with AES-128. Is it the original chip? Chip Authentication and Active Authentication passed."><figcaption><b>How it was opened</b>The reader runs the strongest protocol the chip offers. Then it asks the chip to prove it isn’t a copy.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/reader-chip-verdict.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Enough to verify you? A genuine passport chip: yes. In date: yes. A photo to match your face: no. Evidence for IAL2: not met."><figcaption><b>Enough to verify you?</b>This sample gave no photo the reader can use, so the read doesn’t count. The screen says why.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/reader-card.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A sample identity card for Nia Okafor, opened with PACE using the card access number and encrypted with AES-256. Chip Authentication mapping and Active Authentication passed."><figcaption><b>Identity cards too</b>A card opens with the short number printed on it. The reader trusts two published master lists: 660 certificates from 132 issuing states.</figcaption></figure>
+    </div>
+    <p class="after">On a phone with a chip reader, a real passport now verifies the person in the story. Two things stay acted and the screen says so: no face is matched to the photo, and the account is the sample person’s. That one U.S. passport offered no check against a copy, and what to do with such a chip is undecided. The newer way of opening a chip, and both checks for a copy, have only met a software chip and the standard’s worked examples. Fingerprints stay out of reach, because reading them takes a certificate from the document’s own country.</p>
+  </div>
+</section>
+
+<section class="sec" id="prove">
   <div class="wrap split">
     <div>
       <h2>What else could I prove?</h2>
@@ -267,7 +311,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="pocket">
   <div class="wrap">
     <h2>Cards in a pocket, records on a sheet</h2>
     <p class="lead">Four screens carry most of the app.</p>
@@ -591,6 +635,21 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
+<section class="sec" id="forms">
+  <div class="wrap">
+    <h2>One form format for every agency</h2>
+    <p class="status"><span>Closed, not merged</span><a href="https://github.com/slavingia/gsa/pull/35">Pull request 35</a>. The branch is still there.</p>
+    <p class="lead">A federal form is a list of questions, a notice the law requires and a signature. <a href="https://www.govinfo.gov/content/pkg/PLAW-115publ336/html/PLAW-115publ336.htm">A 2018 law</a> told every agency to offer its paper forms in a digital format that works on a phone. What if an agency only had to publish the questions? The Login.gov app would draw them, the same way for every agency, and offer to fill in what you have already proved.</p>
+    <div class="shots four" role="group" aria-label="A camping permit from the National Park Service, from its notice to its receipt">
+      <figure class="shot"><img src="assets/screens/forms-start.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A backcountry camping permit from the National Park Service: about 4 minutes, 3 answers come from your wallet, and a notice with an OMB number before the Start button."><figcaption><b><span class="n">1</span><span>The agency’s questions</span></b>The agency publishes one file: its questions, its notice and where answers go. It builds no app and no pages.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/forms-wallet.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Step 3 of 4, About you. Trip leader is filled in as Jordan Rivera, home address is left off the form, and veteran status is switched on."><figcaption><b><span class="n">2</span><span>Filled in, if you say so</span></b>Each answer from the wallet has its own switch and the agency’s reason for asking. An optional one starts off.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/forms-review.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Review your information lists each answer by step with a Change link, above the button Sign and send."><figcaption><b><span class="n">3</span><span>Review, then sign</span></b>Every answer, with a way back to change it. Face&nbsp;ID signs it on the phone.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/forms-receipt.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Sent. National Park Service has your form, with a confirmation number, a receipt signed by the agency and a list of what was sent."><figcaption><b><span class="n">4</span><span>A receipt you keep</span></b>The answers are sealed to the agency, so Login.gov can’t read them. The agency signs a receipt and the phone checks it.</figcaption></figure>
+    </div>
+    <p class="after">A form can’t ask you to type a Social Security number or a password, has to say how to do the same thing without the app, and has to carry the notice and control number the Paperwork Reduction Act requires. The checker that enforces this runs, and so do the signing, the sealing and a small endpoint an agency could run to receive a form. In the branch’s build no service runs, so the app plays the agency’s side with the same code, and the face check is acted. The three forms, their control numbers and their answers are invented. No tax form is among them. Whether a signature made this way would satisfy an agency is a question for its lawyers. Nobody at Login.gov, the Park Service, Social Security or Utah has seen this. <a href="https://github.com/slavingia/gsa/blob/91f4a234b7cdb6479b8579871a37948ca20f52b5/docs/forms/README.md">The format, what it builds on and what is left out are written up here</a>.</p>
+  </div>
+</section>
+
 <section class="sec" id="income">
   <div class="wrap">
     <h2>Could I get swim lessons for less?</h2>
@@ -602,25 +661,101 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <figure class="shot"><img src="assets/screens/income-reader.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The pool sees the limit, yes, single status and dates. The income amount stays hidden."><figcaption><b><span class="n">3</span><span>At the pool desk</span></b>You could show the answer without handing over a transcript or pay stubs. The pool still decides on the waiver.</figcaption></figure>
     </div>
     <p class="lead">Last year’s income can miss a job loss. A joint return covers both spouses. Neither tells you who lives together now. A program like Seattle’s would still need more information, and everyone needs a way to ask in person. This is my design concept. The public prototype shows the request and the other way to prove income. The signature check needs a separate local example.</p>
-    <p class="lead">That version has the IRS sign the answer, so the IRS would have to build something, and it would know I asked. What if nobody signed an answer at all? In a second sketch the IRS app seals the amount on my phone. Login.gov signs the seal without being able to open it. My wallet then proves that the sealed number is under the limit, and the pool’s phone checks that proof by itself.</p>
+    <h3 class="records-heading sub" id="sealed">What if nobody signed an answer at all?</h3>
+    <p class="lead">That version has the IRS sign the answer, so the IRS would have to build something, and it would know I asked. In a second sketch the IRS app seals the amount on my phone. Login.gov signs the seal without being able to open it. My wallet then proves that the sealed number is under the limit, and the pool’s phone checks that proof by itself.</p>
     <div class="shots three" role="group" aria-label="An income limit proved from a sealed amount">
-      <figure class="shot"><img src="assets/screens/sealed-offer.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A page in the IRS’s style shows a 2025 adjusted gross income of $45,050 and offers to seal it and add it to Login.gov."><figcaption><b><span class="n">1</span><span>Seal it</span></b>The IRS app already shows me this number. It would seal it on the phone and send Login.gov only the seal. <a href="prototype/?start=sealed">Try it</a>.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/sealed-offer.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A page in the IRS’s style shows a 2025 adjusted gross income of $45,050 and offers to seal it and add it to Login.gov."><figcaption><b><span class="n">1</span><span>Seal it</span></b>The IRS app already shows me this number. It would seal it on the phone and send Login.gov only the seal.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/sealed-code.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The wallet shows a QR code that answers yes, under $55,000, good for five minutes."><figcaption><b><span class="n">2</span><span>Answer one question</span></b>The pool shows a code with its question. My wallet answers with a code of its own: yes or no, and a proof. The amount isn’t in it.</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/sealed-desk-yes.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The pool’s page says yes, under $55,000, proof confirmed and signed by Login.gov, with the return type and the seal’s dates. No amount is shown."><figcaption><b><span class="n">3</span><span>At the pool desk</span></b>The pool’s phone checks the proof without contacting the IRS or Login.gov. An income over the limit gets a proof too, and <a href="prototype/?start=sealed-over">it says no</a>.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/sealed-desk-yes.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The pool’s page says yes, under $55,000, proof confirmed and signed by Login.gov, with the return type and the seal’s dates. No amount is shown."><figcaption><b><span class="n">3</span><span>At the pool desk</span></b>The pool’s phone checks the proof without contacting the IRS or Login.gov. An income over the limit gets a proof too, and it says no.</figcaption></figure>
     </div>
-    <p class="lead">The proof is real and it runs in your browser. Nobody has reviewed the cryptography, and the IRS page is my drawing of what its app could show. Login.gov would be vouching that the real IRS app sealed a number for a verified person. It would never see the number. The pool’s side needs a small service running on your own computer. <a href="https://github.com/slavingia/gsa/blob/main/expo/SEALED.md">The notes</a> say how it works and what it leaves open.</p>
+    <p class="lead">The proof is real and it runs in a browser. These codes scan. Nobody has reviewed the cryptography, and the IRS page is my drawing of what its app could show. Login.gov would be vouching that the real IRS app sealed a number for a verified person. It would never see the number. An answer isn’t tied to the person holding the phone yet, and none of this has run on a real phone. <a href="https://github.com/slavingia/gsa/blob/77c8659caa7c27290f6a02b7bbdd423b3f50437c/expo/SEALED.md">The notes</a> say how it works and what it leaves open.</p>
     <p class="lead">Nothing in that is about income. A seal holds a number, and a yes is just the number one. So the same flow can carry a VA disability rating, earnings on record at Social Security, Medicare Part B enrollment or Medicaid coverage in Utah. The county assessor learns that a veteran’s rating is 30% or more and never that it is 40%. The insurer learns someone has Part B and never their Medicare number.</p>
     <div class="shots four" role="group" aria-label="The same proof for facts from the VA, Social Security, Medicare and Utah">
-      <figure class="shot"><img src="assets/screens/sealed-va-offer.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A page in the VA’s style shows a combined rating of 40% and offers to seal it and add it to Login.gov."><figcaption><b>The VA’s app seals a rating</b><a href="prototype/?start=sealed-va">Try it</a>. The 40% is on this page and nowhere after it.</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/sealed-va-desk.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The checker’s page says yes, 30% or more, proof confirmed and signed by Login.gov, for veteran property tax relief."><figcaption><b>The assessor learns one thing</b>Yes, 30% or more.</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/sealed-utah-question.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The wallet shows a question from Juniper Power, are you covered by Utah Medicaid, and says it would answer yes with no case number, income or household."><figcaption><b>Utah Medicaid, for a bill discount</b><a href="prototype/?start=sealed-utah">Try it</a>. No case number, income or household.</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/sealed-desk-choose.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The checker’s page lists five questions, one each from the IRS, Social Security, the VA, Medicare and Utah."><figcaption><b>One question per fact</b>Also <a href="prototype/?start=sealed-ssa">Social Security earnings</a> and <a href="prototype/?start=sealed-medicare">Medicare Part B</a>.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/sealed-va-offer.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A page in the VA’s style shows a combined rating of 40% and offers to seal it and add it to Login.gov."><figcaption><b>The VA’s app seals a rating</b>The 40% is on this page and nowhere after it.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/sealed-va-desk.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The checker’s page says yes, 30% or more, proof confirmed and signed by Login.gov, for veteran property tax relief."><figcaption><b>The assessor learns one thing</b>Yes, 30% or more.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/sealed-utah-question.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The wallet shows a question from Juniper Power, are you covered by Utah Medicaid, and says it would answer yes with no case number, income or household."><figcaption><b>Utah Medicaid, for a bill discount</b>No case number, income or household. Each seal answers once.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/sealed-desk-choose.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The checker’s page lists five questions, one each from the IRS, Social Security, the VA, Medicare and Utah."><figcaption><b>One question per fact</b>Each has a fixed limit, so a number can’t be found by asking again.</figcaption></figure>
     </div>
-    <p class="after">The checkers, their programs and both limits are invented. I haven’t asked the VA, Social Security, CMS or Utah about any of this, and each has its own rules about who may be told what.</p>
+    <p class="after">The checkers, their programs and the limits are invented. I haven’t asked the VA, Social Security, CMS or Utah about any of this, and each has its own rules about who may be told what.</p>
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="verify-someone">
+  <div class="wrap">
+    <h2>What if I’m the one asking?</h2>
+    <p class="status"><span>Draft</span>Pull requests <a href="https://github.com/slavingia/gsa/pull/60">60</a> and <a href="https://github.com/slavingia/gsa/pull/63">63</a>. Not in the prototype linked from this page yet.</p>
+    <p class="lead">Everything so far has me proving something to an agency or a desk. What about the other direction? A county clerk needs two answers for a veteran’s property tax exemption. Why ask for discharge papers and a rating letter?</p>
+    <div class="shots four" role="group" aria-label="Two scans in the same Login.gov app">
+      <figure class="shot"><img src="assets/screens/verify-ask.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey Morgan’s Verify someone screen with common checks and two questions for VA chosen."><figcaption><b><span class="n">1</span><span>Verify someone</span></b>Casey taps a common check, or adds up to four questions. Twenty-three facts from five agencies.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/verify-review.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan sees Casey’s verified name, each answer with the agency behind it, switches, Face ID and Decline."><figcaption><b><span class="n">2</span><span>Scan the request</span></b>Jordan sees who’s asking and each answer beside its agency. A “No” starts switched off and says what it would reveal.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/verify-proof.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan shows a second QR code containing the proof encrypted for Casey’s phone."><figcaption><b><span class="n">3</span><span>Show the proof</span></b>Skip one, decline them all or approve with Face&nbsp;ID. Only Casey’s phone can read the reply.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/verify-answers.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey’s phone verifies two Yes answers, each from VA."><figcaption><b><span class="n">4</span><span>Yes, yes</span></b>A veteran, rated 10% or more. The rating itself stays on Jordan’s phone.</figcaption></figure>
+    </div>
+    <p class="lead">Jordan sees Casey’s verified name and that the reason Casey gave isn’t verified. There’s one limit per topic, so nobody can ask three times and narrow down an income. Both phones keep the exchange in Activity.</p>
+    <p class="after">The codes and the zero-knowledge proof are real and work offline with sample signatures. The browser stands in for the cameras and Face ID, and no phone has run this. Nobody has audited the cryptography. VA, a state and the IRS would each have to sign facts for a person’s app, and none has agreed to.</p>
+  </div>
+</section>
+
+<section class="sec" id="your-proofs">
+  <div class="wrap">
+    <h2>What if I could walk in ready?</h2>
+    <p class="status"><span>Draft</span><a href="https://github.com/slavingia/gsa/pull/63">Pull request 63</a>. Not in the prototype linked from this page yet.</p>
+    <p class="lead">Rosa has a benefits appointment. Proof of income is the big one. With a fact or two from other agencies, could she arrive with one code?</p>
+    <div class="shots four" role="group" aria-label="Collect proofs, see what they meet, show one code">
+      <figure class="shot"><img src="assets/screens/proofs-collected.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Your proofs lists facts held from the IRS, Social Security and Login.gov, and five programs that look met."><figcaption><b><span class="n">1</span><span>Collect</span></b>One approval per agency. Proof of income comes first. Nothing is typed.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/program-snap.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The SNAP screen lists the two answers the code would prove, both from the IRS, and who the code is made for."><figcaption><b><span class="n">2</span><span>See what it meets</span></b>“Looks met” covers what can be checked here. The office decides.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/program-code.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A QR code for SNAP with two answers and a five-minute countdown."><figcaption><b><span class="n">3</span><span>Show one code</span></b>Made with Face&nbsp;ID as she shows it. It carries answers, not her income.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/desk-checked.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A caseworker’s web page shows Checked, the household number and a Yes for the income line, each signed by the IRS."><figcaption><b><span class="n">4</span><span>A web page checks it</span></b>The caseworker needs no app. Or Rosa sends the same proof as a link.</figcaption></figure>
+    </div>
+    <p class="lead">The sealed draft gives each fact a batch of eight seals, and each seal answers once. Why should a proof run out? If a fact is true, I should be able to show it as often as I like. In this draft each agency signs a fact once. Every showing is a fresh proof, so two desks can’t tell they met the same person, and the proof can say a fact is still current without giving a date. That takes a kind of signature, BBS, that federal cryptography standards don’t approve and a phone’s secure hardware can’t hold. The sealed draft stays on a curve the standards approve and pays for it with a counter. I’d have to pick one before merging either.</p>
+    <p class="after">I haven’t checked these facts against any agency’s documentation, and no agency or benefits office has agreed to any of it. Last year’s tax return isn’t this month’s income. Nothing ties a code to the person holding the phone, so the desk still checks a photo ID. The proofs are real but unaudited, and <a href="https://github.com/slavingia/gsa/blob/e16b0684f18d3ba7981dbf94cccdd068fdbadb64/expo/VERIFY.md">the notes</a> list what they don’t solve.</p>
+  </div>
+</section>
+
+<section class="sec" id="what-to-bring">
+  <div class="wrap">
+    <h2>What if the poster told my phone what to bring?</h2>
+    <p class="status"><span>Draft</span><a href="https://github.com/slavingia/gsa/pull/63">Pull request 63</a>. Not in the prototype linked from this page yet.</p>
+    <p class="lead">An office prints one small code per program. It’s a plain link: it names the facts the program checks and holds nothing about anyone.</p>
+    <div class="poster" role="group" aria-label="A printed poster with a QR code">
+      <small>HARLOW COUNTY BENEFITS OFFICE</small>
+      <b>Applying for energy help?</b>
+      <span>Point your phone’s camera here to see what to bring. You can prove it from your phone.</span>
+      <img src="assets/screens/need-poster-code.svg" width="180" height="180" loading="lazy" decoding="async" alt="A small QR code holding a 66-character link.">
+      <small>Paper records are welcome too. Invented program, sample office.</small>
+    </div>
+    <div class="shots four" role="group" aria-label="Scan the poster, follow the checklist, show one code">
+      <figure class="shot light"><img src="assets/screens/need-bring.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A web page lists three facts for Harlow County energy help: two from the IRS and one from Social Security."><figcaption><b><span class="n">1</span><span>The camera opens it</span></b>No app needed to read what’s asked.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/need-checklist.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A checklist with the IRS and Social Security, none answered yet, and a button to open the IRS."><figcaption><b><span class="n">2</span><span>A checklist</span></b>Facts from two agencies, so Login.gov keeps the list.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/need-app-irs.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A stand-in for an IRS App Clip shows household size and income and asks to send them to the Login.gov app."><figcaption><b><span class="n">3</span><span>Each agency answers</span></b>Its own app, or a small part of it, shows what it will send. One approval.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/need-after-ssa.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The checklist shows two of two agencies answered and a button to get one code."><figcaption><b><span class="n">4</span><span>Ready</span></b>One code or link, checked by the same web page.</figcaption></figure>
+    </div>
+    <p class="after">The agency apps here are stand-ins: no agency built or agreed to this. I haven’t compiled an App Clip or run one on a phone, and Apple’s pages don’t say whether a clip may hand its answer back to another app. Android has nothing like a clip since Google ended Play Instant. The poster’s link isn’t signed. <a href="https://github.com/slavingia/gsa/blob/e16b0684f18d3ba7981dbf94cccdd068fdbadb64/docs/app-clips/README.md">What’s unbuilt</a> and <a href="https://github.com/slavingia/gsa/blob/e16b0684f18d3ba7981dbf94cccdd068fdbadb64/expo/VERIFY.md#for-an-agency-app">the format an agency’s app would implement</a>.</p>
+  </div>
+</section>
+
+<section class="sec" id="facts">
+  <div class="wrap">
+    <h2>Which facts, and who would vouch for each?</h2>
+    <p class="status"><span>Planning list</span><a href="https://github.com/slavingia/gsa/issues/62">Issue 62</a>. The sealed draft builds five facts and the other draft twenty-three. This is where the rest would come from.</p>
+    <p class="lead">Once one fact can be proved this way, which should come next? I wrote down more than forty and the agency that would have to stand behind each. Some are a yes or no. Some are a number proved over or under a limit without showing it.</p>
+    <ul class="rules open">
+      <li><b>Login.gov, with no partner</b><span>Over 18, 21, 62 or 65, from the birth date Login.gov already verified. A verified person, with nothing else.</span></li>
+      <li><b>The IRS</b><span>Income under a limit. Filed a return for a year. Household size on the return. No balance due.</span></li>
+      <li><b>VA</b><span>Veteran. Honorable discharge. A rating at or above 10, 30, 50, 70 or 100%. A period of service. Enrolled in VA health care. Survivor or dependent of a veteran.</span></li>
+      <li><b>Social Security</b><span>Receives SSI, SSDI or retirement benefits. A monthly benefit under a limit. A number that matches the name. Representative payee for someone.</span></li>
+      <li><b>Defense</b><span>On active duty. Military dependent. Reserve or Guard. Retired from service.</span></li>
+      <li><b>Other federal agencies</b><span>Medicare Part A or B. A Pell Grant, or enrolled at least half time. Federal employee or retiree. Registered with Selective Service. Trusted traveler. Federal housing assistance. Railroad retirement. A mailing address in a ZIP code or state.</span></li>
+      <li><b>States, later</b><span>Medicaid. SNAP, WIC or TANF. Unemployment benefits. Licensed to drive. State resident. A professional license in good standing. That’s fifty integrations each.</span></li>
+      <li><b>Higher stakes, later still</b><span>Parent or guardian of a child. Married to a named person. U.S. citizen. Authorized to work. Lawful permanent resident. Enrolled member of a tribe, where the tribe is the source and must decide.</span></li>
+      <li><b>How I’d rank a new one</b><span>How often is it checked today, and how painful is the proof? Is one agency the clear source? Does the checker learn only a yes or a limit? Does one enrollment unlock other programs? What does a wrong answer cost the person?</span></li>
+      <li><b>The order I’d try</b><span>Age, from what Login.gov already holds. Income, from the IRS app. Veteran status and rating, with VA. SSI and SSDI, with Social Security. Active duty, with Defense. Then Medicaid and SNAP, state by state.</span></li>
+    </ul>
+    <p class="after">This list comes from general knowledge of these programs. I haven’t checked it against agency documentation, and no agency has been asked or has agreed to any of it.</p>
+  </div>
+</section>
+
+<section class="sec" id="disclose">
   <div class="wrap">
     <h2>How much of your ID do they need?</h2>
     <p class="lead">A bartender needs to know if you’re old enough. A rental counter needs to know if you can drive. Neither needs your home address. Here a license or a passport can answer just the question you were asked.</p>
@@ -636,7 +771,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="tow">
   <div class="wrap">
     <h2>Prove your marriage at the tow yard</h2>
     <p class="lead">Alex’s car was towed while Alex was away, and Jordan goes to collect it. The car is in Alex’s name. Utah’s DMV says <a href="https://dmv.utah.gov/?p=483">an impounded vehicle goes back to the registered owner</a>, or to someone carrying a statement the owner signed. The paper that proves a marriage is a certified copy from a county clerk, and few people keep one in the glovebox. Could Jordan prove the marriage the way a mobile license proves an age?</p>
@@ -650,7 +785,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="out-of-date">
   <div class="wrap">
     <h2>When your ID is out of date</h2>
     <p class="lead">People move and change their names faster than they replace an ID. To pass a check, you might have to type an old address because the true one doesn’t match. The wallet keeps what the ID says alongside what is true now, each with its source.</p>
@@ -662,7 +797,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="child">
   <div class="wrap">
     <h2>A parent adds a child</h2>
     <p class="lead">A young child may have no photo ID. Here a parent who has already verified their own identity can ask agencies to check the relationship. However many children you add, the wallet keeps one Family card.</p>
@@ -675,7 +810,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="child-cards">
   <div class="wrap">
     <h2>A child’s own cards, held by you</h2>
     <p class="lead">What you hold for your children are their own cards. Open Family to see Sam’s and Mia’s. In the example, Treasury needs two answers before you can manage Mia’s Trump Account. Who are you? Are you allowed to act for Mia?</p>
@@ -686,7 +821,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="status">
   <div class="wrap">
     <h2>Prove a status to anyone</h2>
     <p class="lead">How do you prove you’re a veteran without handing over your ID? Here you show a code and keep your phone in your hand.</p>
@@ -700,7 +835,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="federal-id">
   <div class="wrap">
     <h2>A federal ID that stays in your hand</h2>
     <p class="lead">Here’s a narrower use for a federal ID. Does Jordan work for the IRS? The agency could confirm that without giving the card the power to open doors or sign anyone in to agency systems.</p>
@@ -735,7 +870,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="cac">
   <div class="wrap">
     <h2>A CAC at the airport</h2>
     <p class="lead">Casey carries a Common Access Card, or CAC. <a href="https://www.tsa.gov/travel/security-screening/identification">TSA accepts the physical military ID</a> at checkpoints. Service members can also <a href="https://www.tsa.gov/travel/tsa-cares/military-travelers">use their DoD ID number as their Known Traveler Number</a> for TSA PreCheck. Here’s how both could work in the wallet.</p>
@@ -744,6 +879,37 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <figure class="shot"><img src="assets/screens/cac.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey’s U.S. Army badge and a choice to include a DoD ID number, initially off."><figcaption><b><span class="n">2</span><span>Show it at a checkpoint</span></b>The proposal shares a name, photo and birth date. The DoD ID number stays hidden unless you choose to show it.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/ktn.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A Known Traveler Number card above the airline request. Casey can share the number, name and birth date for this booking."><figcaption><b><span class="n">3</span><span>An airline asks for the number</span></b>You approve, DoD answers, and the booking has your Known Traveler Number. The request is logged.</figcaption></figure>
     </div>
+  </div>
+</section>
+
+<section class="sec" id="readers">
+  <div class="wrap">
+    <h2>Could a phone be the reader, too?</h2>
+    <p class="status"><span class="in">In the prototype</span>Pull requests <a href="https://github.com/slavingia/gsa/pull/19">19</a>, <a href="https://github.com/slavingia/gsa/pull/21">21</a>, <a href="https://github.com/slavingia/gsa/pull/22">22</a>, <a href="https://github.com/slavingia/gsa/pull/27">27</a> and <a href="https://github.com/slavingia/gsa/pull/47">47</a>. A server version, <a href="https://github.com/slavingia/gsa/pull/40">40</a>, is closed.</p>
+    <p class="lead">Verifying someone with their phone should use the signed IDs states already issue, checked the way TSA checks them: ask for only what’s needed, then check the state’s signature. So the prototype carries the reader’s side as well. <a href="prototype/?start=verified">Open the wallet as Jordan</a>, tap the initials and look under Readers. Each one reads a sample here with the real code.</p>
+    <div class="shots four" role="group" aria-label="Four readers in the prototype: a mobile ID asked for online, an ID read nearby, a federal ID card and a license barcode">
+      <figure class="shot"><img src="assets/screens/reader-mobile-id.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Ask for a mobile ID. Asked: over 21, to keep none of it. The request went out unsigned. Came back: Yes. Checks: opened on this page, reads as a mobile ID, signed by the issuer."><figcaption><b><span class="n">1</span><span>Ask a wallet from a web page</span></b>A page asks the phone’s wallet for one fact through the browser. The answer is opened and checked in the page, and nothing is sent anywhere.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/reader-nearby.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Read an ID nearby. Photo, issuer and expiry are marked Not kept. Came back: Jordan Rivera, born 1988-04-12, over 21, issued by Sample Ohio DMV."><figcaption><b><span class="n">2</span><span>Read an ID nearby</span></b>The reader a checkpoint uses: a code, an encrypted session and Bluetooth. It says which details it keeps.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/reader-piv.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Read a federal ID card. The card answered a fresh challenge, its certificate is for card authentication, belongs to this card and is in date, and its issuer chains to a trusted root. Revocation was not checked, because asking would tell the issuer which card was read."><figcaption><b><span class="n">3</span><span>A federal badge, without its PIN</span></b>The card signs a fresh challenge with a key that needs no PIN, so a wrong try can never lock it. It proves which agency issued it, not who holds it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/reader-barcode.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Read a license barcode. Issued by Ohio, REAL ID yes, expired no, signed by the issuer no. This is read, not verified."><figcaption><b><span class="n">4</span><span>A barcode, read and not verified</span></b>The barcode on a license isn’t signed. Anyone can print one, and the screen says so.</figcaption></figure>
+    </div>
+    <p class="lead">Apple’s and Google’s wallets want to know who is asking. A small service signs each request with a reader key, and the requests to Apple, Google and AAMVA are drafted. None has been sent. An agency also can’t trust what a browser reports about itself, so one closed draft moves the check to a server, where the key that opens the wallet’s answer never leaves.</p>
+    <p class="after">The readers and the verifier are real code reading sample IDs. One real card has passed: an IRS badge, read over a USB reader on a Mac. The app’s first Android build ran on an emulator, where a fingerprint takes the place of Face&nbsp;ID. No real wallet has answered any of these readers yet. No certificate from Apple or Google exists for this project, and nothing here means that either of them, AAMVA, a state, GSA or Login.gov agreed to anything.</p>
+  </div>
+</section>
+
+<section class="sec" id="badge">
+  <div class="wrap">
+    <h2>What if the badge itself made the card?</h2>
+    <p class="status"><span>Draft</span><a href="https://github.com/slavingia/gsa/pull/59">Pull request 59</a>. Not in the prototype linked from this page.</p>
+    <p class="lead">The <a href="#federal-id">federal employee card</a> above is simply there in the sample wallet. Where would it come from? In this draft it comes from the badge. The app reads a PIV card or a CAC, checks its certificates and whether it was revoked, and puts a credential made from it in the wallet. With the card’s PIN the credential says the card is yours. Without it, it says only that this phone read a valid card.</p>
+    <div class="shots four" role="group" aria-label="A PIV card is read, unlocked with its PIN, shown to a checker and later withdrawn">
+      <figure class="shot"><img src="assets/screens/piv-read.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Add your PIV card. The card proves itself. Your PIV card is genuine, the Internal Revenue Service chains to the federal root, the card details are in date and it is not revoked. Buttons: Enter the card’s PIN, and Add without the PIN."><figcaption><b><span class="n">1</span><span>The card proves itself</span></b>Nobody at the agency is asked about you. The issuer is asked only whether the card was revoked.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/piv-pin.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Enter the card’s PIN: 6 to 8 digits, the same PIN you use at work. It is not kept. Five tries are left, and a link fills in the invented PIN."><figcaption><b><span class="n">2</span><span>The PIN goes to the card</span></b>And nowhere else. Here the card and its PIN are invented, and the screen offers to fill it in.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/piv-check-name.webp" width="780" height="1688" loading="lazy" decoding="async" alt="What they see: Federal employee confirmed, verified by Login.gov. Agency, Internal Revenue Service. Name, Jordan Rivera. Checked with card and PIN. Not sent: card numbers."><figcaption><b><span class="n">3</span><span>Status, agency or name</span></b>The checker’s side verifies the issuer’s signature, this phone’s key and the list of withdrawn cards. No card number is in the credential.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/piv-withdrawn.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Federal employee. Your agency revoked the PIV card this came from, so this card was withdrawn. PIV card: revoked. This wallet card: withdrawn along with it."><figcaption><b><span class="n">4</span><span>Revoked means withdrawn</span></b>The wallet card expires with the badge and is withdrawn when the badge is revoked. Only the agency can issue a new badge.</figcaption></figure>
+    </div>
+    <p class="after">Login.gov would be vouching for a card it saw. That isn’t a derived PIV credential, which only the home agency may issue. All of this runs against cards and services in software. It has never met a real card. Typing a PIN would be an exception to the rule that nothing here is typed, and I haven’t decided on it. One thing did run live: the Federal PKI’s and DoD’s status services were asked about nine published CA certificates, and every answer verified. Nobody at GSA, Login.gov, the Defense Department or the Federal PKI team has agreed to this. <a href="https://github.com/slavingia/gsa/blob/5451cc784ba81191d52edcfbd529a85a3708c85d/docs/piv/README.md">The design, the standards and the open questions are written up here</a>.</p>
   </div>
 </section>
 
@@ -761,6 +927,79 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
+<section class="sec" id="sign-in-api">
+  <div class="wrap">
+    <h2>Could the sign-in pages live in the app?</h2>
+    <p class="status"><span class="in">In the prototype</span><a href="https://github.com/slavingia/gsa/pull/28">Pull request 28</a>. <a href="prototype/?start=api">Open the screens</a>. They need the mock running on your own computer and say so when it isn’t.</p>
+    <p class="lead">Login.gov’s sign-in pages come from its own server. What if that server answered an API instead, and the screens of this app, on the web and on a phone, were the pages? I read <a href="https://github.com/GSA-TTS/identity-idp">Login.gov’s open source code</a> and sketched the first stage: a design, a contract, a mock of the contract and working screens against the mock.</p>
+    <div class="shots four" role="group" aria-label="An invented agency sends a person to sign in, the app’s screens ask, and the agency gets an answer">
+      <figure class="shot light"><img src="assets/screens/idp-agency.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The invented Office of Trail Permits page. A button tries to start a sign-in from the agency’s own page, and a note says the API refused it."><figcaption><b><span class="n">1</span><span>The agency’s own page</span></b>An agency can design the pages around sign-in. When this one tries to take the sign-in itself, the API refuses.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/idp-signin.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Sign in, with a line saying the Office of Trail Permits is using Login.gov, fields for an email address and password, and buttons to fill in invented accounts."><figcaption><b><span class="n">2</span><span>Sign in</span></b>The server decides the next step and the screen draws it. Invented accounts only, with a button to fill them in.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/idp-consent.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Agree to share: the Office of Trail Permits is asking for an email address. Nothing is sent until you agree."><figcaption><b><span class="n">3</span><span>Agree to share</span></b>The same list the agency showed. Nothing is sent before this.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/idp-return.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The agency’s page says Permit reserved and lists everything Login.gov told it: an email address, signed in but not verified, and an ID for this office."><figcaption><b><span class="n">4</span><span>Back at the agency</span></b>It shows everything Login.gov told it, and that it checked the signature.</figcaption></figure>
+    </div>
+    <p class="lead">The design lists 37 flows a person sees and marks each one: moves now, moves after something else, or stays on the server and why. Six things stay, among them cookies, links that arrive by email and a page for browsers without JavaScript. The contract has 22 paths and 33 kinds of step. The mock runs sign-in, account creation, password reset, second steps, consent and an account screen.</p>
+    <p class="lead">Could an agency build its own sign-in page on this API? I don’t think it should. A password typed on an agency’s page teaches people to type it anywhere, and a passkey only answers the address it was made for. So an agency can own the pages before and after, and none of the pages inside.</p>
+    <p class="after">These are the only screens here that take a typed password, and they say never to type a real one. Passkeys and identity evidence run in a marked test mode. Nothing in Login.gov’s real code was changed, run or contacted, and nobody there has asked for this or seen it. <a href="https://github.com/slavingia/gsa/blob/main/docs/idp-api/README.md">The design and the contract are here</a>.</p>
+  </div>
+</section>
+
+<section class="sec" id="login-app">
+  <div class="wrap">
+    <h2>What’s the smallest app that could ship first?</h2>
+    <p class="status"><span>Open pull request</span><a href="https://github.com/slavingia/gsa/pull/37">Pull request 37</a>, with drafts <a href="https://github.com/slavingia/gsa/pull/53">53</a> and <a href="https://github.com/slavingia/gsa/pull/52">52</a>. An earlier one, <a href="https://github.com/slavingia/gsa/pull/39">39</a>, is closed.</p>
+    <p class="lead">Everything else on this page is a wallet. A first version wouldn’t be. What’s the one thing a browser can’t do? Read the chip in a passport. That works for a person in any state, whether or not their state issues a mobile license. So the same code builds a second, plain app called Login. The website stays where you sign in and manage your account. The app is how you prove who you are, with your passport or the ID in your phone’s wallet.</p>
+    <div class="shots four" role="group" aria-label="The Login app reads a passport for the website">
+      <figure class="shot"><img src="assets/screens/login-handoff.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The Login app’s welcome: the Login.gov wordmark, one button, Scan your passport, the seals of four agencies and the line For j***@example.com. A small label says Browser harness."><figcaption><b><span class="n">1</span><span>Arriving from the website</span></b>Most people come part-way through signing in. The website shows a link and a code, and the app opens on one button.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/login-scan-page.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Scan the photo page. Frame both bottom lines. A drawn passport lies open at its photo page, above a button to type it instead."><figcaption><b><span class="n">2</span><span>The camera reads two lines</span></b>The cover opens to the photo page. Only then is the camera asked for. Those two lines are the key to the chip.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/login-scan-reading.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Reading passport chip, 46 percent, with the outline of a phone resting on the open passport."><figcaption><b><span class="n">3</span><span>The phone reads the chip</span></b>The pages turn to the back cover and the phone rests there. The book lies still while it reads.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/login-scan-done.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Return to your browser. Sent. Nothing saved here. A closed United States passport with a check mark."><figcaption><b><span class="n">4</span><span>Back to the browser</span></b>The cover shuts only when the server accepts what was read. Nothing is saved in the app.</figcaption></figure>
+    </div>
+    <p class="lead">There’s a second front door. Someone who finds the app in a store can create an account or sign in, and verify, without leaving it. The app holds no copy of Login.gov’s forms. The server describes each page and one renderer draws it, so a step Login.gov adds later needs no app release. No web view opens for any step.</p>
+    <div class="shots three" role="group" aria-label="The Login app opened by itself">
+      <figure class="shot"><img src="assets/screens/login-welcome.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The Login app opened by itself: Sign in, or Create an account, a row that says Find benefits you may qualify for, no account needed, and the seals of four agencies."><figcaption><b>Opened cold</b>Sign in or create an account. <a href="#benefits">Finding benefits</a> needs neither.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/login-sign-in.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Sign in, with a field for an email address and one for a password, a link to create an account, and the line PIV or CAC? Sign in on the website."><figcaption><b>Drawn from a description</b>The fields, the errors and the buttons come from the server. Here that’s a mock with invented accounts.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/login-account.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Identity verified, jordan.rivera@example.com, with rows for Find benefits, Alerts, Account activity, Sign-in methods and Delete account."><figcaption><b>The account</b>Verified, with sign-in methods, account activity and a way to delete the account.</figcaption></figure>
+    </div>
+    <p class="lead">There are three paths and no screen names a level. A wallet ID proves what its issuer verified. A passport chip proves the document is genuine, and says nothing about who is holding it. A chip and a face picture matched to the chip’s photo would tie the two together. I sketched that comparison twice. One is a service an identity provider could host itself. It’s the code around a model: no real face model ran and no accuracy was measured. The other goes through Amazon Rekognition behind a flag that’s off, and it has never called Amazon. A matcher isn’t a liveness check, and <a href="https://pages.nist.gov/800-63-4/sp800-63a.html">NIST’s guideline</a> asks for both.</p>
+    <p class="after">This is a proposal, and most of it isn’t ready. It has run in a browser, where the camera is acted and the chip is an emulated one, and on an iPhone simulator, which has no chip reader, no camera and no wallet. It has never run on a phone. The one real U.S. passport read so far, in the wallet build, offered no check against a copied chip, and whether to accept that is Login.gov’s to decide. The server side is three drafts in a fork of Login.gov’s code. Android is on paper. The State Department hasn’t reviewed the passport pictures in the scan. Login.gov, GSA, the State Department, Apple and Google haven’t seen any of it. <a href="https://github.com/slavingia/gsa/blob/8762693946bc9358c3a90eca9c7f42dab58e71a8/docs/production/README.md">The design</a> and <a href="https://github.com/slavingia/gsa/blob/8762693946bc9358c3a90eca9c7f42dab58e71a8/docs/production/passport-readiness.md">a line-by-line list of what’s ready</a> are written up.</p>
+  </div>
+</section>
+
+<section class="sec" id="no-text">
+  <div class="wrap">
+    <h2>What if Login.gov sent no text messages?</h2>
+    <p class="status"><span>Open pull request</span><a href="https://github.com/slavingia/gsa/pull/56">Pull request 56</a>. Not in the prototype linked from this page yet.</p>
+    <p class="lead">A texted code is the weakest second step a person can have, and plenty of people have no other. A number can be moved to another SIM. A code can be read to a caller or typed into a copy of the page. A page that texts on request can be made to text numbers chosen by whoever profits from the traffic. And texts fail people: no signal, a changed number, a phone abroad.</p>
+    <p class="lead">Someone with the app on their phone needs none of it. The sign-in screen shows a number. The app shows three. They tap the one that matches.</p>
+    <div class="shots four" role="group" aria-label="Signing in with the app answering instead of a text message">
+      <figure class="shot"><img src="assets/screens/notext-number.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Check your phone: the sign-in screen shows the number 30 and says no text message is sent."><figcaption><b><span class="n">1</span><span>The screen shows a number</span></b>Nothing is texted. The alert on the phone says only “Is this you signing in?”</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/notext-asked.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Is this you signing in? The phone shows 18, 30 and 94, with a button, No, it’s not me."><figcaption><b><span class="n">2</span><span>The phone shows three</span></b>It isn’t told which is right, so a tap by habit lets nobody in. A wrong number is a no.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/notext-account.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Your account lists sign-in methods under a row that says Stop relying on text messages. The text message method is marked easiest to intercept."><figcaption><b><span class="n">3</span><span>Moving off texts</span></b>The account asks. Once the app is added, the phone number can come off.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/notext-offline.webp" width="780" height="1688" loading="lazy" decoding="async" alt="With no signal, the app shows a six-digit code that changes every 30 seconds and is made on the phone."><figcaption><b><span class="n">4</span><span>With no signal</span></b>The app shows a code it makes itself. Nothing is sent or received to get it.</figcaption></figure>
+    </div>
+    <p class="lead">Each answer is signed by a key the phone made when the app was added. The phone can’t be flooded: one question at a time, five an hour, two minutes each. Saying no ends that sign-in and tells the person to change their password. One server setting gets to none in three steps: texts as today with the app asked first, then no new phone numbers, then no texts at all.</p>
+    <p class="lead">Why not just say “use a passkey”? Passkeys stay first wherever a person has one, and this doesn’t resist phishing the way they do. But people are on text messages because a text needs nothing set up. The replacement has to be that easy.</p>
+    <p class="after">This doesn’t help someone with no smartphone. They’d still need a passkey on a computer, a security key, an authentication app or printed backup codes. It doesn’t say how a person whose only second step was a phone number gets back in on the day texts stop. Nothing has run on a phone, the server is a mock and every account is invented. Nobody at Login.gov has seen it. <a href="https://github.com/slavingia/gsa/blob/ec670b2d4061171fe756b1f3d21152ba1bf60000/docs/idp-api/app-approval.md">The design is here</a>.</p>
+  </div>
+</section>
+
+<section class="sec" id="gateway">
+  <div class="wrap">
+    <h2>What if a town’s website needed no developer to use Login.gov?</h2>
+    <p class="status"><span>Draft</span><a href="https://github.com/slavingia/gsa/pull/64">Pull request 64</a>. A service beside the app, with no screens in the prototype.</p>
+    <p class="lead">Big agencies put one sign-in service in front of many applications. A town with a website and no developer can’t. What if it could point its address at a gateway and be done? The owner lists which paths are public, which need a sign-in and which need a verified identity. The site receives one signed header saying who is asking. It holds no key, speaks no protocol and keeps no session.</p>
+    <div class="shots four" role="group" aria-label="An invented city’s website behind the gateway">
+      <figure class="shot page"><img src="assets/screens/gateway-home.webp" width="780" height="1180" loading="lazy" decoding="async" alt="The home page of the invented City of Anytown, open to anyone, with links to a parking permit and a birth record request."><figcaption><b><span class="n">1</span><span>A public page</span></b>Open to anyone and told nothing, so it caches as before.</figcaption></figure>
+      <figure class="shot page"><img src="assets/screens/gateway-login.webp" width="780" height="1180" loading="lazy" decoding="async" alt="A page marked as a mock of Login.gov says the city’s website is asking for an email address and offers two invented people."><figcaption><b><span class="n">2</span><span>The gateway signs you in</span></b>Against a stand-in for Login.gov that I wrote from its developer pages.</figcaption></figure>
+      <figure class="shot page"><img src="assets/screens/gateway-permit.webp" width="780" height="1180" loading="lazy" decoding="async" alt="A residential parking permit form with the email address already filled in from the sign-in."><figcaption><b><span class="n">3</span><span>The form knows who’s asking</span></b>The site reads one header and checks its signature. It never sees a password.</figcaption></figure>
+      <figure class="shot page"><img src="assets/screens/gateway-records.webp" width="780" height="1180" loading="lazy" decoding="async" alt="Request a birth record: Login.gov verified the person’s identity, so the clerk does not need a notarized form or a copy of an ID."><figcaption><b><span class="n">4</span><span>A page that needs more</span></b>A records request asks for a verified identity. The gateway steps up before the site is reached.</figcaption></figure>
+    </div>
+    <p class="lead">Three choices I’d keep. A path nobody listed is shut, not open. A public page gets no header at all. And the gateway refuses to start if it’s configured to ask for a Social Security number, because a number in a header on every request is one log line from a breach.</p>
+    <p class="after">It has never signed anyone in at Login.gov, in production or in the sandbox. Everything ran against my mock. Nobody has reviewed its security. A gate isn’t single sign-on: a site with its own accounts still asks for those. It doesn’t shorten the paperwork either, since a site still needs an agreement with Login.gov before it launches. Anytown and both people are invented. <a href="https://github.com/slavingia/gsa/blob/783ac38da679959206438cfd49cbdb8baeb077a8/docs/gateway/README.md">The design is here</a>.</p>
+  </div>
+</section>
+
 <section class="sec" id="notifications">
   <div class="wrap">
     <h2>One notification service for every agency</h2>
@@ -775,6 +1014,93 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
+<section class="sec" id="notify-anyone">
+  <div class="wrap">
+    <h2>What if any site that uses Login.gov could turn notifications on?</h2>
+    <p class="status"><span>Closed, not merged</span><a href="https://github.com/slavingia/gsa/pull/48">Pull request 48</a>. The branch is still there.</p>
+    <p class="lead">The service above has four agencies written into a file. What would it take for any site that already signs people in with Login.gov to switch it on, at no charge? An integration would sign with the certificate it already uses for sign-in. It registers a message key, proposes its lock-screen lines and tries them in a trial: 50 a day, to test recipients only. A reviewer at Login.gov approves each line and each request to go live, and can pause a sender.</p>
+    <div class="shots wide" role="group" aria-label="The console an agency and a Login.gov reviewer would use">
+      <figure class="shot page"><img src="assets/screens/console-refused.webp" width="1100" height="452" loading="lazy" decoding="async" alt="A console headed Login.gov notifications, under a banner that says it is a design concept and that the staff, integrations and people are invented. On the Templates tab a proposed lock-screen line is refused: no numbers, because an amount, a date or a case number belongs in the sealed message, and no exclamation marks."><figcaption><b><span class="n">1</span><span>A line is refused before a person reads it</span></b>The lock screen gets one general line. A number, a date or a hurry is turned away by the machine.</figcaption></figure>
+      <figure class="shot page"><img src="assets/screens/console-review.webp" width="1100" height="612" loading="lazy" decoding="async" alt="The review queue: every line that can reach a lock screen is read by a person here first. A proposed line from USAJOBS, An update on your application, is shown as a lock screen in English and Spanish, with Approve and Send back."><figcaption><b><span class="n">2</span><span>The reviewer’s queue</span></b>Every line that can reach a lock screen is read by a person first. Afterwards an agency sees counts and states, no names, and a charge of $0.00.</figcaption></figure>
+    </div>
+    <div class="shots two" role="group" aria-label="Notices to two other sample people">
+      <figure class="shot"><img src="assets/screens/notify-casey-banner.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A Login.gov banner over Casey Morgan’s inbox says Social Security: An update to your record."><figcaption><b>A name change reaches Social Security</b>Casey gets a start of their own. Social Security and VA join the sample senders.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/notify-ana-open.webp" width="780" height="1688" loading="lazy" decoding="async" alt="An opened notice from the IRS to Ana Lima about a payment due June 15. A line says the IRS is told that she opened it, so it knows whether to mail her."><figcaption><b>A payment date, with a receipt</b>This kind of notice tells the IRS it was opened, and says so on its face.</figcaption></figure>
+    </div>
+    <p class="lead">Why could it be free? A text message has a carrier behind it that bills for every part. Apple, Google and the browsers’ push services don’t charge to send. What’s left is one more service beside sign-in and a small review desk, and neither grows with the number of messages. So the limits are there to stop abuse, not to meter. Whether Login.gov’s agreements with agencies allow a feature at no charge is a question I can’t settle.</p>
+    <p class="after">USAJOBS is my example of a site that has only ever signed people in. It hasn’t seen this, and neither has any agency, GSA, Apple or Google. Staff sign-in to the console is acted. The code that sends through Apple and Google is tested against stand-ins and has never reached either. <a href="https://github.com/slavingia/gsa/blob/5051a09ff5ae0576c9c8458c357994ca7781974e/docs/notifications/README.md#any-integration-can-turn-it-on">The steps are written up here</a>.</p>
+  </div>
+</section>
+
+<section class="sec" id="account-alerts">
+  <div class="wrap">
+    <h2>What should an alert about my own account be allowed to say?</h2>
+    <p class="status"><span>Draft</span><a href="https://github.com/slavingia/gsa/pull/58">Pull request 58</a>, built on <a href="#login-app">the plain Login app</a>.</p>
+    <p class="lead">The first thing that app could tell me is that my account was just signed in to, or changed. An alert reaches a phone in seconds. But a lock screen is read by whoever is standing nearby, and the alert passes through Apple or Google on the way. So it says that something happened and nothing else. No name, no email and no website. What happened is fetched after the phone is unlocked.</p>
+    <div class="shots four" role="group" aria-label="Alerts in the Login app, from the first question to account activity">
+      <figure class="shot"><img src="assets/screens/alerts-ask.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Get sign-in alerts. What you get: an alert when your account is signed in to or changed. What an alert never shows: your name, your email or which website. A button says Turn on alerts."><figcaption><b><span class="n">1</span><span>Asked in context</span></b>Never at launch. A row on the account page opens this, and only its button raises the phone’s own question.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/alerts-banner.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A banner marked Browser harness, over the account page, says Login: New sign-in to your account."><figcaption><b><span class="n">2</span><span>Two fixed lines</span></b>There’s one switch for sign-ins and one for changes. A third adds the website’s name, and says who could then read it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/alerts-locked.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Unlock to see it. Unlock your phone to see what happened. A lock, a button to unlock and a label that says Browser harness."><figcaption><b><span class="n">3</span><span>Unlock to see it</span></b>A tap opens the app behind the phone’s own check: a face, a fingerprint or the passcode.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/alerts-activity.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Account activity from Login.gov, newest first: Signed in to Login.gov, just now, and Identity verified with a passport chip, one minute ago. Below: Not you? Change your password on the website."><figcaption><b><span class="n">4</span><span>What happened</span></b>Account activity comes from the server, newest first. Signing out removes the phone’s registration.</figcaption></figure>
+    </div>
+    <p class="after">Answering a sign-in from the app, <a href="#no-text">the idea above</a>, should be the headline here, and it isn’t in this draft yet. Everything the phone itself does is acted in a browser and marked “Browser harness”: its question, the arriving alert and the unlock. Apple and Google have issued no token and no alert has been delivered. Nobody at Login.gov, GSA, Apple or Google has seen it. <a href="https://github.com/slavingia/gsa/blob/35d411f193d291d88a72273849493911f65b56f6/docs/production/alerts.md">The design and the payload are written up here</a>.</p>
+  </div>
+</section>
+
+<section class="sec" id="chat">
+  <div class="wrap">
+    <h2>Write back, in one Chat</h2>
+    <p class="status"><span>Closed, not merged</span><a href="https://github.com/slavingia/gsa/pull/36">Pull request 36</a>. The branch is still there.</p>
+    <p class="lead">Most of what an agency needs next is an answer: which address, yes or no, did anything change. Today that goes by paper form, a phone queue, or a message centre each agency builds for itself. Denmark’s national mailbox <a href="https://lifeindenmark.borger.dk/digitalpost">lets people write to authorities</a>. Australia’s shared inbox doesn’t: its tax office says <a href="https://www.ato.gov.au/online-services/online-services-for-individuals-and-sole-traders/ato-online-services-and-mygov/ato-and-mygov-communications">you can’t reply to its messages there</a>. What if the service that carries a notice carried the answer back, and all of it lived in one Chat tab that works like <a href="https://america.gov">America.gov</a> does on the web?</p>
+    <div class="shots four" role="group" aria-label="The Chat tab, a question from the State Department, Jordan’s reply and the answer, and a question Jordan asked with its source">
+      <figure class="shot"><img src="assets/screens/chat.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The Chat tab says Hello, Jordan and Whatever you need from government, start here, with an ask box, conversations with the IRS, the State Department and Utah DWS, and questions to try."><figcaption><b><span class="n">1</span><span>One place to start</span></b>An ask box, like America.gov’s, and one conversation with each agency that writes to you. There’s no separate inbox.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/chat-question.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The conversation with the State Department: One question before we mail your passport, with two addresses to tap and a box to write a reply."><figcaption><b><span class="n">2</span><span>An agency asks</span></b>Only an agency you’ve signed in to can open a conversation. It can offer answers to tap, so you needn’t type an address.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/chat-answer.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan’s reply, marked Received by State Department, and the answer: Thanks, that’s all we needed. Below, a switch to mute the State Department."><figcaption><b><span class="n">3</span><span>Sealed both ways</span></b>Your reply is sealed on the phone to the agency’s key and signed by the phone. Login.gov carries it and can’t read it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/chat-ask.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A question, How do I renew my passport, and an answer in three steps with links to usa.gov and travel.state.gov, and a step that opens the conversation with the State Department."><figcaption><b><span class="n">4</span><span>Answers with sources</span></b>Signed in, an answer can point at what’s already yours: here, the conversation the State Department opened with you.</figcaption></figure>
+    </div>
+    <p class="after">The website promises no account and a conversation that disappears. On the phone that splits in two: what you ask is gone when you close the app, and what an agency writes to you is kept, because it’s your mail. An agency learns you read a message only if you turn that on. The service behind this ran on my computer: an invented State Department asked, the app unsealed the question, and the reply went back sealed and was opened with the agency’s key. The answers to questions are four I wrote by hand, each with a link to the official page. No assistant is behind the box. Nobody at GSA, Login.gov, America.gov or any agency has seen this. <a href="https://github.com/slavingia/gsa/blob/02967a61d6fabba052bac97c3464ac86d659fd24/docs/notifications/messages.md">The design, the API and what isn’t built are written up here</a>.</p>
+  </div>
+</section>
+
+<section class="sec" id="conversation">
+  <div class="wrap">
+    <h2>What if signing in opened a conversation?</h2>
+    <p class="status"><span>Closed, not merged</span><a href="https://github.com/slavingia/gsa/pull/49">Pull request 49</a>, a draft built on <a href="#login-app">the plain Login app</a>. The branch is still there.</p>
+    <p class="lead">Here the Chat isn’t a tab. After signing in there’s one full-screen conversation, with no title and no tabs. The turns come from the server. The app has no answers of its own and calls no model. Each agency that has written to me gets its own thread beside it, with its seal, the whole history and a box that replies to that agency.</p>
+    <div class="shots four" role="group" aria-label="The conversation after sign-in, a thread with one agency, and a conversation the person opens between two agencies">
+      <figure class="shot"><img src="assets/screens/login-chat.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A full-screen conversation. The assistant’s turns say they come from a mock server. One Update line says the State Department sent a message, with a button to open it."><figcaption><b><span class="n">1</span><span>One conversation</span></b>An agency’s message never appears here. The app adds one line naming who wrote, and the thread opens from it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/login-thread.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A thread with the State Department. A line at the top says every message is signed by the State Department and was checked on this phone. Jordan answered with a quick reply and the conversation is closed."><figcaption><b><span class="n">2</span><span>A thread per agency</span></b>Messages show only after the sender’s signature checks. The agency can offer answers to tap.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/login-thread-add.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Add Utah DWS? A new conversation starts with the IRS and Utah DWS. Each can read what is sent in it and write in it. Nothing from the earlier messages with the IRS goes into it."><figcaption><b><span class="n">3</span><span>Bring in a second agency</span></b>Only the person changes who is in a conversation. The new agency reads what’s sent after it joins.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/login-thread-group.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A conversation with the IRS and Utah DWS. The IRS sent a signed income statement and a letter. Utah DWS says it received the statement, checked the IRS’s signature and is using it for the review."><figcaption><b><span class="n">4</span><span>A statement the other can check</span></b>The IRS signs a statement of income and holds it for me. I pass it on. Utah DWS checks the IRS’s signature itself.</figcaption></figure>
+    </div>
+    <p class="lead">The example is proof of income for a benefit review. It’s messaging with signed statements, not a data-sharing API: the person brings two agencies together and each verifies the other’s signature. Whether such a statement counts is for the receiving agency’s own rules. There’s also a verifier an agency could run, one file with no dependencies, that says who signed a message, when, in which conversation, and whether it verified.</p>
+    <p class="lead">When sign-in finishes, the page you were looking at becomes a door. It swings open on its left edge and you walk through into the conversation. With Reduce Motion on it’s a short cross-fade. The pull request has the clip.</p>
+    <p class="after">All of this ran in a browser against the notification service on one computer, and the message cryptography passed its self-test on an iPhone simulator. No phone has run it and no push has reached a real device. Changing an agency’s keys is an open question. Records, retention and legal authority aren’t answered. Nobody at Login.gov, the IRS, Utah DWS or any agency has seen it.</p>
+  </div>
+</section>
+
+<section class="sec" id="assistant">
+  <div class="wrap">
+    <h2>What if an assistant asked and the app acted?</h2>
+    <p class="status"><span>Closed, not merged</span><a href="https://github.com/slavingia/gsa/pull/34">Pull request 34</a>. A second sketch, <a href="https://github.com/slavingia/gsa/pull/55">pull request 55</a>, is open.</p>
+    <p class="lead">Suppose <a href="https://america.gov">America.gov</a> were an assistant you chat with. One way to build it has its web page call an agency’s API straight from the browser, the way a checkout page calls Stripe. That works for Stripe because Stripe serves the script from its own domain, in a frame the store can’t read. Here GSA would serve the script, so GSA’s code, and any bug in it, would sit right next to a Social Security number, a few steps from the model. So I paired the assistant with the Login.gov app. The assistant asks. The app acts. The assistant never holds a credential or a Social Security number.</p>
+    <div class="shots four" role="group" aria-label="An assistant connected through Login.gov asks the IRS a question and passes on a change of address">
+      <figure class="shot"><img src="assets/screens/america-connect.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Connect America.gov: it gets a verified name and that Login.gov verified the person. The Social Security number, birth date, ID documents and agency records stay in Login.gov."><figcaption><b><span class="n">1</span><span>Connecting gives a name</span></b>A verified name and nothing else. The number, the birth date and the records stay in Login.gov.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/america-waiting.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The assistant’s chat. Jordan asked Where’s my refund, and a box says Waiting for you in Login.gov: Ask the IRS about your refund, with a button to review it."><figcaption><b><span class="n">2</span><span>A question waits for you</span></b>The first question to an agency waits in Login.gov. Only one request waits at a time.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/america-allow.webp" width="780" height="1688" loading="lazy" decoding="async" alt="An America.gov request in Login.gov to ask the IRS for the 2025 refund status. It gets whether the refund is approved and the amount, not the tax return. Jordan can allow it just this once or always for the IRS."><figcaption><b><span class="n">3</span><span>Once, or always for that agency</span></b>Consent is asked at the moment it’s needed. The answer is a short fact, never the record.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/america-address.webp" width="780" height="1688" loading="lazy" decoding="async" alt="An address check in Login.gov: ask the IRS, Social Security and VA which mailing address each has, and change any that differ. The phone signs any change and sends it to the agency."><figcaption><b><span class="n">4</span><span>A change is sent from the phone</span></b>Changing a record is asked every time, for the whole task. The phone signs and sends it. The assistant is told only what changed.</figcaption></figure>
+    </div>
+    <p class="lead">Login.gov’s <a href="https://www.login.gov/policy/rules-of-use/">Rules of Use</a> say a person may authorize America.gov to act on their behalf with a participating agency application, separately for each application and each set of actions, only while signed in, and may review and withdraw that in their Login.gov account. That’s how I read them on December 17, 2026. The second sketch makes the conversation in the plain Login app follow those rules, and gives it no other way to act.</p>
+    <div class="shots four" role="group" aria-label="The assistant offers to act at an agency, Login.gov asks, the agency answers, and the connection can be removed">
+      <figure class="shot"><img src="assets/screens/assistant-offer.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan asks the assistant to submit a benefits application. The assistant says it can do that at Example Benefits Office, a mock agency, and that Login.gov asks first, with one button to connect."><figcaption><b><span class="n">1</span><span>It asks before it acts</span></b>A request it could carry out gets one action: connect. The agency hears nothing yet.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/assistant-consent.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Let America.gov act for you? At Example Benefits Office, a mock agency, America.gov can submit an application. The office gets a name and a date of birth, until the person removes it. The buttons are Connect and Not now."><figcaption><b><span class="n">2</span><span>Consent is a page from Login.gov</span></b>Who would act, each thing it may do, what the agency gets and until when. Not now shares nothing.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/assistant-status.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The mock agency says it has the application. Checking its status is asked for separately, and then the agency answers that the application is received."><figcaption><b><span class="n">3</span><span>One set of actions per question</span></b>Submitting and checking a status are asked for separately. Each request carries a token only the agency can read, good for two minutes and one use.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/assistant-connections.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Connections lists what America.gov may do at Example Benefits Office, submit an application and check its status, with a button to remove it."><figcaption><b><span class="n">4</span><span>Review and remove</span></b>Connections on the account page lists what was agreed. Removing it stops the next request.</figcaption></figure>
+    </div>
+    <p class="after">Both sketches are acted or run against a mock. The agency in the second is invented and says so in every turn. How the real service passes an authorization to an agency isn’t published, so the token is my guess from standards. Whether this app’s conversation would be America.gov’s assistant or only hand off to it is an open question. Nobody at GSA, Login.gov, America.gov or any agency has seen either one, and America.gov’s look in the first is invented. <a href="https://github.com/slavingia/gsa/blob/e8e30719fa4d19275c6fff0a53a35fcf28dff11f/docs/america/README.md">The first design</a> and <a href="https://github.com/slavingia/gsa/blob/dcfb3c79ef164de891792d19a80434d63cc0fae9/docs/production/login-gov-changes.md#acting-for-the-person-at-an-agency">the second’s contract</a> have the open questions.</p>
+  </div>
+</section>
+
 <section class="sec" id="people">
   <div class="wrap">
     <h2>Try it as someone else</h2>
@@ -786,7 +1112,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="card-finds-you">
   <div class="wrap">
     <h2>A card that finds you</h2>
     <p class="lead">Some cards you should not have to apply for. Veterans can pick up a free lifetime pass in person. People serving now can get a free annual one. <a href="https://www.nps.gov/planyourvisit/veterans-and-gold-star-families-free-access.htm">The Park Service needs proof</a>. Another agency already knows. What if the pass found you?</p>
@@ -798,7 +1124,29 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="benefits">
+  <div class="wrap">
+    <h2>What am I eligible for now?</h2>
+    <p class="status"><span>Open pull request</span><a href="https://github.com/slavingia/gsa/pull/54">Pull request 54</a>, with a draft for the production app in <a href="https://github.com/slavingia/gsa/pull/57">57</a>. Not in the prototype linked from this page yet.</p>
+    <p class="lead">Someone who has just lost a loved one, become disabled or is nearing retirement shouldn’t have to know which agency to ask. GSA’s 10x team worked on this in <a href="https://10x.gsa.gov/news/bears/">a project called BEARS</a>, which became USA.gov’s benefit finder. What if the wallet started from what happened, and answered the questions it already could?</p>
+    <div class="shots four" role="group" aria-label="Finding benefits after a life event">
+      <figure class="shot"><img src="assets/screens/benefits-events.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Find benefits lists three life events: death of a loved one, living with a disability or an illness, and approaching retirement. Four answers already come from the wallet."><figcaption><b><span class="n">1</span><span>Start with what happened</span></b>Three life events, the ones USA.gov’s finder covers.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/benefits-questions.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Living with a disability or an illness: a birth date, military service, citizenship and marriage are answered from the wallet, and the first question asks about tribal membership."><figcaption><b><span class="n">2</span><span>Answer each question once</span></b>A birth date, a passport, a veteran ID and a marriage record answer four of them. Nothing is typed, and a switch left off isn’t a no.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/benefits-results.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Benefits lists two Jordan may be eligible for, from VA and the IRS, and twelve that need more answers, from Defense, Social Security and VA."><figcaption><b><span class="n">3</span><span>One list across agencies</span></b>What you may be eligible for comes first. Then the ones that need another answer.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/benefits-one.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Disability Compensation from the Department of Veterans Affairs, with each requirement beside the answer that met it and a button, How to apply at va.gov."><figcaption><b><span class="n">4</span><span>See why</span></b>Each requirement sits beside the answer and where it came from. The one button opens the agency’s own page.</figcaption></figure>
+    </div>
+    <p class="lead">The rules aren’t mine. The 66 benefits, 33 questions and the eligibility rules are copied by a script from <a href="https://github.com/GSA-TTS/usagov-benefits-eligibility">the repository USA.gov published</a>, and nothing is reworded by hand. Finding a benefit isn’t a share, so nothing is sent and nothing lands in Activity. There’s no Apply button. The agency decides.</p>
+    <p class="lead">A second draft puts the same finder in <a href="#login-app">the plain Login app</a>, before sign-in, with no account and no sample person. That one copies the files the live finder on usa.gov serves: 69 benefits and 24 questions on the day I copied them, in English and Spanish. Answers stay in memory and are gone when the app closes. If a passport was read in the same session, the birth date and citizenship are filled in and marked.</p>
+    <div class="shots three" role="group" aria-label="The same finder in the plain Login app, with no account">
+      <figure class="shot"><img src="assets/screens/finder-events.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Find benefits in the Login app. Your answers stay on this phone. Three life events, and a line that says this is not an application and that the rules are USA.gov’s, copied December 17, 2026."><figcaption><b>No account needed</b>It opens from the welcome screen. The screen says when the rules were copied.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/finder-results.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Your potential benefits. Each agency decides who is eligible. Likely eligible, 4, from VA and Social Security. More information needed, 6."><figcaption><b>USA.gov’s own words</b>“Likely eligible”, never a promise. A question left blank is never a no.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/finder-benefit.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Life insurance for survivors of veterans, likely eligible, by the Veterans Affairs Department. Key eligibility criteria, met 3 of 3, and a button, Visit benefits.va.gov."><figcaption><b>Each rule, met or not</b>The one button opens the agency’s own page in the browser.</figcaption></figure>
+    </div>
+    <p class="after">The rules in the published repository date from 2024, and a benefit may have changed since. That a wallet could answer some of these questions from a card is my assumption. No agency has agreed to accept such an answer. Nobody has been asked whether USA.gov’s finder may ship inside an app, and USA.gov hasn’t seen any of this.</p>
+  </div>
+</section>
+
+<section class="sec" id="phone-wallet">
   <div class="wrap">
     <h2>A copy in the wallet you use</h2>
     <p class="lead">I’d like people to be able to choose the app they use. In this concept you could also keep a credential in Apple Wallet, Google Wallet or Samsung Wallet. The Family card and tax refund stay here. Each issuer and wallet would need to agree. A separate copy from the issuing agency would give a checker the same source. Each copy is listed in Activity, and ending it there takes it back.</p>
@@ -810,7 +1158,22 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="issuance">
+  <div class="wrap">
+    <h2>What if any app that qualifies could hold your state ID?</h2>
+    <p class="status"><span>Closed, not merged</span><a href="https://github.com/slavingia/gsa/pull/38">Pull request 38</a>. The branch is still there.</p>
+    <p class="lead">A state decides which apps may hold its mobile ID, and today that is a short list: the state’s own app and the wallets that come with a phone. Each is a separate arrangement, and none is a door a fourth app can knock on. Move to another state and nothing comes with you. There is now <a href="https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0-final.html">a final, open standard</a> for the missing half: a state publishes what an app must prove, and issues to any app that proves it. The state still signs, still checks its own resident and can still say no. The sample person is Riley, who moved from California to Utah with an ID card and never drove.</p>
+    <div class="shots four" role="group" aria-label="One person receives a California ID card, shows it to Utah, receives a Utah digital identity, and sees the California card canceled">
+      <figure class="shot"><img src="assets/screens/issue-offer.webp" width="780" height="1688" loading="lazy" decoding="async" alt="California DMV offers to put your California ID card in this wallet. It holds a name, date of birth and photo, and is an ID card, not a license. Two rows say the app being genuine and the key staying in the phone’s chip are not proven, because this is a browser."><figcaption><b><span class="n">1</span><span>The state says what it needs</span></b>That the app is genuine and that the card’s key stays in the phone’s chip. A browser can prove neither, and the screen says so.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/issue-california-id.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A California identification card for Riley Okafor, marked Not a driver’s license, with a status of Valid checked against California’s signed list."><figcaption><b><span class="n">2</span><span>An ID card, not a license</span></b>You approve on the state’s own page and the card arrives signed. It is the same kind of document as a license, with no driving privileges in it.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/issue-utah-asks.webp" width="780" height="1688" loading="lazy" decoding="async" alt="State of Utah offers to put your Utah digital identity in this wallet. Utah asks to see the California ID card and the verified person credential from Login.gov, with the fields each would show."><figcaption><b><span class="n">3</span><span>The new state asks to see it</span></b>Utah checks California’s signature and Login.gov’s, and that both name the same person at a Utah address. Then it issues its own.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/issue-canceled.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The California ID card, faded and stamped Canceled, with the status Canceled by its issuer and the line Utah issued yours, and California canceled this."><figcaption><b><span class="n">4</span><span>The old one is canceled</span></b>California marks its card canceled on a list it signs. The app reads the list and shows what it says.</figcaption></figure>
+    </div>
+    <p class="after">This part runs. There is <a href="https://github.com/slavingia/gsa/tree/6334d6cb6ca99136128633b6e1219c6b6ca6ee09/issuer">a small issuer with no dependencies</a> behind it, and the app receives from it over the real protocol: the offer, the state’s approval page, the proofs that tie each request to a key, the signed card and the signed status list. What is acted is everything a state would bring: the three issuers are one program standing in for Login.gov, California’s DMV and Utah’s digital identity program, the keys are made up, and so is Riley. It has not been through the standard’s conformance tests, and checking a real phone’s proofs is not built. Apple’s and Google’s own ways of receiving a state ID would carry on beside this. Nobody at Login.gov, either state, AAMVA or the standards body has seen it, and neither state has been asked. <a href="https://github.com/slavingia/gsa/blob/6334d6cb6ca99136128633b6e1219c6b6ca6ee09/docs/issuance/README.md">The plan, what an app would have to prove, and a page on each state are written up here</a>.</p>
+  </div>
+</section>
+
+<section class="sec" id="delegate">
   <div class="wrap">
     <h2>Let someone act for you</h2>
     <p class="lead">Plenty of people rely on a spouse, a grown child or a caregiver to deal with an agency. Too often that means sharing a password. Here you name the person, the agency and what they may do, and they sign in as themselves.</p>
@@ -822,7 +1185,23 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="delegation">
+  <div class="wrap">
+    <h2>What if every agency’s form for this were signed in one place?</h2>
+    <p class="status"><span>Draft</span><a href="https://github.com/slavingia/gsa/pull/65">Pull request 65</a>. Its pages aren’t on this site yet.</p>
+    <p class="lead">Every agency already has a form for letting someone act for you. The IRS has <a href="https://www.irs.gov/instructions/i2848">Form 2848</a>, VA has <a href="https://www.va.gov/forms/21-22/">Form 21-22</a> and a state tax agency has its own. They ask the same things: who, what they may do, for which matters and until when. Then both sign. What if the signing happened once, at Login.gov, with each agency’s form as a template? The agency would still decide who may represent people before it, what its form allows and what goes in its own file.</p>
+    <div class="shots four" role="group" aria-label="A representative asks, the person answers, the agency’s own app opens with a banner, and the person sees each use">
+      <figure class="shot light"><img src="assets/screens/delegate-request.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A request: Dana Cruz asks to act for you at the IRS under Form 2848. Login.gov verified that this is Dana Cruz, and the IRS lists Dana as an enrolled agent. What Dana could do, what nobody may ever do, the matters and the years, with Approve and Decline."><figcaption><b><span class="n">1</span><span>What the person reads</span></b>Every line comes from the agency’s form or from Login.gov. The one asking typed nothing and looked nobody up. The one answering can narrow it.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/delegate-clients.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Your clients: Jordan Rivera, IRS Form 2848, income tax 2025, active, in the Centralized Authorization File. A button says Go to the IRS for Jordan."><figcaption><b><span class="n">2</span><span>Clients are a list</span></b>A name appears only after that person approved. The agency hears nothing until both have signed, and then writes it into its own file.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/delegate-banner.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Acting for someone: Dana Cruz is acting for Jordan Rivera. Jordan Rivera’s account shows income tax for 2025 open and every other year struck out."><figcaption><b><span class="n">3</span><span>The same app, with a banner</span></b>The agency’s ordinary app opens on the person’s account. What the form doesn’t cover is struck out. There’s no second app for professionals.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/delegate-used.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Acting for you: Dana Cruz, IRS Form 2848, income tax 2025, active, with the time it was used. A button says End it."><figcaption><b><span class="n">4</span><span>The person sees each use</span></b>Each visit is listed with its time. Ending it signs the representative out of the agency’s app.</figcaption></figure>
+    </div>
+    <p class="lead">A request is choices from the form and nothing else. There’s no field for a message, so nobody can send “call this number to release your refund” through Login.gov. For the IRS this is its own ceremony made general: its Tax Pro Account already works this way for individual taxpayers.</p>
+    <p class="after">These four pages run in a browser with nothing behind them. Each page is the service, the keys are made in the browser, signing in is acted and the people are invented. The forms of the IRS, VA and three states are written as templates from the public forms, and someone who works those files will find things they get wrong. Three of the four state tax agencies I read wouldn’t take this today: California and New York want ink, and Utah wants a notary. The service refuses a form that needs either and says why. Colorado’s is the state form that runs. Login.gov would hold something it doesn’t hold today: that one person represents another at an agency. Whether an approval at Login.gov is a signature the IRS can accept is an open question, and I’m not a lawyer. No agency has asked for this or agreed to it. <a href="https://github.com/slavingia/gsa/blob/f9681a2b8c59b57cc1bcc3a0e5007f1bfe454df5/docs/delegation/README.md">The design, the API and the open questions are written up here</a>.</p>
+  </div>
+</section>
+
+<section class="sec" id="materials">
   <div class="wrap">
     <h2>Quiet materials</h2>
     <p class="lead">The wallet is denim, with one row of stitching at the pocket. Brushed steel sits under the tab bar. Controls are clear glass, so the cards and records are the brightest things on every screen.</p>
@@ -840,7 +1219,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec">
+<section class="sec" id="open-questions">
   <div class="wrap">
     <h2>What this concept leaves open</h2>
     <p class="lead">You never have to type a thing here. The people, addresses and accounts are samples. No agency gets a request. The first question for each agency is what it could answer, and under what authority.</p>
@@ -859,6 +1238,95 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <li><b>What may a state look up on your say-so?</b><span>A tap in a wallet isn’t legal authority. Utah, CMS and the IRS would each have to decide what a consent like this permits, how long it lasts and how someone appeals. The state would also have to keep every other way to renew working.</span></li>
       <li><b>Can you take a card with you?</b><span>Apple, Google and Samsung decide which cards their wallets accept. An agency would also have to be able to issue a copy and withdraw it later. What happens if you lose the phone?</span></li>
     </ul>
+  </div>
+</section>
+
+<section class="sec" id="next">
+  <div class="wrap">
+    <h2>What would it take to make any of this real?</h2>
+    <p class="status"><span>Planning list</span>Issues <a href="https://github.com/slavingia/gsa/issues/41">41</a> to <a href="https://github.com/slavingia/gsa/issues/46">46</a>. Nothing has been sent to Apple, Google, AAMVA or TSA.</p>
+    <p class="lead">Code I can write alone only goes so far. The rest needs an organization, approvals and real phones. This is the list I’m working from.</p>
+    <ul class="rules open">
+      <li><b>An ID that Apple already matched to a face</b><span>Apple compares a face with the passport photo when it makes a Digital ID. Asking Apple Wallet for that ID is the shortest path to a verified person without a face match of my own. It needs an organization, a domain, a certificate from Apple and an entitlement. <a href="https://github.com/slavingia/gsa/issues/41">Issue 41</a>.</span></li>
+      <li><b>Android and Google Wallet, end to end</b><span>The first Android build has run on an emulator. Next come Google’s sandbox with a test ID pass, an in-person read, and a certificate that Google signs. <a href="https://github.com/slavingia/gsa/issues/42">Issue 42</a>.</span></li>
+      <li><b>Checks in person</b><span>Apple’s own ID reader on an iPhone, and my reader against real wallets. Does Apple Wallet answer a reader it doesn’t know? No test has shown it. <a href="https://github.com/slavingia/gsa/issues/43">Issue 43</a>.</span></li>
+      <li><b>The rest of the passport path</b><span>A face match with a liveness check, more real documents, a rule for chips that can’t prove they aren’t copies, and country certificates whose terms allow shipping them. <a href="https://github.com/slavingia/gsa/issues/44">Issue 44</a>.</span></li>
+      <li><b>From concept to service</b><span>Login.gov’s real sign-in in place of the demo pairing. Real accounts. Reviews for security, privacy and accessibility. A release from the organization’s own store accounts. <a href="https://github.com/slavingia/gsa/issues/45">Issue 45</a>.</span></li>
+      <li><b>Decisions only an owner can make</b><span>Which organization applies to Apple and Google? Which law is cited for each detail requested? Where do the signing keys live? And would an assessor agree that a wallet ID made from a passport and a face match is enough? Today that’s my assumption. <a href="https://github.com/slavingia/gsa/issues/46">Issue 46</a>.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="ideas">
+  <div class="wrap">
+    <h2>Every idea so far, and where it stands</h2>
+    <p class="lead">I work on this in the open, one pull request at a time. Some ideas are in the prototype you can open. Some are drafts I haven’t merged. Some I closed and may come back to. This is all of them as of December 23, 2026. A draft can change or disappear, and none of it is anyone’s plan but mine.</p>
+    <table class="ledger">
+      <caption>Each idea on this page, by subject</caption>
+      <thead><tr><th scope="col">Idea</th><th scope="col">Where it stands</th><th scope="col">Where to read more</th></tr></thead>
+      <tbody>
+        <tr class="group"><th colspan="3" scope="colgroup">Signing in</th></tr>
+        <tr><th scope="row"><a href="#verify">Sign in with an identity your state endorsed</a></th><td><span class="tag in">In the prototype</span></td><td>Pull requests <a href="https://github.com/slavingia/gsa/pull/5">5</a> and <a href="https://github.com/slavingia/gsa/pull/7">7</a></td></tr>
+        <tr><th scope="row"><a href="#sign-in">Was that you?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/5">5</a></td></tr>
+        <tr><th scope="row"><a href="#other-ids">What if my state doesn’t offer one?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull requests <a href="https://github.com/slavingia/gsa/pull/5">5</a> and <a href="https://github.com/slavingia/gsa/pull/7">7</a></td></tr>
+        <tr><th scope="row"><a href="#no-ssn">Verified without a Social Security number</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/1">1</a></td></tr>
+        <tr><th scope="row"><a href="#real-passport">What is one read of a real passport worth?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull requests <a href="https://github.com/slavingia/gsa/pull/2">2</a> and <a href="https://github.com/slavingia/gsa/pull/31">31</a>. Issue <a href="https://github.com/slavingia/gsa/issues/44">44</a></td></tr>
+        <tr><th scope="row"><a href="#handoff">Sign in from another app, with your face</a></th><td><span class="tag in">In the prototype</span></td><td>Pull requests <a href="https://github.com/slavingia/gsa/pull/24">24</a>, <a href="https://github.com/slavingia/gsa/pull/25">25</a>, <a href="https://github.com/slavingia/gsa/pull/33">33</a> and <a href="https://github.com/slavingia/gsa/pull/51">51</a></td></tr>
+        <tr><th scope="row"><a href="#sign-in-api">Could the sign-in pages live in the app?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/28">28</a></td></tr>
+        <tr><th scope="row"><a href="#login-app">What’s the smallest app that could ship first?</a></th><td><span class="tag">Open pull request</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/37">37</a>, with drafts <a href="https://github.com/slavingia/gsa/pull/53">53</a> and <a href="https://github.com/slavingia/gsa/pull/52">52</a>. <a href="https://github.com/slavingia/gsa/pull/39">39</a> is closed</td></tr>
+        <tr><th scope="row"><a href="#no-text">What if Login.gov sent no text messages?</a></th><td><span class="tag">Open pull request</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/56">56</a></td></tr>
+        <tr><th scope="row"><a href="#gateway">What if a town’s website needed no developer to use Login.gov?</a></th><td><span class="tag">Draft</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/64">64</a></td></tr>
+        <tr class="group"><th colspan="3" scope="colgroup">Records, money and benefits</th></tr>
+        <tr><th scope="row"><a href="#records">What does each agency have on file about me?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/4">4</a></td></tr>
+        <tr><th scope="row"><a href="#refund">A tax refund made out to you</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/3">3</a></td></tr>
+        <tr><th scope="row"><a href="#renewal">Keep your Medicaid without the paperwork</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/6">6</a></td></tr>
+        <tr><th scope="row"><a href="#forms">One form format for every agency</a></th><td><span class="tag">Closed, not merged</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/35">35</a></td></tr>
+        <tr><th scope="row"><a href="#benefits">What am I eligible for now?</a></th><td><span class="tag">Open pull request</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/54">54</a>, with a draft in <a href="https://github.com/slavingia/gsa/pull/57">57</a></td></tr>
+        <tr class="group"><th colspan="3" scope="colgroup">Proving one thing</th></tr>
+        <tr><th scope="row"><a href="#income">Could I get swim lessons for less?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/25">25</a></td></tr>
+        <tr><th scope="row"><a href="#sealed">What if nobody signed an answer at all?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/61">61</a></td></tr>
+        <tr><th scope="row"><a href="#verify-someone">What if I’m the one asking?</a></th><td><span class="tag">Draft</span></td><td>Pull requests <a href="https://github.com/slavingia/gsa/pull/60">60</a> and <a href="https://github.com/slavingia/gsa/pull/63">63</a></td></tr>
+        <tr><th scope="row"><a href="#your-proofs">What if I could walk in ready?</a></th><td><span class="tag">Draft</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/63">63</a></td></tr>
+        <tr><th scope="row"><a href="#what-to-bring">What if the poster told my phone what to bring?</a></th><td><span class="tag">Draft</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/63">63</a></td></tr>
+        <tr><th scope="row"><a href="#facts">Which facts, and who would vouch for each?</a></th><td><span class="tag">Planning list</span></td><td>Issue <a href="https://github.com/slavingia/gsa/issues/62">62</a></td></tr>
+        <tr><th scope="row"><a href="#tow">Prove your marriage at the tow yard</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/23">23</a></td></tr>
+        <tr class="group"><th colspan="3" scope="colgroup">Cards and readers</th></tr>
+        <tr><th scope="row"><a href="#pocket">Cards in a pocket, records on a sheet</a></th><td><span class="tag in">In the prototype</span></td><td>The first version</td></tr>
+        <tr><th scope="row"><a href="#disclose">How much of your ID do they need?</a></th><td><span class="tag in">In the prototype</span></td><td>The first version</td></tr>
+        <tr><th scope="row"><a href="#out-of-date">When your ID is out of date</a></th><td><span class="tag in">In the prototype</span></td><td>The first version</td></tr>
+        <tr><th scope="row"><a href="#child">A parent adds a child</a></th><td><span class="tag in">In the prototype</span></td><td>The first version</td></tr>
+        <tr><th scope="row"><a href="#child-cards">A child’s own cards, held by you</a></th><td><span class="tag in">In the prototype</span></td><td>The first version</td></tr>
+        <tr><th scope="row"><a href="#status">Prove a status to anyone</a></th><td><span class="tag in">In the prototype</span></td><td>The first version</td></tr>
+        <tr><th scope="row"><a href="#federal-id">A federal ID that stays in your hand</a></th><td><span class="tag in">In the prototype</span></td><td>The first version</td></tr>
+        <tr><th scope="row"><a href="#checkpoint">What would the officer see?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/5">5</a></td></tr>
+        <tr><th scope="row"><a href="#coming-home">Coming home with a passport</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/5">5</a></td></tr>
+        <tr><th scope="row"><a href="#cac">A CAC at the airport</a></th><td><span class="tag in">In the prototype</span></td><td>The first version</td></tr>
+        <tr><th scope="row"><a href="#readers">Could a phone be the reader, too?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull requests <a href="https://github.com/slavingia/gsa/pull/19">19</a>, <a href="https://github.com/slavingia/gsa/pull/21">21</a>, <a href="https://github.com/slavingia/gsa/pull/22">22</a>, <a href="https://github.com/slavingia/gsa/pull/27">27</a> and <a href="https://github.com/slavingia/gsa/pull/47">47</a>. <a href="https://github.com/slavingia/gsa/pull/19">19</a> gathered drafts <a href="https://github.com/slavingia/gsa/pull/14">14</a> to <a href="https://github.com/slavingia/gsa/pull/18">18</a>. <a href="https://github.com/slavingia/gsa/pull/40">40</a> is closed</td></tr>
+        <tr><th scope="row"><a href="#badge">What if the badge itself made the card?</a></th><td><span class="tag">Draft</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/59">59</a></td></tr>
+        <tr><th scope="row"><a href="#card-finds-you">A card that finds you</a></th><td><span class="tag in">In the prototype</span></td><td>The first version</td></tr>
+        <tr><th scope="row"><a href="#phone-wallet">A copy in the wallet you use</a></th><td><span class="tag in">In the prototype</span></td><td>The first version</td></tr>
+        <tr><th scope="row"><a href="#issuance">What if any app that qualifies could hold your state ID?</a></th><td><span class="tag">Closed, not merged</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/38">38</a></td></tr>
+        <tr class="group"><th colspan="3" scope="colgroup">Messages</th></tr>
+        <tr><th scope="row"><a href="#notifications">One notification service for every agency</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/29">29</a></td></tr>
+        <tr><th scope="row"><a href="#notify-anyone">What if any site that uses Login.gov could turn notifications on?</a></th><td><span class="tag">Closed, not merged</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/48">48</a></td></tr>
+        <tr><th scope="row"><a href="#account-alerts">What should an alert about my own account be allowed to say?</a></th><td><span class="tag">Draft</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/58">58</a></td></tr>
+        <tr><th scope="row"><a href="#chat">Write back, in one Chat</a></th><td><span class="tag">Closed, not merged</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/36">36</a></td></tr>
+        <tr><th scope="row"><a href="#conversation">What if signing in opened a conversation?</a></th><td><span class="tag">Closed, not merged</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/49">49</a></td></tr>
+        <tr><th scope="row"><a href="#assistant">What if an assistant asked and the app acted?</a></th><td><span class="tag">Open pull request</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/55">55</a>. An earlier one, <a href="https://github.com/slavingia/gsa/pull/34">34</a>, is closed</td></tr>
+        <tr class="group"><th colspan="3" scope="colgroup">Acting for someone</th></tr>
+        <tr><th scope="row"><a href="#delegate">Let someone act for you</a></th><td><span class="tag in">In the prototype</span></td><td>The first version</td></tr>
+        <tr><th scope="row"><a href="#delegation">What if every agency’s form for this were signed in one place?</a></th><td><span class="tag">Draft</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/65">65</a></td></tr>
+        <tr class="group"><th colspan="3" scope="colgroup">The prototype itself</th></tr>
+        <tr><th scope="row"><a href="#people">Try it as someone else</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/26">26</a></td></tr>
+        <tr><th scope="row">An opening screen that follows the IRS app’s</th><td><span class="tag in">In the prototype</span></td><td>Pull requests <a href="https://github.com/slavingia/gsa/pull/30">30</a> and <a href="https://github.com/slavingia/gsa/pull/31">31</a></td></tr>
+        <tr><th scope="row"><a href="#materials">Quiet materials</a></th><td><span class="tag in">In the prototype</span></td><td>The first version</td></tr>
+        <tr><th scope="row">The old concept label, out of this page’s pictures</th><td><span class="tag in">On this page</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/32">32</a></td></tr>
+        <tr><th scope="row">The IRS drawn with its seal</th><td><span class="tag">Closed, not merged</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/50">50</a></td></tr>
+        <tr class="group"><th colspan="3" scope="colgroup">What comes next</th></tr>
+        <tr><th scope="row"><a href="#next">What would it take to make any of this real?</a></th><td><span class="tag">Planning list</span></td><td>Issues <a href="https://github.com/slavingia/gsa/issues/41">41</a> to <a href="https://github.com/slavingia/gsa/issues/46">46</a></td></tr>
+        <tr><th scope="row"><a href="#open-questions">What this concept leaves open</a></th><td><span class="tag">Open questions</span></td><td>On this page</td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 </main>
