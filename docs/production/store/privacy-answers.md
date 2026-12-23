@@ -14,6 +14,7 @@ Taken from what the app sends in this branch. The app has no analytics, no adver
 | Camera on the photo page | Nothing. Text recognition runs on the phone; no frame or picture is sent or stored. | Nothing |
 | Face picture | One JPEG of the person’s face, and a record of the head-turn prompts and when each was met | Nothing |
 | Find benefits | Nothing. The questions and rules are inside the app and the answers are compared on the phone. No request is made | Nothing on disk. The answers are in memory until the app closes or the person clears them. After a passport read the server accepted, two of them come from the chip (date of birth; citizenship when the passport is a U.S. one) and are held the same way |
+| Alerts | Only after **Turn on alerts**: the push token, the platform, which kinds are on and whether details are on. Then, to show account activity, a request for it over the signed-in session | The last token the server accepted and the switches, until sign-out or **Turn off alerts** | Apple or Google deliver each alert, so they learn that this phone has the app and when an alert was sent. The alert text names no person, website or agency unless **Show details** is on |
 | Passkey | The new credential’s public key and identifier (a WebAuthn registration response) and a device label such as “iPhone” | The passkey itself, in the system’s password manager, where it may sync to the person’s other devices |
 
 What the server and any vendor keep, and for how long, is not the app’s to answer: `[[LOGIN.GOV RETENTION FOR CHIP DATA, PORTRAIT AND FACE PICTURE]]`.
@@ -29,7 +30,7 @@ Tracking: **No.** Data used to track you: none.
 | Contact Info: Phone Number | Yes (typed, for the phone check or a text-message code) | Yes | App Functionality |
 | Sensitive Info / Other Data: Social Security number, password | Yes (typed into Login.gov’s pages; Apple has no label for a government ID number or a credential, so these go under Other Data Types, `[[CONFIRM AGAINST APPLE’S DEFINITIONS]]`) | Yes | App Functionality |
 | Identifiers: User ID | Yes (passport number; treat as a government ID number) | Yes | App Functionality |
-| Identifiers: Device ID | Yes (the attestation key identifier, per installation) | Yes | App Functionality |
+| Identifiers: Device ID | Yes (the attestation key identifier, per installation; and, once the person turns on alerts, the push token Apple or Google issues) | Yes | App Functionality |
 | Sensitive Info | Yes (a face picture used for comparison is biometric data; nationality) | Yes | App Functionality |
 | User Content: Photos or Videos | Yes (the face picture; the passport portrait read from the chip) | Yes | App Functionality |
 | Other Data | Yes (date of birth, sex, document expiry, issuing country, the chip’s signed data) | Yes | App Functionality |
@@ -55,4 +56,6 @@ Find benefits adds no data type to either store’s form: its answers (date of b
 | NFC | Read the passport chip | iPhone shows its sheet at each read; Android needs NFC switched on |
 | Identity (Apple Wallet) | Present the wallet ID | On the wallet’s own sheet |
 
-Not requested: microphone, photo library, location, contacts, notifications, Bluetooth, Face ID for the app’s own use.
+Not requested: microphone, photo library, location, contacts, Bluetooth.
+
+Notifications are requested only when a signed-in person taps **Turn on alerts** ([alerts.md](../alerts.md)). Face ID is used for one thing: before account activity is shown after a tap on an alert. The app never sees the face or the fingerprint, only whether the phone's check passed.

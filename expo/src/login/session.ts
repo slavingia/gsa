@@ -5,7 +5,7 @@ import { attested } from './attested';
 import { attestor } from './device';
 import { handoff, type Asked, type Handoff, type Outcome } from './handoff';
 import { fetchTransport } from './http';
-import { EMPTY, load, save, type Kept } from './kept';
+import { EMPTY, load, save, type Alerts, type Kept } from './kept';
 import { connect, type Pages } from './pages';
 import { TRIAL, TRIAL_ORIGIN, trialTransport } from './trial';
 import type { Transport } from './wire';
@@ -23,6 +23,7 @@ const loaded = load().then((found) => {
 const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
 
 let reach: Pages | null = null;
+let carry: Transport | null = null;
 
 function build(): Handoff | null {
   if (!SERVER) return null;
@@ -40,10 +41,12 @@ function build(): Handoff | null {
     };
     const plain = handoff(SERVER, fetchTransport, options);
     reach = connect(SERVER, fetchTransport);
+    carry = fetchTransport;
     if (!attestor) return plain;
     const signed = attested(fetchTransport, attestor, SERVER, held);
     const patient: Transport = async (request) => (await loaded, signed(request));
     reach = connect(SERVER, patient);
+    carry = patient;
     const signing = handoff(SERVER, signed, options);
     const wait = <A extends unknown[], R>(call: (...args: A) => Promise<R>) => async (...args: A) => (await loaded, call(...args));
     return { ...plain, submit: wait(signing.submit), present: wait(signing.present), selfie: wait(signing.selfie), passkey: wait(signing.passkey) };
@@ -55,6 +58,17 @@ function build(): Handoff | null {
 export const server = build();
 
 export const pages = reach as Pages | null;
+
+export const wire = carry as Transport | null;
+
+export const alerts = {
+  ready: loaded,
+  get: () => kept.alerts,
+  set: (next: Alerts | null) => {
+    kept = { ...kept, alerts: next };
+    save(kept);
+  },
+};
 
 export type Arrival = Asked & { uuid: string };
 

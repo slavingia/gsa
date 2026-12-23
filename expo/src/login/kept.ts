@@ -2,9 +2,11 @@ import { File, Paths } from 'expo-file-system';
 
 import { REPORT } from './diagnostics';
 
-export type Kept = { email: string | null; keys: string[]; attestation: string | null };
+export type Alerts = { token: string | null; kinds: string[]; previews: boolean };
 
-export const EMPTY: Kept = { email: null, keys: [], attestation: null };
+export type Kept = { email: string | null; keys: string[]; attestation: string | null; alerts: Alerts | null };
+
+export const EMPTY: Kept = { email: null, keys: [], attestation: null, alerts: null };
 
 const file = () => new File(Paths.document, 'login-device.json');
 

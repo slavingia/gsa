@@ -7,8 +7,8 @@ const { ANDROID_PINS, pinned, pinnedAndroid } = require('./pins');
 
 const OPTIONAL_FEATURES = ['android.hardware.nfc', 'android.hardware.camera', 'android.hardware.camera.front'];
 
-const LEFT_OUT = ['expo-audio', 'expo-camera', 'expo-local-authentication', 'expo-notifications', 'expo-sharing', 'react-native-ble-plx', 'id-verifier', 'wallet-demo'];
-const UNUSED_KEYS = ['NSMicrophoneUsageDescription', 'NSFaceIDUsageDescription', 'CFBundleURLTypes'];
+const LEFT_OUT = ['expo-audio', 'expo-camera', 'expo-sharing', 'react-native-ble-plx', 'id-verifier', 'wallet-demo'];
+const UNUSED_KEYS = ['NSMicrophoneUsageDescription', 'CFBundleURLTypes'];
 
 module.exports = function withLoginOnly(config) {
   config = withPodfile(config, (next) => {
@@ -50,7 +50,7 @@ module.exports = function withLoginOnly(config) {
     },
   ]);
   return withEntitlementsPlist(config, (next) => {
-    delete next.modResults['aps-environment'];
+    if (process.env.LOGIN_PUSH !== '1') delete next.modResults['aps-environment'];
     return next;
   });
 };

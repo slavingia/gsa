@@ -515,6 +515,32 @@ The app sends `X-Login-App: 1`. Today’s server ignores it and answers HTML. A 
 
 `forms` lists the same fields the HTML form has, hidden ones with their values, so the app posts the same thing either way. `data` holds only what applies to the screen: the five keys above are what the draft sends. The app reads `user_id` and `exclude_credentials` from the form’s hidden fields, and does not depend on an email address or a verified flag in `data`; the mock sends `identity_verified` on its account page and the app shows it only when it is there.
 
+## Alerts
+
+What the server would need for [alerts.md](alerts.md). The mock has all of it in `idp-mock/push.mjs` and `idp-mock/rails.mjs`; nothing is sent to Apple or Google.
+
+| Request | Body | Answer |
+| --- | --- | --- |
+| `PUT /api/internal/app/push_device` | `{ platform: "ios" \| "android", token, previous?, environment: "development" \| "production", kinds: ["sign_in", "account_change"], previews: boolean }` | `200 { registered: true, kinds, previews }`, `401` with no session, `422` for a token or platform it cannot use |
+| `DELETE /api/internal/app/push_device` | `{ token }` | `200 { registered: false }`, also when the token was not known |
+| `GET /api/internal/app/notices` | | `200 { notices: [{ id, kind, at, text }], unread }`, newest first, at most 50 |
+| `POST /api/internal/app/notices/seen` | `{}` | `200 { unread: 0 }` |
+
+All four need the signed-in session and, for the three that write, the session's CSRF token in `X-CSRF-Token`, like the passkey removal the app already calls. They pass through the attestation header like any other write.
+
+Rules the server keeps:
+
+1. A registration belongs to the account and outlives the session. It ends on sign-out from the session that made it, on `DELETE`, on account deletion, and when Apple or Google reports the token dead (`410` from APNs, `UNREGISTERED` from FCM). The last of these is not in the mock.
+2. `previous` replaces a row and never adds one. A token already registered to another account moves to the new one.
+3. An alert is built only from the fixed lines in the contract unless `previews` is true for that phone. The activity text is returned only by `GET …/notices`.
+4. An alert is sent only for a kind the phone has on. Activity is listed either way.
+5. The session that signs in is not alerted on the phone it signed in from.
+6. Sending is rate-limited per account. Not in the mock.
+7. Unknown kinds must be safe to add: an older app opens account activity for any kind.
+
+The events the mock turns into activity are its own history lines. A real server would choose from its event log; the two kinds are the contract, not the list of events.
+
+
 ### A line of state on an account link
 
 The account page is drawn as a list of rows. A link in the page description may carry an optional `note`, one short line of state shown under its text (“3 sign-in methods”). The app draws the row without it. A link whose address ends in `/delete` is set apart at the bottom in red. The mock sends `note` for Sign-in methods, Verify your identity and Delete account.

@@ -48,10 +48,10 @@ test('every flag says what it is in both profiles, and the concept keeps what it
     assert.ok(ABOUT[name as Flag].length > 10, name);
   }
   const offInConcept = Object.keys(FLAGS).filter((name) => !on(name as Flag, 'concept'));
-  assert.deepEqual(offInConcept.sort(), ['appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'deviceAttestation', 'deviceKey', 'formsClient', 'mrzCamera', 'passkey', 'selfie', 'walletId']);
+  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'deviceAttestation', 'deviceKey', 'formsClient', 'mrzCamera', 'passkey', 'selfie', 'walletId']);
   assert.deepEqual(
     Object.keys(FLAGS).filter((name) => on(name as Flag, 'production')).sort(),
-    ['appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'createAccount', 'deviceAttestation', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'selfie', 'signIn', 'walletId'],
+    ['accountAlerts', 'appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'createAccount', 'deviceAttestation', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'selfie', 'signIn', 'walletId'],
   );
   assert.equal(profileOf(undefined), 'concept');
   assert.equal(profileOf('anything else'), 'concept');
@@ -72,6 +72,14 @@ test('a link from outside opens the first screen, and only a hand-off link carri
   for (const path of ['/', '/wallet', '/passport', 'https://idp.example/account', `https://idp.example/account?document-capture-session=${uuid}`, 'https://idp.example/verify/passport_chip?document-capture-session=../../account', 'walletconcept://chip?read=sample']) {
     assert.equal(redirectSystemPath({ path, initial: false }), '/', path);
   }
+  const { inbox } = await import('./login/push/inbox');
+  const notice = '/notice/sign_in/n1n2n3n4n5n6n7n8';
+  assert.equal(redirectSystemPath({ path: notice, initial: false }, false), '/');
+  assert.equal(inbox().notice, null);
+  assert.equal(redirectSystemPath({ path: notice, initial: true }, true), '/notices');
+  assert.deepEqual(inbox().notice, { kind: 'sign_in', id: 'n1n2n3n4n5n6n7n8' });
+  assert.equal(inbox().locked, true);
+  assert.equal(redirectSystemPath({ path: 'https://idp.example/notice/sign_in/../../account', initial: false }, true), '/');
   const config = readFileSync(join(ROOT, 'app.config.ts'), 'utf8');
   assert.match(config, /scheme: undefined/);
   for (const name of routeFiles()) {

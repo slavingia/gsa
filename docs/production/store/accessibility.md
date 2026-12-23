@@ -56,3 +56,26 @@ Checked here, in the browser build by `expo/scripts/finder.py`:
 | Contrast, computed from the colours used and the lightest denim pixel in a screenshot (`#1E2C4E`) | White on denim 13.8:1; soft blue `#DCE5F6` on denim 10.9:1; the bar’s 80% white on denim 9.4:1. On white: ink `#14213D` 16.0:1, grey `#5B6472` 6.0:1, green `#126D3E` 6.4:1, red `#B3261E` 6.5:1. White on the button blue `#0A6FC2` 5.2:1. The outline of an unchosen answer `#8A93A6` on white is 3.1:1, which passes for a control’s edge and not for text. The placeholder letters in an empty date field (`MM`) are `#6B7280`, 4.8:1 |
 
 Not checked: VoiceOver and TalkBack on a phone; Dynamic Type on a phone; Switch Control; whether moving focus between the three date fields by itself is wanted by people who use a screen reader.
+
+## Alerts
+
+Built in:
+
+- Each screen has one level-one heading, which takes focus when the screen changes.
+- Each switch is one control with the role of a switch, named by its title and its explanation together, with its state on the control. The whole row is the target, 64 points tall or more. On and off differ by the knob's position as well as colour.
+- Each activity row reads as one item: what happened, then when.
+- The switches, the pre-prompt and account activity scroll and follow the system text size without a cap on body text; titles stop at 1.5. The five short screens (the phone's question in the harness, Alerts are off, Unlock, Sign in to see it, Nothing new) are a title, a line and buttons, and stop at 1.3 like the app's older screens.
+- Nothing moves except the press feedback, which Reduce Motion already removes. The switch does not animate.
+- A switch that the server did not take goes back, and the line under the title says “That did not save. Try again.” It is not announced as an alert, which is a gap.
+
+Checked here, in the browser build by `expo/scripts/alerts.py`:
+
+| Check | Result |
+| --- | --- |
+| Roles and state | Three controls with the role `switch`; `aria-checked` true, true, false on first showing |
+| Keyboard order on Alerts | Back, Sign-ins, Account changes, Show details, Turn off alerts, Done |
+| Largest text (3.1× simulated at 390×664) | The pre-prompt, the switches and account activity: nothing clipped, everything reachable by scrolling. The first run found the pre-prompt's explanation drawn over its title and button on the fixed screen; it now scrolls |
+| Contrast, computed | Switch track off `#7C8594` on white 3.7:1 and on `#0A6FC2` 5.2:1 (3:1 needed for a control); secondary text `#5B6472` on white 6.0:1; white on the blue button 5.2:1 |
+
+Not checked: VoiceOver, TalkBack, Switch Control, the real largest text size, and the phone's own notification and Face ID sheets. Nothing has run on a phone.
+
