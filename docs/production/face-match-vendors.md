@@ -23,7 +23,7 @@ The same document’s section on digital injection adds that providers “SHALL 
 | Azure Face | Liveness, and liveness with verification against a reference image, in passive and passive-active modes. Microsoft’s page says the liveness API “achieved a 0% penetration rate in iBeta Level 1 and Level 2 Presentation Attack Detection (PAD) tests … conformant to the ISO/IEC 30107-3 PAD international standard”. | Its own SDK: “Embed the Vision Face SDK (iOS, Android, or Web) in your frontend application.” A Microsoft-hosted page is offered as an alternative to embedding. | Face verification is Limited Access: customers “are required to register for access by submitting a registration form”, and access “is subject to Microsoft’s sole discretion”. Azure’s FedRAMP audit-scope page lists Azure AI Computer Vision; a row for Face by name was not found in the read. |
 | A service Login.gov runs itself | An open-source model behind Login.gov’s own endpoint. A separate piece of work is drafting one. | Nothing: the server sends two images. | None of its own. Section 3.1.11’s independent testing and published results would fall to Login.gov. |
 
-What was not checked: prices, accuracy figures beyond the lines quoted, each vendor’s data retention, and anything behind a login.
+What was not checked: prices, accuracy figures beyond the lines quoted, each vendor’s data retention, and anything behind a login. For Amazon Rekognition, prices, regions and retention were read on 2026-12-16 and are in [face-match-rekognition.md](face-match-rekognition.md).
 
 ## The seam in the app
 
@@ -37,7 +37,7 @@ Adopting a vendor’s liveness would mean:
 
 | Vendor liveness | Added to the app | Change to the contract |
 | --- | --- | --- |
-| Rekognition Face Liveness | The Amplify FaceLivenessDetector for Swift and for Android, wrapped in the `login-device` module, and the Amplify libraries it depends on. The server creates the session and hands the app a session id and short-lived credentials scoped to it. | `GET` returns the session; the app posts `{"provider": "rekognition-face-liveness", "session_id": "…"}` in place of a picture, and the server fetches the result. |
+| Rekognition Face Liveness | The Amplify FaceLivenessDetector for Swift and for Android, wrapped in the `login-device` module, and the Amplify libraries it depends on. The server creates the session and hands the app a session id and short-lived credentials scoped to it. | `GET` returns the session; the app posts `{"provider": "aws_face_liveness", "session_id": "…"}` in place of a picture, and the server fetches the result. Built for testing behind a flag: [face-match-rekognition.md](face-match-rekognition.md). |
 | Azure Face liveness | The Vision Face SDK for iOS and Android, which Microsoft distributes to approved customers, wrapped the same way. The server creates the session and hands the app a session token. | The same shape with `"provider": "azure-face-liveness"`. |
 | An existing Login.gov vendor’s native SDK | That SDK, wrapped the same way. | Whatever the vendor’s server call needs; likely the existing image upload. |
 

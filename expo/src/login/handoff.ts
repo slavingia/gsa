@@ -94,9 +94,22 @@ const hintOf = (value: unknown) => (typeof value === 'string' && /^[\x20-\x7e]{3
 
 export type Presentation = { format: 'apple_identity_document' | 'openid4vp_dc_api' | 'harness'; response: string };
 
-type FaceCheck = { nonce: string; vendor: string | null };
+export const LIVE_KIND = 'aws_face_liveness';
 
-export type Selfie = { nonce: string; image: string; liveness: { provider: string; transcript: unknown } };
+export type LiveCapture = { kind: typeof LIVE_KIND; sessionId: string; region: string; credentials: { accessKeyId: string; secretAccessKey: string; sessionToken: string; expiresAt: string } };
+
+export type FaceCheck = { nonce: string; vendor: string | null; live: LiveCapture | null };
+
+export type Selfie = { nonce: string; image: string; liveness: { provider: string; transcript: unknown } } | { nonce: string; liveness: { provider: typeof LIVE_KIND; session_id: string; acted?: string } };
+
+type OfferedCapture = { kind?: unknown; session_id?: unknown; region?: unknown; credentials?: { access_key_id?: unknown; secret_access_key?: unknown; session_token?: unknown; expires_at?: unknown } };
+
+export function liveOf(offered: OfferedCapture | undefined): LiveCapture | null {
+  const held = offered?.credentials;
+  if (offered?.kind !== LIVE_KIND || typeof offered.session_id !== 'string' || !/^[0-9a-f-]{36}$/.test(offered.session_id) || typeof offered.region !== 'string' || !/^[a-z]{2}(-[a-z]+)+-\d$/.test(offered.region)) return null;
+  if (typeof held?.access_key_id !== 'string' || typeof held.secret_access_key !== 'string' || typeof held.session_token !== 'string' || typeof held.expires_at !== 'string') return null;
+  return { kind: LIVE_KIND, sessionId: offered.session_id, region: offered.region, credentials: { accessKeyId: held.access_key_id, secretAccessKey: held.secret_access_key, sessionToken: held.session_token, expiresAt: held.expires_at } };
+}
 
 const B64URL = /^[A-Za-z0-9_-]{16,1024}$/;
 const standard = (url64: string) => url64.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(url64.length / 4) * 4, '=');
@@ -189,8 +202,8 @@ export function handoff(base: string, transport: Transport, options: Options = {
     submit: (uuid: string, evidence: Evidence) => once(uuid, send(paths.chip, uuid, evidence.nonce, { ...evidence })),
     present: (uuid: string, nonce: string, digital_id: Presentation) => once(uuid, send(paths.wallet, uuid, nonce, { digital_id })),
     async face(uuid: string): Promise<FaceCheck | null> {
-      const body = await ask<{ nonce?: string; capture?: { kind?: unknown } }>(paths.selfie, uuid);
-      return body ? { nonce: body.nonce!, vendor: typeof body.capture?.kind === 'string' ? body.capture.kind : null } : null;
+      const body = await ask<{ nonce?: string; capture?: OfferedCapture }>(paths.selfie, uuid);
+      return body ? { nonce: body.nonce!, vendor: typeof body.capture?.kind === 'string' ? body.capture.kind : null, live: liveOf(body.capture) } : null;
     },
     selfie: (uuid: string, { nonce, ...selfie }: Selfie) => send(paths.selfie, uuid, nonce, { selfie }),
     async offer(uuid: string): Promise<PasskeyOffer | null> {

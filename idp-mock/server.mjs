@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createAttestation } from '../attest/header.mjs';
 import { ApiError, createIdp } from './core.mjs';
 import { createRails } from './rails.mjs';
+import { configure, createFaceCheck, stubFaceCheck } from './rekognition.mjs';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
@@ -15,7 +16,7 @@ export function createApp(options = {}) {
   const agencyOrigins = options.agencyOrigins ?? ['http://127.0.0.1:4190', 'http://localhost:4190'];
   const idp = options.idp ?? createIdp(options);
   const attestation = options.attestation ?? createAttestation(options.attest ?? {});
-  const rails = createRails({ idp, attestation, recaptcha: options.recaptcha ?? false, origins: [...idp.allowedOrigins], app: options.app, portrait: options.portrait, fixtures: options.fixtures ?? false, selfie: options.selfie, selfieOutcome: options.selfieOutcome, selfieVendor: options.selfieVendor, livenessJudged: options.livenessJudged, passkey: options.passkey, digitalId: options.digitalId, appGate: options.appGate, withoutCopyCheck: options.withoutCopyCheck, refuseChip: options.refuseChip });
+  const rails = createRails({ idp, attestation, recaptcha: options.recaptcha ?? false, origins: [...idp.allowedOrigins], app: options.app, portrait: options.portrait, fixtures: options.fixtures ?? false, selfie: options.selfie, selfieOutcome: options.selfieOutcome, selfieVendor: options.selfieVendor, faceCheck: options.faceCheck, livenessJudged: options.livenessJudged, passkey: options.passkey, digitalId: options.digitalId, appGate: options.appGate, withoutCopyCheck: options.withoutCopyCheck, refuseChip: options.refuseChip });
 
   async function body(request) {
     const chunks = [];
@@ -153,7 +154,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     apple: process.env.ATTEST_APPLE_APP_ID ? { appId: process.env.ATTEST_APPLE_APP_ID, roots: file('ATTEST_APPLE_ROOT'), allowDevelopment: process.env.ATTEST_APPLE_DEVELOPMENT === '1' } : null,
     android: process.env.ATTEST_ANDROID_PACKAGE ? { packageName: process.env.ATTEST_ANDROID_PACKAGE, signingDigests: (process.env.ATTEST_ANDROID_DIGESTS ?? '').split(',').filter(Boolean), roots: file('ATTEST_ANDROID_ROOTS') } : null,
   };
-  createServer(createApp({ issuer, frontend, origins, attest, androidAttestation: attest.android, recaptcha: process.env.MOCK_RECAPTCHA === '1', app: process.env.LOGIN_APP_URL, digitalId: process.env.MOCK_DIGITAL_ID === '1', fixtures: process.env.MOCK_FIXTURES === '1', portrait: process.env.MOCK_CHIP_PORTRAIT === '1', selfie: process.env.MOCK_SELFIE === '1', selfieOutcome: process.env.MOCK_SELFIE_OUTCOME || 'match', passkey: process.env.MOCK_PASSKEY === '1', appGate: { available: process.env.MOCK_APP_AVAILABLE !== '0', minimumVersion: process.env.MOCK_APP_MINIMUM || null, storeUrl: process.env.MOCK_APP_STORE_URL || null }, withoutCopyCheck: process.env.MOCK_WITHOUT_COPY_CHECK === '1', refuseChip: /^[a-z_]{3,40}$/.test(process.env.MOCK_CHIP_REFUSE ?? '') ? process.env.MOCK_CHIP_REFUSE : null })).listen(port, '127.0.0.1', () => {
+  const face = configure(process.env);
+  const faceCheck = face ? createFaceCheck(face) : process.env.MOCK_FACE_STUB === '1' ? stubFaceCheck() : null;
+  if (face) console.log(`Face check: Amazon Rekognition, ${face.mode}, ${face.region}${face.mode === 'live' ? '. Pictures leave this machine for that AWS account.' : '. Nothing is sent.'}`);
+  else if (faceCheck) console.log('Face check: a stub that answers in the shapes of Amazon Rekognition. Nothing is sent.');
+  createServer(createApp({ issuer, frontend, origins, attest, faceCheck, androidAttestation: attest.android, recaptcha: process.env.MOCK_RECAPTCHA === '1', app: process.env.LOGIN_APP_URL, digitalId: process.env.MOCK_DIGITAL_ID === '1', fixtures: process.env.MOCK_FIXTURES === '1', portrait: process.env.MOCK_CHIP_PORTRAIT === '1', selfie: process.env.MOCK_SELFIE === '1' || !!faceCheck, selfieOutcome: process.env.MOCK_SELFIE_OUTCOME || 'match', passkey: process.env.MOCK_PASSKEY === '1', appGate: { available: process.env.MOCK_APP_AVAILABLE !== '0', minimumVersion: process.env.MOCK_APP_MINIMUM || null, storeUrl: process.env.MOCK_APP_STORE_URL || null }, withoutCopyCheck: process.env.MOCK_WITHOUT_COPY_CHECK === '1', refuseChip: /^[a-z_]{3,40}$/.test(process.env.MOCK_CHIP_REFUSE ?? '') ? process.env.MOCK_CHIP_REFUSE : null })).listen(port, '127.0.0.1', () => {
     console.log(`Mock identity provider API on ${issuer} (invented accounts, nothing real)`);
     console.log(`Login.gov front end expected at ${frontend}`);
     console.log(`Messages and codes: ${issuer}/mock/inbox`);

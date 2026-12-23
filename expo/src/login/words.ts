@@ -82,7 +82,6 @@ export const EN = {
   face: {
     title: 'Now your face',
     line: 'The website compares it with the passport photo.',
-    refused: 'Not matched',
     start: 'Start',
     skip: 'Finish without it',
     website: 'Finish on the website',
@@ -98,6 +97,20 @@ export const EN = {
     left: 'Turn your head to the left',
     right: 'Turn your head to the right',
     straight: 'Look straight ahead',
+    follow: 'Follow the prompts',
+    flash: 'The screen will flash colors.',
+    liveHarness: 'Browser harness: the live check, acted.',
+    liveFailed: 'The live check did not finish. Try again.',
+    checkNotSent: 'The check could not be sent. Try again.',
+    noAnswer: 'The website did not answer. Try again.',
+  },
+  faceRefused: {
+    selfie_no_match: 'Not matched',
+    selfie_not_live: 'Live check not passed',
+    selfie_quality: 'Picture not clear',
+    selfie_malformed: 'Picture not sent',
+    selfie_unavailable: 'Can’t compare right now',
+    selfie_liveness_unavailable: 'Can’t check right now',
   },
   done: {
     checked: 'Document checked',

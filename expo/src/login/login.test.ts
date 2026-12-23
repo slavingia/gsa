@@ -6,6 +6,7 @@ import { after, test } from 'node:test';
 
 import { testAndroid, testApple } from '../../../attest/fixtures.mjs';
 import { chipSigned } from '../../../idp-mock/rails.mjs';
+import { stubFaceCheck } from '../../../idp-mock/rekognition.mjs';
 import { createApp } from '../../../idp-mock/server.mjs';
 import { readSample, readSampleCard } from '../chip';
 import { activeChallenge, checkEvidence, evidenceFrom, type Evidence } from '../chip/evidence';
@@ -14,7 +15,7 @@ import { nodeTransport } from '../../scripts/login-http';
 import { attested, type Attestor } from './attested';
 import { base64, unbase64, type Signer } from './credential';
 import { backupCodes, connect, decode, formWith, parsePage, platformAuthenticators, problem, totpSecret, type Page, type Transport } from './server';
-import { handoff, referenceIn, refusal } from './handoff';
+import { handoff, liveOf, referenceIn, refusal } from './handoff';
 import * as steps from './later/steps';
 
 const servers: HttpServer[] = [];
@@ -495,6 +496,52 @@ test('a fourth try at the face is turned away, a match with no liveness judgment
   const read = (await held.chip(third))!.nonce;
   await held.submit(third, evidenceFrom(await signed(read), read, true));
   assert.equal((await held.face(third))?.vendor, 'aws_face_liveness');
+});
+
+test('with a live check on the server, the app gets a session and narrow credentials, sends no picture, and the server decides', async () => {
+  const base = await mock({ selfie: true, faceCheck: stubFaceCheck() });
+  const site = await website(base);
+  const uuid = await site.start();
+  const app = handoff(base, nodeTransport());
+  const first = await app.chip(uuid);
+  assert.deepEqual(await app.submit(uuid, evidenceFrom(await signed(first!.nonce), first!.nonce, true)), { verified: true, next: 'selfie' });
+  const answer = async (acted: string, session?: string) => {
+    const check = await app.face(uuid);
+    assert.equal(check!.vendor, 'aws_face_liveness');
+    assert.deepEqual(Object.keys(check!.live!.credentials).sort(), ['accessKeyId', 'expiresAt', 'secretAccessKey', 'sessionToken']);
+    return app.selfie(uuid, { nonce: check!.nonce, liveness: { provider: 'aws_face_liveness', session_id: session ?? check!.live!.sessionId, acted } });
+  };
+  const wrong = await answer('match', '11111111-2222-4333-8444-555555555555');
+  assert.equal(wrong.verified === false && wrong.code, 'selfie_malformed');
+  const live = await answer('not_live');
+  assert.equal(live.verified === false && live.code, 'selfie_not_live');
+  const check = await app.face(uuid);
+  const pictured = await app.selfie(uuid, { nonce: check!.nonce, image: btoa('acted-face:match'), liveness: { provider: 'head-turn-v1', transcript: {} } });
+  assert.equal(pictured.verified === false && pictured.code, 'selfie_malformed');
+  await assert.rejects(answer('match'), /Too many tries/);
+
+  for (const [acted, code] of [['no_match', 'selfie_no_match'], ['poor_quality', 'selfie_quality'], ['unavailable', 'selfie_unavailable'], ['expired', 'selfie_liveness_unavailable']] as const) {
+    const other = await mock({ selfie: true, faceCheck: stubFaceCheck() });
+    const again = await (await website(other)).start();
+    const phone = handoff(other, nodeTransport());
+    const nonce = (await phone.chip(again))!.nonce;
+    await phone.submit(again, evidenceFrom(await signed(nonce), nonce, true));
+    const offered = await phone.face(again);
+    const refused = await phone.selfie(again, { nonce: offered!.nonce, liveness: { provider: 'aws_face_liveness', session_id: offered!.live!.sessionId, acted } });
+    assert.equal(refused.verified === false && refused.code, code);
+    const second = await phone.face(again);
+    assert.deepEqual(await phone.selfie(again, { nonce: second!.nonce, liveness: { provider: 'aws_face_liveness', session_id: second!.live!.sessionId, acted: 'match' } }), { verified: true, next: null });
+  }
+});
+
+test('a capture the app cannot use whole is not used at all', () => {
+  const good = { kind: 'aws_face_liveness', session_id: '0b0d5e3a-3c1f-4a54-9d0e-5f2b7a1c9e10', region: 'us-east-1', credentials: { access_key_id: 'a', secret_access_key: 'b', session_token: 'c', expires_at: '2030-01-01T00:15:00Z' } };
+  assert.equal(liveOf(good)?.sessionId, good.session_id);
+  assert.equal(liveOf({ ...good, kind: 'azure_face_liveness' }), null);
+  assert.equal(liveOf({ ...good, region: 'https://evil.example' }), null);
+  assert.equal(liveOf({ ...good, session_id: 'x' }), null);
+  assert.equal(liveOf({ ...good, credentials: { ...good.credentials, session_token: undefined } }), null);
+  assert.equal(liveOf(undefined), null);
 });
 
 test('a passkey answers the challenge it was offered, once, and is only held for the browser to confirm', async () => {

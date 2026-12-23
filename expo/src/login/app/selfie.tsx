@@ -5,7 +5,8 @@ import { AppState, Linking, View } from 'react-native';
 import { feel } from '../../feel';
 import { on } from '../../flags';
 import { acted, Camera, cameras, type CameraHandle, type CameraState } from '../camera';
-import type { Outcome } from '../handoff';
+import { actedLive, liveCheck } from '../facelive';
+import type { LiveCapture, Outcome } from '../handoff';
 import { challenge, plan, type Ask, type Pose } from '../liveness';
 import { arrival, arrive, finish, server } from '../session';
 import { Button, Pick, Screen } from '../ui';
@@ -27,13 +28,14 @@ function Pair({ label, onPress, other }: { label: string; onPress: () => void; o
 
 export default function Selfie() {
   const [session] = useState(arrival);
-  const [stage, setStage] = useState<'intro' | 'live' | 'sending'>('intro');
+  const [stage, setStage] = useState<'intro' | 'live' | 'vendor' | 'sending'>('intro');
   const [ask, setAsk] = useState<Ask | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [refused, setRefused] = useState<Extract<Outcome, { verified: false }> | null>(null);
   const [state, setState] = useState<CameraState | null>(null);
   const [acting, setActing] = useState<Acting>('match');
   const [over, setOver] = useState(false);
+  const [posting, setPosting] = useState(false);
   const camera = useRef<CameraHandle>(null);
   const run = useRef<ReturnType<typeof challenge> | null>(null);
   const sending = useRef(false);
@@ -58,9 +60,58 @@ export default function Selfie() {
     router.replace('/done');
   }, [session]);
 
-  const begin = () => {
+  const settle = useCallback(
+    (outcome: Outcome, harness: boolean) => {
+      if (outcome.verified) {
+        arrive(null);
+        feel('success', 'success');
+        finish({ outcome, acted: harness, uuid: session!.uuid });
+        router.replace('/done');
+      } else {
+        setRefused(outcome);
+        feel('end', 'warning');
+      }
+    },
+    [session],
+  );
+
+  const vendor = useCallback(
+    async (nonce: string, capture: LiveCapture) => {
+      const to = server;
+      if (!to || !liveCheck || sending.current) return;
+      sending.current = true;
+      setStage('vendor');
+      try {
+        const end = await liveCheck(capture);
+        if (end === 'camera') setState('denied');
+        else if (end === 'failed') setFailed(W.face.liveFailed);
+        else if (end === 'finished') {
+          setPosting(true);
+          settle(await to.selfie(session!.uuid, { nonce, liveness: { provider: capture.kind, session_id: capture.sessionId, ...(actedLive ? { acted: acting } : {}) } }), actedLive);
+        }
+      } catch (error) {
+        if (error instanceof ServerError && error.code === 'rate_limited') setOver(true);
+        setFailed(error instanceof ServerError ? error.message : W.face.checkNotSent);
+      }
+      sending.current = false;
+      setPosting(false);
+      setStage('intro');
+    },
+    [session, acting, settle],
+  );
+
+  const begin = async () => {
     setFailed(null);
     setRefused(null);
+    if (on('faceLiveness') && liveCheck && server) {
+      try {
+        const offered = await server.face(session!.uuid);
+        if (offered?.live) return vendor(offered.nonce, offered.live);
+      } catch (error) {
+        setFailed(error instanceof ServerError ? error.message : W.face.noAnswer);
+        return;
+      }
+    }
     const asks = plan();
     run.current = challenge(asks, Date.now());
     setAsk(asks[0]);
@@ -79,15 +130,7 @@ export default function Selfie() {
       if (!live) throw new ServerError('expired', W.ended.expired);
       if (live.vendor) throw new ServerError('vendor', W.face.vendor);
       const outcome = await to.selfie(session!.uuid, { nonce: live.nonce, image, liveness: { provider: taken.transcript().provider, transcript: taken.transcript() } });
-      if (outcome.verified) {
-        arrive(null);
-        feel('success', 'success');
-        finish({ outcome, acted, uuid: session!.uuid });
-        router.replace('/done');
-      } else {
-        setRefused(outcome);
-        feel('end', 'warning');
-      }
+      settle(outcome, acted);
     } catch (error) {
       if (error instanceof ServerError && (error.code === 'rate_limited' || error.code === 'vendor')) setOver(true);
       setFailed(error instanceof ServerError ? error.message : W.face.notSent);
@@ -95,7 +138,7 @@ export default function Selfie() {
     run.current = null;
     sending.current = false;
     setStage('intro');
-  }, [session]);
+  }, [session, settle]);
 
   const see = useCallback(
     (pose: Pose) => {
@@ -127,7 +170,7 @@ export default function Selfie() {
   if (stage === 'intro') {
     const action = spent ? <Button label={W.face.website} onPress={skip} /> : refused || failed ? <Pair label={W.next.retry} onPress={begin} other={other} /> : <Button label={W.face.start} onPress={begin} />;
     return (
-      <Screen title={refused ? W.face.refused : W.face.title} line={W.face.line} alert={refused?.error ?? failed} action={action}>
+      <Screen title={refused ? ((W.faceRefused as Record<string, string>)[refused.code] ?? W.passport.refused) : W.face.title} line={W.face.line} alert={refused?.error ?? failed} action={action}>
         <View style={{ width: 220, height: 280, borderRadius: 140, borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)', borderStyle: 'dashed' }} />
         {acted ? (
           <View accessibilityRole="radiogroup" accessibilityLabel="Browser harness: what the server answers" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 12 }}>
@@ -136,6 +179,13 @@ export default function Selfie() {
             ))}
           </View>
         ) : null}
+      </Screen>
+    );
+  }
+  if (stage === 'vendor') {
+    return (
+      <Screen title={posting ? W.passport.sending : W.face.follow} line={actedLive ? W.face.liveHarness : W.face.flash}>
+        <View style={{ width: 220, height: 280, borderRadius: 140, borderWidth: 2, borderColor: '#FBBF24' }} />
       </Screen>
     );
   }

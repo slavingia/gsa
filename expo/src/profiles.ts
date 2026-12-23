@@ -15,6 +15,7 @@ export const ABOUT: Record<Flag, string> = {
   deviceAttestation: 'The app proves it is the real app on a real phone',
   mrzCamera: 'The camera reads the two lines at the foot of the photo page, in place of typing them',
   selfie: 'After the chip read, a face picture goes to the server, which compares it with the chip’s photo',
+  faceLiveness: 'A live face check through Amazon Rekognition, for testing only (off unless the build asks for it)',
   passkey: 'After verifying, the phone can make a passkey for the account',
   boundActiveAuthentication: 'The chip signs a challenge made from the server’s nonce, so the server can check the chip itself',
   walletId: 'Send an ID from the phone’s wallet along with the chip read, only where the server says it can check one',
