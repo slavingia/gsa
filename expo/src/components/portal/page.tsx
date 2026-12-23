@@ -4,10 +4,11 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useShort } from '../../frame';
+import { useSender } from '../../store';
 import { type } from '../../theme';
 import { FocusRegion } from '../focus';
 import { Waiting } from '../controls';
-import { PrintedMark } from '../marks';
+import { Mark, PrintedMark } from '../marks';
 import { Tap, useArrival } from '../motion';
 import { Icon, Txt } from '../ui';
 
@@ -60,6 +61,8 @@ export function Page({ title, header, background = '#FFFFFF', children, enter = 
 
 export function LoginHeader({ right, partner = true }: { right?: ReactNode; partner?: boolean }) {
   const short = useShort();
+  // The partner beside the wordmark is whoever sent the person here.
+  const accounts = useSender() === 'accounts';
   return (
     <View style={{ minHeight: short ? 60 : 74, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderColor: '#D6D7D9' }}>
       <View accessible accessibilityRole="image" accessibilityLabel="Login.gov">
@@ -67,7 +70,12 @@ export function LoginHeader({ right, partner = true }: { right?: ReactNode; part
       </View>
       {partner ? <>
         <View style={{ height: 28, width: 1, backgroundColor: '#B3B6BC' }} />
-        <View accessible accessibilityRole="image" accessibilityLabel="IRS"><PrintedMark name="irsBlue" width={64} height={24} /></View>
+        {accounts ? (
+          <View accessible accessibilityRole="image" accessibilityLabel="Trump Accounts" style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+            <Mark name="accounts" size={28} />
+            <Txt style={type(12, 14, 700, ink)}>{'Trump\nAccounts'}</Txt>
+          </View>
+        ) : <View accessible accessibilityRole="image" accessibilityLabel="IRS"><PrintedMark name="irsBlue" width={64} height={24} /></View>}
       </> : null}
       <View style={{ flex: 1 }} />
       {right}

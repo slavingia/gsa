@@ -7,7 +7,7 @@ export type ScenarioId =
   | 'first' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices'
   | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api'
   | 'ask' | 'answer' | 'answer-no'
-  | 'ready' | 'desk' | 'need' | 'need-clip' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone';
+  | 'ready' | 'desk' | 'need' | 'need-clip' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'trump';
 
 export type Scenario = {
   id: ScenarioId;
@@ -21,10 +21,13 @@ export type Scenario = {
   facts?: AgencyId[];
   preset?: string;
   apps?: AgencyId[];
+  /** The app this start opens in, when it is not the IRS site. */
+  opens?: 'accounts';
 };
 
 export const SCENARIOS: Scenario[] = [
   { id: 'first', person: 'jordan', title: 'First IRS sign-in', about: 'Not verified yet. Uses a Utah digital identity.', verified: false },
+  { id: 'trump', person: 'jordan', title: 'Trump Account claimed', about: 'Not verified yet. Treasury has checked an ID.', verified: false, opens: 'accounts' },
   { id: 'verified', person: 'jordan', title: 'Already verified', about: 'A wallet with cards, family and activity.', verified: true },
   { id: 'answer', person: 'jordan', title: 'Answer a volunteer', about: 'Scan Casey’s code and choose what to answer.', verified: true },
   { id: 'answer-no', person: 'jordan', title: 'One answer is No', about: 'The same grant, with income right at the limit.', verified: true },
