@@ -1,0 +1,2827 @@
+{
+ "source": {
+  "repository": "https://github.com/GSA-TTS/usagov-benefits-eligibility",
+  "commit": "1b2bc293871d1cc2d4675ec7c771a4c02b0ea323",
+  "license": "CC0-1.0"
+ },
+ "criteria": {
+  "deceased_paid_into_SS": {
+   "label": "The deceased worked and paid Social Security taxes on their earnings.",
+   "type": "boolean"
+  },
+  "deceased_died_of_COVID": {
+   "label": "The deceased died or likely died of COVID-19.",
+   "type": "boolean"
+  },
+  "deceased_death_location_is_US": {
+   "label": "The deceased died in the U.S., including its territories.",
+   "type": "boolean"
+  },
+  "deceased_public_safety_officer": {
+   "label": "The deceased was a public safety officer who died in the line of duty.",
+   "type": "boolean"
+  },
+  "deceased_date_of_death": {
+   "label": "The deceased died on the following date:",
+   "type": "date"
+  },
+  "deceased_date_of_funeral": {
+   "label": "The deceased's funeral/burial was on the following date:",
+   "type": "date"
+  },
+  "deceased_miner": {
+   "label": "The deceased worked in the coal mining industry and their death was due to pneumoconiosis (black lung disease).",
+   "type": "boolean"
+  },
+  "deceased_american_indian": {
+   "label": "Was the person who died a member of a federally recognized American Indian Tribe or an Alaska Native?",
+   "type": "radio",
+   "values": [
+    "yes",
+    "no"
+   ]
+  },
+  "deceased_served_in_active_military": {
+   "label": "Did the person who died serve in the active military, naval, or air service?",
+   "type": "radio",
+   "values": [
+    "yes",
+    "no"
+   ]
+  },
+  "deceased_service_status": {
+   "label": "The service status of the deceased is",
+   "type": "select",
+   "values": [
+    "an active-duty service member",
+    "discharged under conditions other than dishonorable",
+    "retired from the service",
+    "a member of the National Guard or Reserves"
+   ]
+  },
+  "deceased_death_circumstance": {
+   "label": "One of the following circumstances apply to the deceased:",
+   "type": "select",
+   "values": [
+    "died while on active duty",
+    "died while on inactive-duty training",
+    "died as a result of a service-connected disability/illness",
+    "died while receiving/traveling to VA care",
+    "died while receiving/eligible for VA compensation"
+   ]
+  },
+  "deceased_grave_headstone": {
+   "label": "The deceased is buried in an unmarked grave, or their grave is marked with a privately purchased headstone.",
+   "type": "boolean"
+  },
+  "applicant_paid_into_SS": {
+   "label": "You worked and paid Social Security taxes on your earnings.",
+   "type": "boolean"
+  },
+  "applicant_date_of_birth": {
+   "label": "Your (the applicant's) date of birth is",
+   "type": "date"
+  },
+  "applicant_marital_status": {
+   "label": "Your marital status is",
+   "type": "select",
+   "values": [
+    "married",
+    "not married",
+    "widowed",
+    "divorced"
+   ]
+  },
+  "applicant_marriage_length": {
+   "label": "If divorced, your marriage lasted at least 10 years.",
+   "type": "boolean"
+  },
+  "applicant_citizen_status": {
+   "label": "You are a U.S. citizen or eligible non-citizen.",
+   "type": "boolean"
+  },
+  "applicant_disability": {
+   "label": "You have a physical or mental impairment (including an emotional or learning problem) that is medically diagnosed.",
+   "type": "boolean"
+  },
+  "applicant_ability_to_work": {
+   "label": "You are unable to work for a year or more because of a disability or your disability is expected to result in death.",
+   "type": "boolean"
+  },
+  "applicant_disability_vision": {
+   "label": "You have a visual, physical, perceptual, or reading disability that prevents you from reading or handling print materials.",
+   "type": "boolean"
+  },
+  "applicant_income": {
+   "label": "You have limited income and resources.",
+   "type": "boolean"
+  },
+  "applicant_high-school_diploma": {
+   "label": "You have a high school diploma or equivalent.",
+   "type": "boolean"
+  },
+  "applicant_american_indian": {
+   "label": "Are you (the applicant) a member of a federally recognized American Indian Tribe or an Alaska Native?",
+   "type": "radio",
+   "values": [
+    "yes",
+    "no"
+   ]
+  },
+  "applicant_miner": {
+   "label": "You worked in the coal mining industry and you suffer from an illness caused by pneumoconiosis (black lung disease).",
+   "type": "boolean"
+  },
+  "applicant_public_safety_officer": {
+   "label": "You are a public safety officer who was catastrophically injured in the line of duty.",
+   "type": "boolean"
+  },
+  "applicant_child_spouse_SS": {
+   "label": "You are a child, a spouse or a former spouse of a person who is receiving retirement or disability benefits.",
+   "type": "boolean"
+  },
+  "applicant_care_for_child": {
+   "label": "You are caring for the child of the person who died, is retired or has disabilities, and the child is under age 16 or is disabled.",
+   "type": "boolean"
+  },
+  "applicant_relationship": {
+   "label": "Your (the applicant's) relationship to the person who died is",
+   "type": "select",
+   "values": [
+    "spouse",
+    "child",
+    "parent",
+    "other family member",
+    "personal/official representative"
+   ]
+  },
+  "applicant_paid_funeral_expenses": {
+   "label": "You paid for the funeral/burial expenses.",
+   "type": "boolean"
+  },
+  "applicant_funeral_reimbursment": {
+   "label": "You were NOT reimbursed for the funeral/burial cost by any organization or government agency.",
+   "type": "boolean"
+  },
+  "applicant_served_in_active_military": {
+   "label": "Did you (the applicant) serve in the active military, naval or air service?",
+   "type": "radio",
+   "values": [
+    "yes",
+    "no"
+   ]
+  },
+  "applicant_service_status": {
+   "label": "One of the following describes your service status:",
+   "type": "select",
+   "values": [
+    "an active-duty service member",
+    "discharged under conditions other than dishonorable",
+    "retired from the service",
+    "a member of the National Guard or Reserves"
+   ]
+  },
+  "applicant_service_disability": {
+   "label": "Your disability was caused, or made worse by your active-duty military service.",
+   "type": "boolean"
+  }
+ },
+ "events": {
+  "death-of-a-loved-one": {
+   "title": "Death of a loved one",
+   "summary": "If you have lost a loved one, you may qualify for help, including assistance with burial or funeral costs, financial support, and more.",
+   "first": [
+    "applicant_date_of_birth",
+    "applicant_relationship",
+    "deceased_served_in_active_military",
+    "deceased_american_indian"
+   ],
+   "groups": [
+    {
+     "label": "About the person who died",
+     "keys": [
+      "deceased_paid_into_SS",
+      "deceased_died_of_COVID",
+      "deceased_death_location_is_US",
+      "deceased_public_safety_officer",
+      "deceased_miner",
+      "deceased_date_of_death",
+      "deceased_date_of_funeral"
+     ]
+    },
+    {
+     "label": "About the military service of the person who died",
+     "keys": [
+      "deceased_service_status",
+      "deceased_death_circumstance",
+      "deceased_grave_headstone"
+     ]
+    },
+    {
+     "label": "About you (the applicant)",
+     "keys": [
+      "applicant_marital_status",
+      "applicant_care_for_child",
+      "applicant_paid_funeral_expenses",
+      "applicant_funeral_reimbursment",
+      "applicant_citizen_status"
+     ]
+    }
+   ]
+  },
+  "disability": {
+   "title": "Living with a disability or an illness",
+   "summary": "Whether you are newly disabled or have a lifelong challenge, assistance may be available, including financial help.",
+   "first": [
+    "applicant_date_of_birth",
+    "applicant_served_in_active_military",
+    "applicant_american_indian"
+   ],
+   "groups": [
+    {
+     "label": "About you (the applicant)",
+     "keys": [
+      "applicant_disability",
+      "applicant_ability_to_work",
+      "applicant_disability_vision",
+      "applicant_paid_into_SS",
+      "applicant_income",
+      "applicant_public_safety_officer",
+      "applicant_miner",
+      "applicant_child_spouse_SS",
+      "applicant_citizen_status",
+      "applicant_marital_status"
+     ]
+    },
+    {
+     "label": "About your (the applicant's) military service",
+     "keys": [
+      "applicant_service_status",
+      "applicant_service_disability"
+     ]
+    }
+   ]
+  },
+  "retirement": {
+   "title": "Approaching retirement",
+   "summary": "Find out what financial, health care, and other benefits may be available as you enter this next phase of your life.",
+   "first": [
+    "applicant_date_of_birth",
+    "applicant_served_in_active_military",
+    "applicant_american_indian"
+   ],
+   "groups": [
+    {
+     "label": "About you (the applicant)",
+     "keys": [
+      "applicant_paid_into_SS",
+      "applicant_income",
+      "applicant_disability",
+      "applicant_ability_to_work",
+      "applicant_miner",
+      "applicant_child_spouse_SS",
+      "applicant_care_for_child",
+      "applicant_citizen_status",
+      "applicant_marital_status"
+     ]
+    },
+    {
+     "label": "About your (the applicant's) military service",
+     "keys": [
+      "applicant_service_status",
+      "applicant_service_disability"
+     ]
+    }
+   ]
+  }
+ },
+ "benefits": [
+  {
+   "id": "cms-medicare-disability",
+   "title": "Medicare with Disability",
+   "agency": "Centers for Medicare and Medicaid",
+   "link": "https://www.medicare.gov/basics/get-started-with-medicare",
+   "summary": "Medicare is a health insurance program for Americans aged 65 and older, and for people with disabilities.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_ability_to_work",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cms-medicare-retirement",
+   "title": "Medicare with Retirement",
+   "agency": "Centers for Medicare and Medicaid",
+   "link": "https://www.medicare.gov/basics/get-started-with-medicare",
+   "summary": "Medicare is a health insurance program for Americans aged 65 and older, and for people with disabilities.",
+   "events": [
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">65years"
+     ],
+     "label": "You are at least 65 years old."
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cms-medicare-savings-programs",
+   "title": "Medicare Savings Programs (MSP)",
+   "agency": "Centers for Medicare and Medicaid",
+   "link": "https://www.medicare.gov/basics/costs/help/medicare-savings-programs",
+   "summary": "If you meet certain conditions, Medicare Savings Programs may also pay Medicare insurance deductibles, coinsurance, and co-payments.",
+   "events": [
+    "disability",
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">65years"
+     ],
+     "label": "You are at least 65 years old or you have a disability."
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_income",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dod-burial-benefits",
+   "title": "Burial Benefits",
+   "agency": "Department of Defense",
+   "link": "https://www.dcms.uscg.mil/Portals/10/CG-1/PSC/PSD/docs/SurvivorsGuide2015.pdf?ver=2017-03-24-132033-397",
+   "summary": "Assistance to transport and inter your loved one may be available, as well as travel support for the surviving spouse, children, and immediate family members of the service member.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died while on active duty"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child",
+      "parent",
+      "other family member"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dod-death-gratuity",
+   "title": "Death Gratuity",
+   "agency": "Department of Defense",
+   "link": "https://militarypay.defense.gov/Benefits/Death-Gratuity/",
+   "summary": "Death Gratuity is a tax free payment of $100,000 to eligible survivors of members of the Armed Forces, who died while on active duty or while serving in certain reserve statuses.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "a member of the National Guard or Reserves"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died while on active duty",
+      "died while on inactive-duty training"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child",
+      "parent",
+      "other family member"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dod-forgotten-widows-annuity",
+   "title": "Annuity for Certain Military Surviving Spouses",
+   "agency": "Department of Defense",
+   "link": "https://militarypay.defense.gov/Benefits/",
+   "summary": "Commonly referred to as the Annuity for Forgotten Widows, qualified surviving spouses of members of the Uniformed Services may be eligible for financial support.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "retired from the service"
+     ]
+    },
+    {
+     "key": "deceased_date_of_death",
+     "accept": [
+      "<01-01-1978"
+     ],
+     "label": "The deceased died before 1978."
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dod-retirement-and-disability-payments",
+   "title": "Concurrent Retirement and Disability Payments (CRDP)",
+   "agency": "Department of Defense",
+   "link": "https://militarypay.defense.gov/Benefits/New-Retired-Benefits-Program/",
+   "summary": "Concurrent Retirement and Disability Payments (CRDP) program provides a 10-year phase-out of the offset to military retired pay due to receipt of VA disability compensation. If you believe you qualify, but are not receiving payments, please contact your Military Department to determine the reason for non-payment.",
+   "events": [
+    "retirement",
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">60years"
+     ],
+     "label": "You are at least 60 years old."
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "You served in the active military, naval or air service."
+    },
+    {
+     "key": "applicant_service_status",
+     "accept": [
+      "retired from the service",
+      "a member of the National Guard or Reserves"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dod-special-compensation",
+   "title": "Combat-Related Special Compensation (CRSC)",
+   "agency": "Department of Defense",
+   "link": "https://militarypay.defense.gov/Benefits/New-Retired-Benefits-Program/",
+   "summary": "Combat-Related Special Compensation (CRSC) program provides a special monthly payment equivalent to the offset to military retired pay due to receipt of VA disability compensation determined to be combat-related.",
+   "events": [
+    "retirement",
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "You served in the active military, naval or air service."
+    },
+    {
+     "key": "applicant_service_status",
+     "accept": [
+      "retired from the service"
+     ]
+    },
+    {
+     "key": "applicant_service_disability",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dod-survivor-benefit-plan",
+   "title": "Survivor Benefit Plan",
+   "agency": "Department of Defense",
+   "link": "https://militarypay.defense.gov/Benefits/Survivor-Benefit-Program/",
+   "summary": "Survivors of deceased active duty service members and some retired and reserve members may be eligible for up to 55% of the member's retired pay.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "retired from the service",
+      "a member of the National Guard or Reserves"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died while on active duty",
+      "died while on inactive-duty training"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dod-thrift-savings-plan",
+   "title": "Thrift Savings Plan (TSP)",
+   "agency": "Department of Defense",
+   "link": "https://www.tsp.gov/",
+   "summary": "The Thrift Savings Plan (TSP) is a Federal Government-sponsored retirement savings and investment plan available to members of the uniformed services.",
+   "events": [
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">60years"
+     ],
+     "label": "You are at least 60 years old."
+    },
+    {
+     "key": "applicant_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "You served in the active military, naval or air service."
+    }
+   ]
+  },
+  {
+   "id": "doi-financial-assistance-social-services-burial",
+   "title": "Financial Assistance and Social Services (FASS) - Burial Assistance",
+   "agency": "Department of Interior - Indian Affairs",
+   "link": "https://www.bia.gov/bia/ois/dhs/financial-assistance",
+   "summary": "Financial Assistance and Social Services (FASS) program provides funds to assist with the burial expenses of deceased indigent Indians whose estates do not have sufficient resources to meet funeral expenses.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_american_indian",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased was a member of a federally recognized American Indian Tribe or an Alaska Native."
+    },
+    {
+     "key": "applicant_income",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "doi-financial-assistance-social-services",
+   "title": "Financial Assistance and Social Services (FASS)",
+   "agency": "Department of Interior - Indian Affairs",
+   "link": "https://www.bia.gov/bia/ois/dhs/financial-assistance",
+   "summary": "Financial Assistance and Social Services (FASS) program provides direct assistance to American Indians and Alaska Natives, including financial assistance, child assistance, burial assistance, emergency assistance, and adult care assistance.",
+   "events": [
+    "retirement",
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_income",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_american_indian",
+     "accept": [
+      "yes"
+     ],
+     "label": "You are a member of a federally recognized American Indian Tribe or an Alaska Native."
+    }
+   ]
+  },
+  {
+   "id": "doi-housing-improvement-program",
+   "title": "Housing Improvement Program",
+   "agency": "Department of Interior - Indian Affairs",
+   "link": "https://www.bia.gov/bia/ois/dhs/housing-improvement-program",
+   "summary": "The Housing Improvement Program (HIP) is a home repair, renovation, replacement and new housing grant program available to American Indians and Alaska Native (AI/AN) individuals and families who have no immediate resource for standard housing.",
+   "events": [
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_income",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_american_indian",
+     "accept": [
+      "yes"
+     ],
+     "label": "You are a member of a federally recognized American Indian Tribe or an Alaska Native."
+    }
+   ]
+  },
+  {
+   "id": "doj-public-safety-officers-death-benefit",
+   "title": "Public Safety Officers' Death Benefits",
+   "agency": "U.S. Department of Justice",
+   "link": "https://bja.ojp.gov/program/psob/benefits#vkdfp",
+   "summary": "A one-time benefit is available to eligible survivors of law enforcement officers, firefighters, and other first responders whose deaths were the direct result of an injury sustained in the line of duty on or after September 29, 1976.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_public_safety_officer",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child",
+      "parent",
+      "other family member"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "doj-public-safety-officers-disability-benefits",
+   "title": "Public Safety Officers' Disability Benefits",
+   "agency": "U.S. Department of Justice",
+   "link": "https://bja.ojp.gov/program/psob/benefits",
+   "summary": "A one-time benefit is available to eligible public safety officers who were permanently and totally disabled as a result of a catastrophic injury sustained in the line of duty.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_ability_to_work",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_public_safety_officer",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "doj-public-safety-officers-educational-assistance",
+   "title": "Public Safety Officers' Educational Assistance Program",
+   "agency": "U.S. Department of Justice",
+   "link": "https://bja.ojp.gov/program/psob/benefits#k00l",
+   "summary": "Financial assistance for higher education is available to spouses and children of police, fire, and emergency public safety officers killed in the line of duty.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_public_safety_officer",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dol-division-of-coal-mine-workers-compensation-spouse",
+   "title": "Division of Coal Mine Workers' Compensation (Black Lung Benefits) for Surviving Spouse",
+   "agency": "Department of Labor",
+   "link": "https://www.dol.gov/agencies/owcp/dcmwc/filing_guide_survivor",
+   "summary": "A compensation is available to surviving spouses of coal miners who were totally disabled by pneumoconiosis arising out of coal mine employment, and to survivors of coal miners whose deaths are attributable to the disease.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_miner",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dol-division-of-coal-mine-workers-compensation",
+   "title": "Division of Coal Mine Workers' Compensation (Black Lung Benefits)",
+   "agency": "Department of Labor",
+   "link": "https://www.dol.gov/agencies/owcp/dcmwc/filing_guide_miner",
+   "summary": "A compensation is available to coal miners who were totally disabled by pneumoconiosis arising out of coal mine employment, and to survivors of coal miners whose deaths are attributable to the disease.",
+   "events": [
+    "disability",
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_ability_to_work",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_miner",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fema-covid-19-funeral-assistance",
+   "title": "COVID-19 Funeral Assistance",
+   "agency": "FEMA",
+   "link": "https://www.fema.gov/disasters/coronavirus/economic/funeral-assistance",
+   "summary": "Financial assistance may be available to help with the burial and funeral costs for people who died of COVID-19.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_died_of_COVID",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "deceased_death_location_is_US",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "deceased_date_of_funeral",
+     "accept": [
+      ">01-20-2020"
+     ],
+     "label": "The deceased's funeral/burial was after January 20, 2020."
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_paid_funeral_expenses",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "irs-tax-help-disability",
+   "title": "Tax Relief Programs for People with Disabilities",
+   "agency": "Internal Revenue Service",
+   "link": "https://www.irs.gov/publications/p907",
+   "summary": "Tax relief programs are available to people with disabilities.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "irs-tax-information-retirement",
+   "title": "Tax-Advantaged Retirement Plans Information",
+   "agency": "Internal Revenue Service",
+   "link": "https://www.irs.gov/retirement-plans",
+   "summary": "There might be tax-advantaged retirement plans available to you. Review available retirement options and how to manage your retirement savings during changes in your life.",
+   "events": [
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">62years"
+     ],
+     "label": "You are at least 62 years old."
+    }
+   ]
+  },
+  {
+   "id": "nls-braille-and-audio-reading-materials",
+   "title": "Braille and Audio Reading Materials Service",
+   "agency": "National Library Service",
+   "link": "https://www.loc.gov/nls/enrollment-equipment/apply-for-nls-service/",
+   "summary": "Braille and audio-reading materials services are available at no cost to any resident of the United States or American citizen living abroad who is blind or has a visual, physical, perceptual, or reading disability that prevents them from reading or handling print materials.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_disability_vision",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-disability-insurance-child-disabled",
+   "title": "Social Security Disability Insurance for Child with Disabilities",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/disability/",
+   "summary": "Social Security Disability Insurance provides financial assistance to adult children with disabilities who are unable to work and whose parents receive disability benefits.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">18years"
+     ],
+     "label": "You are at least 18 years old."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married"
+     ]
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_ability_to_work",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_child_spouse_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-disability-insurance-child",
+   "title": "Social Security Disability Insurance for Child",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/disability/",
+   "summary": "Social Security Disability Insurance provides financial assistance to minor children whose parents receive disability benefits.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      "<18years"
+     ],
+     "label": "You are under 18 years old (under 19 years old if you are a full-time student in an elementary or secondary school)."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married"
+     ]
+    },
+    {
+     "key": "applicant_child_spouse_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-disability-insurance-mothers-fathers",
+   "title": "Social Security Disability Insurance for Mothers/Fathers",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/disability/",
+   "summary": "Social Security Disability Insurance provides financial assistance to people with disabilities and their family members.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married",
+      "divorced"
+     ]
+    },
+    {
+     "key": "applicant_care_for_child",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-disability-insurance-spouse",
+   "title": "Social Security Disability Insurance for Spouse",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/disability/",
+   "summary": "Social Security Disability Insurance provides financial assistance to people with disabilities and their family.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">62years"
+     ],
+     "label": "You are at least 62 years old."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "married",
+      "divorced"
+     ]
+    },
+    {
+     "key": "applicant_child_spouse_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-disability-insurance",
+   "title": "Social Security Disability Insurance",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/disability/",
+   "summary": "Social Security Disability Insurance provides financial assistance to people with disabilities.",
+   "events": [
+    "disability",
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_paid_into_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_ability_to_work",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-extra-help",
+   "title": "Extra Help with Medicare Prescription Drug Plan Costs",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/medicare/prescriptionhelp.html",
+   "summary": "If you are enrolled in a Medicare Prescription Drug plan, you may be able to get extra help to pay for the monthly premiums, annual deductibles, and co-payments related to the Medicare Prescription Drug program.",
+   "events": [
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">65years"
+     ],
+     "label": "You are at least 65 years old or disabled."
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_income",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-lump-sum-death-benefit",
+   "title": "Lump-Sum Death Benefit",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/survivors/ifyou.html#h7",
+   "summary": "The surviving spouse of a deceased person who qualified for Social Security benefits may be eligible for a $255 financial assistance.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_paid_into_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "deceased_date_of_death",
+     "accept": [
+      "<2years"
+     ],
+     "label": "The deceased died within the last two years."
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child"
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-retirement-benefits-child-disabled",
+   "title": "Retirement Benefits for Child with Disabilities",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/retirement/",
+   "summary": "It may provide income support for adult children with disabilities who are unable to work and whose parents receive retirement benefits.",
+   "events": [
+    "retirement",
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">18years"
+     ],
+     "label": "You are at least 18 years old."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married"
+     ]
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_ability_to_work",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_child_spouse_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-retirement-benefits-child",
+   "title": "Retirement Benefits for Child",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/retirement/",
+   "summary": "This benefit provides replacement income for qualified retirees and their families.",
+   "events": [
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      "<18years"
+     ],
+     "label": "You are under 18 years old (under 19 years old if you are a full-time student in an elementary or secondary school)."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married"
+     ]
+    },
+    {
+     "key": "applicant_child_spouse_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-retirement-benefits-mothers-fathers",
+   "title": "Retirement Benefits for Mothers/Fathers",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/retirement/",
+   "summary": "Social Security is part of the retirement plan for almost every American worker. It provides replacement income for qualified retirees and their families. Complete just one application to be considered for all benefits administered by the Social Security Administration.",
+   "events": [
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married",
+      "divorced"
+     ]
+    },
+    {
+     "key": "applicant_care_for_child",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-retirement-benefits-spouse",
+   "title": "Retirement Benefits for Spouse",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/retirement/",
+   "summary": "This benefit provides replacement income for qualified retirees and their families.",
+   "events": [
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">62years"
+     ],
+     "label": "You are at least 62 years old."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "married",
+      "divorced"
+     ]
+    },
+    {
+     "key": "applicant_child_spouse_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-retirement-benefits",
+   "title": "Retirement Benefits",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/retirement",
+   "summary": "This benefit provides replacement income for qualified retirees and their families. Social Security is part of the retirement plan of almost every American worker.",
+   "events": [
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_paid_into_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">62years"
+     ],
+     "label": "You are at least 62 years old."
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-supplemental-security-income-child",
+   "title": "Supplemental Security Income (SSI) for Child",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/disability/apply-child.html",
+   "summary": "SSI provides monthly cash payments to help meet the basic needs of children who have a disability. If you care for a child or teenager with a disability, and have limited income and savings or other resources, your child may be eligible for SSI.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_ability_to_work",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      "<18years"
+     ],
+     "label": "You are under 18 years old."
+    },
+    {
+     "key": "applicant_income",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-supplemental-security-income-elder",
+   "title": "Supplemental Security Income (SSI)",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/ssi/65older.html",
+   "summary": "Supplemental Security Income (SSI) provides financial assistance to older, blind, and people with disabilities to help meet basic needs for food, clothing, and shelter.",
+   "events": [
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">65years"
+     ],
+     "label": "You are at least 65 years old."
+    },
+    {
+     "key": "applicant_income",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-supplemental-security-income_adult",
+   "title": "Supplemental Security Income (SSI) for Adult",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/ssi/adults.html",
+   "summary": "Supplemental Security Income (SSI) provides financial assistance to adults and children with a disability, and people 65 and older without disabilities who meet specific financial limits.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_ability_to_work",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">18years",
+      "<64years"
+     ],
+     "label": "You are 18 to 64 years old."
+    },
+    {
+     "key": "applicant_income",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-survivor-benefits-child-disabled",
+   "title": "Survivor Benefits for Child with Disabilities",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/survivors/ifyou.html#h4",
+   "summary": "Social Security survivor benefits are paid to a child, stepchild, grandchild, or adopted child of eligible workers.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_paid_into_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "child"
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">18years"
+     ],
+     "label": "You are at least 18 years old."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married"
+     ]
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_ability_to_work",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-survivor-benefits-child",
+   "title": "Survivor Benefits for Child",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/survivors/ifyou.html#h4",
+   "summary": "Social Security survivor benefits are paid to a child, stepchild, grandchild, or adopted child of eligible workers.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_paid_into_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "child"
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      "<18years"
+     ],
+     "label": "You are under 18 years old (under 19 years old if you are a full-time student in an elementary or secondary school)."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married"
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-survivor-benefits-mothers-fathers",
+   "title": "Survivor Benefits for Spouse with a Child (Mother/Father)",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/forms/ssa-5.html",
+   "summary": "Social Security survivors benefits might be available to the spouse or divorced spouse providing care for the deceased worker's child.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_paid_into_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse"
+     ]
+    },
+    {
+     "key": "applicant_care_for_child",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "widowed",
+      "divorced"
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-survivor-benefits-parents",
+   "title": "Survivor Benefits for Parent",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/survivors/ifyou.html#h5",
+   "summary": "Social Security survivors benefits are paid to parents of eligible workers.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_paid_into_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "parent"
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">62years"
+     ],
+     "label": "You are at least 62 years old and were dependent on the deceased for at least half of your support."
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-survivor-benefits-spouse-disabled",
+   "title": "Survivor Benefits for Spouse with Disabilities",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/survivors/ifyou.html#h2",
+   "summary": "Social Security survivors benefits are paid to a surviving spouse of eligible workers, and under certain circumstances, to a surviving divorced spouse of eligible workers.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_paid_into_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse"
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">50years"
+     ],
+     "label": "You are at least 50 years old."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "widowed",
+      "divorced"
+     ]
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_ability_to_work",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-survivor-benefits-spouse",
+   "title": "Survivor Benefits for Spouse",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/benefits/survivors/ifyou.html#h2",
+   "summary": "Social Security survivors benefits are paid to a surviving spouse of eligible workers, and under certain circumstances, to a surviving divorced spouse of eligible workers.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_paid_into_SS",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse"
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">60years"
+     ],
+     "label": "You are at least 60 years old."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "widowed",
+      "divorced"
+     ]
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_marriage_length",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ssa-ticket-to-work",
+   "title": "Ticket to Work Program",
+   "agency": "Social Security Administration",
+   "link": "https://www.ssa.gov/work/",
+   "summary": "Social Security's Ticket to Work Program supports career development for Social Security disability beneficiaries age 18 through 64 who want to work.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_ability_to_work",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">18years",
+      "<64years"
+     ],
+     "label": "You are 18 to 64 years old."
+    },
+    {
+     "key": "applicant_citizen_status",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-burial-allowance",
+   "title": "Veteran's Burial Allowance",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/burials-memorials/veterans-burial-allowance/",
+   "summary": "Assistance may be available to help with burial, funeral, and transportation costs of a deceased veteran.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died as a result of a service-connected disability/illness",
+      "died while receiving/traveling to VA care",
+      "died while receiving/eligible for VA compensation"
+     ]
+    },
+    {
+     "key": "deceased_date_of_funeral",
+     "accept": [
+      "<2years"
+     ],
+     "label": "The deceased's funeral/burial was within the last two years."
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child",
+      "parent",
+      "other family member",
+      "personal/official representative"
+     ]
+    },
+    {
+     "key": "applicant_paid_funeral_expenses",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_funeral_reimbursment",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-burial-flag",
+   "title": "Burial Flag",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/burials-memorials/memorial-items/burial-flags/",
+   "summary": "VA provides a United States flag to drape on a casket (or coffin) or place with an urn in honor of the military service of a veteran or reservist.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable",
+      "a member of the National Guard or Reserves"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child",
+      "parent",
+      "other family member",
+      "personal/official representative"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-burial-in-national-cemetery",
+   "title": "Burial in VA National Cemetery",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/burials-memorials/eligibility/",
+   "summary": "Veterans, service members, and some family members may be eligible for burial in a VA national cemetery.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable",
+      "a member of the National Guard or Reserves"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died while on active duty",
+      "died as a result of a service-connected disability/illness",
+      "died while receiving/traveling to VA care",
+      "died while receiving/eligible for VA compensation"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-dependency-and-indemnity-compensation-child",
+   "title": "Dependency and Indemnity Compensation (DIC) for Child",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/disability/dependency-indemnity-compensation/",
+   "summary": "Tax-free financial assistance may be available to surviving family members of a service member or a veteran.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died while on active duty",
+      "died as a result of a service-connected disability/illness",
+      "died while receiving/eligible for VA compensation"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "child"
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      "<18years"
+     ],
+     "label": "You are under 18 years old (under 23 years old if attending a VA-approved school)."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-dependency-and-indemnity-compensation-parent",
+   "title": "Dependency and Indemnity Compensation (DIC) for Parent",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/disability/dependency-indemnity-compensation/",
+   "summary": "Tax-free financial assistance may be available to surviving family members of a service member or a veteran.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died while on active duty",
+      "died as a result of a service-connected disability/illness",
+      "died while receiving/eligible for VA compensation"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "parent"
+     ]
+    },
+    {
+     "key": "applicant_income",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-dependency-and-indemnity-compensation-spouse",
+   "title": "Dependency and Indemnity Compensation (DIC) for Spouse",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/disability/dependency-indemnity-compensation/",
+   "summary": "Tax-free financial assistance may be available to surviving family members of a service member or a veteran.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died while on active duty",
+      "died as a result of a service-connected disability/illness",
+      "died while receiving/eligible for VA compensation"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse"
+     ]
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married",
+      "widowed"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-disability-compensation",
+   "title": "Disability Compensation",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/disability/eligibility/",
+   "summary": "VA disability compensation (pay) offers a monthly tax-free payment to veterans who got sick or injured while serving in the military and to veterans whose service made an existing condition worse.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "You served in the active military, naval or air service."
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_service_disability",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-education-benefits-for-survivors",
+   "title": "Education Benefits (GI Bill) for Survivors",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/education/survivor-dependent-benefits/",
+   "summary": "VA education benefits (also called Chapter 35 benefits) or job training through a GI Bill program may be available for dependents and survivors of a veteran.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died while on active duty",
+      "died as a result of a service-connected disability/illness"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child"
+     ]
+    },
+    {
+     "key": "applicant_high-school_diploma",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-headstone-grave-marker",
+   "title": "Veteran's Headstone and Grave Marker",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/burials-memorials/memorial-items/headstones-markers-medallions/",
+   "summary": "A headstone, grave marker, or niche marker may be available to honor a veteran, service member, or eligible family member.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable",
+      "a member of the National Guard or Reserves"
+     ]
+    },
+    {
+     "key": "deceased_grave_headstone",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child",
+      "parent",
+      "other family member",
+      "personal/official representative"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-health-care-program-for-surviving-child",
+   "title": "Civilian Health and Medical Program of the VA (CHAMPVA) for Child",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/health-care/family-caregiver-benefits/champva/",
+   "summary": "As a surviving child of a veteran you may be eligible for health insurance that covers the cost of some of your health care services and supplies, including prescription medicines.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died while on active duty",
+      "died as a result of a service-connected disability/illness"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "child"
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      "<18years"
+     ],
+     "label": "You are under 18 years old (under 23 years old if attending a VA-approved school)."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-health-care-program-for-surviving-spouse",
+   "title": "Civilian Health and Medical Program of the VA (CHAMPVA) for Spouse",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/health-care/family-caregiver-benefits/champva/",
+   "summary": "As a surviving spouse of a veteran you may be eligible for health insurance that covers the cost of some of your health care services and supplies, including prescription medicines.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died while on active duty",
+      "died as a result of a service-connected disability/illness"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse"
+     ]
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married",
+      "widowed"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-home-loan-program-for-survivors",
+   "title": "Home Loan Program for Survivors",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/housing-assistance/home-loans/surviving-spouse/",
+   "summary": "A VA-backed home loan may be available to the surviving spouse of a veteran.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died while on active duty",
+      "died as a result of a service-connected disability/illness",
+      "died while receiving/traveling to VA care",
+      "died while receiving/eligible for VA compensation"
+     ]
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "widowed"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-life-insurance-for-survivors",
+   "title": "Veteran's Life Insurance for Surviving Beneficiaries",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.benefits.va.gov/INSURANCE/sglivgli.asp",
+   "summary": "Financial payment from a veteran's or service member's life insurance policy may be available.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable",
+      "retired from the service",
+      "a member of the National Guard or Reserves"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child",
+      "parent",
+      "other family member"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-medallion",
+   "title": "Veteran's Medallion",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/burials-memorials/memorial-items/headstones-markers-medallions/",
+   "summary": "Some veterans who are buried in a private cemetery, including veterans of the National Guard, may be eligible for a headstone medallion.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable",
+      "a member of the National Guard or Reserves"
+     ]
+    },
+    {
+     "key": "deceased_grave_headstone",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child",
+      "parent",
+      "other family member",
+      "personal/official representative"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-pension-with-disability",
+   "title": "Veteran's Pension with Disability",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/pension/how-to-apply/",
+   "summary": "Monthly payments are available to wartime veterans who meet certain age or disability requirements, and who have income and net worth within certain limits.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      "<65years"
+     ],
+     "label": "You are under 65 years old."
+    },
+    {
+     "key": "applicant_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "You served in the active military, naval or air service."
+    },
+    {
+     "key": "applicant_service_status",
+     "accept": [
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_income",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-pension",
+   "title": "Veteran's Pension",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/pension/how-to-apply/",
+   "summary": "Monthly payments are available to wartime veterans who meet certain age or disability requirements, and who have income and net worth within certain limits.",
+   "events": [
+    "retirement"
+   ],
+   "rules": [
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">65years"
+     ],
+     "label": "You are at least 65 years old."
+    },
+    {
+     "key": "applicant_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "You served in the active military, naval or air service."
+    },
+    {
+     "key": "applicant_service_status",
+     "accept": [
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "applicant_income",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-presidential-memorial-certificate",
+   "title": "Presidential Memorial Certificate",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/burials-memorials/memorial-items/presidential-memorial-certificates/",
+   "summary": "A Presidential Memorial Certificate (PMC) is an engraved paper certificate signed by the current president issued to honor the military service of a veteran or reservist.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable",
+      "a member of the National Guard or Reserves"
+     ]
+    },
+    {
+     "key": "deceased_death_circumstance",
+     "accept": [
+      "died while on active duty",
+      "died as a result of a service-connected disability/illness",
+      "died while receiving/traveling to VA care",
+      "died while receiving/eligible for VA compensation"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse",
+      "child",
+      "parent",
+      "other family member",
+      "personal/official representative"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-special-disability-benefits",
+   "title": "Additional Disability Benefits for Veterans",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/disability/eligibility/special-claims/",
+   "summary": "If you have a disability related to your military service, you may be able to get disability compensation and benefits such as adaptive-equipment grants to change your vehicle or to buy a specially equipped vehicle, specialty clothing allowance, or financial assistance for dental care.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "You served in the active military, naval or air service."
+    },
+    {
+     "key": "applicant_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable",
+      "retired from the service",
+      "a member of the National Guard or Reserves"
+     ]
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_service_disability",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-survivor-pension-child-disabled",
+   "title": "Survivor Pension for Child with Disabilities",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/pension/survivors-pension/",
+   "summary": "Monthly payments may be available to qualified surviving dependent children of wartime veterans who meet certain income and net worth limits.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "child"
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      ">18years"
+     ],
+     "label": "You are at least 18 years old."
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-survivor-pension-child",
+   "title": "Survivor Pension for Child",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/pension/survivors-pension/",
+   "summary": "Monthly payments may be available to qualified surviving dependent children of wartime veterans who meet certain income and net worth limits.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "child"
+     ]
+    },
+    {
+     "key": "applicant_date_of_birth",
+     "accept": [
+      "<18years"
+     ],
+     "label": "You are under 18 years old (under 23 years old if attending a VA-approved school)."
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-survivor-pension-spouse",
+   "title": "Survivor Pension for Spouse",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/pension/survivors-pension/",
+   "summary": "Monthly payments may be available to qualified surviving spouses of wartime veterans who meet certain income and net worth limits.",
+   "events": [
+    "death-of-a-loved-one"
+   ],
+   "rules": [
+    {
+     "key": "deceased_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "The deceased served in the active military, naval, or air service."
+    },
+    {
+     "key": "deceased_service_status",
+     "accept": [
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "applicant_relationship",
+     "accept": [
+      "spouse"
+     ]
+    },
+    {
+     "key": "applicant_marital_status",
+     "accept": [
+      "not married",
+      "widowed"
+     ]
+    },
+    {
+     "key": "applicant_income",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  },
+  {
+   "id": "va-veteran-readiness-and-employment",
+   "title": "Veteran Readiness and Employment (VR&E)",
+   "agency": "U.S. Department of Veteran Affairs",
+   "link": "https://www.va.gov/careers-employment/vocational-rehabilitation/eligibility/",
+   "summary": "If you're a service member or veteran and have a disability that limits your ability to work or prevents you from working, you may be able to get employment support or services to help you live as independently as possible.",
+   "events": [
+    "disability"
+   ],
+   "rules": [
+    {
+     "key": "applicant_served_in_active_military",
+     "accept": [
+      "yes"
+     ],
+     "label": "You served in the active military, naval or air service."
+    },
+    {
+     "key": "applicant_service_status",
+     "accept": [
+      "an active-duty service member",
+      "discharged under conditions other than dishonorable"
+     ]
+    },
+    {
+     "key": "applicant_disability",
+     "accept": [
+      true
+     ]
+    },
+    {
+     "key": "applicant_service_disability",
+     "accept": [
+      true
+     ]
+    }
+   ]
+  }
+ ]
+}

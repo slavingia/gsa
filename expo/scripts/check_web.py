@@ -1382,6 +1382,8 @@ def keyboard_cases(w: Wallet):
     press("Tab")
     focus(review)
     press("Tab")
+    focus("Find benefits. By what happened in your life, across agencies.")
+    press("Tab")
     focus(IRS_REQUEST)
     press("Tab")
     press("Tab")
@@ -1407,6 +1409,8 @@ def keyboard_cases(w: Wallet):
     press("Shift+Tab")
     press("Shift+Tab")
     focus(IRS_REQUEST)
+    press("Shift+Tab")
+    focus("Find benefits. By what happened in your life, across agencies.")
     press("Shift+Tab")
     focus(review)
     press("Shift+Tab")
@@ -1518,6 +1522,8 @@ def keyboard_cases(w: Wallet):
     selected("Share")
     press("Tab")
     focus(review)
+    press("Tab")
+    focus("Find benefits. By what happened in your life, across agencies.")
     press("Tab")
     focus(IRS_REQUEST)
     press("Enter")
@@ -1925,7 +1931,7 @@ def approvals(w: Wallet):
                 choose_casey(w)
             record_tab(w, "Share")
             inbox = page.get_by_role("tabpanel").get_by_role("button").evaluate_all("items => items.map(item => item.ariaLabel)")
-            w.expect("IRS first in the inbox", [label for label in inbox if not label.startswith("Utah Medicaid review")][0], IRS_REQUEST)
+            w.expect("IRS first in the inbox", [label for label in inbox if not label.startswith(("Utah Medicaid review", "Find benefits"))][0], IRS_REQUEST)
             w.tap_label(IRS_REQUEST)
             w.see("IRS request")
             w.see("From Social Security")
@@ -3706,8 +3712,8 @@ def review_other_people(w: Wallet):
     w.expect("nothing waits on Casey’s Share tab", page.get_by_test_id("waiting").count(), 0)
     w.expect("Casey’s cards", w.order(), ["passport", "license", "cac", "refund"])
     w.tap("Share")
-    w.see("No reviews due")
-    w.see("A state’s benefit review appears here.")
+    w.see("Find benefits")
+    w.see("By what happened in your life, across agencies.")
     w.expect("no Utah review for Casey", page.get_by_text("Utah Medicaid review", exact=True).count(), 0)
     w.step("Casey has no review due", 500)
     w.tap("Activity")
@@ -3717,7 +3723,7 @@ def review_other_people(w: Wallet):
     w.tap("Start this wallet over")
     w.see("Verified person")
     w.tap("Share")
-    w.see("No reviews due")
+    w.see("Find benefits")
     w.tap("Wallet")
     page.goto(w.url + "?start=renewal")
     w.see("Utah DWS: A review is due soon")
@@ -3728,7 +3734,7 @@ def review_other_people(w: Wallet):
     page.wait_for_timeout(2600)
     w.expect("switching to Casey brings no notification", w.held(REVIEW_ALERT), False)
     w.tap("Share")
-    w.see("No reviews due")
+    w.see("Find benefits")
     w.tap("Wallet")
     w.tap_label("Account and settings")
     w.tap("Jordan Rivera")
@@ -4153,6 +4159,7 @@ PEOPLE = [
     ("refund", "Refund ready to claim", "/refund", "Where should it go?"),
     ("records", "Records to see and share", "/records", "See what agencies keep."),
     ("notices", "Notifications from three agencies", "/notifications", "Agencies reach you here through Login.gov."),
+    ("benefits", "Benefits after a life event", "/benefits", "What have you experienced?"),
     ("casey", "Passport first", "", "Sign in to your account"),
     ("casey-verified", "Name change and a military ID", "", "Names differ"),
     ("ana", "No Social Security number", "", "Sign in to your account"),
@@ -4238,8 +4245,8 @@ def personas(w: Wallet):
         w.step(f"{start} starts", 1500)
         if path in ("/tow", "/income-request"):
             w.tap_label("Close")
-        elif path == "/refund":
-            w.tap_label("Back")
+        elif path in ("/refund", "/benefits"):
+            w.tap_label("Back", 500)
         elif path == "/records":
             w.tap("Wallet")
         elif path == "/notifications":
@@ -4428,6 +4435,68 @@ def readers(w: Wallet):
         w.tap_label("Close")
 
 
+def benefits(w: Wallet):
+    """The benefit finder: life events, questions asked once, the wallet's own answers, and one list across agencies."""
+    page = w.page
+
+    def switch(label):
+        return w.visible(page.get_by_role("switch", name=label, exact=True))
+
+    def count(heading):
+        return w.visible(page.get_by_role("heading", name=re.compile("^" + heading + " · \\d+$"))).inner_text().split(" · ")[1]
+
+    disabled = "You have a physical or mental impairment (including an emotional or learning problem) that is medically diagnosed."
+    service = "Your disability was caused, or made worse by your active-duty military service."
+    for height in (844, 664):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + "?start=benefits")
+        w.see("Your answers stay on this phone.")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        w.expect("the start lands on the finder", w.at("/benefits"), True)
+        for event, n in (("Death of a loved one", 33), ("Living with a disability or an illness", 22), ("Approaching retirement", 18)):
+            w.see(event)
+            w.see(f"{n} benefits")
+        for fact, source in (("You served in the military", "Your veteran ID"), ("U.S. citizen", "Your passport"), ("Married", "Your marriage record")):
+            w.see(fact)
+            w.see(source)
+        w.step(f"life events at {height}", 400)
+        w.tap("Living with a disability or an illness", wait=700)
+        w.see("See 14 benefits")
+        w.expect("a fact the wallet holds is not asked again", page.get_by_text("Did you (the applicant) serve in the active military, naval or air service?").count(), 0)
+        w.expect("nothing is typed", w.visible(page.locator("input:not([type=checkbox]), textarea")).count(), 0)
+        w.step(f"benefit questions at {height}", 400)
+        switch(disabled).click()
+        switch(service).click()
+        w.step(f"benefit questions answered at {height}", 400)
+        w.tap("See 14 benefits", wait=700)
+        w.expect("two benefits fit", count("You may be eligible"), "2")
+        w.expect("the rest stay open", count("Answer more to find out"), "12")
+        w.expect("age and marriage rule out the others", count("Probably not for you"), "8")
+        w.step(f"benefits found at {height}", 400)
+        w.tap("Disability Compensation", wait=700)
+        w.see("You meet every requirement listed.")
+        w.see("Met. Your veteran ID says so.")
+        w.see("How to apply at va.gov")
+        w.step(f"one benefit at {height}", 400)
+        w.tap_label("Back", wait=500)
+        w.tap_label("Back", wait=500)
+        switch(disabled).click()
+        w.tap_label("Back", wait=500)
+    # Someone with no veteran ID, passport or marriage record is asked everything and assumed to be nothing.
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(w.url + "?start=ana-verified")
+    page.get_by_text("Hold to choose a person").wait_for(state="detached")
+    w.tap("Share")
+    w.tap("Find benefits", wait=700)
+    w.expect("no card answers citizenship for Ana", page.get_by_text("U.S. citizen", exact=True).count(), 0)
+    w.expect("no card answers service for Ana", page.get_by_text("You served in the military", exact=True).count(), 0)
+    w.tap("Approaching retirement", wait=700)
+    w.see("Did you (the applicant) serve in the active military, naval or air service?")
+    w.see("See 7 benefits")  # Ana is 35: her age alone rules out what starts at 50, 60, 62 or 65.
+    w.step("Ana is asked everything", 400)
+    w.expect("finding benefits is not a share", page.evaluate("document.body.innerText").count("Shared"), 0)
+
+
 def api(w: Wallet):
     page = w.page
     node = shutil.which("node") or sys.exit("The sign-in screens are checked against idp-mock, which needs node on the PATH.")
@@ -4584,6 +4653,7 @@ CASES = {
     "income": income,
     "readers": readers,
     "notices": notices,
+    "benefits": benefits,
     "api": api,
 }
 
