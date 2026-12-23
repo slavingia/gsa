@@ -1,6 +1,6 @@
 # Notification service
 
-A Node service, with no dependencies, that lets an agency reach a person's phone through the Login.gov app with one
+A Node service, with no dependencies, that lets an agency reach a person's phone through the Login app with one
 API call. [The design](../docs/notifications/README.md) says why and what it protects.
 [The API](../docs/notifications/openapi.yaml) is described there too.
 

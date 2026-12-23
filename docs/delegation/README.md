@@ -9,7 +9,7 @@ it is invented.
 It is built far enough to run, and [it runs in a browser with nothing behind it](https://slavingia.github.io/gsa/delegate/).
 [`delegate/`](../../delegate/) is the service and [`openapi.yaml`](openapi.yaml) is its API. Four pages are the four
 sides: [a representative](../../examples/representative/) and [the person](../../delegate/person/), who both stand in
-for the Login.gov app, [an agency’s desk](../../examples/agency-record/), and [the agency’s own app](../../examples/agency-site/).
+for the Login app, [an agency’s desk](../../examples/agency-record/), and [the agency’s own app](../../examples/agency-site/).
 [What is real and what is acted](#what-is-real-and-what-is-acted) says exactly how far.
 
 ## The idea
@@ -33,12 +33,12 @@ one place, for all of them:
    years can be named, who signs, and what happens to earlier appointments.
 2. A representative picks the form, ticks what they need and gets a code. They hand the code to their client
    themselves. Nobody is looked up. It also runs the other way: the person starts and hands the code over.
-3. The person enters the code in the Login.gov app. The app draws the request from the agency’s template, with the
+3. The person enters the code in the Login app. The app draws the request from the agency’s template, with the
    representative’s verified name and what the agency lists them as. The person can take things out, approve or
    decline.
 4. Login.gov sends the agency a signed statement of what the two of them signed. The agency writes it into its own
    file, or refuses. Until it is recorded nobody can act.
-5. The representative’s clients are a list in the Login.gov app. They choose one and go to the agency from there. The
+5. The representative’s clients are a list in the Login app. They choose one and go to the agency from there. The
    agency opens the same app the person uses, on that person’s account, with one banner on top that says who is
    acting for whom.
 6. Before anything opens, the agency asks Login.gov whether the appointment stands at that moment, and gets a signed
@@ -143,7 +143,7 @@ its own list of clients, its own way to move between them and its own version of
 wants to serve representatives online has to build one.
 
 It does not have to. The appointments are at Login.gov, so the list of a representative’s clients is a screen in the
-Login.gov app. They choose a client there and go to the agency. What opens is the agency’s ordinary app, on that
+Login app. They choose a client there and go to the agency. What opens is the agency’s ordinary app, on that
 person’s account, exactly as the person would see it, with one banner at the very top:
 
 > **Dana Cruz** is acting for **Jordan Rivera**. Enrolled agent · Form 2848 · Income tax · 2025
@@ -344,7 +344,7 @@ These are questions, not conclusions. I am not a lawyer and none of this has bee
 | **Real, with nothing running** | [On the static site](https://slavingia.github.io/gsa/delegate/) there is no service, so each page runs the same service inside itself. Its state and its keys are kept in that browser and go nowhere. The statements are still signed and checked, with the browser’s own cryptography. |
 | **Acted** | Signing in. The pages pick one of seven invented people, where the app would have a Login.gov session and a face check. The agencies are invented integrations with keys made on first run, and their “own records” are a list of the same invented people. The agency’s own app is a sample account with nothing behind it. A representative arrives there with a statement in the address, where a real one would arrive by signing in. |
 | **Written from public sources, checked by no agency** | The eight templates. Each names its sources and what it leaves out. |
-| **Not built** | The screens in the Login.gov app and in any agency’s real app. Anything that survives a restart of the service. Templates as something an agency submits and a person reviews. Arriving at an agency by signing in, with the statement in the token. Notifications. More than one language. An agency actually receiving any of this. |
+| **Not built** | The screens in the Login app and in any agency’s real app. Anything that survives a restart of the service. Templates as something an agency submits and a person reviews. Arriving at an agency by signing in, with the statement in the token. Notifications. More than one language. An agency actually receiving any of this. |
 
 ### Run it
 

@@ -171,7 +171,7 @@ export default function Verifier() {
         </View>
         <View style={{ alignItems: 'center', gap: 8, borderWidth: 1, borderColor: line, borderRadius: 8, paddingVertical: short ? 10 : 16 }}>
           <Code text={question.text} size={size} label="QR code with your question" />
-          <Txt style={type(14, 19, 400, gray)}>The person scans this with the Login.gov app.</Txt>
+          <Txt style={type(14, 19, 400, gray)}>The person scans this with the Login app.</Txt>
           <Txt style={[type(13, 18, 600, blue), { fontVariant: ['tabular-nums'] }]}>{`New code in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</Txt>
         </View>
         {blocked ? <Body small>The camera is off for this page. Turn it on to scan an answer.</Body> : null}

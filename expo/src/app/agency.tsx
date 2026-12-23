@@ -138,7 +138,7 @@ function Hand() {
   if (clip && !opened) {
     return (
       <Page title={`${a.name} App Clip`} background="#5B6472">
-        <ClipCard agency={agency} does="Send proof to your Login.gov app" open={() => setOpened(true)} cancel={() => back('declined')} />
+        <ClipCard agency={agency} does="Send proof to your Login app" open={() => setOpened(true)} cancel={() => back('declined')} />
       </Page>
     );
   }
@@ -146,9 +146,9 @@ function Hand() {
     <Page title={`${a.name} app`} header={<Header agency={agency} clip={clip} />}>
       {face ? <Approval onPassed={() => back('facts')} onCancel={() => setFace(false)} /> : null}
       <View style={{ padding: 20, gap: 14 }}>
-        <Title>{found.length ? 'Send these to your Login.gov app?' : 'We have no record for you'}</Title>
-        <Body>{found.length ? 'Your Login.gov app asked for them. They go to that app on this phone and nowhere else. It shows others a yes or no, not these values.'
-          : `${a.full} has nothing on file for these facts. Your Login.gov app will be told that, and nothing else.`}</Body>
+        <Title>{found.length ? 'Send these to your Login app?' : 'We have no record for you'}</Title>
+        <Body>{found.length ? 'Your Login app asked for them. They go to that app on this phone and nowhere else. It shows others a yes or no, not these values.'
+          : `${a.full} has nothing on file for these facts. Your Login app will be told that, and nothing else.`}</Body>
         {found.length ? <Rows rows={found.map((f) => [f.shape === 'value' ? 'Household size' : f.name, own(f, records!.attributes[attributeKey(f)].value)])} /> : null}
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: green }} />

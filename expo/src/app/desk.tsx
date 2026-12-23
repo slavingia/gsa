@@ -165,7 +165,7 @@ export default function DeskPage() {
       {poster ? <Poster close={() => setPoster(false)} /> : found ? <Result {...found} again={() => setFound(null)} /> : (
         <View style={{ padding: 20, gap: 14 }}>
           <Title>Check a proof</Title>
-          <Body>{matrix ? 'Have them scan this first. Their code is then made for this desk, right now.' : 'Ask the person to show the code from their Login.gov app. This page checks it here and sends nothing anywhere.'}</Body>
+          <Body>{matrix ? 'Have them scan this first. Their code is then made for this desk, right now.' : 'Ask the person to show the code from their Login app. This page checks it here and sends nothing anywhere.'}</Body>
           {matrix ? (
             <View accessible accessibilityRole="image" accessibilityLabel="This desk’s code" style={{ alignSelf: 'center', width: 232, height: 232, backgroundColor: '#FFFFFF' }}>
               {focused && !scanning ? <Display matrix={matrix} size={232} /> : null}

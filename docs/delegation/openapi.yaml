@@ -24,7 +24,7 @@ tags:
   - name: Agency
     description: Called by an onboarded agency, authenticated with a signed assertion.
   - name: Person
-    description: Called by the Login.gov app for the person holding the phone, whichever side of an appointment they are on.
+    description: Called by the Login app for the person holding the phone, whichever side of an appointment they are on.
   - name: Public
 paths:
   /v1/standing:
@@ -564,7 +564,7 @@ paths:
       tags: [Person]
       summary: Go to the agency for someone you act for
       description: |
-        A representative starts here, from their own list in the Login.gov app. The agency then needs no list of a
+        A representative starts here, from their own list in the Login app. The agency then needs no list of a
         representative's clients and no way to switch between them: its own app opens for the person's account with
         a statement that says who is acting, and its one job is to show that on every screen.
 

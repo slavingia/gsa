@@ -28,7 +28,7 @@ export function agencyClient({ base, agency, privateJwk, audience, fetcher = fet
   };
 }
 
-/** What the Login.gov app would call for the person holding the phone, whichever side of an appointment they are on. */
+/** What the Login app would call for the person holding the phone, whichever side of an appointment they are on. */
 export function personClient({ base, token, fetcher = fetch }) {
   const call = caller(base, fetcher, async () => token);
   return {

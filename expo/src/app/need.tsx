@@ -32,7 +32,7 @@ export default function NeedPage() {
       <Page title="What to bring" header={<Header office="A code you scanned" />} enter={false}>
         <View style={{ padding: 20, gap: 14 }}>
           <Title>{read.why === 'newer' ? 'This code is newer than this page' : 'Not a code this page can read'}</Title>
-          <Body>{read.why === 'newer' ? 'Update the Login.gov app to read it. Your proofs still work as they are.' : 'The code is damaged or was changed. Nothing was opened or sent.'}</Body>
+          <Body>{read.why === 'newer' ? 'Update the Login app to read it. Your proofs still work as they are.' : 'The code is damaged or was changed. Nothing was opened or sent.'}</Body>
           <Action label="Open Your proofs" onPress={proofs} />
         </View>
       </Page>
@@ -78,9 +78,9 @@ export default function NeedPage() {
         {direct ? <Action label={installed ? `Open the ${appName(direct)}` : clipLabel(direct)} onPress={() => (own ? location.assign(`${own}?need=${errand!.need}`) : router.replace({ pathname: '/agency', params: { agency: direct, direct: '1' } }))} /> : null}
         {direct ? <Body small>{installed ? `Everything here comes from ${AGENCIES[direct].name}, so its own app can make the proof.${own ? '' : ` In this concept the ${appName(direct)} is a stand-in.`}`
           : `Everything here comes from ${AGENCIES[direct].name}. Its app isn’t on this phone, so a small part of it opens instead. Nothing to install.`}</Body> : null}
-        {program ? <Action outline={!!direct} label={direct ? 'Use Login.gov instead' : login ? 'Open the Login.gov app' : 'Open Login.gov'} onPress={() => (login ? router.replace('/checklist') : setCard(true))} /> : <Action label="Open Your proofs" onPress={proofs} />}
-        {program && !login ? <Body small>The Login.gov app isn’t on this phone, so a small part of it opens instead. Nothing to install.</Body> : null}
-        {several ? <Body small>These facts come from more than one agency. The Login.gov app walks you through each one.</Body> : null}
+        {program ? <Action outline={!!direct} label={direct ? 'Use Login.gov instead' : login ? 'Open the Login app' : 'Open Login.gov'} onPress={() => (login ? router.replace('/checklist') : setCard(true))} /> : <Action label="Open Your proofs" onPress={proofs} />}
+        {program && !login ? <Body small>The Login app isn’t on this phone, so a small part of it opens instead. Nothing to install.</Body> : null}
+        {several ? <Body small>These facts come from more than one agency. The Login app walks you through each one.</Body> : null}
         <Body small>Anyone can print a code like this, and it isn’t signed. It only says what is asked. Nothing leaves your phone until you show a code. Paper records work too.</Body>
       </View>
     </Page>

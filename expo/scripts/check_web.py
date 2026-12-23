@@ -2509,7 +2509,7 @@ def account_home(w: Wallet, name):
 def open_wallet(w: Wallet, name):
     account_home(w, name)
     w.step(f"{name} at the IRS", 650)
-    w.tap("Login.gov app")
+    w.tap("Login app")
     w.see("Verified person")
     w.see("Add a credential or relationship")
     w.step("wallet after verification", 1800)
@@ -2892,7 +2892,7 @@ def sessions(w: Wallet):
             w.expect("no repeated questions", w.held("Share with Login.gov"), False)
             w.see("Signed in to IRS just now. Was this you?")
             w.step("Login.gov sign-in notification", 550)
-            header_buttons = [page.get_by_role("button", name=label, exact=True) for label in ["Sign out", "Login.gov app"]]
+            header_buttons = [page.get_by_role("button", name=label, exact=True) for label in ["Sign out", "Login app"]]
             for button in header_buttons:
                 expect(button).to_be_disabled()
             if answer == "End session":
@@ -2909,7 +2909,7 @@ def sessions(w: Wallet):
                 activate("Review sign-in")
                 w.see("No, sign them out")
                 w.tap_label("Close")
-                w.tap("Login.gov app")
+                w.tap("Login app")
                 w.tap("Activity")
                 activate("End session at IRS")
                 w.see("Ended in Activity")
@@ -2955,7 +2955,7 @@ def sessions(w: Wallet):
         activate("No, sign them out")
         w.see("We signed them out")
         w.step("expired banner leaves the sign-in in Activity")
-        w.tap("Login.gov app")
+        w.tap("Login app")
         w.tap_label("Account and settings")
         w.tap("Start this wallet over")
         w.tap("Activity")
@@ -3638,7 +3638,7 @@ def review_decline(w: Wallet):
     w.see("Nothing was shared")
     w.expect("declining shows what happens next", w.at("/renewal-declined"), True)
     for line in (
-        "Using the Login.gov app is optional. Declining does not affect your coverage.",
+        "Using the Login app is optional. Declining does not affect your coverage.",
         "We did not receive anything from Login.gov or the IRS. Your regular review still applies.",
         "This month, DWS will try to complete your review with the records it already has.",
         "If DWS can’t, it will mail you a review form. Return it by December 31, 2026.",
@@ -3649,7 +3649,7 @@ def review_decline(w: Wallet):
     page.set_viewport_size({"width": 390, "height": 844})
     w.in_view("See other ways to complete your review")
     w.tap("See other ways to complete your review")
-    w.see("Using the Login.gov app is optional. If you don’t use it, your coverage is not affected.")
+    w.see("Using the Login app is optional. If you don’t use it, your coverage is not affected.")
     w.see("1-866-435-7414 or 801-526-0950")
     w.tap("Done", wait=700)
     w.expect("Done returns to the wallet", w.at(""), True)
@@ -3682,7 +3682,7 @@ def review_another_way(w: Wallet):
         w.expect("another way opens the DWS page", w.at("/renewal-ways"), True)
         for line in (
             "Other ways to complete your review",
-            "Using the Login.gov app is optional. If you don’t use it, your coverage is not affected.",
+            "Using the Login app is optional. If you don’t use it, your coverage is not affected.",
             "Your review is due December 31, 2026. Choose the way that works for you.",
             "jobs.utah.gov/mycase", "1-866-435-7414 or 801-526-0950", "Monday – Friday, 8 am – 5 pm", "Imaging Operations", "PO Box 143245",
             "Salt Lake City, UT 84114-3245", "1-877-313-4717 or 801-526-9500", "Any DWS Employment Center",
@@ -4570,7 +4570,7 @@ def no_text(w: Wallet):
         w.step("account asks to move off text messages", 400)
         w.tap("Stop relying on text messages", wait=800)
         w.expect("a phone number can no longer be added", page.get_by_text("Text message", exact=True).count(), 0)
-        w.tap("Login.gov app", wait=600)
+        w.tap("Login app", wait=600)
         w.see("It answers instead of a text message.")
         w.step("add this phone", 400)
         w.tap("Use this phone", wait=1200)
@@ -5491,7 +5491,7 @@ def need_cases(w: Wallet):
     def hand(agency, values, send=True):
         press(f"Open the {agency} app")
         w.see(f"Stand-in for the {agency} app · Concept, sample data")
-        w.see("Send these to your Login.gov app?")
+        w.see("Send these to your Login app?")
         for value in values:
             w.see(value)
         w.see(f"Signed by {agency}. {agency} isn’t told where you use it.")
@@ -5507,12 +5507,12 @@ def need_cases(w: Wallet):
             arrive(ENERGY, height=height)
             for text in ["Harlow County benefits office", "What to bring · Concept, sample data", "Harlow County energy help", "Household size",
                          "2025 adjusted gross income at or under 150% of the poverty guideline", "Receives retirement benefits", "From IRS", "From SSA",
-                         "These facts come from more than one agency. The Login.gov app walks you through each one.",
+                         "These facts come from more than one agency. The Login app walks you through each one.",
                          "Anyone can print a code like this, and it isn’t signed. It only says what is asked. Nothing leaves your phone until you show a code. Paper records work too."]:
                 w.see(text)
             w.expect("several agencies go to Login", page.get_by_role("button", name=re.compile("^Open the IRS app")).count(), 0)
             w.step(f"what to bring at {height}", 500, marked=True)
-            press("Open the Login.gov app")
+            press("Open the Login app")
             w.see("0 of 2 agencies answered")
             w.see("Step 1 of 2. You approve in each agency’s app.")
             w.see("From a printed code · Not signed")
@@ -5547,7 +5547,7 @@ def need_cases(w: Wallet):
             w.step(f"the one code at {height}", 400, marked=True)
 
         arrive("1.7.1.w.6_3p150_16", start="rosa-verified")
-        press("Open the Login.gov app")
+        press("Open the Login app")
         w.see("From a website link · Not signed")
         w.see("Ready. You meet what can be checked here.")
         w.see("2 of 2 agencies answered")
@@ -5589,7 +5589,7 @@ def need_cases(w: Wallet):
         press("Use Login.gov instead")
         press("Open the VA app")
         w.see("We have no record for you")
-        w.see("Department of Veterans Affairs has nothing on file for these facts. Your Login.gov app will be told that, and nothing else.")
+        w.see("Department of Veterans Affairs has nothing on file for these facts. Your Login app will be told that, and nothing else.")
         w.step("the VA app has no record", 400, marked=True)
         press("Tell Login.gov")
         w.see("No record")
@@ -5599,10 +5599,10 @@ def need_cases(w: Wallet):
 
         for height in (844, 664):
             arrive(ENERGY, start="need-clip", height=height)
-            w.see("The Login.gov app isn’t on this phone, so a small part of it opens instead. Nothing to install.")
+            w.see("The Login app isn’t on this phone, so a small part of it opens instead. Nothing to install.")
             press("Open Login.gov")
             w.see("Collect proof for Harlow County energy help")
-            w.see("App Clip · A small part of the Login.gov app. Nothing to install. Stand-in, concept, sample data.")
+            w.see("App Clip · A small part of the Login app. Nothing to install. Stand-in, concept, sample data.")
             w.step(f"the Login clip card at {height}", 400, marked=True)
             press("Open$")
             w.see("App Clip · Concept, sample data")
@@ -5610,7 +5610,7 @@ def need_cases(w: Wallet):
             w.see("The IRS app isn’t on this phone, so a small part of it opens. Nothing to install.")
             w.step(f"checklist in a clip at {height}", 400, marked=True)
             press("Open IRS")
-            w.see("Send proof to your Login.gov app")
+            w.see("Send proof to your Login app")
             w.step(f"the IRS clip card at {height}", 400, marked=True)
             press("Not now")
             w.see("0 of 2 agencies answered")
@@ -5627,11 +5627,11 @@ def need_cases(w: Wallet):
             press("Send with")
             w.see("2 of 2 agencies answered")
             w.see("Ready. You meet what can be checked here.")
-            w.see("This county program is invented, to show facts from two agencies in one code. This is a small part of the Login.gov app. Get the app to keep these proofs for next time.")
+            w.see("This county program is invented, to show facts from two agencies in one code. This is a small part of the Login app. Get the app to keep these proofs for next time.")
             w.step(f"ready in a clip at {height}", 400, marked=True)
 
         arrive(ENERGY, start="need-jordan")
-        press("Open the Login.gov app")
+        press("Open the Login app")
         press("Open the IRS app")
         press("Send with")
         w.see("Not met by the checked facts. The office decides.")
@@ -5639,7 +5639,7 @@ def need_cases(w: Wallet):
         w.step("the answer is no", 400, marked=True)
 
         for need, title, body in [
-            ("2.7.1.d.6", "This code is newer than this page", "Update the Login.gov app to read it. Your proofs still work as they are."),
+            ("2.7.1.d.6", "This code is newer than this page", "Update the Login app to read it. Your proofs still work as they are."),
             ("1.2.1.d.3", "Not a code this page can read", "The code is damaged or was changed. Nothing was opened or sent."),
             ("1.99.1.d.14", "A program this page doesn’t know", "The code lists these facts. Check with the office before you share anything."),
         ]:
@@ -5716,7 +5716,7 @@ def need_cases(w: Wallet):
             page.set_viewport_size({"width": 390, "height": 844})
             page.goto(w.url + "?need=" + ENERGY + "&irs-app=" + app)
             w.see("What to bring · Concept, sample data")
-            press("Open the Login.gov app")
+            press("Open the Login app")
             w.see("0 of 2 agencies answered")
             back(bytes([2, 1, 1]) + leave())
             w.see("0 of 2 agencies answered")
@@ -6136,7 +6136,7 @@ def sealed(w: Wallet):
         offer(person, "sealed", "$45,050", linked, 664)
         person.tap("Seal and add to Login.gov")
         person.see("Login.gov didn’t answer")
-        person.see("Nothing was added to the Login.gov app. You can try again.")
+        person.see("Nothing was added to the Login app. You can try again.")
         person.in_view("Seal and add to Login.gov")
         person.step("Login.gov does not answer", 300)
         shot(person, "Login.gov does not answer")

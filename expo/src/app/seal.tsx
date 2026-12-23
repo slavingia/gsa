@@ -132,7 +132,7 @@ export default function Seal() {
         {failed ? (
           <View accessibilityLiveRegion="polite" style={{ backgroundColor: '#FDE9E7', borderLeftWidth: 6, borderLeftColor: '#B50909', paddingHorizontal: 15, paddingVertical: 10 }}>
             <Txt style={text(18, 23, true)}>{failed === 'offline' ? 'Login.gov didn’t answer' : 'The signature didn’t check out'}</Txt>
-            <Txt style={text(16, 22)}>Nothing was added to the Login.gov app. You can try again.</Txt>
+            <Txt style={text(16, 22)}>Nothing was added to the Login app. You can try again.</Txt>
           </View>
         ) : null}
         <View style={{ gap: 4, marginTop: short ? 0 : 4 }}>

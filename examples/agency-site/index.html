@@ -156,7 +156,7 @@
       put($('mine'),
         el('h2', { textContent: 'Who acts for you here' }),
         appointments.length ? appointments.map((a) => el('div', { className: 'row' }, el('b', { textContent: a.organization ? agency.organizations.find((o) => o.id === a.organization).name : nameAt(agency.id, a.representative) }), el('div', { className: 'sub', textContent: agency.forms.find((f) => f.id === a.form).number }))) : el('p', { className: 'hint', textContent: 'Nobody.' }),
-        el('p', { className: 'hint', textContent: `From ${agency.record ?? 'what Login.gov tells it'}. You end an appointment in the Login.gov app.` }),
+        el('p', { className: 'hint', textContent: `From ${agency.record ?? 'what Login.gov tells it'}. You end an appointment in the Login app.` }),
       );
       $('mine').hidden = false;
     }, () => {});

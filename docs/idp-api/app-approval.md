@@ -59,6 +59,6 @@ In order:
 | Server | `idp-mock/core.mjs`: `mfa_app`, `setup_app`, `pendingApprovals`, `answerApproval`, the `sms` setting. Tests in `idp-mock/app.test.mjs` |
 | Contract | `openapi.yaml`: the two steps and `/api/v1/app/approvals` |
 | App | `expo/src/idp/phone.ts` (keys, signing, the offline code), `app/idp-approve.tsx` (the question), `app/idp.tsx` (the number, and adding the phone) |
-| Run it | `MOCK_SMS=existing node idp-mock/server.mjs`, then `?start=api`. Sign in as Jordan, add the Login.gov app under Sign-in methods, then sign in again in a second tab |
+| Run it | `MOCK_SMS=existing node idp-mock/server.mjs`, then `?start=api`. Sign in as Jordan, add the Login app under Sign-in methods, then sign in again in a second tab |
 
 What has run: the mock and the browser build, with real signatures checked by the server. Nothing has run on a phone, and no alert has been delivered through Apple or Google.
