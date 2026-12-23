@@ -33,6 +33,7 @@ export function Glass({ radius, tint, style, children }: { radius: number; tint?
 
 type ButtonProps = {
   label: string;
+  accessibilityLabel?: string;
   onPress?: () => void;
   primary?: boolean;
   icon?: IconName;
@@ -45,11 +46,11 @@ type ButtonProps = {
   hap?: Haptic | null;
 };
 
-export function Button({ label, onPress, primary, icon, disabled, onDisabledPress, busy, sound = 'tap', hap = primary && sound !== 'back' && sound !== 'cardIn' ? 'medium' : 'light' }: ButtonProps) {
+export function Button({ label, accessibilityLabel = label, onPress, primary, icon, disabled, onDisabledPress, busy, sound = 'tap', hap = primary && sound !== 'back' && sound !== 'cardIn' ? 'medium' : 'light' }: ButtonProps) {
   return (
     <Tap
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ busy: !!busy }}
       onPress={busy ? undefined : onPress}
       disabled={disabled}

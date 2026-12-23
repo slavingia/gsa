@@ -81,6 +81,7 @@ export function useArrival(preset: 'rise' | 'card' | 'pop' | 'stamp', delay: num
 }
 
 type RiseProps = {
+  visible?: boolean;
   /** Place in the sequence. Later items start a beat later. */
   index?: number;
   delay?: number;
@@ -91,9 +92,9 @@ type RiseProps = {
 };
 
 /** Content that fades up into place when a screen opens. */
-export function Rise({ index = 0, delay = 0, from = 14, style, children }: RiseProps) {
-  const t = useArrival('rise', delay + 30 + index * 55);
-  const settle = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, t.value * 1.7)), transform: [{ translateY: (1 - t.value) * from }] }));
+export function Rise({ index = 0, delay = 0, from = 14, visible = false, style, children }: RiseProps) {
+  const t = useArrival('rise', visible ? 0 : delay + 30 + index * 55);
+  const settle = useAnimatedStyle(() => ({ opacity: visible ? 1 : Math.max(0, Math.min(1, t.value * 1.7)), transform: [{ translateY: (1 - t.value) * (visible ? 5 : from) }] }));
   return <Animated.View style={[style, settle]}>{children}</Animated.View>;
 }
 

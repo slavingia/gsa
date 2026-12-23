@@ -1,0 +1,21 @@
+{
+  "subject": "EDAr8ZAYVuc",
+  "values": {
+    "login.age": 30,
+    "login.person": 1,
+    "irs.agi": 45050,
+    "irs.filed": 1,
+    "irs.household": 2,
+    "irs.no-balance": 1,
+    "ssa.ssi": 0,
+    "ssa.ssdi": 0,
+    "ssa.retirement": 0,
+    "ssa.benefit": 0,
+    "ssa.ssn-match": 1,
+    "ssa.payee": 0,
+    "dod.active": 1,
+    "dod.dependent": 0,
+    "dod.reserve": 0,
+    "dod.retired": 0
+  }
+}

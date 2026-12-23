@@ -1,13 +1,51 @@
-# The Login.gov app
+# The Login app
 
-See what each agency has on file and download your own copy. When an agency asks for information, review the request, narrow it or decline. Share a personal copy through your phone’s share sheet. Login.gov would verify who you are without keeping the records.
+See what each agency has on file. Prove something about yourself, or verify someone else with a few yes-or-no questions. Each state and agency stays the authority for its own records. You decide which answers to share.
 
-This is a personal concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples, and the codes do not scan.
+This is a personal concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples. The request and reply in **Verify someone** use scannable QR codes.
 
 - [Read the write-up](https://slavingia.github.io/gsa/)
 - [Open the prototype](https://slavingia.github.io/gsa/prototype/)
 
 Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-sample.pdf) or [earnings CSV](assets/samples/ssa-earnings-dec-2-2026-sample.csv). Both files came from the prototype.
+
+## A poster that says what to bring
+
+Open [the office’s poster link](https://slavingia.github.io/gsa/prototype/?start=need-clip) as a phone with none of the apps, or [with the apps installed](https://slavingia.github.io/gsa/prototype/?start=need).
+
+1. The office prints one small QR code per program. It is a plain link, 66 characters at most, that names the program and the facts it checks. It holds nothing about anyone.
+2. If every fact comes from one agency with its own app, that app makes the proof. If they span agencies, the Login app keeps a checklist.
+3. For each agency the Login app opens that agency’s own app. The person approves once there, the app returns signed facts, and Login verifies them and moves on.
+4. Without the apps, the same links open App Clips on iPhone. Android has no equivalent since Google ended Play Instant, so asking through a Login.gov sign-in stays on every row.
+5. Ready leads to the same one code or link, checked by the same web page.
+
+The agency apps and clips are stand-ins drawn in a browser. No App Clip was compiled or run on a device, and whether a clip may return to another vendor’s app is not confirmed. See [docs/app-clips](docs/app-clips/README.md). The link, the request and return an agency’s app must implement, and test vectors are in [expo/VERIFY.md](expo/VERIFY.md#for-an-agency-app). The link is not signed, and the notes say why.
+
+## Your proofs
+
+Open [Rosa Delgado’s phone](https://slavingia.github.io/gsa/prototype/?start=ready) and [a caseworker’s web page](https://slavingia.github.io/gsa/prototype/?start=desk) in two tabs of the same browser.
+
+1. Under **Your proofs**, Rosa adds proof of income from the IRS, then her Social Security benefits. Each is one approval with Face ID. Nothing is typed.
+2. The app lists the programs her facts appear to meet: Lifeline, SNAP’s gross income test, a USCIS fee waiver, two parks passes. “Looks met” covers only what can be checked. The office decides.
+3. She opens one and taps **Show code with Face ID**. The caseworker’s page scans it and shows the answers with the agency behind each, and no name, amount or record.
+4. **Link** sends the same proof in the part of a link after the `#`, which no server receives.
+
+Each fact is signed once and can be shown any number of times: every showing is a fresh zero-knowledge proof, so two showings cannot be linked to each other or to the agency’s signature. A fact that can change carries the day the agency attested it, hidden, and the proof says only that it is valid now. This uses BBS signatures on BLS12-381, which is not a FIPS-approved curve, and it roughly doubles the size of the codes. It is unaudited demonstration cryptography. The 23 facts, the proofs behind them, the sizes and what is not solved are in [expo/VERIFY.md](expo/VERIFY.md). The program rules and what is assumed are in [the source ledger](.github/pr/verify/SOURCES.md#programs-checked-from-collected-proofs). None of the facts was checked against an agency’s own documentation, and no agency or program office has agreed to any of this.
+
+## Verify someone
+
+The same facts can be asked for. Casey Morgan opens **Verify someone** under Share, taps a common check or adds up to four questions from five agencies, and shows a request code. The other person taps the small code button on their Wallet tab, reviews each answer beside the agency it comes from, and approves with Face ID. “No” starts switched off. A fact with no record reads “Can’t answer”, and the asker sees it as “Not shared”.
+
+| Check | Casey | Answerer |
+| --- | --- | --- |
+| A senior discount: 65 or older, from Login.gov | [`ask-senior`](https://slavingia.github.io/gsa/prototype/?start=ask-senior) | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) |
+| A property tax exemption: veteran, rated 10% or more, from VA | [`ask-property`](https://slavingia.github.io/gsa/prototype/?start=ask-property) | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer) |
+| A phone discount: receives SSI, from SSA | [`ask-phone`](https://slavingia.github.io/gsa/prototype/?start=ask-phone) | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) |
+| The Cinder Mill grant: under 55, adjusted gross income under $80,000 on one return, veteran | [`ask`](https://slavingia.github.io/gsa/prototype/?start=ask) | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer), or [`answer-no`](https://slavingia.github.io/gsa/prototype/?start=answer-no) right at the limit |
+
+Open one pair at a time in two tabs of the same browser. The browser acts Face ID and passes the QR image between tabs in place of a camera, and every such control is labelled **Browser harness**. The proofs are real and unaudited. This flow hasn’t run on a device. To try it locally, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory prototype` here and open `http://127.0.0.1:8000/?start=ready`.
+
+With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/walkthrough.py` takes stills of each screen at two heights and records `.result/facts-walkthrough.mp4`.
 
 ## What is here
 
@@ -58,6 +96,8 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Jordan Rivera | First IRS sign-in | [`first`](https://slavingia.github.io/gsa/prototype/?start=first) (the default; `utah` still works) | IRS sign-in, not verified, with a Utah digital identity in the phone’s wallet |
 | Jordan Rivera | Trump Account claimed | [`trump`](https://slavingia.github.io/gsa/prototype/?start=trump) | A stand-in for Treasury’s Trump Accounts app, not verified, with Mia’s account already claimed there. **Add to Login.gov** verifies Jordan on the ID check that app already ran. |
 | Jordan Rivera | Already verified | [`verified`](https://slavingia.github.io/gsa/prototype/?start=verified) | The wallet |
+| Jordan Rivera | Answer a volunteer | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer) | Scan Casey’s request |
+| Jordan Rivera | One answer is No | [`answer-no`](https://slavingia.github.io/gsa/prototype/?start=answer-no) | The same grant, with income right at the limit |
 | Jordan Rivera | Medicaid review due | [`renewal`](https://slavingia.github.io/gsa/prototype/?start=renewal) | The wallet, with a notification from Utah |
 | Jordan Rivera | Review where records disagree | [`mismatch`](https://slavingia.github.io/gsa/prototype/?start=mismatch) | The same, where wage records list a second employer |
 | Jordan Rivera | At the tow yard | [`tow`](https://slavingia.github.io/gsa/prototype/?start=tow) | The yard’s request |
@@ -73,10 +113,21 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Casey Morgan | Passport first | [`casey`](https://slavingia.github.io/gsa/prototype/?start=casey) | IRS sign-in, not verified. Login.gov offers a passport book in Casey’s current name. |
 | Casey Morgan | Name change and a military ID | [`casey-verified`](https://slavingia.github.io/gsa/prototype/?start=casey-verified) | The wallet |
 | Casey Morgan | Add a Common Access Card | [`cac`](https://slavingia.github.io/gsa/prototype/?start=cac) | The CAC is read and checked, then lands in the wallet |
+| Casey Morgan | Verify someone | [`ask`](https://slavingia.github.io/gsa/prototype/?start=ask) | Signed in as the volunteer |
+| Casey Morgan | Check a senior discount | [`ask-senior`](https://slavingia.github.io/gsa/prototype/?start=ask-senior) | Verify someone, with one question chosen |
+| Casey Morgan | Check a veteran’s rating | [`ask-property`](https://slavingia.github.io/gsa/prototype/?start=ask-property) | Verify someone, with two questions for VA |
+| Casey Morgan | Check for a phone discount | [`ask-phone`](https://slavingia.github.io/gsa/prototype/?start=ask-phone) | Verify someone, with one question for SSA |
+| Casey Morgan | A caseworker’s web page | [`desk`](https://slavingia.github.io/gsa/prototype/?start=desk) | A web page that checks a prepared proof |
+| Rosa Delgado | Getting ready for a benefits appointment | [`ready`](https://slavingia.github.io/gsa/prototype/?start=ready) | Your proofs, with only Login.gov’s facts held |
+| Rosa Delgado | Scanned an office’s poster | [`need`](https://slavingia.github.io/gsa/prototype/?start=need) | What to bring, with the IRS and SSA stand-in apps installed |
+| Rosa Delgado | Scanned a poster with no apps installed | [`need-clip`](https://slavingia.github.io/gsa/prototype/?start=need-clip) | What to bring, with App Clip stand-ins |
+| Jordan Rivera | Scanned a poster, and the answer is no | [`need-jordan`](https://slavingia.github.io/gsa/prototype/?start=need-jordan) | What to bring; the checked facts don’t meet it |
+| Casey Morgan | Scanned a poster, and an agency has no record | [`need-casey`](https://slavingia.github.io/gsa/prototype/?start=need-casey) | What to bring |
+| Rosa Delgado | Proofs already collected | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) | The wallet |
 | Ana Lima | No Social Security number | [`ana`](https://slavingia.github.io/gsa/prototype/?start=ana) | IRS sign-in, not verified. Other ways to verify leads to a passport chip and the IRS’s record of a taxpayer ID. |
 | Ana Lima | Verified with a taxpayer ID | [`ana-verified`](https://slavingia.github.io/gsa/prototype/?start=ana-verified) | The wallet |
 
-The Pages links show these starts once this branch is published. Continue with Login.gov on the IRS page opens the Login.gov app, the phone checks your face, and Login.gov takes it from there. The face check is acted: it reads nothing.
+The Pages links show these starts once this branch is published. Continue with Login.gov on the IRS page opens the Login app. The prototype acts the face check without reading a face.
 
 Utah’s [State-Endorsed Digital Identity program](https://sedi.utah.gov/what-is-sedi/) is law, but [Utah had not issued one to residents](https://sedi.utah.gov/faq/) when this was written, and [the mobile driver license program ends January 1, 2027](https://dld.utah.gov/utah-mdl/). The sign-in imagines a resident who holds one. Utah has not chosen a credential format. The prototype models an ISO mobile document. The Utah, IRS, TSA and CBP interactions here are proposals. [See the sources and the assumptions behind the screens](.github/pr/verify/SOURCES.md).
 
@@ -243,7 +294,7 @@ Start at `/prototype/?start=renewal`. Utah has not agreed to any of this. The ca
 - **An ID check you already passed.** Open `/prototype/?start=trump`. Jordan has claimed Mia’s Trump Account in Treasury’s app, which checked a photo ID and a selfie. Press **Add to Login.gov**, read the four things Trump Accounts would send, and press **Agree and verify**. The browser checks a signature made with a test key. Jordan is verified with no second ID check, Mia’s account is in **Family**, and **IRS** on the result signs in with one more tap. **Verify another way** stays on both steps and still brings the account. Treasury and Login.gov have no such exchange, and nothing public says the app’s check has been assessed at Login.gov’s level. [See what was found and what is assumed](.github/pr/verify/SOURCES.md#a-claimed-trump-account-added-to-logingov).
 - **Your cards.** Drag a card to another slot or use **Arrange cards** under your initials. Tap the big card to compare addresses and confirm a move by letter. Use the round button on a license to make a phone copy. Withdraw it in Activity.
 - **An instant payment.** Open Jordan’s **Tax refund**, choose savings at Wells Fargo and approve the $1,284 deposit. The IRS, Treasury’s Fiscal Service and the bank answer in turn. Reopen the card for a receipt. If you started at the IRS, **Activity → Open IRS** shows the new refund status after sign-in. Casey’s example is $640. No money moves.
-- **Family and sharing.** In **Family**, claim Mia’s Trump Account or add Leo. From **Add a credential or relationship**, check for a parks pass or choose what Alex may do at VA. In **Share**, try the tax preparer’s request with the optional record off. End access in **Activity** and try Undo. Ending an IRS session is final.
+- **Family and sharing.** In **Family**, claim Mia’s Trump Account or add Leo. From **Add**, check for a parks pass or choose what Alex may do at VA. In **Share**, try the tax preparer’s request with the optional record off. End access in **Activity** and try Undo. Ending an IRS session is final.
 - **Reset.** Press your initials and choose **Replay the opening** to see the cards settle. **Start this wallet over** restores the current person’s original verified wallet with an unclaimed refund. **Start unverified** returns to the IRS and clears the proof and sessions. Both preserve sound and haptic settings. Reloading starts from the URL.
 
 ### Records
@@ -281,9 +332,9 @@ Start with Jordan Rivera again.
 5. Back in Wallet, press the big card and move your finger. It leans toward the touch. Tap it to see a current address kept apart from the one on the ID. Press "Change your current address", send the letter, then confirm it.
 6. Go back and tap Family. Press Claim on Mia's Trump Account and approve. Each agency answers in turn, the seal lands, and the account turns Active. Press "Add a child" and agree to check the records. Three agencies answer and two agree. Add Leo to Family, press "See your family" and go back to Wallet.
 7. Tap Tax refund. In this sample the IRS owes Jordan $1,284. Look at the Verified payee card, choose savings at Wells Fargo and approve. Watch the IRS, Treasury’s Fiscal Service and the bank answer in turn. Tap Done and open the card again for the receipt. Go back and open Activity to see the deposit.
-8. From Wallet, press "Add a credential or relationship", then "A card from an agency". The Park Service has a free pass for a veteran. Add it, go back, and watch it come up in the pocket and catch the light.
+8. From Wallet, press "Add", then "A card from an agency". The Park Service has a free pass for a veteran. Add it, go back, and watch it come up in the pocket and catch the light.
 9. Open Share. Tap the car rental request to see exactly which driving details it asks for. Decline and check the decision in Activity.
-10. From Wallet, press "Add a credential or relationship", then "Someone to act for you". Choose what Alex may do and for how long. Ask Alex to accept. In this example Alex accepts right away. Press Done.
+10. From Wallet, press "Add", then "Someone to act for you". Choose what Alex may do and for how long. Ask Alex to accept. In this example Alex accepts right away. Press Done.
 11. Press your initials in Wallet and switch to Casey Morgan. Close Account. Casey has a $640 refund to try and no Family card until you add a child. Tap the Common Access Card, show it at a checkpoint, press Done and share the traveler number with an airline.
 12. Return to Wallet and press your initials. “Start this wallet over” restores the current person’s cards, requests and activity, including the unclaimed refund. Sound and haptic settings stay as you set them.
 

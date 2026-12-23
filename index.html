@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Login.gov app · A design concept</title>
-<meta name="description" content="A design concept for holding verified credentials, relationships and statuses in Login.gov, and proving them to anyone. Not an official product.">
-<meta property="og:title" content="The Login.gov app · A design concept">
-<meta property="og:description" content="One place to see the records government holds about you, answer when an agency asks for something, and prove a fact to anyone you choose. An independent design concept.">
+<title>The Login app · A design concept</title>
+<meta name="description" content="See your records, prove something about yourself or verify someone else. A personal design concept by Sahil Lavingia.">
+<meta property="og:title" content="The Login app · A design concept">
+<meta property="og:description" content="See what agencies have on file. Prove something about yourself, or verify someone else with a few yes-or-no questions. An independent design concept.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://slavingia.github.io/gsa/">
 <meta property="og:image" content="https://slavingia.github.io/gsa/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Login.gov app, a design concept by Sahil Lavingia. Not an official Login.gov or GSA product.">
+<meta property="og:image:alt" content="The Login app shows three verified sample answers. A design concept by Sahil Lavingia. Not an official Login.gov or GSA product.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://slavingia.github.io/gsa/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231B2A4E'/%3E%3Crect x='13' y='15' width='38' height='24' rx='5' fill='%23FDFDFB'/%3E%3Cpath d='M8 36h48v14a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z' fill='%232F477A'/%3E%3Cpath d='M12 42h40' stroke='%23D1AC6A' stroke-width='2' stroke-dasharray='4 3' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -72,6 +72,8 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 .shots:focus-visible{outline:3px solid var(--blue);outline-offset:-4px}
 .shots.three{--n:3;max-width:900px}
 .shots.four{--n:4}
+.poster{max-width:340px;margin:36px auto 0;padding:26px 24px;background:#fff;border:2px solid #14213d;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:#14213d;box-shadow:0 14px 30px rgba(20,33,61,.18)}
+.poster b{font-size:24px;line-height:1.2}.poster span{font-size:15px;line-height:1.4}.poster small{font-size:11.5px;letter-spacing:.04em;color:#5c6578}
 .shots.two{--n:2;max-width:590px}
 .shot img{width:100%;border-radius:11.5% / 5.3%;box-shadow:0 1px 2px rgba(20,33,61,.28),0 22px 46px rgba(20,33,61,.24)}
 .shot.paper img{border-radius:4px;box-shadow:0 0 0 1px rgba(20,33,61,.12),0 12px 28px rgba(20,33,61,.12)}
@@ -183,13 +185,13 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 <header class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <h1>The Login.gov app</h1>
-      <p class="lede">One place to see the records government holds about you, answer when an agency asks for something, and prove a fact to anyone you choose.</p>
+      <h1>The Login app</h1>
+      <p class="lede">See your records. Prove something about yourself. Verify someone else with a few yes‑or‑no questions.</p>
       <p><a class="try" href="prototype/">Open the prototype</a></p>
-      <p class="hint">Start at the IRS with Jordan, or <a href="prototype/?start=verified">open a verified wallet</a>. Hold Sign in or Create an account on the opening screen to <a href="#people">choose another person</a>.</p>
+      <p class="hint">Start at the IRS, <a href="prototype/?start=verified">start signed in</a>, <a href="#your-proofs">get ready for an appointment</a> or <a href="#verify-someone">verify someone</a>.</p>
       <p class="note">A design concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples.</p>
     </div>
-    <figure class="hero-phone"><img src="assets/screens/main.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="Jordan Rivera’s verified wallet with a passport, Utah license, Family card, veteran ID, work badge and IRS refund."></figure>
+    <figure class="hero-phone"><img src="assets/screens/main.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="Jordan Rivera’s signed-in home screen with six cards and a small button to scan a request."></figure>
   </div>
   <div class="pocket"><svg aria-hidden="true" viewBox="0 0 1200 20" preserveAspectRatio="none"><g fill="none" stroke-linecap="round" stroke-dasharray="6 4.5"><path d="M0 10.9H1200" stroke="rgba(3,10,30,.40)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M0 10H1200" stroke="#D1AC6A" stroke-opacity=".7" stroke-width="1.7" vector-effect="non-scaling-stroke"/></g></svg></div>
 </header>
@@ -198,8 +200,8 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 <section class="sec" id="what">
   <div class="wrap split">
     <div>
-      <h2>What this is, and isn’t</h2>
-      <p class="lead">This isn’t a national ID. States and agencies keep issuing their own credentials and keeping their own records. The app is the part that sits on your side. It’s where you see your records, hold your credentials and answer when an agency asks for something.</p>
+      <h2>Whose records are they?</h2>
+      <p class="lead">Each state and agency stays the authority for its own records. The Login app sits on your side. It could bring together answers from three different offices without giving any of them a copy of the other two records.</p>
       <p class="lead">I’d build it in the open. The design is for the app and the code that checks a credential to be open source, so a state, an agency or anyone else can read what it does.</p>
       <p class="lead">This page grows with the work. Each idea says where it stands: in the prototype you can open, in a draft I haven’t merged, or set aside. <a href="#ideas">The whole list is at the end</a>.</p>
     </div>
@@ -323,13 +325,28 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   <div class="wrap split">
     <div>
       <h2>What else could I prove?</h2>
-      <p class="lead">You can <a href="https://www.login.gov/what-is-login/">sign in to many government websites with Login.gov</a>. Some ask you to verify who you are, too. Once I’ve done that, could I use the same account to say “This is my child,” “I’m a veteran,” or “This was my income last year”? In this concept the agency with the record signs the answer, and you hold it in a wallet on your phone.</p>
+      <p class="lead">You can <a href="https://www.login.gov/what-is-login/">sign in to many government websites with Login.gov</a>. Some ask you to verify who you are, too. Once I’ve done that, could I use the same account to say “This is my child,” “I’m a veteran,” or “This was my income last year”? In this concept your phone holds or fetches a fact signed by the agency with the record.</p>
     </div>
     <ul class="rules">
       <li><b>The agency keeps the record</b><span>You keep the signed answer. You can show it without handing over the whole record.</span></li>
       <li><b>You decide what to share</b><span>You see who’s asking, what they need and why. Some answers are for one use. Others come with an end date.</span></li>
-      <li><b>You can look back</b><span>Activity shows sign-ins, requests, copies and payments. You can end a session or withdraw an active share there.</span></li>
+      <li><b>You can look back</b><span>Activity shows what you asked and answered, sign-ins, copies and payments. You can end a session or withdraw an active share there.</span></li>
     </ul>
+  </div>
+</section>
+
+<section class="sec" id="verify-someone">
+  <div class="wrap">
+    <h2>What if I’m the one asking?</h2>
+    <p class="status"><span class="in">In the prototype</span>Pull requests <a href="https://github.com/slavingia/gsa/pull/60">60</a> and <a href="https://github.com/slavingia/gsa/pull/63">63</a>. <a href="prototype/?start=ask-property">Try it</a>.</p>
+    <p class="lead">A county clerk needs two answers for a veteran’s property tax exemption. Why ask for discharge papers and a rating letter?</p>
+    <div class="shots four" role="group" aria-label="Two scans in the same Login app">
+      <figure class="shot"><img src="assets/screens/verify-ask.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey Morgan’s Verify someone screen with common checks and two questions for VA chosen."><figcaption><b><span class="n">1</span><span>Verify someone</span></b>Casey taps a common check, or adds up to four questions. Twenty-three facts from five agencies.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/verify-review.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan sees Casey’s verified name, each answer with the agency behind it, switches, Face ID and Decline."><figcaption><b><span class="n">2</span><span>Scan the request</span></b>Jordan sees who’s asking and each answer beside its agency. “No” starts switched off.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/verify-proof.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan shows a second QR code containing the proof encrypted for Casey’s phone."><figcaption><b><span class="n">3</span><span>Show the proof</span></b>Skip one, decline them all or approve with Face&nbsp;ID. Only Casey’s phone can read the reply.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/verify-answers.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey’s phone verifies two Yes answers, each from VA."><figcaption><b><span class="n">4</span><span>Yes, yes</span></b>A veteran, rated 10% or more. The rating itself stays on Jordan’s phone.</figcaption></figure>
+    </div>
+    <p class="after">Try <a href="prototype/?start=ask-property" target="_blank" rel="noopener">Casey’s&nbsp;phone</a> and <a href="prototype/?start=answer" target="_blank" rel="noopener">Jordan’s&nbsp;phone</a> in two tabs of the same browser. The browser stands in for the cameras and Face ID. The codes and the zero-knowledge proof work offline with sample signatures.</p>
   </div>
 </section>
 
@@ -703,26 +720,10 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
-<section class="sec" id="verify-someone">
-  <div class="wrap">
-    <h2>What if I’m the one asking?</h2>
-    <p class="status"><span>Draft</span>Pull requests <a href="https://github.com/slavingia/gsa/pull/60">60</a> and <a href="https://github.com/slavingia/gsa/pull/63">63</a>. Not in the prototype linked from this page yet.</p>
-    <p class="lead">Everything so far has me proving something to an agency or a desk. What about the other direction? A county clerk needs two answers for a veteran’s property tax exemption. Why ask for discharge papers and a rating letter?</p>
-    <div class="shots four" role="group" aria-label="Two scans in the same Login.gov app">
-      <figure class="shot"><img src="assets/screens/verify-ask.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey Morgan’s Verify someone screen with common checks and two questions for VA chosen."><figcaption><b><span class="n">1</span><span>Verify someone</span></b>Casey taps a common check, or adds up to four questions. Twenty-three facts from five agencies.</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/verify-review.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan sees Casey’s verified name, each answer with the agency behind it, switches, Face ID and Decline."><figcaption><b><span class="n">2</span><span>Scan the request</span></b>Jordan sees who’s asking and each answer beside its agency. A “No” starts switched off and says what it would reveal.</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/verify-proof.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Jordan shows a second QR code containing the proof encrypted for Casey’s phone."><figcaption><b><span class="n">3</span><span>Show the proof</span></b>Skip one, decline them all or approve with Face&nbsp;ID. Only Casey’s phone can read the reply.</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/verify-answers.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey’s phone verifies two Yes answers, each from VA."><figcaption><b><span class="n">4</span><span>Yes, yes</span></b>A veteran, rated 10% or more. The rating itself stays on Jordan’s phone.</figcaption></figure>
-    </div>
-    <p class="lead">Jordan sees Casey’s verified name and that the reason Casey gave isn’t verified. There’s one limit per topic, so nobody can ask three times and narrow down an income. Both phones keep the exchange in Activity.</p>
-    <p class="after">The codes and the zero-knowledge proof are real and work offline with sample signatures. The browser stands in for the cameras and Face ID, and no phone has run this. Nobody has audited the cryptography. VA, a state and the IRS would each have to sign facts for a person’s app, and none has agreed to.</p>
-  </div>
-</section>
-
 <section class="sec" id="your-proofs">
   <div class="wrap">
     <h2>What if I could walk in ready?</h2>
-    <p class="status"><span>Draft</span><a href="https://github.com/slavingia/gsa/pull/63">Pull request 63</a>. Not in the prototype linked from this page yet.</p>
+    <p class="status"><span class="in">In the prototype</span><a href="https://github.com/slavingia/gsa/pull/63">Pull request 63</a>. <a href="prototype/?start=ready">Try Rosa’s phone</a> and <a href="prototype/?start=desk">the caseworker’s page</a> in two tabs of the same browser.</p>
     <p class="lead">Rosa has a benefits appointment. Proof of income is the big one. With a fact or two from other agencies, could she arrive with one code?</p>
     <div class="shots four" role="group" aria-label="Collect proofs, see what they meet, show one code">
       <figure class="shot"><img src="assets/screens/proofs-collected.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Your proofs lists facts held from the IRS, Social Security and Login.gov, and five programs that look met."><figcaption><b><span class="n">1</span><span>Collect</span></b>One approval per agency. Proof of income comes first. Nothing is typed.</figcaption></figure>
@@ -738,7 +739,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 <section class="sec" id="what-to-bring">
   <div class="wrap">
     <h2>What if the poster told my phone what to bring?</h2>
-    <p class="status"><span>Draft</span><a href="https://github.com/slavingia/gsa/pull/63">Pull request 63</a>. Not in the prototype linked from this page yet.</p>
+    <p class="status"><span class="in">In the prototype</span><a href="https://github.com/slavingia/gsa/pull/63">Pull request 63</a>. Try it <a href="prototype/?start=need-clip">with no apps installed</a> or <a href="prototype/?start=need">with them</a>.</p>
     <p class="lead">An office prints one small code per program. It’s a plain link: it names the facts the program checks and holds nothing about anyone.</p>
     <div class="poster" role="group" aria-label="A printed poster with a QR code">
       <small>HARLOW COUNTY BENEFITS OFFICE</small>
@@ -851,7 +852,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
     <div class="shots four" role="group" aria-label="Showing veteran status">
       <figure class="shot"><img src="assets/screens/veteran.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A navy and white veteran ID for Jordan. The photo is on and the name is off for the proposed check."><figcaption><b><span class="n">1</span><span>Pick what they will see</span></b>The status is a yes or no, verified by VA. Your photo goes along so they can match your face. Your name stays off unless they need it.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/present.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The sample code would share veteran status and a photo. It expires and cannot be scanned."><figcaption><b><span class="n">2</span><span>Show the code</span></b>In the prototype the code renews every minute. It doesn’t scan. Tap “See what they see” to try the other side.</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/verifierapp.webp" width="780" height="1688" loading="lazy" decoding="async" alt="An app preview confirms veteran status with a photo, with no name or service record."><figcaption><b><span class="n">3</span><span>If they have the Login.gov app</span></b>The person checking would see the result on their own phone.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/verifierapp.webp" width="780" height="1688" loading="lazy" decoding="async" alt="An app preview confirms veteran status with a photo, with no name or service record."><figcaption><b><span class="n">3</span><span>If they have the Login app</span></b>The person checking would see the result on their own phone.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/verifier.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The browser preview shows the same VA confirmation and photo under a Login.gov address bar."><figcaption><b><span class="n">3</span><span>If they do not</span></b>They could check the same answer at login.gov in their browser.</figcaption></figure>
     </div>
     <p class="after">I’d want the person checking to get a fresh answer on their own phone. A picture on mine is easy to fake.</p>
@@ -898,7 +899,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
     <h2>A CAC at the airport</h2>
     <p class="lead">Casey carries a Common Access Card, or CAC. <a href="https://www.tsa.gov/travel/security-screening/identification">TSA accepts the physical military ID</a> at checkpoints. Service members can also <a href="https://www.tsa.gov/travel/tsa-cares/military-travelers">use their DoD ID number as their Known Traveler Number</a> for TSA PreCheck. Here’s how both could work in the wallet.</p>
     <div class="shots three" role="group" aria-label="Common Access Card">
-      <figure class="shot"><img src="assets/screens/caseywallet.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey Morgan’s wallet has a passport, a North Carolina license, a Common Access Card and a $640 refund."><figcaption><b><span class="n">1</span><span>A second sample person</span></b>Casey serves in the Army. Choose Casey under the initials at the top of the wallet.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/caseywallet.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey Morgan’s wallet has a passport, a North Carolina license, a Common Access Card and a $640 refund."><figcaption><b><span class="n">1</span><span>A second sample person</span></b>Casey serves in the Army and volunteers at Cinder Mill. You can switch people under your initials.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/cac.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Casey’s U.S. Army badge, a choice to include a DoD ID number, initially off, and a row for a code that says only that you serve."><figcaption><b><span class="n">2</span><span>Show it at a checkpoint</span></b>The proposal shares a name, photo and birth date. The DoD ID number stays hidden unless you choose to show it.</figcaption></figure>
       <figure class="shot"><img src="assets/screens/ktn.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A Known Traveler Number card above the airline request. Casey can share the number, name and birth date for this booking."><figcaption><b><span class="n">3</span><span>An airline asks for the number</span></b>You approve, DoD answers, and the booking has your Known Traveler Number. The request is logged.</figcaption></figure>
     </div>
@@ -939,14 +940,14 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 <section class="sec" id="handoff">
   <div class="wrap">
     <h2>Sign in from another app, with your face</h2>
-    <p class="lead">Signing in with Login.gov today means an email address, a password and <a href="https://www.login.gov/help/get-started/authentication-methods/">a second step such as a texted code or a security key</a>, usually in a browser page the other app opens. If the Login.gov app is already on the phone, could the IRS hand off to it instead? Try it from <a href="prototype/?start=first">the IRS sign-in</a>.</p>
-    <div class="shots four" role="group" aria-label="The IRS hands off to the Login.gov app and the phone checks a face">
-      <figure class="shot light"><img src="assets/screens/signin-irs.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The IRS sign-in page with one button, Continue with Login.gov."><figcaption><b><span class="n">1</span><span>Start at the IRS</span></b>One button. It opens the Login.gov app on the same phone.</figcaption></figure>
-      <figure class="shot"><img src="assets/screens/splash.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The Login.gov app opening, with its mark on denim."><figcaption><b><span class="n">2</span><span>Login.gov opens</span></b>The app itself, not a web page that could be imitated.</figcaption></figure>
-      <figure class="shot light"><img src="assets/screens/signin-faceid.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The phone’s Face ID check over the Login.gov app."><figcaption><b><span class="n">3</span><span>The phone checks your face</span></b>Nothing is typed.</figcaption></figure>
+    <p class="lead">Signing in with Login.gov today means an email address, a password and <a href="https://www.login.gov/help/get-started/authentication-methods/">a second step such as a texted code or a security key</a>, usually in a browser page the other app opens. If the Login app is already on the phone, could the IRS hand off to it instead? Try it from <a href="prototype/?start=first">the IRS sign-in</a>.</p>
+    <div class="shots four" role="group" aria-label="The IRS hands off to the Login app and the phone checks a face">
+      <figure class="shot light"><img src="assets/screens/signin-irs.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The IRS sign-in page with one button, Continue with Login.gov."><figcaption><b><span class="n">1</span><span>Start at the IRS</span></b>One button. It opens the Login app on the same phone.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/splash.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The Login app opening, with its mark on denim."><figcaption><b><span class="n">2</span><span>Login.gov opens</span></b>The app itself, not a web page that could be imitated.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/signin-faceid.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The phone’s Face ID check over the Login app."><figcaption><b><span class="n">3</span><span>The phone checks your face</span></b>Nothing is typed.</figcaption></figure>
       <figure class="shot light"><img src="assets/screens/signin-home.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The IRS account home for Jordan Rivera, signed in with Login.gov, with a Login.gov alert asking whether the sign-in was theirs."><figcaption><b><span class="n">4</span><span>Back at the IRS</span></b>The first time, Login.gov verifies who you are before this. After that, the account opens and Login.gov asks whether it was you.</figcaption></figure>
     </div>
-    <p class="after">With no password or code typed, a look-alike page has nothing to collect. For that to hold, the phone would have to open only the real Login.gov app, and Login.gov would have to answer only the service registered with it. This is my proposal. The IRS and Login.gov haven’t seen it or agreed to it. The prototype draws both sides and acts out the face check. It reads no face and signs in to nothing.</p>
+    <p class="after">With no password or code typed, a look-alike page has nothing to collect. For that to hold, the phone would have to open only the real Login app, and Login.gov would have to answer only the service registered with it. This is my proposal. The IRS and Login.gov haven’t seen it or agreed to it. The prototype draws both sides and acts out the face check. It reads no face and signs in to nothing.</p>
   </div>
 </section>
 
@@ -1255,7 +1256,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <li><b>How would I find my records?</b><span>The prototype starts with sample offices already linked. A real wallet would need my permission to ask each office, a way to match me to its file and a way to keep even that list private.</span></li>
       <li><b>How much should travel?</b><span>Education might need one income figure. VA might need the dates on a service record. Who sets the minimum, and how does a person find out if a recipient kept a copy or passed it on?</span></li>
       <li><b>Who helps if a payment goes wrong?</b><span>How would a bank match you to an account? What would the bank share with Treasury? The accounts and their eligibility are made up. The bank names and marks don’t imply a partnership.</span></li>
-      <li><b>What makes a check worth trusting?</b><span>These codes don’t scan. A checker would need to know the answer was genuine and current. The minute on the timer is an example. How do you keep someone from using a code twice?</span></li>
+      <li><b>What makes a check worth trusting?</b><span>Verify someone uses scannable QR codes. The one-minute codes on individual cards are placeholders. A checker needs to know the answer is genuine and current. How do you keep someone from using a code twice?</span></li>
       <li><b>Where do the facts come from?</b><span>Here Social Security confirms a name and a letter confirms access to mail. A letter alone can’t say whether someone lives there. Who supplies a photo, who may keep it and when may someone see it?</span></li>
       <li><b>Who may act for a child?</b><span>A dependent on a tax return alone doesn’t tell you. Two matches and a handoff at 18 are examples. Custody can change. The IRS describes <a href="https://www.irs.gov/forms-pubs/about-form-4547">how to make a Trump Account election</a>. Claiming one in this wallet is my proposal.</span></li>
       <li><b>Who can act for you?</b><span>I used VA as an example. Each agency would have to decide what someone else may do for you, how they prove you gave permission and how quickly that permission can be withdrawn.</span></li>
@@ -1311,9 +1312,9 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
         <tr class="group"><th colspan="3" scope="colgroup">Proving one thing</th></tr>
         <tr><th scope="row"><a href="#income">Could I get swim lessons for less?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/25">25</a></td></tr>
         <tr><th scope="row"><a href="#sealed">What if nobody signed an answer at all?</a></th><td><span class="tag">Draft</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/61">61</a></td></tr>
-        <tr><th scope="row"><a href="#verify-someone">What if I’m the one asking?</a></th><td><span class="tag">Draft</span></td><td>Pull requests <a href="https://github.com/slavingia/gsa/pull/60">60</a> and <a href="https://github.com/slavingia/gsa/pull/63">63</a></td></tr>
-        <tr><th scope="row"><a href="#your-proofs">What if I could walk in ready?</a></th><td><span class="tag">Draft</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/63">63</a></td></tr>
-        <tr><th scope="row"><a href="#what-to-bring">What if the poster told my phone what to bring?</a></th><td><span class="tag">Draft</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/63">63</a></td></tr>
+        <tr><th scope="row"><a href="#verify-someone">What if I’m the one asking?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull requests <a href="https://github.com/slavingia/gsa/pull/60">60</a> and <a href="https://github.com/slavingia/gsa/pull/63">63</a></td></tr>
+        <tr><th scope="row"><a href="#your-proofs">What if I could walk in ready?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/63">63</a></td></tr>
+        <tr><th scope="row"><a href="#what-to-bring">What if the poster told my phone what to bring?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/63">63</a></td></tr>
         <tr><th scope="row"><a href="#facts">Which facts, and who would vouch for each?</a></th><td><span class="tag">Planning list</span></td><td>Issue <a href="https://github.com/slavingia/gsa/issues/62">62</a></td></tr>
         <tr><th scope="row"><a href="#tow">Prove your marriage at the tow yard</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/23">23</a></td></tr>
         <tr class="group"><th colspan="3" scope="colgroup">Cards and readers</th></tr>
