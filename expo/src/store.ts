@@ -44,7 +44,9 @@ export type Showing = {
   /** Who it is shown to, when they asked for it. */
   to?: string;
   /** A credential whose issuer signature the reader checks. */
-  signed?: 'marriage';
+  signed?: 'marriage' | 'federal';
+  /** For a signed federal ID, the details of the credential that go in the code. */
+  disclose?: string[];
 };
 
 export const CODE_SECONDS = 60;
@@ -73,6 +75,7 @@ export type Handoff = {
 };
 
 type State = {
+  federal: { level: 1 | 2; on: string; withdrawn: boolean } | null;
   surface: 'irs' | 'accounts' | 'login' | 'wallet' | 'review';
   /** The app that last sent the person to Login.gov. Login.gov's pages name it as the partner. */
   sender: 'irs' | 'accounts';
@@ -122,7 +125,10 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     sessions: [],
     proof,
     personaId,
-    order: proof ? PERSONAS[personaId].cards : [],
+    order: proof ? PERSONAS[personaId].cards.filter((id) => id !== chosen.without) : [],
+    federal: proof && !chosen.without && PERSONAS[personaId].cards.some((id) => id === 'employee' || id === 'cac')
+      ? { level: 2, on: 'December 10', withdrawn: chosen.card === 'revoked' }
+      : null,
     children: proof ? PERSONAS[personaId].children : [],
     childNew: false,
     fresh: null,
@@ -733,6 +739,46 @@ export function useShowing() {
   }, [expiresAt]);
   const left = Math.min(CODE_SECONDS, Math.max(0, Math.ceil((expiresAt - now) / 1000)));
   return { showing, left, expiredProof: !!showing?.validUntil && showing.validUntil <= now };
+}
+
+export function useFederal() {
+  const { federal, scenario: id, personaId } = useWallet();
+  const start = id ? scenario(id) : null;
+  const kind: 'piv' | 'cac' = PERSONAS[personaId].cards.includes('cac') ? 'cac' : 'piv';
+  return { federal, kind, card: start?.card };
+}
+
+export function logCardRead(kind: 'piv' | 'cac', outcome: 'Verified' | 'Refused', what: string) {
+  if (!state.proof) return;
+  set({ ...state, log: [{ id: `card-read-${++sequence}`, icon: 'doc', title: kind === 'cac' ? 'Common Access Card read' : 'PIV card read', what, meta: 'On this phone · today', status: outcome }, ...state.log] });
+}
+
+/** Puts the credential made from a PIV card or a CAC in the pocket. The level says whether the card took its PIN. */
+export function addFederal(kind: 'piv' | 'cac', level: 1 | 2) {
+  const id = kind === 'cac' ? 'cac' : 'employee';
+  if (!state.proof || state.order.includes(id)) return;
+  set({
+    ...state,
+    order: [...state.order, id],
+    fresh: id,
+    federal: { level, on: 'today', withdrawn: false },
+    log: [{ id: `federal-${++sequence}`, icon: 'building', title: 'Login.gov', what: `${CARDS[id].title} card issued · ${level === 2 ? 'card and PIN' : 'card only'}`, meta: 'From your card · today', status: 'Verified' }, ...state.log],
+  });
+}
+
+export function withdrawFederal() {
+  if (state.federal && !state.federal.withdrawn) set({ ...state, federal: { ...state.federal, withdrawn: true } });
+}
+
+export function removeFederal() {
+  const id = state.order.includes('cac') ? 'cac' : 'employee';
+  if (!state.federal) return;
+  set({
+    ...state,
+    order: state.order.filter((c) => c !== id),
+    federal: null,
+    log: [{ id: `federal-removed-${++sequence}`, icon: 'building', title: 'Login.gov', what: `${CARDS[id].title} card removed`, meta: 'The card was revoked · today', status: 'Ended' }, ...state.log],
+  });
 }
 
 /** Adds the parks pass that "Check for cards" found. Getting it meant sharing one fact with the Park Service. */

@@ -468,14 +468,18 @@ def proof_cases(w: Wallet):
 
     w.tap("Share")
     w.tap("Show your federal ID")
-    w.tap_label("Show my agency")
-    w.tap_label("Show my photo")
-    w.tap_label("Show my name")
     check("Federal employee")
-    w.see("Verified by a federal agency")
+    w.see("Verified by Login.gov")
+    w.see("Not sent: agency, name, card numbers")
+    w.expect("no name with status alone", "Jordan Rivera" in " ".join(page.locator('[role="region"]:not([inert])').evaluate_all("els => els.map(el => el.innerText)")), False)
+    w.expect("the credential carries no photo", page.get_by_text("Match the photo").count(), 0)
+    leave("/employee")
+    w.tap("Name")
+    check("Federal employee")
     w.see("Jordan Rivera")
-    w.see("Not sent: agency, photo, job title")
-    w.expect("no photo when turned off", page.get_by_text("Match the photo").count(), 0)
+    w.see("Internal Revenue Service")
+    w.see("Card and PIN")
+    w.see("Not sent: card numbers")
     leave("/employee")
     w.tap_label("Back")
     w.expect("federal ID returns to Share", w.at("/share"), True)
@@ -833,7 +837,7 @@ def address_and_family(w: Wallet):
     w.expect("Done returns to Veteran", w.at("/veteran"), True)
     w.tap_label("Back")
     w.card("employee")
-    w.see("Checked with your agency")
+    w.see("Your PIV card was read on December 10")
     w.step("federal employee", 900)
     w.tap_label("Back")
 
@@ -3281,11 +3285,9 @@ def shapes(w: Wallet):
                 w.in_view("642 Foxmere Rd, Cary, NC 27513" if casey else "419 Flintleaf Ln, Provo, UT 84604")
             if name == "employee":
                 w.in_view("Your name")
-                w.tap_label("Show my agency")
                 w.tap("Show a code")
                 w.tap("See what they see")
-                w.see("Verified by a federal agency")
-                w.expect("no issuer icon with agency hidden", page.get_by_test_id("tile-employee").count(), 0)
+                w.see("Verified by Login.gov")
                 w.tap("Done")
             if name == "family":
                 for kid, key in (("Social Security card", "ssn"), ("Trump Account", "account")):
@@ -4058,6 +4060,194 @@ def income(w: Wallet):
         w.step("income fresh request", 500)
 
 
+def federal(w: Wallet):
+    page = w.page
+    pin_field = 'input[aria-label="Card PIN"]'
+
+    def begin(start, height):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + "?start=" + start)
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        page.evaluate("document.fonts.ready")
+
+    def read(title):
+        w.see(title)
+        w.expect("the start lands on the card read", w.at("/federal-read"), True)
+        for answer in ("Genuine", "Trusted", "In date", "Not revoked"):
+            w.see(answer)
+        w.see("Enter the card’s PIN")
+        w.in_view("Add without the PIN")
+        w.step("card read and checked", 700)
+
+    def pin_step(name):
+        page.wait_for_timeout(500)
+        w.expect(f"{name} has one field, for the PIN", page.locator("input:visible, textarea:visible").count(), 1)
+        w.expect(f"{name} hides what is typed", page.locator(pin_field).get_attribute("type"), "password")
+        w.expect(f"{name} turns autofill off", page.locator(pin_field).get_attribute("autocomplete"), "off")
+        w.see("Never type a real PIN here.")
+        w.in_view("Tries left")
+        print(f"{name:34s} {', '.join(page.evaluate('window.__sfx.splice(0)')) or '-'}", flush=True)
+        if w.shots:
+            w.count += 1
+            page.screenshot(path=w.shots / f"{w.count:02d}-{name.replace(' ', '-')}.png")
+
+    def kept_out(pin):
+        w.expect("the PIN is not in the address", pin in page.url, False)
+        w.expect("the PIN is not on any screen", pin in page.locator("body").inner_text(), False)
+        stored = page.evaluate("JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), document.cookie])")
+        w.expect("the PIN is not stored", pin in stored, False)
+
+    def active():
+        return " ".join(page.locator('[role="region"]:not([inert])').evaluate_all("els => els.map(el => el.innerText)"))
+
+    def shown(first, *more, absent=()):
+        w.tap("Show a code")
+        w.see("Tap to renew.")
+        w.tap("See what they see")
+        w.see(first)
+        for text in more:
+            w.see(text)
+        for text in absent:
+            w.expect(f"{text} is not sent", text in active(), False)
+
+    for height in (844, 664):
+        begin("piv", height)
+        w.expect("the wallet starts without the card", "employee" in w.order(), False)
+        read("Add your PIV card")
+        w.see("Internal Revenue Service")
+        w.tap("Enter the card’s PIN")
+        w.see("The PIN goes to the card and nowhere else.")
+        w.expect("the card says how many tries are left before any PIN is sent", w.visible(page.get_by_text("5", exact=True)).count(), 1)
+        pin_step("card PIN")
+        page.fill(pin_field, "111111")
+        w.tap_label("Unlock the card")
+        w.see("The card refused that PIN. 4 tries left.")
+        w.expect("the field is emptied after a try", page.locator(pin_field).input_value(), "")
+        pin_step("wrong PIN")
+        w.tap("Fill in the invented PIN")
+        typed = page.locator(pin_field).input_value()
+        w.expect("the invented PIN is six to eight digits", typed.isdigit() and 6 <= len(typed) <= 8, True)
+        w.tap_label("Unlock the card")
+        w.see("Verified person")
+        page.wait_for_timeout(900)
+        w.expect("the card arrives last in the pocket", w.order()[-1], "employee")
+        kept_out(typed)
+        w.step("card in the pocket", 700)
+        w.card("employee")
+        w.see("Your PIV card was read today")
+        w.step("federal employee from the card", 700)
+        shown("Federal employee confirmed", "Verified by Login.gov", "Not sent: agency, name, card numbers", absent=("Jordan Rivera", "Internal Revenue Service"))
+        w.expect("no agency mark with the agency hidden", page.get_by_test_id("tile-employee").count(), 0)
+        w.step("checker sees status only", 700)
+        w.tap("Done")
+        w.tap("Agency")
+        shown("Federal employee confirmed", "Internal Revenue Service", absent=("Jordan Rivera",))
+        w.tap("Done")
+        w.tap("Name")
+        w.in_view("How it was checked")
+        shown("Federal employee confirmed", "Jordan Rivera", "Card and PIN")
+        w.step("checker sees name and level", 700)
+        w.tap("Done")
+        w.tap_label("Add to your phone’s wallet")
+        w.see("Login.gov issues a separate copy.")
+        w.step("copy to the phone wallet", 400)
+        w.tap("Done")
+        w.tap_label("Back")
+        w.tap("Activity")
+        for line in ("PIV card read", "Federal employee card issued · card and PIN", "Federal employee · Status, agency, name"):
+            w.see(line)
+        kept_out(typed)
+        w.step("activity after adding a card", 400)
+
+    begin("piv", 844)
+    read("Add your PIV card")
+    w.tap("Add without the PIN")
+    w.see("Verified person")
+    page.wait_for_timeout(900)
+    w.card("employee")
+    w.tap("Name")
+    w.see("Card only")
+    shown("Federal employee confirmed", "Jordan Rivera", "Card only")
+    w.step("checker sees card only", 700)
+
+    begin("piv", 844)
+    read("Add your PIV card")
+    w.tap("Enter the card’s PIN")
+    for left in (4, 3, 2):
+        page.fill(pin_field, "222222")
+        w.tap_label("Unlock the card")
+        w.see(f"{left} tries left.")
+    page.fill(pin_field, "222222")
+    w.tap_label("Unlock the card")
+    w.see("The card says it has 1 try left.")
+    w.expect("the app stops asking at one try left", page.locator("input:visible").count(), 0)
+    w.step("one try left", 500)
+    w.tap("I am sure of the PIN")
+    page.fill(pin_field, "222222")
+    w.tap_label("Unlock the card")
+    w.see("Only the agency that issued the card can unblock it.")
+    w.expect("a blocked card takes no more PINs", page.locator("input:visible").count(), 0)
+    w.step("card blocked", 500)
+    w.tap("Add without the PIN")
+    w.see("Verified person")
+    page.wait_for_timeout(900)
+    w.expect("a blocked PIN still leaves the no-PIN card", w.order()[-1], "employee")
+
+    for height in (844, 664):
+        begin("piv-reader", height)
+        read("Add your PIV card")
+        w.tap("Enter the card’s PIN")
+        w.see("This card needs a reader for its PIN.")
+        w.expect("no PIN is asked for", page.locator("input:visible").count(), 0)
+        w.step("card needs a reader", 500)
+        w.tap("Add without the PIN")
+        w.see("Verified person")
+
+        begin("piv-revoked", height)
+        w.expect("the start lands on the card", w.at("/employee"), True)
+        w.see("Your agency revoked the PIV card this came from")
+        w.in_view("Show a code anyway")
+        w.step("card withdrawn", 2200)
+        w.tap("Show a code anyway")
+        w.tap("See what they see")
+        w.see("Not confirmed")
+        w.see("Withdrawn by the issuer.")
+        w.expect("a withdrawn card confirms nothing", "confirmed" in active().replace("Not confirmed", ""), False)
+        w.step("checker refuses a withdrawn card", 500)
+        w.tap("Done")
+        w.tap("Remove this card")
+        page.wait_for_timeout(900)
+        w.expect("removing it takes it out of the pocket", "employee" in w.order(), False)
+
+        begin("cac", height)
+        w.expect("Casey starts without the CAC", "cac" in w.order(), False)
+        read("Add your CAC")
+        w.see("Department of Defense")
+        w.tap("Enter the card’s PIN")
+        w.tap("Fill in the invented PIN")
+        w.tap_label("Unlock the card")
+        w.see("Verified person")
+        page.wait_for_timeout(900)
+        w.expect("the CAC arrives last in the pocket", w.order()[-1], "cac")
+        w.card("cac")
+        w.see("At a checkpoint they will see")
+        w.step("CAC from the card", 500)
+
+    begin("cac", 844)
+    read("Add your CAC")
+    w.tap("Add without the PIN")
+    w.see("Verified person")
+    page.wait_for_timeout(900)
+    w.card("cac")
+    w.tap_label("Anywhere else. Show a code that says only that you serve.")
+    w.see("Tap to renew.")
+    w.tap("See what they see")
+    w.see("Uniformed service confirmed")
+    w.see("Card only")
+    w.expect("no name is sent", "Casey Morgan" in active(), False)
+    w.step("checker sees service only", 700)
+
+
 def notices(w: Wallet):
     page = w.page
     alert = "Login.gov now IRS: An update about your refund"
@@ -4160,8 +4350,12 @@ PEOPLE = [
     ("records", "Records to see and share", "/records", "See what agencies keep."),
     ("notices", "Notifications from three agencies", "/notifications", "Agencies reach you here through Login.gov."),
     ("benefits", "Benefits after a life event", "/benefits", "What have you experienced?"),
+    ("piv", "Add a PIV card", "/federal-read", "The card proves itself."),
+    ("piv-reader", "A PIV card that needs a reader", "/federal-read", "The card proves itself."),
+    ("piv-revoked", "A PIV card the agency revoked", "/employee", "A checker would now be told no."),
     ("casey", "Passport first", "", "Sign in to your account"),
     ("casey-verified", "Name change and a military ID", "", "Names differ"),
+    ("cac", "Add a Common Access Card", "/federal-read", "The card proves itself."),
     ("ana", "No Social Security number", "", "Sign in to your account"),
     ("ana-verified", "Verified with a taxpayer ID", "", "2 cards · last checked today"),
 ]
@@ -4243,9 +4437,9 @@ def personas(w: Wallet):
         w.see(first)
         w.expect(f"{start} lands on its first screen", w.at(path), True)
         w.step(f"{start} starts", 1500)
-        if path in ("/tow", "/income-request"):
+        if path in ("/tow", "/income-request", "/federal-read"):
             w.tap_label("Close")
-        elif path in ("/refund", "/benefits"):
+        elif path in ("/refund", "/benefits", "/employee"):
             w.tap_label("Back", 500)
         elif path == "/records":
             w.tap("Wallet")
@@ -4744,6 +4938,7 @@ CASES = {
     "notices": notices,
     "benefits": benefits,
     "no-text": no_text,
+    "federal": federal,
     "api": api,
 }
 

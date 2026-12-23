@@ -3,8 +3,7 @@ import type { Href } from 'expo-router';
 import type { PersonaId } from './data';
 
 export type ScenarioId =
-  | 'first' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits'
-  | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api' | 'trump';
+  | 'first' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac';
 
 export type Scenario = {
   id: ScenarioId;
@@ -15,6 +14,8 @@ export type Scenario = {
   alert?: boolean;
   records?: 'agree' | 'differ';
   lands?: Href;
+  without?: 'employee' | 'cac';
+  card?: 'reader' | 'revoked';
   /** The app this start opens in, when it is not the IRS site. */
   opens?: 'accounts';
 };
@@ -32,8 +33,12 @@ export const SCENARIOS: Scenario[] = [
   { id: 'notices', person: 'jordan', title: 'Notifications from three agencies', about: 'One inbox. Each one opens with Face ID.', verified: true, lands: '/notifications' },
   { id: 'benefits', person: 'jordan', title: 'Benefits after a life event', about: 'One set of questions, every agency.', verified: true, lands: '/benefits' },
   { id: 'api', person: 'jordan', title: 'Sign in against the API', about: 'Typed sign-in, driven by an API.', verified: true, lands: '/idp' },
+  { id: 'piv', person: 'jordan', title: 'Add a PIV card', about: 'Reads the card, then puts it in the wallet.', verified: true, without: 'employee', lands: '/federal-read' },
+  { id: 'piv-reader', person: 'jordan', title: 'A PIV card that needs a reader', about: 'An older card takes no PIN over the air.', verified: true, without: 'employee', card: 'reader', lands: '/federal-read' },
+  { id: 'piv-revoked', person: 'jordan', title: 'A PIV card the agency revoked', about: 'The card in the wallet is withdrawn.', verified: true, card: 'revoked', lands: '/employee' },
   { id: 'casey', person: 'casey', title: 'Passport first', about: 'Not verified yet. The state has no mobile ID.', verified: false },
   { id: 'casey-verified', person: 'casey', title: 'Name change and a military ID', about: 'A new name on the passport, an old one elsewhere.', verified: true },
+  { id: 'cac', person: 'casey', title: 'Add a Common Access Card', about: 'Reads the CAC, then puts it in the wallet.', verified: true, without: 'cac', lands: '/federal-read' },
   { id: 'ana', person: 'ana', title: 'No Social Security number', about: 'Not verified yet. Has a taxpayer ID.', verified: false },
   { id: 'ana-verified', person: 'ana', title: 'Verified with a taxpayer ID', about: 'A wallet with one card from the IRS.', verified: true },
 ];

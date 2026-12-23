@@ -67,8 +67,12 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Jordan Rivera | Notifications from three agencies | [`notices`](https://slavingia.github.io/gsa/prototype/?start=notices) | The inbox, with a notice from the IRS arriving. [The design and the service behind it](docs/notifications/README.md). |
 | Jordan Rivera | Benefits after a life event | [`benefits`](https://slavingia.github.io/gsa/prototype/?start=benefits) | Find benefits: a life event, questions asked once, and one list across agencies, using the rules USA.gov’s benefit finder published. [Sources](.github/pr/verify/SOURCES.md#finding-benefits-by-life-event). |
 | Jordan Rivera | Sign in against the API | [`api`](https://slavingia.github.io/gsa/prototype/?start=api) | Typed sign-in screens. They need the mock API running on your computer, and say so when it is not. See [the sign-in API](#the-sign-in-api). |
+| Jordan Rivera | Add a PIV card | [`piv`](https://slavingia.github.io/gsa/prototype/?start=piv) | The card is read and checked, the PIN is optional, and a Federal employee card lands in the wallet. [What is real, the standards and the open questions](docs/piv/README.md). |
+| Jordan Rivera | A PIV card that needs a reader | [`piv-reader`](https://slavingia.github.io/gsa/prototype/?start=piv-reader) | The same, with a card that takes no PIN over the air |
+| Jordan Rivera | A PIV card the agency revoked | [`piv-revoked`](https://slavingia.github.io/gsa/prototype/?start=piv-revoked) | The wallet card, withdrawn. A checker is told no. |
 | Casey Morgan | Passport first | [`casey`](https://slavingia.github.io/gsa/prototype/?start=casey) | IRS sign-in, not verified. Login.gov offers a passport book in Casey’s current name. |
 | Casey Morgan | Name change and a military ID | [`casey-verified`](https://slavingia.github.io/gsa/prototype/?start=casey-verified) | The wallet |
+| Casey Morgan | Add a Common Access Card | [`cac`](https://slavingia.github.io/gsa/prototype/?start=cac) | The CAC is read and checked, then lands in the wallet |
 | Ana Lima | No Social Security number | [`ana`](https://slavingia.github.io/gsa/prototype/?start=ana) | IRS sign-in, not verified. Other ways to verify leads to a passport chip and the IRS’s record of a taxpayer ID. |
 | Ana Lima | Verified with a taxpayer ID | [`ana-verified`](https://slavingia.github.io/gsa/prototype/?start=ana-verified) | The wallet |
 

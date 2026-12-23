@@ -27,7 +27,7 @@ export default function PhoneWalletScreen() {
   const { order } = useWallet();
   const { license } = usePersona();
   if (!isCopyable(card) || (card !== 'person' && !order.includes(card))) return <Cards />;
-  return card === 'person' ? <Person /> : <Add card={card} from={card === 'license' ? license.issuer : CARDS[card].from} face={<CredentialCard compact id={card} />} />;
+  return card === 'person' ? <Person /> : <Add card={card} from={card === 'license' ? license.issuer : card === 'employee' || card === 'cac' ? 'Login.gov' : CARDS[card].from} face={<CredentialCard compact id={card} />} />;
 }
 
 /** "Also in Apple and Google Wallet". */

@@ -12,10 +12,12 @@ import { Icon, Intro, Note, Seal, Sheet, Txt } from '../components/ui';
 import type { Copyable } from '../data';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
+import { ensureCredential, showAndCheck } from '../federal/session';
+import type { Shown } from '../federal/verify';
 import { marriage, storyDate } from '../proof/marriage';
 import { sample, testKey } from '../proof/marriage.json';
 import { checkSample } from '../proof/mdl';
-import { useShowing, type Showing } from '../store';
+import { useFederal, usePersona, useShowing, withdrawFederal, type Showing } from '../store';
 import { C, type } from '../theme';
 
 function CheckHeading({ app, source, countdown }: { app: boolean; source?: Copyable; countdown?: string }) {
@@ -53,7 +55,46 @@ function useSignature(signed: Showing['signed']) {
     });
     return () => { live = false; };
   }, [signed]);
-  return signed ? result : 'verified';
+  return signed === 'marriage' ? result : 'verified';
+}
+
+const AGENCY_WORDS: Record<string, string> = { card_and_pin: 'Card and PIN', card: 'Card only' };
+
+function linesOf(facts: Shown['facts']): [string, string][] {
+  const lines: [string, string][] = [];
+  if (facts.federal_employee) lines.push(['Federal employee', 'Yes']);
+  if (facts.uniformed_service) lines.push(['Uniformed service', 'Yes']);
+  if (facts.agency) lines.push(['Agency', facts.agency]);
+  if (facts.given_name && facts.family_name) lines.push(['Name', `${facts.given_name} ${facts.family_name}`]);
+  if (facts.verification) lines.push(['Checked with', AGENCY_WORDS[facts.verification]]);
+  return lines;
+}
+
+/** A federal ID is checked for real: the code is made by this phone's key and read back with only the issuer's public list. */
+function useFederalCheck(showing: Showing | null) {
+  const person = usePersona();
+  const { kind, card } = useFederal();
+  const [result, setResult] = useState<Shown | 'failed'>();
+  const federal = showing?.signed === 'federal';
+  const disclose = showing?.disclose;
+  const name = person.name;
+  useEffect(() => {
+    if (!federal || !disclose) return;
+    let live = true;
+    const parts = name.split(' ');
+    ensureCredential(kind, { given: parts[0], family: parts[parts.length - 1] }, { revoked: card === 'revoked' })
+      .then(() => showAndCheck(disclose as Parameters<typeof showAndCheck>[0]))
+      .then(
+        (value) => {
+          if (!live) return;
+          setResult(value);
+          if (!value.ok && value.checks.some((c) => !c.ok && /withdrawn/i.test(c.name))) withdrawFederal();
+        },
+        () => live && setResult('failed'),
+      );
+    return () => { live = false; };
+  }, [federal, disclose, kind, card, name]);
+  return federal ? result ?? 'checking' : undefined;
 }
 
 /**
@@ -64,12 +105,15 @@ export default function Check() {
   const short = useShort();
   const { showing, left } = useShowing();
   const [where, setWhere] = useState(0);
-  const signature = useSignature(showing?.signed);
+  const marriageSignature = useSignature(showing?.signed);
+  const federal = useFederalCheck(showing);
+  const refusal = federal && federal !== 'checking' && (federal === 'failed' || !federal.ok) ? (federal === 'failed' ? 'The code could not be read.' : `${federal.checks.find((c) => !c.ok)?.detail ?? 'A check failed'}.`) : null;
+  const signature = federal === undefined ? marriageSignature : federal === 'checking' ? undefined : refusal ? 'failed' : 'verified';
   if (!showing) return <Redirect href="/" />;
   if (showing.checkpoint) return <Officer showing={showing} left={left} />;
   const { what, by, photo, facts, kept } = showing;
   const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-  const lines = facts.filter(([label]) => label !== what);
+  const lines = (federal && federal !== 'checking' && federal !== 'failed' ? linesOf(federal.facts) : facts).filter(([label]) => label !== what);
   const dense = short || lines.length >= 3 || (where === 1 && lines.length > 1);
   return (
     <Screen
@@ -82,11 +126,11 @@ export default function Check() {
         <Segmented label="Where it opens" options={['With the app', 'In a browser']} index={where} onChange={setWhere} />
       </View>
       <Sheet mt={short ? 10 : 14}>
-        <CheckHeading app={where === 0} source={left ? showing.source : undefined} countdown={dense && left ? time : undefined} />
+        <CheckHeading app={where === 0} source={left && (!federal || (federal !== 'checking' && federal !== 'failed' && federal.ok && !!federal.facts.agency)) ? showing.source : undefined} countdown={dense && left ? time : undefined} />
         {left && signature !== 'verified' ? (
           <View accessibilityLiveRegion="polite" style={{ padding: 18, gap: 6 }}>
-            <Txt style={type(20, 24, 700, signature ? C.red : C.ink)}>{signature ? 'Signature didn’t pass' : 'Checking the signature'}</Txt>
-            <Txt style={type(15, 20, 400, C.ink2)}>{signature ? 'Ask for the paper record instead.' : `Issued by the ${by}.`}</Txt>
+            <Txt style={type(20, 24, 700, signature ? C.red : C.ink)}>{signature ? (federal ? 'Not confirmed' : 'Signature didn’t pass') : 'Checking the signature'}</Txt>
+            <Txt style={type(15, 20, 400, C.ink2)}>{signature ? (federal ? `${refusal} Ask for the card itself.` : 'Ask for the paper record instead.') : federal ? `Issued by ${by}.` : `Issued by the ${by}.`}</Txt>
           </View>
         ) : left ? (
           <View style={{ paddingHorizontal: 18, paddingTop: short ? 10 : 18, paddingBottom: 4 }}>
@@ -132,8 +176,9 @@ export default function Check() {
           </View>
         )}
       </Sheet>
-      {left && kept ? <Note>Not sent: {kept}.</Note> : null}
-      {left && showing.signed && signature === 'verified' ? <Note>{`The reader checked the signature without contacting the ${by}.`}</Note> : null}
+      {left && kept && signature === 'verified' ? <Note>Not sent: {kept}.</Note> : null}
+      {left && showing.signed === 'marriage' && signature === 'verified' ? <Note>{`The reader checked the signature without contacting the ${by}.`}</Note> : null}
+      {left && federal && signature === 'verified' ? <Note>The reader checked the issuer’s signature, this phone’s key and the issuer’s list of withdrawn cards.</Note> : null}
     </Screen>
   );
 }
