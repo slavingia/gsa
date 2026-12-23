@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { provideSettings } from './feel/settings';
 import type { Format } from './records/export';
 import type { Body } from './notify/directory';
 import { defaultAlerts, seedNotices, type Alerts, type Notice, type Reason } from './notify/model';
@@ -807,6 +808,7 @@ export function endAll() {
 
 /** Read outside React, for the sound and haptics helpers. */
 export const settings = () => ({ sound: state.sound, haptics: state.haptics });
+provideSettings(settings);
 
 export function receiveNotice(notice: Notice) {
   if (state.notices.some((n) => n.id === notice.id)) return false;

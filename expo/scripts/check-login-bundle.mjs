@@ -1,0 +1,61 @@
+import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const MARKERS = [
+  'Wallet concept',
+  'Concept, sample data',
+  'jordan.rivera@example.com',
+  'casey.morgan@example.com',
+  'correct horse battery staple',
+  'sample passport',
+  '/mock/inbox',
+  'walletconcept',
+  'login-gov-wallet-concept',
+  'Jordan Rivera',
+  'sample data',
+  '__incomeReply',
+  'notify-sw',
+  'user[password]',
+  '/webauthn_setup',
+  'two_factor_options_form',
+];
+
+const prune = process.argv.includes('--prune');
+const root = process.argv.find((arg, index) => index > 1 && !arg.startsWith('--')) ?? 'dist/login';
+if (prune) {
+  rmSync(join(root, 'notify-sw.js'), { force: true });
+  const page = join(root, 'index.html');
+  const html = readFileSync(page, 'utf8')
+    .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Login. Sign in to Login.gov and verify with your passport chip or wallet ID." />')
+    .replace(/\s*<meta (?:property="og:|name="twitter:)[^>]*>/g, '')
+    .replace('content="Wallet concept"', 'content="Login"')
+    .replace(/<noscript>[\s\S]*?<\/noscript>/, '<noscript>This app needs JavaScript.</noscript>')
+    .replace(/(<div id="boot"[^>]*>)[\s\S]*?<\/svg>/, `$1<img alt="" width="240" src="data:image/png;base64,${readFileSync('assets/marks/login-white.png').toString('base64')}" />`);
+  writeFileSync(page, html);
+}
+const files = [];
+const walk = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) walk(path);
+    else if (/\.(js|html|json|css)$/.test(name)) files.push(path);
+  }
+};
+walk(root);
+
+const found = [];
+let bytes = 0;
+for (const file of files) {
+  const text = readFileSync(file, 'utf8');
+  bytes += text.length;
+  for (const marker of MARKERS) if (text.includes(marker)) found.push(`${file}: ${marker}`);
+}
+if (!files.some((file) => file.endsWith('.js'))) {
+  console.error(`No bundle found under ${root}`);
+  process.exit(1);
+}
+if (found.length) {
+  console.error(`Strings that must not be in the production bundle:\n${found.join('\n')}`);
+  process.exit(1);
+}
+console.log(`${files.length} files, ${(bytes / 1e6).toFixed(2)} MB of text, none of ${MARKERS.length} strings that must not be there`);

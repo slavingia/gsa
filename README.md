@@ -16,6 +16,7 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 - `prototype/` is the prototype's web build, committed so GitHub Pages can serve it.
 - `notify/` is a notification service agencies could share, with [its design](docs/notifications/README.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
 - `delegate/` is one service for letting someone act for you at any agency, with each agency’s own form as a template: [its design](docs/delegation/README.md), [a representative’s side](examples/representative/), [an agency’s desk](examples/agency-record/) and [the agency’s own app with a banner on top](examples/agency-site/). [It runs in a browser with nothing behind it](https://slavingia.github.io/gsa/delegate/), and `node delegate/server.mjs` runs the same pages against a service.
+- `docs/production/` and `expo/src/login/` are a second, small app built from the same code: **Login**, which signs in against a real identity-idp server, keeps a sign-in key on the phone and reads a passport chip. Everything else is flagged off in it. `attest/` checks the app attestation it sends. Start at [`docs/production/README.md`](docs/production/README.md). It has not run on a phone.
 - `docs/idp-api/`, `idp-mock/` and `examples/agency-ui/` are a sketch of the app as the identity provider's own front end: a design, an API contract, a mock of it, and an invented agency's pages around it.
 - `gateway/` puts Login.gov sign-in in front of a website without changing the website, with [its design](docs/gateway/README.md) and [an invented city's site](examples/town-site/) behind it. `node gateway/demo.mjs` runs all of it on one computer.
 
@@ -106,6 +107,18 @@ node gateway/demo.mjs
 That starts a mock of Login.gov, the invented City of Anytown's site and the gateway in front of it, on `127.0.0.1:8800`. It needs Node 22 and nothing else. The home page is public, the permit form needs a sign-in and fills in the email, and the records request needs a verified identity. The mock offers two invented people and nothing is typed. Open the city's own port, `8802`, and its protected pages refuse you.
 
 `node --test` in `gateway/` runs its tests against the mock. The gateway has never signed anyone in at Login.gov.
+
+## Login, the production profile
+
+`APP_PROFILE=production EXPO_PUBLIC_APP_PROFILE=production` builds a different app from the same code: no wallet, no sample people, no sign-in. The website is where a person signs in and manages their account; the app reads their passport's chip when the website asks, and hands the result back.
+
+```
+IDP_PORT=4380 IDP_ORIGINS=http://127.0.0.1:8399 LOGIN_APP_URL=http://127.0.0.1:8399/ node idp-mock/server.mjs   # the mock plays the website
+cd expo
+EXPO_PUBLIC_LOGIN_SERVER=http://127.0.0.1:4380 npm run export:login
+```
+
+Serve `expo/dist/login` on `http://127.0.0.1:8399`, sign in to the mock at `http://127.0.0.1:4380/` with one of its invented accounts, and open `/verify/hybrid_handoff` there. A browser cannot reach a chip, so the browser build reads an emulated test chip and says so. [`docs/production/README.md`](docs/production/README.md) has the scope, the flags, the security design and what has and has not been run. [`docs/production/login-gov-changes.md`](docs/production/login-gov-changes.md) lists what Login.gov would have to change. Nobody at Login.gov has seen either.
 
 ## The passport chip reader
 

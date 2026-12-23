@@ -1,6 +1,7 @@
 import { createHash, generateKeyPairSync, randomBytes, randomInt, scryptSync, sign, timingSafeEqual } from 'node:crypto';
 
 import { newSecret, otpauthUri, totp, verifyTotp } from './totp.mjs';
+import { checkAssertion, readRegistration, WebauthnError } from './webauthn.mjs';
 
 const MINUTE = 60_000;
 
@@ -94,7 +95,7 @@ const ATTRIBUTE_LABELS = {
 
 const VERIFIED_SCOPES = ['profile', 'address'];
 
-export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4180', frontend = 'http://localhost:8081/', origins = [] } = {}) {
+export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4180', frontend = 'http://localhost:8081/', origins = [], androidAttestation = null } = {}) {
   const accounts = new Map();
   const flows = new Map();
   const sessions = new Map();
@@ -107,7 +108,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
   const counters = new Map();
   const signing = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const kid = 'concept-demo-key-1';
-  const allowedOrigins = new Set([new URL(frontend).origin, ...origins]);
+  const allowedOrigins = new Set([new URL(frontend).origin, new URL(issuer).origin, ...origins]);
 
   const emit = (name, properties = {}) => events.push({ name, at: now(), ...properties });
 
@@ -164,7 +165,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
 
   function methodsOf(account) {
     const list = [];
-    for (const key of account.passkeys) list.push({ id: key.id, method: 'webauthn', label: key.name, phishing_resistant: true });
+    for (const key of account.passkeys) list.push({ id: key.id, method: 'webauthn', label: key.name, phishing_resistant: true, ...(key.publicKey ? { device_bound: !key.flags.backupEligible, attestation: key.attestation } : {}) });
     if (account.totp) list.push({ id: account.totp.id, method: 'totp', label: account.totp.name, phishing_resistant: false });
     if (account.phone) list.push({ id: account.phone.id, method: 'sms', label: `Text message to ${maskPhone(account.phone.number)}`, phishing_resistant: false });
     if (account.backupCodes.size) list.push({ id: 'backup_codes', method: 'backup_code', label: `Backup codes (${account.backupCodes.size} left)`, phishing_resistant: false });
@@ -341,8 +342,18 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
 
     mfa_webauthn(flow, input) {
       const account = byId(flow.account);
-      checkClientData(input.client_data_json, 'webauthn.get', flow.data.challenge);
-      if (!account.passkeys.some((k) => k.id === input.credential_id)) wrongCode(flow, account);
+      const key = account.passkeys.find((k) => k.id === input.credential_id);
+      if (key?.publicKey) {
+        try {
+          checkAssertion({ ...input, challenge: flow.data.challenge, origins: [...allowedOrigins], publicKey: key.publicKey });
+        } catch (error) {
+          if (!(error instanceof WebauthnError)) throw error;
+          wrongCode(flow, account);
+        }
+      } else {
+        checkClientData(input.client_data_json, 'webauthn.get', flow.data.challenge);
+        if (!key) wrongCode(flow, account);
+      }
       flow.data.challenge = null;
       return mfaPassed(flow, account, input);
     },
@@ -444,9 +455,20 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
 
     setup_webauthn(flow, input) {
       const account = byId(flow.account);
-      checkClientData(input.client_data_json, 'webauthn.create', flow.data.challenge);
-      if (!input.credential_id) fail(422, 'webauthn_invalid', 'The passkey response could not be read.');
-      account.passkeys.push({ id: String(input.credential_id), name: String(input.name ?? 'Passkey').slice(0, 40), verifiedSignature: false });
+      if (input.attestation_object) {
+        let made;
+        try {
+          made = readRegistration({ ...input, challenge: flow.data.challenge, origins: [...allowedOrigins], android: androidAttestation, now: new Date(now()) });
+        } catch (error) {
+          if (!(error instanceof WebauthnError) && error?.constructor?.name !== 'Refused') throw error;
+          fail(422, 'webauthn_invalid', `That key was not accepted. ${error.message}`);
+        }
+        account.passkeys.push({ ...made, name: String(input.name ?? 'Passkey').slice(0, 40), verifiedSignature: true });
+      } else {
+        checkClientData(input.client_data_json, 'webauthn.create', flow.data.challenge);
+        if (!input.credential_id) fail(422, 'webauthn_invalid', 'The passkey response could not be read.');
+        account.passkeys.push({ id: String(input.credential_id), name: String(input.name ?? 'Passkey').slice(0, 40), verifiedSignature: false });
+      }
       account.history.unshift({ event: 'Passkey added', at: now() });
       flow.data.challenge = null;
       return afterSetup(flow, account);
@@ -686,6 +708,15 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       return presentAccount(loadSession(bearer).account);
     },
 
+    acceptChipEvidence(bearer, claims) {
+      const { account } = loadSession(bearer);
+      account.verified = true;
+      account.profile = { given_name: String(claims.given_name), family_name: String(claims.family_name), birthdate: String(claims.birthdate), address: null };
+      account.history.unshift({ event: 'Identity verified with a passport chip', at: now() });
+      emit('identity_verified', { evidence: 'passport_chip' });
+      return presentAccount(account);
+    },
+
     changeEmail(bearer, { email }) {
       const { session, account } = loadSession(bearer);
       recent(session);
@@ -721,6 +752,15 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       account.history.unshift({ event: 'Password changed', at: now() });
       for (const [key, other] of sessions) if (other.account === account.id && key !== bearer) sessions.delete(key);
       return presentAccount(account);
+    },
+
+    deleteAccount(bearer, { password }) {
+      const { account } = loadSession(bearer);
+      if (!passwordMatches(account.password, password ?? '')) fail(422, 'credentials_invalid', 'That password is not right.', { field: 'password' });
+      accounts.delete(account.email);
+      for (const [key, other] of sessions) if (other.account === account.id) sessions.delete(key);
+      for (const [key, device] of devices) if (device.account === account.id) devices.delete(key);
+      emit('account_deleted');
     },
 
     removeAuthenticator(bearer, id) {

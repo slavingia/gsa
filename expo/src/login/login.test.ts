@@ -1,0 +1,607 @@
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
+import { createServer, type Server as HttpServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { after, test } from 'node:test';
+
+import { testAndroid, testApple } from '../../../attest/fixtures.mjs';
+import { chipSigned } from '../../../idp-mock/rails.mjs';
+import { createApp } from '../../../idp-mock/server.mjs';
+import { readSample, readSampleCard } from '../chip';
+import { activeChallenge, checkEvidence, evidenceFrom, type Evidence } from '../chip/evidence';
+import { SAMPLE_ANCHOR } from '../chip/sample';
+import { nodeTransport } from '../../scripts/login-http';
+import { attested, type Attestor } from './attested';
+import { base64, unbase64, type Signer } from './credential';
+import { backupCodes, connect, decode, formWith, parsePage, platformAuthenticators, problem, totpSecret, type Page, type Transport } from './server';
+import { handoff, referenceIn, refusal } from './handoff';
+import * as steps from './later/steps';
+
+const servers: HttpServer[] = [];
+after(() => servers.forEach((s) => s.close()));
+
+async function mock(options: Record<string, unknown> = {}) {
+  const server = createServer();
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  servers.push(server);
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  server.on('request', createApp({ issuer: base, ...options }));
+  return base;
+}
+
+const asHtml = (transport: Transport): Transport => (request) => {
+  const { 'X-Login-App': _app, ...headers } = request.headers ?? {};
+  return transport({ ...request, headers });
+};
+
+const inbox = async (base: string) => (await (await fetch(`${base}/mock/inbox`)).json()) as { messages: { to: string; code: string | null }[]; authenticator_codes: { email: string; code: string }[] };
+const appCode = async (base: string, email: string) => (await inbox(base)).authenticator_codes.find((c) => c.email === email)!.code;
+
+function softwareSigner(): Signer & { keys: Map<string, KeyObject> } {
+  const keys = new Map<string, KeyObject>();
+  return {
+    keys,
+    async create(id) {
+      const pair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+      keys.set(id, pair.privateKey);
+      const jwk = pair.publicKey.export({ format: 'jwk' });
+      return { publicKey: Uint8Array.from(Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x!, 'base64url'), Buffer.from(jwk.y!, 'base64url')])), attestation: { format: 'none' } };
+    },
+    async sign(id, data) {
+      return Uint8Array.from(sign('sha256', Buffer.from(data), keys.get(id)!));
+    },
+  };
+}
+
+const JORDAN = { email: 'jordan.rivera@example.com', password: 'correct horse battery staple' };
+
+for (const [mode, wrap] of [['HTML forms', asHtml], ['JSON answers', (t: Transport) => t]] as const) {
+  test(`${mode}: signs in with a password and an authentication app, then signs out`, async () => {
+    const base = await mock();
+    const server = connect(base, wrap(nodeTransport()));
+    let page = await server.open('/');
+    assert.equal(page.kind, 'sign_in');
+    const wrong = await steps.signIn(server, page, JORDAN.email, 'not the password');
+    assert.equal(wrong.kind, 'sign_in');
+    assert.match(problem(wrong) ?? '', /didn’t match/);
+    page = await steps.signIn(server, wrong, JORDAN.email, JORDAN.password);
+    assert.equal(page.kind, 'totp');
+    const miss = await steps.enterCode(server, page, '000000');
+    assert.equal(miss.kind, 'totp');
+    assert.ok(problem(miss));
+    page = await steps.enterCode(server, miss, await appCode(base, JORDAN.email));
+    assert.equal(page.kind, 'account');
+    assert.equal((await server.api<{ live: boolean }>('GET', '/api/internal/sessions', page.csrf)).body?.live, true);
+    page = await steps.signOut(server, page);
+    assert.equal(page.kind, 'sign_in');
+    assert.equal((await server.open('/account')).kind, 'sign_in');
+  });
+
+  test(`${mode}: switches to a text message and to a backup code`, async () => {
+    const base = await mock();
+    const server = connect(base, wrap(nodeTransport()));
+    let page = await steps.signIn(server, await server.open('/'), JORDAN.email, JORDAN.password);
+    page = await server.open('/login/two_factor/options');
+    assert.equal(page.kind, 'options');
+    page = await steps.chooseMethod(server, page, 'sms');
+    assert.equal(page.kind, 'sms');
+    page = await steps.chooseMethod(server, await server.open('/login/two_factor/options'), 'backup_code');
+    assert.equal(page.kind, 'backup_code');
+    page = await steps.enterBackupCode(server, page, 'maple-dune-4821');
+    assert.equal(page.kind, 'account');
+  });
+
+  test(`${mode}: creates an account, adds this phone’s key, and signs in with it`, async () => {
+    const base = await mock();
+    const server = connect(base, wrap(nodeTransport()));
+    const signer = softwareSigner();
+    const id = Uint8Array.from(Buffer.from('a key made for this test'));
+    const email = 'riley.okafor@example.com';
+
+    let page = await steps.startAccount(server, await server.open('/sign_up/enter_email'), email);
+    assert.equal(page.kind, 'verify_email');
+    const code = (await inbox(base)).messages.find((m) => m.to === email)!.code!;
+    page = await steps.confirmEmail(server, `${base}/sign_up/email/confirm?confirmation_token=${code}&_request_id=`);
+    assert.equal(page.kind, 'enter_password');
+    const weak = await steps.createPassword(server, page, 'short');
+    assert.equal(weak.kind, 'enter_password');
+    assert.ok(problem(weak));
+    page = await steps.createPassword(server, weak, 'a long invented passphrase 91');
+    assert.equal(page.kind, 'methods_setup');
+    page = await steps.chooseSetup(server, page, 'webauthn_platform');
+    assert.equal(page.kind, 'webauthn_setup');
+    page = await steps.addDeviceKey(server, page, signer, id);
+    assert.equal(page.kind, 'account');
+
+    const methods = await server.open('/account/two_factor_authentication');
+    const keys = platformAuthenticators(methods);
+    assert.equal(keys.length, 1);
+    assert.equal((await steps.removeKey(server, methods, keys[0])).status, 409);
+
+    page = await steps.signOut(server, methods);
+    page = await steps.signIn(server, page, email, 'a long invented passphrase 91');
+    assert.equal(page.kind, 'webauthn');
+    assert.equal(steps.deviceKeyAsked(page, ['another key']), null);
+
+    const thief = softwareSigner();
+    await thief.create(Buffer.from(id).toString('base64url'), new Uint8Array(32));
+    const refused = await steps.useDeviceKey(server, page, thief, [base64(id)]);
+    assert.equal(refused.kind, 'webauthn');
+    assert.ok(problem(refused));
+
+    page = await steps.useDeviceKey(server, refused, signer, [base64(id)]);
+    assert.equal(page.kind, 'account');
+  });
+
+  test(`${mode}: adds an authentication app and backup codes while creating an account`, async () => {
+    const base = await mock();
+    const server = connect(base, wrap(nodeTransport()));
+    const email = `sam.ortiz.${mode.length}@example.com`;
+    let page = await steps.startAccount(server, await server.open('/sign_up/enter_email'), email);
+    page = await steps.confirmEmail(server, (await inbox(base)).messages.find((m) => m.to === email)!.code!);
+    page = await steps.createPassword(server, page, 'a long invented passphrase 92');
+    page = await steps.chooseSetup(server, page, 'auth_app');
+    assert.equal(page.kind, 'totp_setup');
+    assert.match(totpSecret(page) ?? '', /^[A-Z2-7]{16,}$/);
+    page = await steps.confirmApp(server, page, await appCode(base, email), 'Phone');
+    assert.equal(page.kind, 'account');
+
+    const other = connect(base, wrap(nodeTransport()));
+    const next = `${email}.second`;
+    page = await steps.startAccount(other, await other.open('/sign_up/enter_email'), next);
+    page = await steps.confirmEmail(other, (await inbox(base)).messages.find((m) => m.to === next)!.code!);
+    page = await steps.createPassword(other, page, 'a long invented passphrase 93');
+    page = await steps.chooseSetup(other, page, 'backup_code');
+    assert.equal(page.kind, 'backup_codes');
+    assert.equal(backupCodes(page).length, 10);
+    page = await steps.keepBackupCodes(other, page);
+    assert.equal(page.kind, 'account');
+  });
+}
+
+test('a post without the page’s token is sent back to sign in, and another origin gets no cookies', async () => {
+  const base = await mock();
+  const server = connect(base, nodeTransport());
+  const page = await server.open('/');
+  const form = formWith(page, 'user[password]')!;
+  const forged = { ...form, fields: form.fields.map((f) => (f.name === 'authenticity_token' ? { ...f, value: 'forged' } : f)) };
+  const back = await server.send(forged, { 'user[email]': JORDAN.email, 'user[password]': JORDAN.password });
+  assert.equal(back.kind, 'sign_in');
+  const cross = await fetch(`${base}/`, { headers: { Origin: 'https://login.example-phish.test' } });
+  assert.equal(cross.headers.get('access-control-allow-origin'), null);
+});
+
+test('a page the app does not know is reported, not guessed at', async () => {
+  const base = await mock();
+  const server = connect(base, nodeTransport());
+  const email = 'pat.lindqvist@example.com';
+  let page = await steps.startAccount(server, await server.open('/sign_up/enter_email'), email);
+  page = await steps.confirmEmail(server, (await inbox(base)).messages.find((m) => m.to === email)!.code!);
+  page = await steps.createPassword(server, page, 'a long invented passphrase 94');
+  page = await steps.chooseSetup(server, page, 'phone');
+  assert.equal(page.kind, 'other');
+  assert.throws(() => steps.enterCode(server, page, "123456"), /page has changed/);
+});
+
+function appleAttestor(phone: ReturnType<typeof testApple>): Attestor & { enrolments: number } {
+  return {
+    platform: 'ios',
+    enrolments: 0,
+    async enrol(hash) {
+      this.enrolments += 1;
+      return { keyId: phone.keyId, attestation: Buffer.from(phone.attestHash(Buffer.from(hash))).toString('base64') };
+    },
+    assert: async (_keyId, clientData) => Buffer.from(phone.assert(Buffer.from(clientData))).toString('base64'),
+  };
+}
+
+test('account creation is refused without a reCAPTCHA token, and allowed for an attested app', async () => {
+  const phone = testApple();
+  const base = await mock({ recaptcha: true, attest: { apple: { appId: phone.appId, roots: phone.roots } } });
+  const plain = connect(base, nodeTransport());
+  const blocked = await steps.startAccount(plain, await plain.open('/sign_up/enter_email'), 'no.token@example.com');
+  assert.equal(blocked.kind, 'blocked');
+
+  let kept: string | null = null;
+  const attestor = appleAttestor(phone);
+  const server = connect(base, attested(nodeTransport(), attestor, base, { get: () => kept, set: (value) => (kept = value) }));
+  const email = 'dana.whitfield@example.com';
+  let page = await steps.startAccount(server, await server.open('/sign_up/enter_email'), email);
+  assert.equal(page.kind, 'verify_email');
+  assert.equal(kept, phone.keyId);
+  page = await steps.confirmEmail(server, (await inbox(base)).messages.find((m) => m.to === email)!.code!);
+  page = await steps.createPassword(server, page, 'a long invented passphrase 95');
+  assert.equal(page.kind, 'methods_setup');
+  assert.equal(attestor.enrolments, 1);
+
+  const copy = testApple();
+  let theirs: string | null = null;
+  const fake = connect(base, attested(nodeTransport(), appleAttestor(copy), base, { get: () => theirs, set: (value) => (theirs = value) }));
+  const refused = await steps.startAccount(fake, await fake.open('/sign_up/enter_email'), 'copy.app@example.com');
+  assert.equal(refused.kind, 'blocked');
+});
+
+test('a server that offers no attestation challenge gets no header', async () => {
+  const base = await mock();
+  let headers = 0;
+  const inner = nodeTransport();
+  const watch: Transport = (request) => {
+    if (request.headers?.['X-Login-App-Attestation']) headers += 1;
+    return inner(request);
+  };
+  const server = connect(base, attested(watch, appleAttestor(testApple()), base, { get: () => null, set: () => {} }));
+  const page = await steps.signIn(server, await server.open('/'), JORDAN.email, JORDAN.password);
+  assert.equal(page.kind, 'totp');
+  assert.equal(headers, 0);
+});
+
+test('an Android key registers with its attestation when the server can check it', async () => {
+  const maker = testAndroid();
+  const base = await mock({ androidAttestation: { packageName: maker.packageName, signingDigests: maker.signingDigests, roots: maker.roots } });
+  const made = new Map<string, ReturnType<typeof maker.create>>();
+  const signer: Signer = {
+    async create(id, challenge) {
+      const key = maker.create(Buffer.from(challenge));
+      made.set(id, key);
+      return { publicKey: Uint8Array.from(key.publicPoint), attestation: { format: 'android-key', certificates: key.certificates.map((c: Buffer) => Uint8Array.from(c)) } };
+    },
+    sign: async (id, data) => Uint8Array.from(made.get(id)!.sign(Buffer.from(data))),
+  };
+  const server = connect(base, nodeTransport());
+  const email = 'noor.haddad@example.com';
+  let page = await steps.startAccount(server, await server.open('/sign_up/enter_email'), email);
+  page = await steps.confirmEmail(server, (await inbox(base)).messages.find((m) => m.to === email)!.code!);
+  page = await steps.createPassword(server, page, 'a long invented passphrase 96');
+  page = await steps.chooseSetup(server, page, 'webauthn_platform');
+  page = await steps.addDeviceKey(server, page, signer, Uint8Array.from(Buffer.from('android key')));
+  assert.equal(page.kind, 'account');
+
+  const wrong = testAndroid({ packageName: 'example.copy' });
+  const copy: Signer = {
+    async create(_id, challenge) {
+      const key = wrong.create(Buffer.from(challenge));
+      made.set('copy', key);
+      return { publicKey: Uint8Array.from(key.publicPoint), attestation: { format: 'android-key', certificates: key.certificates.map((c: Buffer) => Uint8Array.from(c)) } };
+    },
+    sign: async (_id, data) => Uint8Array.from(made.get('copy')!.sign(Buffer.from(data))),
+  };
+  const again = await server.open('/webauthn_setup?platform=true');
+  assert.equal(again.kind, 'webauthn_setup');
+  const refused = await steps.addDeviceKey(server, again, copy, Uint8Array.from(Buffer.from('copied app')));
+  assert.equal(refused.kind, 'webauthn_setup');
+  assert.match(problem(refused) ?? '', /not accepted/);
+});
+
+async function website(base: string) {
+  const browser = connect(base, nodeTransport());
+  let page = await steps.signIn(browser, await browser.open('/'), JORDAN.email, JORDAN.password);
+  page = await steps.enterCode(browser, page, await appCode(base, JORDAN.email));
+  assert.equal(page.kind, 'account');
+  const start = async () => {
+    const shown = await browser.open('/verify/hybrid_handoff');
+    const uuid = referenceIn(/id="app-link" href="([^"]+)"/.exec(shown.html)?.[1].replace(/&amp;/g, '&') ?? String((shown.data as { link?: string } | undefined)?.link ?? ''));
+    assert.ok(uuid);
+    return uuid;
+  };
+  const poll = async () => (await browser.api('GET', '/verify/link_sent/poll', null)).status;
+  return { start, poll };
+}
+
+const signed = (nonce: string) => readSample({ activeChallenge: activeChallenge(nonce) });
+
+test('the website hands off to the app, the app sends a chip read, and the website carries on', async () => {
+  const base = await mock({ app: 'https://app.example/' });
+  const site = await website(base);
+  const uuid = await site.start();
+  assert.equal(await site.poll(), 202);
+
+  const app = handoff(base, nodeTransport());
+  const asked = await app.begin(uuid);
+  assert.deepEqual({ portrait: asked.portrait, wallets: asked.wallets }, { portrait: false, wallets: { apple: false, openid4vp: null } });
+  const read = await readSample();
+  const evidence = evidenceFrom(await signed(asked.nonce), asked.nonce);
+  assert.deepEqual(Object.keys(evidence.data_groups).sort(), ['1', '14', '15']);
+  assert.deepEqual(Object.keys(evidenceFrom(await signed(asked.nonce), asked.nonce, true).data_groups).sort(), ['1', '14', '15', '2']);
+
+  const verdict = checkEvidence(evidence, [SAMPLE_ANCHOR]);
+  assert.deepEqual(verdict.reasons, []);
+  assert.equal(verdict.claims?.family_name, read.mrz.surname);
+  assert.match(checkEvidence(evidence, []).reasons.join(' '), /No trusted country certificate/);
+  assert.equal(checkEvidence({ ...evidence, device: { access: 'PACE', clone_checks: [{ method: 'Active Authentication', ok: false }] } }, [SAMPLE_ANCHOR]).ok, false);
+
+  const changed = unbase64(evidence.data_groups['1']);
+  changed[changed.length - 20] ^= 1;
+  const tampered: Evidence = { ...evidence, data_groups: { ...evidence.data_groups, '1': base64(changed) } };
+  assert.equal(checkEvidence(tampered, [SAMPLE_ANCHOR]).ok, false);
+  const refused = await app.submit(uuid, tampered);
+  assert.deepEqual(refused, { verified: false, code: 'data_group_hash', error: 'What the chip sent does not match its own signature.' });
+  assert.equal(await site.poll(), 202);
+
+  const replay = await app.submit(uuid, evidence);
+  assert.equal(replay.verified === false && replay.code, 'nonce');
+
+  const fresh = await app.begin(uuid);
+  const copy = await app.submit(uuid, { ...evidenceFrom(await signed(fresh.nonce), fresh.nonce), device: { access: 'PACE', clone_checks: [] } });
+  assert.equal(copy.verified === false && copy.code, 'clone_check');
+
+  assert.equal(evidence.active_authentication?.signature.length, 88);
+  assert.equal(evidenceFrom(read, asked.nonce).active_authentication, undefined);
+  assert.deepEqual(checkEvidence(evidenceFrom(read, asked.nonce), [SAMPLE_ANCHOR], new Date(), { requireBound: true }).reasons, ['The chip’s signature over this request was not sent']);
+  assert.deepEqual(checkEvidence({ ...evidence, nonce: 'another' }, [SAMPLE_ANCHOR]).reasons, ['The chip’s signature over this request does not hold']);
+
+  const unbound = await app.begin(uuid);
+  const loose = await app.submit(uuid, evidenceFrom(read, unbound.nonce));
+  assert.deepEqual(loose, { verified: false, code: 'active_authentication', error: 'The chip’s own signature did not hold. Try the read again.' });
+  const moved = await app.begin(uuid);
+  const borrowed = await app.submit(uuid, { ...evidenceFrom(read, moved.nonce), active_authentication: evidence.active_authentication });
+  assert.equal(borrowed.verified === false && borrowed.code, 'active_authentication');
+
+  const last = await app.begin(uuid);
+  assert.deepEqual(await app.submit(uuid, evidenceFrom(await signed(last.nonce), last.nonce)), { verified: true, next: null });
+  assert.equal(await site.poll(), 200);
+  await assert.rejects(app.begin(uuid), /already used/);
+  const again = await app.chip(uuid);
+  const twice = await app.submit(uuid, evidenceFrom(await signed(again!.nonce), again!.nonce));
+  assert.equal(twice.verified === false && twice.code, 'nonce');
+});
+
+test('the server side can check the chip’s own signature over the nonce, for an EC key and an RSA key', async () => {
+  for (const read of [readSample, readSampleCard]) {
+    const bound = await read({ activeChallenge: activeChallenge('nonce-one') });
+    const signature = base64(bound.raw.activeSignature!);
+    const dg15 = Buffer.from(bound.raw.files[15]);
+    assert.equal(bound.clone.checks.find((c) => c.method === 'Active Authentication')?.ok, true);
+    assert.equal(chipSigned(dg15, signature, 'nonce-one'), true);
+    assert.equal(chipSigned(dg15, signature, 'nonce-two'), false);
+    assert.equal(chipSigned(dg15, undefined, 'nonce-one'), false);
+    assert.equal((await read()).raw.activeSignature, undefined);
+  }
+});
+
+test('a link that is unknown or malformed gets nowhere, and a nonce belongs to the client that asked for it', async () => {
+  const base = await mock();
+  const app = handoff(base, nodeTransport());
+  await assert.rejects(app.begin('3f2b8c1e-6a4d-4e0b-9c57-1d2e3f4a5b6c'), /expired/);
+  assert.equal(referenceIn('https://idp.example/verify/passport_chip?document-capture-session=../../account'), null);
+  assert.equal(referenceIn('https://idp.example/verify/passport_chip?document-capture-session=3F2B8C1E-6A4D-4E0B-9C57-1D2E3F4A5B6C&request_id=x'), '3f2b8c1e-6a4d-4e0b-9c57-1d2e3f4a5b6c');
+
+  const site = await website(base);
+  const uuid = await site.start();
+  const { nonce } = await app.begin(uuid);
+  const thief = handoff(base, nodeTransport());
+  await assert.rejects(thief.submit(uuid, evidenceFrom(await signed(nonce), nonce)), /opened on another phone/);
+  await assert.rejects(thief.begin(uuid), /opened on another phone/);
+  assert.equal(await site.poll(), 202);
+  assert.deepEqual(await app.submit(uuid, evidenceFrom(await signed(nonce), nonce)), { verified: true, next: null });
+});
+
+test('when the server checks attestation, the chip nonce is the challenge and an unattested read is refused', async () => {
+  const phone = testApple();
+  const base = await mock({ attest: { apple: { appId: phone.appId, roots: phone.roots } } });
+  const site = await website(base);
+  const uuid = await site.start();
+
+  const inner = nodeTransport();
+  const plain = handoff(base, inner);
+  const plainNonce = (await plain.begin(uuid)).nonce;
+  const refused = await plain.submit(uuid, evidenceFrom(await signed(plainNonce), plainNonce));
+  assert.deepEqual(refused, { verified: false, code: 'attestation', error: 'The server could not check that this is the real app on a real phone.' });
+
+  let kept: string | null = null;
+  let challenges = 0;
+  const counted: Transport = (request) => {
+    if (request.url.includes('/app_attestation/challenge')) challenges += 1;
+    return inner(request);
+  };
+  const genuine = handoff(base, attested(counted, appleAttestor(phone), base, { get: () => kept, set: (value) => (kept = value) }));
+  const genuineNonce = (await genuine.begin(uuid)).nonce;
+  assert.deepEqual(await genuine.submit(uuid, evidenceFrom(await signed(genuineNonce), genuineNonce)), { verified: true, next: null });
+  assert.equal(challenges, 0);
+  assert.equal(await site.poll(), 200);
+});
+
+test('a wallet ID is asked for and sent at its own address, bound to its own nonce, and the chip address knows nothing of it', async () => {
+  const closed = await mock();
+  const shut = await website(closed);
+  const first = await shut.start();
+  const plain = handoff(closed, nodeTransport());
+  const asked = await plain.begin(first);
+  assert.deepEqual([asked.chip, asked.wallets], [true, { apple: false, openid4vp: null }]);
+  assert.match(asked.hint ?? '', /^.\*\*\*@example\.com$/);
+  assert.equal(await plain.wallet(first), null);
+  assert.equal(refusal('digital_id_no_trusted_issuer'), refusal('digital_id_mismatch'));
+
+  const open = await mock({ digitalId: true });
+  const site = await website(open);
+  const uuid = await site.start();
+  const app = handoff(open, nodeTransport());
+  const offered = await app.begin(uuid);
+  assert.equal(offered.wallets.apple, true);
+  const stale = await app.wallet(uuid);
+  const fresh = await app.wallet(uuid);
+  assert.ok(stale && fresh);
+  assert.equal(JSON.parse(fresh.wallets.openid4vp!).requests[0].data.nonce, fresh.nonce);
+  const old = await app.present(uuid, stale.nonce, { format: 'harness', response: `apple:${stale.nonce}` });
+  assert.equal(old.verified === false && old.code, 'nonce');
+  const next = await app.wallet(uuid);
+  const borrowed = await app.present(uuid, next!.nonce, { format: 'harness', response: `apple:${fresh.nonce}` });
+  assert.equal(borrowed.verified === false && borrowed.code, 'digital_id_unsupported');
+  const crossed = await app.chip(uuid);
+  const wrong = await app.present(uuid, crossed!.nonce, { format: 'harness', response: `apple:${crossed!.nonce}` });
+  assert.equal(wrong.verified === false && wrong.code, 'nonce');
+  const shaped = await app.wallet(uuid);
+  const bad = await app.present(uuid, shaped!.nonce, 'AAAA' as never);
+  assert.equal(bad.verified === false && bad.code, 'digital_id_format');
+  const last = await app.wallet(uuid);
+  assert.deepEqual(await app.present(uuid, last!.nonce, { format: 'harness', response: `google:${last!.nonce}` }), { verified: true, next: null });
+  assert.equal(await site.poll(), 200);
+});
+
+test('after the chip, a face picture and the prompts it followed go to the server, which decides', async () => {
+  const base = await mock({ selfie: true });
+  const site = await website(base);
+  const uuid = await site.start();
+  const app = handoff(base, nodeTransport());
+  const asked = await app.begin(uuid);
+  assert.equal(asked.portrait, true);
+  const liveness = { provider: 'head-turn-v1', transcript: { steps: [{}, {}] } };
+  const send = async (said: string) => {
+    const check = await app.face(uuid);
+    assert.equal(check?.vendor, null);
+    return app.selfie(uuid, { nonce: check!.nonce, image: btoa(`acted-face:${said}`), liveness });
+  };
+  await assert.rejects(app.face(uuid), /could not take/);
+  const again = await app.chip(uuid);
+  assert.deepEqual(await app.submit(uuid, evidenceFrom(await signed(again!.nonce), again!.nonce, true)), { verified: true, next: 'selfie' });
+
+  const codes: unknown[] = [];
+  for (const said of ['no_match', 'not_live']) {
+    const answer = await send(said);
+    codes.push(answer.verified === false && answer.code);
+  }
+  assert.deepEqual(codes, ['selfie_no_match', 'selfie_not_live']);
+  const stale = await app.selfie(uuid, { nonce: again!.nonce, image: btoa('acted-face:match'), liveness });
+  assert.equal(stale.verified === false && stale.code, 'nonce');
+  assert.deepEqual(await send('match'), { verified: true, next: null });
+  await assert.rejects(app.face(uuid), /could not take/);
+});
+
+test('a fourth try at the face is turned away, a match with no liveness judgment does not pass, and a vendor capture is named', async () => {
+  const base = await mock({ selfie: true });
+  const site = await website(base);
+  const uuid = await site.start();
+  const app = handoff(base, nodeTransport());
+  const first = await app.chip(uuid);
+  await app.submit(uuid, evidenceFrom(await signed(first!.nonce), first!.nonce, true));
+  const send = async (target: typeof app, id: string, said: string) => {
+    const check = await target.face(id);
+    return target.selfie(id, { nonce: check!.nonce, image: btoa(`acted-face:${said}`), liveness: { provider: 'head-turn-v1', transcript: {} } });
+  };
+  for (const said of ['poor_quality', 'unavailable', 'no_match']) assert.equal((await send(app, uuid, said)).verified, false);
+  await assert.rejects(send(app, uuid, 'match'), /Too many tries/);
+
+  const unjudged = await mock({ selfie: true, livenessJudged: false });
+  const other = await website(unjudged);
+  const second = await other.start();
+  const phone = handoff(unjudged, nodeTransport());
+  const nonce = (await phone.chip(second))!.nonce;
+  await phone.submit(second, evidenceFrom(await signed(nonce), nonce, true));
+  const answer = await send(phone, second, 'match');
+  assert.equal(answer.verified === false && answer.code, 'selfie_liveness_unavailable');
+
+  const vendor = await mock({ selfie: true, selfieVendor: 'aws_face_liveness' });
+  const third = await (await website(vendor)).start();
+  const held = handoff(vendor, nodeTransport());
+  const read = (await held.chip(third))!.nonce;
+  await held.submit(third, evidenceFrom(await signed(read), read, true));
+  assert.equal((await held.face(third))?.vendor, 'aws_face_liveness');
+});
+
+test('a passkey answers the challenge it was offered, once, and is only held for the browser to confirm', async () => {
+  const none = await mock();
+  const off = handoff(none, nodeTransport());
+  assert.equal(await off.offer(await (await website(none)).start()), null);
+
+  const base = await mock({ passkey: true });
+  const uuid = await (await website(base)).start();
+  const app = handoff(base, nodeTransport());
+  const offer = await app.offer(uuid);
+  assert.ok(offer);
+  assert.equal(offer.rp, 'secure.login.gov');
+  assert.match(offer.name, /^j\*\*\*@example\.com$/);
+  const url64 = (text: string) => Buffer.from(text).toString('base64url');
+  const made = (challenge: string) => ({ id: url64('credential'), clientDataJSON: url64(JSON.stringify({ type: 'webauthn.create', challenge, origin: 'harness' })), attestationObject: url64('harness') });
+  assert.equal(await app.passkey(uuid, offer, made('someone-elses-challenge'), 'Test'), false);
+  assert.equal(await app.passkey(uuid, offer, made(offer.challenge), 'Test'), false);
+  const fresh = await app.offer(uuid);
+  assert.ok(fresh);
+  assert.notEqual(fresh.challenge, offer.challenge);
+  assert.equal(await app.passkey(uuid, fresh, made(fresh.challenge), 'Test'), true);
+  assert.equal(await app.passkey(uuid, fresh, made(fresh.challenge), 'Test'), false);
+});
+
+test('the real sign-in page’s markup is read: the form, its token and the error', () => {
+  const html = `<html><head><title>Sign in | Login.gov</title><meta name="csrf-param" content="authenticity_token" /><meta name="csrf-token" content="meta&amp;token" /></head><body>
+    <div role="alert" class="usa-alert usa-alert--error margin-bottom-4"> <div class="usa-alert__body"> <p class="usa-alert__text">The email or password you’ve entered is wrong. Try <a href="/users/password/new">resetting your password</a>.</p> </div> </div>
+    <h1 class="page-heading">Sign in for existing users</h1>
+    <form class="simple_form margin-top-4 new_user" id="new_user" autocomplete="off" action="/" accept-charset="UTF-8" method="post"><input type="hidden" name="authenticity_token" value="form-token" autocomplete="off" />
+    <input class="usa-input" required="required" type="email" name="user[email]" id="user_email" /><input autocomplete="current-password" type="password" name="user[password]" />
+    <input type="hidden" name="platform_authenticator_available" id="platform_authenticator_available" autocomplete="off" /><button name="button" type="submit">Submit</button></form>
+    <form class="button_to" method="post" action="/logout"><input type="hidden" name="_method" value="delete" autocomplete="off" /><button type="submit">x</button><input type="hidden" name="authenticity_token" value="other" /></form></body></html>`;
+  const page: Page = parsePage('https://idp.example.test/', html);
+  assert.equal(page.kind, 'sign_in');
+  assert.equal(page.csrf, 'meta&token');
+  assert.equal(page.heading, 'Sign in for existing users');
+  assert.equal(problem(page), 'The email or password you’ve entered is wrong. Try resetting your password .');
+  const form = formWith(page, 'user[password]')!;
+  assert.equal(form.action, '/');
+  assert.equal(form.fields.find((f) => f.name === 'authenticity_token')?.value, 'form-token');
+  assert.equal(page.forms[1].method, 'delete');
+  assert.equal(decode('&#39;&quot;&#x27;&amp;'), `'"'&`);
+});
+
+test('the server can switch the app off or ask for a newer one, and the app says which', async () => {
+  const off = await mock({ appGate: { available: false } });
+  const uuid = await (await website(off)).start();
+  await assert.rejects(handoff(off, nodeTransport(), { version: '1.0.0' }).begin(uuid), (error: { code?: string }) => error.code === 'unavailable');
+
+  const newer = await mock({ appGate: { minimumVersion: '1.2.0', storeUrl: 'https://apps.apple.com/us/app/example/id0' } });
+  const next = await (await website(newer)).start();
+  await assert.rejects(handoff(newer, nodeTransport(), { version: '1.1.9' }).begin(next), (error: { code?: string; link?: string }) => error.code === 'update' && error.link === 'https://apps.apple.com/us/app/example/id0');
+  await assert.rejects(handoff(newer, nodeTransport()).begin(next), (error: { code?: string }) => error.code === 'update');
+  const current = handoff(newer, nodeTransport(), { version: '1.2.0' });
+  assert.equal((await current.begin(next)).chip, true);
+});
+
+test('a chip that offers no copy check is refused unless the server’s policy takes it, and one that offers a check must pass it', async () => {
+  const bare = (evidence: Evidence): Evidence => ({ ...evidence, data_groups: { '1': evidence.data_groups['1'] }, active_authentication: undefined, device: { access: 'BAC', clone_checks: [] } });
+  const strict = await mock();
+  const first = await (await website(strict)).start();
+  const app = handoff(strict, nodeTransport());
+  const asked = await app.begin(first);
+  const refused = await app.submit(first, bare(evidenceFrom(await signed(asked.nonce), asked.nonce)));
+  assert.equal(refused.verified === false && refused.code, 'copy_check_unavailable');
+  assert.match(refused.verified === false ? refused.error : '', /no check that it is not a copy.*another way on the website/);
+
+  const lenient = await mock({ withoutCopyCheck: true });
+  const second = await (await website(lenient)).start();
+  const other = handoff(lenient, nodeTransport());
+  const skipped = await other.begin(second);
+  const full = evidenceFrom(await signed(skipped.nonce), skipped.nonce);
+  const hidden = await other.submit(second, { ...full, device: { access: 'PACE', clone_checks: [] } });
+  assert.equal(hidden.verified === false && hidden.code, 'clone_check');
+  const again = await other.chip(second);
+  assert.deepEqual(await other.submit(second, bare(evidenceFrom(await signed(again!.nonce), again!.nonce))), { verified: true, next: null });
+});
+
+test('the server judges Active Authentication itself, and takes the other two copy checks on the app’s word', async () => {
+  const strict = await mock();
+  const uuid = await (await website(strict)).start();
+  const app = handoff(strict, nodeTransport());
+  await app.begin(uuid);
+  const fresh = async () => {
+    const asked = await app.chip(uuid);
+    return evidenceFrom(await signed(asked!.nonce), asked!.nonce);
+  };
+  const vouched = (evidence: Evidence) => evidence.device.clone_checks.filter((c) => c.method !== 'Active Authentication');
+  const failed = await fresh();
+  assert.ok(vouched(failed).length > 0);
+  const refused = await app.submit(uuid, { ...failed, device: { access: 'PACE', clone_checks: vouched(failed).map((c) => ({ ...c, ok: false })) } });
+  assert.equal(refused.verified === false && refused.code, 'clone_check');
+  const unnamed = await fresh();
+  const other = await app.submit(uuid, { ...unnamed, device: { access: 'PACE', clone_checks: [{ method: 'Some other check', ok: true }] } });
+  assert.equal(other.verified === false && other.code, 'clone_check');
+  const mapped = await fresh();
+  const bare = await app.submit(uuid, { ...mapped, data_groups: { '1': mapped.data_groups['1'] }, active_authentication: undefined, device: { access: 'PACE', clone_checks: [{ method: 'Chip Authentication mapping', ok: true }] } });
+  assert.deepEqual(bare, { verified: true, next: null });
+});
+
+test('an Active Authentication entry the phone could not check does not refuse a read whose signature holds', async () => {
+  const strict = await mock();
+  const uuid = await (await website(strict)).start();
+  const app = handoff(strict, nodeTransport());
+  const asked = await app.begin(uuid);
+  const evidence = evidenceFrom(await signed(asked.nonce), asked.nonce);
+  const checks = [...evidence.device.clone_checks.filter((c) => c.method !== 'Active Authentication'), { method: 'Active Authentication', ok: false }];
+  assert.deepEqual(await app.submit(uuid, { ...evidence, device: { access: 'PACE', clone_checks: checks } }), { verified: true, next: null });
+});

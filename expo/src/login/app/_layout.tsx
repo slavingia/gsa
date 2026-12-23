@@ -1,0 +1,66 @@
+import { PublicSans_400Regular } from '@expo-google-fonts/public-sans/400Regular';
+import { PublicSans_500Medium } from '@expo-google-fonts/public-sans/500Medium';
+import { PublicSans_600SemiBold } from '@expo-google-fonts/public-sans/600SemiBold';
+import { PublicSans_700Bold } from '@expo-google-fonts/public-sans/700Bold';
+import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800ExtraBold';
+import { useFonts } from 'expo-font';
+import { SplashScreen, Stack, type ErrorBoundaryProps } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Platform, Text, useWindowDimensions, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { Tap } from '../../components/motion';
+import { loadSounds } from '../../feel';
+import { FrameContext } from '../../frame';
+import { C } from '../../theme';
+import { Cover } from '../cover';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+export default function Layout() {
+  const [ready, error] = useFonts({ PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold });
+  const window = useWindowDimensions();
+  useEffect(() => {
+    loadSounds();
+  }, []);
+  useEffect(() => {
+    if (!ready && !error) return;
+    const late = setTimeout(() => SplashScreen.hide(), 700);
+    return () => clearTimeout(late);
+  }, [ready, error]);
+  if (!ready && !error) return <View style={{ flex: 1, backgroundColor: C.navy }} />;
+  const framed = Platform.OS === 'web' && window.width >= 560;
+  const height = framed ? Math.min(window.height - 48, 880) : window.height;
+  const width = framed ? 410 : window.width;
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <StatusBar style="light" />
+        <View role="main" style={{ flex: 1, backgroundColor: C.stage, alignItems: 'center', justifyContent: 'center' }}>
+          <FrameContext.Provider value={{ width, height, framed }}>
+            <View style={framed ? { width, height, borderRadius: 44, overflow: 'hidden' } : { flex: 1, alignSelf: 'stretch' }}>
+              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.navy } }} />
+              <Cover />
+            </View>
+          </FrameContext.Provider>
+        </View>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
+      <Text accessibilityRole="header" style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700', textAlign: 'center' }}>
+        Something went wrong
+      </Text>
+      <Text style={{ color: C.soft, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>We couldn’t open this screen. Please try again.</Text>
+      <Tap accessibilityRole="button" accessibilityLabel="Try again" onPress={retry} style={{ height: 50, paddingHorizontal: 28, borderRadius: 25, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '600' }}>Try again</Text>
+      </Tap>
+    </View>
+  );
+}

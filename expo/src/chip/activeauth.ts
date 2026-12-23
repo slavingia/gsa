@@ -74,7 +74,7 @@ function verifyEc(spki: Node, signature: Bytes, challenge: Bytes, declared: stri
   return { ok: false, hash: null };
 }
 
-export type ActiveAuthenticationResult = { ok: boolean; scheme: 'RSA' | 'ECDSA' | 'unsupported'; hash: string | null };
+export type ActiveAuthenticationResult = { ok: boolean; scheme: 'RSA' | 'ECDSA' | 'unsupported'; hash: string | null; signature?: Bytes };
 
 const HASH_NAME: Record<string, string> = { [SHA[1]]: 'SHA-1', [SHA[224]]: 'SHA-224', [SHA[256]]: 'SHA-256', [SHA[384]]: 'SHA-384', [SHA[512]]: 'SHA-512' };
 
@@ -98,13 +98,15 @@ export function verifyActiveAuthentication(spki: Node, signature: Bytes, challen
 }
 
 /** Sends INTERNAL AUTHENTICATE with a fresh challenge and checks the answer. */
-export async function activeAuthenticate(send: Transceive, session: Session, dg15: Bytes, random: (n: number) => Bytes, infos?: SecurityInfos): Promise<ActiveAuthenticationResult> {
+export async function activeAuthenticate(send: Transceive, session: Session, dg15: Bytes, random: (n: number) => Bytes, infos?: SecurityInfos, bound?: Bytes): Promise<ActiveAuthenticationResult> {
   const spki = activeAuthenticationKey(dg15);
-  const challenge = random(8);
+  if (bound && bound.length !== 8) throw new Error('An Active Authentication challenge is eight bytes');
+  const challenge = bound ?? random(8);
   const rsa = oid(kids(kids(spki)[0])[0]) === RSA;
   const modulus = rsa ? bin(kids(parse(bin(kids(spki)[1]).slice(1)))[0]).length : 0;
   // A signature of 2048 bits or more does not fit a short answer once secure messaging has wrapped it.
   const signature = await exchange(send, session, Uint8Array.of(0x00, 0x88, 0x00, 0x00), challenge, modulus > 0xe0 ? 0x0200 : 0, 'Active Authentication');
-  return verifyActiveAuthentication(spki, signature, challenge, infos);
+  const result = verifyActiveAuthentication(spki, signature, challenge, infos);
+  return bound ? { ...result, signature } : result;
 }
 
