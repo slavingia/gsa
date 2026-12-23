@@ -1,0 +1,41 @@
+{
+  "testKey": {
+    "key_ops": [
+      "verify"
+    ],
+    "ext": true,
+    "kty": "EC",
+    "x": "8_uASjPwHCBxEF9oH18Scp9L8nER2Ki2jqeJSY76m7A",
+    "y": "vVlc5LwglmNpzo_kew2fqessY20A1LjSGI86pywdKXo",
+    "crv": "P-256"
+  },
+  "sample": {
+    "fields": {
+      "given_name": "Jordan",
+      "family_name": "Rivera",
+      "birth_date": "1988-04-12",
+      "proofing_date": "2026-12-13",
+      "evidence": "Photo ID and selfie",
+      "child_given_name": "Mia",
+      "child_family_name": "Rivera",
+      "relationship": "Parent"
+    },
+    "salts": [
+      "99DfOElauJKqnOUfWaiwmA==",
+      "Uwd4H3r+ZtpW2a9ipEVmxg==",
+      "e0Na4KLHQkTQsnL6UB/A0w==",
+      "EBO9RU/Rc10YqB+OPEmXaQ==",
+      "23cZ0EE4Nle9XoxcjWd1MQ==",
+      "AZGddx7sg5CKvtxj76qc8A==",
+      "iJP+GcpTlvmbEWEZZgN7/g==",
+      "0k2S9An//hv0G7YLyvnu9g=="
+    ],
+    "device": {
+      "x": "RcYV88gLUgygqjzoxq5g3Kn3qRXTPdhawJsGs/8DnJU=",
+      "y": "R49rgGW9mdUC404c3iy7jEhEDUASoULCRxlOAYkUc8k="
+    },
+    "signed": "2026-12-13T11:58:00Z",
+    "validUntil": "2026-12-13T12:08:00Z",
+    "signature": "EvGs/LSppd0TbHkEqOYsdmEaMc+iKs8xWAPhzzEoJ7f5bJ/giEOdVw3GLdsscvDoFG90CmWaXIXIO0VXi/7XpQ=="
+  }
+}

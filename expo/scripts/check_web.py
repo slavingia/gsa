@@ -2633,6 +2633,227 @@ def utah(w: Wallet):
     w.step("proof canceled before sign-in")
 
 
+def hand_over(w: Wallet, height=844, keyboard=False):
+    """Opens the start where a Trump Account was claimed in Treasury's app, and hands over to Login.gov."""
+    page = w.page
+    page.set_viewport_size({"width": 390, "height": height})
+    page.goto(w.url + "?start=trump")
+    w.see("Mia’s account is claimed")
+    page.get_by_text("Hold to choose a person").wait_for(state="detached")
+    w.expect("the Trump Accounts app is not the IRS", page.get_by_text("Sign in to your account").count(), 0)
+    w.expect("no cards before proof", w.order(), [])
+    w.expect("no tabs before proof", page.get_by_role("tab").count(), 0)
+    if keyboard:
+        w.key_button("Add to Login.gov")
+    else:
+        w.tap_label("Add to Login.gov", exact=True)
+    w.see("Hold to choose a person")
+    page.get_by_label("Face ID", exact=True).wait_for()
+    page.get_by_label("Face ID passed", exact=True).wait_for()
+    w.see("Use Treasury’s ID check")
+    page.get_by_label("Face ID passed", exact=True).wait_for(state="detached")
+    w.expect("still unverified at Login.gov", w.order(), [])
+
+
+def agree(w: Wallet):
+    page = w.page
+    w.tap("Agree and verify")
+    w.see("Checking Treasury’s signature")
+    w.see("Treasury’s signature verified")
+    w.see("Identity verified by Login.gov")
+    w.see("You are verified")
+    w.expect("the result is its own screen", w.at("/vouch-done"), True)
+    w.expect("the camera is never requested", page.evaluate("window.__camera.calls"), 0)
+    w.expect("no video", page.locator("video").count(), 0)
+
+
+def trump(w: Wallet):
+    """A parent who claimed a Trump Account in Treasury's app adds it to Login.gov and is verified on that check."""
+    page = w.page
+    jordan = ["passport", "license", "family", "veteran", "employee", "refund"]
+    for height in (844, 664):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + "?start=trump")
+        w.see("Mia’s account is claimed")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        page.evaluate("document.fonts.ready")
+        w.see("You verified your identity here with a photo ID and a selfie.")
+        w.see("Jordan Rivera, parent")
+        expect(page.get_by_role("button", name="Add to Login.gov", exact=True), f"the hand-off is on screen at {height}").to_be_in_viewport(ratio=1)
+        whole = page.locator('[role="region"]:not([inert])').evaluate_all("els => els.map(el => el.innerText).join(' ')")
+        w.expect("no Social Security or account number in Treasury's app", bool(re.search(r"\d{3}-\d{2}-\d{4}|\d{9,}", whole)), False)
+        w.step(f"account claimed in Trump Accounts, {height}", 700)
+        w.tap("What does Login.gov get?")
+        w.see("It does not get your ID photo, your selfie, a Social Security number or the account number.")
+        w.tap("Do I have to?")
+        w.see("Mia’s account stays claimed either way")
+        w.step(f"what the hand-off sends, {height}", 300)
+
+        hand_over(w, height)
+        w.expect("the partner beside Login.gov is Trump Accounts", page.get_by_role("img", name="Trump Accounts", exact=True).locator("visible=true").count(), 1)
+        w.expect("the IRS is not named as the partner", page.get_by_role("img", name="IRS", exact=True).locator("visible=true").count(), 0)
+        for label, value in [("Your name", "Jordan Rivera"), ("Date of birth", "04/12/1988"), ("ID check", "Photo ID and selfie · today"),
+                             ("Account", "Mia Rivera’s Trump Account, which you manage")]:
+            expect(page.get_by_text(label, exact=True).locator("visible=true")).to_have_count(1)
+            expect(page.get_by_text(value, exact=True).locator("visible=true")).to_have_count(1)
+        w.in_view("Agree and verify")
+        w.in_view("Verify another way")
+        w.see("Your ID photo, your selfie and every Social Security number stay with Trump Accounts.")
+        offer = page.locator('[role="region"]:not([inert])').evaluate_all("els => els.map(el => el.innerText).join(' ')")
+        w.expect("no Social Security or account number in the offer", bool(re.search(r"\d{3}-\d{2}-\d{4}|\d{9,}", offer)), False)
+        w.step(f"Login.gov offers Treasury’s check, {height}", 500)
+
+        w.tap("Agree and verify")
+        w.see("Checking Treasury’s signature")
+        w.see("No photo of your ID and no selfie this time.")
+        w.in_view("Verify another way")
+        w.step(f"checking Treasury’s signature, {height}", 200)
+        w.see("Treasury’s signature verified")
+        w.see("Identity verified by Login.gov")
+        w.expect("the camera is never requested", page.evaluate("window.__camera.calls"), 0)
+        w.expect("no video", page.locator("video").count(), 0)
+        w.see("You are verified")
+        w.see("Mia Rivera · you manage it")
+        if height == 844:
+            w.in_view("Treasury’s check counted. No second ID check.", one_line=True)
+        else:
+            w.see("Treasury’s check counted. No second ID check.")
+        w.in_view("Open your wallet")
+        w.expect("the result is its own screen", w.at("/vouch-done"), True)
+        for agency in ("IRS", "Social Security", "Veterans Affairs", "State Department"):
+            expect(page.get_by_text(agency, exact=True).locator("visible=true")).to_have_count(1)
+        w.step(f"verified on Treasury’s check, {height}", 1500)
+
+        w.tap("Open your wallet")
+        w.see("Add a credential or relationship")
+        w.expect("return to Wallet", w.at(""), True)
+        w.expect("one wallet navigation after verification", page.locator('[role="tablist"]').count(), 1)
+        w.expect("the wallet a verified Jordan has", w.order(), jordan)
+        w.expect("no IRS page for someone who came to add an account", page.get_by_text("Welcome, Jordan Rivera").count(), 0)
+        if height == 844:
+            w.see("11 cards · 4 held for your children")
+        w.step(f"wallet after Treasury’s check, {height}", 1800)
+
+    w.card("family")
+    w.see("One card for all your children.")
+    w.expect("Mia’s account is managed", w.held("Mia Rivera, Trump Account. Treasury · you manage it. Active"), True)
+    w.expect("nothing is left to claim", w.held("Mia Rivera, Trump Account. Treasury · $1,000 seed. Claim"), False)
+    w.tap_label("Mia Rivera, Trump Account")
+    w.see("Who can manage it")
+    w.see("The balance and account number stay private.")
+    w.step("Mia’s account in the wallet", 900)
+    w.tap("Done")
+    w.see("One card for all your children.")
+    w.tap_label("Back")
+    w.tap("Activity")
+    activity = page.get_by_role("tabpanel", name="Activity")
+    expect(activity.get_by_text("Identity verified", exact=True)).to_have_count(1)
+    expect(activity.get_by_text("Trump Accounts ID check · Treasury’s signature checked", exact=True)).to_have_count(1)
+    expect(activity.get_by_text("Mia’s account, claimed there and added here", exact=True)).to_have_count(1)
+    w.expect("no IRS session before any sign-in", activity.get_by_text("IRS online account", exact=True).count(), 0)
+    w.expect("the hand-off is not an ongoing share", w.held("End sharing with Trump Accounts"), False)
+    w.step("Treasury’s check in Activity", 500)
+    w.tap("Share")
+    w.expect("the claim is not asked for again", w.held("Trump Accounts. Asks who can manage Mia’s account."), False)
+    w.tap("Wallet")
+    w.tap_label("Verified person. Name Jordan Rivera")
+    w.see("Trump Accounts ID check")
+    w.see("Signed by Treasury · no second ID check")
+    w.step("the verified card says Treasury checked", 300)
+    w.tap_label("Back")
+    w.tap_label("Account and settings")
+    w.see("Now: Trump Account claimed")
+    w.tap("Start unverified")
+    w.see("Mia’s account is claimed")
+    w.expect("starting unverified returns to Treasury’s app", w.order(), [])
+
+    # The same verified account signs in at the IRS, and the IRS asks for no ID.
+    hand_over(w, keyboard=True)
+    w.key_button("Agree and verify")
+    w.see("You are verified")
+    w.tap_label("IRS. Sign in now, with no ID check")
+    w.see("Sign in to your account")
+    w.expect("signed out at the IRS until asked", page.get_by_text("Account balance", exact=True).count(), 0)
+    w.tap_label("Continue with Login.gov")
+    page.get_by_label("Face ID passed", exact=True).wait_for()
+    account_home(w, "Jordan Rivera")
+    w.expect("no ID check at the IRS", page.get_by_text("Verify your identity").count(), 0)
+    w.expect("Treasury’s check is not offered twice", page.get_by_text("Use Treasury’s ID check").count(), 0)
+    w.see("Signed in to IRS just now. Was this you?")
+    w.step("signed in at the IRS on Treasury’s check", 600)
+    w.tap_label("Login.gov now Signed in to IRS just now. Was this you?")
+    w.tap("Yes, it was me")
+    account_home(w, "Jordan Rivera")
+    w.tap("View sign-in activity")
+    w.see("You confirmed this sign-in")
+    w.expect("one IRS session", page.get_by_text("IRS online account", exact=True).count(), 1)
+
+    # Another way stays open, and it ends in the wallet with the account, not at the IRS.
+    hand_over(w, 664)
+    w.tap("Verify another way")
+    w.see("Other ways to verify")
+    w.expect("the partner is still Trump Accounts", page.get_by_role("img", name="Trump Accounts", exact=True).locator("visible=true").count(), 1)
+    w.tap("State ID card")
+    w.see("Once verified, the account you claimed is added to your wallet.")
+    w.expect("no IRS sign-in is promised", page.get_by_text("to sign in to the IRS").count(), 0)
+    w.tap("Use state ID")
+    w.see("Identity verified")
+    w.see("Opening your wallet")
+    w.step("verified another way from Trump Accounts", 350)
+    w.see("Add a credential or relationship")
+    w.expect("another way ends in the wallet", w.order(), jordan)
+    w.expect("another way opens no IRS session", page.get_by_text("Welcome, Jordan Rivera").count(), 0)
+    w.tap("Activity")
+    activity = page.get_by_role("tabpanel", name="Activity")
+    expect(activity.get_by_text("State ID card", exact=True)).to_have_count(1)
+    expect(activity.get_by_text("Mia’s account, claimed there and added here", exact=True)).to_have_count(1)
+    w.expect("Treasury’s check is not claimed when another way was used", activity.get_by_text("Trump Accounts ID check · Treasury’s signature checked").count(), 0)
+    w.tap("Wallet")
+
+    # A statement that fails its check verifies nobody, and the usual ways stay open.
+    for change, expected in [
+        ("SubtleCrypto.prototype.verify = async () => false", "didn’t pass the check"),
+        ("Object.defineProperty(crypto, 'subtle', {value: undefined})", "can’t check the signature"),
+    ]:
+        hand_over(w)
+        page.evaluate(change)
+        w.tap("Agree and verify")
+        w.see(expected)
+        w.see("Nothing was accepted.")
+        w.expect("a failed signature cannot verify", w.held("Identity verified by Login.gov"), False)
+        w.tap("Choose another way")
+        w.see("Other ways to verify")
+        w.expect("a failed check leaves no wallet", w.order(), [])
+        w.step("Treasury signature failure returns to choices")
+
+    hand_over(w)
+    w.tap("Agree and verify")
+    w.see("Checking Treasury’s signature")
+    w.tap_label("Close")
+    w.see("Use Treasury’s ID check")
+    page.wait_for_timeout(4500)
+    w.expect("closing the check leaves the person unverified", w.order(), [])
+    w.see("Use Treasury’s ID check")
+    w.tap_label("Account and settings")
+    w.see("Now: Trump Account claimed")
+    w.tap_label("Close")
+    w.tap("Cancel and return to Trump Accounts")
+    w.see("Mia’s account is claimed")
+    w.expect("canceling sends nothing and verifies nobody", w.order(), [])
+    w.step("hand-off canceled before agreeing")
+
+    page.emulate_media(reduced_motion="reduce")
+    try:
+        hand_over(w)
+        agree(w)
+        w.tap("Open your wallet")
+        w.see("Add a credential or relationship")
+        w.expect("the same wallet with motion reduced", w.order(), jordan)
+        w.step("Treasury’s check with motion reduced", 600)
+    finally:
+        page.emulate_media(reduced_motion="no-preference")
+
+
 def sessions(w: Wallet):
     page = w.page
     page.clock.install()
@@ -3923,6 +4144,7 @@ def notices(w: Wallet):
 
 PEOPLE = [
     ("first", "First IRS sign-in", "", "Sign in to your account"),
+    ("trump", "Trump Account claimed", "", "Mia’s account is claimed"),
     ("verified", "Already verified", "", "Addresses differ"),
     ("renewal", "Medicaid review due", "", "Utah DWS: A review is due soon"),
     ("mismatch", "Review where records disagree", "", "Utah DWS: A review is due soon"),
@@ -4023,7 +4245,7 @@ def personas(w: Wallet):
         elif path == "/notifications":
             w.tap_label("Dismiss notification", 400)
             w.tap_label("Back", 500)
-        if start in ("first", "casey", "ana"):
+        if start in ("first", "trump", "casey", "ana"):
             continue
         if start in ("renewal", "mismatch"):
             w.tap_label("Dismiss notification", 500)
@@ -4425,6 +4647,7 @@ CASES = {
     "checkpoint": checkpoint,
     "border": border,
     "utah": utah,
+    "trump": trump,
     "alternatives": alternatives,
     "pulls": pulls,
     "downloads": downloads,
