@@ -1,0 +1,14 @@
+{
+  "name": "login-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Puts Login.gov sign-in in front of a site without changing the site. No dependencies. A concept, not a Login.gov or GSA product.",
+  "scripts": {
+    "start": "node server.mjs",
+    "demo": "node demo.mjs",
+    "keys": "node keys.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22" }
+}

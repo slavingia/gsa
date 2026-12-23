@@ -1,0 +1,16 @@
+# For `npx wrangler dev` and `npx wrangler deploy`. The Worker has run in workerd, the Workers runtime, on one
+# computer. It has not been deployed. Route it on the site's own hostname so fetch() reaches the site's server.
+name = "login-gateway"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+
+[vars]
+GATEWAY_PUBLIC_ORIGIN = "https://www.example.gov"
+GATEWAY_CLIENT_ID = "urn:gov:gsa:openidconnect.profiles:sp:sso:agency:app"
+GATEWAY_RULES = "/=public, /apply/*=signed-in"
+# GATEWAY_ISSUER = "https://secure.login.gov"   # left out, the gateway signs in at the Login.gov sandbox
+
+# The three secrets are never written here. Make them with `node keys.mjs`, then:
+#   npx wrangler secret put GATEWAY_CLIENT_KEY      < ~/.login-gateway/client-key.pem
+#   npx wrangler secret put GATEWAY_ASSERTION_KEY   < ~/.login-gateway/assertion-key.pem
+#   npx wrangler secret put GATEWAY_SECRET          < ~/.login-gateway/secret.txt
