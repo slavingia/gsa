@@ -19,7 +19,7 @@ import { feel } from '../feel';
 import { useShort } from '../frame';
 import { closeFlow, returnToIRS } from '../navigation';
 import { methods, options, type Method } from '../proof/options';
-import { usePersona } from '../store';
+import { usePersona, useSender } from '../store';
 import { C, type } from '../theme';
 
 export default function Alternative() {
@@ -105,8 +105,18 @@ const READING: Record<Parameters<Progress>[0], string> = {
   checking: 'Checking the signature',
 };
 
+/** Where a verified person goes next: back to the IRS, or into the wallet when they came to add an account. */
+function useAfter() {
+  const pushed = useSender() === 'accounts';
+  return {
+    leaving: pushed ? 'Opening your wallet…' : 'Returning you to the IRS…',
+    then: pushed ? 'Once verified, the account you claimed is added to your wallet.' : 'Once verified, you’ll share your name and account identifier to sign in to the IRS.',
+  };
+}
+
 function Outcome({ proof, again }: { proof: Proofing; again: () => void }) {
   const focused = useIsFocused();
+  const { leaving } = useAfter();
   const rows = [
     ...passportRows(proof),
     ...(proof.evidence ? [{ title: 'Login.gov', sub: 'Identity verification', left: <Mark name="login" />, result: 'Verified', tone: 'good' as const }] : []),
@@ -122,7 +132,7 @@ function Outcome({ proof, again }: { proof: Proofing; again: () => void }) {
   return (
     <>
       <View accessibilityLiveRegion="polite"><Title>{done ? 'Identity verified' : shown ? 'Not verified' : 'Checking your passport'}</Title></View>
-      <Body>{done ? 'Returning you to the IRS…' : shown ? 'This read is not enough to verify you. Nothing was shared.' : 'The chip was read. Checking what its country signed.'}</Body>
+      <Body>{done ? leaving : shown ? 'This read is not enough to verify you. Nothing was shared.' : 'The chip was read. Checking what its country signed.'}</Body>
       <View style={{ borderColor: '#C6CBD2', borderWidth: 1, borderRadius: 10 }}>
         <View accessibilityLiveRegion="polite">
           {rows.map((row, i) => (
@@ -148,6 +158,7 @@ function Check({ method }: { method: Method }) {
   const short = useShort();
   const person = usePersona();
   const focused = useIsFocused();
+  const { leaving, then } = useAfter();
   const option = options[method];
   const sources: Source[] = [
     ...option.checks,
@@ -164,7 +175,7 @@ function Check({ method }: { method: Method }) {
     <Page title={option.title} header={<LoginHeader right={<Close onPress={closeFlow} />} />} enter={false}>
       <View style={{ padding: 20, gap: short ? 13 : 20 }}>
         <View accessibilityLiveRegion="polite"><Title>{done ? 'Identity verified' : option.title}</Title></View>
-        <Body>{done ? 'Returning you to the IRS…' : option.intro}</Body>
+        <Body>{done ? leaving : option.intro}</Body>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Portrait size={short ? 46 : 56} />
           <View style={{ flex: 1 }}>
@@ -189,7 +200,7 @@ function Check({ method }: { method: Method }) {
         {!started ? <>
           <Body small>{option.note}</Body>
           <Action label={option.tryIt} onPress={() => setStarted(true)} />
-          <Body small>Once verified, you’ll share your name and account identifier to sign in to the IRS.</Body>
+          <Body small>{then}</Body>
         </> : null}
       </View>
     </Page>
