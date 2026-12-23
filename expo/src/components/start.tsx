@@ -4,7 +4,7 @@ import { AppState, View } from 'react-native';
 
 import { useNfc } from '../chip/use-nfc';
 import { useShort } from '../frame';
-import { advanceHandoff, finishHandoff, goToIRS, usePersona, type Handoff } from '../store';
+import { advanceHandoff, finishHandoff, goToIRS, usePersona, useSender, type Handoff } from '../store';
 import { type } from '../theme';
 import { UNLOCK } from '../unlock';
 import { Mark, StateTile } from './marks';
@@ -78,6 +78,7 @@ const titles = {
 function SignInDecision({ handoff }: { handoff: Handoff }) {
   const { step } = handoff;
   const person = usePersona();
+  const back = useSender() === 'accounts' ? 'Trump Accounts' : 'the IRS';
   // Which button was pressed, so that one shows the work while the answer goes back to the IRS app.
   const [chose, setChose] = useState<'confirm' | 'cancel' | null>(null);
   const cancel = () => {
@@ -123,7 +124,7 @@ function SignInDecision({ handoff }: { handoff: Handoff }) {
   if (step === 'retry' || step === 'different') {
     return (
       <>
-        <Body>{step === 'retry' ? 'Nothing was shared. You can try again or return to the IRS.' : 'This request needs Jordan’s verified wallet. Choose Already verified and start again in the IRS app.'}</Body>
+        <Body>{step === 'retry' ? `Nothing was shared. You can try again or return to ${back}.` : 'This request needs Jordan’s verified wallet. Choose Already verified and start again in the IRS app.'}</Body>
         {step === 'retry' && <Action label="Try again" onPress={() => advanceHandoff(handoff)} />}
         <Action label="Cancel" onPress={cancel} outline />
       </>
