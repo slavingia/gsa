@@ -1,6 +1,6 @@
-import { createHash, generateKeyPairSync, randomBytes, randomInt, scryptSync, sign, timingSafeEqual } from 'node:crypto';
+import { createHash, createPublicKey, diffieHellman, generateKeyPairSync, randomBytes, randomInt, scryptSync, sign, timingSafeEqual, verify } from 'node:crypto';
 
-import { newSecret, otpauthUri, totp, verifyTotp } from './totp.mjs';
+import { base32Encode, newSecret, otpauthUri, totp, verifyTotp } from './totp.mjs';
 import { checkAssertion, readRegistration, WebauthnError } from './webauthn.mjs';
 
 const MINUTE = 60_000;
@@ -17,7 +17,19 @@ export const LIMITS = {
   recentAuthMs: 10 * MINUTE,
   rememberDeviceMs: 30 * 24 * 60 * MINUTE,
   minPasswordLength: 12,
+  approvalTtlMs: 2 * MINUTE,
+  approvalsPerHour: 5,
 };
+
+/** What a phone signs. One line per part, so no part can be mistaken for another. */
+export const APP_MESSAGES = {
+  enrol: (challenge) => `login-app enrol\n${challenge}`,
+  pending: (device, at) => `login-app pending\n${device}\n${at}`,
+  answer: (id, nonce, decision, number) => `login-app answer\n${id}\n${nonce}\n${decision}\n${number}`,
+};
+
+/** The offline code's secret: both sides derive it from a key agreement, so it is never sent. */
+export const offlineSecret = (shared, device) => base32Encode(createHash('sha256').update(shared).update(`login-app offline code\n${device}`).digest().subarray(0, 20));
 
 export class ApiError extends Error {
   constructor(status, code, message, extra = {}) {
@@ -46,6 +58,7 @@ function passwordMatches(stored, password) {
 
 const backupCode = () => `${token(3).replace(/[-_]/g, 'x').slice(0, 4)}-${token(3).replace(/[-_]/g, 'x').slice(0, 4)}-${token(3).replace(/[-_]/g, 'x').slice(0, 4)}`.toLowerCase();
 
+const maskEmail = (email) => email.replace(/^(.)[^@]*(@.*)$/, '$1***$2');
 const maskPhone = (phone) => `***-***-${phone.replace(/\D/g, '').slice(-4)}`;
 const validEmail = (email) => typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
 
@@ -95,7 +108,20 @@ const ATTRIBUTE_LABELS = {
 
 const VERIFIED_SCOPES = ['profile', 'address'];
 
-export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4180', frontend = 'http://localhost:8081/', origins = [], androidAttestation = null } = {}) {
+/**
+ * `sms` is the server's stance on text messages: `on` (as today), `existing` (nobody can add a phone; one already
+ * on an account still works, and the app is offered in its place), or `off` (no text message is ever sent).
+ */
+export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4180', frontend = 'http://localhost:8081/', origins = [], sms = 'on', androidAttestation = null } = {}) {
+  const approvals = new Map();
+  const agreement = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const signedBy = (key, message, signature) => {
+    try {
+      return verify('sha256', Buffer.from(message), { key: createPublicKey({ key, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }, Buffer.from(String(signature ?? ''), 'base64url'));
+    } catch {
+      return false;
+    }
+  };
   const accounts = new Map();
   const flows = new Map();
   const sessions = new Map();
@@ -122,6 +148,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       totp: totpSecret ? { id: token(6), secret: totpSecret, lastStep: -1, name: 'Authentication app' } : null,
       backupCodes: new Set(backupCodes),
       phone: phone ? { id: token(6), number: phone } : null,
+      app: null,
       passkeys: [],
       verified,
       profile,
@@ -166,7 +193,9 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
   }
 
   function send(kind, to, text, code) {
+    if (kind === 'sms' && sms === 'off') throw new Error('A text message was about to be sent with text messages off.');
     limit(`message:${to}`, LIMITS.messagesPerHour, 60 * MINUTE);
+    if (kind === 'sms') emit('sms_sent');
     inbox.unshift({ kind, to, text, code, at: now() });
     if (inbox.length > 50) inbox.pop();
   }
@@ -174,16 +203,36 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
   function methodsOf(account) {
     const list = [];
     for (const key of account.passkeys) list.push({ id: key.id, method: 'webauthn', label: key.name, phishing_resistant: true, ...(key.publicKey ? { device_bound: !key.flags.backupEligible, attestation: key.attestation } : {}) });
+    if (account.app) list.push({ id: account.app.id, method: 'app', label: `Login.gov app on ${account.app.name}`, phishing_resistant: false });
     if (account.totp) list.push({ id: account.totp.id, method: 'totp', label: account.totp.name, phishing_resistant: false });
-    if (account.phone) list.push({ id: account.phone.id, method: 'sms', label: `Text message to ${maskPhone(account.phone.number)}`, phishing_resistant: false });
+    if (account.phone && sms !== 'off') list.push({ id: account.phone.id, method: 'sms', label: `Text message to ${maskPhone(account.phone.number)}`, phishing_resistant: false });
     if (account.backupCodes.size) list.push({ id: 'backup_codes', method: 'backup_code', label: `Backup codes (${account.backupCodes.size} left)`, phishing_resistant: false });
     return list;
   }
 
   function mfaStep(flow, account, method) {
-    const available = methodsOf(account);
+    // Once new numbers are closed and the app is on the account, a text is no longer a way in for that person.
+    const available = methodsOf(account).filter((m) => !(m.method === 'sms' && sms === 'existing' && account.app));
+    // With text messages off, a person whose only second step was a phone number has none here. A password alone
+    // must never be enough to add one, so this stops; how such a person gets back in is a recovery question.
+    if (!available.length) fail(403, 'no_sign_in_method', 'Text messages are no longer used to sign in, and this account has no other method. Recover your account to add one.');
     const chosen = available.find((m) => m.method === method) ?? available[0];
     const alternatives = available.filter((m) => m.method !== chosen.method);
+    if (chosen.method === 'app') {
+      // One question at a time, and a few an hour: a stranger with the password cannot fill the phone with prompts.
+      for (const [id, other] of approvals) if (other.account === account.id && (other.state === 'pending' || other.expires < now())) approvals.delete(id);
+      limit(`approval:${account.id}`, LIMITS.approvalsPerHour, 60 * MINUTE);
+      const number = String(randomInt(10, 100));
+      const choices = new Set([number]);
+      while (choices.size < 3) choices.add(String(randomInt(10, 100)));
+      const approval = { id: token(12), nonce: token(24), account: account.id, flow: flow.id, number, choices: [...choices].sort(), state: 'pending', asked: now(), expires: now() + LIMITS.approvalTtlMs };
+      approvals.set(approval.id, approval);
+      flow.data.approval = approval.id;
+      // The alert says nothing: no number, no place, no account. The question is read inside the app.
+      inbox.unshift({ kind: 'push', to: account.app.name, text: 'Login.gov: Is this you signing in?', code: null, at: now() });
+      emit('app_approval_asked');
+      return { kind: 'mfa_app', number, device: account.app.name, expires_in: LIMITS.approvalTtlMs / 1000, alternatives, can_remember_device: true };
+    }
     if (chosen.method === 'sms') {
       const code = digits();
       flow.data.sms = { code, expires: now() + LIMITS.codeTtlMs };
@@ -209,7 +258,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
   }
 
   function afterAuthentication(flow, account) {
-    if (flow.kind === 'add_authenticator') return { kind: 'complete', next: 'account' };
+    if (flow.kind === 'add_authenticator') return { kind: 'complete', next: 'account', ...(flow.data.device ? { device_id: flow.data.device } : {}) };
     const authorization = flow.authorization ? authorizations.get(flow.authorization) : null;
     if (authorization) {
       const needsVerified = authorization.acr === 'verified' || authorization.scopes.some((s) => VERIFIED_SCOPES.includes(s));
@@ -330,6 +379,28 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       return mfaPassed(flow, account, input);
     },
 
+    mfa_app(flow, input) {
+      const account = byId(flow.account);
+      // With no signal the app shows a six-digit code that changes every 30 seconds. It never travels by text.
+      if (input.code !== undefined) {
+        const step = verifyTotp(account.app.secret, String(input.code ?? '').replace(/\s/g, ''), now(), { lastStep: account.app.lastStep });
+        if (step === null) wrongCode(flow, account);
+        account.app.lastStep = step;
+        approvals.delete(flow.data.approval);
+        return mfaPassed(flow, account, input);
+      }
+      const approval = approvals.get(flow.data.approval);
+      if (!approval || (approval.state === 'pending' && approval.expires < now())) fail(422, 'approval_expired', 'That request ran out. Ask again.');
+      // Still waiting is not an error: the same step comes back, and the sign-in screen asks again in two seconds.
+      if (approval.state === 'pending') return flow.step;
+      approvals.delete(approval.id);
+      if (approval.state === 'denied') {
+        flows.delete(flow.id);
+        fail(403, 'approval_denied', 'This sign-in was turned down in the app.');
+      }
+      return mfaPassed(flow, account, input);
+    },
+
     mfa_sms(flow, input) {
       const account = byId(flow.account);
       const sent = flow.data.sms;
@@ -404,7 +475,14 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
         flow.data.newCodes = Array.from({ length: 10 }, backupCode);
         return { kind: 'setup_backup_codes', codes: flow.data.newCodes };
       }
-      if (input.method === 'sms') return { kind: 'setup_phone' };
+      if (input.method === 'sms') {
+        if (sms !== 'on') fail(422, 'method_retired', 'Text messages can no longer be added. Use the Login.gov app or a passkey.', { field: 'method' });
+        return { kind: 'setup_phone' };
+      }
+      if (input.method === 'app') {
+        flow.data.appChallenge = token(32);
+        return { kind: 'setup_app', challenge: flow.data.appChallenge, server_key: agreement.publicKey.export({ format: 'jwk' }) };
+      }
       if (input.method === 'webauthn') {
         flow.data.challenge = token(32);
         return {
@@ -441,7 +519,28 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       return afterSetup(flow, account);
     },
 
+    /** The phone proves it holds the key it is registering. The key is made on the phone and never leaves it. */
+    setup_app(flow, input) {
+      const account = byId(flow.account);
+      const name = String(input.name ?? '').trim().slice(0, 40) || 'this phone';
+      if (!input.signing_key || !input.agreement_key || !signedBy(input.signing_key, APP_MESSAGES.enrol(flow.data.appChallenge), input.signature)) fail(422, 'device_key_invalid', 'This phone could not be set up. Try again.');
+      let shared;
+      try {
+        shared = diffieHellman({ privateKey: agreement.privateKey, publicKey: createPublicKey({ key: input.agreement_key, format: 'jwk' }) });
+      } catch {
+        fail(422, 'device_key_invalid', 'This phone could not be set up. Try again.');
+      }
+      const id = token(9);
+      account.app = { id, name, key: input.signing_key, secret: offlineSecret(shared, id), lastStep: -1, lastAsk: 0, added: now() };
+      account.history.unshift({ event: `Login.gov app added on ${name}`, at: now() });
+      flow.data.appChallenge = null;
+      flow.data.device = id;
+      emit('app_enrolled');
+      return afterSetup(flow, account);
+    },
+
     setup_phone(flow, input) {
+      if (sms !== 'on') fail(422, 'method_retired', 'Text messages can no longer be added. Use the Login.gov app or a passkey.');
       const phone = String(input.phone ?? '').trim();
       if (phone.replace(/\D/g, '').length < 10) fail(422, 'phone_invalid', 'Enter a phone number with its area code.', { field: 'phone' });
       const code = digits();
@@ -571,7 +670,8 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       methods: [
         { method: 'webauthn', label: 'Passkey', hint: 'Face, fingerprint or screen lock. Can’t be phished.', phishing_resistant: true },
         { method: 'totp', label: 'Authentication app', hint: 'A six-digit code from an app on your phone.', phishing_resistant: false },
-        { method: 'sms', label: 'Text message', hint: 'A code sent to your phone. Easiest to intercept.', phishing_resistant: false },
+        { method: 'app', label: 'Login.gov app', hint: 'Tap a number on your phone. No code to type and no text message.', phishing_resistant: false },
+        ...(sms === 'on' ? [{ method: 'sms', label: 'Text message', hint: 'A code sent to your phone. Easiest to intercept.', phishing_resistant: false }] : []),
         { method: 'backup_codes', label: 'Backup codes', hint: 'Ten single-use codes to print or save.', phishing_resistant: false },
       ],
       configured: methodsOf(account).map((m) => m.method),
@@ -628,6 +728,9 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       identity_verified: account.verified,
       profile: account.verified ? account.profile : null,
       authenticators: methodsOf(account),
+      text_messages: sms,
+      // Set when a phone number is still how this person signs in and the app could take its place.
+      move_off_text_messages: sms !== 'off' && !!account.phone && !account.app,
       connected_services: account.connected.map((c) => ({ client_id: c.client_id, name: c.name, attributes: c.attributes.map((name) => ATTRIBUTE_LABELS[name] ?? name), connected_at: new Date(c.at).toISOString() })),
       remembered_devices: [...devices.values()].filter((d) => d.account === account.id && d.expires > now()).length,
       history: account.history.slice(0, 20).map((h) => ({ event: h.event, at: new Date(h.at).toISOString() })),
@@ -683,8 +786,8 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
         else fail(409, 'step_out_of_order', 'There is nothing to go back to from here.', { current: flow.step.kind });
         return present(flow);
       }
-      if (step === 'resend' && flow.step.kind === 'mfa_sms') {
-        flow.step = mfaStep(flow, byId(flow.account), 'sms');
+      if (step === 'resend' && (flow.step.kind === 'mfa_sms' || flow.step.kind === 'mfa_app')) {
+        flow.step = mfaStep(flow, byId(flow.account), flow.step.kind === 'mfa_sms' ? 'sms' : 'app');
         return present(flow);
       }
       if (step !== flow.step.kind) fail(409, 'step_out_of_order', 'That step isn’t next. Ask for the flow to see where it is.', { current: flow.step.kind });
@@ -788,6 +891,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       if (methods.length <= 1) fail(409, 'last_authenticator', 'Add another sign-in method before you remove this one.');
       if (target.method === 'totp') account.totp = null;
       if (target.method === 'sms') account.phone = null;
+      if (target.method === 'app') account.app = null;
       if (target.method === 'backup_code') account.backupCodes = new Set();
       if (target.method === 'webauthn') account.passkeys = account.passkeys.filter((k) => k.id !== id);
       account.history.unshift({ event: `${target.label.split(' (')[0]} removed`, at: now() });
@@ -912,8 +1016,40 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       };
     },
 
+    /** What a phone is waiting to be asked. Only the phone that holds the key can ask, and the right number is not marked. */
+    pendingApprovals(input = {}) {
+      const account = [...accounts.values()].find((a) => a.app?.id === input.device_id);
+      const at = Number(input.at);
+      // `at` only has to be higher than the last one this phone used, so a captured request cannot be sent again
+      // and a phone whose clock is wrong still works.
+      if (!account || !Number.isSafeInteger(at) || at <= account.app.lastAsk || !signedBy(account.app.key, APP_MESSAGES.pending(input.device_id, at), input.signature)) fail(401, 'device_unknown', 'This phone is not set up for this account.');
+      account.app.lastAsk = at;
+      return {
+        approvals: [...approvals.values()]
+          .filter((a) => a.account === account.id && a.state === 'pending' && a.expires > now())
+          .map((a) => ({ id: a.id, nonce: a.nonce, choices: a.choices, asked_at: new Date(a.asked).toISOString(), expires_in: Math.ceil((a.expires - now()) / 1000), account: maskEmail(account.email) })),
+      };
+    },
+
+    /** The phone's answer, signed with its key. A wrong number counts as No: someone else is signing in. */
+    answerApproval(id, input = {}) {
+      const approval = approvals.get(id);
+      const account = approval ? byId(approval.account) : null;
+      if (!approval || approval.state !== 'pending' || approval.expires < now() || account.app?.id !== input.device_id) fail(404, 'approval_not_found', 'That request ran out.');
+      const decision = input.decision === 'approve' ? 'approve' : 'deny';
+      const number = String(input.number ?? '');
+      if (!signedBy(account.app.key, APP_MESSAGES.answer(id, approval.nonce, decision, number), input.signature)) fail(401, 'device_unknown', 'This phone is not set up for this account.');
+      const yes = decision === 'approve' && number === approval.number;
+      approval.state = yes ? 'approved' : 'denied';
+      account.history.unshift({ event: yes ? 'Sign-in approved in the app' : decision === 'approve' ? 'Sign-in stopped: wrong number chosen in the app' : 'Sign-in turned down in the app', at: now() });
+      emit(yes ? 'app_approval_approved' : 'app_approval_denied');
+      return { state: approval.state, ...(yes ? {} : { next: 'If you did not try to sign in, change your password.' }) };
+    },
+
     mockInbox() {
       return {
+        text_messages: sms,
+        sent: { sms: events.filter((e) => e.name === 'sms_sent').length, push: inbox.filter((m) => m.kind === 'push').length },
         notice: 'Mock only. A real identity provider never returns messages or codes over its API.',
         messages: inbox.slice(0, 10).map((m) => ({ ...m, at: new Date(m.at).toISOString() })),
         authenticator_codes: [

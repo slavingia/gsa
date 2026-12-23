@@ -1,5 +1,5 @@
 // The benefit finder's rules, read from the code behind USA.gov's benefit finder (the 10x project BEARS,
-// GSA-TTS/usagov-benefits-eligibility, public domain). `bears.json` is written by scripts/make_benefits.py and is
+// GSA-TTS/usagov-benefits-eligibility, public domain). `bears.json` is written by scripts/make_life_events.py and is
 // never edited by hand. This file only does what that site's own store does: compare answers with each rule.
 import type { CardId, Persona } from '../data';
 import bears from './bears.json';

@@ -76,6 +76,8 @@ export function createApp(options = {}) {
     if (pathname.startsWith('/api/v1/account/connected_services/') && method === 'DELETE') return idp.revokeService(bearer(request), decodeURIComponent(pathname.split('/').pop()));
     if (pathname === '/api/v1/account/remembered_devices' && method === 'DELETE') return idp.forgetDevices(bearer(request));
 
+    if (method === 'POST' && pathname === '/api/v1/app/approvals/pending') return idp.pendingApprovals(await body(request));
+    if (method === 'POST' && pathname.startsWith('/api/v1/app/approvals/')) return idp.answerApproval(decodeURIComponent(pathname.split('/').pop()), await body(request));
     if (method === 'GET' && pathname === '/mock/inbox') return idp.mockInbox();
     if (method === 'GET' && pathname === '/mock/events') return { notice: 'Mock only. Stands in for the analytics events the server logs.', events: idp.events.slice(-100) };
 
@@ -158,7 +160,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const faceCheck = face ? createFaceCheck(face) : process.env.MOCK_FACE_STUB === '1' ? stubFaceCheck() : null;
   if (face) console.log(`Face check: Amazon Rekognition, ${face.mode}, ${face.region}${face.mode === 'live' ? '. Pictures leave this machine for that AWS account.' : '. Nothing is sent.'}`);
   else if (faceCheck) console.log('Face check: a stub that answers in the shapes of Amazon Rekognition. Nothing is sent.');
-  createServer(createApp({ issuer, frontend, origins, attest, faceCheck, androidAttestation: attest.android, recaptcha: process.env.MOCK_RECAPTCHA === '1', app: process.env.LOGIN_APP_URL, digitalId: process.env.MOCK_DIGITAL_ID === '1', fixtures: process.env.MOCK_FIXTURES === '1', portrait: process.env.MOCK_CHIP_PORTRAIT === '1', selfie: process.env.MOCK_SELFIE === '1' || !!faceCheck, selfieOutcome: process.env.MOCK_SELFIE_OUTCOME || 'match', passkey: process.env.MOCK_PASSKEY === '1', appGate: { available: process.env.MOCK_APP_AVAILABLE !== '0', minimumVersion: process.env.MOCK_APP_MINIMUM || null, storeUrl: process.env.MOCK_APP_STORE_URL || null }, withoutCopyCheck: process.env.MOCK_WITHOUT_COPY_CHECK === '1', refuseChip: /^[a-z_]{3,40}$/.test(process.env.MOCK_CHIP_REFUSE ?? '') ? process.env.MOCK_CHIP_REFUSE : null })).listen(port, '127.0.0.1', () => {
+  createServer(createApp({ issuer, frontend, origins, sms: ['on', 'existing', 'off'].includes(process.env.MOCK_SMS) ? process.env.MOCK_SMS : 'on', attest, faceCheck, androidAttestation: attest.android, recaptcha: process.env.MOCK_RECAPTCHA === '1', app: process.env.LOGIN_APP_URL, digitalId: process.env.MOCK_DIGITAL_ID === '1', fixtures: process.env.MOCK_FIXTURES === '1', portrait: process.env.MOCK_CHIP_PORTRAIT === '1', selfie: process.env.MOCK_SELFIE === '1' || !!faceCheck, selfieOutcome: process.env.MOCK_SELFIE_OUTCOME || 'match', passkey: process.env.MOCK_PASSKEY === '1', appGate: { available: process.env.MOCK_APP_AVAILABLE !== '0', minimumVersion: process.env.MOCK_APP_MINIMUM || null, storeUrl: process.env.MOCK_APP_STORE_URL || null }, withoutCopyCheck: process.env.MOCK_WITHOUT_COPY_CHECK === '1', refuseChip: /^[a-z_]{3,40}$/.test(process.env.MOCK_CHIP_REFUSE ?? '') ? process.env.MOCK_CHIP_REFUSE : null })).listen(port, '127.0.0.1', () => {
     console.log(`Mock identity provider API on ${issuer} (invented accounts, nothing real)`);
     console.log(`Login.gov front end expected at ${frontend}`);
     console.log(`Messages and codes: ${issuer}/mock/inbox`);

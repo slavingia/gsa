@@ -10,14 +10,16 @@ import { chevron, Heading, IconTile, Intro, Note, Row, Sheet, Status, Txt } from
 import { API, idp, IdpError, keep, reachable, takeArrival, type Authenticator, type Flow, type FlowKind } from '../idp/client';
 import { MockInbox } from '../idp/mock-inbox';
 import { Fact, Field, LinkRow, Problem } from '../idp/parts';
+import { begin as beginPhone, canHoldKey, finish as finishPhone } from '../idp/phone';
 import { SAMPLE_ACCOUNTS, TYPED } from '../idp/samples';
 import { createPasskey, passkeysAvailable, answerWithPasskey } from '../idp/webauthn';
 import { askOnline } from '../online';
-import { type } from '../theme';
+import { C, type } from '../theme';
 
 type View_ = { title: string; lead: string; body: ReactNode; actions?: ReactNode };
 
 const METHOD_LINK: Record<Authenticator['method'], string> = {
+  app: 'Use the Login.gov app instead',
   totp: 'Use your authentication app instead',
   sms: 'Get a text message instead',
   backup_code: 'Use a backup code instead',
@@ -111,6 +113,28 @@ export default function Idp() {
       keep.set('authorization', null);
       return null;
     });
+
+  // While the phone is being asked, look every two seconds for its answer. Nothing is typed and no text is sent.
+  const asking_ = flow?.step.kind === 'mfa_app' ? flow.id + flow.step.number : null;
+  useEffect(() => {
+    if (!asking_) return;
+    let live = true;
+    const timer = setInterval(async () => {
+      try {
+        const next = await idp.submit('mfa_app', { remember_device: remember });
+        if (live && next.step.kind !== 'mfa_app') run(async () => next);
+      } catch (caught) {
+        if (!live || !(caught instanceof IdpError)) return;
+        clearInterval(timer);
+        if (caught.code === 'approval_expired') setError(caught);
+        else run(async () => { throw caught; });
+      }
+    }, 2000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [asking_, remember, run]);
 
   const others = (alternatives: Authenticator[], first = true) => alternatives.map((a, i) => <LinkRow key={a.id} first={first && i === 0} label={METHOD_LINK[a.method]} onPress={() => submit('switch_mfa', { method: a.method })} />);
   const rememberRow = (
@@ -213,6 +237,67 @@ export default function Idp() {
             </>
           ),
           actions: <Button primary label="Continue" busy={busy} disabled={!form.code} onDisabledPress={() => setNudge((n) => n + 1)} onPress={() => submit('mfa_totp', { code: form.code, remember_device: remember })} />,
+        };
+      case 'mfa_app':
+        return {
+          title: 'Check your phone',
+          lead: `Tap ${step.number} in the Login.gov app.`,
+          body: (
+            <>
+              <Sheet mt={16}>
+                <View accessible accessibilityLabel={`Your number is ${step.number}`} style={{ alignItems: 'center', paddingVertical: 22, gap: 4 }}>
+                  <Txt style={type(15, 20, 400, C.ink2)}>Your number</Txt>
+                  <Txt style={type(64, 70, 700)}>{step.number}</Txt>
+                  <Txt style={[type(15, 21, 400, C.ink2), { textAlign: 'center', paddingHorizontal: 20 }]}>{`We asked the app on ${step.device}. Tap this number there. No text message is sent.`}</Txt>
+                </View>
+                {rememberRow}
+              </Sheet>
+              <Sheet mt={12}>
+                <Field first label="No signal? Type the code the app shows" kind="code" complete="one-time-code" value={form.code ?? ''} onChange={set('code')} onSubmit={() => submit('mfa_app', { code: form.code, remember_device: remember })} />
+                <LinkRow label="Ask the app again" onPress={() => submit('resend')} />
+                {others(step.alternatives, false)}
+              </Sheet>
+              {canHoldKey() ? (
+                <Sheet mt={12}>
+                  <Row first left={<IconTile name="phone" />} title="Open the phone’s side" sub="In this demo the same browser plays the phone" right={chevron} onPress={() => router.push('/idp-approve')} />
+                </Sheet>
+              ) : null}
+            </>
+          ),
+          actions: form.code ? <Button primary label="Continue" busy={busy} onPress={() => submit('mfa_app', { code: form.code, remember_device: remember })} /> : undefined,
+        };
+      case 'setup_app':
+        return {
+          title: 'Use this phone',
+          lead: 'It answers instead of a text message.',
+          body: (
+            <>
+              <Intro>When you sign in somewhere, the sign-in screen shows a number and this app asks you to tap it. There is no code to type and nothing is texted to you.</Intro>
+              <Sheet mt={16}>
+                <Fact first label="It never leaves it, and proves it is this phone" value="A key is made on this phone" />
+                <Fact label="The app shows a code to type instead" value="Works with no signal" />
+                <Fact label="Nobody gets in, and you are told to change your password" value="If it wasn’t you, tap No" />
+              </Sheet>
+              {canHoldKey() ? null : <Note>This build cannot hold a key, so the method cannot be added here. Use the browser build.</Note>}
+              <Sheet mt={12}>
+                <LinkRow first label="Choose a different method" onPress={() => submit('back')} />
+              </Sheet>
+            </>
+          ),
+          actions: canHoldKey() ? (
+            <Button
+              primary
+              label="Use this phone"
+              busy={busy}
+              onPress={() =>
+                run(async () => {
+                  const next = await idp.submit('setup_app', await beginPhone(step.challenge, Platform.OS === 'web' ? 'this browser' : 'this phone'));
+                  if (next.step.kind === 'complete' && next.step.device_id) await finishPhone(next.step.device_id, step.server_key);
+                  return next;
+                })
+              }
+            />
+          ) : undefined,
         };
       case 'mfa_sms':
         return {
@@ -330,7 +415,7 @@ export default function Idp() {
             <>
               <Sheet mt={16}>
                 {step.methods
-                  .filter((m) => m.method !== 'webauthn' || passkeysAvailable())
+                  .filter((m) => (m.method !== 'webauthn' || passkeysAvailable()) && (m.method !== 'app' || canHoldKey()))
                   .map((m, i) => (
                     <Row
                       key={m.method}

@@ -4,10 +4,11 @@ import { View } from 'react-native';
 
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
-import { Heading, Intro, Note, Sheet, Status, Txt } from '../components/ui';
+import { chevron, Heading, IconTile, Intro, Note, Row, Sheet, Status, Txt } from '../components/ui';
 import { idp, IdpError, keep, type Account } from '../idp/client';
 import { MockInbox } from '../idp/mock-inbox';
 import { Fact, Field, LinkRow, Problem, TextTap } from '../idp/parts';
+import { forget as forgetPhone } from '../idp/phone';
 import { C, type } from '../theme';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -111,14 +112,28 @@ export default function IdpAccount() {
       {pending ? <MockInbox want="message" to={pending} watch={pending} onUse={set('code')} /> : null}
 
       <Heading>Sign-in methods</Heading>
+      {account.move_off_text_messages ? (
+        <Sheet style={{ marginBottom: 8 }}>
+          <Row first minHeight={66} left={<IconTile name="phone" />} title="Stop relying on text messages" sub="Add the Login.gov app. It asks you instead of texting a code." right={chevron} onPress={() => run(async () => void (await idp.addAuthenticator()), () => router.replace('/idp'))} />
+        </Sheet>
+      ) : null}
+      {account.authenticators.some((a) => a.method === 'app') ? (
+        <Sheet style={{ marginBottom: 8 }}>
+          <Row first minHeight={66} left={<IconTile name="phone" />} title="Sign-in requests" sub="Answer a request, or get a code with no signal" right={chevron} onPress={() => router.push('/idp-approve')} />
+        </Sheet>
+      ) : null}
       <Sheet>
         {account.authenticators.map((a, i) => (
           <Fact
             key={a.id}
             first={i === 0}
-            label={a.phishing_resistant ? 'Can’t be phished' : a.method === 'sms' ? 'Easiest to intercept' : a.method === 'backup_code' ? 'Each works once' : 'A code you type'}
+            label={a.phishing_resistant ? 'Can’t be phished' : a.method === 'sms' ? 'Easiest to intercept' : a.method === 'app' ? 'You tap a number. Nothing is texted' : a.method === 'backup_code' ? 'Each works once' : 'A code you type'}
             value={a.label}
-            right={<TextTap label="Remove" says={`Remove ${a.label}`} color={C.red} onPress={() => run(() => idp.removeAuthenticator(a.id))} />}
+            right={<TextTap label="Remove" says={`Remove ${a.label}`} color={C.red} onPress={() => run(async () => {
+              const next = await idp.removeAuthenticator(a.id);
+              if (a.method === 'app') await forgetPhone();
+              return next;
+            })} />}
           />
         ))}
         <LinkRow label="Add a sign-in method" onPress={() => run(async () => void (await idp.addAuthenticator()), () => router.replace('/idp'))} />

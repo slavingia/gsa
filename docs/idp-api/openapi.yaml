@@ -400,6 +400,31 @@ paths:
       responses:
         '302': { description: To the registered return address, or to the front end. }
 
+  /api/v1/app/approvals/pending:
+    post:
+      tags: [app]
+      summary: What this phone is being asked
+      description: Answered only for a request signed by the phone's key, with `at` higher than the last one it used. Each entry has three numbers and does not say which is right.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [device_id, at, signature], properties: { device_id: { type: string }, at: { type: integer, description: 'Rises with every request; the phone uses its clock, which need not be right' }, signature: { type: string, description: 'Over "login-app pending\n" + device_id + "\n" + at' } } }
+      responses:
+        '200': { description: 'approvals: id, nonce, choices, asked_at, expires_in and the account with its email masked.' }
+        '401': { description: Not this account's phone. }
+  /api/v1/app/approvals/{id}:
+    post:
+      tags: [app]
+      summary: The phone's answer
+      description: approve with the number chosen, or deny. A wrong number is a denial. One answer per request.
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [device_id, decision, signature], properties: { device_id: { type: string }, decision: { enum: [approve, deny] }, number: { type: string }, signature: { type: string, description: 'Over "login-app answer\n" + id + "\n" + nonce + "\n" + decision + "\n" + number' } } }
+      responses:
+        '200': { description: 'state: approved or denied.' }
+        '404': { description: Answered already, or run out. }
   /mock/inbox:
     get:
       tags: [mock]
@@ -552,6 +577,18 @@ components:
           x-mock: built
           x-output: { alternatives: 'Authenticator[]', can_remember_device: boolean }
           x-input: { code: string, remember_device: boolean }
+        mfa_app:
+          x-replaces: []
+          x-mock: built
+          description: The app on the person's phone is asked. Submit with no input to learn whether it has answered; the same step comes back while it has not. Or submit the code the app shows with no signal. See app-approval.md.
+          x-output: { number: two digits shown on the sign-in screen, device: string, expires_in: seconds, alternatives: 'Authenticator[]', can_remember_device: boolean }
+          x-input: { code: optional string, remember_device: boolean }
+        setup_app:
+          x-replaces: []
+          x-mock: built
+          description: The phone registers a signing key and a key-agreement key it made, and signs the challenge. The completed step carries device_id.
+          x-output: { challenge: string, server_key: JWK }
+          x-input: { name: string, signing_key: JWK, agreement_key: JWK, signature: 'base64url ECDSA P-256 over "login-app enrol\n" + challenge' }
         mfa_sms:
           x-replaces: [two_factor_authentication/otp_verification, users/two_factor_authentication]
           x-mock: built
