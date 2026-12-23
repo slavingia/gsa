@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { FEATURES, featuresIn } from './features';
+import { FLAGS } from './flags';
+import { SCENARIOS } from './scenarios';
+
+test('every feature is off in both apps until something turns it on', () => {
+  for (const feature of FEATURES) assert.deepEqual(FLAGS[feature], { concept: false, production: false }, feature);
+});
+
+test('a link names the features it wants, and nothing else', () => {
+  assert.deepEqual(featuresIn(null), []);
+  assert.deepEqual(featuresIn(''), []);
+  assert.deepEqual(featuresIn('sealedFacts, lifeEvents'), ['lifeEvents', 'sealedFacts']);
+  assert.deepEqual(featuresIn('wallet,constructor,passkey'), []);
+  assert.deepEqual(featuresIn('all'), [...FEATURES]);
+});
+
+test('every feature has a start that shows it, and the starts that came before use none', () => {
+  for (const feature of FEATURES) assert.ok(SCENARIOS.some((s) => s.features?.includes(feature)), feature);
+  for (const id of ['first', 'trump', 'verified', 'renewal', 'mismatch', 'tow', 'income', 'refund', 'records', 'notices', 'api', 'casey', 'casey-verified', 'ana', 'ana-verified']) {
+    const start = SCENARIOS.find((s) => s.id === id);
+    assert.ok(start && !start.features, id);
+  }
+});

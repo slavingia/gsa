@@ -6,7 +6,7 @@ import { chevron, Heading, IconTile, Intro, Row, Sheet, type IconName } from '..
 import { CARDS, type Copyable } from '../../data';
 import { openRequest } from '../../records/directory';
 import { available } from '../../verifier/channel';
-import { useAsks, usePersona, useRecordRequests, useReview, useWallet } from '../../store';
+import { useAsks, usePersona, useRecordRequests, useFeature, useReview, useWallet } from '../../store';
 import { SOURCES } from '../../sealing';
 
 /** Something each card can prove face to face, in the order the rows are listed. */
@@ -22,8 +22,15 @@ const PROVE: { card: Exclude<Copyable, 'person'>; icon: IconName; title: string;
 
 function Benefits() {
   const found = useReview();
+  const lifeEvents = useFeature('lifeEvents');
   const finder = (first: boolean) => <Row first={first} minHeight={68} left={<IconTile name="heart" />} title="Find benefits" sub="By what happened in your life, across agencies." right={chevron} onPress={() => router.push('/benefits')} />;
-  if (!found) return <Sheet>{finder(true)}</Sheet>;
+  if (!found) {
+    return (
+      <Sheet>
+        {lifeEvents ? finder(true) : <Row first minHeight={68} left={<IconTile name="health" />} title="No reviews due" sub="A state’s benefit review appears here." />}
+      </Sheet>
+    );
+  }
   const { renewal: { status }, review } = found;
   const open = status === 'due' || status === 'declined';
   const sub = status === 'due' ? `Due ${review.due}. Review and approve.`
@@ -33,7 +40,7 @@ function Benefits() {
   return (
     <Sheet>
       <Row first minHeight={68} left={<Mark name="dws" />} title={open ? 'Utah Medicaid review' : 'Utah Medicaid'} sub={sub} right={chevron} onPress={() => router.push(open ? '/renewal' : '/medicaid')} />
-      {finder(false)}
+      {lifeEvents ? finder(false) : null}
     </Sheet>
   );
 }
@@ -41,6 +48,8 @@ function Benefits() {
 export default function Share() {
   const { order, files, sealedFacts } = useWallet();
   const sealed = Object.values(sealedFacts);
+  const proofs = useFeature('yourProofs');
+  const asking = useFeature('verifySomeone') && available;
   const asks = useAsks();
   const records = useRecordRequests();
   const requests = records.map((plan) => ({
@@ -76,9 +85,11 @@ export default function Share() {
       ) : null}
       <Heading>Benefits</Heading>
       <Benefits />
-      <Sheet mt={10}>
-        <Row first minHeight={68} left={<IconTile name="qr" />} title="Your proofs" sub="Income and benefits, ready as one code." right={chevron} onPress={() => router.push('/proofs')} />
-      </Sheet>
+      {proofs ? (
+        <Sheet mt={10}>
+          <Row first minHeight={68} left={<IconTile name="qr" />} title="Your proofs" sub="Income and benefits, ready as one code." right={chevron} onPress={() => router.push('/proofs')} />
+        </Sheet>
+      ) : null}
       <Heading>{inbox.length ? `Requests · ${inbox.length}` : 'Requests'}</Heading>
       <Sheet>
         {inbox.length === 0 ? <Row first minHeight={68} left={<IconTile name="check" />} title="No open requests" sub="Agencies and apps that ask will appear here." /> : null}
@@ -100,8 +111,8 @@ export default function Share() {
       </Sheet>
       <Heading>Other people</Heading>
       <Sheet>
-        {available ? <Row first minHeight={68} left={<IconTile name="verify" />} title="Verify someone" sub="Ask up to four yes-or-no questions." right={chevron} onPress={() => router.push('/verify-someone')} /> : null}
-        <Row first={!available} minHeight={68} left={<IconTile name="person" />} title="Let someone act for you" sub="A spouse, a child or a caregiver." right={chevron} onPress={() => router.push('/delegates')} />
+        {asking ? <Row first minHeight={68} left={<IconTile name="verify" />} title="Verify someone" sub="Ask up to four yes-or-no questions." right={chevron} onPress={() => router.push('/verify-someone')} /> : null}
+        <Row first={!asking} minHeight={68} left={<IconTile name="person" />} title="Let someone act for you" sub="A spouse, a child or a caregiver." right={chevron} onPress={() => router.push('/delegates')} />
       </Sheet>
       <Heading>Other wallets</Heading>
       <Sheet>

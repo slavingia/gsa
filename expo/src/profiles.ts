@@ -38,4 +38,10 @@ export const ABOUT: Record<Flag, string> = {
   sampleAccounts: 'Invented accounts that fill themselves in, and the mock inbox',
   sampleChip: 'The emulated sample passport',
   deepLinks: 'Links from other apps that open a screen',
+  lifeEvents: 'Find benefits by what happened in your life, across agencies',
+  appApproval: 'Answer a sign-in on the phone by tapping a number, in place of a text message',
+  federalCards: 'Make a wallet card from a PIV card or a CAC, and withdraw it when the agency revokes the card',
+  verifySomeone: 'Ask another person up to four yes-or-no questions, or answer theirs',
+  yourProofs: 'Collect proofs from agencies, show them as one code, and scan an office’s poster for what to bring',
+  sealedFacts: 'Seal a figure on the phone, then prove a limit without showing it',
 };

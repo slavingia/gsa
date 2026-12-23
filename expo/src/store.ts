@@ -12,6 +12,8 @@ import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Fil
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 import { incomeAnswer, program, returnStatus, type IncomeProof, type Outcome } from './proof/income';
 import { askForIncome, receiveIncome } from './proof/income-link';
+import { featuresIn, type Feature } from './features';
+import { on } from './flags';
 import { inWords, programFor, type Answer as SealedAnswer, type Fact, type Sealed } from './zk/sealed';
 import { freshSignIn, type SignIn } from './proof/app-link';
 import { returnSignIn } from './proof/simulator';
@@ -82,6 +84,8 @@ export type Handoff = {
 };
 
 type State = {
+  /** What the start or the link turned on. See features.ts. */
+  features: Feature[];
   federal: { level: 1 | 2; on: string; withdrawn: boolean } | null;
   surface: 'irs' | 'accounts' | 'login' | 'wallet' | 'review';
   /** The app that last sent the person to Login.gov. Login.gov's pages name it as the partner. */
@@ -137,6 +141,7 @@ const opener = (id: ScenarioId | null) => (id && scenario(id).opens) || 'irs';
 function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'preset'): State {
   const kept = keep && keep.personaId === personaId ? keep.scenario : null;
   return {
+    features: [...new Set([...linked, ...(chosen.features ?? []), ...(arrivedNeed ? ['yourProofs' as const] : [])])],
     surface: proof === 'preset' ? 'wallet' : opener(kept),
     sender: opener(kept),
     scenario: kept,
@@ -186,6 +191,7 @@ export const arrivedNeed = query?.get('need') ?? null;
 const DEFAULT_NEED = '1.7.1.d.6_3p150_16';
 const start = query?.get('authorization') ? 'api' : query?.get('start') ?? (arrivedProof ? 'desk' : arrivedNeed ? 'need' : null);
 export const namedStart = start !== null || Boolean(process.env.EXPO_PUBLIC_START_AT);
+const linked = featuresIn(query?.get('flags') ?? process.env.EXPO_PUBLIC_FLAGS);
 const connected = query?.has('notify') ?? false;
 let chosen = scenarioFor(start);
 let sequence = 0;
@@ -220,7 +226,7 @@ let receipt: Promise<IncomeProof | Outcome> | undefined;
       Object.hasOwn(PERSONAS, wallet.personaId) && Array.isArray(wallet.sessions) && Array.isArray(wallet.log) &&
       Array.isArray(wallet.children) && wallet.address && Array.isArray(wallet.order) &&
       wallet.order.every((id) => Object.hasOwn(CARDS, id)) && wallet.order.includes('income') === !!(wallet.income?.attribute || wallet.sealed)) {
-    state = { ...wallet, sealedFacts: wallet.sealedFacts ?? {} };
+    state = { ...wallet, features: wallet.features ?? [], sealedFacts: wallet.sealedFacts ?? {} };
     sequence = saved.sequence;
     receipt = received?.result;
   } else if (received) {
@@ -330,6 +336,8 @@ const get = () => state;
 export function useWallet() {
   return useSyncExternalStore(subscribe, get, get);
 }
+
+export const useFeature = (feature: Feature) => useWallet().features.includes(feature) || on(feature);
 
 export function useFamily() {
   const { personaId, children, childNew } = useWallet();

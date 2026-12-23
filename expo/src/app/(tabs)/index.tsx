@@ -24,7 +24,7 @@ import { openRecord } from '../../records/directory';
 import { dateInReview } from '../../records/routes';
 import { lockLine } from '../../notify/inbox';
 import { interrupts } from '../../notify/model';
-import { beginErrand, clearQuestions, dismissReviewAlert, receiveQuestions, seeNotice, takeLanding, useAnswer, useDelegates, usePersona, useReview, useSender, useWallet } from '../../store';
+import { beginErrand, clearQuestions, dismissReviewAlert, receiveQuestions, seeNotice, takeLanding, useAnswer, useDelegates, useFeature, usePersona, useReview, useSender, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 import { available, sampleMark, verificationStart } from '../../verifier/channel';
 import { askFailure, readAsk, readPoster, Scanner, useExpiry } from '../../verifier/code';
@@ -91,6 +91,9 @@ function VerifiedWallet() {
   // wallet is back in view. A new card comes up out of the pocket with the rest.
   const want = `${person.id}-${opening}-${count}`;
   const focused = useIsFocused();
+  const asking = useFeature('verifySomeone');
+  const proofs = useFeature('yourProofs');
+  const canScan = available && (asking || proofs);
   const pending = incoming?.request;
   const [scanning, setScanning] = useState(false);
   const accept = useCallback((request: Request) => {
@@ -149,7 +152,7 @@ function VerifiedWallet() {
       ) : null}
       right={(
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {available ? (
+          {canScan ? (
             <Tap accessibilityRole="button" accessibilityLabel={scanLabel} onPress={scan}>
               <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="qr" size={22} color="#FFFFFF" />

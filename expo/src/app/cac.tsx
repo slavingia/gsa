@@ -9,7 +9,7 @@ import { Screen } from '../components/screen';
 import { chevron, Heading, Row, Sheet, Status } from '../components/ui';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
-import { removeFederal, show, useAnswer, useFederal, usePersona } from '../store';
+import { removeFederal, show, useAnswer, useFeature, useFederal, usePersona } from '../store';
 import { C } from '../theme';
 
 /**
@@ -21,6 +21,7 @@ export default function Cac() {
   const answer = useAnswer('ktn');
   const short = useShort();
   const { federal } = useFederal();
+  const federalCards = useFeature('federalCards');
   useEffect(() => {
     if (!federal) closeFlow();
   }, [federal]);
@@ -64,7 +65,7 @@ export default function Cac() {
         <Row first minHeight={58} title="Your name and photo" sub="As on your ID" right={<Status>Shown</Status>} />
         <Row minHeight={58} title="Date of birth" sub="To match your boarding pass" right={<Status>Shown</Status>} />
         <Row minHeight={58} title="DoD ID number" sub="Off unless they ask" right={<Toggle label="Show my DoD ID number" value={number} onChange={setNumber} />} />
-        {short && !answer ? null : <Row minHeight={58} title="Anywhere else" sub="A code that says only that you serve" label="Anywhere else. Show a code that says only that you serve." right={chevron} onPress={serving} />}
+        {!federalCards || (short && !answer) ? null : <Row minHeight={58} title="Anywhere else" sub="A code that says only that you serve" label="Anywhere else. Show a code that says only that you serve." right={chevron} onPress={serving} />}
         {answer ? <Row title="Airline request" sub={answer === 'Declined' ? 'Nothing shared.' : 'Traveler number shared for this booking.'} right={<Status>{answer}</Status>} /> : null}
       </Sheet>
     </Screen>

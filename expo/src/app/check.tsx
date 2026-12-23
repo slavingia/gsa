@@ -176,7 +176,7 @@ export default function Check() {
           </View>
         )}
       </Sheet>
-      {left && kept && signature === 'verified' ? <Note>Not sent: {kept}.</Note> : null}
+      {left && kept && (!federal || signature === 'verified') ? <Note>Not sent: {kept}.</Note> : null}
       {left && showing.signed === 'marriage' && signature === 'verified' ? <Note>{`The reader checked the signature without contacting the ${by}.`}</Note> : null}
       {left && federal && signature === 'verified' ? <Note>The reader checked the issuer’s signature, this phone’s key and the issuer’s list of withdrawn cards.</Note> : null}
     </Screen>

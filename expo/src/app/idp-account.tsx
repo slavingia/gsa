@@ -9,11 +9,13 @@ import { idp, IdpError, keep, type Account } from '../idp/client';
 import { MockInbox } from '../idp/mock-inbox';
 import { Fact, Field, LinkRow, Problem, TextTap } from '../idp/parts';
 import { forget as forgetPhone } from '../idp/phone';
+import { useFeature } from '../store';
 import { C, type } from '../theme';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export default function IdpAccount() {
+  const approving = useFeature('appApproval');
   const router = useRouter();
   const [account, setAccount] = useState<Account | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'signed-out' | 'down'>(idp.signedIn() ? 'loading' : 'signed-out');
@@ -112,12 +114,12 @@ export default function IdpAccount() {
       {pending ? <MockInbox want="message" to={pending} watch={pending} onUse={set('code')} /> : null}
 
       <Heading>Sign-in methods</Heading>
-      {account.move_off_text_messages ? (
+      {approving && account.move_off_text_messages ? (
         <Sheet style={{ marginBottom: 8 }}>
           <Row first minHeight={66} left={<IconTile name="phone" />} title="Stop relying on text messages" sub="Add the Login.gov app. It asks you instead of texting a code." right={chevron} onPress={() => run(async () => void (await idp.addAuthenticator()), () => router.replace('/idp'))} />
         </Sheet>
       ) : null}
-      {account.authenticators.some((a) => a.method === 'app') ? (
+      {approving && account.authenticators.some((a) => a.method === 'app') ? (
         <Sheet style={{ marginBottom: 8 }}>
           <Row first minHeight={66} left={<IconTile name="phone" />} title="Sign-in requests" sub="Answer a request, or get a code with no signal" right={chevron} onPress={() => router.push('/idp-approve')} />
         </Sheet>

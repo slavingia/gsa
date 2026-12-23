@@ -1,8 +1,8 @@
-# The Login app
+# The Login.gov app
 
-See what each agency has on file. Prove something about yourself, or verify someone else with a few yes-or-no questions. Each state and agency stays the authority for its own records. You decide which answers to share.
+See what each agency has on file and download your own copy. When an agency asks for information, review the request, narrow it or decline. Share a personal copy through your phone’s share sheet. Login.gov would verify who you are without keeping the records. You can also prove one thing about yourself, or check someone else with a few yes-or-no questions.
 
-This is a personal concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples. The request and reply in **Verify someone** use scannable QR codes.
+This is a personal concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples. The codes in **Verify someone**, **Your proofs** and the sealed facts can be scanned. The rest cannot.
 
 - [Read the write-up](https://slavingia.github.io/gsa/)
 - [Open the prototype](https://slavingia.github.io/gsa/prototype/)
@@ -14,8 +14,8 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 Open [the office’s poster link](https://slavingia.github.io/gsa/prototype/?start=need-clip) as a phone with none of the apps, or [with the apps installed](https://slavingia.github.io/gsa/prototype/?start=need).
 
 1. The office prints one small QR code per program. It is a plain link, 66 characters at most, that names the program and the facts it checks. It holds nothing about anyone.
-2. If every fact comes from one agency with its own app, that app makes the proof. If they span agencies, the Login app keeps a checklist.
-3. For each agency the Login app opens that agency’s own app. The person approves once there, the app returns signed facts, and Login verifies them and moves on.
+2. If every fact comes from one agency with its own app, that app makes the proof. If they span agencies, the Login.gov app keeps a checklist.
+3. For each agency the Login.gov app opens that agency’s own app. The person approves once there, the app returns signed facts, and Login verifies them and moves on.
 4. Without the apps, the same links open App Clips on iPhone. Android has no equivalent since Google ended Play Instant, so asking through a Login.gov sign-in stays on every row.
 5. Ready leads to the same one code or link, checked by the same web page.
 
@@ -108,6 +108,7 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Jordan Rivera | Notifications from three agencies | [`notices`](https://slavingia.github.io/gsa/prototype/?start=notices) | The inbox, with a notice from the IRS arriving. [The design and the service behind it](docs/notifications/README.md). |
 | Jordan Rivera | Benefits after a life event | [`benefits`](https://slavingia.github.io/gsa/prototype/?start=benefits) | Find benefits: a life event, questions asked once, and one list across agencies, using the rules USA.gov’s benefit finder published. [Sources](.github/pr/verify/SOURCES.md#finding-benefits-by-life-event). |
 | Jordan Rivera | Sign in against the API | [`api`](https://slavingia.github.io/gsa/prototype/?start=api) | Typed sign-in screens. They need the mock API running on your computer, and say so when it is not. See [the sign-in API](#the-sign-in-api). |
+| Jordan Rivera | Approve a sign-in on your phone | [`approve`](https://slavingia.github.io/gsa/prototype/?start=approve) | The same sign-in screens, with the app as a second step in place of a text message. It needs the mock API too. |
 | Jordan Rivera | Add a PIV card | [`piv`](https://slavingia.github.io/gsa/prototype/?start=piv) | The card is read and checked, the PIN is optional, and a Federal employee card lands in the wallet. [What is real, the standards and the open questions](docs/piv/README.md). |
 | Jordan Rivera | A PIV card that needs a reader | [`piv-reader`](https://slavingia.github.io/gsa/prototype/?start=piv-reader) | The same, with a card that takes no PIN over the air |
 | Jordan Rivera | A PIV card the agency revoked | [`piv-revoked`](https://slavingia.github.io/gsa/prototype/?start=piv-revoked) | The wallet card, withdrawn. A checker is told no. |
@@ -134,7 +135,22 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Ana Lima | No Social Security number | [`ana`](https://slavingia.github.io/gsa/prototype/?start=ana) | IRS sign-in, not verified. Other ways to verify leads to a passport chip and the IRS’s record of a taxpayer ID. |
 | Ana Lima | Verified with a taxpayer ID | [`ana-verified`](https://slavingia.github.io/gsa/prototype/?start=ana-verified) | The wallet |
 
-The Pages links show these starts once this branch is published. Continue with Login.gov on the IRS page opens the Login app. The prototype acts the face check without reading a face.
+Some of these ideas are behind a flag, so the wallet stays as it was until you ask for one. Choosing a start turns on the flag it needs. A link can too: [`?flags=all`](https://slavingia.github.io/gsa/prototype/?start=verified&flags=all), or names with commas between them.
+
+| Flag | What it adds | Starts |
+| --- | --- | --- |
+| `lifeEvents` | Find benefits, under Share | `benefits` |
+| `appApproval` | The app as a second step when signing in | `approve` |
+| `federalCards` | Cards made from a PIV card or a CAC | `piv`, `piv-reader`, `piv-revoked`, `cac` |
+| `verifySomeone` | Ask and answer yes-or-no questions | `ask`, `ask-senior`, `ask-property`, `ask-phone`, `answer`, `answer-no`, `rosa-verified` |
+| `yourProofs` | Collect proofs, and read an office’s poster | `ready`, `need`, `need-clip`, `need-jordan`, `need-casey`, `desk`, `rosa-verified` |
+| `sealedFacts` | Prove a limit without sharing the figure | `sealed`, `sealed-over`, `sealed-va`, `sealed-medicare`, `sealed-utah`, `sealed-ssa`, `checker` |
+
+Two of them answer the same question in different ways. `sealedFacts` uses a curve federal standards approve, and each seal answers once. `yourProofs` uses BBS signatures, which can be shown any number of times and which those standards don’t approve.
+
+The plain **Login** app has its own flags in `expo/src/flags.ts`. The Amazon Rekognition face check there is for testing, and stays off unless a build sets `EXPO_PUBLIC_LOGIN_FACE_LIVENESS=rekognition`.
+
+The Pages links show these starts once this branch is published. Continue with Login.gov on the IRS page opens the Login.gov app, the phone checks your face, and Login.gov takes it from there. The face check is acted: it reads nothing.
 
 Utah’s [State-Endorsed Digital Identity program](https://sedi.utah.gov/what-is-sedi/) is law, but [Utah had not issued one to residents](https://sedi.utah.gov/faq/) when this was written, and [the mobile driver license program ends January 1, 2027](https://dld.utah.gov/utah-mdl/). The sign-in imagines a resident who holds one. Utah has not chosen a credential format. The prototype models an ISO mobile document. The Utah, IRS, TSA and CBP interactions here are proposals. [See the sources and the assumptions behind the screens](.github/pr/verify/SOURCES.md).
 
@@ -301,7 +317,7 @@ Start at `/prototype/?start=renewal`. Utah has not agreed to any of this. The ca
 - **An ID check you already passed.** Open `/prototype/?start=trump`. Jordan has claimed Mia’s Trump Account in Treasury’s app, which checked a photo ID and a selfie. Press **Add to Login.gov**, read the four things Trump Accounts would send, and press **Agree and verify**. The browser checks a signature made with a test key. Jordan is verified with no second ID check, Mia’s account is in **Family**, and **IRS** on the result signs in with one more tap. **Verify another way** stays on both steps and still brings the account. Treasury and Login.gov have no such exchange, and nothing public says the app’s check has been assessed at Login.gov’s level. [See what was found and what is assumed](.github/pr/verify/SOURCES.md#a-claimed-trump-account-added-to-logingov).
 - **Your cards.** Drag a card to another slot or use **Arrange cards** under your initials. Tap the big card to compare addresses and confirm a move by letter. Use the round button on a license to make a phone copy. Withdraw it in Activity.
 - **An instant payment.** Open Jordan’s **Tax refund**, choose savings at Wells Fargo and approve the $1,284 deposit. The IRS, Treasury’s Fiscal Service and the bank answer in turn. Reopen the card for a receipt. If you started at the IRS, **Activity → Open IRS** shows the new refund status after sign-in. Casey’s example is $640. No money moves.
-- **Family and sharing.** In **Family**, claim Mia’s Trump Account or add Leo. From **Add**, check for a parks pass or choose what Alex may do at VA. In **Share**, try the tax preparer’s request with the optional record off. End access in **Activity** and try Undo. Ending an IRS session is final.
+- **Family and sharing.** In **Family**, claim Mia’s Trump Account or add Leo. From **Add a credential or relationship**, check for a parks pass or choose what Alex may do at VA. In **Share**, try the tax preparer’s request with the optional record off. End access in **Activity** and try Undo. Ending an IRS session is final.
 - **Reset.** Press your initials and choose **Replay the opening** to see the cards settle. **Start this wallet over** restores the current person’s original verified wallet with an unclaimed refund. **Start unverified** returns to the IRS and clears the proof and sessions. Both preserve sound and haptic settings. Reloading starts from the URL.
 
 ### Records
@@ -339,9 +355,9 @@ Start with Jordan Rivera again.
 5. Back in Wallet, press the big card and move your finger. It leans toward the touch. Tap it to see a current address kept apart from the one on the ID. Press "Change your current address", send the letter, then confirm it.
 6. Go back and tap Family. Press Claim on Mia's Trump Account and approve. Each agency answers in turn, the seal lands, and the account turns Active. Press "Add a child" and agree to check the records. Three agencies answer and two agree. Add Leo to Family, press "See your family" and go back to Wallet.
 7. Tap Tax refund. In this sample the IRS owes Jordan $1,284. Look at the Verified payee card, choose savings at Wells Fargo and approve. Watch the IRS, Treasury’s Fiscal Service and the bank answer in turn. Tap Done and open the card again for the receipt. Go back and open Activity to see the deposit.
-8. From Wallet, press "Add", then "A card from an agency". The Park Service has a free pass for a veteran. Add it, go back, and watch it come up in the pocket and catch the light.
+8. From Wallet, press "Add a credential or relationship", then "A card from an agency". The Park Service has a free pass for a veteran. Add it, go back, and watch it come up in the pocket and catch the light.
 9. Open Share. Tap the car rental request to see exactly which driving details it asks for. Decline and check the decision in Activity.
-10. From Wallet, press "Add", then "Someone to act for you". Choose what Alex may do and for how long. Ask Alex to accept. In this example Alex accepts right away. Press Done.
+10. From Wallet, press "Add a credential or relationship", then "Someone to act for you". Choose what Alex may do and for how long. Ask Alex to accept. In this example Alex accepts right away. Press Done.
 11. Press your initials in Wallet and switch to Casey Morgan. Close Account. Casey has a $640 refund to try and no Family card until you add a child. Tap the Common Access Card, show it at a checkpoint, press Done and share the traveler number with an airline.
 12. Return to Wallet and press your initials. “Start this wallet over” restores the current person’s cards, requests and activity, including the unclaimed refund. Sound and haptic settings stay as you set them.
 

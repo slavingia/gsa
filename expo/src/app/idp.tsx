@@ -14,6 +14,7 @@ import { begin as beginPhone, canHoldKey, finish as finishPhone } from '../idp/p
 import { SAMPLE_ACCOUNTS, TYPED } from '../idp/samples';
 import { createPasskey, passkeysAvailable, answerWithPasskey } from '../idp/webauthn';
 import { askOnline } from '../online';
+import { useFeature } from '../store';
 import { C, type } from '../theme';
 
 type View_ = { title: string; lead: string; body: ReactNode; actions?: ReactNode };
@@ -40,6 +41,7 @@ function leave(url: string) {
 }
 
 export default function Idp() {
+  const approving = useFeature('appApproval');
   const router = useRouter();
   const [state, setState] = useState<'checking' | 'down' | 'ready'>('checking');
   const [flow, setFlow] = useState<Flow | null>(null);
@@ -415,7 +417,7 @@ export default function Idp() {
             <>
               <Sheet mt={16}>
                 {step.methods
-                  .filter((m) => (m.method !== 'webauthn' || passkeysAvailable()) && (m.method !== 'app' || canHoldKey()))
+                  .filter((m) => (m.method !== 'webauthn' || passkeysAvailable()) && (m.method !== 'app' || (approving && canHoldKey())))
                   .map((m, i) => (
                     <Row
                       key={m.method}
