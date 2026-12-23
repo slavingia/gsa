@@ -160,6 +160,7 @@ function Routes() {
         <Stack.Protected guard={personaId === 'jordan'}>
           <Stack.Screen name="verify" options={{ title: 'Wallet', animation: 'none' }} />
           <Stack.Screen name="fields" options={{ title: 'Data fields' }} />
+          <Stack.Screen name="vouch-check" options={{ title: 'Login.gov identity check' }} />
         </Stack.Protected>
         <Stack.Screen name="ways" options={{ title: 'Other ways to verify' }} />
         <Stack.Screen name="itin" options={{ title: 'Verify without an SSN', animation: sheet }} />
@@ -216,6 +217,7 @@ function Routes() {
         <Stack.Screen name="notification-settings" options={{ title: 'Notification settings' }} />
         <Stack.Screen name="notification-report" options={{ title: 'Report a notification', animation: sheet }} />
         <Stack.Protected guard={personaId === 'jordan'}>
+          <Stack.Screen name="vouch-done" options={{ title: 'You are verified', animation: result }} />
           <Stack.Screen name="marriage" options={{ title: 'Marriage' }} />
           <Stack.Screen name="tow" options={{ title: 'Release request', animation: sheet }} />
           <Stack.Screen name="renewal" options={{ title: 'Medicaid review', animation: sheet }} />

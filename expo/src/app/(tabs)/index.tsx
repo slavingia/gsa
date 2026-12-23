@@ -6,9 +6,11 @@ import { FullCard } from '../../components/cards';
 import { geometry } from '../../components/faces/geometry';
 import { Avatar, Button, Glass } from '../../components/glass';
 import { Tap } from '../../components/motion';
+import { Accounts } from '../../components/portal/accounts';
 import { IRS } from '../../components/portal/irs';
 import { BackToIrs, openRealIrs, useRealIrs } from '../../components/portal/real-irs';
 import { Notification, Review } from '../../components/portal/review';
+import { Vouch } from '../../components/portal/vouch';
 import { Screen } from '../../components/screen';
 import { Start } from '../../components/start';
 import { PeekStack } from '../../components/stack';
@@ -21,15 +23,19 @@ import { openRecord } from '../../records/directory';
 import { dateInReview } from '../../records/routes';
 import { lockLine } from '../../notify/inbox';
 import { interrupts } from '../../notify/model';
-import { dismissReviewAlert, seeNotice, takeLanding, useAnswer, useDelegates, usePersona, useReview, useWallet } from '../../store';
+import { dismissReviewAlert, seeNotice, takeLanding, useAnswer, useDelegates, usePersona, useReview, useSender, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 
 export default function Wallet() {
   const { surface, sessions, proof } = useWallet();
   const { start } = useLocalSearchParams<{ start?: string }>();
   const realIrs = useRealIrs();
+  const sender = useSender();
   if (surface === 'wallet' && start === 'income') return <Redirect href="/income-request" />;
   if (surface === 'wallet') return <VerifiedWallet />;
+  // Someone who starts in the Trump Accounts app is offered Treasury's ID check by Login.gov, not the IRS sign-in.
+  if (surface === 'accounts' && !proof) return <Accounts />;
+  if (surface === 'login' && sender === 'accounts' && !proof) return <Vouch />;
   // With the real IRS app on the phone, its pages are never imitated here: an unverified person starts at
   // Login.gov, and a verified one is handed to the IRS app.
   if (realIrs === undefined) return null;
