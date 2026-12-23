@@ -49,7 +49,7 @@ export type Showing = {
 
 export const CODE_SECONDS = 60;
 
-export type Proof = 'utah' | 'itin' | Method;
+export type Proof = 'utah' | 'itin' | 'treasury' | Method;
 
 export type Session = {
   id: number;
@@ -73,7 +73,9 @@ export type Handoff = {
 };
 
 type State = {
-  surface: 'irs' | 'login' | 'wallet' | 'review';
+  surface: 'irs' | 'accounts' | 'login' | 'wallet' | 'review';
+  /** The app that last sent the person to Login.gov. Login.gov's pages name it as the partner. */
+  sender: 'irs' | 'accounts';
   scenario: ScenarioId | null;
   handoff: Handoff | null;
   sessions: Session[];
@@ -108,10 +110,15 @@ type State = {
   opening: number;
 };
 
+/** The app an unverified person starts in: the IRS site, or the Trump Accounts app for a start that opens there. */
+const opener = (id: ScenarioId | null) => (id && scenario(id).opens) || 'irs';
+
 function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'preset'): State {
+  const kept = keep && keep.personaId === personaId ? keep.scenario : null;
   return {
-    surface: proof === 'preset' ? 'wallet' : 'irs',
-    scenario: keep && keep.personaId === personaId ? keep.scenario : null,
+    surface: proof === 'preset' ? 'wallet' : opener(kept),
+    sender: opener(kept),
+    scenario: kept,
     handoff: null,
     sessions: [],
     proof,
@@ -152,7 +159,8 @@ let landing = chosen.lands && chosen.id !== 'income' ? chosen.lands : null;
 
 function begin(to: Scenario, keep?: State): State {
   chosen = to;
-  return { ...fresh(to.person, keep, to.verified ? 'preset' : null), scenario: to.id };
+  const from = opener(to.id);
+  return { ...fresh(to.person, keep, to.verified ? 'preset' : null), scenario: to.id, surface: to.verified ? 'wallet' : from, sender: from };
 }
 
 export function chooseScenario(id: ScenarioId) {
@@ -291,15 +299,31 @@ export function openPreset() {
   set(fresh(state.personaId, state));
 }
 
+const PROVED: Record<Exclude<Proof, Method>, string> = {
+  utah: 'Utah digital identity · signature checked',
+  itin: 'Passport chip, face, taxpayer ID on record',
+  treasury: 'Trump Accounts ID check · Treasury’s signature checked',
+};
+
 export function finishVerification(proof: Proof) {
   if (state.proof || (proof === 'utah' && state.personaId !== 'jordan')) return;
   const wallet = fresh(state.personaId, state, proof);
+  // Someone who came from the Trump Accounts app was adding an account, not signing in to the IRS. They land in
+  // the wallet with no IRS session, and the account they claimed there comes with them however they verified.
+  const pushed = state.sender === 'accounts';
+  if (proof === 'treasury' && !pushed) return;
+  const child = pushed ? wallet.children.find((c) => c.trump === 'claim') : undefined;
+  const account: LogEntry[] = child ? [{
+    id: 'pushed', request: 'claim', icon: 'bank', title: 'Trump Accounts', status: 'Shared',
+    what: `${child.first}’s account, claimed there and added here`, meta: 'Treasury to Login.gov · today',
+  }] : [];
   set({
     ...wallet,
-    sessions: [newSession('verified')],
-    log: [{
+    surface: pushed ? 'wallet' : 'irs',
+    sessions: pushed ? [] : [newSession('verified')],
+    log: [...account, {
       id: 'proof', icon: 'id', title: 'Identity verified', status: 'Verified',
-      what: proof === 'utah' ? 'Utah digital identity · signature checked' : proof === 'itin' ? 'Passport chip, face, taxpayer ID on record' : options[proof].title, meta: 'Login.gov · IAL2 · today',
+      what: proof === 'utah' || proof === 'itin' || proof === 'treasury' ? PROVED[proof] : options[proof].title, meta: 'Login.gov · IAL2 · today',
     }, ...wallet.log],
   });
 }
@@ -341,11 +365,13 @@ function newSession(confirmation: Session['confirmation']): Session {
 }
 
 export function continueWithLogin() {
-  if (state.surface !== 'irs' || state.handoff || state.sessions.some((s) => !s.ended)) return;
-  const handoff: Handoff = { step: 'opening' };
-  if (Platform.OS !== 'web') set({ ...state, handoff });
-  else if (state.proof) set({ ...state, handoff, sessions: [newSession('pending'), ...state.sessions] });
-  else set({ ...state, handoff, surface: 'login' });
+  // The Trump Accounts app hands over the same way, and only someone who is not verified yet starts there.
+  const accounts = state.surface === 'accounts' && !state.proof;
+  if ((state.surface !== 'irs' && !accounts) || state.handoff || state.sessions.some((s) => !s.ended)) return;
+  const next: State = { ...state, handoff: { step: 'opening' }, sender: accounts ? 'accounts' : 'irs' };
+  if (Platform.OS !== 'web') set(next);
+  else if (state.proof) set({ ...next, sessions: [newSession('pending'), ...state.sessions] });
+  else set({ ...next, surface: 'login' });
 }
 
 export function beginAppSignIn(request: SignIn | undefined, initial: boolean) {
@@ -355,7 +381,7 @@ export function beginAppSignIn(request: SignIn | undefined, initial: boolean) {
   const wallet = initial || first ? begin(scenario('verified'), state) : state;
   const eligible = wallet.proof && wallet.personaId === 'jordan';
   // Straight to Face ID: the person has just chosen Login.gov in the IRS app, so the wallet skips its splash.
-  set({ ...wallet, handoff: { step: eligible ? 'face' : 'different', request } });
+  set({ ...wallet, sender: 'irs', handoff: { step: eligible ? 'face' : 'different', request } });
 }
 
 export function changeHandoff(current: Handoff, step: Handoff['step'] | null) {
@@ -404,6 +430,18 @@ export async function finishHandoff(current: Handoff, confirm = false) {
 export function goToIRS() {
   set({ ...state, surface: 'irs' });
 }
+
+/** Back to the app that sent an unverified person here, with nothing sent. */
+export function cancelVerification() {
+  if (!state.proof) set({ ...state, surface: state.sender });
+}
+
+/** Which app sent the person here, for the words and the partner mark on Login.gov's pages. */
+export function useSender() {
+  return useWallet().sender;
+}
+
+export const senderNow = () => state.sender;
 
 export function goToWallet() {
   if (state.proof) set({ ...state, surface: 'wallet' });
