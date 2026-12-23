@@ -6,7 +6,9 @@ import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
 import { Heading, Intro, Note, Row, Sheet, Status } from '../components/ui';
 import { feel } from '../feel';
-import { checkPiv, FPKI, PIV_TRUST, readSamplePiv, type PivResult, type Step } from '../piv';
+import { askIssuer, checkPiv, FPKI, PIV_TRUST, readSamplePiv, sampleResponder, SAMPLE_TRUST, type PivResult, type Step } from '../piv';
+import { webHttp } from '../piv/revocation';
+import { useFeature } from '../store';
 import { nfcAvailable, readPivOverNfc } from '../piv/nfc';
 import { C } from '../theme';
 
@@ -24,6 +26,7 @@ const STEP: Record<Step, string> = {
  * screen; elsewhere it reads the sample card with the same reader.
  */
 export default function Piv() {
+  const federal = useFeature('federalCards');
   const [nfc, setNfc] = useState<boolean | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -38,7 +41,9 @@ export default function Piv() {
     setBusy('Hold the card to the phone');
     try {
       const read = await readPivOverNfc((step) => setBusy(STEP[step]));
-      const check = checkPiv(read, PIV_TRUST);
+      if (federal) setBusy('Asking the issuer');
+      const revocation = federal ? await askIssuer(read.certificate, PIV_TRUST, webHttp()) : undefined;
+      const check = checkPiv(read, PIV_TRUST, new Date(), { revocation });
       setResult({ check, real: true, commands: read.commands });
       feel(check.ok ? 'success' : 'end', check.ok ? 'success' : 'warning');
     } catch (e) {
@@ -51,8 +56,9 @@ export default function Piv() {
     setFailed(null);
     setBusy('Reading the sample card');
     try {
-      const { read, result: check } = await readSamplePiv((step) => setBusy(STEP[step]));
-      setResult({ check, real: false, commands: read.commands });
+      const { read } = await readSamplePiv((step) => setBusy(STEP[step]));
+      const revocation = federal ? await askIssuer(read.certificate, SAMPLE_TRUST, sampleResponder().http, new Date(), false) : undefined;
+      setResult({ check: checkPiv(read, SAMPLE_TRUST, new Date(), { revocation }), real: false, commands: read.commands });
       feel('success', 'success');
     } catch {
       setFailed('The sample card could not be read.');
@@ -100,7 +106,7 @@ export default function Piv() {
       }>
       <Intro>
         {nfc
-          ? 'Checks a PIV card or a CAC the way a badge reader at a federal door does. It never asks for the PIN, and nothing is saved or sent.'
+          ? `Checks a PIV card or a CAC the way a badge reader at a federal door does. It never asks for the PIN${federal ? '. The card’s issuer is asked whether it was revoked, and nothing is saved.' : ', and nothing is saved or sent.'}`
           : 'The reader a phone would hold to a PIV card or a CAC, held to a sample card instead. It never asks for the PIN.'}
       </Intro>
       {failed ? <Note>{failed}</Note> : null}
@@ -122,7 +128,7 @@ export default function Piv() {
                 minHeight={58}
                 title={c.title}
                 sub={c.sub}
-                right={c.ok === true ? <Status>Yes</Status> : c.ok === false ? <Status color={C.red}>No</Status> : <Status color={C.ink2}>Not checked</Status>}
+                right={c.ok === true ? <Status>Yes</Status> : c.ok === false ? <Status color={C.red}>No</Status> : <Status color={C.ink2}>{federal ? 'Not settled' : 'Not checked'}</Status>}
               />
             ))}
           </Sheet>

@@ -1,0 +1,1087 @@
+openapi: 3.1.0
+info:
+  title: Login.gov appointments (concept)
+  version: 0.1.0
+  summary: One API for letting one person act for another at any agency, under that agency's own form.
+  description: |
+    A design concept by Sahil Lavingia. It is not an official Login.gov or GSA API and no agency has agreed to it.
+    `delegate/` in this repository implements every operation here. See `docs/delegation/README.md` for the design.
+
+    An agency registers the form it already uses as a template. Two verified people sign under it: the person, and
+    where the form asks for it, the representative. Login.gov then tells the agency, in a signed statement that names
+    both by the pairwise identifiers (`sub`) the agency already holds. The agency records it in its own file, and asks
+    for a short-lived proof each time the representative acts.
+
+    A request is choices from the form. This API refuses free text and refuses to look anyone up.
+
+    When the service runs in demo mode on one computer it has two more routes, `POST /demo/sessions` and
+    `GET /demo/setup`, which sign in as an invented person and hand the pages the invented agencies' keys. They are
+    not part of this API and do not exist without the demo switch.
+servers:
+  - url: http://127.0.0.1:8794
+    description: A local copy started with `node delegate/server.mjs`
+tags:
+  - name: Agency
+    description: Called by an onboarded agency, authenticated with a signed assertion.
+  - name: Person
+    description: Called by the Login.gov app for the person holding the phone, whichever side of an appointment they are on.
+  - name: Public
+paths:
+  /v1/standing:
+    get:
+      tags: [Agency]
+      summary: Whom this agency lists
+      security: [{ agencyAssertion: [] }]
+      responses:
+        '200':
+          description: Every representative the agency lists, for which of its forms and as what.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [listed]
+                properties:
+                  listed:
+                    type: array
+                    items: { $ref: '#/components/schemas/Standing' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /v1/standing/{sub}:
+    parameters:
+      - $ref: '#/components/parameters/sub'
+    put:
+      tags: [Agency]
+      summary: List a representative, or stop listing them
+      description: |
+        The agency says which of its forms this person may be named on, and as what. This is all Login.gov learns of
+        a licence. Sending no forms removes the listing: requests from this person are then refused, and so is proof
+        of acting on appointments already recorded. The appointments themselves stay until someone ends them.
+      security: [{ agencyAssertion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [forms]
+              properties:
+                forms:
+                  type: object
+                  description: A form's id, then one of the designations that form's template offers.
+                  additionalProperties: { type: string }
+                  examples: [{ '2848': enrolled-agent }]
+                organization:
+                  type: [string, 'null']
+                  description: One of the organizations the agency has registered, for a form that appoints an organization.
+      responses:
+        '200':
+          description: The listing as it now stands.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Standing' }
+        '400':
+          description: Refused. `bad_standing`, `unknown_form`, `unknown_designation` or `unknown_organization`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /v1/appointments:
+    get:
+      tags: [Agency]
+      summary: What two people have signed under this agency's forms
+      description: |
+        An appointment appears here once both have signed. A request that is waiting, declined, cancelled or expired
+        never does.
+      security: [{ agencyAssertion: [] }]
+      parameters:
+        - { name: state, in: query, schema: { $ref: '#/components/schemas/AppointmentState' } }
+        - { name: representative, in: query, schema: { $ref: '#/components/schemas/Sub' } }
+        - { name: person, in: query, schema: { $ref: '#/components/schemas/Sub' } }
+      responses:
+        '200':
+          description: The matches.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [appointments]
+                properties:
+                  appointments:
+                    type: array
+                    items: { $ref: '#/components/schemas/Appointment' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /v1/appointments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/appointment'
+    get:
+      tags: [Agency]
+      summary: One appointment
+      security: [{ agencyAssertion: [] }]
+      responses:
+        '200':
+          description: The appointment.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /v1/appointments/{id}/record:
+    parameters:
+      - $ref: '#/components/parameters/appointment'
+    post:
+      tags: [Agency]
+      summary: Record an appointment in the agency's own file
+      description: |
+        Until this, nobody can act. Recording also ends the earlier appointments the form's template says a new one
+        replaces. An agency whose form has `records: false` never calls this.
+      security: [{ agencyAssertion: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                record:
+                  type: [string, 'null']
+                  pattern: '^[A-Za-z0-9._-]{1,64}$'
+                  description: The agency's own reference. The person sees it. It must not identify the person.
+      responses:
+        '200':
+          description: Recorded. The appointment is `active`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/Refused' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /v1/appointments/{id}/refuse:
+    parameters:
+      - $ref: '#/components/parameters/appointment'
+    post:
+      tags: [Agency]
+      summary: Refuse to record an appointment
+      security: [{ agencyAssertion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  enum: [not_listed, no_match, not_allowed, other]
+                  description: A code. Both people read the sentence Login.gov keeps for it, never words of the agency's own.
+      responses:
+        '200':
+          description: Refused. Nobody can act on it.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/Refused' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /v1/appointments/{id}/end:
+    parameters:
+      - $ref: '#/components/parameters/appointment'
+    post:
+      tags: [Agency]
+      summary: End an appointment for the agency's own reasons
+      security: [{ agencyAssertion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { enum: [standing_ended, record_ended, other] }
+      responses:
+        '200':
+          description: Ended.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/Refused' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /v1/appointments/{id}/acting:
+    parameters:
+      - $ref: '#/components/parameters/appointment'
+    post:
+      tags: [Agency]
+      summary: Ask whether an appointment stands, for a representative who has signed in
+      description: |
+        Call this each time a representative opens the person's file, and trust the answer for no longer than it
+        lasts. It is refused with `not_active` if the person has ended the appointment, the representative has
+        withdrawn, the agency has ended it or its term has run out, with `no_standing` if the agency no longer lists
+        the representative for the form, and with `not_the_representative` if the person appointed someone else.
+        Under a form that appoints an organization, anyone the agency lists with that organization may act.
+
+        The person sees every successful call: when, and who was acting.
+      security: [{ agencyAssertion: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [representative]
+              properties:
+                representative:
+                  $ref: '#/components/schemas/Sub'
+                  description: The identifier of whoever signed in to the agency just now.
+      responses:
+        '200':
+          description: It stands.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [assertion, expires_in]
+                properties:
+                  assertion:
+                    type: string
+                    description: |
+                      A JWT of type `login-acting+jwt`, signed with the key at `/v1/keys`. Its claims are those of
+                      `ActingClaims`.
+                  expires_in: { type: integer, examples: [120], description: 'Seconds.' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '403': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /v1/audit:
+    get:
+      tags: [Agency]
+      summary: This agency's entries in the log
+      description: |
+        The log is one chain across all agencies: each entry's hash covers the entry and the hash of the one before
+        it. An agency reads only the entries about its own appointments and listings, each with its hash, so it can
+        later show that an entry is the one in the log. It cannot check the whole chain from here. No entry holds a
+        name.
+      security: [{ agencyAssertion: [] }]
+      responses:
+        '200':
+          description: The entries, oldest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries]
+                properties:
+                  entries:
+                    type: array
+                    items: { $ref: '#/components/schemas/AuditEntry' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /v1/me:
+    get:
+      tags: [Person]
+      summary: Who is signed in, and where an agency lists them
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: The account.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [account, name, verified, listed]
+                properties:
+                  account: { type: string }
+                  name: { type: string }
+                  verified: { type: boolean }
+                  listed:
+                    type: array
+                    description: The agencies that list this person as a representative.
+                    items:
+                      type: object
+                      required: [agency, forms, organization]
+                      properties:
+                        agency: { type: string }
+                        forms: { type: object, additionalProperties: { type: string } }
+                        organization: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Refused' }
+  /v1/requests:
+    post:
+      tags: [Person]
+      summary: Start a request, as the representative or as the person
+      description: |
+        Whoever starts signs first and gets a code to hand to the other. There is no way to address a request to
+        someone: a body with `person`, `representative`, `email`, `ssn` or `name` is refused with `lookup_refused`.
+        A body with `note`, `message`, `text` or any other field that would carry words is refused with
+        `words_refused`.
+
+        A representative chooses the acts, matters and years they need. How long it lasts and whether earlier
+        appointments are kept are the person's to choose, so a representative who sends `term` or `keep` is refused
+        with `persons_choice`.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Start' }
+            examples:
+              representative:
+                summary: An enrolled agent asks under Form 2848
+                value: { agency: irs, form: '2848', as: representative, declaration: true, matters: [income], periods: [2024, 2025] }
+              person:
+                summary: A veteran appoints an organization under VA Form 21-22
+                value: { agency: va, form: 21-22, as: person, organization: cedarmere, acts: [address] }
+      responses:
+        '201':
+          description: Started. `code` is the code to hand over.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Request' }
+        '400':
+          description: |
+            Refused. `words_refused`, `lookup_refused`, `bad_as`, `no_declaration`, `persons_choice`,
+            `unknown_organization`, `unknown_act`, `choose_acts`, `bad_matters`, `bad_periods`, `bad_term` or
+            `bad_request`. “All years” and “all matters” are not choices on a form that names them.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '403':
+          description: |
+            `not_verified`: both people have to be verified. `no_standing`: the agency does not list this person for
+            the form. `paused`: people reported requests from this account.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409':
+          description: '`not_known_here`: this person has never signed in to the agency, so it has no identifier for them.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: |
+            `needs_notary` or `needs_ink`: the agency does not accept an electronic signature on this form, so the
+            service will not start a request it cannot finish.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: '`too_many_open`: one account has at most 25 requests waiting.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /v1/requests/open:
+    post:
+      tags: [Person]
+      summary: Enter a code
+      description: |
+        The first verified person to enter a code is the only one who can answer it. For everyone after them the code
+        matches nothing. The one who started the request learns that it was opened and never by whom.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, examples: [K7QM-2XHD], description: 'Case and punctuation are ignored.' }
+      responses:
+        '200':
+          description: The request, drawn from the agency's template.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Request' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '403': { $ref: '#/components/responses/Refused' }
+        '404':
+          description: '`no_such_code`. Five of these in an hour and the account waits.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /v1/requests/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/request'
+    post:
+      tags: [Person]
+      summary: The person signs a request a representative started
+      description: |
+        The person may take acts, matters and years out of what was asked. Asking for more than was asked is refused
+        with `wider`. Leaving `matters` or `periods` out of a form that names them is refused: each is chosen.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Answer' }
+      responses:
+        '201':
+          description: Signed. The appointment is `pending` until the agency records it, or `active` at once under a form with no record step.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAppointment' }
+        '400': { $ref: '#/components/responses/Refused' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '403': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
+        '422': { $ref: '#/components/responses/Refused' }
+  /v1/requests/{id}/accept:
+    parameters:
+      - $ref: '#/components/parameters/request'
+    post:
+      tags: [Person]
+      summary: The representative signs a request the person started
+      security: [{ session: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                declaration:
+                  type: boolean
+                  description: '`true` is the representative’s signature on the declaration, on a form that has one.'
+      responses:
+        '201':
+          description: Signed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAppointment' }
+        '400': { $ref: '#/components/responses/Refused' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '403': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
+  /v1/requests/{id}/decline:
+    parameters:
+      - $ref: '#/components/parameters/request'
+    post:
+      tags: [Person]
+      summary: Decline a request
+      description: Nothing is shared and the agency is never told.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Declined.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Closed' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
+  /v1/requests/{id}/report:
+    parameters:
+      - $ref: '#/components/parameters/request'
+    post:
+      tags: [Person]
+      summary: “I wasn’t expecting this”
+      description: Declines, and counts against whoever sent it. After three, that account cannot start another request.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Declined and reported.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Closed' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
+  /v1/requests/{id}:
+    parameters:
+      - $ref: '#/components/parameters/request'
+    delete:
+      tags: [Person]
+      summary: Cancel a request you started
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Cancelled. Its code matches nothing from now on.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Request' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
+  /v1/me/requests:
+    get:
+      tags: [Person]
+      summary: Requests you started, and requests waiting for your answer
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: The requests.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [requests]
+                properties:
+                  requests:
+                    type: array
+                    items: { $ref: '#/components/schemas/Request' }
+        '401': { $ref: '#/components/responses/Refused' }
+  /v1/me/appointments:
+    get:
+      tags: [Person]
+      summary: Everyone who acts for you, and everyone you act for, at every agency
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: The one list.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [for_me, by_me]
+                properties:
+                  for_me:
+                    type: array
+                    description: Appointments about this person. Each has `used`.
+                    items: { $ref: '#/components/schemas/MyAppointment' }
+                  by_me:
+                    type: array
+                    description: Appointments this person acts under, alone or through an organization.
+                    items: { $ref: '#/components/schemas/MyAppointment' }
+        '401': { $ref: '#/components/responses/Refused' }
+  /v1/me/appointments/{id}/visit:
+    parameters:
+      - $ref: '#/components/parameters/appointment'
+    post:
+      tags: [Person]
+      summary: Go to the agency for someone you act for
+      description: |
+        A representative starts here, from their own list in the Login.gov app. The agency then needs no list of a
+        representative's clients and no way to switch between them: its own app opens for the person's account with
+        a statement that says who is acting, and its one job is to show that on every screen.
+
+        The answer is the statement an agency gets from `/v1/appointments/{id}/acting`, addressed to the agency, and
+        the person sees it as a use. It is refused with `not_active` once anyone has ended the appointment, and with
+        `no_standing` if the agency no longer lists the caller.
+
+        Its `sub` is the person and not whoever signed in. An agency that read `sub` and ignored `act` would take the
+        representative for the person, so this is never the token of an ordinary sign-in. It has its own type, and an
+        agency receives one only after it has said it can show who is acting.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: It stands. The app takes the statement to the agency.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [assertion, expires_in, agency]
+                properties:
+                  assertion: { type: string, description: 'A JWT of type `login-acting+jwt`, signed with the key at `/v1/keys`. Its claims are those of `ActingClaims`.' }
+                  expires_in: { type: integer, examples: [120], description: Seconds. }
+                  agency: { type: string, description: 'The agency it is addressed to.' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '403': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
+  /v1/me/appointments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/appointment'
+    delete:
+      tags: [Person]
+      summary: End an appointment, or withdraw from one
+      description: Takes effect at once, whether or not the agency has recorded it. The next request for proof of acting is refused.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Ended.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAppointment' }
+        '401': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
+  /v1/forms:
+    get:
+      tags: [Public]
+      summary: The agencies, their forms as templates, and the service's fixed lists
+      responses:
+        '200':
+          description: The directory.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [agencies, reasons, limits, audience]
+                properties:
+                  agencies:
+                    type: array
+                    items: { $ref: '#/components/schemas/Agency' }
+                  reasons:
+                    type: object
+                    description: The sentence a person reads for each code an agency may give.
+                    required: [refuse, end]
+                    properties:
+                      refuse: { type: object, additionalProperties: { type: string } }
+                      end: { type: object, additionalProperties: { type: string } }
+                  limits:
+                    type: object
+                    required: [open, tries, pending, acting, reports]
+                    properties:
+                      open: { type: integer, description: 'Requests one account may have waiting.' }
+                      tries: { type: integer, description: 'Wrong codes an account may enter in an hour.' }
+                      pending: { type: integer, description: 'Days a request waits when its form does not say.' }
+                      acting: { type: integer, description: 'Seconds a proof of acting lasts.' }
+                      reports: { type: integer, description: 'Reports after which an account cannot start a request.' }
+                  audience: { type: string, description: 'The `aud` an agency''s assertion must carry.' }
+  /v1/keys:
+    get:
+      tags: [Public]
+      summary: The key that signs statements
+      responses:
+        '200':
+          description: A key set.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [issuer, keys]
+                properties:
+                  issuer: { type: string, description: 'The `iss` of every statement.' }
+                  keys:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/PublicKey'
+                        - type: object
+                          properties:
+                            alg: { const: ES256 }
+                            use: { const: sig }
+  /health:
+    get:
+      tags: [Public]
+      summary: Whether the service is up
+      responses:
+        '200':
+          description: Up.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, demo]
+                properties:
+                  ok: { type: boolean }
+                  demo: { type: boolean, description: 'Whether the demo routes exist.' }
+components:
+  securitySchemes:
+    agencyAssertion:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        A JWT signed with the key registered for the agency's Login.gov integration (ES256 in the prototype). Claims:
+        `iss` and `sub` are the agency's identifier, `aud` is the directory's `audience`, `exp` is at most five
+        minutes away, and `jti` is at least 16 characters and is accepted once.
+    session:
+      type: http
+      scheme: bearer
+      description: |
+        The person's session with Login.gov, held by the app. In this sketch the demo route gives one for an invented
+        person; nothing here signs anyone in.
+  parameters:
+    sub:
+      name: sub
+      in: path
+      required: true
+      description: The pairwise identifier this agency received for the person at sign-in.
+      schema: { $ref: '#/components/schemas/Sub' }
+    appointment:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: '^apt_[0-9a-f]{32}$' }
+    request:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: '^req_[0-9a-f]{32}$' }
+  responses:
+    Refused:
+      description: Refused, with a code and a sentence that says what to change.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Limited:
+      description: A rate limit (`rate_limited`), or too many codes that matched nothing (`too_many_tries`).
+      headers:
+        Retry-After: { schema: { type: integer }, description: 'Seconds.' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Sub:
+      type: string
+      format: uuid
+      description: |
+        The identifier one agency has for one person. It differs at every agency, so two agencies cannot join their
+        files on it.
+    AppointmentState:
+      type: string
+      enum: [pending, active, refused, ended]
+      description: |
+        `pending`: both have signed and the agency has not yet recorded it. Nobody can act. `active`: recorded, or
+        signed under a form with no record step. `refused`: the agency would not record it. `ended`: by the person,
+        the representative, the agency, a later appointment that replaced it, or its term.
+    PublicKey:
+      type: object
+      description: A P-256 public key as a JWK.
+      required: [kty, crv, x, y]
+      properties:
+        kty: { const: EC }
+        crv: { const: P-256 }
+        x: { type: string }
+        y: { type: string }
+    Standing:
+      type: object
+      required: [representative, forms, organization]
+      properties:
+        representative: { $ref: '#/components/schemas/Sub' }
+        forms:
+          type: object
+          description: A form's id, then what the agency lists this person as.
+          additionalProperties: { type: string }
+        organization: { type: [string, 'null'] }
+    Appointment:
+      type: object
+      description: What an agency gets. Its own identifiers for the two people, what they chose, and the statement to keep. Never a name.
+      required: [id, form, state, person, representative, organization, as, acts, matters, periods, until, keep, signed, record, reason, ended_by, events, statement]
+      properties:
+        id: { type: string, examples: [apt_5d0c8a4f1b7e4c0e9a3f2b6d8c1e7f90] }
+        form: { type: string, examples: ['2848'] }
+        state: { $ref: '#/components/schemas/AppointmentState' }
+        person: { $ref: '#/components/schemas/Sub' }
+        representative:
+          $ref: '#/components/schemas/Sub'
+          description: Whoever signed. Under a form that appoints an organization, others the agency lists with it may act too.
+        organization: { type: [string, 'null'] }
+        as: { type: [string, 'null'], description: 'What the agency listed the representative as when they signed.' }
+        acts: { type: array, items: { type: string }, description: 'Ids from the form''s template.' }
+        matters: { type: [array, 'null'], items: { type: string } }
+        periods: { type: [array, 'null'], items: { type: integer }, description: 'Years.' }
+        until: { type: [string, 'null'], format: date-time, description: 'When it ends by itself, on a form with terms.' }
+        keep: { type: boolean, description: 'The person kept their earlier appointments, on a form that lets them.' }
+        signed:
+          type: object
+          required: [person, representative]
+          properties:
+            person: { type: string, format: date-time }
+            representative: { type: [string, 'null'], format: date-time, description: '`null` on a form the representative does not sign.' }
+        record: { type: [string, 'null'], description: 'The agency''s own reference, once recorded.' }
+        reason:
+          type: [string, 'null']
+          description: |
+            Why it was refused or ended: a code the agency gave, or `revoked` (the person), `withdrawn` (the
+            representative), `replaced` (a later appointment) or `expired` (its term).
+        ended_by: { enum: [person, representative, agency, service, null] }
+        events:
+          type: array
+          items:
+            type: object
+            required: [state, at]
+            properties:
+              state: { $ref: '#/components/schemas/AppointmentState' }
+              at: { type: string, format: date-time }
+        statement:
+          type: string
+          description: |
+            A JWT of type `login-appointment+jwt`, signed with the key at `/v1/keys`, for the agency's file. Its
+            claims are those of `StatementClaims`. It is signed afresh on every read and carries the appointment's
+            `record` once there is one.
+    StatementClaims:
+      type: object
+      description: |
+        The person is the subject, the one acting is `act` (RFC 8693) and what they may do is `authorization_details`
+        (RFC 9396).
+      required: [iss, aud, iat, jti, appointment, sub, act, authorization_details, signed, record]
+      properties:
+        iss: { type: string }
+        aud: { type: string, description: 'The agency''s identifier. Refuse a statement addressed to anyone else.' }
+        iat: { type: integer }
+        jti: { type: string }
+        appointment: { type: string }
+        sub: { $ref: '#/components/schemas/Sub', description: 'The person.' }
+        act:
+          type: object
+          required: [sub]
+          properties:
+            sub: { $ref: '#/components/schemas/Sub', description: 'The representative.' }
+            org: { type: string, description: 'The organization appointed, where the form appoints one.' }
+            as: { type: string, description: 'What the agency lists the representative as.' }
+        authorization_details:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items:
+            type: object
+            required: [type, form, actions, until]
+            properties:
+              type: { const: representation }
+              form: { type: string, examples: [irs/2848], description: 'The agency''s identifier, a slash, and the form''s.' }
+              actions: { type: array, items: { type: string } }
+              matters: { type: array, items: { type: string } }
+              periods: { type: array, items: { type: integer } }
+              until: { type: [string, 'null'], format: date-time }
+        signed:
+          type: object
+          required: [person, representative]
+          properties:
+            person: { type: string, format: date-time }
+            representative: { type: [string, 'null'], format: date-time }
+        record: { type: [string, 'null'] }
+    ActingClaims:
+      description: |
+        A statement that the appointment stands now, for the one who is acting. `act.sub` is whoever the agency named
+        in its call, which under an organization may differ from whoever signed.
+      allOf:
+        - $ref: '#/components/schemas/StatementClaims'
+        - type: object
+          required: [exp]
+          properties:
+            exp: { type: integer, description: 'Two minutes after `iat`.' }
+    AuditEntry:
+      type: object
+      required: [seq, at, actor, action, hash]
+      properties:
+        seq: { type: integer, description: 'Its place in the whole log. Gaps are other agencies'' entries and people''s.' }
+        at: { type: string, format: date-time }
+        actor: { type: string, examples: ['agency:irs', person, representative, service] }
+        action: { enum: [standing, signed, recorded, refused, ended, acted] }
+        appointment: { type: string }
+        form: { type: string, examples: [irs/2848] }
+        person: { $ref: '#/components/schemas/Sub' }
+        representative: { $ref: '#/components/schemas/Sub' }
+        acting: { $ref: '#/components/schemas/Sub' }
+        state: { type: string }
+        hash: { type: string, description: 'SHA-256 of the entry, which includes the hash of the entry before it.' }
+    Act:
+      type: object
+      required: [id, text]
+      properties:
+        id: { type: string }
+        text: { type: string, description: 'The line a person reads, from the agency''s template.' }
+        optional: { type: boolean, description: 'The person or the representative may leave it out.' }
+    Matter:
+      type: object
+      required: [id, text]
+      properties:
+        id: { type: string }
+        text: { type: string }
+        form: { type: string, description: 'The return the matter is filed on, where there is one.' }
+    Form:
+      type: object
+      description: |
+        An agency's form as a template. The service reads its rules from this and holds none of its own for any one
+        agency.
+      required: [id, number, name, does, names, standing, declares, records, signature, acts, never, source, left_out, offered]
+      properties:
+        id: { type: string }
+        number: { type: string, examples: [Form 2848] }
+        name: { type: string }
+        does: { enum: [represent, inspect] }
+        names: { enum: [person, organization], description: 'Whether it appoints a person or an organization the agency recognizes.' }
+        standing: { type: boolean, description: 'Only someone the agency lists may be named.' }
+        designations: { type: object, additionalProperties: { type: string }, description: 'What a listed representative may be listed as.' }
+        declares: { type: boolean, description: 'The representative signs too.' }
+        records: { type: boolean, description: 'Nothing takes effect until the agency records it.' }
+        signature: { enum: [electronic, notary, ink], description: 'What the agency accepts on this form today.' }
+        acts: { type: array, items: { $ref: '#/components/schemas/Act' } }
+        choose: { type: integer, description: 'How many acts must be chosen, where none is fixed.' }
+        never: { type: array, items: { type: string }, description: 'What this form never allows, whatever is chosen.' }
+        matters: { type: array, items: { $ref: '#/components/schemas/Matter' } }
+        periods:
+          type: object
+          required: [future]
+          properties:
+            future: { type: integer, description: 'How many years ahead may be named.' }
+        pending: { type: integer, description: 'Days a request waits.' }
+        replaces:
+          enum: [matters, form, agency, none]
+          description: |
+            What a new appointment ends: earlier ones on this form with a matter and a year in common, all earlier
+            ones on this form, whoever represented the person at this agency before, or nothing.
+        keep: { type: boolean, description: 'The person may keep earlier appointments instead.' }
+        terms: { type: array, items: { type: [integer, 'null'] }, description: 'The lengths a person may choose, in days. `null` is no end.' }
+        source: { type: array, items: { type: string, format: uri } }
+        left_out: { type: array, items: { type: string }, description: 'What the paper form does that this template does not.' }
+        offered: { type: boolean, description: '`false` when the form needs a notary or ink, so no request can be started on it.' }
+    Agency:
+      type: object
+      required: [id, name, said, invented, record, organizations, key, forms]
+      properties:
+        id: { type: string }
+        name: { type: string, examples: [IRS] }
+        said: { type: string, examples: [the IRS], description: 'The name as it reads inside a sentence.' }
+        invented: { type: boolean }
+        record: { type: [string, 'null'], description: 'What the agency calls its own file.' }
+        organizations:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string }
+              name: { type: string }
+        key:
+          oneOf:
+            - $ref: '#/components/schemas/PublicKey'
+            - type: 'null'
+        forms: { type: array, items: { $ref: '#/components/schemas/Form' } }
+    Start:
+      type: object
+      required: [agency, form, as]
+      properties:
+        agency: { type: string }
+        form: { type: string }
+        as: { enum: [representative, person], description: 'Which of the two the caller is.' }
+        acts: { type: array, items: { type: string }, description: 'The optional acts wanted. The form''s fixed acts are always included.' }
+        matters: { type: array, items: { type: string } }
+        periods: { type: array, items: { type: integer } }
+        declaration: { type: boolean, description: 'From a representative, on a form with a declaration.' }
+        organization: { type: string, description: 'From a person, on a form that appoints an organization.' }
+        term: { type: [integer, 'null'], description: 'From a person, on a form with terms.' }
+        keep: { type: boolean, description: 'From a person, on a form that lets them keep earlier appointments.' }
+    Answer:
+      type: object
+      properties:
+        acts: { type: array, items: { type: string } }
+        matters: { type: array, items: { type: string } }
+        periods: { type: array, items: { type: integer } }
+        term: { type: [integer, 'null'] }
+        keep: { type: boolean }
+    AgencyLabel:
+      type: object
+      required: [id, name, said, invented, record]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        said: { type: string, description: 'The name as it reads inside a sentence.' }
+        invented: { type: boolean }
+        record: { type: [string, 'null'] }
+    FormLabel:
+      type: object
+      required: [id, number, name, does, records, declares, never, terms, keep, choose, future]
+      properties:
+        id: { type: string }
+        number: { type: string }
+        name: { type: string }
+        does: { enum: [represent, inspect] }
+        records: { type: boolean }
+        declares: { type: boolean }
+        never: { type: array, items: { type: string } }
+        terms: { type: [array, 'null'], items: { type: [integer, 'null'] } }
+        keep: { type: boolean }
+        choose: { type: integer }
+        future: { type: [integer, 'null'] }
+    Party:
+      type: object
+      description: Who is on the other side, in Login.gov's words. Nothing here was typed by them.
+      required: [name, verified]
+      properties:
+        name: { type: string, description: 'The verified name.' }
+        verified: { type: boolean }
+        organization: { type: [string, 'null'] }
+        listed_as: { type: [string, 'null'], description: 'What the agency lists them as, from the form''s designations.' }
+    Request:
+      type: object
+      required: [id, state, started_by, agency, form, asked, expires_at, appointment, yours]
+      properties:
+        id: { type: string, examples: [req_0b6f6f1f8c8d4e1f9d1c7a2b3c4d5e6f] }
+        state:
+          enum: [waiting, opened, signed, declined, cancelled, expired]
+          description: |
+            `waiting`: nobody has entered the code. `opened`: someone has, and only they can answer. `signed`: it
+            became the appointment named in `appointment`.
+        started_by: { enum: [representative, person] }
+        agency: { $ref: '#/components/schemas/AgencyLabel' }
+        form: { $ref: '#/components/schemas/FormLabel' }
+        asked:
+          type: object
+          required: [acts, matters, periods]
+          properties:
+            acts: { type: array, items: { $ref: '#/components/schemas/Act' } }
+            matters: { type: [array, 'null'], items: { $ref: '#/components/schemas/Matter' } }
+            periods: { type: [array, 'null'], items: { type: integer } }
+        expires_at: { type: string, format: date-time }
+        appointment: { type: [string, 'null'] }
+        yours: { type: boolean, description: 'Whether the caller started it. The fields below depend on this.' }
+        code: { type: string, examples: [K7QM-2XHD], description: 'Only to the one who started it, and only while it is open.' }
+        offered:
+          type: object
+          description: To the one answering. Everything the form offers, so the answer can be drawn as the form.
+          required: [acts, matters]
+          properties:
+            acts: { type: array, items: { $ref: '#/components/schemas/Act' } }
+            matters: { type: [array, 'null'], items: { $ref: '#/components/schemas/Matter' } }
+        from: { $ref: '#/components/schemas/Party', description: 'To the one answering. Who started it.' }
+        ends:
+          type: array
+          description: To a person answering. The appointments approving this would end, unless they keep them.
+          items:
+            type: object
+            required: [id, who, form]
+            properties:
+              id: { type: string }
+              who: { type: string }
+              form: { type: string }
+        organization: { type: [string, 'null'], description: 'To a representative answering. The organization the person named.' }
+        until: { type: [string, 'null'], format: date-time, description: 'To a representative answering. When it would end by itself.' }
+    MyAppointment:
+      type: object
+      description: What a person sees of an appointment, as the one it is about or as the one acting.
+      required: [id, state, agency, form, acts, matters, periods, until, since, person, representative, recorded, record, reason, ended_by]
+      properties:
+        id: { type: string }
+        state: { $ref: '#/components/schemas/AppointmentState' }
+        agency: { $ref: '#/components/schemas/AgencyLabel' }
+        form: { $ref: '#/components/schemas/FormLabel' }
+        acts: { type: array, items: { $ref: '#/components/schemas/Act' } }
+        matters: { type: [array, 'null'], items: { $ref: '#/components/schemas/Matter' } }
+        periods: { type: [array, 'null'], items: { type: integer } }
+        until: { type: [string, 'null'], format: date-time }
+        since: { type: string, format: date-time }
+        person: { type: string, description: 'The person''s verified name.' }
+        representative: { $ref: '#/components/schemas/Party' }
+        recorded: { type: boolean }
+        record: { type: [string, 'null'] }
+        reason: { type: [string, 'null'], description: 'A sentence from the directory''s `reasons`, or `revoked`, `withdrawn`, `replaced` or `expired`.' }
+        ended_by: { enum: [person, representative, agency, service, null] }
+        used:
+          type: array
+          description: Only to the person it is about. Each time an agency was given proof of acting.
+          items:
+            type: object
+            required: [at, by]
+            properties:
+              at: { type: string, format: date-time }
+              by: { type: string, description: 'The name of whoever was acting.' }
+    Closed:
+      type: object
+      required: [id, state]
+      properties:
+        id: { type: string }
+        state: { const: declined }
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, examples: [words_refused] }
+        message: { type: string }
+        retry_after: { type: integer }

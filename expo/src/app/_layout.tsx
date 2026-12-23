@@ -23,7 +23,7 @@ import { RecordTransfer } from '../records/transfer';
 import { loadSounds } from '../feel';
 import { Arrivals } from '../notify/inbox';
 import { FrameContext } from '../frame';
-import { advanceHandoff, changeHandoff, clearShowing, namedStart, replayOpening, resumingIncome, useWallet } from '../store';
+import { advanceHandoff, changeHandoff, clearAnswered, clearShowing, namedStart, replayOpening, resumingErrand, resumingIncome, useFeature, useWallet } from '../store';
 import { C } from '../theme';
 
 // Keep the splash up until the typeface is ready, so the first frame is the real one.
@@ -89,7 +89,7 @@ function WalletFrame() {
 
 function Opening() {
   const { handoff } = useWallet();
-  const [opened, setOpened] = useState(resumingIncome);
+  const [opened, setOpened] = useState(resumingIncome || resumingErrand);
   useEffect(() => {
     if (!handoff?.request || ['sending', 'expired', 'failed'].includes(handoff.step)) return;
     const timer = setTimeout(() => changeHandoff(handoff, 'expired'), (handoff.request.iat + 300) * 1000 - Date.now());
@@ -106,9 +106,7 @@ function Opening() {
   // leave is already drawn under it, so the splash fades to that page and never to the wallet behind.
   // A sign-in request from the IRS app opens on its page at once, with no splash, and counts as the app opening.
   const asked = !!handoff?.request;
-  useEffect(() => {
-    if (asked) setOpened(true);
-  }, [asked]);
+  if (asked && !opened) setOpened(true);
   const splashing = (!opened && !asked) || handoff?.step === 'opening';
   const face = handoff?.step === 'face';
   const web = Platform.OS === 'web';
@@ -149,7 +147,14 @@ function Routes() {
   const result = still ? 'none' : 'fade';
   useEffect(() => {
     if (pathname !== '/present' && pathname !== '/check') clearShowing();
+    if (pathname !== '/sealed-ask' && pathname !== '/sealed-code' && pathname !== '/sealed-check') clearAnswered();
   }, [pathname]);
+  const asking = useFeature('verifySomeone');
+  const proofs = useFeature('yourProofs');
+  const sealing = useFeature('sealedFacts');
+  const federal = useFeature('federalCards');
+  const lifeEvents = useFeature('lifeEvents');
+  const approving = useFeature('appApproval');
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
       <Stack.Screen name="(tabs)" options={{ title: 'Wallet' }} />
@@ -222,6 +227,42 @@ function Routes() {
           <Stack.Screen name="medicaid" options={{ title: 'Utah Medicaid' }} />
           <Stack.Screen name="snap" options={{ title: 'SNAP review', animation: sheet }} />
         </Stack.Protected>
+      <Stack.Protected guard={!!(proof && asking)}>
+        <Stack.Screen name="verify-someone" options={{ title: 'Verify someone', animation: sheet }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!!(proof && (asking || proofs))}>
+        <Stack.Screen name="answer" options={{ title: 'Review questions', animation: sheet }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!!(proof && proofs)}>
+        <Stack.Screen name="proofs" options={{ title: 'Your proofs' }} />
+        <Stack.Screen name="proof-source" options={{ title: 'Add a proof', animation: sheet }} />
+        <Stack.Screen name="program" options={{ title: 'Program' }} />
+        <Stack.Screen name="desk" options={{ title: 'Check a proof', animation: 'none' }} />
+        <Stack.Screen name="need" options={{ title: 'What you need', animation: 'none' }} />
+        <Stack.Screen name="checklist" options={{ title: 'Checklist' }} />
+        <Stack.Screen name="agency" options={{ title: 'Agency app', animation: sheet }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!!(proof && sealing)}>
+        <Stack.Screen name="seal" options={{ title: 'Add to Login.gov', animation: sheet }} />
+        <Stack.Screen name="sealed-fact" options={{ title: 'Sealed proof' }} />
+        <Stack.Screen name="sealed-ask" options={{ title: 'Answer a question', animation: sheet }} />
+        <Stack.Screen name="sealed-code" options={{ title: 'Show this code' }} />
+        <Stack.Screen name="sealed-check" options={{ title: 'What they see' }} />
+        <Stack.Screen name="verifier" options={{ title: 'Check an answer', animation: sheet }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!!(proof && federal)}>
+        <Stack.Screen name="federal-read" options={{ title: 'Add a federal ID card', animation: sheet }} />
+        <Stack.Screen name="federal-pin" options={{ title: 'Enter the card’s PIN' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!!(proof && lifeEvents)}>
+        <Stack.Screen name="benefits" options={{ title: 'Find benefits' }} />
+        <Stack.Screen name="benefit-questions" options={{ title: 'Benefit questions' }} />
+        <Stack.Screen name="benefit-results" options={{ title: 'Benefits' }} />
+        <Stack.Screen name="benefit" options={{ title: 'Benefit' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={approving}>
+        <Stack.Screen name="idp-approve" options={{ title: 'Sign-in request', animation: sheet }} />
+      </Stack.Protected>
       </Stack.Protected>
       <Stack.Screen name="chip" options={{ title: 'Read a passport chip' }} />
       <Stack.Screen name="mobile-id" options={{ title: 'Ask for a mobile ID' }} />

@@ -5,13 +5,14 @@ import { CredentialCard } from '../components/credential';
 import { Toggle } from '../components/controls';
 import { Button } from '../components/glass';
 import { ToPhone } from '../components/phone';
+import { FederalCard } from '../components/federal-card';
 import { Screen } from '../components/screen';
 import { Heading, Row, Sheet, Status } from '../components/ui';
 import { useShort } from '../frame';
-import { show, usePersona } from '../store';
+import { show, useFeature, usePersona } from '../store';
 
 /** A digital take on the PIV card: proof that you work for an agency, shown without handing a card over. */
-export default function Employee() {
+function Employee() {
   const person = usePersona();
   const short = useShort();
   const [agency, setAgency] = useState(true);
@@ -44,4 +45,9 @@ export default function Employee() {
       </Sheet>
     </Screen>
   );
+}
+
+/** With federal cards on, the card is one made from the PIV card itself, and a checker verifies it. */
+export default function EmployeeCard() {
+  return useFeature('federalCards') ? <FederalCard /> : <Employee />;
 }

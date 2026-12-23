@@ -5,7 +5,9 @@ import { Screen } from '../../components/screen';
 import { chevron, Heading, IconTile, Intro, Row, Sheet, type IconName } from '../../components/ui';
 import { CARDS, type Copyable } from '../../data';
 import { openRequest } from '../../records/directory';
-import { useAsks, usePersona, useRecordRequests, useReview, useWallet } from '../../store';
+import { available } from '../../verifier/channel';
+import { useAsks, usePersona, useRecordRequests, useFeature, useReview, useWallet } from '../../store';
+import { SOURCES } from '../../sealing';
 
 /** Something each card can prove face to face, in the order the rows are listed. */
 const PROVE: { card: Exclude<Copyable, 'person'>; icon: IconName; title: string; sub: string }[] = [
@@ -20,10 +22,12 @@ const PROVE: { card: Exclude<Copyable, 'person'>; icon: IconName; title: string;
 
 function Benefits() {
   const found = useReview();
+  const lifeEvents = useFeature('lifeEvents');
+  const finder = (first: boolean) => <Row first={first} minHeight={68} left={<IconTile name="heart" />} title="Find benefits" sub="By what happened in your life, across agencies." right={chevron} onPress={() => router.push('/benefits')} />;
   if (!found) {
     return (
       <Sheet>
-        <Row first minHeight={68} left={<IconTile name="health" />} title="No reviews due" sub="A state’s benefit review appears here." />
+        {lifeEvents ? finder(true) : <Row first minHeight={68} left={<IconTile name="health" />} title="No reviews due" sub="A state’s benefit review appears here." />}
       </Sheet>
     );
   }
@@ -36,12 +40,16 @@ function Benefits() {
   return (
     <Sheet>
       <Row first minHeight={68} left={<Mark name="dws" />} title={open ? 'Utah Medicaid review' : 'Utah Medicaid'} sub={sub} right={chevron} onPress={() => router.push(open ? '/renewal' : '/medicaid')} />
+      {lifeEvents ? finder(false) : null}
     </Sheet>
   );
 }
 
 export default function Share() {
-  const { order, files } = useWallet();
+  const { order, files, sealedFacts } = useWallet();
+  const sealed = Object.values(sealedFacts);
+  const proofs = useFeature('yourProofs');
+  const asking = useFeature('verifySomeone') && available;
   const asks = useAsks();
   const records = useRecordRequests();
   const requests = records.map((plan) => ({
@@ -61,8 +69,27 @@ export default function Share() {
   return (
     <Screen title="Share" tabs>
       <Intro>See who’s asking and why. Approve only what you want to share, or decline.</Intro>
+      {sealed.length ? (
+        <>
+          <Heading>Sealed proofs</Heading>
+          <Sheet>
+            {sealed.map((held, i) => {
+              const source = SOURCES[held.fact];
+              return (
+                <Row key={held.fact} first={i === 0} minHeight={68} left={source.mark ? <Mark name={source.mark} /> : <IconTile name="health" />} title={source.title}
+                  sub={held.seals.length ? 'Answer one question, yes or no.' : 'Used up. Seal it again.'} right={chevron} onPress={() => router.push({ pathname: '/sealed-fact', params: { fact: held.fact } })} />
+              );
+            })}
+          </Sheet>
+        </>
+      ) : null}
       <Heading>Benefits</Heading>
       <Benefits />
+      {proofs ? (
+        <Sheet mt={10}>
+          <Row first minHeight={68} left={<IconTile name="qr" />} title="Your proofs" sub="Income and benefits, ready as one code." right={chevron} onPress={() => router.push('/proofs')} />
+        </Sheet>
+      ) : null}
       <Heading>{inbox.length ? `Requests · ${inbox.length}` : 'Requests'}</Heading>
       <Sheet>
         {inbox.length === 0 ? <Row first minHeight={68} left={<IconTile name="check" />} title="No open requests" sub="Agencies and apps that ask will appear here." /> : null}
@@ -84,7 +111,8 @@ export default function Share() {
       </Sheet>
       <Heading>Other people</Heading>
       <Sheet>
-        <Row first minHeight={68} left={<IconTile name="person" />} title="Let someone act for you" sub="A spouse, a child or a caregiver." right={chevron} onPress={() => router.push('/delegates')} />
+        {asking ? <Row first minHeight={68} left={<IconTile name="verify" />} title="Verify someone" sub="Ask up to four yes-or-no questions." right={chevron} onPress={() => router.push('/verify-someone')} /> : null}
+        <Row first={!asking} minHeight={68} left={<IconTile name="person" />} title="Let someone act for you" sub="A spouse, a child or a caregiver." right={chevron} onPress={() => router.push('/delegates')} />
       </Sheet>
       <Heading>Other wallets</Heading>
       <Sheet>

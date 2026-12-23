@@ -41,7 +41,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Use Face ID to check that it’s you before you decide what to share with the IRS app."
+          "faceIDPermission": "Use Face ID to confirm it’s you when you sign in or show answers to someone."
         }
       ],
       [
@@ -68,7 +68,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Scans the code on another phone, or the barcode on a license, to read an ID. Nothing is saved or sent.",
+          "cameraPermission": "Scan a request, a reply or an ID on another phone, or the barcode on a license. The app doesn’t save camera images.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true

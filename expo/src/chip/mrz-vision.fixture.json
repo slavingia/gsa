@@ -1,0 +1,128 @@
+[
+ {
+  "case": "specimen system monospace tilt 0.0 blur false",
+  "lines": [
+   "PKUTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<",
+   "L898902C36UT07408122F1204159ZE184226B<<<<<10"
+  ]
+ },
+ {
+  "case": "specimen system monospace tilt 2.5 blur false",
+  "lines": [
+   "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<",
+   "L898902C36UT07408122F1204159ZE184226B<<<<<10"
+  ]
+ },
+ {
+  "case": "specimen system monospace tilt 0.0 blur true",
+  "lines": [
+   "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<",
+   "L898902C36UT07408122F1204159ZE184226B<<<<<10"
+  ]
+ },
+ {
+  "case": "specimen Courier tilt 0.0 blur false",
+  "lines": [
+   "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<",
+   "L898902C36UT07408122F1204159ZE184226B<<<<<10"
+  ]
+ },
+ {
+  "case": "specimen Courier tilt 2.5 blur false",
+  "lines": [
+   "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<",
+   "L898902C36UT07408122F1204159ZE184226B<<<<<10"
+  ]
+ },
+ {
+  "case": "specimen Courier tilt 0.0 blur true",
+  "lines": [
+   "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<",
+   "L898902C36UT07408122F1204159ZE184226B<<<<<10"
+  ]
+ },
+ {
+  "case": "specimen Menlo-Regular tilt 0.0 blur false",
+  "lines": [
+   "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<",
+   "L898902C36UT07408122F1204159ZE184226B<<<<<10"
+  ]
+ },
+ {
+  "case": "specimen Menlo-Regular tilt 2.5 blur false",
+  "lines": [
+   "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<",
+   "L898902C36UT07408122F1204159ZE184226B<<<<<10"
+  ]
+ },
+ {
+  "case": "specimen Menlo-Regular tilt 0.0 blur true",
+  "lines": [
+   "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<",
+   "L898902C36UT07408122F1204159ZE184226B<<<<<10"
+  ]
+ },
+ {
+  "case": "invented system monospace tilt 0.0 blur false",
+  "lines": [
+   "PKUSASAMPLE<<ALEX<<<<<<<<<<<<<<<<<<<<<<<<<<<",
+   "A018051238USA9102170F3405318<<<<<<<<<<<<<<06"
+  ]
+ },
+ {
+  "case": "invented system monospace tilt 2.5 blur false",
+  "lines": [
+   "P<USASAMPLE<<ALEX<<<<<<<<<<<<<<<<<<<<<<<<<<<",
+   "A018051238USA9102170F3405318<<<<<<<<<<<<<<06"
+  ]
+ },
+ {
+  "case": "invented system monospace tilt 0.0 blur true",
+  "lines": [
+   "P<USASAMPLE<<ALEX<<<<<<<<<<<<<<<<<<<<<<<<<<<",
+   "A018051238USA9102170F3405318<<<<<<<<<<<<<<06"
+  ]
+ },
+ {
+  "case": "invented Courier tilt 0.0 blur false",
+  "lines": [
+   "P<USASAMPLE<<ALEX<<<<<<<<<<<<<<<<<<<<<<<<<<<",
+   "A018051238USA9102170F3405318<<<<<<<<<<<<<<06"
+  ]
+ },
+ {
+  "case": "invented Courier tilt 2.5 blur false",
+  "lines": [
+   "P<USASAMPLE<<ALEX<<<<<<<<<<<<<<<<<<<<<<<<<<<",
+   "A018051238USA9102170F3405318<<<<<<<<<<<<<<06"
+  ]
+ },
+ {
+  "case": "invented Courier tilt 0.0 blur true",
+  "lines": [
+   "P<USASAMPLE<<ALEX<<<<<<<<<<<<<<<<<<<<<<<<<<<",
+   "A018051238USA9102170F3405318<<<<<<<<<<<<<<06"
+  ]
+ },
+ {
+  "case": "invented Menlo-Regular tilt 0.0 blur false",
+  "lines": [
+   "P<USASAMPLE<<ALEX<<<<<<<<<<<<<<<<<<<<<<<<<<<",
+   "A018051238USA9102170F3405318<<<<<<<<<<<<<<06"
+  ]
+ },
+ {
+  "case": "invented Menlo-Regular tilt 2.5 blur false",
+  "lines": [
+   "P<USASAMPLE<<ALEX<<<<<<<<<<<<<<<<<<<<<<<<<<<",
+   "A018051238USA9102170F3405318<<<<<<<<<<<<<<06"
+  ]
+ },
+ {
+  "case": "invented Menlo-Regular tilt 0.0 blur true",
+  "lines": [
+   "P<USASAMPLE<<ALEX<<<<<<<<<<<<<<<<<<<<<<<<<<<",
+   "A018051238USA9102170F3405318<<<<<<<<<<<<<<06"
+  ]
+ }
+]

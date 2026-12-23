@@ -46,6 +46,7 @@ export function familyFields(children: Child[]): Record<string, string> {
 export function sampleFiles(person: Persona): Files {
   const { name, identity, born, children } = person;
   const jordan = person.id === 'jordan';
+  const rosa = person.id === 'rosa';
   const { currentAddress, idAddress, oldName } = identity;
   const prior = oldName?.name ?? name;
   const files: Record<RecordId, AgencyFile> = {
@@ -56,7 +57,7 @@ export function sampleFiles(person: Persona): Files {
       note: 'Your Social Security number stays off this copy.',
       csv: 'Earnings',
       updated: 'Dec 2, 2026',
-      fields: { Name: name, '2025 earnings': jordan ? '$74,820' : '$46,250', '2024 earnings': jordan ? '$69,560' : '$42,180', '2023 earnings': jordan ? '$61,300' : '$38,460', ...familyFields(children) },
+      fields: { Name: name, '2025 earnings': jordan ? '$74,820' : rosa ? '$9,460' : '$46,250', '2024 earnings': jordan ? '$69,560' : rosa ? '$11,020' : '$42,180', '2023 earnings': jordan ? '$61,300' : rosa ? '$18,750' : '$38,460', ...familyFields(children) },
     },
     irs: {
       agency: 'Internal Revenue Service', short: 'IRS', title: 'Income and account',
@@ -66,7 +67,7 @@ export function sampleFiles(person: Persona): Files {
       highlight: 'Adjusted gross income',
       csv: 'Income',
       updated: 'Nov 24, 2026',
-      fields: { Name: prior, 'Mailing address': jordan ? idAddress : currentAddress, 'Tax year': '2025', 'W-2 wages': jordan ? '$74,820' : '$46,250', 'Adjusted gross income': jordan ? '$72,410' : '$45,050' },
+      fields: { Name: prior, 'Mailing address': jordan ? idAddress : currentAddress, 'Tax year': '2025', 'W-2 wages': jordan ? '$74,820' : rosa ? '$9,460' : '$46,250', 'Adjusted gross income': jordan ? '$72,410' : rosa ? '$19,840' : '$45,050' },
     },
     labor: {
       agency: 'Department of Labor', short: 'Labor', title: 'Work injury decision',

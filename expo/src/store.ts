@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { provideSettings } from './feel/settings';
 import type { Format } from './records/export';
 import type { Body } from './notify/directory';
 import { defaultAlerts, seedNotices, type Alerts, type Notice, type Reason } from './notify/model';
@@ -11,10 +12,19 @@ import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Fil
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 import { incomeAnswer, program, returnStatus, type IncomeProof, type Outcome } from './proof/income';
 import { askForIncome, receiveIncome } from './proof/income-link';
+import { featuresIn, type Feature } from './features';
+import { on } from './flags';
+import { inWords, programFor, type Answer as SealedAnswer, type Fact, type Sealed } from './zk/sealed';
 import { freshSignIn, type SignIn } from './proof/app-link';
 import { returnSignIn } from './proof/simulator';
 import { options, type Method } from './proof/options';
 import { UNLOCK } from './unlock';
+import { readFragment } from './verifier/bundle';
+import { AGENCIES, type AgencyId } from './verifier/facts';
+import { askBytes, askLink, readAsk, readBack, readReturn, type Ask as AgencyAsk } from './verifier/handoff';
+import { agencyApp } from './verifier/apps';
+import { b64u, unb64u } from './online/b64';
+import type { Answer, Attribute, History, Request } from './verifier/questions';
 
 export type Ended = { text: string; undo: () => void };
 
@@ -43,7 +53,9 @@ export type Showing = {
   /** Who it is shown to, when they asked for it. */
   to?: string;
   /** A credential whose issuer signature the reader checks. */
-  signed?: 'marriage';
+  signed?: 'marriage' | 'federal';
+  /** For a signed federal ID, the details of the credential that go in the code. */
+  disclose?: string[];
 };
 
 export const CODE_SECONDS = 60;
@@ -72,6 +84,9 @@ export type Handoff = {
 };
 
 type State = {
+  /** What the start or the link turned on. See features.ts. */
+  features: Feature[];
+  federal: { level: 1 | 2; on: string; withdrawn: boolean } | null;
   surface: 'irs' | 'accounts' | 'login' | 'wallet' | 'review';
   /** The app that last sent the person to Login.gov. Login.gov's pages name it as the partner. */
   sender: 'irs' | 'accounts';
@@ -97,6 +112,18 @@ type State = {
   log: LogEntry[];
   deposit: Deposit | null;
   income: IncomeProof | null;
+  incoming: { request: Request; choices?: boolean[] } | null;
+  facts: AgencyId[];
+  apps: AgencyId[];
+  received: Record<string, Attribute>;
+  absent: AgencyId[];
+  errand: Errand | null;
+  /** An income amount the IRS app sealed. It backs the income card in place of a signed answer. */
+  sealed: Sealed | null;
+  /** Facts other agencies' apps sealed. They take no card in the pocket and are listed under Share. */
+  sealedFacts: Partial<Record<Fact, Sealed>>;
+  /** The question the wallet last answered from the sealed amount, and the code it answered with. */
+  answered: { question: string; answer: string } | null;
   renewal: Renewal | null;
   /** What agencies sent through Login.gov, newest first, and the ones the person has looked at. */
   notices: Notice[];
@@ -114,6 +141,7 @@ const opener = (id: ScenarioId | null) => (id && scenario(id).opens) || 'irs';
 function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'preset'): State {
   const kept = keep && keep.personaId === personaId ? keep.scenario : null;
   return {
+    features: [...new Set([...linked, ...(chosen.features ?? []), ...(arrivedNeed ? ['yourProofs' as const] : [])])],
     surface: proof === 'preset' ? 'wallet' : opener(kept),
     sender: opener(kept),
     scenario: kept,
@@ -121,7 +149,10 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     sessions: [],
     proof,
     personaId,
-    order: proof ? PERSONAS[personaId].cards : [],
+    order: proof ? PERSONAS[personaId].cards.filter((id) => id !== chosen.without) : [],
+    federal: proof && !chosen.without && PERSONAS[personaId].cards.some((id) => id === 'employee' || id === 'cac')
+      ? { level: 2, on: 'December 10', withdrawn: chosen.card === 'revoked' }
+      : null,
     children: proof ? PERSONAS[personaId].children : [],
     childNew: false,
     fresh: null,
@@ -133,6 +164,15 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     log: proof ? PERSONAS[personaId].log : [],
     deposit: null,
     income: null,
+    incoming: null,
+    facts: proof ? (chosen.person === personaId ? chosen.facts : undefined) ?? ['login', 'irs', 'va', 'ssa', 'dod'] : [],
+    apps: (chosen.person === personaId ? chosen.apps : undefined) ?? ['login', 'irs', 'va', 'ssa'],
+    received: {},
+    absent: [],
+    errand: proof && (arrivedNeed || chosen.lands === '/need') && chosen.person === personaId ? { need: arrivedNeed ?? DEFAULT_NEED, ask: null, refused: null } : null,
+    sealed: null,
+    sealedFacts: {},
+    answered: null,
     renewal: proof && PERSONAS[personaId].review
       ? { records: keep?.renewal?.records ?? chosen.records ?? 'agree', change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && chosen.alert === true }
       : null,
@@ -146,13 +186,17 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
 }
 
 const query = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
-const start = query?.get('authorization') ? 'api' : query?.get('start') ?? null;
+export const arrivedProof = typeof location === 'undefined' ? null : readFragment(location.hash);
+export const arrivedNeed = query?.get('need') ?? null;
+const DEFAULT_NEED = '1.7.1.d.6_3p150_16';
+const start = query?.get('authorization') ? 'api' : query?.get('start') ?? (arrivedProof ? 'desk' : arrivedNeed ? 'need' : null);
 export const namedStart = start !== null || Boolean(process.env.EXPO_PUBLIC_START_AT);
+const linked = featuresIn(query?.get('flags') ?? process.env.EXPO_PUBLIC_FLAGS);
 const connected = query?.has('notify') ?? false;
 let chosen = scenarioFor(start);
 let sequence = 0;
 let state: State = begin(chosen);
-let landing = chosen.lands && chosen.id !== 'income' ? chosen.lands : null;
+let landing = arrivedNeed && chosen.verified ? '/need' : chosen.lands && chosen.id !== 'income' ? chosen.lands : null;
 
 function begin(to: Scenario, keep?: State): State {
   chosen = to;
@@ -181,14 +225,16 @@ let receipt: Promise<IncomeProof | Outcome> | undefined;
   if (saved && Number.isSafeInteger(saved.sequence) && wallet?.surface === 'wallet' && wallet.proof &&
       Object.hasOwn(PERSONAS, wallet.personaId) && Array.isArray(wallet.sessions) && Array.isArray(wallet.log) &&
       Array.isArray(wallet.children) && wallet.address && Array.isArray(wallet.order) &&
-      wallet.order.every((id) => Object.hasOwn(CARDS, id)) && wallet.order.includes('income') === !!wallet.income?.attribute) {
-    state = wallet;
+      wallet.order.every((id) => Object.hasOwn(CARDS, id)) && wallet.order.includes('income') === !!(wallet.income?.attribute || wallet.sealed)) {
+    state = { ...wallet, features: wallet.features ?? [], sealedFacts: wallet.sealedFacts ?? {} };
     sequence = saved.sequence;
     receipt = received?.result;
   } else if (received) {
     receipt = Promise.resolve('invalid');
   }
 }
+
+const ERRAND = 'login-sample-errand';
 
 export const resumingIncome = !!receipt;
 
@@ -213,7 +259,65 @@ export function saveIncome(income: IncomeProof | 'declined') {
   const log = [entry, ...state.log];
   if (income === 'declined') return set({ ...state, log });
   const held = state.order.includes('income');
-  set({ ...state, income, log, order: held ? state.order : [...state.order, 'income'], fresh: held ? state.fresh : 'income' });
+  set({ ...state, income, sealed: null, answered: null, log, order: held ? state.order : [...state.order, 'income'], fresh: held ? state.fresh : 'income' });
+}
+
+const returnType = (status: Sealed['status']) => (status === 'joint' ? 'Joint return' : 'Single');
+
+/** The sealed fact the wallet holds for a name, wherever it is kept. */
+export const heldSealed = (wallet: Pick<State, 'sealed' | 'sealedFacts'>, fact: Fact) => (fact === 'agi' ? wallet.sealed : wallet.sealedFacts[fact]) ?? null;
+const SEALERS: Record<Fact, [title: string, what: string]> = {
+  agi: ['IRS income, sealed', 'AGI'],
+  ssa_earnings: ['Social Security earnings, sealed', 'earnings'],
+  va_rating: ['VA rating, sealed', 'rating'],
+  medicare_b: ['Medicare Part B, sealed', 'enrollment'],
+  medicaid_ut: ['Utah Medicaid, sealed', 'coverage'],
+};
+
+/** Puts a sealed fact in the wallet. A sealed income takes the income card's place. The rest are listed under Share. */
+export function saveSealed(sealed: Sealed) {
+  if (!state.proof) return;
+  if (sealed.fact !== 'agi') {
+    const [title, what] = SEALERS[sealed.fact];
+    const entry: LogEntry = { id: 'sealed-' + ++sequence, title, icon: 'doc', what: `${sealed.year} ${what} · not shared`, meta: 'Signed by Login.gov · on this device', status: 'Verified' };
+    set({ ...state, sealedFacts: { ...state.sealedFacts, [sealed.fact]: sealed }, answered: null, surface: 'wallet', log: [entry, ...state.log] });
+    return;
+  }
+  const entry: LogEntry = {
+    id: 'sealed-' + ++sequence, title: 'IRS income, sealed', icon: 'doc',
+    what: `${sealed.year} AGI · ${returnType(sealed.status)} · amount not shared`,
+    meta: 'Signed by Login.gov · on this device', status: 'Verified',
+  };
+  const held = state.order.includes('income');
+  set({
+    ...state, sealed, income: null, answered: null, surface: 'wallet', log: [entry, ...state.log],
+    order: held ? state.order : [...state.order, 'income'], fresh: held ? state.fresh : 'income',
+  });
+}
+
+/** One answer uses up one seal, so no two answers carry the same one. Activity keeps what was answered, never the amount. */
+export function answerSealed(question: string, answer: string, told: Pick<SealedAnswer, 'under' | 'limit' | 'purpose' | 'fact' | 'year'>) {
+  const sealed = heldSealed(state, told.fact);
+  const program = programFor(told);
+  if (!state.proof || !sealed?.seals.length || !program) return;
+  const said = inWords(program, told.under).startsWith('Yes') ? 'Yes' : 'No';
+  const entry: LogEntry = {
+    id: 'answered-' + ++sequence, icon: 'qr', title: told.purpose,
+    what: `${program.asked} ${said}` + (told.fact === 'agi' ? ` · ${returnType(sealed.status)}` : ''),
+    meta: 'A code · today', status: 'Shared',
+  };
+  const used = { ...sealed, seals: sealed.seals.slice(1) };
+  const kept = told.fact === 'agi' ? { sealed: used } : { sealedFacts: { ...state.sealedFacts, [told.fact]: used } };
+  set({ ...state, ...kept, answered: { question, answer }, log: [entry, ...state.log] });
+}
+
+export function declineSealed(purpose: string) {
+  if (!state.proof) return;
+  set({ ...state, log: [{ id: 'answered-' + ++sequence, icon: 'qr', title: purpose, what: 'Nothing shared', meta: 'Today', status: 'Declined' }, ...state.log] });
+}
+
+export function clearAnswered() {
+  if (state.answered) set({ ...state, answered: null });
 }
 
 const listeners = new Set<() => void>();
@@ -233,6 +337,8 @@ export function useWallet() {
   return useSyncExternalStore(subscribe, get, get);
 }
 
+export const useFeature = (feature: Feature) => useWallet().features.includes(feature) || on(feature);
+
 export function useFamily() {
   const { personaId, children, childNew } = useWallet();
   const person = PERSONAS[personaId];
@@ -241,6 +347,103 @@ export function useFamily() {
 
 export function usePersona() {
   return PERSONAS[useWallet().personaId];
+}
+
+export function receiveQuestions(request: Request) {
+  if (!state.proof || state.incoming || state.personaId === request.asker) return false;
+  set({ ...state, incoming: { request } });
+  return true;
+}
+
+export function chooseAnswers(request: Request, choices: boolean[]) {
+  if (state.incoming?.request === request) set({ ...state, incoming: { request, choices } });
+}
+
+export function clearQuestions(request: Request) {
+  if (state.incoming?.request === request) set({ ...state, incoming: null });
+}
+
+export function recordCheck(role: History['role'], request: Request, result: Answer[] | 'declined') {
+  const asked = role === 'asked';
+  if (!state.proof || (asked ? request.asker !== state.personaId : state.incoming?.request !== request)) return;
+  const { asker, questions, purpose } = request;
+  const declined = result === 'declined';
+  const answers = declined ? questions.map((question) => ({ question, result: null })) : result;
+  const count = answers.filter((a) => a.result !== null).length;
+  const title = asked ? 'You asked' : PERSONAS[asker].name + ' asked';
+  const when = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const entry: LogEntry = {
+    id: 'check-' + ++sequence, title, icon: 'person',
+    what: declined ? 'No answers shared' : `${count} of ${questions.length} answered`,
+    meta: `${purpose ?? 'Personal request'} · ${when}`,
+    status: declined ? 'Declined' : asked ? 'Verified' : 'Shown',
+    check: { role, asker, answers },
+  };
+  set({ ...state, log: [entry, ...state.log], incoming: asked ? state.incoming : null });
+}
+
+export function addFacts(agency: AgencyId, found: number) {
+  if (!state.proof || state.facts.includes(agency)) return;
+  const entry: LogEntry = {
+    id: 'facts-' + agency, icon: 'doc', title: AGENCIES[agency].full,
+    what: found ? `${found} facts added to your proofs` : 'No record found for you',
+    meta: `Your wallet only · ${TODAY}`, status: 'Pulled',
+  };
+  set({ ...state, facts: [...state.facts, agency], log: [entry, ...state.log] });
+}
+
+export type Errand = { need: string; ask: AgencyAsk | null; refused: string | null };
+
+export function beginErrand(need: string) {
+  if (state.proof) set({ ...state, errand: { need, ask: null, refused: null } });
+}
+
+export function endErrand() {
+  set({ ...state, errand: null });
+}
+
+export function askAgency(ask: AgencyAsk) {
+  if (state.errand) set({ ...state, errand: { ...state.errand, ask, refused: null } });
+}
+
+export function leaveForAgency(ask: AgencyAsk) {
+  const app = agencyApp(ask.agency);
+  if (!app || !state.errand) return false;
+  try {
+    sessionStorage.setItem(ERRAND, JSON.stringify({ wallet: { ...state, errand: { ...state.errand, ask: null } }, sequence, ask: b64u(askBytes(ask)) }));
+    location.assign(askLink(app, ask));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function returnFromAgency(bytes: Uint8Array | null) {
+  const errand = state.errand;
+  if (!errand?.ask) return;
+  const { ask } = errand;
+  const name = AGENCIES[ask.agency].name;
+  const back = bytes ? readReturn(bytes, ask) : { ok: false as const };
+  const refused = !back.ok ? `That didn’t come from the ${name} app for this request. Nothing was added.`
+    : back.status === 'refused' ? `The ${name} app couldn’t answer this request. Nothing was added.` : null;
+  const received = back.ok && back.status === 'facts' ? { ...state.received, ...back.attributes } : state.received;
+  const absent = back.ok && back.status === 'none' ? [...state.absent, ask.agency] : state.absent;
+  set({ ...state, received, absent, errand: { ...errand, ask: null, refused } });
+  if (back.ok && back.status === 'facts') addFacts(ask.agency, Object.keys(back.attributes).length);
+  if (back.ok && back.status === 'none') addFacts(ask.agency, 0);
+}
+
+export function recordPrepared(program: string, office: string, answers: Answer[], link: boolean) {
+  if (!state.proof) return;
+  const when = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const entry: LogEntry = {
+    id: 'check-' + ++sequence, title: program, icon: 'qr',
+    what: link ? 'Proof sent as a link' : 'Proof shown as a code',
+    meta: `${office} · ${when}`,
+    status: link ? 'Shared' : 'Shown',
+    check: { role: 'prepared', asker: state.personaId, answers },
+  };
+  set({ ...state, log: [entry, ...state.log] });
 }
 
 /** Switches to another sample person. Their wallet starts fresh. */
@@ -293,7 +496,7 @@ export function finishVerification(proof: Proof) {
 }
 
 export function useCard(id: CardId): CardDef {
-  const { children, personaId, deposit, renewal } = useWallet();
+  const { children, personaId, deposit, renewal, sealed } = useWallet();
   const card = CARDS[id];
   if (id === 'license') return { ...card, issuer: PERSONAS[personaId].license.issuer };
   if (id === 'refund') {
@@ -302,7 +505,7 @@ export function useCard(id: CardId): CardDef {
     return { ...card, issuer: `IRS · ${amount} · ${status}` };
   }
   if (id === 'family') return { ...card, issuer: childCount(children.length) };
-  if (id === 'income') return { ...card, issuer: 'IRS · 2025 AGI' };
+  if (id === 'income') return { ...card, issuer: sealed ? `IRS · ${sealed.year} AGI, sealed` : 'IRS · 2025 AGI' };
   if (id === 'medicaid') return { ...card, issuer: renewal?.status === 'renewed' ? 'DWS · Renewed' : 'DWS · In review' };
   return card;
 }
@@ -734,6 +937,46 @@ export function useShowing() {
   return { showing, left, expiredProof: !!showing?.validUntil && showing.validUntil <= now };
 }
 
+export function useFederal() {
+  const { federal, scenario: id, personaId } = useWallet();
+  const start = id ? scenario(id) : null;
+  const kind: 'piv' | 'cac' = PERSONAS[personaId].cards.includes('cac') ? 'cac' : 'piv';
+  return { federal, kind, card: start?.card };
+}
+
+export function logCardRead(kind: 'piv' | 'cac', outcome: 'Verified' | 'Refused', what: string) {
+  if (!state.proof) return;
+  set({ ...state, log: [{ id: `card-read-${++sequence}`, icon: 'doc', title: kind === 'cac' ? 'Common Access Card read' : 'PIV card read', what, meta: 'On this phone · today', status: outcome }, ...state.log] });
+}
+
+/** Puts the credential made from a PIV card or a CAC in the pocket. The level says whether the card took its PIN. */
+export function addFederal(kind: 'piv' | 'cac', level: 1 | 2) {
+  const id = kind === 'cac' ? 'cac' : 'employee';
+  if (!state.proof || state.order.includes(id)) return;
+  set({
+    ...state,
+    order: [...state.order, id],
+    fresh: id,
+    federal: { level, on: 'today', withdrawn: false },
+    log: [{ id: `federal-${++sequence}`, icon: 'building', title: 'Login.gov', what: `${CARDS[id].title} card issued · ${level === 2 ? 'card and PIN' : 'card only'}`, meta: 'From your card · today', status: 'Verified' }, ...state.log],
+  });
+}
+
+export function withdrawFederal() {
+  if (state.federal && !state.federal.withdrawn) set({ ...state, federal: { ...state.federal, withdrawn: true } });
+}
+
+export function removeFederal() {
+  const id = state.order.includes('cac') ? 'cac' : 'employee';
+  if (!state.federal) return;
+  set({
+    ...state,
+    order: state.order.filter((c) => c !== id),
+    federal: null,
+    log: [{ id: `federal-removed-${++sequence}`, icon: 'building', title: 'Login.gov', what: `${CARDS[id].title} card removed`, meta: 'The card was revoked · today', status: 'Ended' }, ...state.log],
+  });
+}
+
 /** Adds the parks pass that "Check for cards" found. Getting it meant sharing one fact with the Park Service. */
 export function addPass() {
   if (state.order.includes('parks')) return;
@@ -807,6 +1050,7 @@ export function endAll() {
 
 /** Read outside React, for the sound and haptics helpers. */
 export const settings = () => ({ sound: state.sound, haptics: state.haptics });
+provideSettings(settings);
 
 export function receiveNotice(notice: Notice) {
   if (state.notices.some((n) => n.id === notice.id)) return false;
@@ -839,3 +1083,31 @@ export function setAlerts(change: (alerts: Alerts) => Alerts) {
 }
 
 export const alertsNow = () => state.alerts;
+
+function resumeErrand() {
+  if (typeof location !== 'undefined' && typeof sessionStorage !== 'undefined') {
+    try {
+      const record = sessionStorage.getItem(ERRAND);
+      const back = readBack(location.hash);
+      if (record && back) {
+        sessionStorage.removeItem(ERRAND);
+        history.replaceState(history.state, '', location.pathname + location.search);
+        const saved: { wallet: State; sequence: number; ask: string } = JSON.parse(record);
+        const ask = readAsk(unb64u(saved.ask));
+        const wallet = saved.wallet;
+        if (ask && Number.isSafeInteger(saved.sequence) && wallet?.surface === 'wallet' && wallet.proof && wallet.errand &&
+            Object.hasOwn(PERSONAS, wallet.personaId) && Array.isArray(wallet.facts) && Array.isArray(wallet.log)) {
+          chosen = scenarioFor(wallet.scenario);
+          state = { ...wallet, errand: { ...wallet.errand, ask, refused: null } };
+          sequence = saved.sequence;
+          returnFromAgency(back);
+          landing = '/checklist';
+          return true;
+        }
+      }
+    } catch {}
+  }
+  return false;
+}
+
+export const resumingErrand = resumeErrand();

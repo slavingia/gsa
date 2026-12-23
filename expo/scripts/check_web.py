@@ -13,14 +13,18 @@ Pass --shots to keep screenshots. Run --help to list the available cases.
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import io
+import json
 import os
 import subprocess
 import shutil
 import re
 import sys
 import tempfile
+import time
+import urllib.request
 import zlib
 from contextlib import contextmanager
 from functools import partial
@@ -32,8 +36,11 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Locator, Page, expect, sync_playwright
 
 if __package__:
+    from . import qr_read, sealed_verify
     from .serve_wallet import BUILD, wallet_server
 else:
+    import qr_read
+    import sealed_verify
     from serve_wallet import BUILD, wallet_server
 
 
@@ -181,12 +188,15 @@ class Wallet:
             )""")
             self.expect(f"{text} on one line", lines, 1)
 
-    def step(self, name, settle=0):
+    def step(self, name, settle=0, marked=False):
         if settle and (self.shots or settle >= 700):
             self.page.wait_for_timeout(settle)
         copy = self.page.locator('[role="region"]:not([inert]), [role="tabpanel"]:not([inert])').evaluate_all(
             "els => els.map(el => el.innerText).join(' ').toLowerCase()"
         )
+        if marked:
+            self.expect(f"{name} marks the sample", "concept, sample data" in copy, True)
+            copy = copy.replace("concept, sample data", "")
         extras = [term for term in ("sample", "simulated", "test key", "this demo", "prototype", "proposed") if term in copy]
         self.expect(f"{name} does not call itself a sample", extras, [])
         fields = self.page.locator('input:visible, textarea:visible, [contenteditable="true"]:visible')
@@ -4142,6 +4152,8 @@ def notices(w: Wallet):
     w.step("empty inbox", 400)
 
 
+MARKED = ("ask", "answer", "answer-no", "ask-senior", "ask-property", "ask-phone", "ready", "rosa-verified", "desk", "need", "need-clip", "need-jordan", "need-casey")
+
 PEOPLE = [
     ("first", "First IRS sign-in", "", "Sign in to your account"),
     ("trump", "Trump Account claimed", "", "Mia’s account is claimed"),
@@ -4157,6 +4169,31 @@ PEOPLE = [
     ("casey-verified", "Name change and a military ID", "", "Names differ"),
     ("ana", "No Social Security number", "", "Sign in to your account"),
     ("ana-verified", "Verified with a taxpayer ID", "", "2 cards · last checked today"),
+    ("benefits", "Benefits after a life event", "/benefits", "What have you experienced?"),
+    ("piv", "Add a PIV card", "/federal-read", "The card proves itself."),
+    ("piv-reader", "A PIV card that needs a reader", "/federal-read", "The card proves itself."),
+    ("piv-revoked", "A PIV card the agency revoked", "/employee", "A checker would now be told no."),
+    ("cac", "Add a Common Access Card", "/federal-read", "The card proves itself."),
+    ("ask", "Verify someone", "", "Casey Morgan"),
+    ("answer", "Answer a volunteer", "", "Jordan Rivera"),
+    ("answer-no", "One answer is No", "", "Jordan Rivera"),
+    ("ask-senior", "Check a senior discount", "/verify-someone", "65 or older"),
+    ("ask-property", "Check a veteran’s rating", "/verify-someone", "Disability rating 10% or more"),
+    ("ask-phone", "Check for a phone discount", "/verify-someone", "Receives SSI"),
+    ("ready", "Getting ready for a benefits appointment", "/proofs", "Open a program to show one code."),
+    ("need", "Scanned an office’s poster", "/need", "Harlow County energy help"),
+    ("need-clip", "Scanned a poster with no apps installed", "/need", "Harlow County energy help"),
+    ("need-jordan", "Scanned a poster, and the answer is no", "/need", "Harlow County energy help"),
+    ("need-casey", "Scanned a poster, and an agency has no record", "/need", "Harlow County energy help"),
+    ("rosa-verified", "Proofs already collected", "", "Rosa Delgado"),
+    ("desk", "A caseworker’s web page", "/desk", "Check a proof"),
+    ("sealed-over", "Sealed income over the limit", "/seal", "Add your income to Login.gov, sealed"),
+    ("sealed-va", "A VA rating, sealed", "/seal", "Add your rating to Login.gov, sealed"),
+    ("sealed-medicare", "Medicare Part B, sealed", "/seal", "Add Part B to Login.gov, sealed"),
+    ("sealed-utah", "Utah Medicaid, sealed", "/seal", "Add your coverage to Login.gov, sealed"),
+    ("sealed", "Sealed income for a fee waiver", "/seal", "Add your income to Login.gov, sealed"),
+    ("sealed-ssa", "Social Security earnings, sealed", "/seal", "Add your earnings to Login.gov, sealed"),
+    ("checker", "At the pool’s desk", "/verifier", "Check an answer"),
 ]
 
 
@@ -4235,11 +4272,21 @@ def personas(w: Wallet):
         w.visible(page.get_by_role("button", name=re.compile("^" + re.escape(title) + r"\. "))).click()
         w.see(first)
         w.expect(f"{start} lands on its first screen", w.at(path), True)
-        w.step(f"{start} starts", 1500)
-        if path in ("/tow", "/income-request"):
+        w.step(f"{start} starts", 1500, marked=start in MARKED)
+        if path in ("/verify-someone", "/proofs"):
+            w.tap_label("Close" if path == "/verify-someone" else "Back", exact=True)
+            w.see("Verified person")
+            continue
+        if path in ("/desk", "/need"):
+            continue
+        if path in ("/tow", "/income-request", "/federal-read", "/verifier"):
             w.tap_label("Close")
-        elif path == "/refund":
+        elif path == "/seal":
+            w.tap("Not now")
+        elif path in ("/refund", "/employee"):
             w.tap_label("Back")
+        elif path == "/benefits":
+            w.tap_label("Back", 500)
         elif path == "/records":
             w.tap("Wallet")
         elif path == "/notifications":
@@ -4428,6 +4475,1781 @@ def readers(w: Wallet):
         w.tap_label("Close")
 
 
+def benefits(w: Wallet):
+    """The benefit finder: life events, questions asked once, the wallet's own answers, and one list across agencies."""
+    page = w.page
+
+    def switch(label):
+        return w.visible(page.get_by_role("switch", name=label, exact=True))
+
+    def count(heading):
+        return w.visible(page.get_by_role("heading", name=re.compile("^" + heading + " · \\d+$"))).inner_text().split(" · ")[1]
+
+    disabled = "You have a physical or mental impairment (including an emotional or learning problem) that is medically diagnosed."
+    service = "Your disability was caused, or made worse by your active-duty military service."
+    for height in (844, 664):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + "?start=benefits")
+        w.see("Your answers stay on this phone.")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        w.expect("the start lands on the finder", w.at("/benefits"), True)
+        for event, n in (("Death of a loved one", 33), ("Living with a disability or an illness", 22), ("Approaching retirement", 18)):
+            w.see(event)
+            w.see(f"{n} benefits")
+        for fact, source in (("You served in the military", "Your veteran ID"), ("U.S. citizen", "Your passport"), ("Married", "Your marriage record")):
+            w.see(fact)
+            w.see(source)
+        w.step(f"life events at {height}", 400)
+        w.tap("Living with a disability or an illness", wait=700)
+        w.see("See 14 benefits")
+        w.expect("a fact the wallet holds is not asked again", page.get_by_text("Did you (the applicant) serve in the active military, naval or air service?").count(), 0)
+        w.expect("nothing is typed", w.visible(page.locator("input:not([type=checkbox]), textarea")).count(), 0)
+        w.step(f"benefit questions at {height}", 400)
+        switch(disabled).click()
+        switch(service).click()
+        w.step(f"benefit questions answered at {height}", 400)
+        w.tap("See 14 benefits", wait=700)
+        w.expect("two benefits fit", count("You may be eligible"), "2")
+        w.expect("the rest stay open", count("Answer more to find out"), "12")
+        w.expect("age and marriage rule out the others", count("Probably not for you"), "8")
+        w.step(f"benefits found at {height}", 400)
+        w.tap("Disability Compensation", wait=700)
+        w.see("You meet every requirement listed.")
+        w.see("Met. Your veteran ID says so.")
+        w.see("How to apply at va.gov")
+        w.step(f"one benefit at {height}", 400)
+        w.tap_label("Back", wait=500)
+        w.tap_label("Back", wait=500)
+        switch(disabled).click()
+        w.tap_label("Back", wait=500)
+    # Someone with no veteran ID, passport or marriage record is asked everything and assumed to be nothing.
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(w.url + "?start=ana-verified&flags=lifeEvents")
+    page.get_by_text("Hold to choose a person").wait_for(state="detached")
+    w.tap("Share")
+    w.tap("Find benefits", wait=700)
+    w.expect("no card answers citizenship for Ana", page.get_by_text("U.S. citizen", exact=True).count(), 0)
+    w.expect("no card answers service for Ana", page.get_by_text("You served in the military", exact=True).count(), 0)
+    w.tap("Approaching retirement", wait=700)
+    w.see("Did you (the applicant) serve in the active military, naval or air service?")
+    w.see("See 7 benefits")  # Ana is 35: her age alone rules out what starts at 50, 60, 62 or 65.
+    w.step("Ana is asked everything", 400)
+    w.expect("finding benefits is not a share", page.evaluate("document.body.innerText").count("Shared"), 0)
+
+
+def no_text(w: Wallet):
+    """Signing in with the app answering instead of a text: one page is the phone, a second is the sign-in screen."""
+    page = w.page
+    node = shutil.which("node") or sys.exit("The sign-in screens are checked against idp-mock, which needs node on the PATH.")
+    env = {**os.environ, "IDP_PORT": "4180", "AGENCY_PORT": "4190", "IDP_FRONTEND": w.url, "IDP_ORIGINS": "", "MOCK_SMS": "existing"}
+    mock = subprocess.Popen([node, os.path.join(os.path.dirname(BUILD), "idp-mock", "server.mjs")], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    sent = lambda: json.load(urllib.request.urlopen("http://127.0.0.1:4180/mock/inbox"))["sent"]
+
+    def sign_in(p):
+        p.goto(w.url + "?start=approve")
+        p.get_by_text("Hold to choose a person").wait_for(state="detached")
+        p.get_by_text("Sign in", exact=True).locator("visible=true").last.click()
+        p.get_by_label("Fill in Jordan Rivera · authentication app", exact=True).locator("visible=true").last.click()
+        p.get_by_role("button", name="Sign in").locator("visible=true").last.click()
+
+    def number(p):
+        label = p.locator('[aria-label^="Your number is"]').locator("visible=true").last
+        label.wait_for()
+        return label.get_attribute("aria-label").split()[-1]
+
+    try:
+        page.wait_for_timeout(800)
+        page.set_viewport_size({"width": 390, "height": 844})
+        # The phone: sign in the old way once, and add the app.
+        sign_in(page)
+        w.see("Code from your authentication app")
+        w.visible(page.get_by_text("Use code", exact=False)).click()
+        w.tap("Continue", wait=800)
+        w.tap("Manage your account", wait=800)
+        w.see("Stop relying on text messages")
+        w.step("account asks to move off text messages", 400)
+        w.tap("Stop relying on text messages", wait=800)
+        w.expect("a phone number can no longer be added", page.get_by_text("Text message", exact=True).count(), 0)
+        w.tap("Login.gov app", wait=600)
+        w.see("It answers instead of a text message.")
+        w.step("add this phone", 400)
+        w.tap("Use this phone", wait=1200)
+        w.see("Sign-in method added")
+        w.tap("Back to your account", wait=900)
+        w.expect("the account no longer asks", page.get_by_text("Stop relying on text messages", exact=True).count(), 0)
+        w.tap("Sign-in requests", wait=900)
+        w.see("Nothing is waiting.")
+        w.see("Type this on the sign-in screen")
+        w.step("nothing waiting, and the offline code", 400)
+
+        # The sign-in screen, in a second page: the app is asked first, and it shows a number.
+        # A separate browser profile: the sign-in screen holds none of the phone's keys.
+        other = page.context.browser.new_context(viewport={"width": 390, "height": 844}).new_page()
+        problems = []
+        other.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
+        sign_in(other)
+        shown = number(other)
+        w.expect("the phone is told nothing in the alert", [m["text"] for m in json.load(urllib.request.urlopen("http://127.0.0.1:4180/mock/inbox"))["messages"] if m["kind"] == "push"], ["Login.gov: Is this you signing in?"])
+        page.bring_to_front()
+        w.see("Is this you signing in?")
+        w.expect("three numbers to choose from", page.get_by_role("button", name=re.compile(r"^Number \d\d$")).locator("visible=true").count(), 3)
+        w.step("the phone asks", 400)
+        page.get_by_role("button", name=f"Number {shown}").locator("visible=true").last.click()
+        w.see("This phone signed your answer. No code was typed and no text message was sent.")
+        w.step("the phone answered", 400)
+        other.bring_to_front()
+        other.get_by_text("You’re signed in", exact=True).locator("visible=true").last.wait_for()
+
+        # No: the sign-in stops and the sign-in screen says why.
+        other.get_by_text("Manage your account", exact=True).locator("visible=true").last.click()
+        other.get_by_role("button", name="Sign out").locator("visible=true").last.click()
+        sign_in(other)
+        number(other)
+        page.bring_to_front()
+        w.tap("Done", wait=600)
+        w.tap("Sign-in requests", wait=600)
+        w.see("Is this you signing in?")
+        w.tap("No, it’s not me", wait=600)
+        w.see("Nobody was let in.")
+        w.step("the phone said no", 400)
+        other.bring_to_front()
+        other.get_by_text("This sign-in was turned down in the app.", exact=True).locator("visible=true").last.wait_for()
+        w.expect("no text message was sent at any point", sent()["sms"], 0)
+        w.expect("the sign-in screen raised no errors", [p for p in problems if "403" not in p], [])
+        other.close()
+        page.bring_to_front()
+    finally:
+        mock.terminate()
+        mock.wait()
+
+
+def federal(w: Wallet):
+    page = w.page
+    pin_field = 'input[aria-label="Card PIN"]'
+
+    def begin(start, height):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + "?start=" + start)
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        page.evaluate("document.fonts.ready")
+
+    def read(title):
+        w.see(title)
+        w.expect("the start lands on the card read", w.at("/federal-read"), True)
+        for answer in ("Genuine", "Trusted", "In date", "Not revoked"):
+            w.see(answer)
+        w.see("Enter the card’s PIN")
+        w.in_view("Add without the PIN")
+        w.step("card read and checked", 700)
+
+    def pin_step(name):
+        page.wait_for_timeout(500)
+        w.expect(f"{name} has one field, for the PIN", page.locator("input:visible, textarea:visible").count(), 1)
+        w.expect(f"{name} hides what is typed", page.locator(pin_field).get_attribute("type"), "password")
+        w.expect(f"{name} turns autofill off", page.locator(pin_field).get_attribute("autocomplete"), "off")
+        w.see("Never type a real PIN here.")
+        w.in_view("Tries left")
+        print(f"{name:34s} {', '.join(page.evaluate('window.__sfx.splice(0)')) or '-'}", flush=True)
+        if w.shots:
+            w.count += 1
+            page.screenshot(path=w.shots / f"{w.count:02d}-{name.replace(' ', '-')}.png")
+
+    def kept_out(pin):
+        w.expect("the PIN is not in the address", pin in page.url, False)
+        w.expect("the PIN is not on any screen", pin in page.locator("body").inner_text(), False)
+        stored = page.evaluate("JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), document.cookie])")
+        w.expect("the PIN is not stored", pin in stored, False)
+
+    def active():
+        return " ".join(page.locator('[role="region"]:not([inert])').evaluate_all("els => els.map(el => el.innerText)"))
+
+    def shown(first, *more, absent=()):
+        w.tap("Show a code")
+        w.see("Tap to renew.")
+        w.tap("See what they see")
+        w.see(first)
+        for text in more:
+            w.see(text)
+        for text in absent:
+            w.expect(f"{text} is not sent", text in active(), False)
+
+    for height in (844, 664):
+        begin("piv", height)
+        w.expect("the wallet starts without the card", "employee" in w.order(), False)
+        read("Add your PIV card")
+        w.see("Internal Revenue Service")
+        w.tap("Enter the card’s PIN")
+        w.see("The PIN goes to the card and nowhere else.")
+        w.expect("the card says how many tries are left before any PIN is sent", w.visible(page.get_by_text("5", exact=True)).count(), 1)
+        pin_step("card PIN")
+        page.fill(pin_field, "111111")
+        w.tap_label("Unlock the card")
+        w.see("The card refused that PIN. 4 tries left.")
+        w.expect("the field is emptied after a try", page.locator(pin_field).input_value(), "")
+        pin_step("wrong PIN")
+        w.tap("Fill in the invented PIN")
+        typed = page.locator(pin_field).input_value()
+        w.expect("the invented PIN is six to eight digits", typed.isdigit() and 6 <= len(typed) <= 8, True)
+        w.tap_label("Unlock the card")
+        w.see("Verified person")
+        page.wait_for_timeout(900)
+        w.expect("the card arrives last in the pocket", w.order()[-1], "employee")
+        kept_out(typed)
+        w.step("card in the pocket", 700)
+        w.card("employee")
+        w.see("Your PIV card was read today")
+        w.step("federal employee from the card", 700)
+        shown("Federal employee confirmed", "Verified by Login.gov", "Not sent: agency, name, card numbers", absent=("Jordan Rivera", "Internal Revenue Service"))
+        w.expect("no agency mark with the agency hidden", page.get_by_test_id("tile-employee").count(), 0)
+        w.step("checker sees status only", 700)
+        w.tap("Done")
+        w.tap("Agency")
+        shown("Federal employee confirmed", "Internal Revenue Service", absent=("Jordan Rivera",))
+        w.tap("Done")
+        w.tap("Name")
+        w.in_view("How it was checked")
+        shown("Federal employee confirmed", "Jordan Rivera", "Card and PIN")
+        w.step("checker sees name and level", 700)
+        w.tap("Done")
+        w.tap_label("Add to your phone’s wallet")
+        w.see("Login.gov issues a separate copy.")
+        w.step("copy to the phone wallet", 400)
+        w.tap("Done")
+        w.tap_label("Back")
+        w.tap("Activity")
+        for line in ("PIV card read", "Federal employee card issued · card and PIN", "Federal employee · Status, agency, name"):
+            w.see(line)
+        kept_out(typed)
+        w.step("activity after adding a card", 400)
+
+    begin("piv", 844)
+    read("Add your PIV card")
+    w.tap("Add without the PIN")
+    w.see("Verified person")
+    page.wait_for_timeout(900)
+    w.card("employee")
+    w.tap("Name")
+    w.see("Card only")
+    shown("Federal employee confirmed", "Jordan Rivera", "Card only")
+    w.step("checker sees card only", 700)
+
+    begin("piv", 844)
+    read("Add your PIV card")
+    w.tap("Enter the card’s PIN")
+    for left in (4, 3, 2):
+        page.fill(pin_field, "222222")
+        w.tap_label("Unlock the card")
+        w.see(f"{left} tries left.")
+    page.fill(pin_field, "222222")
+    w.tap_label("Unlock the card")
+    w.see("The card says it has 1 try left.")
+    w.expect("the app stops asking at one try left", page.locator("input:visible").count(), 0)
+    w.step("one try left", 500)
+    w.tap("I am sure of the PIN")
+    page.fill(pin_field, "222222")
+    w.tap_label("Unlock the card")
+    w.see("Only the agency that issued the card can unblock it.")
+    w.expect("a blocked card takes no more PINs", page.locator("input:visible").count(), 0)
+    w.step("card blocked", 500)
+    w.tap("Add without the PIN")
+    w.see("Verified person")
+    page.wait_for_timeout(900)
+    w.expect("a blocked PIN still leaves the no-PIN card", w.order()[-1], "employee")
+
+    for height in (844, 664):
+        begin("piv-reader", height)
+        read("Add your PIV card")
+        w.tap("Enter the card’s PIN")
+        w.see("This card needs a reader for its PIN.")
+        w.expect("no PIN is asked for", page.locator("input:visible").count(), 0)
+        w.step("card needs a reader", 500)
+        w.tap("Add without the PIN")
+        w.see("Verified person")
+
+        begin("piv-revoked", height)
+        w.expect("the start lands on the card", w.at("/employee"), True)
+        w.see("Your agency revoked the PIV card this came from")
+        w.in_view("Show a code anyway")
+        w.step("card withdrawn", 2200)
+        w.tap("Show a code anyway")
+        w.tap("See what they see")
+        w.see("Not confirmed")
+        w.see("Withdrawn by the issuer.")
+        w.expect("a withdrawn card confirms nothing", "confirmed" in active().replace("Not confirmed", ""), False)
+        w.step("checker refuses a withdrawn card", 500)
+        w.tap("Done")
+        w.tap("Remove this card")
+        page.wait_for_timeout(900)
+        w.expect("removing it takes it out of the pocket", "employee" in w.order(), False)
+
+        begin("cac", height)
+        w.expect("Casey starts without the CAC", "cac" in w.order(), False)
+        read("Add your CAC")
+        w.see("Department of Defense")
+        w.tap("Enter the card’s PIN")
+        w.tap("Fill in the invented PIN")
+        w.tap_label("Unlock the card")
+        w.see("Verified person")
+        page.wait_for_timeout(900)
+        w.expect("the CAC arrives last in the pocket", w.order()[-1], "cac")
+        w.card("cac")
+        w.see("At a checkpoint they will see")
+        w.step("CAC from the card", 500)
+
+    begin("cac", 844)
+    read("Add your CAC")
+    w.tap("Add without the PIN")
+    w.see("Verified person")
+    page.wait_for_timeout(900)
+    w.card("cac")
+    w.tap_label("Anywhere else. Show a code that says only that you serve.")
+    w.see("Tap to renew.")
+    w.tap("See what they see")
+    w.see("Uniformed service confirmed")
+    w.see("Card only")
+    w.expect("no name is sent", "Casey Morgan" in active(), False)
+    w.step("checker sees service only", 700)
+
+
+MARKED = ("ask", "answer", "answer-no", "ask-senior", "ask-property", "ask-phone", "ready", "rosa-verified", "desk", "need", "need-clip", "need-jordan", "need-casey")
+WATCH = """
+  const deliver = BroadcastChannel.prototype.postMessage;
+  window.shots = 0;
+  BroadcastChannel.prototype.postMessage = function (message) {
+    if (this.name.startsWith('login-sample-camera:') && message !== 'scan') {
+      if (Object.keys(message).sort().join() !== 'data,height,width' ||
+          !(message.data instanceof Uint8ClampedArray) ||
+          message.width !== message.height || message.data.length !== message.width ** 2 * 4)
+        throw new Error('Only camera pixels can cross');
+      window.shots++;
+      window.lastShot = message;
+      if (window.damage) message.data.fill(255);
+      if (window.replay) message = window.replay;
+    }
+    return deliver.call(this, message);
+  };
+"""
+PRIVATE = ["Rivera", "Delgado", "04/12", "1988", "08/11", "1959", "72410", "72,410", "19,840", "19840", "1,180", "A06853247", "SSN"]
+
+
+def pair(w: Wallet, starts, height):
+    page = w.page
+    others = []
+    page.set_viewport_size({"width": 390, "height": height})
+    page.goto(w.url + "?start=" + starts[0])
+    for start in starts[1:]:
+        other = page.context.new_page()
+        phone = Wallet(other, w.url, w.shots)
+        other.set_viewport_size({"width": 390, "height": height})
+        other.goto(w.url + "?start=" + start)
+        others.append(phone)
+    for phone in (w, *others):
+        phone.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        phone.page.evaluate("document.fonts.ready")
+        phone.page.evaluate("() => {" + WATCH + "}")
+        phone.sent = []
+        if not getattr(phone, "listening", False):
+            phone.listening = True
+            phone.page.on("request", lambda r, phone=phone: phone.quiet and "/assets/" not in r.url and phone.sent.append(r.url))
+        phone.quiet = False
+    return others
+
+
+def go_quiet(*phones):
+    for phone in phones:
+        phone.quiet = True
+
+
+def close_pair(w: Wallet, others):
+    for phone in (w, *others):
+        assert not getattr(phone, "sent", []), phone.sent
+        phone.quiet = False
+    for phone in others:
+        phone.page.close()
+        w.errors.extend(phone.errors)
+        w.failed.extend(phone.failed)
+
+
+def private_copy(p, words, absent=PRIVATE):
+    copy = p.locator('[role="region"]:not([inert])').last.inner_text()
+    for text in words:
+        assert text in copy, (text, copy)
+    for text in absent:
+        assert text not in copy, (text, copy)
+
+
+def shown_code(phone, title, minutes="[45]"):
+    region = phone.page.get_by_role("region", name=title)
+    expect(region).to_be_visible()
+    expect(region.get_by_text("Expires in")).to_be_in_viewport(ratio=1)
+    expect(region.get_by_text(re.compile(rf"^{minutes}:[0-5][0-9]$"))).to_be_visible()
+    canvas = region.locator("canvas")
+    expect(canvas).to_be_in_viewport(ratio=1)
+    dimensions = canvas.evaluate("""c => {
+      const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      return [c.width, c.height, data.filter((x,i)=> i%4===0 && x===0).length / c.width**2]
+    }""")
+    assert dimensions[0] == dimensions[1] >= 440 and 0.22 < dimensions[2] < 0.55, dimensions
+    return dimensions[:2]
+
+
+def scan_with(phone, action):
+    if action == "Scan a request" and phone.page.get_by_role("tab", name="Wallet", selected=False).count():
+        phone.page.get_by_role("tab", name="Wallet").click()
+    phone.visible(phone.page.get_by_role("button", name=action)).click()
+    phone.in_view("Browser harness", one_line=True)
+    phone.in_view("Cancel", one_line=True)
+
+
+def verify_people(w: Wallet):
+    page = w.page
+    questions = ["Are you under 55?", "Was your 2025 adjusted gross income under $80,000?", "Are you a veteran?"]
+    topics = ["Under 55", "2025 adjusted gross income under $80,000", "Veteran"]
+    sources = ["Login.gov", "IRS", "VA"]
+    holder = other = None
+    others = []
+
+    def start(height, sample="answer"):
+        nonlocal holder, other, others
+        close_pair(w, others)
+        others = pair(w, ["ask", sample], height)
+        holder = others[0]
+        other = holder.page
+        for phone in (w, holder):
+            phone.see("Verified person")
+            expect(phone.page.get_by_role("button", name="Scan a request")).to_be_in_viewport(ratio=1)
+            expect(phone.page.get_by_role("button", name="Add a credential or relationship")).to_be_in_viewport(ratio=1)
+            expect(phone.page.get_by_text("Verify someone")).to_have_count(0)
+            phone.see("Concept, sample data")
+        go_quiet(w, holder)
+
+    def picker():
+        w.tap("Share")
+        w.tap("Verify someone")
+        w.see("Common checks")
+
+    def change(agency, remove, add):
+        w.tap_label("Remove " + remove)
+        w.tap_label("Add another question")
+        w.tap_label(agency)
+        page.get_by_role("checkbox", name=add, exact=True).click()
+        w.tap("Done")
+
+    def choose(changes=(), read=True, count=3):
+        picker()
+        expect(page.get_by_role("button", name="Choose what to ask")).to_be_disabled()
+        w.see("Choose a check, or add a question.")
+        expect(page.get_by_role("radio", checked=True)).to_have_count(0)
+        page.get_by_role("radio", name=re.compile("^Cinder Mill grant")).click()
+        expect(page.get_by_role("radio", name=re.compile("^Cinder Mill grant"), checked=True)).to_have_count(1)
+        for item in changes:
+            change(*item)
+        label = f"Ask {count} questions"
+        w.see(label)
+        w.see("They see your name and can decline.")
+        for agency in sources:
+            w.see(agency + " · Yes or no")
+        w.step("grant questions", 500, marked=True)
+        shown = page.evaluate("window.shots")
+        w.tap(label)
+        shown_code(w, "Show your request")
+        private_copy(page, ["Casey Morgan", f"{count} questions"])
+        w.see("Let them scan first. Then scan their reply.")
+        expect(page.get_by_role("button", name="Browser harness: Open the other phone")).to_be_in_viewport(ratio=1)
+        assert shown == page.evaluate("window.shots")
+        if read:
+            scan_with(holder, "Scan a request")
+            holder.see(f"Casey Morgan · {count} questions")
+            holder.see("Review answers")
+            holder.see("Decline")
+            assert page.evaluate("window.shots") == shown + 1
+
+    def prepare(decline=False, asked=3):
+        previous = other.evaluate("window.shots")
+        count = 0 if decline else other.get_by_role("switch", checked=True).count()
+        if decline:
+            holder.tap("Decline")
+        else:
+            other.get_by_role("button", name=re.compile("Show .*Face ID")).click()
+            other.get_by_label("Face ID passed", exact=True).wait_for()
+        dimensions = shown_code(holder, "You declined" if decline else "Show your proof")
+        summary = f"{asked} questions · {count} " + ("answer" if count == 1 else "answers")
+        private_copy(other, ["For Casey Morgan", summary])
+        holder.see("Nothing else is in this code.")
+        holder.see("Casey sees only “Declined.”" if decline else "Only Casey can read your answers.")
+        assert other.evaluate("window.shots") == previous
+        return dimensions
+
+    def finish():
+        for phone in (w, holder):
+            phone.tap("Done")
+
+    def history(phone, title, count):
+        phone.tap("Activity")
+        phone.see("Questions and answers")
+        phone.see(title)
+        phone.see(count)
+        phone.step("grant activity " + ("asker" if phone is w else "answerer"), 450, marked=True)
+
+    try:
+        for height, run in [(844, "yes"), (664, "no"), (664, "skip"), (844, "decline")]:
+            start(height, "answer-no" if run == "no" else "answer")
+            choose()
+            private_copy(other, ["Verified name", "Cinder Mill", "isn’t verified", *questions, *sources])
+            holder.see("Choose which answers go in your code.")
+            expect(other.get_by_role("switch", checked=True)).to_have_count(2 if run == "no" else 3)
+            if run == "no":
+                holder.see("at least $80,000")
+                holder.see("Show 2 with Face ID")
+                holder.tap_label("Share “No”")
+            if run == "skip":
+                holder.tap_label("Share “Yes” for “Was your 2025 adjusted gross income")
+                holder.see("IRS · Not in code")
+            count = 2 if run == "skip" else 3
+            holder.see(f"Show {count} with Face ID")
+            holder.step(f"grant review {run} at {height}", 500, marked=True)
+            prepare(run == "decline")
+            scan_with(w, "Scan their reply")
+            w.see("Reply code read")
+            if run == "decline":
+                w.see("No answers were shared.")
+                expect(page.get_by_role("region", name="Declined").get_by_text(re.compile(r"^(Yes|No|Not shared)$"))).to_have_count(0)
+            else:
+                w.see("Their answers")
+                private_copy(page, [*topics, "Nothing else was shared.", f"{count} answers verified", f"Proofs from {count} agencies checked here"])
+                region = page.get_by_role("region", name="Their answers")
+                middle = {"yes": "Yes", "no": "No", "skip": "Not shared"}[run]
+                expect(region.get_by_text(re.compile(r"^(Yes|No|Not shared)$"))).to_have_text(["Yes", middle, "Yes"])
+                for agency in sources:
+                    expect(region.get_by_text(agency, exact=True)).to_have_count(0 if run == "skip" and agency == "IRS" else 1)
+                if run == "skip":
+                    w.see("“Not shared” can mean skipped, or no record. It is not a No.")
+            assert other.evaluate("window.shots") == 1
+            w.step("grant result " + run, 500, marked=True)
+            holder.step("grant reply code " + run, 500, marked=True)
+            finish()
+            status = "No answers shared" if run == "decline" else f"{count} of 3 answered"
+            history(w, "You asked", status)
+            history(holder, "Casey Morgan asked", status)
+            for phone in (w, holder):
+                phone.see("2025 adjusted gross income under $80,000 · IRS")
+                phone.see("Veteran · VA")
+                phone.see("Under 55 · Login.gov")
+                if run == "skip":
+                    phone.see("Not shared")
+            assert "Jordan" not in page.get_by_role("tabpanel", name="Activity").inner_text()
+            if run in ("yes", "decline"):
+                other.evaluate("window.replay = window.lastShot")
+                choose([("Internal Revenue Service", "2025 adjusted gross income under $80,000", "2025 adjusted gross income under $40,000"),
+                        ("Login.gov", "Under 55", "65 or older")])
+                holder.see("Casey already asked about a different limit.")
+                holder.see("IRS · Limit locked")
+                holder.see("Login.gov · Limit locked")
+                expect(other.get_by_role("switch")).to_have_count(1)
+                holder.see("Show 1 with Face ID")
+                prepare()
+                scan_with(w, "Scan their reply")
+                w.see("Use the reply to this request. Nothing saved.")
+                other.evaluate("window.replay = null")
+                w.tap("Scan again")
+                w.see("Their answers")
+                expect(page.get_by_role("region", name="Their answers").get_by_text("Not shared", exact=True)).to_have_count(2)
+                w.step("limits and replay checked", 500, marked=True)
+
+        start(664)
+        choose([("Internal Revenue Service", "2025 adjusted gross income under $80,000", "2025 adjusted gross income under $40,000"),
+                ("Login.gov", "Under 55", "65 or older")])
+        holder.see("you’re under 65")
+        holder.see("at least $40,000")
+        expect(other.get_by_role("switch", checked=False)).to_have_count(2)
+        holder.tap_label("Share “Yes”")
+        holder.see("Turn on an answer or decline.")
+        expect(other.get_by_role("button", name="Show with Face ID")).to_be_disabled()
+        holder.tap_label("Share “No” for “Are you 65 or older")
+        holder.tap_label("Share “No” for “Was your 2025 adjusted gross income")
+        holder.tap_label("Close", exact=True)
+        holder.tap_label("Casey is asking")
+        expect(other.get_by_role("switch", checked=True)).to_have_count(2)
+        holder.see("VA · Not in code")
+        prepare()
+        scan_with(w, "Scan their reply")
+        w.see("Their answers")
+        expect(page.get_by_role("region", name="Their answers").get_by_text(re.compile(r"^(Yes|No|Not shared)$"))).to_have_text(["No", "No", "Not shared"])
+        w.step("two negative answers by choice", 500, marked=True)
+
+        start(664)
+        scan_with(holder, "Scan a request")
+        holder.tap("Cancel")
+        choose(read=False)
+        scan_with(w, "Scan their reply")
+        w.tap("Cancel")
+        shown_code(w, "Show your request")
+        page.evaluate("window.damage = true")
+        scan_with(holder, "Scan a request")
+        holder.see("Use a current request from someone else.")
+        page.evaluate("window.damage = false")
+        holder.tap("Scan again")
+        holder.see("Review answers")
+        prepare()
+        other.evaluate("window.damage = true")
+        scan_with(w, "Scan their reply")
+        w.see("Use the reply to this request. Nothing saved.")
+        w.tap("Cancel")
+        w.tap_label("Close", exact=True)
+        w.tap("Activity")
+        expect(page.get_by_text("You asked", exact=True)).to_have_count(0)
+        w.step("damaged codes save no answers", 500)
+        shown_code(holder, "Show your proof")
+
+        close_pair(w, others)
+        others = []
+        page.goto(w.url + "?start=verified&flags=verifySomeone")
+        w.see("Verified person")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        picker()
+        page.get_by_role("radio", name="Age check: 21 or older").click()
+        w.tap("Ask 1 question")
+        with page.context.expect_page() as opened:
+            w.tap_label("Browser harness: Open the other phone")
+        peer = opened.value
+        try:
+            peer.get_by_role("button", name="Scan a request").click()
+            review = peer.get_by_role("region", name="Review answers")
+            expect(review.get_by_text("Jordan Rivera", exact=True)).to_be_visible()
+            expect(review.get_by_text("Login.gov", exact=True)).to_be_visible()
+            expect(review.get_by_text("Jordan says it’s for “Age check.” That isn’t verified.")).to_be_visible()
+            review.get_by_role("button", name="Show 1 with Face ID").click()
+            expect(peer.get_by_text("Only Jordan can read your answers.")).to_be_visible()
+            scan_with(w, "Scan their reply")
+            w.see("Their answers")
+            private_copy(page, ["21 or older", "Login.gov", "Yes", "1 answer verified"])
+            w.step("same app, roles reversed", 500, marked=True)
+        finally:
+            peer.close()
+    finally:
+        close_pair(w, others)
+
+
+def fact_cases(w: Wallet):
+    page = w.page
+    others = []
+
+    def run(asker, holder_start, height, expected, agencies, reveal=(), states=(), switches=None, note=None):
+        nonlocal others
+        close_pair(w, others)
+        others = pair(w, [asker, holder_start], height)
+        holder = others[0]
+        other = holder.page
+        go_quiet(w, holder)
+        return holder, other
+
+    def exchange(holder, other, shown, results, values=()):
+        count = len(results)
+        label = "Ask 1 question" if count == 1 else f"Ask {count} questions"
+        w.see(label)
+        w.tap(label)
+        shown_code(w, "Show your request")
+        scan_with(holder, "Scan a request")
+        holder.see("Review answers")
+        return count
+
+    def finish(holder, other, results):
+        other.get_by_role("button", name=re.compile("Show .*Face ID")).click()
+        other.get_by_label("Face ID passed", exact=True).wait_for()
+        shown_code(holder, "Show your proof")
+        scan_with(w, "Scan their reply")
+        w.see("Their answers")
+        region = page.get_by_role("region", name="Their answers")
+        expect(region.get_by_text(re.compile(r"^(Yes|No|Not shared|\d+)$"))).to_have_text(results)
+        private_copy(page, ["Nothing else was shared."])
+
+    try:
+        for height in (844, 664):
+            holder, other = run("ask-senior", "rosa-verified", height, None, None)
+            w.see("Verify someone")
+            expect(page.get_by_role("radio", name="Senior discount: 65 or older", checked=True)).to_have_count(1)
+            w.see("65 or older")
+            w.see("Login.gov · Yes or no")
+            w.see("Casey Morgan asks for “Senior discount.” The purpose isn’t verified.")
+            w.step(f"senior preset at {height}", 500, marked=True)
+            exchange(holder, other, None, ["Yes"])
+            private_copy(other, ["Are you 65 or older?", "Login.gov", "Casey says it’s for “Senior discount.” That isn’t verified.", "Only yes or no leaves your phone."], [])
+            expect(other.get_by_role("switch", checked=True)).to_have_count(1)
+            holder.step(f"senior review at {height}", 500, marked=True)
+            finish(holder, other, ["Yes"])
+            expect(page.get_by_role("region", name="Their answers").get_by_text("Login.gov", exact=True)).to_have_count(1)
+            w.step(f"senior answer at {height}", 500, marked=True)
+
+        holder, other = run("ask-property", "answer", 844, None, None)
+        w.see("Veteran")
+        w.see("Disability rating 10% or more")
+        expect(page.get_by_text("VA · Yes or no")).to_have_count(2)
+        w.step("property preset", 500, marked=True)
+        exchange(holder, other, None, ["Yes", "Yes"])
+        private_copy(other, ["Are you a veteran?", "Is your VA disability rating 10% or more?"], ["30%", "30 %"])
+        finish(holder, other, ["Yes", "Yes"])
+        private_copy(page, ["Veteran", "Disability rating 10% or more", "2 answers verified", "Zero-knowledge proof checked here"], ["30%", *PRIVATE])
+        w.step("property answer", 500, marked=True)
+
+        holder, other = run("ask-property", "rosa-verified", 664, None, None)
+        exchange(holder, other, None, ["No", "No"])
+        expect(other.get_by_role("switch", checked=True)).to_have_count(0)
+        holder.see("Sharing every “No” tells Casey you aren’t a veteran and your rating is under 10%.")
+        holder.see("Turn on an answer or decline.")
+        holder.step("two No answers start off", 500, marked=True)
+        holder.tap("Decline")
+        shown_code(holder, "You declined")
+        scan_with(w, "Scan their reply")
+        w.see("No answers were shared.")
+
+        holder, other = run("ask-property", "rosa-verified", 664, None, None)
+        other.close()
+        others.clear()
+        peer_page = page.context.new_page()
+        peer = Wallet(peer_page, w.url, w.shots)
+        others.append(peer)
+        peer_page.set_viewport_size({"width": 390, "height": 664})
+        peer_page.goto(w.url + "?start=ana-verified&flags=verifySomeone")
+        peer_page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        w.tap("Ask 2 questions")
+        scan_with(peer, "Scan a request")
+        peer.see("Review answers")
+        peer.see("VA has no record for you")
+        expect(peer_page.get_by_text("Can’t answer", exact=True)).to_have_count(2)
+        expect(peer_page.get_by_role("switch")).to_have_count(0)
+        peer.see("Nothing here can be answered. You can decline.")
+        peer.see("Casey sees “Not shared,” the same as a skipped question.")
+        expect(peer_page.get_by_role("button", name=re.compile("Face ID"))).to_have_count(0)
+        peer.step("no record is not a No", 500, marked=True)
+        peer.tap("Decline")
+
+        holder, other = run("ask-phone", "rosa-verified", 844, None, None)
+        w.see("Receives SSI")
+        w.see("SSA · Yes or no")
+        w.tap_label("Add another question")
+        w.see("Coming later")
+        for agency, count in [("Login.gov", 2), ("Internal Revenue Service", 5), ("Department of Veterans Affairs", 6), ("Social Security Administration", 6), ("Department of Defense", 4)]:
+            w.see(agency)
+        expect(page.get_by_text("6 facts · 1 chosen")).to_have_count(1)
+        w.step("agencies to add from", 400, marked=True)
+        w.tap_label("Coming later")
+        for text in ["Enrolled in Medicaid", "States, CMS · One connection per state", "U.S. citizen", "A wrong answer costs a lot", "These can’t be asked yet."]:
+            w.see(text)
+        expect(page.get_by_role("switch")).to_have_count(0)
+        expect(page.get_by_role("checkbox")).to_have_count(0)
+        w.step("coming later", 400, marked=True)
+        w.tap("Done")
+        w.tap_label("Internal Revenue Service")
+        page.get_by_role("checkbox", name="2025 adjusted gross income under $40,000", exact=True).click()
+        page.get_by_role("switch", name="Ask: How many people are on their 2025 return?").click()
+        expect(page.get_by_role("checkbox", name="2 or more on the 2025 return")).to_be_enabled()
+        w.see("3 of 4 chosen. Two lines at most.")
+        w.step("lines for the IRS", 400, marked=True)
+        w.tap("Done")
+        w.tap_label("Add another question")
+        w.tap_label("Social Security Administration")
+        page.get_by_role("checkbox", name="Monthly benefit under $2,000", exact=True).click()
+        w.see("4 questions is the most one code holds.")
+        expect(page.get_by_role("switch", name="Ask: Do they receive SSDI?")).to_be_disabled()
+        w.tap("Done")
+        expect(page.get_by_text("Add another question")).to_have_count(0)
+        w.see("You’ll ask · 4 of 4")
+        w.see("Asking as Casey Morgan. Two lines and 4 questions at most.")
+        w.see("IRS · The number is shown")
+        w.step("four questions from two agencies", 400, marked=True)
+        exchange(holder, other, None, ["Yes", "2", "Yes", "Yes"])
+        holder.see("Casey sees the number 2 itself, not only yes or no.")
+        holder.see("IRS · The number is shown")
+        expect(other.get_by_role("switch", checked=True)).to_have_count(4)
+        holder.step("four answers to review", 500, marked=True)
+        finish(holder, other, ["Yes", "2", "Yes", "Yes"])
+        private_copy(page, ["People on the 2025 return", "IRS · The number is shown", "4 answers verified", "Proofs from 2 agencies checked here"])
+        size = other.locator("canvas").last.evaluate("c => c.width")
+        assert size >= 440, size
+        w.step("largest reply read", 500, marked=True)
+        w.tap("Done")
+        w.tap("Activity")
+        w.see("People on the 2025 return · IRS")
+        w.see("Receives SSI · SSA")
+        w.step("facts in activity", 400, marked=True)
+    finally:
+        close_pair(w, others)
+
+
+def ready_cases(w: Wallet):
+    page = w.page
+    others = []
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+
+    def press(phone, name):
+        phone.visible(phone.page.get_by_role("button", name=re.compile("^" + name))).click()
+        phone.page.wait_for_timeout(150)
+
+    def face():
+        page.get_by_role("button", name=re.compile("^Show code with")).click()
+        shown_code(w, "Show this code")
+
+    def add(title, agency, facts, found=True):
+        press(w, title)
+        w.see("What comes back")
+        w.see(f"One approval. {agency} isn’t told where you use it.")
+        w.step("add " + agency, 300, marked=True)
+        page.get_by_role("button", name=re.compile("^Add with")).click()
+        w.see("Found" if found else "Nothing to save")
+        w.see("Added to your proofs." if found else f"{agency} has no record for you.")
+        w.step("asked " + agency, 300, marked=True)
+        w.tap("Done")
+        w.see("Your proofs")
+        w.see(f"{facts} facts · Expires" if found else f"{agency} has no record for you")
+
+    def status(program):
+        row = w.visible(page.get_by_role("button", name=re.compile("^" + program)))
+        return row.inner_text().split("\n")[-1].strip()
+
+    def desk_copy(d):
+        return d.locator("body").inner_text()
+
+    try:
+        for height in (844, 664):
+            close_pair(w, others)
+            others = pair(w, ["ready", "desk"], height)
+            desk = others[0]
+            d = desk.page
+            w.see("Your proofs")
+            w.see("Open a program to show one code.")
+            expect(page.get_by_role("button", name=re.compile("^Proof of income.*Add$"))).to_be_in_viewport(ratio=1)
+            w.expect("only the pass is met from Login.gov alone", [status(p) for p in ["Senior Pass", "Lifeline", "SNAP", "Access Pass"]], ["Looks met", "Add SSA or IRS", "Add IRS", "Add SSA"])
+            w.step(f"proofs to collect at {height}", 500, marked=True)
+            press(w, "Proof of income")
+            for text in ["2025 adjusted gross income", "Filed a 2025 return", "Household size", "No balance due", "Until next year’s return",
+                         "Here the IRS signs each fact. In another draft the IRS app seals the figure and Login.gov attests to the seal."]:
+                w.see(text)
+            private_copy(page, [], PRIVATE)
+            w.tap_label("Close", exact=True)
+            add("Proof of income", "IRS", 4)
+            w.expect("income unlocks three programs", [status(p) for p in ["Lifeline", "SNAP", "USCIS fee waiver", "Access Pass"]], ["Looks met", "Looks met", "Looks met", "Add SSA"])
+            add("Social Security benefits", "SSA", 6)
+            add("Military service", "DoD", 0, found=False)
+            w.see("You may qualify · 6")
+            w.see("“Looks met” covers only what can be checked here. The office decides.")
+            w.step(f"proofs collected at {height}", 500, marked=True)
+            press(w, "Proof of income")
+            private_copy(page, ["$19,840", "2 people", "Only you see these values", "Dec 13, 2026", "Apr 15, 2027"], [])
+            w.step("what the IRS proof holds", 300, marked=True)
+            w.tap_label("Back", exact=True)
+            press(w, "Military service")
+            w.see("Department of Defense has no record for you, so there is nothing to prove from it.")
+            w.tap_label("Back", exact=True)
+            press(w, "Veteran property tax exemption")
+            w.see("Add one more proof to check this.")
+            expect(page.get_by_text("Add VA", exact=True).locator("visible=true")).to_have_count(2)
+            w.step("a program that needs one more agency", 300, marked=True)
+            w.tap_label("Back", exact=True)
+
+            press(w, "SNAP")
+            for text in ["Help buying food", "Decided by: your state’s SNAP office", "The code proves · 1 agency", "Household size, shown as a number", "IRS · They see 2",
+                         "2025 adjusted gross income at or under $28,132", "IRS · They see Yes", "You meet what can be checked here.",
+                         "This is the gross income test only, from last year’s return. The office looks at this month. The office decides."]:
+                w.see(text)
+            private_copy(page, [], PRIVATE)
+            expect(page.get_by_role("radio", name="Any office", checked=True)).to_have_count(1)
+            w.step(f"program to show at {height}", 400, marked=True)
+            go_quiet(w, desk)
+            face()
+            private_copy(page, ["SNAP", "2 answers · Any office", "Anyone who copies it has five minutes. Show ID if asked."])
+            w.step(f"prepared code at {height}", 400, marked=True)
+            desk.see("Check a proof")
+            desk.see("This page checks it here and sends nothing anywhere.")
+            scan_with(desk, "Scan their code")
+            desk.see("CHECKED")
+            body = desk_copy(d)
+            for text in ["SNAP", "Meets the checked requirement: income at or under 130% of the poverty guideline.", "People on the 2025 return", "2025 adjusted gross income at or under $28,132",
+                         "Signed by IRS · Valid now", "not for this desk alone. Check a photo ID.", "Nothing else was shared: no name, no amount, no record. Your office decides."]:
+                assert text in body, (text, body)
+            for text in ["Rosa", *PRIVATE, "FRESH"]:
+                assert text not in body, (text, body)
+            w.expect("the desk sent nothing", desk.sent, [])
+            desk.tap("Check another")
+            scan_with(desk, "Scan their code")
+            desk.see("Already checked here")
+            desk.tap("Check another")
+
+            desk.tap("Show this desk’s code first")
+            desk.see("Have them scan this first.")
+            w.tap("Done")
+            press(w, "Lifeline")
+            w.see("Receives SSI")
+            w.see("SSA · They see Yes")
+            press(w, "Scan the desk’s code instead")
+            w.see("Bound to Harlow County benefits office.")
+            expect(page.get_by_role("button", name="Send as a link")).to_have_count(0)
+            w.step("bound to a desk", 300, marked=True)
+            face()
+            w.see("1 answer · For this desk only")
+            w.see("Only the desk you scanned can accept it.")
+            scan_with(desk, "Scan their code")
+            desk.see("CHECKED · FRESH")
+            desk.see("Meets the checked requirement: you receive SSI.")
+            desk.see("Signed by SSA")
+            desk.see("Made for this desk")
+            desk.tap("Check another")
+
+            w.tap("Done")
+            press(w, "Senior Pass")
+            w.see("62 or older")
+            page.get_by_role("radio", name="Cinder Mill library").click()
+            face()
+            w.see("1 answer · Cinder Mill library")
+            scan_with(desk, "Scan their code")
+            desk.see("Made for a different desk")
+            desk.tap("Check another")
+            w.tap("Done")
+
+            for phone in (w, desk):
+                assert not phone.sent, phone.sent
+                phone.quiet = False
+            press(w, "SNAP")
+            page.get_by_role("button", name="Send as a link").click()
+            w.see("Link ready")
+            for text in ["2 answers · Any office", "Works until", "In the link itself, after the #. No server holds it.", "Anyone who gets the link can check it until then. It names no one."]:
+                w.see(text)
+            w.step(f"link ready at {height}", 300, marked=True)
+            page.get_by_role("button", name="Share the link").click()
+            w.see("Link copied")
+            link = page.evaluate("navigator.clipboard.readText()")
+            assert "?start=desk#p=" in link and 1800 < len(link.split("#p=")[1]) < 2000, (len(link), link[:120])
+            requests = []
+            reader = page.context.new_page()
+            reader.on("request", lambda r: requests.append(r.url))
+            reader.goto(link)
+            reader.get_by_text("CHECKED", exact=True).wait_for()
+            text = reader.locator("body").inner_text()
+            for want in ["SNAP", "2025 adjusted gross income at or under $28,132", "Sent as a link", "Good until"]:
+                assert want in text, (want, text)
+            assert requests and all("p=" not in u for u in requests), requests
+            assert "#" not in reader.url, reader.url
+            reader.close()
+            again = page.context.new_page()
+            again.goto(link)
+            again.get_by_text("Already checked here").wait_for()
+            again.close()
+            w.tap_label("Close", exact=True)
+            for _ in range(2):
+                page.wait_for_timeout(500)
+                if w.visible(page.get_by_label("Back", exact=True)).count():
+                    w.tap_label("Back", exact=True)
+            w.tap("Activity")
+            w.see("Questions and answers")
+            for text in ["Proof shown as a code", "Proof sent as a link", "Receives SSI · SSA", "People on the 2025 return · IRS", "4 facts added to your proofs", "No record found for you"]:
+                w.see(text)
+            w.step(f"proofs in activity at {height}", 300, marked=True)
+
+        context = page.context.browser.new_context(viewport={"width": 390, "height": 664})
+        try:
+            late = context.new_page()
+            late.clock.install()
+            late.goto(w.url + "?start=rosa-verified")
+            late.get_by_text("Hold to choose a person").wait_for(state="detached")
+            phone = Wallet(late, w.url, None)
+            phone.tap("Share")
+            press(phone, "Your proofs")
+            press(phone, "Senior Pass")
+            late.get_by_role("button", name=re.compile("^Show code with")).click()
+            phone.see("Show this code")
+            late.clock.fast_forward(300001)
+            phone.see("Code expired")
+            phone.see("The old code can’t be checked any more. A new one takes a second.")
+            late.get_by_role("button", name=re.compile("^Make a new code with")).click()
+            phone.see("Show this code")
+            w.errors.extend(phone.errors)
+            w.failed.extend(phone.failed)
+            print(f"{'a code expires and is made again':34s} -", flush=True)
+        finally:
+            context.close()
+    finally:
+        close_pair(w, others)
+
+
+def need_cases(w: Wallet):
+    page = w.page
+    others = []
+    ENERGY = "1.7.1.d.6_3p150_16"
+
+    def press(name, phone=None):
+        phone = phone or w
+        phone.visible(phone.page.get_by_role("button", name=re.compile("^" + name))).click()
+        phone.page.wait_for_timeout(150)
+
+    def arrive(need, start=None, height=844):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + "?" + (f"start={start}&" if start else "") + "need=" + need)
+        w.see("What to bring · Concept, sample data")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        page.evaluate("document.fonts.ready")
+        page.wait_for_timeout(500)
+
+    def hand(agency, values, send=True):
+        press(f"Open the {agency} app")
+        w.see(f"Stand-in for the {agency} app · Concept, sample data")
+        w.see("Send these to your Login.gov app?")
+        for value in values:
+            w.see(value)
+        w.see(f"Signed by {agency}. {agency} isn’t told where you use it.")
+        w.step(f"{agency} app asks before sending", 400, marked=True)
+        if send:
+            press("Send with")
+        else:
+            press("Cancel")
+        w.see("Harlow County benefits office asks for this")
+
+    try:
+        for height in (844, 664):
+            arrive(ENERGY, height=height)
+            for text in ["Harlow County benefits office", "What to bring · Concept, sample data", "Harlow County energy help", "Household size",
+                         "2025 adjusted gross income at or under 150% of the poverty guideline", "Receives retirement benefits", "From IRS", "From SSA",
+                         "These facts come from more than one agency. The Login.gov app walks you through each one.",
+                         "Anyone can print a code like this, and it isn’t signed. It only says what is asked. Nothing leaves your phone until you show a code. Paper records work too."]:
+                w.see(text)
+            w.expect("several agencies go to Login", page.get_by_role("button", name=re.compile("^Open the IRS app")).count(), 0)
+            w.step(f"what to bring at {height}", 500, marked=True)
+            press("Open the Login.gov app")
+            w.see("0 of 2 agencies answered")
+            w.see("Step 1 of 2. You approve in each agency’s app.")
+            w.see("From a printed code · Not signed")
+            w.see("Don’t have the IRS app?")
+            expect(page.get_by_role("button", name=re.compile("^Open the IRS app"))).to_be_in_viewport(ratio=1)
+            w.step(f"checklist at {height}", 500, marked=True)
+            hand("IRS", ["$19,840", "2 people"], send=False)
+            w.see("0 of 2 agencies answered")
+            press("Open the IRS app")
+            press("Browser harness: return a forged answer")
+            w.see("That didn’t come from the IRS app for this request. Nothing was added.")
+            w.see("0 of 2 agencies answered")
+            w.step("a forged answer is refused", 400, marked=True)
+            hand("IRS", ["$19,840", "2 people"])
+            w.see("1 of 2 agencies answered")
+            w.see("Step 2 of 2. You approve in each agency’s app.")
+            w.step(f"one agency answered at {height}", 400, marked=True)
+            w.tap_label("Close", exact=True)
+            w.see("Verified person")
+            page.get_by_role("tab", name="Share").click()
+            press("Your proofs")
+            press("Continue: Harlow County energy help")
+            w.see("1 of 2 agencies answered")
+            hand("SSA", ["Yes"])
+            w.see("2 of 2 agencies answered")
+            w.see("Ready. You meet what can be checked here.")
+            w.step(f"ready at {height}", 400, marked=True)
+            press("Get your code")
+            w.see("Harlow County energy help")
+            page.get_by_role("button", name=re.compile("^Show code with")).click()
+            shown_code(w, "Show this code")
+            w.step(f"the one code at {height}", 400, marked=True)
+
+        arrive("1.7.1.w.6_3p150_16", start="rosa-verified")
+        press("Open the Login.gov app")
+        w.see("From a website link · Not signed")
+        w.see("Ready. You meet what can be checked here.")
+        w.see("2 of 2 agencies answered")
+        press("Get your code")
+        expect(page.get_by_role("button", name="Send back to the site")).to_be_visible()
+        w.step("a site gets a link back", 400, marked=True)
+
+        arrive("1.6.1.d.8_10a10")
+        w.see("Veteran property tax exemption")
+        w.see("Everything here comes from VA. Its app isn’t on this phone, so a small part of it opens instead. Nothing to install.")
+        press("Open VA")
+        w.see("App Clip · A small part of the VA app. Nothing to install. Stand-in, concept, sample data.")
+        w.see("Make a code for Veteran property tax exemption")
+        w.step("the VA clip card", 400, marked=True)
+        press("Open$")
+        w.see("App Clip · Stand-in for the VA app · Concept, sample data")
+        w.see("Your VA record doesn’t meet this requirement, or there is no record. The office may count things a record doesn’t show, so you can still apply with paper.")
+        press("Back")
+        press("Use Login.gov instead")
+        w.see("The VA app isn’t on this phone, so a small part of it opens. Nothing to install.")
+        w.step("the agency app is not installed", 400, marked=True)
+        press("App Clip won’t open")
+        page.get_by_role("button", name=re.compile("^Add with")).click()
+        w.see("Added to your proofs.")
+        w.tap("Done")
+        w.see("1 of 1 agencies answered")
+        w.see("Not met by the checked facts. The office decides.")
+        w.see("The facts on file don’t meet this requirement. The office may count things an agency record doesn’t show, so you can still apply with paper.")
+        w.step("asked through Login.gov, and the answer is no", 400, marked=True)
+        w.tap("Done")
+        w.see("Verified person")
+
+        arrive("1.6.1.d.8_10a10", start="need-casey")
+        w.see("Everything here comes from VA, so its own app can make the proof. In this concept the VA app is a stand-in.")
+        press("Open the VA app")
+        w.see("Your VA record doesn’t meet this requirement, or there is no record. The office may count things a record doesn’t show, so you can still apply with paper.")
+        w.step("the VA app has nothing to show", 400, marked=True)
+        press("Back")
+        press("Use Login.gov instead")
+        press("Open the VA app")
+        w.see("We have no record for you")
+        w.see("Department of Veterans Affairs has nothing on file for these facts. Your Login.gov app will be told that, and nothing else.")
+        w.step("the VA app has no record", 400, marked=True)
+        press("Tell Login.gov")
+        w.see("No record")
+        w.see("This can’t be checked here. The office decides.")
+        w.see("VA has no record for you, so this can’t be checked here. You can still apply with paper.")
+        w.step("an agency with no record", 400, marked=True)
+
+        for height in (844, 664):
+            arrive(ENERGY, start="need-clip", height=height)
+            w.see("The Login.gov app isn’t on this phone, so a small part of it opens instead. Nothing to install.")
+            press("Open Login.gov")
+            w.see("Collect proof for Harlow County energy help")
+            w.see("App Clip · A small part of the Login.gov app. Nothing to install. Stand-in, concept, sample data.")
+            w.step(f"the Login clip card at {height}", 400, marked=True)
+            press("Open$")
+            w.see("App Clip · Concept, sample data")
+            w.see("0 of 2 agencies answered")
+            w.see("The IRS app isn’t on this phone, so a small part of it opens. Nothing to install.")
+            w.step(f"checklist in a clip at {height}", 400, marked=True)
+            press("Open IRS")
+            w.see("Send proof to your Login.gov app")
+            w.step(f"the IRS clip card at {height}", 400, marked=True)
+            press("Not now")
+            w.see("0 of 2 agencies answered")
+            press("Open IRS")
+            press("Open$")
+            w.see("App Clip · Stand-in for the IRS app · Concept, sample data")
+            w.see("You are signed in to IRS for this one answer. Nothing is kept on this phone by IRS afterward.")
+            w.see("$19,840")
+            w.step(f"the IRS clip asks at {height}", 400, marked=True)
+            press("Send with")
+            w.see("1 of 2 agencies answered")
+            press("Open SSA")
+            press("Open$")
+            press("Send with")
+            w.see("2 of 2 agencies answered")
+            w.see("Ready. You meet what can be checked here.")
+            w.see("This county program is invented, to show facts from two agencies in one code. This is a small part of the Login.gov app. Get the app to keep these proofs for next time.")
+            w.step(f"ready in a clip at {height}", 400, marked=True)
+
+        arrive(ENERGY, start="need-jordan")
+        press("Open the Login.gov app")
+        press("Open the IRS app")
+        press("Send with")
+        w.see("Not met by the checked facts. The office decides.")
+        w.see("The facts on file don’t meet this requirement. The office may count things an agency record doesn’t show, so you can still apply with paper.")
+        w.step("the answer is no", 400, marked=True)
+
+        for need, title, body in [
+            ("2.7.1.d.6", "This code is newer than this page", "Update the Login.gov app to read it. Your proofs still work as they are."),
+            ("1.2.1.d.3", "Not a code this page can read", "The code is damaged or was changed. Nothing was opened or sent."),
+            ("1.99.1.d.14", "A program this page doesn’t know", "The code lists these facts. Check with the office before you share anything."),
+        ]:
+            arrive(need)
+            w.see(title)
+            w.see(body)
+            w.step(title, 300, marked=True)
+            press("Open Your proofs")
+            w.see("Your proofs")
+        arrive("1.2.1.d.6_3p130_14")
+        w.see("This code lists something different from the usual SNAP requirements. The usual list is shown.")
+
+        for height in (844, 664):
+            close_pair(w, others)
+            others = pair(w, ["need&need=1.2.1.d.6_3p130", "desk"], height)
+            d = others[0].page
+            w.see("SNAP")
+            w.see("Everything here comes from IRS, so its own app can make the proof. In this concept the IRS app is a stand-in.")
+            w.step(f"one agency, its own app at {height}", 400, marked=True)
+            press("Open the IRS app")
+            w.see("Stand-in for the IRS app · Concept, sample data")
+            w.see("The office sees these answers and the agency that signed them. It doesn’t see the amount.")
+            private_copy(page, ["People on the 2025 return", "2025 adjusted gross income at or under $28,132"], ["19,840", "Rosa", "Delgado"])
+            w.step(f"the IRS app offers the code at {height}", 400, marked=True)
+            go_quiet(w)
+            press("Show code with")
+            w.see("Show this code")
+            w.step(f"the IRS app shows the code at {height}", 400, marked=True)
+            scan_with(others[0], "Scan their code")
+            others[0].see("CHECKED")
+            others[0].see("Signed by IRS")
+            w.expect("the phone sent nothing", w.sent, [])
+            others[0].step(f"the desk checks the IRS app’s code at {height}", 400, marked=True)
+
+        close_pair(w, others)
+        others = pair(w, ["ready", "desk"], 844)
+        d = others[0].page
+        press("Show what you need", others[0])
+        others[0].see("Applying for Harlow County energy help?")
+        others[0].see("Point your phone’s camera here to see what to bring. You can prove it from your phone.")
+        others[0].step("the office poster", 400, marked=True)
+        w.tap_label("Back", exact=True)
+        scan_with(w, "Scan a request")
+        w.see("0 of 2 agencies answered")
+        w.step("scanned inside the Login app", 400, marked=True)
+        with d.context.expect_page() as opened:
+            others[0].tap("Browser harness: open it as a phone’s camera would")
+        camera = opened.value
+        expect(camera.get_by_text("Harlow County energy help")).to_be_visible()
+        expect(camera.get_by_text("Receives retirement benefits")).to_be_visible()
+        camera.close()
+
+        close_pair(w, others)
+        others = []
+        app = "https://apps.example/irs/"
+        page.route(app + "**", lambda route: route.fulfill(content_type="text/html", body="<!doctype html><title>Another app</title><p>An agency’s own app would open here.</p>"))
+
+        def leave():
+            press("Open the IRS app")
+            page.wait_for_url(app + "?ask=*")
+            text = page.url.split("?ask=")[1]
+            ask = base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+            w.expect("the request is version 1 for the IRS", list(ask[:2]), [1, 1])
+            w.expect("it asks for household size and income", list(ask[26:29]), [2, 6, 3])
+            w.expect("it returns to this app", ask[30:].decode(), w.url)
+            return ask[2:18]
+
+        def back(reply):
+            page.goto(w.url + "#back=" + base64.urlsafe_b64encode(reply).decode().rstrip("="))
+            w.see("Harlow County benefits office asks for this")
+            w.expect("the return is taken out of the address", "#" in page.url, False)
+
+        try:
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.goto(w.url + "?need=" + ENERGY + "&irs-app=" + app)
+            w.see("What to bring · Concept, sample data")
+            press("Open the Login.gov app")
+            w.see("0 of 2 agencies answered")
+            back(bytes([2, 1, 1]) + leave())
+            w.see("0 of 2 agencies answered")
+            w.see("Step 1 of 2. You approve in each agency’s app.")
+            w.step("cancelled in another app, the row stays open", 400, marked=True)
+            back(bytes([2, 1, 3]) + leave() + bytes(80))
+            w.see("That didn’t come from the IRS app for this request. Nothing was added.")
+            w.see("0 of 2 agencies answered")
+            w.step("a forged return from another app is refused", 400, marked=True)
+            page.goto(w.url + "?start=desk&irs-app=" + app)
+            press("Show what you need")
+            page.get_by_role("button", name="SNAP").click()
+            w.see(f"{len(app) + len('?need=1.2.1.d.6_3p130')} characters. It says what is asked and holds nothing about you. Paper records are welcome too.")
+        finally:
+            page.unroute(app + "**")
+            page.evaluate("sessionStorage.clear()")
+    finally:
+        close_pair(w, others)
+
+
+def code_squares(w: Wallet, label):
+    """The squares of the code on screen, read from the drawing itself and without its quiet border."""
+    side, d = w.visible(w.page.get_by_label(label, exact=True)).evaluate(
+        """el => {
+            const svg = el.closest('svg') || el.querySelector('svg');
+            return [svg.viewBox.baseVal.width, svg.querySelector('path').getAttribute('d')];
+        }"""
+    )
+    w.expect(f"{label} is drawn as squares only", bool(re.fullmatch(r"(?:M\d+ \d+h\d+v1h-\d+z)+", d)), True)
+    rows = [[False] * (int(side) - 8) for _ in range(int(side) - 8)]
+    for x, y, run in re.findall(r"M(\d+) (\d+)h(\d+)v1h-\d+z", d):
+        for i in range(int(run)):
+            rows[int(y) - 4][int(x) - 4 + i] = True
+    return rows
+
+
+def show_to_camera(rows, path: Path, width=1280, height=720):
+    """A still video of a code for a browser's stand-in camera: dark squares on white, with the quiet border."""
+    scale = min(6, height // (len(rows) + 8))
+    side = (len(rows) + 8) * scale
+    left, top = (width - side) // 2, (height - side) // 2
+    white, black, grey = b"\xeb", b"\x10", b"\xb4"
+    edge = grey * left, grey * (width - left - side)
+    quiet = edge[0] + white * side + edge[1]
+    lines = [grey * width] * top + [quiet] * (4 * scale)
+    for row in rows:
+        squares = b"".join((black if dark else white) * scale for dark in row)
+        lines += [edge[0] + white * (4 * scale) + squares + white * (4 * scale) + edge[1]] * scale
+    lines += [quiet] * (4 * scale) + [grey * width] * (height - top - side)
+    frame = b"FRAME\n" + b"".join(lines) + b"\x80" * (width * height // 2)
+    path.write_bytes(f"YUV4MPEG2 W{width} H{height} F10:1 Ip A1:1 C420jpeg\n".encode() + frame * 4)
+
+
+def sealed(w: Wallet):
+    """A sealed income amount. First alone, as the published page runs it. Then with a Login.gov service signing the
+    seals and a second device asking, scanning and checking, each device reading the other's screen by camera."""
+    page = w.page
+    node = shutil.which("node") or sys.exit("The sealed income check runs idp-mock, which needs node on the PATH.")
+    service = "http://127.0.0.1:4180"
+    origin = "{0.scheme}://{0.netloc}".format(urlsplit(w.url))
+    question = "Was your 2025 adjusted gross income under $55,000?"
+    outside = []
+    page.on("request", lambda r: r.url.startswith("http") and not r.url.startswith(origin) and outside.append(r.url))
+
+    def offer(p: Wallet, start, amount, query="", height=844):
+        p.page.set_viewport_size({"width": 390, "height": height})
+        p.page.goto(p.url + "?start=" + start + query)
+        p.see("Add your income to Login.gov, sealed")
+        p.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        p.page.evaluate("document.fonts.ready")
+        p.see("2025 tax return · Joint")
+        p.see(amount)
+        p.page.wait_for_timeout(900)
+
+    def seal(p: Wallet):
+        p.tap("Seal and add to Login.gov")
+        p.see("Checking seals")
+        p.visible(p.page.get_by_text("Saved to wallet", exact=True)).wait_for(timeout=20000)
+        p.see("The amount never leaves this device.")
+        p.page.wait_for_timeout(900)
+
+    def answers_left(p: Wallet):
+        row = p.visible(p.page.get_by_text("Answers left", exact=True))
+        return row.evaluate("el => el.parentElement.parentElement.lastElementChild.innerText.trim()")
+
+    # Alone. Login.gov's signature is acted in the page, and nothing leaves it.
+    for height in (844, 664):
+        offer(w, "sealed", "$45,050", height=height)
+        for text in ("Seal and add to Login.gov", "Not now"):
+            w.in_view(text)
+        w.step(f"the IRS app offers to seal, {height}", 400)
+        seal(w)
+        w.expect("the card is in the wallet", w.at("/income"), True)
+        w.expect("the card prints no amount", page.get_by_text("$45,050").locator("visible=true").count(), 0)
+        w.see("Sealed amount")
+        w.expect("eight answers to give", answers_left(w), "8")
+        w.in_view("Answer a question")
+        w.step(f"sealed income saved, {height}", 500)
+
+        w.tap("Answer a question", 600)
+        w.see("Questions this wallet answers")
+        w.see("2025 AGI under $55,000? Yes or no.")
+        w.step(f"answer a question, {height}", 400)
+        w.tap("Use the pool’s question", 500)
+        w.see(question)
+        w.see("Your wallet answers yes, with the tax year, your return type and proof it’s true.")
+        w.see("1 of 8 answers")
+        for text in ("Answer with a code", "Don’t answer"):
+            w.in_view(text)
+        w.step(f"the question before answering, {height}", 400)
+        w.tap("Don’t answer", 700)
+        w.expect("declining returns to the card", w.at("/income"), True)
+        w.expect("declining uses no seal", answers_left(w), "8")
+
+        w.tap("Answer a question", 600)
+        w.tap("Use the pool’s question", 500)
+        w.tap("Answer with a code")
+        w.see("Show this code")
+        w.see("Yes, under $55,000")
+        page.wait_for_timeout(700)
+        w.in_view("See what they see")
+        expect(w.visible(page.get_by_label("QR code with your answer and its proof", exact=True))).to_be_in_viewport(ratio=1)
+        answer = qr_read.read(code_squares(w, "QR code with your answer and its proof"))
+        w.expect("the code is an answer", answer.startswith("LGP1:"), True)
+        w.expect("the code holds no amount", "45050" in answer or b"45050" in sealed_verify.decode45(answer[5:]), False)
+        w.step(f"the answer as a code, {height}", 400)
+        w.tap("See what they see")
+        w.in_view("Proof confirmed · signed by Login.gov", one_line=True)
+        w.see("Checked without contacting the IRS or Login.gov.")
+        for value in ("Yes, under $55,000", "Juniper Pool fee waiver", "2025 AGI under $55,000?", "Joint return"):
+            w.expect(f"they see {value}", w.visible(page.get_by_text(value, exact=True)).count(), 1)
+        w.expect("they see no amount", page.get_by_text("45,050").locator("visible=true").count(), 0)
+        w.step(f"what the checker sees, {height}", 500)
+        w.tap("Done", 700)
+        w.expect("Done returns to the card", w.at("/income"), True)
+        w.expect("one answer used one seal", answers_left(w), "7")
+
+        w.tap("Done", 700)
+        w.tap("Activity", 500)
+        for text in ("2025 AGI under $55,000? Yes · Joint return", "Nothing shared", "2025 AGI · Joint return · amount not shared"):
+            w.see(text)
+        w.expect("Activity keeps no amount", page.get_by_text("45,050").locator("visible=true").count(), 0)
+        w.step(f"sealed income in Activity, {height}", 400)
+        w.tap("Wallet", 500)
+
+    # Each answer uses a seal. When they are gone the card offers to seal again, and that puts eight back.
+    w.card("income")
+    w.see("Income proof")
+    for left in range(7, 0, -1):
+        w.expect("answers left", answers_left(w), str(left))
+        w.tap("Answer a question", 500)
+        w.tap("Use the pool’s question", 400)
+        w.tap("Answer with a code")
+        w.see("Show this code")
+        w.tap("Done", 600)
+    w.see("Used up")
+    w.expect("no answer without a seal", page.get_by_text("Answer a question", exact=True).locator("visible=true").count(), 0)
+    w.step("every seal used", 400)
+    w.tap("Seal it again", 600)
+    w.see("Add your income to Login.gov, sealed")
+    seal(w)
+    w.expect("sealing again gives eight more", answers_left(w), "8")
+
+    # The same flow for a fact from each other agency. Each has its own page, its own question and its own words,
+    # and none has a card: it is kept under Share. The figure is on the agency's page and nowhere after it.
+    for start, heading, figure, title, stays, program, asks, words, source, logged in AGENCIES:
+        for height in (844, 664):
+            page.set_viewport_size({"width": 390, "height": height})
+            page.goto(w.url + "?start=" + start)
+            w.see(heading)
+            page.get_by_text("Hold to choose a person").wait_for(state="detached")
+            w.see(figure)
+            for text in ("Seal and add to Login.gov", "Not now"):
+                w.in_view(text)
+            page.wait_for_timeout(900)
+            w.step(f"{start}: the agency offers to seal, {height}", 400)
+            w.tap("Seal and add to Login.gov")
+            w.visible(page.get_by_text("Saved to wallet", exact=True)).wait_for(timeout=20000)
+            w.see(stays)
+            w.expect(f"{start}: kept at its own screen", w.at("/sealed-fact"), True)
+            w.expect(f"{start}: the figure is not on the wallet's screen", page.get_by_text(figure, exact=True).locator("visible=true").count(), 0)
+            w.expect(f"{start}: eight answers to give", answers_left(w), "8")
+            w.in_view("Answer a question")
+            page.wait_for_timeout(700)
+            w.step(f"{start}: saved, {height}", 400)
+            w.tap("Answer a question", 600)
+            w.see(asks + " Yes or no.")
+            w.tap("Use a listed question", 500)
+            w.see(program)
+            for text in ("Answer with a code", "Don’t answer"):
+                w.in_view(text)
+            w.step(f"{start}: the question, {height}", 400)
+            w.tap("Answer with a code")
+            w.see("Show this code")
+            w.see(words)
+            page.wait_for_timeout(700)
+            w.in_view("See what they see")
+            answer = qr_read.read(code_squares(w, "QR code with your answer and its proof"))
+            w.expect(f"{start}: the code is an answer", answer.startswith("LGP1:"), True)
+            w.step(f"{start}: the answer as a code, {height}", 400)
+            w.tap("See what they see")
+            w.in_view("Proof confirmed · signed by Login.gov", one_line=True)
+            for value in (words, asks, source):
+                w.expect(f"{start}: they see {value}", w.visible(page.get_by_text(value, exact=True)).count(), 1)
+            w.expect(f"{start}: they see no figure", page.get_by_text(figure, exact=True).locator("visible=true").count(), 0)
+            w.step(f"{start}: what the checker sees, {height}", 500)
+            w.tap("Done", 700)
+            w.expect(f"{start}: one answer used one seal", answers_left(w), "7")
+            w.tap("Done", 700)
+            w.tap("Share", 500)
+            w.see("Sealed proofs")
+            w.see(title)
+            w.step(f"{start}: listed under Share, {height}", 400)
+            w.tap(title, 600)
+            w.expect(f"{start}: Share opens it again", answers_left(w), "7")
+            w.tap("Done", 700)
+            w.tap("Activity", 500)
+            w.see(logged)
+            w.expect(f"{start}: Activity keeps no figure", page.get_by_text(figure, exact=True).locator("visible=true").count(), 0)
+            w.step(f"{start}: in Activity, {height}", 400)
+    w.expect("the page asked nothing of any other host", outside, [])
+
+    # Together. A Login.gov service signs the seals, and a second device at the pool's desk asks and checks.
+    env = {**os.environ, "IDP_PORT": "4180", "AGENCY_PORT": "4190", "IDP_FRONTEND": w.url, "IDP_ORIGINS": ""}
+    mock = subprocess.Popen([node, os.path.join(os.path.dirname(BUILD), "idp-mock", "server.mjs")], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    lens = Path(tempfile.mkdtemp(prefix="camera-")) / "camera.y4m"
+    show_to_camera([[False] * 21 for _ in range(21)], lens)
+    cameras = page.context.browser.browser_type.launch(args=[
+        "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", f"--use-file-for-fake-video-capture={lens}",
+    ])
+    try:
+        keys = None
+        for _ in range(50):
+            try:
+                keys = json.load(urllib.request.urlopen(service + "/api/sealed_facts/keys", timeout=2))
+                break
+            except OSError:
+                time.sleep(0.1)
+        w.expect("the service lists its public keys", bool(keys and keys["keys"]), True)
+
+        def device():
+            context = cameras.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2 if w.shots else 1)
+            context.grant_permissions(["camera"])
+            held = Wallet(context.new_page(), w.url, None)
+            held.asked = []
+            held.page.on("request", lambda r: r.url.startswith(service) and held.asked.append((r.method, urlsplit(r.url).path, r.post_data)))
+            return held
+
+        def shot(p: Wallet, name):
+            if w.shots:
+                w.count += 1
+                p.page.screenshot(path=w.shots / f"{w.count:02d}-{name.replace(' ', '-')}.png")
+
+        desk, person = device(), device()
+        linked = "&seal=" + service
+
+        desk.page.goto(w.url + "?start=checker" + linked)
+        desk.see("Ask about income")
+        desk.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        desk.see("2025 AGI under $55,000? The answer is yes or no. You never see the amount.")
+        desk.page.wait_for_timeout(900)
+        desk.step("the desk asks", 300)
+        shot(desk, "the desk asks")
+
+        def ask_and_answer(start, amount, word):
+            told = "Yes, under $55,000" if word == "yes" else "No, not under $55,000"
+            asked = qr_read.read(code_squares(desk, "QR code with your question"))
+            desk.expect("the desk's code is a question", asked.startswith("LGR1:"), True)
+            show_to_camera(code_squares(desk, "QR code with your question"), lens)
+            offer(person, start, amount, linked)
+            person.asked.clear()
+            seal(person)
+            sent = person.asked[:]
+            person.expect("sealing asks Login.gov for three things", [(method, path) for method, path, _ in sent], [
+                ("GET", "/api/sealed_facts/keys"), ("POST", "/mock/sealing_token"), ("POST", "/api/sealed_facts/seals"),
+            ])
+            body = json.loads(sent[-1][2])
+            person.expect("Login.gov is sent the fact, the year, the return type and the seals", sorted(body), ["fact", "seals", "status", "year"])
+            person.expect("and what they say", [body["fact"], body["year"], body["status"], len(body["seals"])], ["agi", 2025, "joint", 8])
+            person.expect("eight different seals", len({seal for seal in body["seals"] if re.fullmatch(r"[A-Za-z0-9_-]{44}", seal)}), 8)
+            digits = amount.replace("$", "").replace(",", "")
+            person.expect("no request carries the amount", [path for _, path, data in sent if digits in (data or "") or digits in path], [])
+            person.step(f"sealed with Login.gov, {word}")
+            shot(person, f"sealed with Login.gov {word}")
+
+            person.tap("Answer a question", 600)
+            person.tap("Scan their code")
+            person.visible(person.page.get_by_text(question, exact=True)).wait_for(timeout=20000)
+            person.see(f"Your wallet answers {word}, with the tax year, your return type and proof it’s true.")
+            person.see("Asked by Juniper Pool")
+            person.page.wait_for_timeout(900)
+            person.step(f"the scanned question, answering {word}")
+            shot(person, f"the scanned question {word}")
+            person.tap("Answer with a code")
+            person.see("Show this code")
+            person.see(told)
+            person.page.wait_for_timeout(700)
+            shot(person, f"the answer to scan {word}")
+            squares = code_squares(person, "QR code with your answer and its proof")
+            answer = qr_read.read(squares)
+            show_to_camera(squares, lens)
+
+            desk.tap("Scan their answer")
+            desk.visible(desk.page.get_by_text("Proof confirmed · signed by Login.gov", exact=True)).wait_for(timeout=20000)
+            desk.see("Their answer")
+            desk.in_view("Proof confirmed · signed by Login.gov", one_line=True)
+            desk.expect(f"the desk is told {word}", desk.visible(desk.page.get_by_text(told, exact=True)).count(), 1)
+            desk.expect("the desk is told the return type", desk.visible(desk.page.get_by_text("Joint return", exact=True)).count(), 1)
+            desk.expect("the desk is shown no amount", desk.page.get_by_text(amount[1:]).locator("visible=true").count(), 0)
+            desk.page.wait_for_timeout(900)
+            desk.step(f"the desk is told {word}")
+            shot(desk, f"the desk is told {word}")
+
+            # The same squares, checked by a second program that shares no code with the app.
+            second = sealed_verify.check(answer, asked, keys)
+            day = second["iat"] if isinstance(second, dict) else None
+            person.expect("an independent checker agrees", second, {
+                "under": word == "yes", "yes": word == "yes", "fact": "agi", "verifier": "Juniper Pool", "purpose": "Juniper Pool fee waiver", "limit": 55000,
+                "year": 2025, "status": "joint", "iat": day, "exp": day + 30 * 86400 if day is not None else None,
+            })
+            person.expect("the seal is dated by the day", day is not None and day % 86400 == 0 and 0 <= time.time() - day < 2 * 86400, True)
+            person.expect("the answer holds no amount", digits.encode() in sealed_verify.decode45(answer[5:]), False)
+            person.expect("answering asked Login.gov nothing more", len(person.asked), 3)
+            return asked, answer
+
+        first = ask_and_answer("sealed", "$45,050", "yes")
+
+        # An answer is for one question. Shown again to the next question, it is refused.
+        desk.tap("Ask someone else", 600)
+        desk.see("Ask about income")
+        again = qr_read.read(code_squares(desk, "QR code with your question"))
+        desk.expect("the next question is a new one", again != first[0], True)
+        desk.tap("Scan their answer")
+        desk.visible(desk.page.get_by_text("Answer to another question", exact=True)).wait_for(timeout=20000)
+        desk.see("Ask the person to scan your code and show a new one.")
+        desk.expect("a replayed answer confirms nothing", desk.page.get_by_text("Proof confirmed").locator("visible=true").count(), 0)
+        desk.page.wait_for_timeout(500)
+        desk.step("a replayed answer is refused")
+        shot(desk, "a replayed answer is refused")
+        w.expect("the independent checker refuses the replay too", sealed_verify.check(first[1], again, keys), "mismatch")
+        desk.tap("Ask someone else", 600)
+        desk.see("Ask about income")
+
+        # Someone over the limit gets a proof too, and it says no.
+        ask_and_answer("sealed-over", "$72,410", "no")
+        desk.expect("the desk asked Login.gov only for its public keys", [(method, path) for method, path, _ in desk.asked], [("GET", "/api/sealed_facts/keys")])
+
+        # The desk can ask any listed question, and each agency's fact is sealed by its own app and checked the same way.
+        for start, heading, figure, title, stays, program, asks, words, source, logged in AGENCIES:
+            fact = FACT_OF[start]
+            desk.page.goto(w.url + "?start=checker&ask=" + fact + linked)
+            desk.see("Ask one question")
+            desk.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+            desk.page.wait_for_timeout(900)
+            asked = qr_read.read(code_squares(desk, "QR code with your question"))
+            show_to_camera(code_squares(desk, "QR code with your question"), lens)
+            desk.step(f"the desk asks about {fact}", 300)
+            shot(desk, f"the desk asks about {fact}")
+            person.page.goto(w.url + "?start=" + start + linked)
+            person.see(heading)
+            person.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+            person.asked.clear()
+            person.tap("Seal and add to Login.gov")
+            person.visible(person.page.get_by_text("Saved to wallet", exact=True)).wait_for(timeout=20000)
+            body = json.loads(person.asked[-1][2])
+            person.expect(f"{fact}: Login.gov is sent only the fact, the year, a status and the seals", [sorted(body), body["fact"], body["status"], len(body["seals"])], [["fact", "seals", "status", "year"], fact, "current", 8])
+            person.expect(f"{fact}: the token is asked for by fact", json.loads(person.asked[1][2]), {"fact": fact})
+            person.page.wait_for_timeout(700)
+            person.tap("Answer a question", 600)
+            person.tap("Scan their code")
+            person.visible(person.page.get_by_text(program, exact=True)).wait_for(timeout=20000)
+            person.page.wait_for_timeout(900)
+            shot(person, f"the scanned question about {fact}")
+            person.tap("Answer with a code")
+            person.see(words)
+            person.page.wait_for_timeout(700)
+            squares = code_squares(person, "QR code with your answer and its proof")
+            answer = qr_read.read(squares)
+            show_to_camera(squares, lens)
+            desk.tap("Scan their answer")
+            desk.visible(desk.page.get_by_text("Proof confirmed · signed by Login.gov", exact=True)).wait_for(timeout=20000)
+            desk.expect(f"{fact}: the desk is told {words}", desk.visible(desk.page.get_by_text(words, exact=True)).count(), 1)
+            desk.expect(f"{fact}: the desk is shown no figure", desk.page.get_by_text(figure, exact=True).locator("visible=true").count(), 0)
+            desk.page.wait_for_timeout(900)
+            desk.step(f"the desk is told about {fact}")
+            shot(desk, f"the desk is told about {fact}")
+            second = sealed_verify.check(answer, asked, keys)
+            person.expect(f"{fact}: an independent checker agrees", isinstance(second, dict) and [second["yes"], second["fact"], second["status"]], [True, fact, "current"])
+            # An answer about one fact, shown to a question about another, is refused by both checkers.
+            other = next(f for f in FACT_OF.values() if f != fact)
+            desk.page.goto(w.url + "?start=checker&ask=" + other + linked)
+            desk.see("Ask one question")
+            desk.page.wait_for_timeout(900)
+            elsewhere = qr_read.read(code_squares(desk, "QR code with your question"))
+            person.expect(f"{fact}: no answer to a question about {other}", sealed_verify.check(answer, elsewhere, keys), "mismatch")
+        desk.tap("Scan their answer")
+        desk.visible(desk.page.get_by_text("Answer to another question", exact=True)).wait_for(timeout=20000)
+        desk.step("an answer about another fact is refused")
+        desk.page.goto(w.url + "?start=checker" + linked)
+        desk.see("Ask about income")
+        desk.tap("Ask something else", 500)
+        desk.see("Choose a question")
+        for start, heading, figure, title, stays, program, asks, words, source, logged in AGENCIES:
+            desk.see(asks)
+        desk.page.wait_for_timeout(600)
+        desk.step("the desk chooses a question")
+        shot(desk, "the desk chooses a question")
+        desk.tap("VA rating 30% or more?", 600)
+        desk.see("Ask one question")
+        desk.see("VA rating 30% or more? The answer is yes or no. You never see the rating.")
+
+        # With the service stopped nothing is added, and the desk says it cannot check.
+        mock.terminate()
+        mock.wait(timeout=5)
+        for held in (person, desk):
+            held.marks = len(held.errors), len(held.failed)
+        offer(person, "sealed", "$45,050", linked, 664)
+        person.tap("Seal and add to Login.gov")
+        person.see("Login.gov didn’t answer")
+        person.see("Nothing was added to the Login.gov app. You can try again.")
+        person.in_view("Seal and add to Login.gov")
+        person.step("Login.gov does not answer", 300)
+        shot(person, "Login.gov does not answer")
+        person.tap("Not now", 700)
+        person.expect("no card was made", person.page.get_by_label(CARDS["income"], exact=False).locator("visible=true").count(), 0)
+        desk.page.goto(w.url + "?start=checker" + linked)
+        desk.see("Nothing answered at http://127.0.0.1:4180.")
+        desk.see("Without Login.gov’s public keys this page can’t check an answer.")
+        desk.step("the desk without Login.gov", 300)
+        for held in (person, desk):
+            del held.errors[held.marks[0]:], held.failed[held.marks[1]:]
+
+        # A link can name a service on this computer only. Any other host is ignored, and the page says what it lacks.
+        desk.page.goto(w.url + "?start=checker&seal=https://login.example")
+        desk.see("it has no Login.gov service on this computer to get them from")
+        desk.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        desk.step("the desk with no service", 300)
+        shot(desk, "the desk with no service")
+        desk.expect("the desk asked no other host", [url for _, url in desk.failed if "login.example" in str(url)], [])
+        for held in (person, desk):
+            w.errors += held.errors
+            w.failed += held.failed
+    finally:
+        cameras.close()
+        if mock.poll() is None:
+            mock.terminate()
+            mock.wait(timeout=5)
+        shutil.rmtree(lens.parent, ignore_errors=True)
+
+
+AGENCIES = [
+    ("sealed-va", "Add your rating to Login.gov, sealed", "40%", "Rating proof", "The rating never leaves this device.",
+     "Is your VA disability rating 30% or more?", "VA rating 30% or more?", "Yes, 30% or more", "VA", "VA rating 30% or more? Yes"),
+    ("sealed-medicare", "Add Part B to Login.gov, sealed", "Enrolled", "Medicare Part B proof", "Only a yes or no leaves this device.",
+     "Are you enrolled in Medicare Part B?", "Enrolled in Medicare Part B?", "Yes, enrolled in Part B", "Medicare", "Enrolled in Medicare Part B? Yes"),
+    ("sealed-utah", "Add your coverage to Login.gov, sealed", "Covered", "Utah Medicaid proof", "Only a yes or no leaves this device.",
+     "Are you covered by Utah Medicaid?", "Covered by Utah Medicaid?", "Yes, covered by Medicaid", "Utah DWS", "Covered by Utah Medicaid? Yes"),
+    ("sealed-ssa", "Add your earnings to Login.gov, sealed", "$46,250", "Earnings proof", "The amount never leaves this device.",
+     "Were your 2025 earnings on record at Social Security under $60,000?", "2025 earnings under $60,000?", "Yes, under $60,000", "SSA", "2025 earnings under $60,000? Yes"),
+]
+FACT_OF = {"sealed-va": "va_rating", "sealed-medicare": "medicare_b", "sealed-utah": "medicaid_ut", "sealed-ssa": "ssa_earnings"}
+
+def flags(w: Wallet):
+    """Merged ideas stay out of the wallet until a start or a link turns them on."""
+    page = w.page
+    shared = ("Find benefits", "Your proofs", "Verify someone")
+
+    def arrive(query, height=844):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + query)
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+
+    def count(text):
+        return w.visible(page.get_by_text(text, exact=True)).count()
+
+    for query in ("?start=verified", "?start=verified&flags=wallet,nothing"):
+        arrive(query)
+        w.see("Verified person")
+        w.expect("no scan button with the flags off", w.visible(page.get_by_role("button", name="Scan a request")).count(), 0)
+        w.tap("Share")
+        w.see("Requests")
+        w.expect("Share offers no merged idea with the flags off", [text for text in shared if count(text)], [])
+    # A route is closed as well as unlisted: going to its address inside the running app does not open it.
+    def go(path, query):
+        arrive(query)
+        w.see("Verified person")
+        page.evaluate("""path => {
+            history.pushState({}, '', new URL(path, location.href).href);
+            dispatchEvent(new PopStateEvent('popstate', {state: {}}));
+        }""", path)
+        page.wait_for_timeout(700)
+        return w.visible(page.get_by_text("What have you experienced?" if path == "benefits" else "Open a program to show one code.")).count()
+
+    for path, name in (("benefits", "lifeEvents"), ("proofs", "yourProofs")):
+        w.expect(f"/{path} opens with {name} on", go(path, f"?start=verified&flags={name}"), 1)
+        w.expect(f"/{path} is closed with {name} off", go(path, "?start=verified"), 0)
+
+    for name, text in (("lifeEvents", "Find benefits"), ("yourProofs", "Your proofs"), ("verifySomeone", "Verify someone")):
+        arrive(f"?start=verified&flags={name}")
+        w.tap("Share")
+        w.see(text)
+        w.expect(f"{name} turns on its own row and no other", [row for row in shared if count(row)], [text])
+
+    for height in (844, 664):
+        arrive("?start=verified&flags=all", height)
+        w.see("Verified person")
+        expect(page.get_by_role("button", name="Scan a request")).to_be_in_viewport(ratio=1)
+        w.step(f"everything on at {height}", 1500)
+        w.tap("Share")
+        for text in shared:
+            w.see(text)
+        w.step(f"Share with everything on at {height}", 800)
+
+    arrive("?start=verified&flags=federalCards")
+    w.tap_label("Federal employee")
+    w.see("Your PIV card was read on December 10")
+    arrive("?start=verified")
+    w.tap_label("Federal employee")
+    w.see("Checked with your agency today")
+
+    # Choosing a person keeps what the link turned on, and drops what the last start turned on.
+    arrive("?start=benefits&flags=yourProofs")
+    w.see("What have you experienced?")
+    w.tap_label("Back", 500)
+    w.tap_label("Account and settings")
+    w.tap("Choose a person")
+    w.visible(page.get_by_role("button", name=re.compile(r"^Already verified\. "))).click()
+    w.see("Verified person")
+    w.tap("Share")
+    w.see("Your proofs")
+    w.expect("the last start’s idea is gone", count("Find benefits"), 0)
+
+
 def api(w: Wallet):
     page = w.page
     node = shutil.which("node") or sys.exit("The sign-in screens are checked against idp-mock, which needs node on the PATH.")
@@ -4585,6 +6407,15 @@ CASES = {
     "readers": readers,
     "notices": notices,
     "api": api,
+    "benefits": benefits,
+    "no-text": no_text,
+    "federal": federal,
+    "need": need_cases,
+    "verify": verify_people,
+    "facts": fact_cases,
+    "ready": ready_cases,
+    "sealed": sealed,
+    "flags": flags,
 }
 
 
@@ -4600,7 +6431,8 @@ def main():
 
     with serve() as url, sync_playwright() as pw:
         browser = pw.chromium.launch()
-        page = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2 if args.shots else 1)
+        context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2 if args.shots else 1)
+        page = context.new_page()
         wallet = Wallet(page, url, args.shots)
         try:
             for key in args.case or CASES:

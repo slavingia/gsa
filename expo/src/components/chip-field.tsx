@@ -34,6 +34,10 @@ export function ChipField({ label, hint, value, onChange, first, numeric }: Prop
         placeholderTextColor="#A7AFBD"
         autoCapitalize="characters"
         autoCorrect={false}
+        spellCheck={false}
+        autoComplete="off"
+        textContentType="none"
+        importantForAutofill="no"
         keyboardType={numeric ? 'number-pad' : 'default'}
         maxLength={numeric ? 6 : 14}
         style={[type(17, 22, 600), { paddingVertical: 2, letterSpacing: 1 }]}

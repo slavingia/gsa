@@ -1,0 +1,220 @@
+import type { Evidence } from '../chip/evidence';
+import { ServerError, type Response, type Transport } from './wire';
+import { W } from './words';
+
+export const CHIP_PATH = '/api/verify/passport_chip';
+export const PARAM = 'document-capture-session';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function reference(from: string | string[] | null | undefined): string | null {
+  const value = Array.isArray(from) ? from[0] : from;
+  return value && UUID.test(value) ? value.toLowerCase() : null;
+}
+
+export function referenceIn(link: string): string | null {
+  const found = new RegExp(`[?&]${PARAM}=([^&#\\s]+)`).exec(link);
+  return found ? reference(decodeURIComponent(found[1])) : reference(link.trim());
+}
+
+const ENDED: Record<number, keyof typeof W.ended> = { 404: 'expired', 409: 'claimed', 410: 'cancelled', 426: 'update', 429: 'rate_limited' };
+
+function ended(status: number): ServerError {
+  const code = ENDED[status] ?? 'server';
+  return new ServerError(code, W.ended[code]);
+}
+
+const REFUSED: Record<string, string> = W.refused;
+
+export const refusal = (code: string | undefined) => REFUSED[code?.startsWith('digital_id') ? 'digital_id' : code?.startsWith('passkey') ? 'passkey' : (code ?? '')] ?? W.refused.unknown;
+
+const VERSION = /^\d+(\.\d+){0,3}$/;
+
+export function older(version: string, minimum: string): boolean {
+  if (!VERSION.test(version) || !VERSION.test(minimum)) return false;
+  const have = version.split('.').map(Number);
+  const need = minimum.split('.').map(Number);
+  for (let at = 0; at < Math.max(have.length, need.length); at++) {
+    if ((have[at] ?? 0) !== (need[at] ?? 0)) return (have[at] ?? 0) < (need[at] ?? 0);
+  }
+  return false;
+}
+
+type Gate = { error?: unknown; store_url?: unknown; app?: { available?: unknown; minimum_version?: unknown } };
+
+const STORES = /^https:\/\/(apps\.apple\.com|play\.google\.com)\//;
+
+function outdated(body: Gate | null): ServerError {
+  const error = ended(426);
+  if (typeof body?.store_url === 'string' && STORES.test(body.store_url)) error.link = body.store_url;
+  return error;
+}
+
+function gate(status: number, body: Gate | null, version: string) {
+  if (status === 426) throw outdated(body);
+  const app = body?.app;
+  if (app?.available === false || (status === 503 && body?.error === 'unavailable')) throw new ServerError('unavailable', W.ended.unavailable);
+  if (typeof app?.minimum_version === 'string' && older(version, app.minimum_version)) throw outdated(body);
+}
+
+type Options = { version?: string; language?: string; pause?: (ms: number) => Promise<void>; used?: Set<string> };
+
+const WAITS = [400, 1200];
+const AGAIN = [502, 503, 504];
+
+const read = <T>(body: string): T | null => {
+  try {
+    return JSON.parse(body) as T;
+  } catch {
+    return null;
+  }
+};
+
+export type PasskeyOffer = { nonce: string; rp: string; challenge: string; user: string; name: string };
+
+export type PasskeyMade = { id: string; clientDataJSON: string; attestationObject: string };
+
+export type Outcome = { verified: true; next: 'selfie' | null } | { verified: false; code: string; error: string };
+
+export type Offered = { apple: boolean; openid4vp: string | null };
+
+export type Asked = { chip: boolean; nonce: string; portrait: boolean; wallets: Offered; hint: string | null };
+
+export type Readiness = 'ready' | 'no_id' | 'old' | 'not_offered';
+
+export class WalletError extends Error {
+  code: 'cancelled' | 'no_id' | 'failed';
+  constructor(code: 'cancelled' | 'no_id' | 'failed') {
+    super(code);
+    this.code = code;
+  }
+}
+
+const hintOf = (value: unknown) => (typeof value === 'string' && /^[\x20-\x7e]{3,64}$/.test(value) ? value : null);
+
+export type Presentation = { format: 'apple_identity_document' | 'openid4vp_dc_api' | 'harness'; response: string };
+
+export const LIVE_KIND = 'aws_face_liveness';
+
+export type LiveCapture = { kind: typeof LIVE_KIND; sessionId: string; region: string; credentials: { accessKeyId: string; secretAccessKey: string; sessionToken: string; expiresAt: string } };
+
+export type FaceCheck = { nonce: string; vendor: string | null; live: LiveCapture | null };
+
+export type Selfie = { nonce: string; image: string; liveness: { provider: string; transcript: unknown } } | { nonce: string; liveness: { provider: typeof LIVE_KIND; session_id: string; acted?: string } };
+
+type OfferedCapture = { kind?: unknown; session_id?: unknown; region?: unknown; credentials?: { access_key_id?: unknown; secret_access_key?: unknown; session_token?: unknown; expires_at?: unknown } };
+
+export function liveOf(offered: OfferedCapture | undefined): LiveCapture | null {
+  const held = offered?.credentials;
+  if (offered?.kind !== LIVE_KIND || typeof offered.session_id !== 'string' || !/^[0-9a-f-]{36}$/.test(offered.session_id) || typeof offered.region !== 'string' || !/^[a-z]{2}(-[a-z]+)+-\d$/.test(offered.region)) return null;
+  if (typeof held?.access_key_id !== 'string' || typeof held.secret_access_key !== 'string' || typeof held.session_token !== 'string' || typeof held.expires_at !== 'string') return null;
+  return { kind: LIVE_KIND, sessionId: offered.session_id, region: offered.region, credentials: { accessKeyId: held.access_key_id, secretAccessKey: held.secret_access_key, sessionToken: held.session_token, expiresAt: held.expires_at } };
+}
+
+const B64URL = /^[A-Za-z0-9_-]{16,1024}$/;
+const standard = (url64: string) => url64.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(url64.length / 4) * 4, '=');
+
+type Creation = { challenge?: unknown; rp?: { id?: unknown }; user?: { id?: unknown; name?: unknown } };
+
+function offerOf(nonce: unknown, value: Creation | null | undefined): PasskeyOffer | null {
+  if (typeof nonce !== 'string' || !nonce || !value) return null;
+  if (typeof value.rp?.id !== 'string' || !/^[a-z0-9.-]{1,253}$/.test(value.rp.id)) return null;
+  if (typeof value.challenge !== 'string' || !B64URL.test(value.challenge)) return null;
+  if (typeof value.user?.id !== 'string' || !/^[A-Za-z0-9_-]{1,86}$/.test(value.user.id) || typeof value.user.name !== 'string' || !/^[\x20-\x7e]{1,64}$/.test(value.user.name)) return null;
+  return { nonce, rp: value.rp.id, challenge: value.challenge, user: value.user.id, name: value.user.name };
+}
+
+type Answer = { verified?: boolean; error?: string; next?: string };
+
+function outcomeOf(status: number, body: Answer | null): Outcome {
+  if (status === 200 && body?.verified === true) return { verified: true, next: body.next === 'selfie' ? 'selfie' : null };
+  if (status === 422 && body) return { verified: false, code: body.error ?? 'unknown', error: refusal(body.error) };
+  throw ended(status);
+}
+
+type ChipAsked = { nonce?: string; portrait?: boolean; account?: string };
+type WalletAsked = { nonce?: string; digital_id?: { apple_identity_document?: boolean; openid4vp_dc_api?: { request?: string } } };
+
+export function handoff(base: string, transport: Transport, options: Options = {}) {
+  const origin = new URL(base).origin;
+  const version = options.version ?? '0';
+  const pause = options.pause ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+  const headers = { Accept: 'application/json', 'X-Login-App': '1', 'X-Login-App-Version': version, ...(options.language ? { 'Accept-Language': options.language } : {}) };
+  const used = options.used ?? new Set<string>();
+  const paths = { chip: CHIP_PATH, wallet: '/api/verify/digital_id', selfie: `${CHIP_PATH}/selfie`, passkey: `${CHIP_PATH}/passkey` };
+  const sameOrigin = (answer: Response) => {
+    if (answer.redirected || new URL(answer.url).origin !== origin) throw new ServerError('left_origin', W.ended.left_origin);
+  };
+  async function patient(url: string): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const answer = await transport({ url, method: 'GET', headers, redirect: 'refuse' });
+        sameOrigin(answer);
+        gate(answer.status, read<Gate>(answer.body), version);
+        if (!AGAIN.includes(answer.status) || attempt >= WAITS.length) return answer;
+      } catch (error) {
+        if (!(error instanceof ServerError) || error.code !== 'network' || attempt >= WAITS.length) throw error;
+      }
+      await pause(WAITS[attempt]);
+    }
+  }
+  async function ask<T extends { nonce?: string }>(path: string, uuid: string): Promise<T | null> {
+    const answer = await patient(`${origin}${path}?${PARAM}=${encodeURIComponent(uuid)}`);
+    if (answer.status === 404) return null;
+    const body = answer.status === 200 ? read<T>(answer.body) : null;
+    if (!body?.nonce) throw ended(answer.status === 200 ? 500 : answer.status);
+    return body;
+  }
+  async function send(path: string, uuid: string, nonce: string, json: Record<string, unknown>): Promise<Outcome> {
+    const answer = await transport({ url: `${origin}${path}`, method: 'POST', headers, json: { document_capture_session_uuid: uuid, nonce, ...json }, challenge: nonce, redirect: 'refuse' });
+    sameOrigin(answer);
+    const body = read<Answer & Gate>(answer.body);
+    gate(answer.status, body, version);
+    return outcomeOf(answer.status, body);
+  }
+  const once = async (uuid: string, sending: Promise<Outcome>) => {
+    const outcome = await sending;
+    if (outcome.verified) used.add(uuid);
+    return outcome;
+  };
+  const chip = async (uuid: string) => {
+    const body = await ask<ChipAsked>(paths.chip, uuid);
+    return body ? { nonce: body.nonce!, portrait: body.portrait === true, hint: hintOf(body.account) } : null;
+  };
+  const wallet = async (uuid: string) => {
+    const body = await ask<WalletAsked>(paths.wallet, uuid);
+    if (!body) return null;
+    const offer = body.digital_id ?? {};
+    const request = offer.openid4vp_dc_api?.request;
+    return { nonce: body.nonce!, wallets: { apple: offer.apple_identity_document === true, openid4vp: typeof request === 'string' ? request : null } };
+  };
+  return {
+    origin,
+    chip,
+    wallet,
+    async begin(uuid: string): Promise<Asked> {
+      if (used.has(uuid)) throw new ServerError('used', W.ended.used);
+      const read = await chip(uuid);
+      const shown = await wallet(uuid);
+      if (!read && !shown) throw ended(404);
+      return { chip: !!read, nonce: read?.nonce ?? '', portrait: read?.portrait ?? false, hint: read?.hint ?? null, wallets: shown?.wallets ?? { apple: false, openid4vp: null } };
+    },
+    submit: (uuid: string, evidence: Evidence) => once(uuid, send(paths.chip, uuid, evidence.nonce, { ...evidence })),
+    present: (uuid: string, nonce: string, digital_id: Presentation) => once(uuid, send(paths.wallet, uuid, nonce, { digital_id })),
+    async face(uuid: string): Promise<FaceCheck | null> {
+      const body = await ask<{ nonce?: string; capture?: OfferedCapture }>(paths.selfie, uuid);
+      return body ? { nonce: body.nonce!, vendor: typeof body.capture?.kind === 'string' ? body.capture.kind : null, live: liveOf(body.capture) } : null;
+    },
+    selfie: (uuid: string, { nonce, ...selfie }: Selfie) => send(paths.selfie, uuid, nonce, { selfie }),
+    async offer(uuid: string): Promise<PasskeyOffer | null> {
+      const body = await ask<{ nonce?: string; public_key?: Creation }>(paths.passkey, uuid).catch(() => null);
+      return body ? offerOf(body.nonce, body.public_key) : null;
+    },
+    async passkey(uuid: string, offer: PasskeyOffer, made: PasskeyMade, device: string): Promise<boolean> {
+      const outcome = await send(paths.passkey, uuid, offer.nonce, { attestation_object: standard(made.attestationObject), client_data_json: standard(made.clientDataJSON), transports: 'internal,hybrid', device_name: device });
+      return outcome.verified;
+    },
+  };
+}
+
+export type Handoff = ReturnType<typeof handoff>;

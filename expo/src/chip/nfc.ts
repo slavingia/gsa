@@ -2,7 +2,7 @@
 import { Platform } from 'react-native';
 import NfcManager, { NfcTech } from 'react-native-nfc-manager';
 
-import { readPassport, type ChipKey, type ChipRead, type Progress } from './reader';
+import { readPassport, type ChipKey, type ChipRead, type Progress, type ReadOptions } from './reader';
 import type { Anchor } from './sod';
 import { radioTransceive } from './transport';
 
@@ -33,7 +33,7 @@ const ANDROID_TIMEOUT_MS = 10000;
  * both kinds of chip a document may hold, NFC-A and NFC-B. On iOS the system finds the chip by the application
  * identifiers in Info.plist, set in app.json.
  */
-export async function readOverNfc(key: ChipKey, anchors: Anchor[], onProgress?: Progress): Promise<ChipRead> {
+export async function readOverNfc(key: ChipKey, anchors: Anchor[], onProgress?: Progress, options?: ReadOptions): Promise<ChipRead> {
   await NfcManager.start();
   try {
     await NfcManager.requestTechnology(NfcTech.IsoDep, { alertMessage: 'Hold the top of your phone to the document. For a passport, the photo page or the back cover.' });
@@ -42,7 +42,7 @@ export async function readOverNfc(key: ChipKey, anchors: Anchor[], onProgress?: 
     const read = await readPassport(send, key, anchors, undefined, (step, fraction) => {
       onProgress?.(step, fraction);
       if (Platform.OS === 'ios') NfcManager.setAlertMessageIOS(fraction === undefined ? SAYS[step] : `${SAYS[step]} · ${Math.round(fraction * 100)}%`).catch(() => {});
-    });
+    }, options);
     if (Platform.OS === 'ios') await NfcManager.setAlertMessageIOS('Read. You can take the phone away.').catch(() => {});
     return read;
   } finally {

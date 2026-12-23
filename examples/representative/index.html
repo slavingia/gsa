@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask to act for a client</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../delegate/page.css">
+</head>
+<body>
+<main>
+  <div id="nav"></div>
+  <span class="mark">Concept, invented people</span>
+  <h1>Ask to act for a client</h1>
+  <p class="lede">What a tax professional, a veterans’ organization or a relative would do in the Login.gov app. Pick the agency’s own form, tick what you need, and hand your client a code. You type nothing about them and look nobody up. Your clients are a list here, and you go to an agency for one of them from here.</p>
+  <p class="said" id="unstarted">This page has not started. It needs a current browser with JavaScript switched on.</p>
+  <section>
+    <h2>You are</h2>
+    <select id="who" aria-label="You are"></select>
+    <p class="hint" id="listed"></p>
+  </section>
+  <section>
+    <h2>Your clients</h2>
+    <div id="acting"></div>
+    <p class="said" id="actingSaid" hidden></p>
+  </section>
+  <section>
+    <h2>Ask under a form</h2>
+    <label for="form">Agency and form</label>
+    <select id="form"></select>
+    <p class="hint" id="about"></p>
+    <div id="choices"></div>
+    <label class="check" id="declare" hidden><input type="checkbox" id="declaration"> <span id="declareText"></span></label>
+    <div class="buttons"><button id="ask">Get a code</button></div>
+    <p class="said" id="said" hidden></p>
+  </section>
+  <section>
+    <h2>Requests you sent</h2>
+    <div id="requests"></div>
+  </section>
+  <section>
+    <h2>A client gave you a code</h2>
+    <label for="code">Their code</label>
+    <input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH">
+    <div class="buttons"><button id="open" class="quiet">Open</button></div>
+    <p class="said" id="openSaid" hidden></p>
+    <div id="incoming"></div>
+  </section>
+</main>
+<script type="module">
+  import { personClient } from '../../delegate/client.mjs';
+  import { $, an, ask, cap, choices, connect, drawable, el, fill, pageURL, row, shared, signedIn, STATES, top, when } from '../../delegate/page.mjs';
+
+  const api = await connect();
+  $('nav').replaceWith(...top('representative', api));
+  const say = (id, text) => Object.assign($(id), { hidden: !text, textContent: text ?? '' });
+  const directory = await ask(api, '/v1/forms');
+  const forms = (directory?.agencies ?? []).flatMap((agency) => agency.forms.map((form) => ({ agency, form })));
+  const needs = { notary: ' (needs a notary)', ink: ' (needs ink)' };
+  fill($('form'), forms.map(({ agency, form }, i) => [String(i), `${agency.name} · ${form.number}${needs[form.signature] ?? ''}`]));
+  let client, box;
+
+  function draw() {
+    const { agency, form } = forms[$('form').value];
+    box = choices(drawable(form), { acts: form.acts, matters: form.matters ?? null }, null, { terms: null });
+    $('about').textContent = `${form.name}.${agency.invented ? ' An invented city and an invented form.' : ''} ${form.standing ? `Only someone ${agency.said} lists may ask.` : `${cap(agency.said)} keeps no list for this one: anyone verified can be named.`}`;
+    $('choices').replaceChildren(el('p', { className: 'reads', textContent: 'What your client will read' }), box);
+    $('declare').hidden = !form.declares;
+    $('declaration').checked = false;
+    $('declareText').textContent = `I sign the declaration ${form.number} asks of a representative.`;
+    say('said', null);
+  }
+
+  /** Start from here: Login.gov says who you are acting for, and the agency's own app opens with that at the top. */
+  async function visit(a) {
+    try {
+      const { assertion } = await client.visit(a.id);
+      location.href = `${pageURL('site')}#visit=${assertion}`;
+    } catch (e) {
+      say('actingSaid', e.message);
+      refresh();
+    }
+  }
+
+  async function refresh() {
+    if (!client) return;
+    const [{ requests }, { by_me }] = await Promise.all([client.requests(), client.appointments()]);
+    const sent = requests.filter((r) => r.yours).reverse();
+    $('requests').replaceChildren(...(sent.length ? sent.map((r) => el('div', { className: 'row' },
+      el('b', { textContent: `${r.agency.name} · ${r.form.number}` }),
+      r.code ? [el('div', { className: 'code', textContent: r.code }), el('div', { className: 'sub', textContent: `Give this code to your client. It works for one person, until ${when(r.expires_at)}.` })] : null,
+      el('span', { className: `state ${r.state}`, textContent: STATES[r.state] }),
+      r.code ? el('div', { className: 'buttons' }, el('button', { className: 'quiet', textContent: 'Cancel', onclick: () => client.cancel(r.id).then(refresh) })) : null,
+    )) : [el('p', { className: 'hint', textContent: 'None yet.' })]));
+    $('acting').replaceChildren(...(by_me.length ? by_me.slice().reverse().map((a) => row(a, a.person,
+      ['pending', 'active'].includes(a.state) ? el('div', { className: 'buttons' },
+        a.state === 'active' ? el('button', { textContent: `Go to ${a.agency.said} for ${a.person.split(' ')[0]}`, onclick: () => visit(a) }) : null,
+        el('button', { className: 'quiet', textContent: 'Withdraw', onclick: () => client.end(a.id).then(refresh) }),
+      ) : null,
+    )) : [el('p', { className: 'hint', textContent: 'Nobody yet. A name appears here only after that person has approved, and you go to an agency for them from here.' })]));
+  }
+
+  $('form').addEventListener('change', draw);
+  $('ask').addEventListener('click', async () => {
+    const { agency, form } = forms[$('form').value];
+    try {
+      const asked = await client.start({ as: 'representative', agency: agency.id, form: form.id, ...(form.declares && $('declaration').checked ? { declaration: true } : {}), ...box.read() });
+      shared.set('code', asked.code);
+      say('said', null);
+      draw();
+    } catch (e) {
+      say('said', e.message);
+    }
+    refresh();
+  });
+  $('open').addEventListener('click', async () => {
+    try {
+      const r = await client.open($('code').value);
+      say('openSaid', null);
+      const declared = el('input', { type: 'checkbox' });
+      $('incoming').replaceChildren(el('div', { className: 'row' },
+        el('h3', { textContent: `${r.from.name} asks you to act for them at ${r.agency.said}` }),
+        el('div', { className: 'sub', textContent: `${r.form.number} · ${r.form.name}${r.organization ? ` · for ${r.organization}` : ''}` }),
+        el('ul', { className: 'plain' }, r.asked.acts.map((a) => el('li', { textContent: a.text }))),
+        r.asked.matters ? el('div', { className: 'sub', textContent: `${r.asked.matters.map((m) => m.text).join(', ')} · ${r.asked.periods.join(', ')}` }) : null,
+        r.form.declares ? el('label', { className: 'check' }, declared, el('span', { textContent: `I sign the declaration ${r.form.number} asks of a representative.` })) : null,
+        el('div', { className: 'buttons' },
+          el('button', { textContent: 'Accept', onclick: () => (r.form.declares && !declared.checked ? say('openSaid', 'Tick the declaration first. It is your signature.') : client.accept(r.id).then(() => { $('incoming').replaceChildren(); refresh(); }, (e) => say('openSaid', e.message))) }),
+          el('button', { className: 'quiet', textContent: 'Decline', onclick: () => client.decline(r.id).then(() => $('incoming').replaceChildren()) }),
+        ),
+      ));
+    } catch (e) {
+      say('openSaid', e.message);
+    }
+  });
+
+  if (directory) {
+    $('unstarted').remove();
+    draw();
+    await signedIn(api, $('who'), ['dana', 'robin', 'alex', 'lee'], async (session) => {
+      client = personClient({ base: api.base, token: session.token, fetcher: api.fetcher });
+      const me = await client.me();
+      const name = (id) => directory.agencies.find((a) => a.id === id);
+      $('listed').textContent = me.listed.length ? me.listed.map((l) => `${cap(name(l.agency).said)} lists you for ${Object.entries(l.forms).map(([f, as]) => { const form = name(l.agency).forms.find((x) => x.id === f); return `${form.number} as ${an(form.designations[as])}`; }).join(' and ')}${l.organization ? `, with ${name(l.agency).organizations.find((o) => o.id === l.organization).name}` : ''}.`).join(' ') : me.verified ? 'No agency lists you. You can still be named on a form that needs no listing.' : 'Not verified by Login.gov, so no request can start.';
+      $('incoming').replaceChildren();
+      for (const id of ['said', 'openSaid', 'actingSaid']) say(id, null);
+      refresh();
+    });
+    setInterval(refresh, 2500);
+  }
+</script>
+</body>
+</html>

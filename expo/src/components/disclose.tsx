@@ -68,9 +68,12 @@ type Props = {
   children?: ReactNode;
   after?: ReactNode;
   signed?: Showing['signed'];
+  /** For a signed federal ID, the details that go in the code, one list for each amount. */
+  disclose?: string[][];
+  photo?: boolean;
 };
 
-export function DiscloseScreen({ id, title, by, modes, ask, children, after, signed }: Props) {
+export function DiscloseScreen({ id, title, by, modes, ask, children, after, signed, disclose, photo = true }: Props) {
   const short = useShort();
   const person = usePersona();
   const [at, setAt] = useState(0);
@@ -82,7 +85,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children, after, sig
   const request = person.asks.find((a) => a.id === ask);
   const answer = useAnswer(ask);
   const code = () => {
-    show({ source: id === 'marriage' ? undefined : id, signed, what: mode.what, shown: mode.shown, all: mode.all, by, photo: true, facts: mode.facts(person), kept: mode.kept });
+    show({ source: id === 'marriage' ? undefined : id, signed, what: mode.what, shown: mode.shown, all: mode.all, by, photo, disclose: disclose?.[at], facts: mode.facts(person), kept: mode.kept });
     router.push('/present');
   };
   return (

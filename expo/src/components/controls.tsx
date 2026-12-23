@@ -6,7 +6,7 @@ import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useShar
 import { SPRING } from '../feel';
 import { C, type } from '../theme';
 import { Pop, Tap } from './motion';
-import { Icon, Sheet } from './ui';
+import { Icon, Sheet, Txt } from './ui';
 
 const clamp01 = (v: number) => {
   'worklet';
@@ -124,5 +124,16 @@ export function StepMark({ state }: { state: 'idle' | 'busy' | 'done' }) {
         <Icon name="check" size={15} sw={3} color="#FFFFFF" />
       </Pop>
     </View>
+  );
+}
+
+export function Chip({ label, name = label, selected, onPress, disabled, role = 'button' }: { label: string; name?: string; selected: boolean; onPress: () => void; disabled?: boolean; role?: 'button' | 'radio' | 'checkbox' }) {
+  return (
+    <Tap accessibilityRole={role} accessibilityLabel={name} accessibilityState={role === 'button' ? { selected } : { checked: selected }} disabled={disabled} onPress={onPress}
+      style={{ minHeight: 44, justifyContent: 'center' }}>
+      <View style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', backgroundColor: selected ? C.blue : '#E8EDF5', opacity: disabled ? 0.45 : 1 }}>
+        <Txt style={type(14.5, 19, 600, selected ? '#FFFFFF' : C.ink)}>{label}</Txt>
+      </View>
+    </Tap>
   );
 }

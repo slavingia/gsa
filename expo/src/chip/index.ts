@@ -2,7 +2,7 @@
 import { unhex, type Bytes } from './bytes';
 import { SoftChip, type ChipOptions, type ChipPace } from './emulator';
 import { mrzInformation } from './mrz';
-import { readPassport, type ChipKey, type ChipRead } from './reader';
+import { readPassport, type ChipKey, type ChipRead, type ReadOptions } from './reader';
 import { SAMPLE_ACTIVE_KEY, SAMPLE_ANCHOR, SAMPLE_CARD, SAMPLE_CHIP_KEY, SAMPLE_FILES, SAMPLE_KEY } from './sample';
 
 export type { ChipRead, ChipKey, CloneCheck } from './reader';
@@ -45,8 +45,8 @@ export const sampleCardOptions = (): ChipOptions => ({
   activeKey: { kind: 'RSA', n: n(SAMPLE_CARD.activeKey.n), d: n(SAMPLE_CARD.activeKey.d), hash: 256 },
 });
 
-async function run(chip: SoftChip, key: ChipKey, files: number): Promise<SampleRead> {
-  const read = await readPassport(chip.transceive, key, [SAMPLE_ANCHOR]);
+async function run(chip: SoftChip, key: ChipKey, files: number, options?: ReadOptions): Promise<SampleRead> {
+  const read = await readPassport(chip.transceive, key, [SAMPLE_ANCHOR], undefined, undefined, options);
   return { ...read, commands: chip.commands, encrypted: chip.protectedCommands, files };
 }
 
@@ -55,7 +55,7 @@ async function run(chip: SoftChip, key: ChipKey, files: number): Promise<SampleR
  * with the key from the sample photo page, each file comes back encrypted, the signature on them is checked, and
  * the chip proves twice over that it is not a copy.
  */
-export const readSample = (): Promise<SampleRead> => run(new SoftChip(samplePassportFiles(), mrzInformation(SAMPLE_KEY), undefined, samplePassportOptions()), SAMPLE_KEY, 8);
+export const readSample = (options?: ReadOptions): Promise<SampleRead> => run(new SoftChip(samplePassportFiles(), mrzInformation(SAMPLE_KEY), undefined, samplePassportOptions()), SAMPLE_KEY, 8, options);
 
 /** Reads the sample identity card the same way, opened with the card access number printed on its front. */
-export const readSampleCard = (): Promise<SampleRead> => run(new SoftChip(sampleCardFiles(), mrzInformation(SAMPLE_CARD.key), undefined, sampleCardOptions()), { can: SAMPLE_CARD.can }, 6);
+export const readSampleCard = (options?: ReadOptions): Promise<SampleRead> => run(new SoftChip(sampleCardFiles(), mrzInformation(SAMPLE_CARD.key), undefined, sampleCardOptions()), { can: SAMPLE_CARD.can }, 6, options);

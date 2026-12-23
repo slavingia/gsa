@@ -73,6 +73,8 @@ export type ChipRead = {
   ldsVersion: string | null;
   /** The chip is what it says: the files are intact, signed, the signer is trusted, and no check for a copy failed. */
   genuine: boolean;
+  /** The security object and the files as the chip gave them, for a server that checks the signature itself. */
+  raw: { sod: Bytes; files: Record<number, Bytes>; activeSignature?: Bytes };
 };
 
 function zoneOf(dg1: Bytes): string {
@@ -160,7 +162,9 @@ function comVersion(com: Bytes): string | null {
   return /^\d{4}$/.test(digits) ? `${Number(digits.slice(0, 2))}.${Number(digits.slice(2))}` : null;
 }
 
-export async function readPassport(send: Transceive, key: ChipKey, anchors: Anchor[], random: (n: number) => Bytes = randomBytes, onProgress?: Progress, options: CheckOptions = {}): Promise<ChipRead> {
+export type ReadOptions = CheckOptions & { activeChallenge?: Bytes };
+
+export async function readPassport(send: Transceive, key: ChipKey, anchors: Anchor[], random: (n: number) => Bytes = randomBytes, onProgress?: Progress, options: ReadOptions = {}): Promise<ChipRead> {
   onProgress?.('opening');
   const opened = await openChip(send, key, random);
   const { access } = opened;
@@ -226,12 +230,14 @@ export async function readPassport(send: Transceive, key: ChipKey, anchors: Anch
     }
   }
 
+  let activeSignature: Bytes | undefined;
   const dg15 = await fetch(15);
   if (dg15) {
     const check: CloneCheck = { method: 'Active Authentication', ok: false, detail: '' };
     checks.push(check);
     try {
-      const result = await activeAuthenticate(send, session, dg15, random, infos);
+      const result = await activeAuthenticate(send, session, dg15, random, infos, options.activeChallenge);
+      activeSignature = result.signature;
       check.ok = result.ok;
       check.detail = result.scheme === 'unsupported' ? 'The chip’s key is of a kind this reader does not check' : `${result.scheme}${result.hash ? `, ${result.hash}` : ''}`;
     } catch (e) {
@@ -302,5 +308,6 @@ export async function readPassport(send: Transceive, key: ChipKey, anchors: Anch
     dataGroups: { read, skipped: listed.filter((d) => !read.includes(d)) },
     ldsVersion: passive.ldsVersion ?? (com && comVersion(com)),
     genuine: passive.ok && matchesKey && clone.ok !== false,
+    raw: activeSignature ? { sod, files, activeSignature } : { sod, files },
   };
 }

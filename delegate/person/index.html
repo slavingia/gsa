@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Someone asks to act for you</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../page.css">
+</head>
+<body>
+<main>
+  <div id="nav"></div>
+  <span class="mark">Concept, invented people</span>
+  <h1>Someone asks to act for you</h1>
+  <p class="lede">A stand-in for the Login.gov app, which is where this would live. Every line of a request comes from the agency’s own form or from Login.gov. The person asking chose from the form and typed nothing.</p>
+  <p class="said" id="unstarted">This page has not started. It needs a current browser with JavaScript switched on.</p>
+  <section>
+    <h2>You are</h2>
+    <select id="who" aria-label="You are"></select>
+  </section>
+  <section>
+    <h2>They gave you a code</h2>
+    <label for="code">The code</label>
+    <input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH">
+    <div class="buttons"><button id="open">Open</button><button id="paste" class="quiet" hidden></button></div>
+    <p class="said" id="said" hidden></p>
+  </section>
+  <section id="request" hidden></section>
+  <section>
+    <h2>Acting for you</h2>
+    <div id="mine"></div>
+  </section>
+  <section>
+    <h2>Appoint someone yourself</h2>
+    <label for="form">Agency and form</label>
+    <select id="form"></select>
+    <div id="organization" hidden><label for="org">Organization</label><select id="org"></select></div>
+    <div id="choices"></div>
+    <label class="check" id="keeping" hidden><input type="checkbox" id="keep"> <span>Keep earlier appointments for the same matters</span></label>
+    <div class="buttons"><button id="start" class="quiet">Get a code to give them</button></div>
+    <p class="said" id="startSaid" hidden></p>
+    <div id="started"></div>
+  </section>
+</main>
+<script type="module">
+  import { personClient } from '../client.mjs';
+  import { $, ask, cap, choices, connect, drawable, el, fill, put, row, shared, signedIn, STATES, top, when } from '../page.mjs';
+
+  const api = await connect();
+  $('nav').replaceWith(...top('person', api));
+  const say = (id, text) => Object.assign($(id), { hidden: !text, textContent: text ?? '' });
+  const directory = await ask(api, '/v1/forms');
+  const forms = (directory?.agencies ?? []).flatMap((agency) => agency.forms.filter((f) => f.offered).map((form) => ({ agency, form })));
+  fill($('form'), forms.map(({ agency, form }, i) => [String(i), `${agency.name} · ${form.number}`]));
+  let client, box;
+
+  function drawStart() {
+    const { agency, form } = forms[$('form').value];
+    box = choices(drawable(form), { acts: form.acts, matters: form.matters ?? null });
+    $('choices').replaceChildren(box);
+    $('organization').hidden = form.names !== 'organization';
+    if (form.names === 'organization') fill($('org'), agency.organizations.map((o) => [o.id, o.name]));
+    $('keeping').hidden = !form.keep;
+    $('keep').checked = false;
+    say('startSaid', null);
+  }
+
+  function drawRequest(r) {
+    const first = r.from.name.split(' ')[0];
+    const asked = choices(r.form, r.offered, r.asked);
+    const keep = el('input', { type: 'checkbox' });
+    const close = () => { $('request').hidden = true; $('request').replaceChildren(); refresh(); };
+    $('request').hidden = false;
+    put($('request'),
+      el('h2', { textContent: 'A request' }),
+      el('h3', { textContent: `${r.from.name} asks to ${r.form.does === 'inspect' ? 'see your records' : 'act for you'} at ${r.agency.said}` }),
+      el('p', { className: 'sub', style: 'margin-top:6px', textContent: `${r.form.number} · ${r.form.name}` }),
+      el('ul', { className: 'plain' },
+        el('li', { textContent: `Login.gov verified that this is ${r.from.name}` }),
+        r.from.listed_as ? el('li', { textContent: `${cap(r.agency.said)} lists ${first} as: ${r.from.listed_as}` }) : null,
+        r.from.organization ? el('li', { textContent: `Asking for ${r.from.organization}. Anyone ${r.agency.said} lists there could act` }) : null,
+      ),
+      r.from.listed_as ? null : el('p', { className: 'hint', textContent: `${cap(r.agency.said)} keeps no list for this form. It can name anyone you choose.` }),
+      el('fieldset', {}, el('legend', { textContent: `${first} could` }), asked),
+      r.ends.map((e) => el('p', { className: 'said', textContent: `Approving ends ${e.who}’s appointment under ${e.form}${r.form.keep ? ', unless you keep it.' : `. ${cap(r.agency.said)} has one representative at a time.`}` })),
+      r.ends.length && r.form.keep ? el('label', { className: 'check' }, keep, el('span', { textContent: 'Keep the earlier one too' })) : null,
+      el('p', { className: 'hint', style: 'margin-top:14px', textContent: `${r.form.records ? `${cap(r.agency.said)} then writes it into ${r.agency.record}. Until it does, nobody can act for you.` : `It takes effect when you approve. ${cap(r.agency.said)} keeps no record of its own.`}${r.form.terms ? '' : ` It lasts until you or ${first} end it.`}` }),
+      el('div', { className: 'buttons' },
+        el('button', { textContent: 'Approve', onclick: () => client.approve(r.id, { ...asked.read(), keep: keep.checked }).then(close, (e) => say('said', e.message)) }),
+        el('button', { className: 'quiet', textContent: 'Decline', onclick: () => client.decline(r.id).then(close) }),
+        el('button', { className: 'plain', textContent: 'I wasn’t expecting this', onclick: () => client.report(r.id).then(close) }),
+      ),
+    );
+  }
+
+  async function refresh() {
+    if (!client) return;
+    const [{ for_me }, { requests }] = await Promise.all([client.appointments(), client.requests()]);
+    $('mine').replaceChildren(...(for_me.length ? for_me.slice().reverse().map((a) => row(a, a.representative.organization ?? a.representative.name,
+      a.used.length ? el('div', { className: 'hint', textContent: `Used: ${a.used.map((u) => `${when(u.at)} (${u.by})`).join(', ')}` }) : a.state === 'active' ? el('div', { className: 'hint', textContent: 'Not used yet.' }) : null,
+      ['pending', 'active'].includes(a.state) ? el('div', { className: 'buttons' }, el('button', { className: 'quiet', textContent: 'End it', onclick: () => client.end(a.id).then(refresh) })) : null,
+    )) : [el('p', { className: 'hint', textContent: 'Nobody.' })]));
+    const sent = requests.filter((r) => r.yours).reverse();
+    $('started').replaceChildren(...sent.map((r) => el('div', { className: 'row' },
+      el('b', { textContent: `${r.agency.name} · ${r.form.number}` }),
+      r.code ? [el('div', { className: 'code', textContent: r.code }), el('div', { className: 'sub', textContent: `Give this code to the person you chose. It works for one person, until ${when(r.expires_at)}.` })] : null,
+      el('span', { className: `state ${r.state}`, textContent: STATES[r.state] }),
+    )));
+    const waiting = shared.get('code');
+    Object.assign($('paste'), { hidden: !waiting, textContent: `Use ${waiting}, from the first page` });
+  }
+
+  const open = async (code) => {
+    try {
+      drawRequest(await client.open(code));
+      say('said', null);
+      shared.drop('code');
+      $('code').value = '';
+    } catch (e) {
+      say('said', e.message);
+    }
+    refresh();
+  };
+  $('open').addEventListener('click', () => open($('code').value));
+  $('paste').addEventListener('click', () => open(shared.get('code')));
+  $('form').addEventListener('change', drawStart);
+  $('start').addEventListener('click', async () => {
+    const { agency, form } = forms[$('form').value];
+    try {
+      await client.start({ as: 'person', agency: agency.id, form: form.id, ...(form.names === 'organization' ? { organization: $('org').value } : {}), ...(form.keep ? { keep: $('keep').checked } : {}), ...box.read() });
+      drawStart();
+    } catch (e) {
+      say('startSaid', e.message);
+    }
+    refresh();
+  });
+
+  if (directory) {
+    $('unstarted').remove();
+    drawStart();
+    await signedIn(api, $('who'), ['jordan', 'casey', 'ana', 'lee'], (session) => {
+      client = personClient({ base: api.base, token: session.token, fetcher: api.fetcher });
+      $('request').hidden = true;
+      say('said', null);
+      refresh();
+    });
+    setInterval(refresh, 2500);
+  }
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CredentialCard } from '../components/credential';
 import { Button } from '../components/glass';
 import { Screen } from '../components/screen';
+import { SealedIncome } from '../components/sealed-income';
 import { Heading, Note, Row, Sheet, Status } from '../components/ui';
 import { useShort } from '../frame';
 import { closeFlow } from '../navigation';
@@ -12,10 +13,9 @@ import { paired } from '../proof/simulator';
 import { show, useWallet } from '../store';
 import { C } from '../theme';
 
-export default function Income() {
+function SignedIncome({ added }: { added: boolean }) {
   const { income } = useWallet();
   const short = useShort();
-  const { added } = useLocalSearchParams<{ added?: string }>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -83,4 +83,11 @@ export default function Income() {
       <Note>{a.filing_status === 'joint' ? 'This covers both spouses. ' : ''}The pool decides whether to waive the fee.</Note>
     </Screen>
   );
+}
+
+/** The income card is backed by one of two things: an answer the IRS signed, or an amount the IRS app sealed. */
+export default function Income() {
+  const { sealed } = useWallet();
+  const { added } = useLocalSearchParams<{ added?: string }>();
+  return sealed ? <SealedIncome sealed={sealed} added={!!added} /> : <SignedIncome added={!!added} />;
 }

@@ -1,13 +1,51 @@
 # The Login.gov app
 
-See what each agency has on file and download your own copy. When an agency asks for information, review the request, narrow it or decline. Share a personal copy through your phone’s share sheet. Login.gov would verify who you are without keeping the records.
+See what each agency has on file and download your own copy. When an agency asks for information, review the request, narrow it or decline. Share a personal copy through your phone’s share sheet. Login.gov would verify who you are without keeping the records. You can also prove one thing about yourself, or check someone else with a few yes-or-no questions.
 
-This is a personal concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples, and the codes do not scan.
+This is a personal concept by Sahil Lavingia. It is not an official Login.gov or GSA product, website or plan. All personal details, records and codes are samples. The codes in **Verify someone**, **Your proofs** and the sealed facts can be scanned. The rest cannot.
 
 - [Read the write-up](https://slavingia.github.io/gsa/)
 - [Open the prototype](https://slavingia.github.io/gsa/prototype/)
 
 Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-sample.pdf) or [earnings CSV](assets/samples/ssa-earnings-dec-2-2026-sample.csv). Both files came from the prototype.
+
+## A poster that says what to bring
+
+Open [the office’s poster link](https://slavingia.github.io/gsa/prototype/?start=need-clip) as a phone with none of the apps, or [with the apps installed](https://slavingia.github.io/gsa/prototype/?start=need).
+
+1. The office prints one small QR code per program. It is a plain link, 66 characters at most, that names the program and the facts it checks. It holds nothing about anyone.
+2. If every fact comes from one agency with its own app, that app makes the proof. If they span agencies, the Login.gov app keeps a checklist.
+3. For each agency the Login.gov app opens that agency’s own app. The person approves once there, the app returns signed facts, and Login verifies them and moves on.
+4. Without the apps, the same links open App Clips on iPhone. Android has no equivalent since Google ended Play Instant, so asking through a Login.gov sign-in stays on every row.
+5. Ready leads to the same one code or link, checked by the same web page.
+
+The agency apps and clips are stand-ins drawn in a browser. No App Clip was compiled or run on a device, and whether a clip may return to another vendor’s app is not confirmed. See [docs/app-clips](docs/app-clips/README.md). The link, the request and return an agency’s app must implement, and test vectors are in [expo/VERIFY.md](expo/VERIFY.md#for-an-agency-app). The link is not signed, and the notes say why.
+
+## Your proofs
+
+Open [Rosa Delgado’s phone](https://slavingia.github.io/gsa/prototype/?start=ready) and [a caseworker’s web page](https://slavingia.github.io/gsa/prototype/?start=desk) in two tabs of the same browser.
+
+1. Under **Your proofs**, Rosa adds proof of income from the IRS, then her Social Security benefits. Each is one approval with Face ID. Nothing is typed.
+2. The app lists the programs her facts appear to meet: Lifeline, SNAP’s gross income test, a USCIS fee waiver, two parks passes. “Looks met” covers only what can be checked. The office decides.
+3. She opens one and taps **Show code with Face ID**. The caseworker’s page scans it and shows the answers with the agency behind each, and no name, amount or record.
+4. **Link** sends the same proof in the part of a link after the `#`, which no server receives.
+
+Each fact is signed once and can be shown any number of times: every showing is a fresh zero-knowledge proof, so two showings cannot be linked to each other or to the agency’s signature. A fact that can change carries the day the agency attested it, hidden, and the proof says only that it is valid now. This uses BBS signatures on BLS12-381, which is not a FIPS-approved curve, and it roughly doubles the size of the codes. It is unaudited demonstration cryptography. The 23 facts, the proofs behind them, the sizes and what is not solved are in [expo/VERIFY.md](expo/VERIFY.md). The program rules and what is assumed are in [the source ledger](.github/pr/verify/SOURCES.md#programs-checked-from-collected-proofs). None of the facts was checked against an agency’s own documentation, and no agency or program office has agreed to any of this.
+
+## Verify someone
+
+The same facts can be asked for. Casey Morgan opens **Verify someone** under Share, taps a common check or adds up to four questions from five agencies, and shows a request code. The other person taps the small code button on their Wallet tab, reviews each answer beside the agency it comes from, and approves with Face ID. “No” starts switched off. A fact with no record reads “Can’t answer”, and the asker sees it as “Not shared”.
+
+| Check | Casey | Answerer |
+| --- | --- | --- |
+| A senior discount: 65 or older, from Login.gov | [`ask-senior`](https://slavingia.github.io/gsa/prototype/?start=ask-senior) | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) |
+| A property tax exemption: veteran, rated 10% or more, from VA | [`ask-property`](https://slavingia.github.io/gsa/prototype/?start=ask-property) | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer) |
+| A phone discount: receives SSI, from SSA | [`ask-phone`](https://slavingia.github.io/gsa/prototype/?start=ask-phone) | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) |
+| The Cinder Mill grant: under 55, adjusted gross income under $80,000 on one return, veteran | [`ask`](https://slavingia.github.io/gsa/prototype/?start=ask) | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer), or [`answer-no`](https://slavingia.github.io/gsa/prototype/?start=answer-no) right at the limit |
+
+Open one pair at a time in two tabs of the same browser. The browser acts Face ID and passes the QR image between tabs in place of a camera, and every such control is labelled **Browser harness**. The proofs are real and unaudited. This flow hasn’t run on a device. To try it locally, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory prototype` here and open `http://127.0.0.1:8000/?start=ready`.
+
+With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/walkthrough.py` takes stills of each screen at two heights and records `.result/facts-walkthrough.mp4`.
 
 ## What is here
 
@@ -15,7 +53,10 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 - `expo/` is the prototype, an Expo Router app with motion, sound and haptics.
 - `prototype/` is the prototype's web build, committed so GitHub Pages can serve it.
 - `notify/` is a notification service agencies could share, with [its design](docs/notifications/README.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
+- `delegate/` is one service for letting someone act for you at any agency, with each agency’s own form as a template: [its design](docs/delegation/README.md), [a representative’s side](examples/representative/), [an agency’s desk](examples/agency-record/) and [the agency’s own app with a banner on top](examples/agency-site/). [It runs in a browser with nothing behind it](https://slavingia.github.io/gsa/delegate/), and `node delegate/server.mjs` runs the same pages against a service.
+- `docs/production/` and `expo/src/login/` are a second, small app built from the same code: **Login**, which signs in against a real identity-idp server, keeps a sign-in key on the phone and reads a passport chip. Everything else is flagged off in it. `attest/` checks the app attestation it sends. Start at [`docs/production/README.md`](docs/production/README.md). It has not run on a phone.
 - `docs/idp-api/`, `idp-mock/` and `examples/agency-ui/` are a sketch of the app as the identity provider's own front end: a design, an API contract, a mock of it, and an invented agency's pages around it.
+- `gateway/` puts Login.gov sign-in in front of a website without changing the website, with [its design](docs/gateway/README.md) and [an invented city's site](examples/town-site/) behind it. `node gateway/demo.mjs` runs all of it on one computer.
 
 ## Running the prototype
 
@@ -55,18 +96,59 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Jordan Rivera | First IRS sign-in | [`first`](https://slavingia.github.io/gsa/prototype/?start=first) (the default; `utah` still works) | IRS sign-in, not verified, with a Utah digital identity in the phone’s wallet |
 | Jordan Rivera | Trump Account claimed | [`trump`](https://slavingia.github.io/gsa/prototype/?start=trump) | A stand-in for Treasury’s Trump Accounts app, not verified, with Mia’s account already claimed there. **Add to Login.gov** verifies Jordan on the ID check that app already ran. |
 | Jordan Rivera | Already verified | [`verified`](https://slavingia.github.io/gsa/prototype/?start=verified) | The wallet |
+| Jordan Rivera | Answer a volunteer | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer) | Scan Casey’s request |
+| Jordan Rivera | One answer is No | [`answer-no`](https://slavingia.github.io/gsa/prototype/?start=answer-no) | The same grant, with income right at the limit |
 | Jordan Rivera | Medicaid review due | [`renewal`](https://slavingia.github.io/gsa/prototype/?start=renewal) | The wallet, with a notification from Utah |
 | Jordan Rivera | Review where records disagree | [`mismatch`](https://slavingia.github.io/gsa/prototype/?start=mismatch) | The same, where wage records list a second employer |
 | Jordan Rivera | At the tow yard | [`tow`](https://slavingia.github.io/gsa/prototype/?start=tow) | The yard’s request |
 | Jordan Rivera | Income proof for a fee waiver | [`income`](https://slavingia.github.io/gsa/prototype/?start=income) | The pool’s question. The [local demonstration and message format](expo/INCOME.md) cover the signed round trip. |
+| Jordan Rivera | Sealed income over the limit | [`sealed-over`](https://slavingia.github.io/gsa/prototype/?start=sealed-over) | The same offer for an income over the limit. The proof says no. |
 | Jordan Rivera | Refund ready to claim | [`refund`](https://slavingia.github.io/gsa/prototype/?start=refund) | The refund card |
 | Jordan Rivera | Records to see and share | [`records`](https://slavingia.github.io/gsa/prototype/?start=records) | Records |
 | Jordan Rivera | Notifications from three agencies | [`notices`](https://slavingia.github.io/gsa/prototype/?start=notices) | The inbox, with a notice from the IRS arriving. [The design and the service behind it](docs/notifications/README.md). |
+| Jordan Rivera | Benefits after a life event | [`benefits`](https://slavingia.github.io/gsa/prototype/?start=benefits) | Find benefits: a life event, questions asked once, and one list across agencies, using the rules USA.gov’s benefit finder published. [Sources](.github/pr/verify/SOURCES.md#finding-benefits-by-life-event). |
 | Jordan Rivera | Sign in against the API | [`api`](https://slavingia.github.io/gsa/prototype/?start=api) | Typed sign-in screens. They need the mock API running on your computer, and say so when it is not. See [the sign-in API](#the-sign-in-api). |
+| Jordan Rivera | Approve a sign-in on your phone | [`approve`](https://slavingia.github.io/gsa/prototype/?start=approve) | The same sign-in screens, with the app as a second step in place of a text message. It needs the mock API too. |
+| Jordan Rivera | Add a PIV card | [`piv`](https://slavingia.github.io/gsa/prototype/?start=piv) | The card is read and checked, the PIN is optional, and a Federal employee card lands in the wallet. [What is real, the standards and the open questions](docs/piv/README.md). |
+| Jordan Rivera | A PIV card that needs a reader | [`piv-reader`](https://slavingia.github.io/gsa/prototype/?start=piv-reader) | The same, with a card that takes no PIN over the air |
+| Jordan Rivera | A PIV card the agency revoked | [`piv-revoked`](https://slavingia.github.io/gsa/prototype/?start=piv-revoked) | The wallet card, withdrawn. A checker is told no. |
 | Casey Morgan | Passport first | [`casey`](https://slavingia.github.io/gsa/prototype/?start=casey) | IRS sign-in, not verified. Login.gov offers a passport book in Casey’s current name. |
 | Casey Morgan | Name change and a military ID | [`casey-verified`](https://slavingia.github.io/gsa/prototype/?start=casey-verified) | The wallet |
+| Casey Morgan | Add a Common Access Card | [`cac`](https://slavingia.github.io/gsa/prototype/?start=cac) | The CAC is read and checked, then lands in the wallet |
+| Casey Morgan | Verify someone | [`ask`](https://slavingia.github.io/gsa/prototype/?start=ask) | Signed in as the volunteer |
+| Casey Morgan | Check a senior discount | [`ask-senior`](https://slavingia.github.io/gsa/prototype/?start=ask-senior) | Verify someone, with one question chosen |
+| Casey Morgan | Check a veteran’s rating | [`ask-property`](https://slavingia.github.io/gsa/prototype/?start=ask-property) | Verify someone, with two questions for VA |
+| Casey Morgan | Check for a phone discount | [`ask-phone`](https://slavingia.github.io/gsa/prototype/?start=ask-phone) | Verify someone, with one question for SSA |
+| Casey Morgan | A caseworker’s web page | [`desk`](https://slavingia.github.io/gsa/prototype/?start=desk) | A web page that checks a prepared proof |
+| Rosa Delgado | Getting ready for a benefits appointment | [`ready`](https://slavingia.github.io/gsa/prototype/?start=ready) | Your proofs, with only Login.gov’s facts held |
+| Rosa Delgado | Scanned an office’s poster | [`need`](https://slavingia.github.io/gsa/prototype/?start=need) | What to bring, with the IRS and SSA stand-in apps installed |
+| Rosa Delgado | Scanned a poster with no apps installed | [`need-clip`](https://slavingia.github.io/gsa/prototype/?start=need-clip) | What to bring, with App Clip stand-ins |
+| Jordan Rivera | Scanned a poster, and the answer is no | [`need-jordan`](https://slavingia.github.io/gsa/prototype/?start=need-jordan) | What to bring; the checked facts don’t meet it |
+| Casey Morgan | Scanned a poster, and an agency has no record | [`need-casey`](https://slavingia.github.io/gsa/prototype/?start=need-casey) | What to bring |
+| Rosa Delgado | Proofs already collected | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) | The wallet |
+| Jordan Rivera | A VA rating, sealed | [`sealed-va`](https://slavingia.github.io/gsa/prototype/?start=sealed-va) | A page in the VA’s style offers to seal a 40% rating. The wallet proves 30% or more to an invented county assessor without showing the rating. |
+| Jordan Rivera | Medicare Part B, sealed | [`sealed-medicare`](https://slavingia.github.io/gsa/prototype/?start=sealed-medicare) | Proves Part B enrollment to an invented insurer without the Medicare number. |
+| Jordan Rivera | Utah Medicaid, sealed | [`sealed-utah`](https://slavingia.github.io/gsa/prototype/?start=sealed-utah) | Proves Medicaid coverage to an invented utility without the case. |
+| Casey Morgan | Social Security earnings, sealed | [`sealed-ssa`](https://slavingia.github.io/gsa/prototype/?start=sealed-ssa) | Proves 2025 earnings under a limit to an invented housing authority without the amount. |
+| Casey Morgan | Sealed income for a fee waiver | [`sealed`](https://slavingia.github.io/gsa/prototype/?start=sealed) | The IRS app’s offer to seal an income amount. The wallet then proves a limit without showing the amount. [The design, the format and its limits](expo/SEALED.md). |
+| Casey Morgan | At the pool’s desk | [`checker`](https://slavingia.github.io/gsa/prototype/?start=checker) | The checker’s page. It needs the mock Login.gov service running on your computer, and says so when it is not. |
 | Ana Lima | No Social Security number | [`ana`](https://slavingia.github.io/gsa/prototype/?start=ana) | IRS sign-in, not verified. Other ways to verify leads to a passport chip and the IRS’s record of a taxpayer ID. |
 | Ana Lima | Verified with a taxpayer ID | [`ana-verified`](https://slavingia.github.io/gsa/prototype/?start=ana-verified) | The wallet |
+
+Some of these ideas are behind a flag, so the wallet stays as it was until you ask for one. Choosing a start turns on the flag it needs. A link can too: [`?flags=all`](https://slavingia.github.io/gsa/prototype/?start=verified&flags=all), or names with commas between them.
+
+| Flag | What it adds | Starts |
+| --- | --- | --- |
+| `lifeEvents` | Find benefits, under Share | `benefits` |
+| `appApproval` | The app as a second step when signing in | `approve` |
+| `federalCards` | Cards made from a PIV card or a CAC | `piv`, `piv-reader`, `piv-revoked`, `cac` |
+| `verifySomeone` | Ask and answer yes-or-no questions | `ask`, `ask-senior`, `ask-property`, `ask-phone`, `answer`, `answer-no`, `rosa-verified` |
+| `yourProofs` | Collect proofs, and read an office’s poster | `ready`, `need`, `need-clip`, `need-jordan`, `need-casey`, `desk`, `rosa-verified` |
+| `sealedFacts` | Prove a limit without sharing the figure | `sealed`, `sealed-over`, `sealed-va`, `sealed-medicare`, `sealed-utah`, `sealed-ssa`, `checker` |
+
+Two of them answer the same question in different ways. `sealedFacts` uses a curve federal standards approve, and each seal answers once. `yourProofs` uses BBS signatures, which can be shown any number of times and which those standards don’t approve.
+
+The plain **Login** app has its own flags in `expo/src/flags.ts`. The Amazon Rekognition face check there is for testing, and stays off unless a build sets `EXPO_PUBLIC_LOGIN_FACE_LIVENESS=rekognition`.
 
 The Pages links show these starts once this branch is published. Continue with Login.gov on the IRS page opens the Login.gov app, the phone checks your face, and Login.gov takes it from there. The face check is acted: it reads nothing.
 
@@ -92,6 +174,30 @@ The first line starts a mock of the API on `127.0.0.1:4180` and an invented agen
 These are the only screens that take a typed password or code. Never type a real one.
 
 `node --test` in `idp-mock/` runs its tests. `python3 scripts/check_web.py --case api` in `expo/` drives the screens against it.
+
+## The gateway
+
+What would it take for a town with a website and no developer to use Login.gov? [`docs/gateway/`](docs/gateway/README.md) works through it: the site's address points at a gateway, the owner lists which paths need a sign-in or a verified identity, and the site receives one signed header saying who is asking. [`gateway/`](gateway/README.md) is that gateway, as a reverse proxy in Node and as a Worker for an edge the site already sits behind. It is one person's sketch. No city has asked for it.
+
+```
+node gateway/demo.mjs
+```
+
+That starts a mock of Login.gov, the invented City of Anytown's site and the gateway in front of it, on `127.0.0.1:8800`. It needs Node 22 and nothing else. The home page is public, the permit form needs a sign-in and fills in the email, and the records request needs a verified identity. The mock offers two invented people and nothing is typed. Open the city's own port, `8802`, and its protected pages refuse you.
+
+`node --test` in `gateway/` runs its tests against the mock. The gateway has never signed anyone in at Login.gov.
+
+## Login, the production profile
+
+`APP_PROFILE=production EXPO_PUBLIC_APP_PROFILE=production` builds a different app from the same code: no wallet, no sample people, no sign-in. The website is where a person signs in and manages their account; the app reads their passport's chip when the website asks, and hands the result back.
+
+```
+IDP_PORT=4380 IDP_ORIGINS=http://127.0.0.1:8399 LOGIN_APP_URL=http://127.0.0.1:8399/ node idp-mock/server.mjs   # the mock plays the website
+cd expo
+EXPO_PUBLIC_LOGIN_SERVER=http://127.0.0.1:4380 npm run export:login
+```
+
+Serve `expo/dist/login` on `http://127.0.0.1:8399`, sign in to the mock at `http://127.0.0.1:4380/` with one of its invented accounts, and open `/verify/hybrid_handoff` there. A browser cannot reach a chip, so the browser build reads an emulated test chip and says so. [`docs/production/README.md`](docs/production/README.md) has the scope, the flags, the security design and what has and has not been run. [`docs/production/login-gov-changes.md`](docs/production/login-gov-changes.md) lists what Login.gov would have to change. Nobody at Login.gov has seen either.
 
 ## The passport chip reader
 

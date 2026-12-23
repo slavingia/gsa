@@ -1,5 +1,6 @@
 import { Redirect, router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FullCard } from '../../components/cards';
@@ -15,7 +16,7 @@ import { Screen } from '../../components/screen';
 import { Start } from '../../components/start';
 import { PeekStack } from '../../components/stack';
 import { Icon, Txt } from '../../components/ui';
-import { heldFor } from '../../data';
+import { heldFor, PERSONAS } from '../../data';
 import { feel, timeline } from '../../feel';
 import { useFrame, useShort } from '../../frame';
 import { difference } from '../../records/compare';
@@ -23,8 +24,11 @@ import { openRecord } from '../../records/directory';
 import { dateInReview } from '../../records/routes';
 import { lockLine } from '../../notify/inbox';
 import { interrupts } from '../../notify/model';
-import { dismissReviewAlert, seeNotice, takeLanding, useAnswer, useDelegates, usePersona, useReview, useSender, useWallet } from '../../store';
+import { beginErrand, clearQuestions, dismissReviewAlert, receiveQuestions, seeNotice, takeLanding, useAnswer, useDelegates, useFeature, usePersona, useReview, useSender, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
+import { available, sampleMark, verificationStart } from '../../verifier/channel';
+import { askFailure, readAsk, readPoster, Scanner, useExpiry } from '../../verifier/code';
+import type { Request } from '../../verifier/questions';
 
 export default function Wallet() {
   const { surface, sessions, proof } = useWallet();
@@ -67,7 +71,7 @@ function ReviewAlert() {
 }
 
 function VerifiedWallet() {
-  const { opening, order, children, files, copies, log } = useWallet();
+  const { opening, order, children, files, copies, log, scenario, incoming } = useWallet();
   useEffect(() => {
     const to = takeLanding();
     if (to) router.navigate(to);
@@ -87,6 +91,23 @@ function VerifiedWallet() {
   // wallet is back in view. A new card comes up out of the pocket with the rest.
   const want = `${person.id}-${opening}-${count}`;
   const focused = useIsFocused();
+  const asking = useFeature('verifySomeone');
+  const proofs = useFeature('yourProofs');
+  const canScan = available && (asking || proofs);
+  const pending = incoming?.request;
+  const [scanning, setScanning] = useState(false);
+  const accept = useCallback((request: Request) => {
+    if (!receiveQuestions(request)) return false;
+    setScanning(false);
+    router.push('/answer');
+    return true;
+  }, []);
+  const read = useMemo(() => readAsk(accept), [accept]);
+  const poster = useMemo(() => readPoster((need) => { setScanning(false); beginErrand(need); router.push('/checklist'); }), []);
+  const expire = useCallback(() => {
+    if (pending) clearQuestions(pending);
+  }, [pending]);
+  useExpiry(pending?.expires, expire);
   const [playing, setPlaying] = useState(focused ? want : '');
   useFocusEffect(useCallback(() => setPlaying(want), [want]));
 
@@ -94,7 +115,7 @@ function VerifiedWallet() {
   const held = heldFor(children, useAnswer('claim') === 'Shared');
   const kids = children.length === 1 ? 'child' : 'children';
   // The line has to fit on one row, so it says less about each thing when there is more to say.
-  const summary = [`${1 + count + held} cards`, held ? `${held} ${delegates.length ? 'for' : 'held for'} your ${kids}` : null, delegates.length ? `${delegates.length} acting for you` : null, held || delegates.length ? null : 'last checked today'].filter(Boolean).join(' · ');
+  const summary = [`${1 + count + held} ${1 + count + held === 1 ? 'card' : 'cards'}`, held ? `${held} ${delegates.length ? 'for' : 'held for'} your ${kids}` : null, delegates.length ? `${delegates.length} acting for you` : null, held || delegates.length ? null : 'last checked today'].filter(Boolean).join(' · ');
 
   const short = useShort();
   const usable = frame.height - Math.max(insets.top, 10) - Math.max(insets.bottom, 14);
@@ -103,28 +124,44 @@ function VerifiedWallet() {
   const tabs = 79;
   const space = usable - header - pocket - tabs - 8;
   const full = geometry('person', frame.width - 40).height;
+  const strip = short && count >= 7 ? 40 : 44;
   const showCount = space >= full + 28 + count * 40;
   const compact = count > 7 && space < 86 + count * 40;
   const room = space - (showCount ? 28 : 0) + (compact ? 62 : 0);
-  const height = Math.max(compact ? 78 : 86, Math.min(full, room - count * (short && count >= 7 ? 40 : 44)));
+  const height = Math.max(compact ? 78 : 86, Math.min(full, room - count * strip));
   const step = Math.max(28, Math.min(count < 6 ? 66 : 54, Math.floor((room - height) / count)));
+  const scan = () => pending ? router.push('/answer') : setScanning(true);
+  const scanLabel = pending ? 'Review request' : 'Scan a request';
+  const smallAction = pending ? `${PERSONAS[pending.asker].first} is asking` : comparison;
 
   if (!playing) return null;
   return (
     <Screen
       title="Wallet"
+      mark={verificationStart(scenario) ? sampleMark : undefined}
       nav={compact ? 'plus' : undefined}
       tabs
-      overlay={<ReviewAlert key={playing} />}
-      besideTitle={comparison ? (
-        <Tap accessibilityRole="button" accessibilityLabel={comparison} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={() => mismatch ? router.push('/compare') : openRecord('dmv')}>
+      overlay={scanning ? <Scanner side="request" title="Scan a request" failure={askFailure} read={read} link={poster} cancel={() => setScanning(false)} /> : <ReviewAlert key={playing} />}
+      besideTitle={smallAction ? (
+        <Tap accessibilityRole="button" accessibilityLabel={smallAction} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={pending ? scan : () => mismatch ? router.push('/compare') : openRecord('dmv')}>
           <Glass radius={18} style={{ height: 36, paddingLeft: 14, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>{comparison}</Txt>
+            <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>{smallAction}</Txt>
             <Icon name="next" size={16} color="#FFFFFF" />
           </Glass>
         </Tap>
       ) : null}
-      right={<Avatar initials={person.initials} onPress={() => router.push('/account')} />}
+      right={(
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {canScan ? (
+            <Tap accessibilityRole="button" accessibilityLabel={scanLabel} onPress={scan}>
+              <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="qr" size={22} color="#FFFFFF" />
+              </Glass>
+            </Tap>
+          ) : null}
+          <Avatar initials={person.initials} onPress={() => router.push('/account')} />
+        </View>
+      )}
       stack={<PeekStack key={playing} ids={order} step={step} />}
       card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp height={height} tilt="free" onPress={() => router.push('/person')} design="person" />}
       actions={compact ? null : (

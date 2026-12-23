@@ -4,6 +4,8 @@ A design sketch. It asks what it would take for the Login.gov identity provider 
 
 This is Sahil Lavingia's concept. Nobody at GSA, Login.gov or any agency has asked for it, reviewed it or decided any of it. Every account, agency and record here is invented.
 
+This API is the cleaner, later step. An app does not need it to start: [`../production/`](../production/README.md) is a small app that signs in against the pages identity-idp serves today, and lists what little the server would have to add.
+
 - [`openapi.yaml`](openapi.yaml) is the contract.
 - [`../../idp-mock/`](../../idp-mock/) is a dependency-free Node server that implements it with invented accounts.
 - `expo/src/app/idp.tsx` and `expo/src/app/idp-account.tsx` are the screens, driven by `expo/src/idp/client.ts`.
@@ -269,6 +271,7 @@ A screen that does worse on any of these for any group goes back.
 |---|---|---|
 | Sign in, wrong password, lockout | Yes | |
 | Authentication app, backup codes, text message | Yes | Voice |
+| The Login.gov app answering instead of a text message, and turning text messages off ([design](app-approval.md)) | In the mock and the browser build | A phone build; delivery through Apple and Google; recovery for people left with no method |
 | Passkey | On the web, on `localhost`, in test mode (challenge, type and origin are checked; the signature is not) | Native; signature and attestation checks |
 | Create an account, confirm an email, add a second step | Yes | Rules of use |
 | Reset a password | Yes | |
@@ -277,6 +280,7 @@ A screen that does worse on any of these for any group goes back.
 | Identity verification | Passport chip and mobile ID, read from samples, in test mode | Photos, selfie, SSN, phone, mail, Post Office |
 | Agency: authorize, consent, code, token, ID token, userinfo | Yes | SAML, logout from the agency, security events |
 | An agency's own pages | Tier 1 | Tiers 2 to 4 |
+| Signing a fact an agency's app sealed on the phone | Two routes, `POST /api/sealed_facts/seals` and `GET /api/sealed_facts/keys`. [`expo/SEALED.md`](../../expo/SEALED.md) has the design and its limits | Checking the app's attestation |
 
 To run it:
 

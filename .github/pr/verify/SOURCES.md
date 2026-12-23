@@ -79,6 +79,21 @@ Checked December 13, 2026. Utah has not seen or agreed to any of this. Neither h
 - Keeping coverage open through January 31 while one item is checked, the January 15 due date, the single follow-up question, the one-time consent and the reuse of the same facts for SNAP are design proposals. Utah’s real verification deadlines and SNAP interview rules would govern.
 - A real consent would need a legal basis for each lookup, a record the state can rely on, an appeal path and a way to act for someone who cannot use a phone.
 
+## Finding benefits by life event
+
+Checked December 17, 2026. USA.gov, the agencies named and Login.gov have not seen or agreed to any of this.
+
+- [10x, April 1, 2023](https://10x.gsa.gov/news/bears/): the Benefits Eligibility Awareness Resource Service (BEARS) put benefits from many agencies into one experience that starts with the question "What have you experienced in your life?", asks each question once and returns a list of benefits a person is most likely eligible for. It "graduated Phase 4 in 2024 and now is a fully operational product at USA.gov". The live tool is the [USA.gov benefit finder](https://www.usa.gov/benefit-finder).
+- The three life events, 66 benefits, 33 questions, eligibility rules, summaries and agency links in the app are copied from [GSA-TTS/usagov-benefits-eligibility](https://github.com/GSA-TTS/usagov-benefits-eligibility) at commit `1b2bc293871d1cc2d4675ec7c771a4c02b0ea323` (last pushed April 2024), a work of the U.S. government dedicated to the public domain under CC0. `expo/scripts/make_benefits.py` reads them from a clone. That repository holds five more life events with no page of their own; they are left out.
+- One spelling is made consistent: the answer "a member of the National Guard Reserves" and the rule value "a member of the National Guard or Reserves" are treated as the same answer. Nothing else is changed.
+- The rules are from 2024 and a benefit may have changed since (the COVID-19 funeral assistance in the list, for one). The live site is the current source.
+
+### What is invented or assumed
+
+- That a wallet could answer some of these questions from what it holds. Here a U.S. passport answers citizenship, a veteran ID or a CAC answers service, a marriage record answers marital status and the verified identity answers date of birth. No agency has agreed to accept such an answer, and the finder sends none of them anywhere.
+- The dates of a death and a funeral are offered as periods instead of typed dates. Each period stands for one day inside it.
+- The three groups on the results screen, and the words "may be eligible", "answer more to find out" and "probably not", are this prototype's. The site sorts by how many criteria match and greys out a benefit an answer rules out.
+
 ## A marriage shown at a tow yard
 
 Checked December 14, 2026. Utah, the Utah County Clerk and the towing industry have not seen or agreed to any of this.
@@ -102,6 +117,83 @@ Checked December 14, 2026. The program, the name Juniper Pool, the year and limi
 - Lenders can request transcripts with permission through [IVES](https://www.irs.gov/individuals/income-verification-express-service). [Form 4506-C](https://www.irs.gov/pub/irs-pdf/f4506c.pdf) identifies the participant, the client, the transcript and the periods. The swim lesson example does not use that service.
 - [26 USC § 6103](https://www.law.cornell.edu/uscode/text/26/6103) addresses access by the taxpayer in subsection (e) and disclosure to a designee in (c). [The regulation](https://www.law.cornell.edu/cfr/text/26/301.6103%28c%29-1) describes a separate, reproducible authorization, its contents, signature and date. The general 120-day receipt deadline concerns that authorization. It does not set a card lifetime.
 - [Taxpayer First Act § 2202](https://www.irs.gov/newsroom/taxpayer-first-act-provisions) limits a designee’s use to the agreed purpose and restricts onward disclosure. The two decisions in the [demonstration](../../../expo/INCOME.md) illustrate an intent to respect those limits. Who receives the information, who signs, what constitutes permission, and whether to disclose joint status all need review.
+
+## Programs checked from collected proofs
+
+Checked December 19, 2026, by reading the pages linked here. The catalog of facts follows [issue #62](https://github.com/slavingia/gsa/issues/62). None of those facts was checked against an agency’s own documentation, no agency has agreed to issue any of them, and no program office has agreed to accept a code. Rosa Delgado, the Harlow County benefits office, the Cinder Mill library and the Wexcombe phone shop are invented.
+
+**Read on the page**
+
+- [HHS poverty guidelines](https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines): the page shows 2026 figures, $15,960 for one person in the 48 contiguous states and D.C. The app adds $5,680 a person. The page states that increment only for households above eight people, so the figures for two to eight are computed, not copied.
+- [Lifeline](https://www.usac.org/lifeline/consumer-eligibility/): “gross household income at or below 135% of the Federal Poverty Guidelines”, or participation in a listed program. Supplemental Security Income is listed.
+- [National parks passes](https://www.nps.gov/planyourvisit/passes.htm): the Senior Pass is for U.S. citizens and permanent residents 62 and older. The Access Pass is for U.S. citizens and residents with a permanent disability.
+- [USCIS Form I-912](https://www.uscis.gov/i-912): a fee waiver can rest on receipt of a means-tested benefit.
+
+**Not confirmed. Treat as assumed.**
+
+- SNAP’s gross income test at 130% of the guideline. The [FNS eligibility page](https://www.fns.usda.gov/snap/recipient/eligibility) refused the request, so this figure is from memory. Households with an elderly or disabled member are generally exempt from the gross test, and Rosa is 67, so her SNAP example is a simplification.
+- The fee waiver’s 150% income line, and SSI as a qualifying means-tested benefit. The I-912 page read here states neither.
+- An SSI or SSDI award as accepted proof for the Access Pass. The parks page read here does not list documents.
+- Utah’s veteran property tax exemption starting at a 10% rating. The [state tax page](https://propertytax.utah.gov/tax-relief/veterans-exemption/) refused the request.
+
+**Invented or assumed in the design**
+
+- Adjusted gross income on one 2025 return stands in for current household income. Every income program above looks at current income, usually monthly, and counts a household differently from a tax return. The app says so on each program and calls the result “Looks met”, never “eligible”.
+- The number of people on a return stands in for household size.
+- That an agency would sign a yes-or-no fact for a wallet, the terms shown (three months for SSA, one month for DoD, one year for VA), and the codes, link and checker page.
+- Citizenship or residency, which both parks passes require, is not checked.
+
+## A poster link, agency apps and App Clips
+
+Read December 19, 2026. The full table, with each quotation and its effect on the design, is in [docs/app-clips](../../../docs/app-clips/README.md).
+
+**Read on the page**
+
+- Apple, [Configuring App Clip experiences](https://developer.apple.com/documentation/appclip/configuring-the-launch-experience-of-your-app-clip): a clip opens from a QR code and, on iOS 17 and later, from a link in another app; that works for a default experience and not for an advanced one; once the full app is installed it takes every invocation.
+- Apple, [Choosing the right functionality for your App Clip](https://developer.apple.com/documentation/appclip/choosing-the-right-functionality-for-your-app-clip): size limits, no background activity, no custom URL schemes, sign-in through `ASWebAuthenticationSession`, and “App Clips can’t share data with any other app except its corresponding full app.”
+- Apple, [Sharing data between your App Clip and your full app](https://developer.apple.com/documentation/appclip/sharing-data-between-your-app-clip-and-your-full-app): keychain items a clip stores reach its full app from iOS 15.4.
+- Apple, [Responding to invocations](https://developer.apple.com/documentation/appclip/responding-to-invocations) and [Associating your App Clip with your website](https://developer.apple.com/documentation/appclip/associating-your-app-clip-with-your-website).
+- Google, [Google Play Instant](https://developer.android.com/topic/google-play-instant): “Starting December 2025, Instant Apps cannot be published through Google Play, and all Google Play services Instant APIs will no longer work.”
+
+**Not confirmed**
+
+- That a clip may open another app’s universal link, that one clip can open another, that a link’s fragment reaches the app, how long a clip’s data is kept, and that Face ID works in a clip. None of the pages read says.
+- The size table’s last row read “iOS 27.3 and later, 25 MB” on the day it was read. It is recorded as served.
+- Whether Google’s shutdown took effect on the date announced. Only the notice was read.
+
+**Invented or assumed**
+
+- Harlow County energy help is an invented program, so that one code needs two agencies.
+- That the IRS, VA or SSA has an app that would answer another app, sign facts or ship an App Clip. The IRS, VA and SSA screens are stand-ins.
+- That an office would print such a code. The link is not signed because no registry of office keys exists.
+
+## Unlimited shows and attested dates
+
+- BBS signatures: [draft-irtf-cfrg-bbs-signatures](https://datatracker.ietf.org/doc/draft-irtf-cfrg-bbs-signatures/). The code follows its structure and is not interoperable with it. The two-point, two-scalar presentation follows Tessaro and Zhu, [Revisiting BBS Signatures](https://eprint.iacr.org/2023/275). Neither was re-read while writing this; the construction was written from memory of them and has had no review.
+- Range proofs: Bünz and others, [Bulletproofs](https://eprint.iacr.org/2017/1066), moved to BLS12-381 G1.
+- Curve arithmetic and pairings: `@noble/curves`, the version already pinned in `expo/package.json`.
+- The freshness windows in `FRESH` (`expo/src/verifier/facts.ts`) are invented for the demonstration: 30 to 35 days for a monthly status, 90 for a rating or an enrollment, none for a fact about the past. No agency set them and none was checked against an agency’s rules.
+- That BLS12-381 and BBS are outside FIPS 186-5’s approved curves and signatures is stated from general knowledge, not from a page fetched for this change.
+- Timings were taken in headless Chromium on a laptop, plain and with the processor throttled four times. No phone was timed. A version 40 QR code was decoded from rendered pixels only, never by a phone camera.
+
+## A sealed income amount
+
+Checked December 18, 2026. The program is the same invented one as above. Eight seals at a time, a 30-day life, a list of one question and a 32-bit range are Sahil Lavingia’s design choices. No agency has approved this concept, and Login.gov has not agreed to sign anything. The IRS screen in the prototype is a drawing of what the IRS app could show. It is not the IRS app.
+
+- The proof is the range proof in [Bulletproofs: Short Proofs for Confidential Transactions and More](https://eprint.iacr.org/2017/1066) by Bünz, Bootle, Boneh, Poelstra, Wuille and Maxwell (IEEE S&P 2018). The current version of that paper corrects how challenges are derived. The transcript here hashes the commitment, the question and the signed seal before the first challenge for the same reason.
+- The code’s text uses [RFC 9285, The Base45 Data Encoding](https://www.rfc-editor.org/rfc/rfc9285) (August 2022), which exists so that bytes fit a QR code’s alphanumeric mode.
+- The implementation was written for this concept and has not been reviewed by anyone. It is not constant time. [The notes](../../../expo/SEALED.md#boundaries) list what a real build needs first.
+
+### Facts from other agencies
+
+Added December 19, 2026. The same seal carries four more facts: Social Security earnings for a year, a VA combined disability rating, Medicare Part B enrollment and Utah Medicaid coverage. Juniper Housing Authority, Juniper County Assessor, Juniper Mutual and Juniper Power are invented, as are their programs and the limits of $60,000 and 30%. They are not taken from a real rent rule, property tax exemption, Medigap rule or utility discount, and none was looked up for this. SSA, the VA, CMS and Utah’s Department of Workforce Services have not been asked, and none has an app that does this. Which law governs each agency’s release of the fact, even to the person’s own phone, has not been checked by anyone.
+
+### What is invented or assumed
+
+- That an agency’s app may seal a figure it already shows a person, and that Login.gov would sign a seal it cannot open. Neither has been asked.
+- That the amount in a seal is true. Login.gov vouches that a listed, attested app made the seal for a verified person. It does not see the figure.
+- That showing one answer from your own phone fits the confidentiality rules above. Nobody with authority has said so.
+- That a camera reads a code of 101 squares a side from a phone’s screen at a desk. It was read here by a browser from a still picture only.
 
 ## A claimed Trump Account added to Login.gov
 
@@ -170,3 +262,32 @@ These are local, screen-size versions of public marks. We used the symbol in a l
 OpenAI ImageGen made four synthetic portraits for this concept on December 13, 2026, without reference photos. Each fictional adult has one neutral license portrait and one different phone selfie. The app uses the same low-resolution portrait on each of that person’s credentials. The wallet includes no photographs from people’s records.
 
 The [National Traffic Safety Institute’s format list](https://ntsi.com/drivers-license-format/) describes Utah numbers as four to ten digits. Nine digits fit that range. This is a plausibility check, not an issuer validation. All numbers, dates and street addresses are invented for the story. City names are real. There is no registry lookup and no assertion that every imaginary number or address is unassigned.
+
+## Passport chip test data
+
+What the passport reader and the evidence check are tested with, and under what terms. **No real person’s passport data is in this repo or was used to test it**: no data group, security object or document-signer certificate taken from a real document. Looked at on 2026-12-16.
+
+| Data | Where it is used | Source and terms |
+| --- | --- | --- |
+| Basic Access Control worked example: zone information, keys, session, protected commands | `expo/src/chip/icao.test.ts` | [ICAO Doc 9303 part 11](https://www.icao.int/publications/doc-series/doc-9303), appendix D. ICAO publishes Doc 9303 for free download and keeps its copyright; the document carries no licence for reuse. Only the short example values a reader must reproduce are copied, which is what the appendix is for |
+| PACE worked examples: generic and integrated mapping, ECDH and DH | `pace.test.ts`, `pace-variants.test.ts` | Doc 9303 part 11, appendices G, H and I. Same terms |
+| Specimen data groups: a TD2 first data group for the invented holder “Anna Maria Eriksson” of “Utopia”, and a data group 11 for “John J Smith” of “Anytown” | `expo/src/chip/specimen.test.ts` | Doc 9303 part 10, appendix A worked examples, the hex as transcribed in [gmrtd](https://github.com/gmrtd/gmrtd) `document/sample_document.go` (MIT). Same ICAO terms for the values themselves. The people and the country are the standard’s inventions |
+| Machine readable zones for the camera tests | `mrz-scan.test.ts` and the Vision fixture | Built by the repo’s own `buildMrz` for invented documents, and pages drawn for the fixture |
+| An emulated chip with its own made-up country certificate, signer, keys and holder | `emulator.ts`, `sample.ts`, most reader tests, the browser harness | Made in this repo by `scripts/make_chip.ts`. Belongs to no country and no person |
+| Country signing certificates of real states | `masterlist.ts`, `trust.test.ts` | The German (BSI) and Dutch (npkd.nl, CC BY 4.0) master lists; see `expo/src/chip/COVERAGE.md`. These are public certificates of issuing states, not anyone’s passport data |
+
+### The pictures on the scan screen
+
+The passport scan screen in the production profile shows pictures of a passport book: its cover, a mask of the cover’s foil, and six inner visa pages (pages 8, 9, 17, 18, 28 and 29). They are in `expo/assets/passport/`.
+
+- **Where they came from.** Sahil supplied them on 2026-12-17, from his own Motion artifact “Passport chip scan”. We do not know where the photographs were taken or who took them, so no licence is recorded for them here.
+- **Review.** The State Department has not reviewed or approved their use. Nothing in the app or this repo says otherwise.
+- **What was checked.** Each of the eight files was looked at before it was committed. None shows a person’s name, a portrait, a document number belonging to a person, a machine readable zone, a signature or a barcode. The six inner pages each carried a perforated specimen number at the foot (“A1234567A”, mirrored on left-hand pages); the bottom 86 of 626 pixel rows of each page were blurred so no number can be read in the copies here. The cover and the foil mask are unchanged.
+- **What is drawn, not photographed.** The photo page shown at the camera step is a drawing with a blank oval, bars and two rows of marks, with no letters. The small eagle in the page corners and the chip mark are drawn by the app.
+
+Looked for and not used:
+
+- **A public, complete specimen chip** (data groups, a security object and the test country certificate that signed it, all fictitious). None was found. BSI TR-03105 part 5.1 describes test certificate profiles, and part 3.2 says the document vendor makes the keys and certificates for a conformity test and hands them to the lab; neither publishes files. So the signature and chain checks are still tested only against the chip this repo makes for itself and the real master lists.
+- **gmrtd’s security object sample**, which its source describes as a “real-world AT sample”, and the document-signer certificates in [pymrtd](https://github.com/ZeroPass/pymrtd)’s tests. A security object from a real passport holds the hashes of one person’s data and was made from their document. Not copied, not run.
+- **JMRTD** (LGPL). Its test resources were not inspected; nothing was taken from it.
+

@@ -1,0 +1,8 @@
+{
+  "name": "login-app-attestation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Checks that a request came from the real app on a real phone. A design concept, not an official Login.gov or GSA product.",
+  "scripts": { "test": "node --test" }
+}

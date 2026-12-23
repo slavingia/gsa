@@ -6,6 +6,7 @@ import { chevron, Heading, Row, Sheet, Status } from '../components/ui';
 import { PERSONAS, type PersonaId } from '../data';
 import { SCENARIOS, type ScenarioId } from '../scenarios';
 import { chooseScenario, useWallet } from '../store';
+import { verificationStart, sampleMark } from '../verifier/channel';
 
 const PEOPLE = [...new Set(SCENARIOS.map((s) => s.person))] as PersonaId[];
 
@@ -17,7 +18,7 @@ export default function Personas() {
     router.navigate('/');
   };
   return (
-    <Screen title="Choose a person" nav="close" lead="Each one starts fresh at the beginning." scrollLabel="People">
+    <Screen title="Choose a person" nav="close" mark={verificationStart(current) ? sampleMark : undefined} lead="Each one starts fresh at the beginning." scrollLabel="People">
       {PEOPLE.map((person) => (
         <View key={person}>
           <Heading>{PERSONAS[person].name}</Heading>
