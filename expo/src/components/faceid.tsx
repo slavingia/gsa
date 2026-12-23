@@ -2,7 +2,7 @@ import * as FaceID from 'expo-local-authentication';
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import { advanceHandoff, changeHandoff, finishHandoff, type Handoff } from '../store';
+import { advanceHandoff, changeHandoff, finishHandoff, senderNow, type Handoff } from '../store';
 
 export function FaceId({ handoff }: { handoff: Handoff }) {
   useEffect(() => {
@@ -24,7 +24,7 @@ export function FaceId({ handoff }: { handoff: Handoff }) {
           return;
         }
         const result = await FaceID.authenticateAsync({
-          promptMessage: 'Sign in to the IRS with Login.gov',
+          promptMessage: senderNow() === 'accounts' ? 'Add your account to Login.gov' : 'Sign in to the IRS with Login.gov',
           disableDeviceFallback: true, fallbackLabel: '', cancelLabel: 'Cancel',
           biometricsSecurityLevel: 'strong',
         });
