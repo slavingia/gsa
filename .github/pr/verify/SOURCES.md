@@ -234,6 +234,7 @@ Checked December 24, 2026 through search results only. irs.gov, taxpayeradvocate
 - That each spouse on a joint return would be asked on their own phone, and that one no would stop it.
 - The comparisons with the wallet: the apps a person shares records with, the accounts it holds and a marriage record. A mismatch is a reason to look, not proof of fraud.
 - Both returns, their amounts, the prepaid card and “Quillfen Tax Online”. A search on December 24, 2026 found no company by that name.
+- The four screens in the style of the IRS app come from a separate stand-in, not from the IRS app or its code. Their look follows the seven pictures on [its App Store page](https://apps.apple.com/us/app/irs/id414113282), opened December 24, 2026. Those pictures show no question like this one. That the IRS would compare a new return with last year’s software, account and filing status in the app is this concept’s assumption.
 - Not covered: a false figure on a return the person did file, someone who has taken over the person’s Login.gov account, and someone at home who can unlock the phone.
 
 ## Existing examples carried forward
