@@ -5,7 +5,7 @@ import type { Feature } from './features';
 import type { AgencyId } from './verifier/facts';
 
 export type ScenarioId =
-  | 'first' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api' | 'approve' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-clip' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
+  | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api' | 'approve' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-clip' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
 
 export type Scenario = {
   id: ScenarioId;
@@ -14,6 +14,8 @@ export type Scenario = {
   about: string;
   verified: boolean;
   alert?: boolean;
+  /** A tax return that has arrived in this person’s name: their own, or one somebody else sent. */
+  filed?: 'mine' | 'stolen';
   records?: 'agree' | 'differ';
   lands?: Href;
   without?: 'employee' | 'cac';
@@ -38,6 +40,8 @@ export const SCENARIOS: Scenario[] = [
   { id: 'tow', person: 'jordan', title: 'At the tow yard', about: 'Proves a marriage to collect a spouse’s car.', verified: true, lands: '/tow' },
   { id: 'income', person: 'jordan', title: 'Income proof for a fee waiver', about: 'A pool asks one question about 2025 income.', verified: true, lands: '/income-request' },
   { id: 'refund', person: 'jordan', title: 'Refund ready to claim', about: 'The IRS owes $1,284 and needs an account.', verified: true, lands: '/refund' },
+  { id: 'return', person: 'jordan', title: 'A tax return to confirm', about: 'Your preparer filed. Your phone asks if it was you.', verified: true, filed: 'mine', features: ['returnAlert'] },
+  { id: 'return-stolen', person: 'jordan', title: 'A tax return you didn’t file', about: 'Someone used your number. You stop it from your phone.', verified: true, filed: 'stolen', features: ['returnAlert'] },
   { id: 'records', person: 'jordan', title: 'Records to see and share', about: 'What each agency has on file.', verified: true, lands: '/records' },
   { id: 'notices', person: 'jordan', title: 'Notifications from three agencies', about: 'One inbox. Each one opens with Face ID.', verified: true, lands: '/notifications' },
   { id: 'benefits', person: 'jordan', title: 'Benefits after a life event', about: 'One set of questions, every agency.', verified: true, lands: '/benefits', features: ['lifeEvents'] },

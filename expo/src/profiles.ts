@@ -44,4 +44,5 @@ export const ABOUT: Record<Flag, string> = {
   verifySomeone: 'Ask another person up to four yes-or-no questions, or answer theirs',
   yourProofs: 'Collect proofs from agencies, show them as one code, and scan an office’s poster for what to bring',
   sealedFacts: 'Seal a figure on the phone, then prove a limit without showing it',
+  returnAlert: 'Ask on the phone whether a tax return filed in your name is yours, before the IRS acts on it',
 };

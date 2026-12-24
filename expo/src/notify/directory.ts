@@ -21,6 +21,7 @@ export const AGENCIES: Agency[] = [
     name: 'IRS',
     domains: ['irs.gov'],
     templates: {
+      'return-filed': { category: 'security', title: { en: 'A return was filed in your name. Was this you?', es: 'Se presentó una declaración a su nombre. ¿Fue usted?' } },
       'refund-update': { category: 'status', title: { en: 'An update about your refund', es: 'Una novedad sobre su reembolso' } },
       'letter-ready': { category: 'status', title: { en: 'A letter is ready to read', es: 'Hay una carta lista para leer' } },
       'payment-date': { category: 'action_required', receipt: true, title: { en: 'A date is coming up', es: 'Se acerca una fecha' } },

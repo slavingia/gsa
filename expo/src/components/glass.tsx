@@ -35,6 +35,8 @@ type ButtonProps = {
   label: string;
   accessibilityLabel?: string;
   onPress?: () => void;
+  onPressIn?: () => void;
+  onPressOut?: () => void;
   primary?: boolean;
   icon?: IconName;
   /** Shows it cannot act yet. Pressing it calls onDisabledPress so the screen can say why. */
@@ -46,13 +48,15 @@ type ButtonProps = {
   hap?: Haptic | null;
 };
 
-export function Button({ label, accessibilityLabel = label, onPress, primary, icon, disabled, onDisabledPress, busy, sound = 'tap', hap = primary && sound !== 'back' && sound !== 'cardIn' ? 'medium' : 'light' }: ButtonProps) {
+export function Button({ label, accessibilityLabel = label, onPress, onPressIn, onPressOut, primary, icon, disabled, onDisabledPress, busy, sound = 'tap', hap = primary && sound !== 'back' && sound !== 'cardIn' ? 'medium' : 'light' }: ButtonProps) {
   return (
     <Tap
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ busy: !!busy }}
       onPress={busy ? undefined : onPress}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
       disabled={disabled}
       onDisabledPress={onDisabledPress}
       sound={busy ? null : sound}

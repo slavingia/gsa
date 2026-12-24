@@ -104,6 +104,8 @@ Hold **Sign in** or **Create an account** on the opening screen, or press `p` wh
 | Jordan Rivera | Income proof for a fee waiver | [`income`](https://slavingia.github.io/gsa/prototype/?start=income) | The pool’s question. The [local demonstration and message format](expo/INCOME.md) cover the signed round trip. |
 | Jordan Rivera | Sealed income over the limit | [`sealed-over`](https://slavingia.github.io/gsa/prototype/?start=sealed-over) | The same offer for an income over the limit. The proof says no. |
 | Jordan Rivera | Refund ready to claim | [`refund`](https://slavingia.github.io/gsa/prototype/?start=refund) | The refund card |
+| Jordan Rivera | A tax return to confirm | [`return`](https://slavingia.github.io/gsa/prototype/?start=return) | The wallet, with an alert that a return was filed in Jordan’s name. This one is Jordan’s. |
+| Jordan Rivera | A tax return you didn’t file | [`return-stolen`](https://slavingia.github.io/gsa/prototype/?start=return-stolen) | The same alert, for a return somebody else sent |
 | Jordan Rivera | Records to see and share | [`records`](https://slavingia.github.io/gsa/prototype/?start=records) | Records |
 | Jordan Rivera | Notifications from three agencies | [`notices`](https://slavingia.github.io/gsa/prototype/?start=notices) | The inbox, with a notice from the IRS arriving. [The design and the service behind it](docs/notifications/README.md). |
 | Jordan Rivera | Benefits after a life event | [`benefits`](https://slavingia.github.io/gsa/prototype/?start=benefits) | Find benefits: a life event, questions asked once, and one list across agencies, using the rules USA.gov’s benefit finder published. [Sources](.github/pr/verify/SOURCES.md#finding-benefits-by-life-event). |
@@ -145,6 +147,7 @@ Some of these ideas are behind a flag, so the wallet stays as it was until you a
 | `verifySomeone` | Ask and answer yes-or-no questions | `ask`, `ask-senior`, `ask-property`, `ask-phone`, `answer`, `answer-no`, `rosa-verified` |
 | `yourProofs` | Collect proofs, and read an office’s poster | `ready`, `need`, `need-clip`, `need-jordan`, `need-casey`, `desk`, `rosa-verified` |
 | `sealedFacts` | Prove a limit without sharing the figure | `sealed`, `sealed-over`, `sealed-va`, `sealed-medicare`, `sealed-utah`, `sealed-ssa`, `checker` |
+| `returnAlert` | Say whether a tax return filed in your name is yours, before the IRS acts on it. The preparer’s request stops asking for an IP PIN | `return`, `return-stolen` |
 
 Two of them answer the same question in different ways. `sealedFacts` uses a curve federal standards approve, and each seal answers once. `yourProofs` uses BBS signatures, which can be shown any number of times and which those standards don’t approve.
 

@@ -217,6 +217,25 @@ Checked December 23, 2026 through search results only. Treasury’s site, trumpa
 - `expo/src/proof/vouch.json` holds a fictional statement signed with a throwaway test key. `node scripts/sign-vouch.mjs` renews it. The private key is never written. The check shows that a statement was signed, is in date and was not altered. It does not show that anyone’s ID was checked.
 - The signed-in IRS page after the result reuses the existing sign-in. No IRS session, account or record is real.
 
+## A return filed in your name
+
+Checked December 24, 2026 through search results only. irs.gov, taxpayeradvocate.irs.gov and tigta.gov could not be opened where this was written, so the words below come from search extracts, not from the pages. Read the linked pages before relying on any of it. The IRS and Login.gov have not seen or agreed to any of this.
+
+- The IRS’s [questions and answers about the IP PIN](https://www.irs.gov/identity-theft-fraud-scams/frequently-asked-questions-about-the-identity-protection-personal-identification-number-ip-pin): a six-digit number, valid for one calendar year, with a new one made each year. An incorrect or missing one gets an e-filed return rejected.
+- The IRS on [letters about suspected identity theft](https://www.irs.gov/newsroom/the-irs-alerts-taxpayers-of-suspected-identity-theft-by-letter) and [the CP5071 series](https://www.irs.gov/individuals/understanding-your-cp5071-series-notice): it does not process a suspicious return until the person responds to the letter, and they are asked to say whether they filed it.
+- [Form 14039](https://www.irs.gov/newsroom/when-to-file-an-identity-theft-affidavit), the Identity Theft Affidavit, is how a person reports it in some cases and is not needed in others. Whether a no from a phone could stand in for it is an open question.
+- Figures for how many people have a PIN, how many victim cases are open and how many held returns were real were found only in search extracts and are left out.
+
+### What is invented or assumed
+
+- That the IRS would tell Login.gov a return arrived, hold every return until the person answers, and take a yes or a no from a phone. No such exchange is known. Holding returns for seven days, and the letter after that, are this prototype’s choices.
+- That a no opens an identity theft case with no form, and the case number.
+- That a yes from the phone could take the place of the IP PIN for someone who has the app. The IP PIN stays for everyone else.
+- That each spouse on a joint return would be asked on their own phone, and that one no would stop it.
+- The comparisons with the wallet: the apps a person shares records with, the accounts it holds and a marriage record. A mismatch is a reason to look, not proof of fraud.
+- Both returns, their amounts, the prepaid card and “Quillfen Tax Online”. A search on December 24, 2026 found no company by that name.
+- Not covered: a false figure on a return the person did file, someone who has taken over the person’s Login.gov account, and someone at home who can unlock the phone.
+
 ## Existing examples carried forward
 
 - [TSA accepts physical Department of Defense IDs](https://www.tsa.gov/travel/security-screening/identification). See [TSA’s military traveler guidance](https://www.tsa.gov/travel/tsa-cares/military-travelers) and [Defense Travel Management Office](https://www.travel.dod.mil/About/News/Article/Article/4197736/dod-guidance-on-foreign-travel/) on using a DoD ID number as a Known Traveler Number and opting in for DoD civilians. The phone badge and release to an airline remain proposals.

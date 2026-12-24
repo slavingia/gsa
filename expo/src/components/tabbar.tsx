@@ -47,8 +47,8 @@ function Item({ label, icon, focused, waiting, count, onPress }: { label: string
 export function WalletTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const requests = useAsks().length + useRecordRequests().length;
   const [width, setWidth] = useState(0);
-  const { renewal } = useWallet();
-  const due = renewal?.status === 'due';
+  const { renewal, returnFiled } = useWallet();
+  const due = renewal?.status === 'due' || returnFiled?.answer === null;
   const pos = useSharedValue(state.index);
   useEffect(() => {
     pos.set(withSpring(state.index, SPRING.slide));

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Notification } from '../components/portal/review';
 import { feel, timeline } from '../feel';
-import { alertsNow, dismissReviewAlert, receiveNotice, reviewSession, seeNotice, useReview, useWallet } from '../store';
+import { alertsNow, dismissReturnAlert, dismissReviewAlert, RETURN_NOTICE, receiveNotice, reviewSession, seeNotice, useReview, useWallet } from '../store';
 import { collect, connect, onPush, useLink } from './device';
 import { agency } from './directory';
 import { ARRIVING, interrupts, type Notice } from './model';
@@ -13,9 +13,9 @@ export type Listed = Notice & { read: boolean };
 
 const opened = Date.now();
 
-/** Everything in the inbox, newest first: what agencies sent, and the two notices the app raises itself. */
+/** Everything in the inbox, newest first: what agencies sent, and the notices the app raises itself. */
 export function useNotices(): Listed[] {
-  const { notices, seen, sessions } = useWallet();
+  const { notices, seen, sessions, returnFiled } = useWallet();
   const found = useReview();
   return useMemo(() => {
     const all: Notice[] = [...notices];
@@ -26,8 +26,11 @@ export function useNotices(): Listed[] {
     if (found?.renewal.status === 'due') {
       all.push({ id: 'renewal', agency: 'utah-dws', category: 'action_required', template: 'review-due', title: 'A review is due soon', at: opened - 3 * 3600000, receipt: true, opens: 'renewal' });
     }
+    if (returnFiled?.answer === null) {
+      all.push({ ...RETURN_NOTICE, id: 'return-filed', template: 'return-filed', at: opened, receipt: false, opens: 'return' });
+    }
     return all.sort((a, b) => b.at - a.at).map((n) => ({ ...n, read: seen.includes(n.id) }));
-  }, [notices, seen, sessions, found?.renewal.status]);
+  }, [notices, seen, sessions, found?.renewal.status, returnFiled?.answer]);
 }
 
 export function openNotice(notice: Notice) {
@@ -39,6 +42,9 @@ export function openNotice(notice: Notice) {
   } else if (notice.opens === 'renewal') {
     dismissReviewAlert();
     router.push('/renewal');
+  } else if (notice.opens === 'return') {
+    dismissReturnAlert();
+    router.push('/return-filed');
   } else router.push({ pathname: '/notification', params: { id: notice.id } });
 }
 
