@@ -8,14 +8,11 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { Sfx } from '../feel';
 import { useFrame, useShort } from '../frame';
-import { useWallet } from '../store';
 import { C, onDenim, type } from '../theme';
-import { geometry, type Design } from './faces/geometry';
-import { stock } from './faces/stock';
 import { FocusRegion } from './focus';
 import { NavButton } from './glass';
 import { useScrollKeys } from './keys';
-import { Rise, useArrival, useShake } from './motion';
+import { Rise, useShake } from './motion';
 import { Texture } from './texture';
 import { Txt } from './ui';
 
@@ -28,27 +25,6 @@ function Stitch() {
       <Path d="M0 10.9H2000" stroke="rgba(3,10,30,0.40)" strokeWidth={2} strokeDasharray="6 4.5" strokeLinecap="round" />
       <Path d="M0 10H2000" stroke="#D1AC6A" strokeOpacity={0.7} strokeWidth={1.7} strokeDasharray="6 4.5" strokeLinecap="round" />
     </Svg>
-  );
-}
-
-function Edge({ id, i, pitch }: { id: Design; i: number; pitch: number }) {
-  const { corners, height } = geometry(id, useFrame().width - 40);
-  const t = useArrival('card', 120 + i * 45);
-  const settle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - t.value) * 16 }] }));
-  return <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: i * pitch, height, backgroundColor: stock[id].base, ...corners, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }, settle]} />;
-}
-
-/** The top edges of the person's cards, peeking above the pocket. They settle as each screen opens. */
-function CardEdges() {
-  const pitch = useShort() ? 4 : 6;
-  const { order, proof } = useWallet();
-  const cards: Design[] = proof ? [...order, 'person'] : [];
-  return (
-    <View style={{ height: cards.length * pitch + 8, marginHorizontal: 20, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {cards.map((id, i) => (
-        <Edge key={id} id={id} i={i} pitch={pitch} />
-      ))}
-    </View>
   );
 }
 
@@ -91,7 +67,7 @@ type ScreenProps = {
   reveal?: number;
   /** Buttons that sit inside the denim pocket. */
   actions?: ReactNode;
-  /** Replaces the card edges above the pocket. The wallet puts its cards here. */
+  /** Sits above the pocket. Only the wallet has one: its cards. Other screens leave that room to their content. */
   stack?: ReactNode;
   /** A credential card shown under the title. It brings its own arrival, so it is left out of the stagger. */
   card?: ReactNode;
@@ -218,8 +194,8 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
           </Animated.View>
         </View>
         {notice ?? (!short && lead ? <Lead text={lead} nudge={nudge} /> : null)}
-        {stack ?? <CardEdges />}
-        <Texture source={DENIM} style={[styles.pocket, { marginTop: stack ? 0 : -10, paddingBottom: tabs ? 12 : bottom + 6 }]}>
+        {stack}
+        <Texture source={DENIM} style={[styles.pocket, { paddingBottom: tabs ? 12 : bottom + 6 }]}>
           <LinearGradient colors={['rgba(120,160,240,0.16)', 'rgba(5,12,34,0.20)']} style={StyleSheet.absoluteFill} />
           <Stitch />
           {actions ? (

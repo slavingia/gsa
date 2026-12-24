@@ -1845,6 +1845,10 @@ def pulls(w: Wallet):
                     check_copy(w, agency, value)
                     w.step(f"{person} reads and downloads {agency}")
                     w.tap_label("Back", wait=35)
+                    for _ in range(40):
+                        if w.at("/record-list"):
+                            break
+                        page.wait_for_timeout(50)
                     w.expect("Back returns to the agency list", w.at("/record-list"), True)
                     count += 1
                 w.expect(f"all of {group} saved", page.get_by_role("button", name="In wallet").count(), len(available))
