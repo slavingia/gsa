@@ -152,6 +152,7 @@ function Routes() {
   const asking = useFeature('verifySomeone');
   const proofs = useFeature('yourProofs');
   const sealing = useFeature('sealedFacts');
+  const returnAlert = useFeature('returnAlert');
   const federal = useFeature('federalCards');
   const lifeEvents = useFeature('lifeEvents');
   const approving = useFeature('appApproval');
@@ -249,6 +250,10 @@ function Routes() {
         <Stack.Screen name="sealed-code" options={{ title: 'Show this code' }} />
         <Stack.Screen name="sealed-check" options={{ title: 'What they see' }} />
         <Stack.Screen name="verifier" options={{ title: 'Check an answer', animation: sheet }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!!(proof && returnAlert)}>
+        <Stack.Screen name="return-filed" options={{ title: 'Tax return', animation: sheet }} />
+        <Stack.Screen name="return-stop" options={{ title: 'Stop this return?', animation: sheet }} />
       </Stack.Protected>
       <Stack.Protected guard={!!(proof && federal)}>
         <Stack.Screen name="federal-read" options={{ title: 'Add a federal ID card', animation: sheet }} />

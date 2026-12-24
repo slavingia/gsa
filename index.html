@@ -636,6 +636,24 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   </div>
 </section>
 
+<section class="sec" id="return-filed">
+  <div class="wrap">
+    <h2>Did you file this?</h2>
+    <p class="status"><span class="in">In the prototype</span><a href="https://github.com/slavingia/gsa/pull/72">Pull request 72</a>. Off until you open it. Try <a href="prototype/?start=return">a return Jordan filed</a> and <a href="prototype/?start=return-stolen">one Jordan didn’t</a>.</p>
+    <p class="lead">Your card company texts you when a charge looks wrong. Was this you? Yes, and it goes through. No, and the card is stopped. A tax return has nothing that quick. It’s a form anyone can send in, and the IRS has to work out whether it came from you.</p>
+    <p class="lead">Today’s answer is the <a href="https://www.irs.gov/identity-theft-fraud-scams/frequently-asked-questions-about-the-identity-protection-personal-identification-number-ip-pin">Identity Protection PIN</a>: a six-digit number, new every calendar year, that you get from the IRS and type into your return. An e-filed return with a wrong or missing one is rejected. It protects the people who have one and can find this year’s number. When the IRS picks out a suspicious return itself, <a href="https://www.irs.gov/newsroom/the-irs-alerts-taxpayers-of-suspected-identity-theft-by-letter">it holds the return and mails a letter</a>.</p>
+    <p class="lead">What if the phone asked? A return arrives under Jordan’s number. Before the IRS does anything with it, the Login app asks Jordan. The alert says only that a return was filed. After Face ID, Jordan sees the year, the software that sent it, the filing status, the refund and the last four digits of the account it’s headed to. The app marks what doesn’t match the wallet.</p>
+    <div class="shots four" role="group" aria-label="A tax return filed in Jordan’s name, from the alert to the answer">
+      <figure class="shot"><img src="assets/screens/return-alert.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A Login.gov notification over Jordan’s wallet says IRS: A return was filed in your name. Was this you?"><figcaption><b><span class="n">1</span><span>An alert that says little</span></b>The year, the refund and the bank stay sealed until Face ID.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/return-mine.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Did you file this? A 2026 return through Tax preparer app, $1,406 to Chase checking ending in 0148, married filing jointly with Alex Rivera. Everything matches the wallet."><figcaption><b><span class="n">2</span><span>The one Jordan’s preparer sent</span></b>The app Jordan shares records with, jointly with Alex, to the checking account already in the wallet. Yes, and it moves on.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/return-stolen.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Did you file this? A 2026 return through Quillfen Tax Online, $9,870 to a prepaid card ending in 5531, filed as single. Three things don’t match the wallet."><figcaption><b><span class="n">3</span><span>The one Jordan didn’t</span></b>Software Jordan never used, single, $9,870 to a prepaid card. A yes here takes a second tap.</figcaption></figure>
+      <figure class="shot"><img src="assets/screens/return-stopped.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Return stopped. The 2026 return through Quillfen Tax Online is stopped, an identity theft case is open, and Jordan’s own return can still be filed."><figcaption><b><span class="n">4</span><span>No stops it</span></b>The return isn’t processed and no refund goes out. An identity theft case opens. Jordan’s own return is still welcome.</figcaption></figure>
+    </div>
+    <p class="lead">I won’t say this ends tax identity theft. For someone with the app, a stolen Social Security number is no longer enough to file. It does nothing about a made-up W-2 on a return you did file, or about someone who has taken over your Login.gov account. Silence is never a yes. With no answer the return waits, and after a week it falls back to a letter. I picked a week; the IRS would pick the number. A joint return needs an answer from both spouses, and one no stops it. The IP PIN stays for everyone without the app. It only stops being asked of people who have it.</p>
+    <p class="lead">The return, the software company, the account and the amounts are invented. Nothing is filed, held or stopped, and no alert leaves this tab. Nobody at the IRS or Login.gov has seen this. I haven’t worked out what happens when the person who filed against you can unlock your phone, or whether a no from a phone could stand in for the identity theft affidavit. <a href="https://github.com/slavingia/gsa/blob/main/.github/pr/verify/SOURCES.md#a-return-filed-in-your-name">Here is what I checked and what I assumed</a>.</p>
+  </div>
+</section>
+
 <section class="sec" id="renewal">
   <div class="wrap">
     <h2>Keep your Medicaid without the paperwork</h2>
@@ -1285,7 +1303,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
 <section class="sec" id="ideas">
   <div class="wrap">
     <h2>Every idea so far, and where it stands</h2>
-    <p class="lead">I work on this in the open, one pull request at a time. Some ideas are in the prototype you can open. Some are drafts I haven’t merged. Some I closed and may come back to. This is all of them as of December 23, 2026. A draft can change or disappear, and none of it is anyone’s plan but mine.</p>
+    <p class="lead">I work on this in the open, one pull request at a time. Some ideas are in the prototype you can open. Some are drafts I haven’t merged. Some I closed and may come back to. This is all of them as of December 24, 2026. A draft can change or disappear, and none of it is anyone’s plan but mine.</p>
     <table class="ledger">
       <caption>Each idea on this page, by subject</caption>
       <thead><tr><th scope="col">Idea</th><th scope="col">Where it stands</th><th scope="col">Where to read more</th></tr></thead>
@@ -1305,6 +1323,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
         <tr class="group"><th colspan="3" scope="colgroup">Records, money and benefits</th></tr>
         <tr><th scope="row"><a href="#records">What does each agency have on file about me?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/4">4</a></td></tr>
         <tr><th scope="row"><a href="#refund">A tax refund made out to you</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/3">3</a></td></tr>
+        <tr><th scope="row"><a href="#return-filed">Did you file this?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/72">72</a></td></tr>
         <tr><th scope="row"><a href="#renewal">Keep your Medicaid without the paperwork</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/6">6</a></td></tr>
         <tr><th scope="row"><a href="#forms">One form format for every agency</a></th><td><span class="tag">Closed, not merged</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/35">35</a></td></tr>
         <tr><th scope="row"><a href="#benefits">What am I eligible for now?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull requests <a href="https://github.com/slavingia/gsa/pull/54">54</a> and <a href="https://github.com/slavingia/gsa/pull/57">57</a></td></tr>

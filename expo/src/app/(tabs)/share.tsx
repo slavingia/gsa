@@ -46,7 +46,7 @@ function Benefits() {
 }
 
 export default function Share() {
-  const { order, files, sealedFacts } = useWallet();
+  const { order, files, sealedFacts, returnFiled } = useWallet();
   const sealed = Object.values(sealedFacts);
   const proofs = useFeature('yourProofs');
   const asking = useFeature('verifySomeone') && available;
@@ -80,6 +80,15 @@ export default function Share() {
                   sub={held.seals.length ? 'Answer one question, yes or no.' : 'Used up. Seal it again.'} right={chevron} onPress={() => router.push({ pathname: '/sealed-fact', params: { fact: held.fact } })} />
               );
             })}
+          </Sheet>
+        </>
+      ) : null}
+      {returnFiled ? (
+        <>
+          <Heading>Taxes</Heading>
+          <Sheet>
+            <Row first minHeight={68} left={<Mark name="irs" />} title={returnFiled.answer ? '2026 federal tax return' : 'A tax return in your name'} right={chevron} onPress={() => router.push('/return-filed')}
+              sub={returnFiled.answer === 'yes' ? 'You said you filed it. The IRS is processing it.' : returnFiled.answer === 'no' ? 'You said it wasn’t you. Stopped.' : 'Filed today. The IRS is waiting for your answer.'} />
           </Sheet>
         </>
       ) : null}

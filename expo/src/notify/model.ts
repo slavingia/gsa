@@ -21,7 +21,7 @@ export type Notice = {
   failed?: boolean;
   reported?: Reason;
   /** A notice this app raised itself, which opens the screen it is about. */
-  opens?: 'session' | 'renewal';
+  opens?: 'session' | 'renewal' | 'return';
 };
 
 export type Alerts = {

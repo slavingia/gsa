@@ -24,7 +24,7 @@ import { openRecord } from '../../records/directory';
 import { dateInReview } from '../../records/routes';
 import { lockLine } from '../../notify/inbox';
 import { interrupts } from '../../notify/model';
-import { beginErrand, clearQuestions, dismissReviewAlert, receiveQuestions, seeNotice, takeLanding, useAnswer, useDelegates, useFeature, usePersona, useReview, useSender, useWallet } from '../../store';
+import { beginErrand, clearQuestions, dismissReturnAlert, dismissReviewAlert, RETURN_NOTICE, receiveQuestions, seeNotice, takeLanding, useAnswer, useDelegates, useFeature, usePersona, useReview, useSender, useWallet } from '../../store';
 import { C, onDenim, type } from '../../theme';
 import { available, sampleMark, verificationStart } from '../../verifier/channel';
 import { askFailure, readAsk, readPoster, Scanner, useExpiry } from '../../verifier/code';
@@ -70,8 +70,25 @@ function ReviewAlert() {
   return <Notification top={Math.max(insets.top, 10) + 34} message={lockLine(REVIEW_NOTICE, alerts.names)} onPress={open} dismiss={dismissReviewAlert} />;
 }
 
+function ReturnAlert() {
+  const { alerts, returnFiled } = useWallet();
+  const insets = useSafeAreaInsets();
+  const waiting = !!returnFiled?.alert && returnFiled.answer === null;
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => {
+    if (waiting) return timeline([[1500, () => { setArrived(true); feel('tick', 'light'); }]]);
+  }, [waiting]);
+  if (!waiting || !arrived) return null;
+  const open = () => {
+    dismissReturnAlert();
+    seeNotice('return-filed');
+    router.push('/return-filed');
+  };
+  return <Notification top={Math.max(insets.top, 10) + 34} message={lockLine(RETURN_NOTICE, alerts.names)} onPress={open} dismiss={dismissReturnAlert} />;
+}
+
 function VerifiedWallet() {
-  const { opening, order, children, files, copies, log, scenario, incoming } = useWallet();
+  const { opening, order, children, files, copies, log, scenario, incoming, returnFiled } = useWallet();
   useEffect(() => {
     const to = takeLanding();
     if (to) router.navigate(to);
@@ -132,7 +149,8 @@ function VerifiedWallet() {
   const step = Math.max(28, Math.min(count < 6 ? 66 : 54, Math.floor((room - height) / count)));
   const scan = () => pending ? router.push('/answer') : setScanning(true);
   const scanLabel = pending ? 'Review request' : 'Scan a request';
-  const smallAction = pending ? `${PERSONAS[pending.asker].first} is asking` : comparison;
+  const filed = returnFiled?.answer === null;
+  const smallAction = pending ? `${PERSONAS[pending.asker].first} is asking` : filed ? 'Did you file this?' : comparison;
 
   if (!playing) return null;
   return (
@@ -141,9 +159,9 @@ function VerifiedWallet() {
       mark={verificationStart(scenario) ? sampleMark : undefined}
       nav={compact ? 'plus' : undefined}
       tabs
-      overlay={scanning ? <Scanner side="request" title="Scan a request" failure={askFailure} read={read} link={poster} cancel={() => setScanning(false)} /> : <ReviewAlert key={playing} />}
+      overlay={scanning ? <Scanner side="request" title="Scan a request" failure={askFailure} read={read} link={poster} cancel={() => setScanning(false)} /> : returnFiled?.alert ? <ReturnAlert key={playing} /> : <ReviewAlert key={playing} />}
       besideTitle={smallAction ? (
-        <Tap accessibilityRole="button" accessibilityLabel={smallAction} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={pending ? scan : () => mismatch ? router.push('/compare') : openRecord('dmv')}>
+        <Tap accessibilityRole="button" accessibilityLabel={smallAction} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={pending ? scan : filed ? () => router.push('/return-filed') : () => mismatch ? router.push('/compare') : openRecord('dmv')}>
           <Glass radius={18} style={{ height: 36, paddingLeft: 14, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>{smallAction}</Txt>
             <Icon name="next" size={16} color="#FFFFFF" />

@@ -4163,6 +4163,8 @@ PEOPLE = [
     ("tow", "At the tow yard", "/tow", "Cinderwash Tow Yard"),
     ("income", "Income proof for a fee waiver", "/income-request", "Juniper Pool fee waiver"),
     ("refund", "Refund ready to claim", "/refund", "Where should it go?"),
+    ("return", "A tax return to confirm", "", "IRS: A return was filed in your name. Was this you?"),
+    ("return-stolen", "A tax return you didn’t file", "", "IRS: A return was filed in your name. Was this you?"),
     ("records", "Records to see and share", "/records", "See what agencies keep."),
     ("notices", "Notifications from three agencies", "/notifications", "Agencies reach you here through Login.gov."),
     ("casey", "Passport first", "", "Sign in to your account"),
@@ -4294,7 +4296,7 @@ def personas(w: Wallet):
             w.tap_label("Back", 500)
         if start in ("first", "trump", "casey", "ana"):
             continue
-        if start in ("renewal", "mismatch"):
+        if start in ("renewal", "mismatch", "return", "return-stolen"):
             w.tap_label("Dismiss notification", 500)
         w.tap_label("Account and settings")
         w.see("Now: " + title)
@@ -6179,6 +6181,195 @@ AGENCIES = [
 ]
 FACT_OF = {"sealed-va": "va_rating", "sealed-medicare": "medicare_b", "sealed-utah": "medicaid_ut", "sealed-ssa": "ssa_earnings"}
 
+RETURN_ALERT = "IRS: A return was filed in your name. Was this you?"
+RETURN_DETAILS = ("$1,406", "$9,870", "0148", "5531", "2026 federal", "Quillfen", "Single", "Married")
+
+
+def return_filed(w: Wallet):
+    """A return arrives in Jordan’s name and the phone asks, before the IRS acts on it."""
+    page = w.page
+
+    def arrive(start, height=844):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + "?start=" + start)
+        w.see("Hold to choose a person")
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        w.see(RETURN_ALERT)
+
+    def shown():
+        """What is on top: the last screen that is not inert. The wallet stays mounted underneath."""
+        return page.locator('[role="region"]:not([inert]), [role="tabpanel"]:not([inert])').last.inner_text()
+
+    def button(name):
+        return w.visible(page.get_by_role("button", name=name, exact=True))
+
+    def sealed(where):
+        w.expect(f"{where} gives nothing away", [text for text in RETURN_DETAILS if text in shown()], [])
+
+    def question(start, height=844):
+        arrive(start, height)
+        banner = w.visible(page.get_by_label(RETURN_ALERT, exact=False)).inner_text()
+        w.expect("the alert gives nothing away", [text for text in RETURN_DETAILS if text in banner], [])
+        w.tap(RETURN_ALERT)
+        w.see("Sealed until this phone unlocks it.")
+        sealed("the locked screen")
+        w.expect("no answer before the face check", [button("Yes, I filed this").count(), button("No, this wasn’t me").count()], [0, 0])
+        w.expect("the address holds nothing", page.url.split("prototype")[1].split("?")[0], "/return-filed")
+        w.see("2026 federal tax return")
+
+    def activity():
+        w.tap("Activity")
+        return [w.visible(page.get_by_text(text, exact=True)).count() for text in ("You said you filed it", "You said it wasn’t you")]
+
+    for height in (844, 664):
+        for start, line in (("return", "Everything here matches your wallet."), ("return-stolen", "Three things here don’t match your wallet.")):
+            question(start, height)
+            w.in_view(line)
+            for name in ("Yes, I filed this", "No, this wasn’t me"):
+                expect(button(name)).to_be_in_viewport(ratio=1)
+            if height == 844:
+                w.in_view("Not sure? Close this. The return waits.", one_line=True)
+            w.step(f"{start} at {height}", 800)
+            w.visible(page.get_by_text("Silence is never a yes.")).scroll_into_view_if_needed()
+            w.in_view("Silence is never a yes.")
+
+    # Jordan’s own return: one tap, and it can still be taken back.
+    question("return")
+    for text in ("Tax preparer app", "$1,406 to Chase", "Checking •••• 0148", "Married filing jointly", "With Alex Rivera"):
+        w.see(text)
+    w.tap("Yes, I filed this", wait=600)
+    w.see("Return confirmed")
+    w.see("Yes, on Alex’s phone · today")
+    w.step("return confirmed", 800)
+    w.tap("This wasn’t me after all", wait=600)
+    w.see("Before you stop it")
+    w.see("Alex Rivera said yes to this return")
+    w.see("Tax preparer app has your records")
+    w.tap_label("Back", 600)
+    w.see("Return confirmed")
+    w.tap("Done", wait=600)
+    w.tap("Share")
+    w.see("You said you filed it. The IRS is processing it.")
+    w.expect("the preparer is not asking again", w.visible(page.get_by_text("Asks for records to file your return.")).count(), 0)
+    w.expect("only the yes is logged", activity(), [1, 0])
+    w.expect("the preparer’s access is listed", w.held("End sharing with Tax preparer app"), True)
+    w.tap("Share")
+    w.tap("2026 federal tax return", wait=600)
+    w.see("Return confirmed")
+    w.tap("This wasn’t me after all", wait=600)
+    w.tap("Stop this return", wait=800)
+    w.see("Return stopped")
+    w.expect("nothing follows a no", button("Yes, I filed this").count(), 0)
+    w.tap("Done", wait=600)
+    w.expect("the yes and the no are both logged", activity(), [1, 1])
+
+    # A return that doesn’t match: one habitual tap, or a double tap, confirms nothing.
+    question("return-stolen")
+    for text in ("Quillfen Tax Online", "Not an app you’ve shared anything with", "$9,870 to a new account", "Prepaid card •••• 5531", "Not one of the accounts in your wallet", "Your marriage record names Alex Rivera"):
+        w.see(text)
+    button("Yes, I filed this").dblclick()
+    page.wait_for_timeout(500)
+    w.in_view("Three things don’t match. Tap again if it’s yours.", one_line=True)
+    w.expect("a double tap confirms nothing", w.visible(page.get_by_text("Return confirmed")).count(), 0)
+    w.step("a second tap is asked for", 800)
+    w.tap("No, this wasn’t me", wait=600)
+    w.see("Nothing is stopped until you tap below.")
+    w.expect("no doubts to raise", w.visible(page.get_by_text("Before you stop it")).count(), 0)
+    w.step("stop this return", 800)
+    w.tap_label("Back", 600)
+    w.expect("leaving disarms the yes", button("Yes, I filed this").count(), 1)
+    w.tap("Yes, I filed this", wait=900)
+    w.tap("Yes, pay $9,870 to •••• 5531", wait=600)
+    w.see("Return confirmed")
+    w.tap("This wasn’t me after all", wait=600)
+    w.tap("Stop this return", wait=800)
+    w.see("Opened today · case •••• 2291")
+    w.step("return stopped", 800)
+    w.tap("Done", wait=600)
+    w.tap("Share")
+    w.see("You said it wasn’t you. Stopped.")
+
+    # Closing answers nothing. The question waits in three places, and the preparer is asked for no PIN.
+    question("return-stolen")
+    w.tap_label("Close", 600)
+    w.see("Verified person")
+    w.tap("Did you file this?", wait=400)
+    w.see("2026 federal tax return")
+    w.tap_label("Close", 600)
+    w.expect("closing logs nothing", activity(), [0, 0])
+    w.tap("Share")
+    w.see("A tax return in your name")
+    w.see("Filed today. The IRS is waiting for your answer.")
+    sealed("Share")
+    w.tap("Tax preparer app", wait=600)
+    w.see("No IP PIN. Your phone asks when a return arrives.")
+    w.expect("no PIN is asked for", "PIN" in shown().replace("No IP PIN", ""), False)
+    w.see("Approve 2 items")
+    w.tap_label("Close", 600)
+    w.tap("Wallet")
+    w.tap_label("Account and settings", 500)
+    w.visible(page.get_by_role("button", name=re.compile("^Notifications"))).click()
+    w.see("A return was filed in your name. Was this you?")
+    sealed("the inbox")
+    w.tap("A return was filed in your name. Was this you?", wait=600)
+    w.see("2026 federal tax return")
+
+    # By its address, the stop screen shows nothing and stops nothing before the face check.
+    def address(path):
+        page.evaluate("""path => {
+            history.pushState({}, '', new URL(path, location.href).href);
+            dispatchEvent(new PopStateEvent('popstate', {state: {}}));
+        }""", path)
+
+    arrive("return")
+    address("return-stop")
+    w.see("Sealed until this phone unlocks it.")
+    w.expect("nothing to stop before the face check", button("Stop this return").count(), 0)
+    w.see("2026 federal tax return")
+
+    # A held key is one press, however long it lasts.
+    question("return-stolen")
+    button("Yes, I filed this").focus()
+    page.keyboard.down("Enter")
+    page.wait_for_timeout(1200)
+    for _ in range(3):
+        page.keyboard.down("Enter")
+        page.wait_for_timeout(900)
+    page.keyboard.up("Enter")
+    w.see("Three things don’t match.")
+    w.expect("a held key confirms nothing", w.visible(page.get_by_text("Return confirmed")).count(), 0)
+    page.wait_for_timeout(900)
+    page.keyboard.press("Enter")
+    w.see("Return confirmed")
+
+    # A screen reader presses with a click alone, and its second press still counts.
+    question("return-stolen")
+    button("Yes, I filed this").evaluate("el => el.click()")
+    page.wait_for_timeout(900)
+    button("Yes, pay $9,870 to •••• 5531").evaluate("el => el.click()")
+    w.see("Return confirmed")
+
+    # Ending the preparer’s access doesn’t rewrite what it had.
+    arrive("return")
+    w.tap_label("Dismiss notification", 400)
+    w.tap("Activity")
+    w.tap_label("End sharing with Tax preparer app", 900)
+    w.tap("Wallet")
+    w.tap("Did you file this?")
+    w.see("One thing here doesn’t match your wallet.")
+    w.see("You ended sharing with it today")
+    w.tap("No, this wasn’t me", wait=600)
+    w.see("Tax preparer app had your records")
+
+    # The wage mismatch on Account still raises the review’s own alert.
+    arrive("return-stolen")
+    w.tap_label("Dismiss notification", 400)
+    w.tap_label("Account and settings", 500)
+    w.tap("Start with a wage mismatch")
+    w.see("Utah DWS: A review is due soon")
+    w.expect("one alert at a time", w.visible(page.get_by_text(RETURN_ALERT)).count(), 0)
+
+
 def flags(w: Wallet):
     """Merged ideas stay out of the wallet until a start or a link turns them on."""
     page = w.page
@@ -6229,6 +6420,25 @@ def flags(w: Wallet):
         for text in shared:
             w.see(text)
         w.step(f"Share with everything on at {height}", 800)
+
+    def heading(path, query, text):
+        go(path, query)
+        return count(text)
+
+    w.expect("/tax asks for the PIN with returnAlert off", heading("tax", "?start=verified", "Identity protection PIN"), 1)
+    w.expect("/tax asks for no PIN with returnAlert on", heading("tax", "?start=verified&flags=returnAlert", "Identity protection PIN"), 0)
+    w.see("No IP PIN. Your phone asks when a return arrives.")
+    # With the flag on but no return, the route opens and sends you to Share. With it off there is no route to open.
+    go("return-filed", "?start=verified&flags=returnAlert")
+    w.expect("/return-filed opens with returnAlert on", w.at("/share"), True)
+    go("return-filed", "?start=verified")
+    w.expect("/return-filed is closed with returnAlert off", w.at("/share"), False)
+    arrive("?start=verified&flags=returnAlert")
+    w.see("Verified person")
+    page.wait_for_timeout(1900)
+    w.expect("the flag alone files no return", [w.held("Dismiss notification"), count("Did you file this?")], [False, 0])
+    w.tap("Share")
+    w.expect("the flag alone adds no Taxes", count("Taxes"), 0)
 
     arrive("?start=verified&flags=federalCards")
     w.tap_label("Federal employee")
@@ -6415,6 +6625,7 @@ CASES = {
     "facts": fact_cases,
     "ready": ready_cases,
     "sealed": sealed,
+    "return": return_filed,
     "flags": flags,
 }
 

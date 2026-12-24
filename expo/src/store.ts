@@ -125,6 +125,8 @@ type State = {
   /** The question the wallet last answered from the sealed amount, and the code it answered with. */
   answered: { question: string; answer: string } | null;
   renewal: Renewal | null;
+  /** A tax return the IRS is holding in this person’s name, and what they said about it. */
+  returnFiled: { kind: 'mine' | 'stolen'; answer: 'yes' | 'no' | null; alert: boolean; unlocked: boolean } | null;
   /** What agencies sent through Login.gov, newest first, and the ones the person has looked at. */
   notices: Notice[];
   seen: string[];
@@ -138,8 +140,12 @@ type State = {
 /** The app an unverified person starts in: the IRS site, or the Trump Accounts app for a start that opens there. */
 const opener = (id: ScenarioId | null) => (id && scenario(id).opens) || 'irs';
 
+/** The share that let a preparer file. It is there from the start when the return that arrives is the person’s own. */
+const PREPARER: LogEntry = { id: 'request-tax', request: 'tax', icon: 'calc', title: 'Tax preparer app', what: 'AGI, dependents', meta: 'IRS · ends Apr 15, 2027', status: 'Active' };
+
 function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'preset'): State {
   const kept = keep && keep.personaId === personaId ? keep.scenario : null;
+  const filed = proof === 'preset' && chosen.person === personaId && PERSONAS[personaId].returns ? chosen.filed : undefined;
   return {
     features: [...new Set([...linked, ...(chosen.features ?? []), ...(arrivedNeed ? ['yourProofs' as const] : [])])],
     surface: proof === 'preset' ? 'wallet' : opener(kept),
@@ -161,7 +167,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     files: sampleFiles(PERSONAS[personaId]),
     copies: {},
     sending: null,
-    log: proof ? PERSONAS[personaId].log : [],
+    log: proof ? [...(filed === 'mine' ? [PREPARER] : []), ...PERSONAS[personaId].log] : [],
     deposit: null,
     income: null,
     incoming: null,
@@ -176,6 +182,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     renewal: proof && PERSONAS[personaId].review
       ? { records: keep?.renewal?.records ?? chosen.records ?? 'agree', change: null, status: 'due', covered: [], snap: false, alert: proof === 'preset' && chosen.alert === true }
       : null,
+    returnFiled: filed ? { kind: filed, answer: null, alert: true, unlocked: false } : null,
     notices: proof === 'preset' && chosen.id === 'notices' && !connected ? seedNotices(Date.now()) : [],
     seen: [],
     alerts: defaultAlerts(),
@@ -226,7 +233,7 @@ let receipt: Promise<IncomeProof | Outcome> | undefined;
       Object.hasOwn(PERSONAS, wallet.personaId) && Array.isArray(wallet.sessions) && Array.isArray(wallet.log) &&
       Array.isArray(wallet.children) && wallet.address && Array.isArray(wallet.order) &&
       wallet.order.every((id) => Object.hasOwn(CARDS, id)) && wallet.order.includes('income') === !!(wallet.income?.attribute || wallet.sealed)) {
-    state = { ...wallet, features: wallet.features ?? [], sealedFacts: wallet.sealedFacts ?? {} };
+    state = { ...wallet, features: wallet.features ?? [], sealedFacts: wallet.sealedFacts ?? {}, returnFiled: wallet.returnFiled ?? null };
     sequence = saved.sequence;
     receipt = received?.result;
   } else if (received) {
@@ -788,6 +795,64 @@ export function dismissReviewAlert() {
   if (state.renewal?.alert) set({ ...state, renewal: { ...state.renewal, alert: false } });
 }
 
+export const RETURN_NOTICE = { agency: 'irs', category: 'security', title: 'A return was filed in your name. Was this you?' } as const;
+
+/** The return being held, and which of its facts disagree with what this wallet already has. */
+export function useReturn() {
+  const { returnFiled, personaId, log } = useWallet();
+  const { returns, refund, marriage } = PERSONAS[personaId];
+  if (!returnFiled || !returns) return null;
+  const filed = returns[returnFiled.kind];
+  const shares = log.filter((e) => e.title === filed.through);
+  return {
+    ...returnFiled,
+    filed,
+    caseNumber: returns.caseNumber,
+    spouse: marriage?.spouse,
+    /** The sender had this person’s records, but the person has since ended that. */
+    ended: shares.some((e) => e.status === 'Ended') && !shares.some((e) => e.status === 'Active'),
+    differs: {
+      through: !shares.some((e) => e.status === 'Active'),
+      account: !refund.accounts.some((a) => a.bank.name === filed.to && a.mask === filed.mask),
+      status: !!marriage && filed.jointly !== marriage.spouse,
+    },
+  };
+}
+
+export type ArrivedReturn = NonNullable<ReturnType<typeof useReturn>>;
+
+export function dismissReturnAlert() {
+  if (state.returnFiled?.alert) set({ ...state, returnFiled: { ...state.returnFiled, alert: false } });
+}
+
+/** The face check opens the question. Leaving it closes it again, so the next look needs another. */
+export function sealReturn(unlocked: boolean) {
+  if (state.returnFiled) set({ ...state, returnFiled: { ...state.returnFiled, unlocked } });
+}
+
+const RETURN = { icon: 'calc', title: 'IRS · 2026 tax return' } as const;
+
+export function confirmReturn() {
+  const { returnFiled } = state;
+  if (!returnFiled || returnFiled.answer) return;
+  set({
+    ...state,
+    returnFiled: { ...returnFiled, answer: 'yes', alert: false },
+    log: [{ ...RETURN, id: `return-${++sequence}`, what: 'You said you filed it', meta: 'IRS · today', status: 'Confirmed' }, ...state.log],
+  });
+}
+
+/** A no can follow a yes. Nothing follows a no: the return stays stopped. */
+export function stopReturn() {
+  const { returnFiled } = state;
+  if (!returnFiled || returnFiled.answer === 'no') return;
+  set({
+    ...state,
+    returnFiled: { ...returnFiled, answer: 'no', alert: false },
+    log: [{ ...RETURN, id: `return-${++sequence}`, what: 'You said it wasn’t you', meta: 'Return stopped · case opened today', status: 'Stopped' }, ...state.log],
+  });
+}
+
 export function reportChange(change: IncomeChange | null) {
   const { renewal } = state;
   if (!renewal || renewal.status === 'renewed' || renewal.status === 'follow') return;
@@ -796,7 +861,8 @@ export function reportChange(change: IncomeChange | null) {
 
 export function startReview(differ: boolean) {
   const next = fresh(state.personaId, state);
-  if (next.renewal) set({ ...next, renewal: { ...next.renewal, records: differ ? 'differ' : 'agree', alert: true } });
+  const returnFiled = next.returnFiled && { ...next.returnFiled, alert: false };
+  if (next.renewal) set({ ...next, returnFiled, renewal: { ...next.renewal, records: differ ? 'differ' : 'agree', alert: true } });
 }
 
 const REVIEW = { id: 'renewal', icon: 'health', title: 'Utah Medicaid review' } as const;

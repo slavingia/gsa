@@ -117,7 +117,7 @@ export type LogEntry = {
   title: string;
   what: string;
   meta: string;
-  status: 'Active' | 'Shared' | 'Shown' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Verified' | 'Pulled' | 'Exported' | 'Refused' | 'Blocked' | 'In review';
+  status: 'Active' | 'Shared' | 'Shown' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Verified' | 'Pulled' | 'Exported' | 'Refused' | 'Blocked' | 'In review' | 'Confirmed' | 'Stopped';
   receipt?: Receipt;
   check?: History;
   pull?: RecordId;
@@ -166,6 +166,18 @@ export const accountLabel = (account: BankAccount) => `${account.kind} ${account
 
 export const displayDate = (iso: string) => [iso.slice(5, 7), iso.slice(8, 10), iso.slice(0, 4)].join('/');
 
+/** A tax return the IRS has received in someone’s name and is holding until they say whether they sent it. */
+export type FiledReturn = {
+  through: string;
+  /** The spouse named on a joint return, who has already said yes on their own phone. */
+  jointly?: string;
+  refund: `$${string}`;
+  /** Where the refund is headed: a bank, or a kind of card. */
+  to: string;
+  kind: string;
+  mask: `•••• ${string}`;
+};
+
 export type Persona = {
   passport: { number: string; expires: string };
   arrival: { code: string; city: string; goods: string };
@@ -181,6 +193,8 @@ export type Persona = {
   /** Cards tucked in the pocket, back to front. */
   cards: CardId[];
   refund: { amount: `$${string}`; accounts: BankAccount[] };
+  /** Two returns that could arrive in this person’s name, and the case a stopped one opens. */
+  returns?: { mine: FiledReturn; stolen: FiledReturn; caseNumber: `•••• ${string}` };
   /** Children already on the Family card, and the sample child that "Add a child" adds. */
   children: Child[];
   nextChild: Child;
@@ -251,6 +265,11 @@ export const PERSONAS: Record<PersonaId, Persona> = {
         { bank: wellsFargo, kind: 'Savings', mask: '•••• 0726' },
         { bank: larkspur, kind: 'Checking', mask: '•••• 0392' },
       ],
+    },
+    returns: {
+      mine: { through: 'Tax preparer app', jointly: `${wed.fields.spouse_given_name} ${wed.fields.spouse_family_name}`, refund: '$1,406', to: 'Chase', kind: 'Checking', mask: '•••• 0148' },
+      stolen: { through: 'Quillfen Tax Online', refund: '$9,870', to: 'a new account', kind: 'Prepaid card', mask: '•••• 5531' },
+      caseNumber: '•••• 2291',
     },
     children: [
       { name: 'Sam Rivera', first: 'Sam', age: 9, born: '08/30/2017', trump: 'active' },
