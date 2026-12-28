@@ -169,13 +169,6 @@
    "title": "Sign in against the API"
   },
   {
-   "id": "approve",
-   "app": "login",
-   "person": "jordan",
-   "verified": true,
-   "title": "Approve a sign-in on your phone"
-  },
-  {
    "id": "computer",
    "app": "login",
    "person": "jordan",
@@ -356,6 +349,7 @@
   "irs": "first",
   "jordan": "first",
   "login": "first",
-  "messages": "notices"
+  "messages": "notices",
+  "approve": "computer"
  }
 }

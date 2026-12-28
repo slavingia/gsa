@@ -25,7 +25,7 @@ No password is typed and no code is texted, on either screen.
 
 ## Why it is not a plain Approve button
 
-The bank’s version is one tap. It fails in a known way: someone who has a password sends prompts until the person taps Approve to make them stop. Showing a number on the screen and asking the person to pick it from a few on the phone was the usual repair, and it is what [the earlier design in this repository](../idp-api/app-approval.md) does.
+The bank’s version is one tap. It fails in a known way: someone who has a password sends prompts until the person taps Approve to make them stop. Showing a number on the screen and asking the person to pick it from a few on the phone was the usual repair, and it is what [the earlier design in this repository](../idp-api/app-approval.md) did. Its screens have been removed from the prototype, and this design replaced it.
 
 NIST’s 2025 guidelines rule out both. [SP 800-63B-4, section 3.1.3](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/#out-of-band) says of approving on the second device:
 
@@ -50,7 +50,7 @@ Reading those rules against this design is my reading. Nobody who assesses a ser
 
 **It does not help someone with no smartphone**, or one who will not install an app. They keep every method Login.gov has now.
 
-**It does not say how the app joins an account**, or what happens when the phone is lost. [The earlier design](../idp-api/app-approval.md) has a setup step and the same open question about recovery.
+**It does not say how the app joins an account**, or what happens when the phone is lost. [The earlier design](../idp-api/app-approval.md) had a setup step, which the mock API still serves, and the same open question about recovery.
 
 **A person who cannot point a camera** would need the other transfer the guidelines allow: a short code on the screen, typed into the app. It is not built.
 

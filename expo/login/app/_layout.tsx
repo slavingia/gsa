@@ -72,7 +72,6 @@ function Routes() {
   const sheet = still ? 'none' : 'slide_from_bottom';
   const result = still ? 'none' : 'fade';
   const federal = useFeature('federalCards');
-  const approving = useFeature('appApproval');
   const elsewhere = useFeature('computerSignIn');
   useClearShowing();
   return (
@@ -117,9 +116,6 @@ function Routes() {
         <Stack.Protected guard={!!(proof && federal)}>
           <Stack.Screen name="federal-read" options={{ title: 'Add a federal ID card', animation: sheet }} />
           <Stack.Screen name="federal-pin" options={{ title: 'Enter the card’s PIN' }} />
-        </Stack.Protected>
-        <Stack.Protected guard={approving}>
-          <Stack.Screen name="idp-approve" options={{ title: 'Sign-in request', animation: sheet }} />
         </Stack.Protected>
         <Stack.Protected guard={elsewhere}>
           <Stack.Screen name="approve" options={{ title: 'Sign-in on a computer', animation: sheet }} />

@@ -262,7 +262,7 @@ Read December 28, 2026. NIST’s pages were opened, and the sentences quoted her
 - The limits: three alerts for a request, five since the last sign-in, three wrong codes. The guidelines ask for limits and name no numbers.
 - The words of the alert and of the request, “Safari on a Mac”, and “Near Ogden, UT”, which is the sample person’s town. A real service would work a place out from the browser’s address, and would sometimes be wrong.
 - The IRS page and Login.gov’s page on the computer are stand-ins drawn for this, with the marks listed below. The balance is invented.
-- The earlier design, three numbers to choose from on the phone, is the kind of list the note above rules out. [Its page](../../../docs/idp-api/app-approval.md) says so now. Its section came off the site on December 28, 2026, replaced by this one. Its screens are still in the prototype, at the `approve` start.
+- The earlier design, three numbers to choose from on the phone, is the kind of list the note above rules out. [Its page](../../../docs/idp-api/app-approval.md) says so now. Its section came off the site and its screens came out of the prototype on December 28, 2026, replaced by this one. A link to its old start, `approve`, opens this one. The mock API still serves its side.
 - That a texted code “follows a number to another SIM and can be read out to a caller”, as the site puts it, is common knowledge about text messages and is not measured or cited here.
 
 ## How America looks

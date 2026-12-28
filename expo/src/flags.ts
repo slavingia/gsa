@@ -34,7 +34,6 @@ export const FLAGS = {
   sampleChip: { concept: true, production: false },
   deepLinks: { concept: true, production: false },
   lifeEvents: { concept: true, production: false },
-  appApproval: { concept: false, production: false },
   federalCards: { concept: false, production: false },
   verifySomeone: { concept: false, production: false },
   yourProofs: { concept: false, production: false },

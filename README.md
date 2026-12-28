@@ -134,7 +134,6 @@ Opened plain, the prototype shows the phone’s home screen: three apps and six 
 | Jordan Rivera | Messages from three agencies | [`notices`](https://slavingia.github.io/gsa/prototype/?start=notices) | The inbox, with a notice from the IRS arriving. [The design and the service behind it](docs/notifications/README.md). |
 | Jordan Rivera | Benefits after a life event | [`benefits`](https://slavingia.github.io/gsa/prototype/?start=benefits) | Find benefits: a life event, questions asked once, and one list across agencies, using the rules USA.gov’s benefit finder published. [Sources](.github/pr/verify/SOURCES.md#finding-benefits-by-life-event). |
 | Jordan Rivera | Sign in against the API | [`api`](https://slavingia.github.io/gsa/prototype/?start=api) | Typed sign-in screens. They need the mock API running on your computer, and say so when it is not. See [the sign-in API](#the-sign-in-api). |
-| Jordan Rivera | Approve a sign-in on your phone | [`approve`](https://slavingia.github.io/gsa/prototype/?start=approve) | The same sign-in screens, with the app as a second step in place of a text message. It needs the mock API too. |
 | Jordan Rivera | Sign in on a computer | [`computer`](https://slavingia.github.io/gsa/prototype/?start=computer) | A computer beside the phone, at IRS.gov’s sign-in page. The phone asks, checks a face and reads a code off the computer’s screen. See [a sign-in on a computer](#a-sign-in-on-a-computer). |
 | Jordan Rivera | Add a PIV card | [`piv`](https://slavingia.github.io/gsa/prototype/?start=piv) | The card is read and checked, the PIN is optional, and a Federal employee card lands in the wallet. [What is real, the standards and the open questions](docs/piv/README.md). |
 | Jordan Rivera | A PIV card that needs a reader | [`piv-reader`](https://slavingia.github.io/gsa/prototype/?start=piv-reader) | The same, with a card that takes no PIN over the air |
@@ -167,7 +166,6 @@ Some of these ideas are behind a flag, so the apps stay simple until you ask for
 
 | Flag | What it adds | Starts |
 | --- | --- | --- |
-| `appApproval` | The app as a second step when signing in | `approve` |
 | `computerSignIn` | Approve a sign-in on a computer from the phone, by reading a code off its screen | `computer` |
 | `federalCards` | Cards made from a PIV card or a CAC | `piv`, `piv-reader`, `piv-revoked`, `cac` |
 | `verifySomeone` | Ask and answer yes-or-no questions | `ask`, `ask-senior`, `ask-property`, `ask-phone`, `answer`, `answer-no`, `rosa-verified` |
