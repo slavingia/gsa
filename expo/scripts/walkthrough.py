@@ -374,8 +374,8 @@ def ready(browser, url, height, film):
     if not film:
         p.tap(0, "Close")
         p.tap(0, "Back")
-        p.tap(0, "Share", "tab")
-        p.shot(0, "share")
+        p.tap(0, "Benefits", "tab")
+        p.shot(0, "benefits")
         p.tap(0, "Activity", "tab")
         p.shot(0, "activity-proofs")
     p.close()
@@ -444,7 +444,7 @@ def play(browser, url, height, film):
           "Two yes answers and a real zero-knowledge proof. The rating stays on Jordan’s phone.")
     if film:
         return
-    asked(browser, url, height, film, "none", ["ask-property", "ana-verified"], [casey, ("Ana Lima", "ANSWERING")],
+    asked(browser, url, height, film, "none", ["ask-property", "ana-verified&front=america&flags=verifySomeone"], [casey, ("Ana Lima", "ANSWERING")],
           "Ana has no VA record at all.", "2 questions",
           "“Can’t answer” is its own state. It is not a No, and Casey won’t see which it was.",
           "Casey sees only that nothing was shared.", decline=True)
