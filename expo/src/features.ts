@@ -3,7 +3,7 @@
 // ?flags=yourProofs,sealedFacts or ?flags=all. EXPO_PUBLIC_FLAGS does the same for a build on a phone.
 import { type Flag } from './flags';
 
-export const FEATURES = ['appApproval', 'federalCards', 'verifySomeone', 'yourProofs', 'sealedFacts', 'returnAlert', 'americaFont'] as const satisfies readonly Flag[];
+export const FEATURES = ['appApproval', 'federalCards', 'verifySomeone', 'yourProofs', 'sealedFacts', 'returnAlert', 'americaFont', 'computerSignIn'] as const satisfies readonly Flag[];
 
 export type Feature = (typeof FEATURES)[number];
 

@@ -2,6 +2,8 @@
 
 A design concept by Sahil Lavingia. Nobody at Login.gov, GSA or any agency has seen it, asked for it or agreed to it. The server here is the mock in `idp-mock/`; the accounts are invented.
 
+**Read this first.** NIST’s 2025 guidelines no longer accept the method below. [SP 800-63B-4, section 3.1.3](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/#out-of-band) says that asking for approval on the phone after a comparison is “no longer considered acceptable”, and that “a list of secrets to compare is not sufficient”. Three numbers on a phone is such a list. These screens still work as this page describes. [The design that follows the 2025 text](../computer-sign-in/README.md) has the phone read a code off the sign-in screen instead. Whether these screens move to it has not been decided.
+
 ## The problem
 
 The goal is that Login.gov sends no text messages. A code sent by text is the weakest second step a person can have, and it is the one most people have:

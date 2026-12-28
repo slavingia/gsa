@@ -1,5 +1,5 @@
 // Builds the prototype for the web: three separate Expo apps, and the page that runs them on one phone.
-//   prototype/            the phone (phone/)
+//   prototype/            the phone (phone/), and the computer that one start puts beside it
 //   prototype/login/      Login
 //   prototype/america/    America
 //   prototype/irs/        the stand-in for the IRS's app
@@ -67,8 +67,25 @@ if (apps.length === APPS.length && existsSync(out)) for (const name of readdirSy
 mkdirSync(out, { recursive: true });
 await Promise.all(apps.map(build));
 
-// The phone is plain files. It learns which app each start opens from the same list the apps use.
-cpSync(new URL('phone/', expo), out, { recursive: true });
-const list = spawnSync('npx', ['tsx', '--require', './scripts/stub-images.cjs', '-e', "const { SCENARIOS, ALIASES } = require('./src/scenarios.ts'); console.log(JSON.stringify({ starts: SCENARIOS.map(({ id, app, person, verified, title }) => ({ id, app, person, verified, title })), aliases: ALIASES }))"], { cwd: expo, encoding: 'utf8' });
+// The phone is plain files, and its tests stay behind. It learns which app each start opens from the same list the apps use.
+cpSync(new URL('phone/', expo), out, { recursive: true, filter: (from) => !from.endsWith('.test.mjs') });
+const list = spawnSync('npx', ['tsx', '--require', './scripts/stub-images.cjs', 'scripts/list-starts.ts'], { cwd: expo, encoding: 'utf8' });
 if (list.status) throw new Error(list.stderr);
 writeFileSync(new URL('starts.json', out), JSON.stringify(JSON.parse(list.stdout.trim().split('\n').pop()), null, 1) + '\n');
+
+// The computer beside the phone (phone/computer.js) draws its code with the library the apps use, and its pages take
+// their marks from the apps’ own and their typefaces from the files already in the builds.
+cpSync(new URL('node_modules/qr/index.js', expo), new URL('qr.js', out));
+for (const [mark, name] of [['irs', 'irs-mark'], ['irs-blue', 'irs-blue'], ['login-wordmark', 'login-wordmark'], ['login-white', 'login-white']]) cpSync(new URL(`assets/marks/${mark}.png`, expo), new URL(`${name}.png`, out));
+const built = (folder, name) => {
+  const found = existsSync(new URL(folder, out)) ? readdirSync(new URL(folder, out)).find((file) => file.startsWith(name)) : null;
+  if (!found) throw new Error(`Expected ${name} under prototype/${folder}. Build every app once first.`);
+  return folder + found;
+};
+const face = (family, weight, file) => `@font-face { font-family: '${family}'; font-weight: ${weight}; font-display: swap; src: url('${file}'); }`;
+writeFileSync(new URL('fonts.css', out), [
+  '/* Written by scripts/export-prototype.mjs. The typefaces of the computer’s pages, from the files already in the apps. */',
+  face('IRS Sans', 400, built('irs/assets/_assets/fonts/', 'sourcesans3-regular.')),
+  face('IRS Sans', 700, built('irs/assets/_assets/fonts/', 'sourcesans3-bold.')),
+  ...[['400Regular', 400], ['500Medium', 500], ['700Bold', 700]].map(([name, weight]) => face('Login Sans', weight, built(`login/assets/_node_modules/@expo-google-fonts/public-sans/${name}/`, `PublicSans_${name}.`))),
+].join('\n') + '\n');

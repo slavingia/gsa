@@ -51,6 +51,8 @@ const ICONS = {
   phone: '<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>',
   mail: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.500 6.5L20.5 7"/>',
   print: '<path d="M7 8V3.5h10V8M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v6.5H7z"/>',
+  computer: '<rect x="3" y="4.500" width="18" height="12" rx="2"/><path d="M8.500 20h7M12 16.500V20"/>',
+  pin: '<path d="M12 21s-6.500-5.500-6.500-10.400a6.500 6.500 0 0 1 13 0C18.500 15.500 12 21 12 21z"/><circle cx="12" cy="10.500" r="2.300"/>',
   towallet: '<path d="M12.5 7H5.5A2.5 2.5 0 0 0 3 9.5v7A2.5 2.5 0 0 0 5.5 19h11a2.5 2.5 0 0 0 2.5-2.5V13"/><path d="M3 11.5h9.5M7 15.5h3"/><path d="M18.5 3.5v6M15.5 6.5h6"/>',
 } as const;
 export type IconName = keyof typeof ICONS;

@@ -6,7 +6,7 @@ import type { Feature } from './features';
 import type { AgencyId } from './verifier/facts';
 
 export type ScenarioId =
-  | 'america' | 'home' | 'serif' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api' | 'approve' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-clip' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
+  | 'america' | 'home' | 'serif' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'ana' | 'ana-verified' | 'api' | 'approve' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-clip' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
 
 export type Scenario = {
   id: ScenarioId;
@@ -29,6 +29,8 @@ export type Scenario = {
   features?: Feature[];
   /** The app this start opens in, when it is not the IRS site. */
   opens?: 'accounts';
+  /** A computer on the desk beside the phone, at this site’s sign-in page. The phone starts on its home screen. */
+  computer?: 'irs';
 };
 
 export const SCENARIOS: Scenario[] = [
@@ -57,6 +59,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'sealed-utah', app: 'america', person: 'jordan', title: 'Utah Medicaid, sealed', about: 'Proves coverage without the case.', verified: true, lands: '/seal?fact=medicaid_ut', features: ['sealedFacts'] },
   { id: 'api', app: 'login', person: 'jordan', title: 'Sign in against the API', about: 'Typed sign-in, driven by an API.', verified: true, lands: '/idp' },
   { id: 'approve', app: 'login', person: 'jordan', title: 'Approve a sign-in on your phone', about: 'Tap a number. Nothing is texted.', verified: true, lands: '/idp', features: ['appApproval'] },
+  { id: 'computer', app: 'login', person: 'jordan', title: 'Sign in on a computer', about: 'Your phone asks. One look, then point it at a code.', verified: true, features: ['computerSignIn'], computer: 'irs' },
   { id: 'piv', app: 'login', person: 'jordan', title: 'Add a PIV card', about: 'Reads the card, then puts it in the wallet.', verified: true, without: 'employee', lands: '/federal-read', features: ['federalCards'] },
   { id: 'piv-reader', app: 'login', person: 'jordan', title: 'A PIV card that needs a reader', about: 'An older card takes no PIN over the air.', verified: true, without: 'employee', card: 'reader', lands: '/federal-read', features: ['federalCards'] },
   { id: 'piv-revoked', app: 'login', person: 'jordan', title: 'A PIV card the agency revoked', about: 'The card in the wallet is withdrawn.', verified: true, card: 'revoked', lands: '/employee', features: ['federalCards'] },

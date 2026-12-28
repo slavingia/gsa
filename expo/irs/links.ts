@@ -1,11 +1,10 @@
 import { router } from 'expo-router';
 
-import type { AppLink } from '../src/apps/phone';
-import type { App } from '../src/apps/which';
+import type { AppLink, From } from '../src/apps/phone';
 import { continueWithLogin, endedByLogin, refundIs, signedIn, signedInNow } from './store';
 
 /** What other apps can open the IRS stand-in for, and what they can tell it. */
-export function openLink({ path, params }: AppLink, from: App | null) {
+export function openLink({ path, params }: AppLink, from: From) {
   if (path === 'signed-in' && from === 'login') signedIn(params);
   else if (path === 'signed-out' && from === 'login') endedByLogin(params.session, params.reason);
   else if (path === 'refund' && from === 'america') refundIs(params.status);

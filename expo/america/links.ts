@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 
-import { notifyPhone, type AppLink } from '../src/apps/phone';
-import type { App } from '../src/apps/which';
+import { notifyPhone, type AppLink, type From } from '../src/apps/phone';
 import { proofFrom } from '../src/proof/income-app';
 import { unb64u } from '../src/online/b64';
 import { ARRIVING, interrupts } from '../src/notify/model';
@@ -14,7 +13,7 @@ let waiting: AppLink | null = null;
 const SCREENS = ['refund', 'income-request', 'delegates', 'record-request', 'notifications', 'notification'] as const;
 
 /** What other apps can open America for, and what they can tell it. */
-export function openLink(link: AppLink, from: App | null) {
+export function openLink(link: AppLink, from: From) {
   const { path, params } = link;
   if (path === 'signed-in' && from === 'login') {
     signedIn(params);

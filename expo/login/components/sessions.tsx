@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { endSession, reviewSession, sessionTime, useWallet, type Session } from '../../src/store';
+import { endElsewhere, endSession, reviewSession, sessionTime, useWallet, type Elsewhere, type Session } from '../../src/store';
 import { C, onDenim, type } from '../../src/theme';
 import { openApp } from '../../src/apps/phone';
 import { Mark } from '../../src/components/marks';
@@ -50,18 +50,46 @@ function SessionRow({ session, first }: { session: Session; first: boolean }) {
   );
 }
 
+/** A session in a browser on another device: which one, how it was signed in, and the one way to end it from here. */
+function ElsewhereRow({ session, first }: { session: Elsewhere; first: boolean }) {
+  const active = !session.ended;
+  const how = session.ended ? `${session.ended.reason === 'activity' ? 'Ended in Activity' : 'Signed out on the computer'} at ${sessionTime(session.ended.at)}`
+    : session.how === 'phone' ? 'You approved it on this phone' : 'Signed in with the passkey on that computer';
+  return (
+    <View style={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: active ? 5 : 14, borderTopWidth: first ? 0 : 1, borderColor: C.hair }}>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Mark name="irs" size={37} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flexDirection: 'row', gap: 7, justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Txt style={[type(16, 21, 600), { flex: 1 }]}>IRS online account</Txt>
+            <Txt style={type(13, 21, 600, active ? C.green : C.ink2)}>{active ? 'Signed in' : 'Ended'}</Txt>
+          </View>
+          <Txt style={type(14, 19, 400, '#3A4354')}>{session.browser} · {sessionTime(session.started)}</Txt>
+          <Txt style={type(13, 18, 400, C.ink2)}>{how}</Txt>
+          {active ? (
+            <Tap accessibilityRole="button" accessibilityLabel={`End session on ${session.browser}`} sound="end" hap="warning" onPress={() => endElsewhere(session.id, 'activity')} style={{ ...linkTarget, minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+              <Txt style={type(14, 19, 600, C.red)}>End session</Txt>
+            </Tap>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export function Sessions() {
-  const { sessions } = useWallet();
-  if (!sessions.length) return null;
+  const { sessions, elsewhere } = useWallet();
+  if (!sessions.length && !elsewhere.length) return null;
   return (
     <>
-      <Heading mt={14} right={
+      <Heading mt={14} right={sessions.length ? (
         <Tap accessibilityRole="button" accessibilityLabel="Open IRS" onPress={() => openApp('irs')} style={{ minHeight: 44, marginTop: -10, marginBottom: -5, paddingHorizontal: 8, justifyContent: 'center' }}>
           <Txt style={[type(14, 20, 600, '#FFFFFF'), onDenim]}>Open IRS</Txt>
         </Tap>
-      }>Sign-ins</Heading>
+      ) : undefined}>Sign-ins</Heading>
       <Sheet>
-        {sessions.map((session, index) => <SessionRow key={session.id} session={session} first={index === 0} />)}
+        {elsewhere.map((session, index) => <ElsewhereRow key={session.id} session={session} first={index === 0} />)}
+        {sessions.map((session, index) => <SessionRow key={session.id} session={session} first={index === 0 && !elsewhere.length} />)}
       </Sheet>
     </>
   );

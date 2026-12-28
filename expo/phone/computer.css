@@ -1,0 +1,100 @@
+/* A computer on the desk beside the phone: a browser window with the IRS's pages and Login.gov's pages in it. See computer.js. */
+#computer, #lift, #desk { display: none; }
+.desk #computer { display: flex; flex-direction: column; gap: 16px; min-width: 0; color: #c3cee6; }
+#computer .intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+#computer .intro h1 { font-size: 28px; line-height: 32px; font-weight: 800; letter-spacing: -.02em; color: #fff; margin-bottom: 4px; }
+#computer .intro button { flex: none; height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #bed4ff59; background: #bed4ff14; color: #fff; font-weight: 600; font-size: 14.500px; }
+#computer .small { font-size: 13.500px; line-height: 20px; color: #93a3c4; }
+#computer .small a { color: #cfe3ff; }
+.window { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 14px; overflow: clip; background: #fff; border: 1px solid #bed4ff38; box-shadow: 0 30px 80px #0009; }
+.chrome { flex: none; display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 14px; background: #e6e9ef; border-bottom: 1px solid #cdd2db; }
+.chrome i { width: 11px; height: 11px; border-radius: 6px; background: #c2c7d1; }
+.address { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 28px; margin: 0 34px 0 16px; border-radius: 8px; background: #fff; color: #3b4252; font-size: 13.500px; line-height: 18px; }
+.address svg { width: 11px; height: 12px; fill: none; stroke: #6b7385; stroke-width: 1.600; }
+.site { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; color: #1b1b1b; background: #fff; font: 400 17px/24px 'Login Sans', 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+.site.irs { font-family: 'IRS Sans', 'Source Sans 3', 'Source Sans Pro', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+.site.gray { background: #f3f3f3; }
+.site :focus-visible { outline-color: #2491ff; outline-offset: 2px; }
+.site h1:focus { outline: 0; }
+.site .page { flex: 1 0 auto; width: 100%; max-width: 560px; margin: 0 auto; padding: 30px 28px 26px; }
+.site.lg .page { max-width: 500px; }
+.site h1 { font-size: 30px; line-height: 37px; font-weight: 700; letter-spacing: -.02em; }
+.site.irs h1 { font-size: 32px; line-height: 38px; letter-spacing: 0; }
+.site .lead { margin-top: 12px; }
+.site.irs .lead { font-size: 19px; line-height: 26px; }
+.site .under { color: #454545; }
+.site .fine { margin-top: 16px; font-size: 14.500px; line-height: 21px; color: #454545; }
+.site .harness { margin-top: 10px; font-size: 13px; line-height: 18px; color: #5c6470; text-align: center; }
+.site .not { flex: none; padding: 9px 28px; border-top: 1px solid #e3e5e8; background: #fafafa; color: #5c6470; font: 400 12.500px/17px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align: center; }
+
+.irs-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 0 28px; background: #00599c; color: #fff; }
+.irs-bar img { display: block; }
+.irs-bar .plain { min-height: 44px; padding: 0 8px; margin-right: -8px; font-size: 17px; }
+.irs-nav { flex: none; padding: 0 28px; background: #002d62; color: #fff; }
+.irs-nav b { display: inline-block; line-height: 40px; border-bottom: 3px solid #fff; font-size: 16px; }
+.irs-go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; margin-top: 30px; border-radius: 4px; background: #205493; color: #fff; font-size: 19px; line-height: 25px; font-weight: 700; }
+.irs-go:active { background: #1a4578; }
+.irs-foot { flex: none; padding: 16px 28px; border-top: 1px solid #d6d7d9; background: #f3f3f3; color: #454545; font-size: 16px; line-height: 22px; }
+.said { display: grid; gap: 2px; margin-bottom: 20px; padding: 12px 15px; border-left: 6px solid #008817; background: #ecf3ec; }
+.said b { font-size: 19px; line-height: 24px; }
+.said.phone { border-color: #00bde3; background: #e7f6f8; }
+.site .box { padding: 17px; border: 1px solid #d6d7d9; background: #fff; }
+.site .box h2 { font-size: 23px; line-height: 27px; margin-bottom: 8px; }
+.site .box p { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 18px; }
+.site .box p b { font-size: 28px; line-height: 36px; }
+.site .under + .said { margin-top: 18px; }
+
+.lg-bar { flex: none; display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 0 28px; border-bottom: 1px solid #d6d7d9; }
+.lg-bar i { width: 1px; height: 28px; background: #b3b6bc; }
+.lg-go, .lg-alt { display: block; width: 100%; min-height: 50px; padding: 10px 12px; border-radius: 5px; border: 2px solid #005ea8; font-size: 17px; line-height: 22px; font-weight: 700; }
+.lg-go { margin-top: 22px; background: #005ea8; color: #fff; }
+.lg-alt { margin-top: 12px; background: #fff; color: #005ea8; }
+.lg-go:active { background: #004a84; }
+.site .link { display: inline-block; min-height: 44px; padding: 8px 0; color: #005ea8; font-size: 16px; line-height: 22px; font-weight: 500; text-decoration: underline; }
+.site .fine .link { min-height: 0; padding: 0; font-size: inherit; line-height: inherit; }
+.site .page > .link { margin-top: 6px; }
+.who { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding: 13px 16px; border: 1px solid #c6cbd2; border-radius: 7px; }
+.who > span { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; background: #e8f1fa; color: #153e75; font-weight: 700; font-size: 15px; }
+.who b { display: block; font-size: 17px; line-height: 23px; }
+.who small { display: block; font-size: 14px; line-height: 20px; color: #454545; }
+.pair { display: flex; align-items: center; gap: 26px; margin-top: 22px; }
+.pair ol { flex: 1; display: grid; gap: 14px; padding: 0; list-style: none; counter-reset: step; }
+.pair li { display: flex; align-items: center; gap: 12px; counter-increment: step; }
+.pair li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 15px; background: #e8f1fa; color: #153e75; font-weight: 700; font-size: 15px; }
+.pair figure { flex: none; margin: 0; }
+.pair canvas { display: block; width: 180px; height: 180px; border: 1px solid #c6cbd2; border-radius: 8px; image-rendering: pixelated; }
+.pair figcaption { width: 180px; margin-top: 7px; font-size: 13px; line-height: 18px; color: #454545; text-align: center; }
+.touch { width: 72px; height: 72px; margin: 26px auto 0; border-radius: 36px; background: #e8f1fa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72' fill='none' stroke='%23005ea8' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M22 30a14 14 0 0 1 28 0v6M28 31a8 8 0 0 1 16 0v9a12 12 0 0 1-3 8M36 31v9a17 17 0 0 1-5 12M22 37v4a10 10 0 0 1-2 6M50 42v2a16 16 0 0 1-2 7'/%3E%3C/svg%3E") center/72px no-repeat; }
+
+/* Beside the phone on a wide screen, in the place of the list of flows. */
+@media (min-width: 980px) {
+  .desk #about { display: none; }
+  .desk main { gap: 48px; }
+  .desk #computer { flex: 1; max-width: 700px; height: min(100%, 820px); }
+}
+/* On a small screen the computer fills it, and the phone lies along the bottom edge until it is picked up. */
+@media (max-width: 979px) {
+  .desk #computer { position: absolute; inset: 0; }
+  .desk #computer .intro, .desk #computer .small { display: none; }
+  .desk .window { border: 0; border-radius: 0; box-shadow: none; }
+  .desk .site { padding-bottom: 132px; }
+  .desk #phone { z-index: 5; box-shadow: 0 -14px 44px #000b; transition: transform .42s cubic-bezier(.22, .8, .26, 1), border-radius .42s; }
+  .desk.down #phone { transform: translateY(calc(100% - 132px)); border-radius: 30px 30px 0 0; }
+  /* The whole strip of phone that shows is one button that picks it up. An alert sits over it and opens by itself. */
+  .desk.down #lift { display: block; position: absolute; z-index: 29; inset: 0; }
+  .desk.down #lift::before { content: ''; position: absolute; top: 14px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #ffffffb0; }
+  .desk.down .light #lift::before { background: #16213c80; }
+  .desk:not(.down) #desk { display: block; position: absolute; z-index: 23; top: 4px; left: 50%; width: 104px; height: 26px; margin-left: -52px; border-radius: 13px; background: #0b1226cc; color: #fff; font-size: 12.500px; font-weight: 600; }
+}
+@media (min-width: 560px) and (max-width: 979px) {
+  .desk.down #phone { transform: translateY(calc(50vh + 50% - 132px)); }
+}
+@media (max-width: 559px) {
+  .pair { gap: 14px; margin-top: 18px; }
+  .pair ol { gap: 12px; }
+  .pair li { gap: 10px; font-size: 16px; line-height: 21px; }
+  .pair canvas { width: 132px; height: 132px; }
+  .pair figcaption { width: 132px; font-size: 12px; line-height: 16px; }
+  .site .page { padding: 26px 22px 24px; }
+  .irs-bar, .irs-nav, .lg-bar, .irs-foot { padding-left: 22px; padding-right: 22px; }
+}

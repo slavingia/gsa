@@ -243,6 +243,26 @@ Checked December 24, 2026 through search results only. irs.gov, taxpayeradvocate
 - **VA Form 10-10EZ**, [Application for Health Benefits](https://www.va.gov/find-forms/about-form-10-10ez/), is a real form. The prototype shows a few of its fields. Which office could fill in which field, and VA answering in America, are assumptions.
 - **Assumed.** An app called America does not exist here outside this concept, and nobody at GSA was asked. That the IRS would answer America, send it notices, or let a person choose a refund account there is a proposal. Login passing America a verified name, birth date and identifier follows what Login.gov can already share with an agency’s service.
 
+## A sign-in on a computer, approved on the phone
+
+Read December 28, 2026. NIST’s pages were opened, and the sentences quoted here were copied from them. Login.gov’s help pages were read as text through a fetch tool. Login.gov, GSA, the IRS and NIST have not seen or agreed to any of this.
+
+- **What Login.gov offers today.** [Authentication methods](https://www.login.gov/help/get-started/authentication-methods/): face or touch unlock, an authentication application, a security key, a text message or phone call, backup codes, and a PIV or CAC for federal employees and the military. It has no app of its own and sends no push notification.
+- **Approving on a phone.** NIST SP 800-63B-4, [section 3.1.3](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/#out-of-band), calls it out-of-band authentication and says “Out-of-band authentication is not phishing-resistant.” Its note on approving after a comparison: “This method is no longer considered acceptable”, and “Presenting the claimant with a list of secrets to compare is not sufficient to meet this requirement”. The secret has to be transferred between the two channels, typed or with “a barcode or quick response (QR) code”. An authentication is invalid “unless completed within 10 minutes” and a secret is accepted “as valid only once”. A verifier that sends push notifications “SHOULD implement a reasonable limit on the rate or total number of push notifications that will be sent since the last successful authentication.”
+- **No password.** [Section 3.1.3.4](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/#mfooba): a multi-factor out-of-band authenticator asks for a password or a biometric before each use. [Section 2.2.1](https://pages.nist.gov/800-63-4/sp800-63b/aal/#aal2types) lists it among the authenticators that may be used alone at AAL2. That is the basis for the page asking for no password.
+- **A passkey beside it.** [Section 2.2.2](https://pages.nist.gov/800-63-4/sp800-63b/aal/#aal2req): “Verifiers SHALL offer at least one phishing-resistant authentication option at AAL2”.
+- **The code.** Drawn with [`qr`](https://github.com/paulmillr/qr) by Paul Miller, under the MIT or Apache 2.0 license, whose one file is copied into `prototype/qr.js` with its notice. Read with [`jsQR`](https://github.com/cozmo/jsQR), under Apache 2.0, which the scanner already used.
+
+### What is invented or assumed
+
+- That Login.gov would have an app, enrol a key from a person’s phone and send it a request. None of that exists. How a phone is enrolled and what happens when it is lost are not designed here.
+- That Login.gov’s page would remember an account in a browser and ask for no password. Login.gov asks for an email address and a password today.
+- That this design meets the text above. It is one reading, and nobody who assesses a service against these guidelines has looked at it.
+- The limits: three alerts for a request, five since the last sign-in, three wrong codes. The guidelines ask for limits and name no numbers.
+- The words of the alert and of the request, “Safari on a Mac”, and “Near Ogden, UT”, which is the sample person’s town. A real service would work a place out from the browser’s address, and would sometimes be wrong.
+- The IRS page and Login.gov’s page on the computer are stand-ins drawn for this, with the marks listed below. The balance is invented.
+- The earlier design, three numbers to choose from on the phone, is the kind of list the note above rules out. [Its page](../../../docs/idp-api/app-approval.md) says so now.
+
 ## How America looks
 
 Looked at December 28, 2026. Sahil Lavingia asked for America to match America.gov and Treasury’s Trump Accounts app. Neither site could be opened where this was written: america.gov and trumpaccounts.gov are blocked there. America.gov was read as text through a fetch tool and seen in one screenshot of its home page that someone else had published. The Trump Accounts app was seen only in the nine screenshots on [its App Store listing](https://apps.apple.com/us/app/trump-accounts-official-app/id6767364919). Nobody at America.gov, at Treasury, or at the studio and companies credited in those screenshots has seen or agreed to any of this.

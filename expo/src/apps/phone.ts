@@ -9,7 +9,12 @@ type Message =
   | { kind: 'ready' }
   | { kind: 'open' | 'tell'; to: App; link: AppLink }
   | { kind: 'notify'; text: string; link: AppLink }
-  | { kind: 'reset'; query: string; stay: boolean };
+  | { kind: 'reset'; query: string; stay: boolean }
+  | { kind: 'service'; link: AppLink }
+  | { kind: 'camera' };
+
+/** Who a link came from: another app, Login.gov’s own service, which only Login hears from, or the phone itself. */
+export type From = App | 'login.gov' | null;
 
 export const SCHEMES: Record<App, string> = { login: 'login-concept', america: 'america-concept', irs: 'irs-concept' };
 
@@ -58,8 +63,38 @@ export function resetPhone(params: Record<string, string>, stay = true) {
   if (inPhone) post({ kind: 'reset', query: new URLSearchParams(params).toString(), stay });
 }
 
+/**
+ * Login’s own line to Login.gov. A real app would call its service. In the browser the page that plays the phone also
+ * plays that service, for the computer on the desk beside it (phone/computer.js), so a native build sends nothing.
+ */
+export function tellService(path: string, params: Record<string, string> = {}) {
+  if (inPhone) post({ kind: 'service', link: { path, params } });
+}
+
+/**
+ * Browser harness: what the phone’s camera sees when it is pointed at the computer beside it. The page hands over the
+ * picture on that screen, and the app reads the code out of it as it would out of a camera frame.
+ */
+export function lookAtComputer(): Promise<ImageData | null> {
+  if (!inPhone) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const done = (image: ImageData | null) => {
+      clearTimeout(timer);
+      window.removeEventListener('message', listen);
+      resolve(image);
+    };
+    const listen = (event: MessageEvent) => {
+      if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.phone !== 1 || event.data.kind !== 'seen') return;
+      done(event.data.image instanceof ImageData ? event.data.image : null);
+    };
+    const timer = setTimeout(() => done(null), 2000);
+    window.addEventListener('message', listen);
+    post({ kind: 'camera' });
+  });
+}
+
 /** Hears the links the phone passes in, and says once that this app is ready for them. */
-export function onAppLink(open: (link: AppLink, from: App | null) => void, active?: (front: boolean) => void) {
+export function onAppLink(open: (link: AppLink, from: From) => void, active?: (front: boolean) => void) {
   if (!inPhone) return () => {};
   const listen = (event: MessageEvent) => {
     if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.phone !== 1) return;

@@ -46,4 +46,5 @@ export const ABOUT: Record<Flag, string> = {
   sealedFacts: 'Seal a figure on the phone, then prove a limit without showing it',
   returnAlert: 'Ask on the phone whether a tax return filed in your name is yours, before the IRS acts on it',
   americaFont: 'Set America’s titles and figures in a serif like America.gov’s. Off, America prints in the phone’s own font',
+  computerSignIn: 'Approve a sign-in on a computer from the phone: an alert, a look, and the phone reads a code off that screen',
 };

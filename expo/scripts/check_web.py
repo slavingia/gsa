@@ -3549,6 +3549,8 @@ def open_review(w: Wallet, start, height=844):
     page.goto(w.url + "?start=" + start)
     w.landed()
     page.evaluate("document.fonts.ready")
+    # The cards arrive again as the opening screen leaves, so they are read once it has gone.
+    page.get_by_text("Hold to choose a person").wait_for(state="detached")
     w.expect("America opens with Jordan’s cards", w.order(), ["family", "refund"])
     w.see("Utah DWS: A review is due soon")
     w.step("Login.gov review notification", 600)
@@ -4347,6 +4349,7 @@ PEOPLE = [
     ("casey-verified", "Name change and a military ID", "", "Sign in to the IRS"),
     ("ana", "No Social Security number", "", "Sign in to your account"),
     ("ana-verified", "Verified with a taxpayer ID", "", "Sign in to the IRS"),
+    ("computer", "Sign in on a computer", "", "Sign in to your account"),
     ("benefits", "Benefits after a life event", "/benefits", "What have you experienced?"),
     ("piv", "Add a PIV card", "/federal-read", "The card proves itself."),
     ("piv-reader", "A PIV card that needs a reader", "/federal-read", "The card proves itself."),
@@ -4423,6 +4426,13 @@ def personas(w: Wallet):
         w.see("Each one starts fresh at the beginning.")
         page.wait_for_timeout(500)
         w.visible(page.get_by_role("button", name=re.compile("^" + re.escape(title) + r"\. "))).click()
+        if start == "computer":
+            # This start opens no app. It puts a computer beside the phone, and the sign-in begins there.
+            expect(w.shell.locator("#computer .site")).to_have_attribute("data-view", "irs")
+            expect(w.shell.locator("#computer .site").get_by_role("heading", name=first)).to_be_visible()
+            w.expect("computer starts on the computer, with no app open", page.front(), None)
+            w.step("computer starts", 1500)
+            continue
         w.see(first)
         w.expect(f"{start} lands on its first screen", w.at(path), True)
         w.step(f"{start} starts", 1500, marked=start in MARKED)
@@ -6615,6 +6625,19 @@ def flags(w: Wallet):
     w.section("Benefits", 400)
     w.expect("the flag alone adds no return", count("A tax return in your name"), 0)
 
+    # Answering a sign-in on a computer is Login’s. With the idea on and nothing asked, its screen says so and leads back.
+    go("approve", "?start=verified&flags=computerSignIn")
+    w.expect("/approve opens with computerSignIn on", count("Nothing to answer"), 1)
+    w.tap_label("Done")
+    w.landed()
+    go("approve", "?start=verified")
+    w.expect("/approve is closed with computerSignIn off", count("Nothing to answer"), 0)
+    for query in ("?start=verified", "?start=verified&flags=computerSignIn"):
+        arrive(query)
+        w.landed()
+        w.expect(f"no computer beside the phone at {query}", [w.shell.locator("#computer").is_visible(), w.shell.evaluate("document.documentElement.className")], [False, ""])
+        w.expect(f"no request waits at {query}", w.visible(page.get_by_role("button", name="Answer the sign-in request")).count(), 0)
+
     arrive("?start=home&flags=federalCards")
     w.card("employee")
     w.see("Your PIV card was read on December 10")
@@ -6932,8 +6955,277 @@ def three_apps(w: Wallet):
     w.expect("one phone again", shell.locator(".app.front").count(), 1)
 
 
+def computer_sign_in(w: Wallet):
+    """Signing in to the IRS on a computer, answered on the phone: an alert, a look, and the phone reads the code off that screen."""
+    page, shell = w.page, w.shell
+    site = shell.locator("#computer .site")
+    ALERT = "Login now Is this you signing in to the IRS?"
+    on_computer = lambda name: site.get_by_role("button", name=name)
+    lying = lambda: shell.evaluate("document.documentElement.classList.contains('down')")
+    count = lambda text: w.visible(page.get_by_text(text, exact=False)).count()
+    alerts = lambda: shell.locator("#banners .banner").count()
+    picture = lambda: site.locator("canvas").evaluate("c => c.toDataURL()")
+
+    def arrive(height=844, width=390):
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto(w.url + "?start=computer")
+        shows("irs")
+
+    def shows(view):
+        expect(site).to_have_attribute("data-view", view)
+
+    def ask():
+        on_computer("Continue with Login.gov").click()
+        shows("choose")
+        on_computer("Approve on my phone").click()
+        shows("wait")
+
+    def pick_up():
+        if lying():
+            # An alert lies over the middle of the strip, so the tap goes on the handle above it.
+            shell.get_by_role("button", name="Pick up the phone").click(position={"x": 195, "y": 14})
+        w.expect("the phone is up", lying(), False)
+
+    def put_down():
+        if not lying():
+            shell.get_by_role("button", name="Computer", exact=True).click()
+        w.expect("the phone is down", lying(), True)
+
+    def watch():
+        """Notes, inside Login, whether anything about the request is on screen while the face check still is."""
+        page.running("login").evaluate("""() => {
+            window.__look = { faced: false, early: false };
+            const see = () => {
+                if (!document.querySelector('[aria-label="Face ID"]')) return;
+                window.__look.faced = true;
+                if (/Safari on a Mac|Near Ogden/.test(document.body.innerText)) window.__look.early = true;
+            };
+            new MutationObserver(see).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
+        }""")
+
+    def opened():
+        """The request opens after a look at the phone, and says where the sign-in is."""
+        w.see("Is this you signing in?")
+        w.expect("the phone checks a face first, and shows nothing about the sign-in until it has", page.evaluate("window.__look"), {"faced": True, "early": False})
+        for text in ("Someone is signing in to the IRS with your Login.gov account.", "IRS Individual Online Account", "Safari on a Mac", "Near Ogden, UT", "Say yes only if you are at that computer now."):
+            w.in_view(text)
+        for name in ("Yes, scan the code on its screen", "No, it’s not me"):
+            expect(w.visible(page.get_by_role("button", name=name))).to_be_in_viewport(ratio=1)
+
+    def open_alert():
+        shell.locator('.app.ready[data-app="login"]').wait_for(state="attached")
+        watch()
+        expect(w.banner(ALERT)).to_be_in_viewport(ratio=1)
+        w.banner(ALERT).click()
+        page.opened("login")
+        w.expect("an alert that was opened is gone", alerts(), 0)
+        opened()
+
+    def scan():
+        # Looking at the phone and reading the request sign nothing in. The code has to come off the computer’s screen.
+        shows("wait")
+        w.tap_label("Yes, scan the code on its screen")
+        w.see("Browser harness: the camera is acted.")
+        shows("in")
+        w.see("You’re signed in on your computer")
+        w.expect("the acted camera opens no real one", page.evaluate("window.__camera.calls"), 0)
+
+    for height in (844, 664):
+        # The start puts a computer beside the phone. On a small screen the phone lies along the bottom until it is needed.
+        arrive(height)
+        w.expect("the phone is on its home screen and no app is running", [page.front(), shell.locator(".app").count()], [None, 0])
+        w.expect("the phone lies under the computer", lying(), True)
+        expect(site.get_by_role("heading", name="Sign in to your account")).to_be_in_viewport(ratio=1)
+        expect(on_computer("Continue with Login.gov")).to_be_in_viewport(ratio=1)
+        expect(shell.locator("#computer .address")).to_have_text("irs.gov")
+        expect(site.get_by_text("Design concept. Not IRS.gov or Login.gov. Sample data.")).to_be_visible()
+        w.expect("nothing is typed on the computer", shell.locator("#computer input, #computer textarea").count(), 0)
+        # With the phone down, the keyboard reaches the way to pick it up and nothing under it.
+        on_computer("Continue with Login.gov").focus()
+        shell.keyboard.press("Tab")
+        w.expect("after the computer, the keyboard picks up the phone", shell.evaluate("document.activeElement.id"), "lift")
+        shell.keyboard.press("Tab")
+        w.expect("nothing on a phone that is lying down takes the keyboard", shell.evaluate("!!document.activeElement.closest('#apps, #home, #bar')"), False)
+
+        on_computer("Continue with Login.gov").click()
+        shows("choose")
+        expect(shell.locator("#computer .address")).to_have_text("secure.login.gov")
+        expect(site.get_by_text("Jordan Rivera")).to_be_visible()
+        expect(site.get_by_text("Design concept. Not IRS.gov or Login.gov. Sample data.")).to_be_visible()
+        for name in ("Approve on my phone", "Use a passkey on this computer"):
+            expect(on_computer(name)).to_be_in_viewport(ratio=1)
+        on_computer("Approve on my phone").click()
+        shows("wait")
+        expect(site.get_by_text("We sent a request to the Login app on your phone.")).to_be_visible()
+        expect(site.get_by_role("img", name="A code for the Login app to read")).to_be_visible()
+        first = picture()
+        # Login was told quietly, as a push would tell it. It is not opened, and the alert is the phone’s.
+        w.expect("the alert opens no app by itself", page.front(), None)
+        open_alert()
+        w.expect("the phone was picked up", lying(), False)
+        w.step(f"the request at {height}", 500)
+        scan()
+        expect(site.get_by_role("heading", name="Welcome, Jordan Rivera")).to_be_visible()
+        expect(site.get_by_text(re.compile(r"^Approved on your phone at \d"))).to_be_visible()
+        w.step(f"approved on the phone at {height}", 500)
+        # The phone is put down by itself, so the computer shows what happened.
+        shell.wait_for_function("document.documentElement.classList.contains('down')")
+        page.wait_for_timeout(600)
+        expect(site.get_by_role("heading", name="Welcome, Jordan Rivera")).to_be_in_viewport(ratio=1)
+        if w.shots:
+            w.count += 1
+            page.screenshot(path=w.shots / f"{w.count:02d}-the-computer-signed-in-at-{height}.png")
+
+        # The session is in Login’s Activity, with the browser it is in, and it can be ended from the phone.
+        pick_up()
+        w.tap_label("Done")
+        w.landed()
+        w.see("Just Face ID. No password, no code.")
+        page.locator("#tab-Activity").click()
+        for text in ("You approved it on this phone", "Safari on a Mac · approved on this phone"):
+            w.see(text)
+        w.step(f"the computer’s session in Activity at {height}", 500)
+        w.tap_label("End session on Safari on a Mac")
+        w.see("Ended in Activity at")
+        shows("irs")
+        expect(site.get_by_text("Signed out from your phone")).to_be_visible()
+        expect(site.get_by_text("This session was ended in the Login app.")).to_be_visible()
+        w.expect("an ended session offers no End", page.get_by_role("button", name="End session on Safari on a Mac").count(), 0)
+
+        # A second sign-in gets a code of its own.
+        shell.wait_for_function("document.documentElement.classList.contains('down')")
+        ask()
+        w.expect("each request has its own code", picture() != first, True)
+        on_computer("Cancel").click()
+        shows("irs")
+
+    # No stops it. Nothing is shared, the computer says so, and no session starts.
+    arrive()
+    ask()
+    open_alert()
+    w.tap_label("No, it’s not me")
+    w.see("Sign-in stopped")
+    w.see("That browser was not signed in, and nothing was shared.")
+    shows("stopped")
+    expect(site.get_by_text("You answered No on your phone, so this browser was not signed in.")).to_be_visible()
+    w.step("a sign-in stopped from the phone", 500)
+    w.tap_label("Done")
+    w.landed()
+    page.locator("#tab-Activity").click()
+    w.see("You said it wasn’t you. Nothing shared")
+    w.expect("a no starts no session", [count("You approved it on this phone"), page.get_by_role("button", name="End session on Safari on a Mac").count()], [0, 0])
+    put_down()
+    on_computer("Back to the IRS").click()
+    shows("irs")
+
+    # An alert can be sent again, a few times. The same alert is not stacked, and a missed one leaves the request in Login.
+    arrive()
+    ask()
+    again = on_computer("Send it again")
+    for _ in range(2):
+        again.click()
+    expect(again).to_have_count(0)
+    expect(site.get_by_text("No alert on your phone? Open Login there. The request is waiting in it.")).to_be_visible()
+    w.expect("the same alert is shown once", alerts(), 1)
+    shell.locator("#banners").get_by_role("button", name="Dismiss notification").click()
+    pick_up()
+    shell.locator('.app.ready[data-app="login"]').wait_for(state="attached")
+    watch()
+    w.app("login")
+    w.see("Someone is signing in on a computer.")
+    w.tap_label("Answer the sign-in request")
+    opened()
+    # Cancelling on the computer ends the request on the phone.
+    put_down()
+    on_computer("Cancel").click()
+    shows("irs")
+    pick_up()
+    w.see("That request is over")
+    w.step("a request cancelled on the computer", 400)
+    w.tap_label("Done")
+    w.see("Just Face ID. No password, no code.")
+    w.expect("the request is gone from Login’s first screen", count("Answer the sign-in request"), 0)
+
+    # After five alerts with no sign-in, no more are sent. The request still waits in Login, and answering it starts the count again.
+    put_down()
+    ask()
+    again.click()
+    expect(again).to_have_count(0)
+    shell.locator("#banners").get_by_role("button", name="Dismiss notification").click()
+    on_computer("Cancel").click()
+    ask()
+    expect(site.get_by_text("Open the Login app on your phone. The request is waiting in it.")).to_be_visible()
+    expect(site.get_by_text("We have stopped sending alerts for now, because several went by with no sign-in.")).to_be_visible()
+    w.expect("no alert after five with no sign-in", alerts(), 0)
+    pick_up()
+    w.see("Someone is signing in on a computer.")
+    w.tap_label("Answer the sign-in request")
+    w.see("Is this you signing in?")
+    scan()
+    shell.wait_for_function("document.documentElement.classList.contains('down')")
+    # Signing out on the computer ends the session in Login too.
+    on_computer("Sign out").click()
+    shows("irs")
+    expect(site.get_by_text("You’re signed out")).to_be_visible()
+    ask()
+    expect(w.banner(ALERT)).to_be_visible()
+    on_computer("Cancel").click()
+    pick_up()
+    w.tap_label("Done")
+    w.landed()
+    page.locator("#tab-Activity").click()
+    w.see("Signed out on the computer at")
+
+    # The passkey on the computer is the other way in. It asks the phone nothing, and its session is in Login all the same.
+    arrive()
+    on_computer("Continue with Login.gov").click()
+    on_computer("Use a passkey on this computer").click()
+    shows("passkey")
+    expect(site.get_by_text("Browser harness: the computer’s fingerprint check is acted.")).to_be_visible()
+    on_computer("Continue with a fingerprint").click()
+    shows("in")
+    expect(site.get_by_text(re.compile(r"^With the passkey on this computer at \d"))).to_be_visible()
+    w.expect("a passkey sign-in sends no alert", alerts(), 0)
+    pick_up()
+    w.app("login")
+    w.landed()
+    page.locator("#tab-Activity").click()
+    w.see("Signed in with the passkey on that computer")
+    w.step("a passkey session in Activity", 400)
+
+    # On a wide screen the computer and the phone sit side by side, and the list of flows gives its place to the computer.
+    arrive(800, 1280)
+    for part in ("#computer .window", "#phone"):
+        expect(shell.locator(part)).to_be_in_viewport(ratio=1)
+    w.expect("the phone stays up beside the computer", lying(), False)
+    w.expect("the flows give their place to the computer", shell.locator("#about").is_visible(), False)
+    w.expect("the page does not scroll sideways", shell.evaluate("document.documentElement.scrollWidth <= innerWidth"), True)
+    expect(shell.locator("#computer .small")).to_contain_text("Not an official Login.gov, IRS or GSA product.")
+    ask()
+    expect(site.get_by_role("img", name="A code for the Login app to read")).to_be_in_viewport(ratio=1)
+    open_alert()
+    scan()
+    page.wait_for_timeout(1800)
+    w.expect("beside the computer the phone is not put down", lying(), False)
+    shell.get_by_role("button", name="All flows").click()
+    w.expect("All flows takes the computer away", [shell.locator("#computer").is_visible(), shell.locator("#about").is_visible(), page.front()], [False, True, None])
+
+    # A request lasts ten minutes. After that the code is no good, and both screens say so.
+    page.clock.install()
+    arrive()
+    ask()
+    open_alert()
+    page.clock.fast_forward(600001)
+    w.see("That request ran out")
+    w.see("A request lasts 10 minutes. Start again on the computer.")
+    shows("expired")
+    expect(site.get_by_text("A code lasts 10 minutes and works once.")).to_be_visible()
+    w.step("a request that ran out", 400)
+
+
 CASES = {
     "apps": three_apps,
+    "computer": computer_sign_in,
     "chip": chip_reader,
     "personas": personas,
     "renewal": renewal,

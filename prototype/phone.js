@@ -1,6 +1,8 @@
 // A page that stands in for the phone. Each app is a separate build in its own frame, and all of them keep running.
 // What a phone does between apps happens here: opening a link, the App Clip card, a banner, the way back.
-// The apps' side of it is src/apps/phone.ts.
+// The apps' side of it is src/apps/phone.ts. One start puts a computer on the desk beside the phone: computer.js.
+import { Computer } from './computer.js';
+
 const NAMES = { login: 'Login', america: 'America', irs: 'IRS' };
 const FLOWS = [
   { title: 'Sign in to the IRS with Login', about: 'The first time. Login checks an ID.', apps: ['irs', 'login'], query: 'start=first' },
@@ -8,6 +10,7 @@ const FLOWS = [
   { title: 'Sign in to America with Login', about: 'Then messages, benefits and forms.', apps: ['america', 'login'], query: 'start=america' },
   { title: 'America asks the IRS', about: 'One yes or no about income.', apps: ['america', 'irs'], query: 'start=home', front: 'america', link: { path: 'income-request', params: {} } },
   { title: 'The IRS reaches you in America', about: 'Sign in, then turn on IRS letters.', apps: ['irs', 'america'], query: 'start=home', front: 'irs' },
+  { title: 'Sign in on a computer', about: 'Your phone asks. Point it at a code.', apps: ['irs', 'login'], query: 'start=computer', home: true },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -27,6 +30,51 @@ let hash = '';
 let front = null;
 let from = null;
 let installed = false;
+let lowering;
+const root = document.documentElement;
+const small = matchMedia('(max-width: 979px)');
+/** While the phone lies under the computer, nothing on it can be reached but its alerts and the way to pick it up. */
+function rest() {
+  const lying = root.classList.contains('down');
+  for (const id of ['apps', 'bar', 'back']) $(id).inert = lying;
+  $('home').inert = lying || !!front;
+}
+/** Puts the phone down so the computer shows, or picks it up. Where there is room for both, it stays up. */
+function lower(down) {
+  clearTimeout(lowering);
+  root.classList.toggle('down', down && small.matches && root.classList.contains('desk'));
+  rest();
+}
+small.addEventListener('change', () => lower(!front));
+
+// The computer talks to the Login app the way Login.gov's own service would: quietly, starting the app if it has to,
+// as a push does. Its alert is a notification from Login.
+const computer = Computer($('computer'), {
+  tell(link) {
+    load('login', true);
+    deliver('login', link, 'login.gov');
+  },
+  alert: (text, link) => banner('login', text, link),
+  // When the computer shows something new and the phone is covering it, the phone is put down after a moment.
+  changed() {
+    clearTimeout(lowering);
+    if (front) lowering = setTimeout(() => lower(true), 1600);
+  },
+});
+
+/** Puts the computer on the desk for a start that has one, and takes it away for one that has not. */
+function desk(search) {
+  const start = named(new URLSearchParams(search).get('start') ?? '');
+  root.classList.toggle('desk', !!start?.computer);
+  if (!start?.computer) {
+    lower(false);
+    return computer.end();
+  }
+  root.classList.remove('every');
+  $('all').ariaPressed = 'false';
+  $('all').textContent = 'See every app at once';
+  computer.begin(start.computer);
+}
 
 /** Whether Login has been on this phone before. If not, the first sign-in offers its App Clip. */
 function knows(search) {
@@ -61,7 +109,6 @@ function show(app, sender = null, focus = true) {
     box.classList.toggle('front', name === app);
     box.inert = !every && name !== app;
   }
-  $('home').inert = !!app;
   front = app;
   from = sender;
   $('phone').classList.toggle('returning', !!sender);
@@ -71,6 +118,9 @@ function show(app, sender = null, focus = true) {
   for (const button of $('icons').children) button.classList.toggle('on', !!running[button.dataset.app]);
   // The keyboard goes to the app that is open, except when the page first loads.
   if (app && focus) running[app].frame.focus({ preventScroll: true });
+  // An app that opens is looked at, so the phone is picked up.
+  if (app) lower(false);
+  else rest();
   if (app) document.title = `${NAMES[app]} · Login and America on one phone`;
 }
 
@@ -130,6 +180,8 @@ function begin(search, app, link, focus = true) {
   installed = knows(search);
   front = null;
   from = null;
+  desk(search);
+  lower(!app);
   if (!app) return show(null);
   if (document.documentElement.classList.contains('every')) loadEvery();
   front = app;
@@ -153,12 +205,19 @@ addEventListener('message', ({ source, origin, data }) => {
     load(data.to, false);
     deliver(data.to, data.link, app);
   } else if (data.kind === 'notify') banner(app, String(data.text), data.link);
+  // Only Login speaks to Login.gov, and only Login's camera is shown the computer's screen.
+  else if (data.kind === 'service' && app === 'login') computer.heard(data.link);
+  else if (data.kind === 'camera' && app === 'login') send('login', { kind: 'seen', image: computer.shown() });
   else if (data.kind === 'reset') {
-    if (!data.stay) return begin(data.query, named(new URLSearchParams(data.query).get('start')).app);
+    const start = named(new URLSearchParams(data.query).get('start'));
+    // A start with a computer begins on the computer, with the phone put down and nothing open on it.
+    if (start?.computer) return begin(data.query, null);
+    if (!data.stay) return begin(data.query, start.app);
     drop(app);
     query = data.query;
     hash = '';
     installed = knows(query);
+    desk(query);
     if (document.documentElement.classList.contains('every')) loadEvery();
     show(app);
   }
@@ -168,7 +227,7 @@ function loadEvery() {
   for (const app of ['irs', 'login', 'america']) load(app, false);
 }
 
-const flows = () => FLOWS.map(({ title, about, apps, query, front, link }) => make('button', { className: 'flow', type: 'button', onclick: () => begin(query, front ?? named(new URLSearchParams(query).get('start')).app, link) },
+const flows = () => FLOWS.map(({ title, about, apps, query, front, link, home }) => make('button', { className: 'flow', type: 'button', onclick: () => begin(query, home ? null : front ?? named(new URLSearchParams(query).get('start')).app, link) },
   make('i', {}, ...apps.map(icon)), make('span', {}, make('b', { textContent: title }), make('small', { textContent: about }))));
 $('flows').append(...flows());
 $('widget').lastElementChild.append(...flows());
@@ -178,6 +237,9 @@ for (const app of ['irs', 'login', 'america']) {
   $('icons').append(button);
 }
 $('bar').onclick = () => show(null);
+$('lift').onclick = () => lower(false);
+$('desk').onclick = () => lower(true);
+$('leave').onclick = () => begin('', null);
 $('back').onclick = () => open(from, null, null);
 $('all').onclick = () => {
   const every = document.documentElement.classList.toggle('every');
@@ -188,7 +250,7 @@ $('all').onclick = () => {
 };
 const tick = () => { $('clock').textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ [AP]M/, ''); };
 tick();
-setInterval(tick, 10000);
+setInterval(tick, 1000);
 
 /** Dark or light marks on the status bar and the home bar, whichever reads on what the open app shows there. */
 function lightAt(y) {
@@ -211,6 +273,8 @@ setInterval(() => {
   const app = NAMES[asked.get('front')] ? asked.get('front')
     : NAMES[asked.get('open')] ? asked.get('open')
     : asked.has('authorization') ? 'login'
+    // A start with a computer begins there, with the phone on its home screen.
+    : start?.computer ? null
     : start?.app ?? (asked.has('need') || hash.length > 1 ? 'america' : asked.has('start') ? 'irs' : null);
   begin(location.search.slice(1), app, undefined, false);
 }

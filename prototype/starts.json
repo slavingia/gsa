@@ -176,6 +176,20 @@
    "title": "Approve a sign-in on your phone"
   },
   {
+   "id": "computer",
+   "app": "login",
+   "person": "jordan",
+   "verified": true,
+   "title": "Sign in on a computer",
+   "computer": {
+    "site": "irs",
+    "name": "Jordan Rivera",
+    "initials": "JR",
+    "browser": "Safari on a Mac",
+    "near": "Ogden, UT"
+   }
+  },
+  {
    "id": "piv",
    "app": "login",
    "person": "jordan",

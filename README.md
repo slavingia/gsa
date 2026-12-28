@@ -58,6 +58,7 @@ With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/wa
 - `delegate/` is one service for letting someone act for you at any agency, with each agency’s own form as a template: [its design](docs/delegation/README.md), [a representative’s side](examples/representative/), [an agency’s desk](examples/agency-record/) and [the agency’s own app with a banner on top](examples/agency-site/). [It runs in a browser with nothing behind it](https://slavingia.github.io/gsa/delegate/), and `node delegate/server.mjs` runs the same pages against a service.
 - `docs/production/` and `expo/src/login/` are Login as it might ship, built from the same code: a plain app that signs in against a real identity-idp server, keeps a sign-in key on the phone and reads a passport chip. Everything else is flagged off in it. `attest/` checks the app attestation it sends. Start at [`docs/production/README.md`](docs/production/README.md). It has not run on a phone.
 - `docs/idp-api/`, `idp-mock/` and `examples/agency-ui/` are a sketch of the app as the identity provider's own front end: a design, an API contract, a mock of it, and an invented agency's pages around it.
+- `docs/computer-sign-in/` is the design for approving a sign-in on a computer from the phone. `expo/phone/computer.js` and `service.js` play the computer and Login.gov’s side of it in the prototype.
 - `gateway/` puts Login.gov sign-in in front of a website without changing the website, with [its design](docs/gateway/README.md) and [an invented city's site](examples/town-site/) behind it. `node gateway/demo.mjs` runs all of it on one computer.
 
 ## Running the prototype
@@ -108,7 +109,7 @@ cd expo/login && npx expo run:android
 
 ### Choose a person
 
-Opened plain, the prototype shows the phone’s home screen: three apps and five things to try. To choose a sample person and where they start, press your initials in Login or America, then **Choose a person**, or hold the screen an app opens with. Each choice starts every app fresh and opens the right one. A link can open one directly with `?start=` and its id, on the directory ending in `/prototype/`. Refreshing an inner route on a static host may give a 404.
+Opened plain, the prototype shows the phone’s home screen: three apps and six things to try. To choose a sample person and where they start, press your initials in Login or America, then **Choose a person**, or hold the screen an app opens with. Each choice starts every app fresh and opens the right one. A link can open one directly with `?start=` and its id, on the directory ending in `/prototype/`. Refreshing an inner route on a static host may give a 404.
 
 | Person | Start | `?start=` | Lands on |
 | --- | --- | --- | --- |
@@ -134,6 +135,7 @@ Opened plain, the prototype shows the phone’s home screen: three apps and five
 | Jordan Rivera | Benefits after a life event | [`benefits`](https://slavingia.github.io/gsa/prototype/?start=benefits) | Find benefits: a life event, questions asked once, and one list across agencies, using the rules USA.gov’s benefit finder published. [Sources](.github/pr/verify/SOURCES.md#finding-benefits-by-life-event). |
 | Jordan Rivera | Sign in against the API | [`api`](https://slavingia.github.io/gsa/prototype/?start=api) | Typed sign-in screens. They need the mock API running on your computer, and say so when it is not. See [the sign-in API](#the-sign-in-api). |
 | Jordan Rivera | Approve a sign-in on your phone | [`approve`](https://slavingia.github.io/gsa/prototype/?start=approve) | The same sign-in screens, with the app as a second step in place of a text message. It needs the mock API too. |
+| Jordan Rivera | Sign in on a computer | [`computer`](https://slavingia.github.io/gsa/prototype/?start=computer) | A computer beside the phone, at IRS.gov’s sign-in page. The phone asks, checks a face and reads a code off the computer’s screen. See [a sign-in on a computer](#a-sign-in-on-a-computer). |
 | Jordan Rivera | Add a PIV card | [`piv`](https://slavingia.github.io/gsa/prototype/?start=piv) | The card is read and checked, the PIN is optional, and a Federal employee card lands in the wallet. [What is real, the standards and the open questions](docs/piv/README.md). |
 | Jordan Rivera | A PIV card that needs a reader | [`piv-reader`](https://slavingia.github.io/gsa/prototype/?start=piv-reader) | The same, with a card that takes no PIN over the air |
 | Jordan Rivera | A PIV card the agency revoked | [`piv-revoked`](https://slavingia.github.io/gsa/prototype/?start=piv-revoked) | The wallet card, withdrawn. A checker is told no. |
@@ -166,6 +168,7 @@ Some of these ideas are behind a flag, so the apps stay simple until you ask for
 | Flag | What it adds | Starts |
 | --- | --- | --- |
 | `appApproval` | The app as a second step when signing in | `approve` |
+| `computerSignIn` | Approve a sign-in on a computer from the phone, by reading a code off its screen | `computer` |
 | `federalCards` | Cards made from a PIV card or a CAC | `piv`, `piv-reader`, `piv-revoked`, `cac` |
 | `verifySomeone` | Ask and answer yes-or-no questions | `ask`, `ask-senior`, `ask-property`, `ask-phone`, `answer`, `answer-no`, `rosa-verified` |
 | `yourProofs` | Collect proofs, and read an office’s poster | `ready`, `need`, `need-clip`, `need-jordan`, `need-casey`, `desk`, `rosa-verified` |
@@ -201,6 +204,14 @@ The first line starts a mock of the API on `127.0.0.1:4180` and an invented agen
 These are the only screens that take a typed password or code. Never type a real one.
 
 `node --test` in `idp-mock/` runs its tests. `python3 scripts/check_web.py --case api` in `expo/` drives the screens against it.
+
+## A sign-in on a computer
+
+A bank asks your phone when you sign in on a laptop. Could IRS.gov? [Open it](https://slavingia.github.io/gsa/prototype/?start=computer): a computer sits beside the phone, at a stand-in for IRS.gov’s sign-in page. Login.gov’s page offers **Approve on my phone** and a passkey. The phone gets an alert, checks a face, says which site and browser are asking and about where, and then reads a code off the computer’s screen. The computer is signed in, with no password and no texted code, and the session can be ended from Login’s Activity.
+
+It is a scan and not an Approve button because [NIST’s 2025 guidelines](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/#out-of-band) no longer accept an approval by itself, or choosing a number from a list. They require a secret to travel between the screen and the phone. [The design](docs/computer-sign-in/README.md) sets each rule beside what the prototype does, and says what it does not do: it is not phishing-resistant, so a passkey stays the first choice.
+
+One page plays the computer and Login.gov. The alert, Face ID, the camera and the passkey are acted, and the screens say so. The rules of a request are real and tested: `node --test expo/phone/service.test.mjs`. `python3 scripts/check_web.py --case computer` in `expo/` walks all of it. Nothing has run on a phone, and nobody at Login.gov, GSA or the IRS has seen it.
 
 ## The gateway
 

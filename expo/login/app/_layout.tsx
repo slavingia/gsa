@@ -73,6 +73,7 @@ function Routes() {
   const result = still ? 'none' : 'fade';
   const federal = useFeature('federalCards');
   const approving = useFeature('appApproval');
+  const elsewhere = useFeature('computerSignIn');
   useClearShowing();
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
@@ -119,6 +120,9 @@ function Routes() {
         </Stack.Protected>
         <Stack.Protected guard={approving}>
           <Stack.Screen name="idp-approve" options={{ title: 'Sign-in request', animation: sheet }} />
+        </Stack.Protected>
+        <Stack.Protected guard={elsewhere}>
+          <Stack.Screen name="approve" options={{ title: 'Sign-in on a computer', animation: sheet }} />
         </Stack.Protected>
       </Stack.Protected>
       <Stack.Screen name="chip" options={{ title: 'Read a passport chip' }} />

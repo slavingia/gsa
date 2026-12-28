@@ -5,7 +5,7 @@ import { provideSettings } from './feel/settings';
 import type { Format } from './records/export';
 import type { Body } from './notify/directory';
 import { defaultAlerts, seedNotices, type Alerts, type Notice, type Reason } from './notify/model';
-import { notifyPhone, openApp, resetPhone, tellApp } from './apps/phone';
+import { notifyPhone, openApp, resetPhone, tellApp, tellService } from './apps/phone';
 import { thisApp } from './apps/which';
 import { scenario, scenarioFor, type Scenario, type ScenarioId } from './scenarios';
 import { startThreads, type Thread } from './notify/threads';
@@ -72,6 +72,33 @@ export type Session = {
   ended?: { at: number; reason: 'reported' | 'signout' | 'activity' };
 };
 
+/** A site a person can be signing in to somewhere else. The words on the screen are the app’s own. */
+export type Site = 'irs';
+
+/** A sign-in on a computer that asks this phone: where it is, until when, and what became of it. */
+export type Approval = {
+  id: string;
+  site: Site;
+  browser: string;
+  near: string;
+  until: number;
+  /** `open` waits for the person. `sending` has their answer on its way to Login.gov. The rest are over. */
+  state: 'open' | 'sending' | 'approved' | 'stopped' | 'expired' | 'gone';
+  /** Login.gov said the code the phone read was not this request’s. */
+  wrong?: boolean;
+};
+
+/** A session in a browser somewhere else. Login lists it and can end it. */
+export type Elsewhere = {
+  id: string;
+  site: Site;
+  browser: string;
+  near: string;
+  started: number;
+  how: 'phone' | 'passkey';
+  ended?: { at: number; reason: 'signout' | 'activity' };
+};
+
 export type Renewal = {
   records: 'agree' | 'differ';
   change: IncomeChange | null;
@@ -102,6 +129,10 @@ type State = {
   scenario: ScenarioId | null;
   handoff: Handoff | null;
   sessions: Session[];
+  /** Login: the sign-in on a computer that is waiting for this phone, or was just answered. */
+  approval: Approval | null;
+  /** Login: sessions in browsers on other devices. */
+  elsewhere: Elsewhere[];
   proof: Proof | 'preset' | null;
   personaId: PersonaId;
   /** The tucked cards, back to front. It starts as the person's own order and changes when a card is moved. */
@@ -181,6 +212,8 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     scenario: kept,
     handoff: null,
     sessions: [],
+    approval: null,
+    elsewhere: [],
     proof,
     personaId,
     order: proof ? PERSONAS[personaId].cards.filter((id) => appOf(id) === app && id !== chosen.without) : [],
@@ -269,7 +302,7 @@ let receipt: Promise<IncomeProof | Outcome> | undefined;
       Object.hasOwn(PERSONAS, wallet.personaId) && Array.isArray(wallet.sessions) && Array.isArray(wallet.log) &&
       Array.isArray(wallet.children) && wallet.address && Array.isArray(wallet.order) &&
       wallet.order.every((id) => Object.hasOwn(CARDS, id)) && wallet.order.includes('income') === !!(wallet.income?.attribute || wallet.sealed)) {
-    state = { ...wallet, features: wallet.features ?? [], sealedFacts: wallet.sealedFacts ?? {}, returnFiled: wallet.returnFiled ?? null, threads: wallet.threads ?? [], announcing: null, sent: wallet.sent ?? {} };
+    state = { ...wallet, approval: wallet.approval ?? null, elsewhere: wallet.elsewhere ?? [], features: wallet.features ?? [], sealedFacts: wallet.sealedFacts ?? {}, returnFiled: wallet.returnFiled ?? null, threads: wallet.threads ?? [], announcing: null, sent: wallet.sent ?? {} };
     sequence = saved.sequence;
     receipt = received?.result;
   } else if (received) {
@@ -734,6 +767,71 @@ export function endSession(id: number, reason: NonNullable<Session['ended']>['re
   set({ ...state, surface: 'wallet', sessions: [{ ...session, ended }, ...rest] });
   // The IRS ended it when the person signed out there. Otherwise Login ends it, and tells the IRS.
   if (reason !== 'signout') tellApp('irs', 'signed-out', { session: String(id), reason });
+}
+
+/** Login: Login.gov says someone is signing in on a computer with this account. The newest request is the one to answer. */
+export function askedElsewhere(asked: Pick<Approval, 'id' | 'site' | 'browser' | 'near' | 'until'>) {
+  if (!state.proof || !state.features.includes('computerSignIn')) return;
+  set({ ...state, approval: { ...asked, state: 'open' } });
+}
+
+/**
+ * Login: the person’s answer goes to Login.gov. A yes carries the secret the phone read off the computer’s screen,
+ * which is what ties it to that screen. A no carries nothing.
+ */
+export function answerElsewhere(id: string, secret: string | null) {
+  const { approval } = state;
+  if (approval?.id !== id || approval.state !== 'open') return;
+  set({ ...state, approval: { id, site: approval.site, browser: approval.browser, near: approval.near, until: approval.until, state: 'sending' } });
+  tellService(secret === null ? 'deny' : 'approve', secret === null ? { request: id } : { request: id, secret });
+}
+
+/** Login: what Login.gov said back. Only the request on the screen is settled, and a yes or a no only after the phone sent one. */
+export function settleElsewhere(id: string, outcome: 'approved' | 'stopped' | 'expired' | 'gone' | 'code', session?: string) {
+  const { approval } = state;
+  if (approval?.id !== id || (approval.state !== 'open' && approval.state !== 'sending')) return;
+  const answered = outcome === 'approved' || outcome === 'stopped' || outcome === 'code';
+  if (answered && approval.state !== 'sending') return;
+  if (outcome === 'code') return set({ ...state, approval: { ...approval, state: 'open', wrong: true } });
+  if (outcome === 'approved' && !session) return;
+  const about = { id: 'sign-in-' + ++sequence, icon: 'id' as const, title: PARTNERS[approval.site].title };
+  const log: LogEntry[] = outcome === 'approved' ? [{ ...about, status: 'Shared', what: 'Verified name and account identifier', meta: `${approval.browser} · approved on this phone` }]
+    : outcome === 'stopped' ? [{ ...about, status: 'Stopped', what: 'You said it wasn’t you. Nothing shared', meta: `${approval.browser} · near ${approval.near}` }]
+    : [];
+  set({
+    ...state, approval: { ...approval, state: outcome },
+    elsewhere: outcome === 'approved' && session ? [{ id: session, site: approval.site, browser: approval.browser, near: approval.near, started: Date.now(), how: 'phone' }, ...state.elsewhere] : state.elsewhere,
+    log: [...log, ...state.log],
+  });
+}
+
+/** Login: the request that is waiting for an answer, by name. */
+export const waitingElsewhere = () => (state.approval?.state === 'open' ? state.approval.id : null);
+
+/** Login: the phone’s own clock says the request is over, whether or not Login.gov has said so yet. */
+export function expireElsewhere(id: string) {
+  if (state.approval?.id === id && state.approval.state === 'open' && Date.now() >= state.approval.until) settleElsewhere(id, 'expired');
+}
+
+/** Login: the person has read how the request ended, so it leaves the screen. One still waiting stays. */
+export function doneElsewhere() {
+  const { approval } = state;
+  if (approval && approval.state !== 'open' && approval.state !== 'sending') set({ ...state, approval: null });
+}
+
+/** Login: a sign-in with the passkey on a computer is listed here too, so it can be ended from the phone. */
+export function signedInElsewhere(session: Pick<Elsewhere, 'id' | 'site' | 'browser' | 'near'>) {
+  if (!state.proof || !state.features.includes('computerSignIn') || state.elsewhere.some((s) => s.id === session.id)) return;
+  set({ ...state, elsewhere: [{ ...session, started: Date.now(), how: 'passkey' }, ...state.elsewhere] });
+}
+
+/** Login: ends one session in a browser somewhere else. Only the one that was named. */
+export function endElsewhere(id: string, reason: NonNullable<Elsewhere['ended']>['reason']) {
+  if (!state.elsewhere.some((s) => s.id === id && !s.ended)) return;
+  const ended = { at: Date.now(), reason };
+  set({ ...state, elsewhere: state.elsewhere.map((s) => (s.id === id ? { ...s, ended } : s)) });
+  // The person signed out on the computer, and Login.gov said so. Otherwise Login ends it, and tells Login.gov.
+  if (reason === 'activity') tellService('end', { session: id });
 }
 
 export function sessionTime(ms: number) {

@@ -27,8 +27,10 @@ export default function Login() {
 
 /** Login: who you are, and the IDs that prove it. */
 function Ids() {
-  const { scenario, order } = useWallet();
-    const person = usePersona();
+  const { scenario, order, approval } = useWallet();
+  const person = usePersona();
+  // A sign-in on a computer that is waiting for this phone. It is answered from here when its alert was missed.
+  const asked = useFeature('computerSignIn') && approval?.state === 'open';
   const federal = useFeature('federalCards');
   const frame = useFrame();
   const insets = useSafeAreaInsets();
@@ -51,8 +53,9 @@ function Ids() {
       card={<FullCard key={playing} arrive="drop" delay={140} stamp quietStamp height={height} tilt="free" onPress={() => router.push('/person')} design="person" />}
       actions={(
         <>
-          {federal ? <Button label="Add a federal ID card" icon="plus" onPress={() => router.push('/federal-read')} /> : <Button label="Sign in to the IRS" onPress={() => openApp('irs', 'sign-in')} />}
-          <Txt style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center' }]}>{federal ? 'A PIV card or a CAC, read by this phone' : `Just ${UNLOCK}. No password, no code.`}</Txt>
+          {asked ? <Button label="Answer the sign-in request" onPress={() => router.push('/approve')} />
+            : federal ? <Button label="Add a federal ID card" icon="plus" onPress={() => router.push('/federal-read')} /> : <Button label="Sign in to the IRS" onPress={() => openApp('irs', 'sign-in')} />}
+          <Txt style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center' }]}>{asked ? 'Someone is signing in on a computer.' : federal ? 'A PIV card or a CAC, read by this phone' : `Just ${UNLOCK}. No password, no code.`}</Txt>
         </>
       )}
     />
