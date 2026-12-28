@@ -48,7 +48,7 @@ test('every flag says what it is in both profiles, and the concept keeps what it
     assert.ok(ABOUT[name as Flag].length > 10, name);
   }
   const offInConcept = Object.keys(FLAGS).filter((name) => !on(name as Flag, 'concept'));
-  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'appApproval', 'appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'deviceAttestation', 'deviceKey', 'faceLiveness', 'federalCards', 'formsClient', 'lifeEvents', 'mrzCamera', 'passkey', 'returnAlert', 'sealedFacts', 'selfie', 'verifySomeone', 'walletId', 'yourProofs']);
+  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'appApproval', 'appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'deviceAttestation', 'deviceKey', 'faceLiveness', 'federalCards', 'formsClient', 'mrzCamera', 'passkey', 'returnAlert', 'sealedFacts', 'selfie', 'verifySomeone', 'walletId', 'yourProofs']);
   assert.deepEqual(
     Object.keys(FLAGS).filter((name) => on(name as Flag, 'production')).sort(),
     ['accountAlerts', 'appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'createAccount', 'deviceAttestation', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'selfie', 'signIn', 'walletId'],
@@ -102,7 +102,7 @@ test('the phone build reaches only the modules on its list: no wallet, no sign-i
   assert.deepEqual(phone.filter((file) => !allowed(file)), []);
   assert.deepEqual(phone.filter((file) => PRODUCTION_EXCLUDED.includes(file) || later(file)), []);
   for (const banned of ['src/profiles.ts', 'src/store.ts', 'src/data.ts', 'src/scenarios.ts', 'src/idp/client.ts', 'src/idp/mock-inbox.tsx']) assert.ok(!phone.includes(banned), banned);
-  assert.ok(!phone.some((file) => file.startsWith('src/app/')), 'no concept route');
+  assert.ok(!phone.some((file) => /^(login|america|irs)\//.test(file)), 'no concept route');
   assert.deepEqual(phone.filter((file) => HARNESS_ONLY.includes(file)), []);
   assert.ok(phone.includes('src/chip/nfc.ts') && phone.includes('src/login/handoff.ts') && phone.includes('src/login/attested.ts'));
 

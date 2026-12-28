@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="A stand-in for the IRS’s app, so the Login and America prototypes have something to talk to. Not an IRS product. A design concept by Sahil Lavingia, not an official Login.gov or GSA product. Everything shown is sample data." />
+    <meta name="theme-color" content="#1B2A4E" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="IRS stand-in" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="IRS stand-in: the prototype" />
+    <meta property="og:description" content="Tap through the concept. Not an official Login.gov or GSA product; everything shown is sample data." />
+    <meta property="og:image" content="https://slavingia.github.io/gsa/assets/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <style>
+      /* Feel like an app, not a document: no white flash, no text selection, no tap flash, no rubber-band scroll. */
+      html,
+      body {
+        background: #060b1a;
+        overscroll-behavior: none;
+      }
+      body {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
+        -webkit-font-smoothing: antialiased;
+      }
+      #pocket-stack {
+        overflow: clip !important;
+      }
+      #root [tabindex] {
+        scroll-margin-block: 24px;
+      }
+      #root [role][tabindex]:focus-visible {
+        outline: none;
+      }
+      #root :is([role="button"], [role="radio"], [role="tab"], [role="switch"], [role="link"]):focus-visible::after {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        z-index: 5;
+        pointer-events: none;
+        border: 2px solid white;
+        box-shadow: 0 0 0 2px #0b2548, inset 0 0 0 2px #0b2548;
+        border-radius: 12px;
+      }
+      #root [role="tab"]:focus-visible::after,
+      #root [role="switch"]:focus-visible::after {
+        border-radius: 28px;
+      }
+      @media (forced-colors: active) {
+        #root [role][tabindex]:focus-visible {
+          outline: 3px solid Highlight;
+          outline-offset: -5px;
+        }
+      }
+      /* Shown until the app has loaded, then replaced by it. */
+      #boot {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        justify-content: center;
+        gap: 16px;
+        font: 600 14px system-ui, sans-serif;
+        color: white;
+        background: #00599c;
+      }
+      #boot svg {
+        width: 132px;
+        height: 132px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>This prototype needs JavaScript. It is a design concept, not an official Login.gov or GSA product.</noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root">
+      <div id="boot" aria-label="Loading IRS stand-in">
+      </div>
+    </div>
+  </body>
+</html>

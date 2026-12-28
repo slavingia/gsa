@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "America",
+    "slug": "america-concept",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sahillavingia.americaconcept",
+      "infoPlist": {
+        "CFBundleDisplayName": "America"
+      }
+    },
+    "android": {
+      "package": "com.sahillavingia.americaconcept",
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#1B2A4E",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "america-concept",
+    "description": "A design concept for an app where agencies reach you. Not an official GSA product.",
+    "backgroundColor": "#1B2A4E",
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
+      "expo-font",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Use Face ID to confirm it’s you when you sign in or show answers to someone."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1B2A4E",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 96
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan a request, a reply or an ID on another phone, or the barcode on a license. The app doesn’t save camera images.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      "../plugins/with-notify",
+      "expo-sharing"
+    ],
+    "experiments": {
+      "baseUrl": "/gsa/prototype/america"
+    }
+  }
+}

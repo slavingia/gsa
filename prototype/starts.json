@@ -1,0 +1,340 @@
+{
+ "starts": [
+  {
+   "id": "first",
+   "app": "irs",
+   "person": "jordan",
+   "verified": false,
+   "title": "First IRS sign-in"
+  },
+  {
+   "id": "trump",
+   "app": "america",
+   "person": "jordan",
+   "verified": false,
+   "title": "Trump Account claimed"
+  },
+  {
+   "id": "verified",
+   "app": "login",
+   "person": "jordan",
+   "verified": true,
+   "title": "Already verified"
+  },
+  {
+   "id": "america",
+   "app": "america",
+   "person": "jordan",
+   "verified": false,
+   "title": "First time in America"
+  },
+  {
+   "id": "home",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Already signed in"
+  },
+  {
+   "id": "forms",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Forms, already filled in"
+  },
+  {
+   "id": "answer",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Answer a volunteer"
+  },
+  {
+   "id": "answer-no",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "One answer is No"
+  },
+  {
+   "id": "renewal",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Medicaid review due"
+  },
+  {
+   "id": "mismatch",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Review where records disagree"
+  },
+  {
+   "id": "tow",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "At the tow yard"
+  },
+  {
+   "id": "income",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Income proof for a fee waiver"
+  },
+  {
+   "id": "refund",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Refund ready to claim"
+  },
+  {
+   "id": "return",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "A tax return to confirm"
+  },
+  {
+   "id": "return-stolen",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "A tax return you didn’t file"
+  },
+  {
+   "id": "records",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Records to see and share"
+  },
+  {
+   "id": "notices",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Messages from three agencies"
+  },
+  {
+   "id": "benefits",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Benefits after a life event"
+  },
+  {
+   "id": "sealed-over",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Sealed income over the limit"
+  },
+  {
+   "id": "sealed-va",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "A VA rating, sealed"
+  },
+  {
+   "id": "sealed-medicare",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Medicare Part B, sealed"
+  },
+  {
+   "id": "sealed-utah",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Utah Medicaid, sealed"
+  },
+  {
+   "id": "api",
+   "app": "login",
+   "person": "jordan",
+   "verified": true,
+   "title": "Sign in against the API"
+  },
+  {
+   "id": "approve",
+   "app": "login",
+   "person": "jordan",
+   "verified": true,
+   "title": "Approve a sign-in on your phone"
+  },
+  {
+   "id": "piv",
+   "app": "login",
+   "person": "jordan",
+   "verified": true,
+   "title": "Add a PIV card"
+  },
+  {
+   "id": "piv-reader",
+   "app": "login",
+   "person": "jordan",
+   "verified": true,
+   "title": "A PIV card that needs a reader"
+  },
+  {
+   "id": "piv-revoked",
+   "app": "login",
+   "person": "jordan",
+   "verified": true,
+   "title": "A PIV card the agency revoked"
+  },
+  {
+   "id": "casey",
+   "app": "irs",
+   "person": "casey",
+   "verified": false,
+   "title": "Passport first"
+  },
+  {
+   "id": "casey-verified",
+   "app": "login",
+   "person": "casey",
+   "verified": true,
+   "title": "Name change and a military ID"
+  },
+  {
+   "id": "casey-home",
+   "app": "america",
+   "person": "casey",
+   "verified": true,
+   "title": "Signed in, on active duty"
+  },
+  {
+   "id": "cac",
+   "app": "login",
+   "person": "casey",
+   "verified": true,
+   "title": "Add a Common Access Card"
+  },
+  {
+   "id": "ask",
+   "app": "america",
+   "person": "casey",
+   "verified": true,
+   "title": "Verify someone"
+  },
+  {
+   "id": "ask-senior",
+   "app": "america",
+   "person": "casey",
+   "verified": true,
+   "title": "Check a senior discount"
+  },
+  {
+   "id": "ask-property",
+   "app": "america",
+   "person": "casey",
+   "verified": true,
+   "title": "Check a veteran’s rating"
+  },
+  {
+   "id": "ask-phone",
+   "app": "america",
+   "person": "casey",
+   "verified": true,
+   "title": "Check for a phone discount"
+  },
+  {
+   "id": "ready",
+   "app": "america",
+   "person": "rosa",
+   "verified": true,
+   "title": "Getting ready for a benefits appointment"
+  },
+  {
+   "id": "need",
+   "app": "america",
+   "person": "rosa",
+   "verified": true,
+   "title": "Scanned an office’s poster"
+  },
+  {
+   "id": "need-clip",
+   "app": "america",
+   "person": "rosa",
+   "verified": true,
+   "title": "Scanned a poster with no apps installed"
+  },
+  {
+   "id": "need-jordan",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Scanned a poster, and the answer is no"
+  },
+  {
+   "id": "need-casey",
+   "app": "america",
+   "person": "casey",
+   "verified": true,
+   "title": "Scanned a poster, and an agency has no record"
+  },
+  {
+   "id": "rosa-verified",
+   "app": "america",
+   "person": "rosa",
+   "verified": true,
+   "title": "Proofs already collected"
+  },
+  {
+   "id": "desk",
+   "app": "america",
+   "person": "casey",
+   "verified": true,
+   "title": "A caseworker’s web page"
+  },
+  {
+   "id": "sealed",
+   "app": "america",
+   "person": "casey",
+   "verified": true,
+   "title": "Sealed income for a fee waiver"
+  },
+  {
+   "id": "sealed-ssa",
+   "app": "america",
+   "person": "casey",
+   "verified": true,
+   "title": "Social Security earnings, sealed"
+  },
+  {
+   "id": "checker",
+   "app": "america",
+   "person": "casey",
+   "verified": true,
+   "title": "At the pool’s desk"
+  },
+  {
+   "id": "ana",
+   "app": "irs",
+   "person": "ana",
+   "verified": false,
+   "title": "No Social Security number"
+  },
+  {
+   "id": "ana-verified",
+   "app": "login",
+   "person": "ana",
+   "verified": true,
+   "title": "Verified with a taxpayer ID"
+  }
+ ],
+ "aliases": {
+  "utah": "first",
+  "irs": "first",
+  "jordan": "first",
+  "login": "first",
+  "messages": "notices"
+ }
+}

@@ -94,6 +94,13 @@ export const CARDS: Record<CardId, CardDef> = {
   },
 };
 
+/** The IDs live in Login. Every other card is something an agency gives you, and lives in America. */
+const IDS: readonly CardId[] = ['passport', 'license', 'veteran', 'employee', 'cac', 'itin'];
+export const appOf = (id: CardId): 'login' | 'america' => (IDS.includes(id) ? 'login' : 'america');
+
+/** A request for an ID goes to Login. A request for a record or a benefit goes to America. */
+export const askApp = (id: AskId): 'login' | 'america' => (id === 'ktn' || id === 'trip' || id === 'rental' ? 'login' : 'america');
+
 /** Every card there is, in the order they are drawn. A person holds some of them. */
 export const ALL_CARDS = Object.keys(CARDS) as CardId[];
 

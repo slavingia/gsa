@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Notification } from '../components/portal/review';
+import { Notification } from '../components/banner';
 import { feel, timeline } from '../feel';
-import { alertsNow, dismissReturnAlert, dismissReviewAlert, RETURN_NOTICE, receiveNotice, reviewSession, seeNotice, useReview, useWallet } from '../store';
+import { alertsNow, announce, dismissReturnAlert, dismissReviewAlert, RETURN_NOTICE, receiveNotice, seeNotice, useReview, useWallet } from '../store';
 import { collect, connect, onPush, useLink } from './device';
-import { agency } from './directory';
+import { agency, kind, MARKS } from './directory';
 import { ARRIVING, interrupts, type Notice } from './model';
+import { THREAD_AGENCY, type Thread } from './threads';
+import type { Emblem } from '../components/marks';
 
 export type Listed = Notice & { read: boolean };
 
@@ -15,14 +17,10 @@ const opened = Date.now();
 
 /** Everything in the inbox, newest first: what agencies sent, and the notices the app raises itself. */
 export function useNotices(): Listed[] {
-  const { notices, seen, sessions, returnFiled } = useWallet();
+  const { notices, seen, returnFiled } = useWallet();
   const found = useReview();
   return useMemo(() => {
     const all: Notice[] = [...notices];
-    const [session] = sessions;
-    if (session && !session.ended && session.confirmation === 'pending') {
-      all.push({ id: `session-${session.id}`, agency: 'login', category: 'security', template: 'sign-in', title: 'Signed in to IRS just now. Was this you?', at: session.started, receipt: false, opens: 'session' });
-    }
     if (found?.renewal.status === 'due') {
       all.push({ id: 'renewal', agency: 'utah-dws', category: 'action_required', template: 'review-due', title: 'A review is due soon', at: opened - 3 * 3600000, receipt: true, opens: 'renewal' });
     }
@@ -30,16 +28,26 @@ export function useNotices(): Listed[] {
       all.push({ ...RETURN_NOTICE, id: 'return-filed', template: 'return-filed', at: opened, receipt: false, opens: 'return' });
     }
     return all.sort((a, b) => b.at - a.at).map((n) => ({ ...n, read: seen.includes(n.id) }));
-  }, [notices, seen, sessions, found?.renewal.status, returnFiled?.answer]);
+  }, [notices, seen, found?.renewal.status, returnFiled?.answer]);
+}
+
+export type Message = { id: string; mark: Emblem; from: string; title: string; about: string; at: number; read: boolean; open: () => void };
+
+export const openThread = (id: string) => router.push({ pathname: '/thread', params: { id } });
+
+/** The inbox as the person sees it: notices and conversations in one list, newest first. */
+export function useMessages(): Message[] {
+  const notices = useNotices();
+  const { threads } = useWallet();
+  return useMemo(() => [
+    ...notices.map((n) => ({ id: n.id, mark: MARKS[n.agency], from: agency(n.agency)?.name ?? 'Login.gov', title: n.title, about: kind(n.category).title, at: n.at, read: n.read, open: () => openNotice(n) })),
+    ...threads.map((t) => ({ id: t.id, mark: t.agency, from: THREAD_AGENCY[t.agency], title: t.title, about: 'Conversation', at: t.at, read: t.read, open: () => openThread(t.id) })),
+  ].sort((a, b) => b.at - a.at), [notices, threads]);
 }
 
 export function openNotice(notice: Notice) {
   seeNotice(notice.id);
-  if (notice.opens === 'session') {
-    reviewSession(Number(notice.id.split('-')[1]));
-    if (router.canDismiss()) router.dismissAll();
-    router.navigate('/');
-  } else if (notice.opens === 'renewal') {
+  if (notice.opens === 'renewal') {
     dismissReviewAlert();
     router.push('/renewal');
   } else if (notice.opens === 'return') {
@@ -54,13 +62,13 @@ export function lockLine(notice: Pick<Notice, 'agency' | 'title'>, names: boolea
 
 /** The banner for a notice that arrives while the wallet is open, and the loop that fetches from a service. */
 export function Arrivals() {
-  const { surface, handoff, proof, scenario, opening, personaId } = useWallet();
+  const { surface, proof, scenario, opening, personaId, threads, announcing } = useWallet();
   const link = useLink();
   const insets = useSafeAreaInsets();
   const [shown, setBanner] = useState<{ notice: Notice; wallet: string } | null>(null);
   const wallet = `${personaId}-${opening}`;
   const banner = shown?.wallet === wallet ? shown.notice : null;
-  const live = surface === 'wallet' && !!proof && !handoff;
+  const live = surface === 'wallet' && !!proof;
 
   const arrive = useCallback((fresh: Notice[]) => {
     const loud = fresh.find((n) => interrupts(alertsNow(), n, Date.now()));
@@ -100,7 +108,34 @@ export function Arrivals() {
     };
   }, [live, link.status, arrive]);
 
+  // A conversation an agency has just started, such as its answer to a form. The banner waits for the receipt to close.
+  const [thread, setThread] = useState<Thread | null>(null);
+  const waiting = live ? threads.find((t) => t.id === announcing) : undefined;
+  useEffect(() => {
+    if (!waiting) return;
+    return timeline([[1400, () => {
+      setThread(waiting);
+      announce(null);
+      feel('tick', 'light');
+    }]]);
+  }, [waiting]);
+  const put = useCallback(() => setThread(null), []);
+
   const dismiss = useCallback(() => setBanner(null), []);
+  if (live && thread && !threads.find((t) => t.id === thread.id)?.read) {
+    return (
+      <Notification
+        key={thread.id}
+        top={Math.max(insets.top, 10) + 34}
+        message={alertsNow().names ? `${THREAD_AGENCY[thread.agency]}: ${thread.title}` : 'You have a new message.'}
+        onPress={() => {
+          put();
+          openThread(thread.id);
+        }}
+        dismiss={put}
+      />
+    );
+  }
   if (!live || !banner) return null;
   return (
     <Notification

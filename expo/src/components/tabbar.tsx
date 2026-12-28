@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
+import { thisApp } from '../apps/which';
 import { SPRING } from '../feel';
 import { useAsks, useRecordRequests, useWallet } from '../store';
 import { onDenim, type } from '../theme';
@@ -14,7 +15,7 @@ import { STEEL } from './screen';
 import { Texture } from './texture';
 import { Icon, Txt, type IconName } from './ui';
 
-const ICON: Record<string, IconName> = { index: 'wallet', records: 'folder', share: 'share', activity: 'activity' };
+const ICON: Record<string, IconName> = { index: 'home', show: 'qr', support: 'heart', forms: 'doc', records: 'folder', activity: 'activity' };
 
 function Item({ label, icon, focused, waiting, count, onPress }: { label: string; icon: IconName; focused: boolean; waiting: boolean; count: number; onPress: () => void }) {
   const bounce = useSharedValue(1);
@@ -47,6 +48,7 @@ function Item({ label, icon, focused, waiting, count, onPress }: { label: string
 export function WalletTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const requests = useAsks().length + useRecordRequests().length;
   const [width, setWidth] = useState(0);
+  const app = thisApp();
   const { renewal, returnFiled } = useWallet();
   const due = renewal?.status === 'due' || returnFiled?.answer === null;
   const pos = useSharedValue(state.index);
@@ -59,7 +61,7 @@ export function WalletTabBar({ state, descriptors, emitter, navigateToTab, inset
     <Texture source={STEEL} style={[styles.steel, { paddingBottom: Math.max(insets.bottom, 14) }]}>
       <LinearGradient colors={['rgba(3,10,30,0.22)', 'rgba(3,10,30,0.38)']} style={StyleSheet.absoluteFill} />
       <Glass radius={31} style={{ height: 62, padding: 4 }}>
-        <View accessibilityRole="tablist" accessibilityLabel="Wallet sections" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flex: 1, flexDirection: 'row' }}>
+        <View accessibilityRole="tablist" accessibilityLabel={app === 'login' ? 'Login sections' : 'America sections'} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flex: 1, flexDirection: 'row' }}>
           {width > 0 ? <Animated.View style={[styles.pill, { width: seg }, pill]} /> : null}
           {state.routes.map((route, i) => {
             const focused = state.index === i;
@@ -68,10 +70,10 @@ export function WalletTabBar({ state, descriptors, emitter, navigateToTab, inset
               <Item
                 key={route.name}
                 label={label}
-                count={route.name === 'share' ? requests : 0}
-                icon={ICON[route.name] ?? 'wallet'}
+                count={route.name === 'forms' ? requests : 0}
+                icon={route.name === 'index' && app === 'login' ? 'id' : ICON[route.name] ?? 'wallet'}
                 focused={focused}
-                waiting={due && route.name === 'share'}
+                waiting={due && route.name === 'support'}
                 onPress={() => {
                   const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                   if (focused || event.defaultPrevented) return;

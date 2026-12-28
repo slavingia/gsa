@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShort } from '../../frame';
 import { useSender } from '../../store';
 import { type } from '../../theme';
+import { AmericaTile } from '../america/mark';
 import { FocusRegion } from '../focus';
 import { Waiting } from '../controls';
 import { Mark, PrintedMark } from '../marks';
@@ -62,15 +63,20 @@ export function Page({ title, header, background = '#FFFFFF', children, enter = 
 export function LoginHeader({ right, partner = true }: { right?: ReactNode; partner?: boolean }) {
   const short = useShort();
   // The partner beside the wordmark is whoever sent the person here.
-  const accounts = useSender() === 'accounts';
+  const sender = useSender();
   return (
     <View style={{ minHeight: short ? 60 : 74, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderColor: '#D6D7D9' }}>
       <View accessible accessibilityRole="image" accessibilityLabel="Login.gov">
         <PrintedMark name="wordmark" width={134} height={20} />
       </View>
-      {partner ? <>
+      {partner && sender ? <>
         <View style={{ height: 28, width: 1, backgroundColor: '#B3B6BC' }} />
-        {accounts ? (
+        {sender === 'america' ? (
+          <View accessible accessibilityRole="image" accessibilityLabel="America" style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+            <AmericaTile size={28} />
+            <Txt style={type(15, 19, 800, ink)}>America</Txt>
+          </View>
+        ) : sender === 'accounts' ? (
           <View accessible accessibilityRole="image" accessibilityLabel="Trump Accounts" style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
             <Mark name="accounts" size={28} />
             <Txt style={type(12, 14, 700, ink)}>{'Trump\nAccounts'}</Txt>

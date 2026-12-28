@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "IRS stand-in",
+    "slug": "irs-concept",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sahillavingia.irsstandin",
+      "infoPlist": {
+        "CFBundleDisplayName": "IRS stand-in"
+      }
+    },
+    "android": {
+      "package": "com.sahillavingia.irsstandin",
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "irs-concept",
+    "description": "A stand-in for the IRS’s app, so the concept has something to sign in to. Not an IRS product.",
+    "backgroundColor": "#1B2A4E",
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 96
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/gsa/prototype/irs"
+    }
+  }
+}

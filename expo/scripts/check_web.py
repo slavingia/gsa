@@ -33,15 +33,15 @@ from pathlib import Path
 from threading import Thread
 from urllib.parse import urlsplit
 
-from playwright.sync_api import Locator, Page, expect, sync_playwright
+from playwright.sync_api import Error as PlaywrightError, Locator, Page, expect, sync_playwright
 
 if __package__:
     from . import qr_read, sealed_verify
-    from .serve_wallet import BUILD, wallet_server
+    from .serve_wallet import BUILD, WALLET, wallet_server
 else:
     import qr_read
     import sealed_verify
-    from serve_wallet import BUILD, wallet_server
+    from serve_wallet import BUILD, WALLET, wallet_server
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -112,9 +112,79 @@ CARDS = {
 }
 
 
+# The IDs are in Login. Every other card is in America.
+IDS = ("passport", "license", "veteran", "employee", "cac", "itin")
+
+# Which tab lists each row. Everything not named here is a request or a form, on Forms.
+ROWS = {
+    **dict.fromkeys(("TSA checkpoint", "Coming home", "Your phone’s wallet", "Prove your age", "Prove you are a citizen", "Prove you served",
+                     "Car rental app", "Airline app", "Airline check-in", "Show your federal ID", "Show your CAC", "Prove your taxpayer ID"), "Show"),
+    **dict.fromkeys(("Find benefits", "Your proofs", "Proof of income", "Utah Medicaid review", "Utah Medicaid", "Prove you’re married",
+                     "Show your parks pass", "Tax refund", "A tax return in your name", "2026 federal tax return"), "Benefits"),
+}
+
+
+class Phone:
+    """The phone page, seen the way a person sees it: whatever is looked for is looked for in the app that is open.
+
+    Each app runs in a frame of its own. The mouse, the keyboard, the clock and the size belong to the phone. `shell` is
+    the phone itself: its home screen, the App Clip card, and the banners it lays over an app.
+    """
+
+    FRONT = "document.documentElement.dataset.front"
+    INSIDE = {"get_by_text", "get_by_role", "get_by_label", "get_by_test_id", "locator", "evaluate", "wait_for_function", "url", "fill", "add_script_tag"}
+
+    def __init__(self, page: Page):
+        self.shell = page
+
+    def front(self):
+        try:
+            return self.shell.evaluate(self.FRONT) or None
+        except PlaywrightError:  # The page is on its way to another one.
+            self.shell.wait_for_load_state()
+            return self.shell.evaluate(self.FRONT) or None
+
+    def running(self, name=None):
+        """The frame of an app, or of the one that is open. The phone itself when none is."""
+        name = name or self.front()
+        if not name:
+            return self.shell.main_frame
+        return self.shell.wait_for_selector(f'.app[data-app="{name}"] iframe', state="attached").content_frame()
+
+    def __getattr__(self, name):
+        return getattr(self.running() if name in self.INSIDE else self.shell, name)
+
+    def goto(self, url, **options):
+        response = self.shell.goto(url, **options)
+        self.settled()
+        return response
+
+    def reload(self, **options):
+        self.shell.reload(**options)
+        self.settled()
+
+    def settled(self):
+        """The app the phone opened with has loaded. A page that is not the phone has nothing to wait for."""
+        if not self.shell.locator("#phone").count():
+            return
+        self.shell.wait_for_function(f"{self.FRONT} !== undefined")
+        name = self.front()
+        if name:
+            self.opened(name)
+
+    def opened(self, name):
+        self.shell.wait_for_function(f"{self.FRONT} === '{name}'")
+        frame = self.running(name)
+        frame.wait_for_url(lambda url: f"/{name}/" in url)
+        self.shell.locator(f'.app.ready[data-app="{name}"]').wait_for()
+        self.shell.locator(f'.app[data-app="{name}"] iframe').focus()
+
+
 class Wallet:
-    def __init__(self, page: Page, url: str, shots: Path | None):
+    def __init__(self, page: Page | Phone, url: str, shots: Path | None):
+        page = page if isinstance(page, Phone) else Phone(page)
         self.page = page
+        self.shell = page.shell
         self.url = url
         self.shots = shots
         self.count = 0
@@ -128,25 +198,85 @@ class Wallet:
         page.add_init_script(SOUND_SPY)
         page.add_init_script(CAMERA_SPY)
 
-    def start(self, height=844):
+    def start(self, height=844, app="america"):
         self.page.set_viewport_size({"width": 390, "height": height})
-        self.page.goto(self.url + "?start=verified")
-        self.see("Verified person")
-        self.page.get_by_text("Hold to choose a person").wait_for(state="detached")
-        self.page.evaluate("document.fonts.ready")
-        self.page.wait_for_timeout(1800)
+        self.page.goto(self.url + ("?start=home" if app == "america" else "?start=verified"))
+        self.landed()
+        self.page.evaluate("document.fonts.ready.then(() => null)")
+        self.page.wait_for_timeout(1200)
 
     @staticmethod
     def visible(locator: Locator):
         return locator.locator("visible=true").last
 
+    def across(self, find):
+        """Waits for something in the app that is open, looking again if another app comes to the front meanwhile."""
+        for wait in [1000] * 7 + [2000]:
+            try:
+                found = self.visible(find())
+                found.wait_for(timeout=wait)
+                return found
+            except PlaywrightError as error:
+                missing = error
+        raise missing
+
     def tap(self, text, wait=100):
-        self.visible(self.page.get_by_text(text, exact=True)).click()
+        self.across(lambda: self.page.get_by_text(text, exact=True)).click()
         self.page.wait_for_timeout(wait)
 
+    def landed(self):
+        """The tabs of either app are up."""
+        self.page.locator("#tab-Home, #tab-IDs").first.wait_for()
+
+    def home(self, wait=100):
+        """The first tab of whichever app is open."""
+        self.page.locator("#tab-Home, #tab-IDs").click()
+        self.page.wait_for_timeout(wait)
+
+    def app(self, name):
+        """Opens an app from its icon. America asks for a sign-in the first time, and Login gives it one."""
+        if self.page.front() == name or not self.shell.locator("#phone").count():
+            return  # Already open, or an app on its own in the browser with no phone around it.
+        self.shell.evaluate("name => window.openApp(name)", name)
+        self.page.opened(name)
+        if name == "america":
+            asked = self.page.get_by_label("Continue with Login.gov")
+            self.page.locator("#tab-Home").or_(asked).first.wait_for()
+            if asked.count():
+                asked.click()
+                self.page.opened("america" if self.page.front() == "america" else "login")
+                self.shell.wait_for_function(f"{Phone.FRONT} === 'america'")
+        self.page.get_by_text("Hold to choose a person").wait_for(state="detached")
+        self.page.wait_for_timeout(500)
+
+    def go_back(self, name):
+        """The way back the phone draws in its status bar when one app opened another."""
+        self.shell.locator("#back").click()
+        self.page.opened(name)
+        self.page.wait_for_timeout(500)
+
+    def banner(self, text):
+        """A notification the phone lays over whichever app is open."""
+        return self.shell.locator("#banners").get_by_role("button", name=text)
+
+    def person(self):
+        self.app("login")
+        self.home()
+        self.tap_label("Verified person. Name")
+
+    def section(self, name, wait=100):
+        """A tab, in the app that has it."""
+        self.app("login" if name in ("IDs", "Show") else "america")
+        self.page.locator(f"#tab-{name}").click()
+        self.page.wait_for_timeout(max(wait, 150))
+
+    def open(self, row, wait=100):
+        """A row on one of the tabs, wherever the two apps keep it."""
+        self.section(ROWS.get(row, "Forms"))
+        self.tap(row, wait)
+
     def tap_label(self, label, wait=100, card=False, exact=False):
-        locator = self.visible(self.page.get_by_label(label, exact=exact))
-        locator.click(position={"x": 90, "y": 18} if card else None)
+        self.across(lambda: self.page.get_by_label(label, exact=exact)).click(position={"x": 90, "y": 18} if card else None)
         self.page.wait_for_timeout(max(wait, 180) if card else wait)
 
     def key_button(self, name, key="Enter"):
@@ -174,10 +304,14 @@ class Wallet:
         self.page.wait_for_timeout(150)
 
     def card(self, name):
+        app = "login" if name in IDS else "america"
+        if self.page.front() != app:
+            self.app(app)
+            self.home()  # It may have been left on another tab.
         self.tap_label(CARDS[name], card=True)
 
     def see(self, text):
-        self.visible(self.page.get_by_text(text, exact=False)).wait_for()
+        self.across(lambda: self.page.get_by_text(text, exact=False))
 
     def in_view(self, text, one_line=False):
         label = self.visible(self.page.get_by_text(text))
@@ -218,7 +352,13 @@ class Wallet:
         return self.visible(self.page.get_by_label(label, exact=False)).count() > 0
 
     def order(self):
-        tops = {name: self.box(label)["y"] for name, label in CARDS.items() if self.held(label)}
+        """The cards from back to front, once they have stopped moving."""
+        tops = None
+        for _ in range(20):
+            before, tops = tops, {name: self.box(label)["y"] for name, label in CARDS.items() if self.held(label)}
+            if tops == before or not tops:
+                break
+            self.page.wait_for_timeout(80)
         return sorted(tops, key=tops.get)
 
     def check_strips(self, minimum):
@@ -246,7 +386,7 @@ class Wallet:
             self.errors.append(f"{what}: expected {want}, got {got} at {self.page.url}")
 
     def at(self, path):
-        return self.page.url.split("?")[0].rstrip("/").endswith("/prototype" + path)
+        return self.page.url.split("?")[0].rstrip("/").endswith(tuple(f"/prototype/{app}{path}" for app in ("login", "america", "irs")))
 
 
 def refund(w: Wallet, name, amount, bank, kind, mask):
@@ -303,7 +443,7 @@ def refund(w: Wallet, name, amount, bank, kind, mask):
     w.expect("one deposit in Activity", page.get_by_text("IRS tax refund", exact=True).count(), 1)
     w.expect("it cannot be revoked", page.get_by_label("End sharing with IRS tax refund").count(), 0)
     w.step(f"{name} sees the deposit in Activity", 600)
-    w.tap("Wallet")
+    w.home()
 
 
 def access_cases(w: Wallet):
@@ -326,8 +466,7 @@ def access_cases(w: Wallet):
     w.expect("Undo restores only the ended share", w.held("End sharing with Medicare.gov"), True)
     w.step("a deposit arrives during Undo")
     w.tap_label("End sharing with Medicare.gov", wait=20)
-    w.tap("Share")
-    w.tap("Let someone act for you")
+    w.open("Let someone act for you")
     w.expect("Undo ends on leaving Activity", w.held("Undo"), False)
     w.expect("ending a caregiver link removes it", page.get_by_text("Elena Rivera", exact=True).count(), 0)
     w.tap("Let someone act for you")
@@ -350,7 +489,8 @@ def access_cases(w: Wallet):
     w.see("Nothing is shared right now")
     w.tap("Undo")
     w.see("Morgan Lee acts for you")
-    w.tap("Wallet")
+    w.home()
+    w.section("Forms")
     w.see("2 acting for you")
     w.step("two distinct delegates restored")
     w.tap("Activity")
@@ -359,7 +499,7 @@ def access_cases(w: Wallet):
     w.tap("Undo", wait=400)
     w.expect("a fast Undo leaves the grant intact", w.held(grant), True)
     w.expect("ending and restoring does not collapse the row", w.box(grant)["height"], 44)
-    w.tap("Wallet")
+    w.home()
 
     for i in range(2):
         w.card("license")
@@ -375,32 +515,31 @@ def access_cases(w: Wallet):
         w.tap_label(end, wait=400)
         w.expect("the active copy is gone", w.held(end), False)
         w.expect("each returned copy keeps its own history", page.get_by_text("Issued by Utah DLD · ended today", exact=True).count(), i + 1)
-        w.tap("Wallet")
+        w.home()
     w.step("copy reissued and ended again")
 
 
 def request_cases(w: Wallet):
     page = w.page
     w.start()
-    w.tap("Share")
-    w.tap("Tax preparer app")
+    w.open("Tax preparer app")
     w.tap_label("Close")
     w.expect("closing defers the request", w.held("Tax preparer app. Asks"), True)
     w.tap("Tax preparer app")
     w.tap("Decline")
     w.expect("declining clears the request", w.held("Tax preparer app. Asks"), False)
-    w.tap("Car rental app")
+    w.open("Car rental app")
     w.tap("Decline")
-    w.tap("Trump Accounts")
+    w.open("Trump Accounts")
     w.tap("Decline")
     w.tap("Service dates from Defense")
     w.tap("Decline")
     w.expect("service request declined", w.held("Veterans Affairs. Service dates"), False)
     w.tap("Activity")
     w.see("Service dates from Defense · Dec 13, 2026")
-    w.expect("declines log no records", page.get_by_text("Nothing shared", exact=True).count(), 4)
+    w.expect("declines log no records", page.get_by_text("Nothing shared", exact=True).count(), 3)
     w.expect("declining grants no access", w.held("End sharing with Tax preparer app"), False)
-    w.tap("Wallet")
+    w.home()
     w.card("license")
     w.see("Nothing shared.")
     w.tap_label("Back")
@@ -416,35 +555,33 @@ def request_cases(w: Wallet):
     w.tap("Activity")
     w.expect("only the successful retry shares records", page.get_by_text("Identity, authority for Mia, SSN", exact=True).count(), 1)
     w.step("defer, decline and claim later")
-    w.tap("Wallet")
+    w.home()
     reset_refund(w, "$1,284")
-    w.tap("Share")
-    w.tap("Tax preparer app")
+    w.open("Tax preparer app")
     w.tap_label("Share Wage statements, 2026")
     w.tap("Approve 4 items")
     w.see("Done")
     w.tap("Done", wait=1500)
-    w.expect("Done does not pop the next screen", w.at("/share"), True)
+    w.expect("Done does not pop the next screen", w.at("/forms"), True)
     w.tap("Activity")
     w.see("AGI, IP PIN, dependents, wage statements")
     w.expect("the preparer is active", w.held("End sharing with Tax preparer app"), True)
-    w.tap("Wallet")
+    w.home()
     w.tap_label("Account and settings")
     w.tap("Casey Morgan")
     w.tap_label("Close")
-    w.tap("Share")
-    w.tap("Airline app")
+    w.open("Airline app")
     w.tap("Decline")
     w.tap("Airline check-in")
     w.tap("Decline")
-    w.tap("Active duty status from Defense")
+    w.open("Active duty status from Defense")
     w.tap("Decline")
     w.expect("active duty request declined", w.held("Department of Education. Active duty"), False)
     w.tap("Activity")
     w.see("Active duty status from Defense · Dec 13, 2026")
-    w.expect("Casey declined three requests", page.get_by_text("Nothing shared", exact=True).count(), 3)
+    w.expect("America logs only its own refusal", page.get_by_text("Nothing shared", exact=True).count(), 1)
     w.expect("Jordan’s return is gone", w.held("End sharing with Tax preparer app"), False)
-    w.tap("Wallet")
+    w.home()
     w.card("cac")
     w.see("Nothing shared.")
     w.expect("no second airline request", w.held("Share your traveler number"), False)
@@ -456,7 +593,7 @@ def request_cases(w: Wallet):
     w.expect("no second check-in request", w.held("Airline check-in"), False)
     w.tap_label("Back")
     reset_refund(w, "$640")
-    w.tap("Share")
+    w.section("Show")
     w.expect("both airline requests are back", page.get_by_role("button", name="Airline").count(), 2)
     w.step("four records and two airline declines")
 
@@ -476,8 +613,7 @@ def proof_cases(w: Wallet):
         w.tap("Done")
         w.expect(f"Done returns to {path}", w.at(path), True)
 
-    w.tap("Share")
-    w.tap("Show your federal ID")
+    w.open("Show your federal ID")
     w.tap_label("Show my agency")
     w.tap_label("Show my photo")
     w.tap_label("Show my name")
@@ -488,7 +624,7 @@ def proof_cases(w: Wallet):
     w.expect("no photo when turned off", page.get_by_text("Match the photo").count(), 0)
     leave("/employee")
     w.tap_label("Back")
-    w.expect("federal ID returns to Share", w.at("/share"), True)
+    w.expect("federal ID returns to Show", w.at("/show"), True)
     w.tap("Prove you served")
     w.tap_label("Show my photo")
     w.tap_label("Show my name")
@@ -510,8 +646,8 @@ def proof_cases(w: Wallet):
     w.see("14 MAR 2033")
     leave("/passport")
     w.tap_label("Back")
-    w.step("proofs started from Share")
-    w.tap("Wallet")
+    w.step("proofs started from Show")
+    w.home()
     w.tap_label("Account and settings")
     w.tap("Casey Morgan")
     w.tap_label("Close")
@@ -531,8 +667,7 @@ def proof_cases(w: Wallet):
     w.see("Casey Whitfield")
     w.tap("Done")
     w.tap_label("Back")
-    w.tap("Share")
-    w.tap("Show your CAC")
+    w.open("Show your CAC")
     check("Common Access Card", "Show at a checkpoint")
     w.see("Casey Morgan")
     w.see("Not sent: DoD ID number")
@@ -544,7 +679,8 @@ def proof_cases(w: Wallet):
     leave("/cac")
     w.tap_label("Back")
     w.step("old license and current military ID")
-    w.tap("Wallet")
+    w.app("america")
+    w.home()
     w.tap("Add a credential or relationship")
     w.tap("A card from an agency")
     w.see("Military Annual Pass")
@@ -559,10 +695,9 @@ def proof_cases(w: Wallet):
     w.see("12 / 2027")
     leave("/parks")
     w.tap_label("Back")
-    w.tap("Share")
-    w.tap("Show your parks pass")
+    w.open("Show your parks pass")
     w.tap_label("Back")
-    w.tap("Prove your age")
+    w.open("Prove your age")
     check("Over 21")
     page.clock.fast_forward(61000)
     w.see("Code expired")
@@ -598,12 +733,11 @@ def family_cases(w: Wallet):
     w.tap_label("Close")
     w.expect("closing the records check adds no child", page.get_by_text("Leo Rivera", exact=True).count(), 0)
     w.tap_label("Back")
-    w.tap("Share")
-    w.tap("Trump Accounts")
+    w.open("Trump Accounts")
     w.tap("Approve and claim")
     w.see("Done")
     w.tap("Done")
-    w.expect("a request from Share returns there", w.at("/share"), True)
+    w.expect("a request from Forms returns there", w.at("/forms"), True)
     w.tap("Let someone act for you")
     w.tap("Sam and Mia")
     w.tap_label("Mia Rivera, Trump Account")
@@ -612,7 +746,7 @@ def family_cases(w: Wallet):
     w.tap_label("Back")
     w.expect("the children row returns to Delegates", w.at("/delegates"), True)
     w.tap_label("Back")
-    w.tap("Wallet")
+    w.home()
     w.tap("Add a credential or relationship")
     w.tap("A child")
     w.tap("Agree and check records")
@@ -655,46 +789,51 @@ def family_cases(w: Wallet):
 
 def reset_refund(w: Wallet, amount):
     page = w.page
+    w.home()
     w.tap_label("Account and settings")
-    w.tap("Start this wallet over")
-    w.see("Verified person")
+    w.tap("Start over")
+    w.landed()
     w.step("started over", 2000)
+    w.app("america")
     w.expect("starting over restores the refund", w.held(f"Tax refund, IRS · {amount} · Claim"), True)
     w.tap("Activity")
     w.see("Active")
     w.expect("starting over removes the deposit", page.get_by_text("IRS tax refund", exact=True).count(), 0)
-    w.tap("Wallet")
+    w.home()
 
 
 def demo(w: Wallet):
     prove_utah(w)
     irs(w)
-    w.step("wallet opens")
-    w.see("10 cards · 3 held for your children")
+    w.step("America opens")
+    w.app("login")
     order = w.order()
-    w.expect("Jordan's cards", order, ["passport", "license", "family", "veteran", "employee", "refund"])
-    refund(w, "Jordan Rivera", "$1,284", "Wells Fargo", "Savings", "•••• 0726")
+    w.expect("Jordan's IDs", order, ["passport", "license", "veteran", "employee"])
     move_cards(w, order)
+    w.app("america")
+    given = w.order()
+    w.expect("what agencies gave Jordan", given, ["family", "refund"])
+    refund(w, "Jordan Rivera", "$1,284", "Wells Fargo", "Savings", "•••• 0726")
     disclosures(w)
     address_and_family(w)
-    add_and_delegate(w, order)
+    add_and_delegate(w, given)
     sharing(w)
-    second_wallet(w, order)
+    second_wallet(w, order, given)
 
 
 def move_cards(w: Wallet, start):
     page = w.page
-    w.drag(CARDS["family"], 12, 66)
-    w.step("Family carried down")
-    w.expect("after carrying Family down", w.order(), ["passport", "license", "veteran", "family", "employee", "refund"])
-    w.drag(CARDS["family"], -8, -34)
-    w.step("Family carried back")
-    w.expect("after carrying Family back", w.order(), start)
-    w.drag(CARDS["license"], 6, -34)
+    w.drag(CARDS["license"], 12, 78)
+    w.step("license carried down")
+    w.expect("after carrying the license down", w.order(), ["passport", "veteran", "license", "employee"])
+    w.drag(CARDS["license"], -8, -78)
+    w.step("license carried back")
+    w.expect("after carrying the license back", w.order(), start)
+    w.drag(CARDS["license"], 6, -60)
     w.step("license carried up one place")
-    w.expect("after carrying the license up", w.order(), ["license", "passport", "family", "veteran", "employee", "refund"])
+    w.expect("after carrying the license up", w.order(), ["license", "passport", "veteran", "employee"])
     w.expect("a card moved inside the pocket does not open", w.at(""), True)
-    w.drag(CARDS["license"], 0, 60)
+    w.drag(CARDS["license"], 0, 78)
     w.step("and put back")
     w.expect("after putting the license back", w.order(), start)
     w.drag(CARDS["veteran"], 16, -330, steps=20)
@@ -781,7 +920,7 @@ def disclosures(w: Wallet):
 
 def address_and_family(w: Wallet):
     page = w.page
-    w.tap_label("Verified person. Name Jordan Rivera")
+    w.person()
     w.see("Matches Social Security")
     w.step("verified person", 900)
     w.tap("Change your current address")
@@ -826,7 +965,6 @@ def address_and_family(w: Wallet):
     w.step("family, with Leo", 900)
     w.expect("back on the Family card", w.at("/family"), True)
     w.tap_label("Back")
-    w.see("12 cards · 5 held for your children")
     w.step("wallet counts the new cards", 600)
     w.expect("the Family card counts three", w.held("Family, 3 children"), True)
 
@@ -846,6 +984,7 @@ def address_and_family(w: Wallet):
     w.see("Checked with your agency")
     w.step("federal employee", 900)
     w.tap_label("Back")
+    w.app("america")
 
 
 def add_and_delegate(w: Wallet, start):
@@ -859,7 +998,6 @@ def add_and_delegate(w: Wallet, start):
     w.see("Checked with the Park Service today")
     w.step("parks pass added", 1600)
     w.tap_label("Back")
-    w.see("13 cards")
     w.step("wallet, with the pass", 2200)
     w.expect("the pass is tucked in last", w.order(), start + ["parks"])
     w.tap("Add a credential or relationship")
@@ -878,8 +1016,10 @@ def add_and_delegate(w: Wallet, start):
     w.see("What happens next")
     w.step("delegate sent", 1600)
     w.tap("Done")
+    w.section("Forms")
     w.see("1 acting for you")
-    w.step("wallet, one delegate", 500)
+    w.step("forms, one delegate", 500)
+    w.home()
     w.tap("Add a credential or relationship")
     w.tap("Someone you act for")
     w.see("Who acts for you")
@@ -895,9 +1035,14 @@ def add_and_delegate(w: Wallet, start):
 
 
 def sharing(w: Wallet):
-    w.tap("Share")
+    w.section("Show")
     w.see("Face to face")
-    w.step("share tab", 500)
+    w.step("show tab", 500)
+    w.section("Benefits")
+    w.see("Find benefits")
+    w.step("benefits tab", 500)
+    w.section("Forms")
+    w.step("forms tab", 500)
     w.tap("Tax preparer app")
     w.see("Wants records to prepare")
     w.step("tax request", 600)
@@ -911,29 +1056,9 @@ def sharing(w: Wallet):
     w.tap("Decline")
     w.expect("service request declined", w.held("Veterans Affairs. Service dates"), False)
     w.step("tax request approved", 600)
-    w.tap("Your phone’s wallet")
-    w.see("Also in Apple Wallet")
-    w.see("Stays here. It holds your children’s cards.")
-    w.step("cards and their copies", 500)
-    w.tap("Veteran")
-    w.see("VA issues a separate copy")
-    w.tap("Google Wallet", wait=1500)
-    w.see("VA issued it today")
-    w.step("a copy in Google Wallet", 500)
-    w.tap("Done")
-    w.see("Also in Google Wallet")
-    w.tap_label("Back")
     w.tap("Activity")
     w.see("AGI, IP PIN, dependents")
-    w.see("Shown in person")
-    w.see("Issued by Utah DLD")
-    w.step("activity tab", 500)
-    w.tap_label("End sharing with Apple Wallet")
-    w.see("Removed from Apple Wallet")
-    w.step("copy taken back", 300)
-    w.tap("Undo")
-    w.see("Issued by Utah DLD")
-    w.step("undone", 600)
+    w.step("activity in America", 500)
     w.tap_label("End sharing with Tax preparer app")
     w.see("Ended: Tax preparer app")
     w.step("one share ended", 300)
@@ -945,12 +1070,36 @@ def sharing(w: Wallet):
     w.tap("Undo")
     w.see("Tax preparer app")
     w.step("undone", 600)
-    w.tap("Wallet")
+    w.open("Your phone’s wallet")
+    w.see("Also in Apple Wallet")
+    w.step("cards and their copies", 500)
+    w.tap("Veteran")
+    w.see("VA issues a separate copy")
+    w.tap("Google Wallet", wait=1500)
+    w.see("VA issued it today")
+    w.step("a copy in Google Wallet", 500)
+    w.tap("Done")
+    w.see("Also in Google Wallet")
+    w.tap_label("Back")
+    w.tap("Activity")
+    w.see("Shown in person")
+    w.see("Issued by Utah DLD")
+    w.step("activity tab", 500)
+    w.tap_label("End sharing with Apple Wallet")
+    w.see("Removed from Apple Wallet")
+    w.step("copy taken back", 300)
+    w.tap("Undo")
+    w.see("Issued by Utah DLD")
+    w.step("undone", 600)
+    w.expect("each app lists only what happened in it", w.held("End sharing with Tax preparer app"), False)
+    w.home()
 
 
-def second_wallet(w: Wallet, start):
+def second_wallet(w: Wallet, ids, start):
     reset_refund(w, "$1,284")
-    w.expect("Jordan’s starting order", w.order(), start)
+    w.expect("Jordan’s starting order in America", w.order(), start)
+    w.app("login")
+    w.expect("Jordan’s starting order in Login", w.order(), ids)
     w.tap_label("Account and settings")
     w.see("Viewing as")
     w.tap("Casey Morgan")
@@ -958,8 +1107,10 @@ def second_wallet(w: Wallet, start):
     w.tap("Start unverified")
     prove_casey(w)
     irs(w)
+    w.app("login")
     w.step("Casey's wallet", 2200)
-    w.expect("Casey's cards", w.order(), ["passport", "license", "cac", "refund"])
+    w.expect("Casey's IDs", w.order(), ["passport", "license", "cac"])
+    w.app("america")
     refund(w, "Casey Morgan", "$640", "Chase", "Savings", "•••• 0284")
     w.card("cac")
     w.see("At a checkpoint they will see")
@@ -987,6 +1138,7 @@ def second_wallet(w: Wallet, start):
     w.in_view("Coming home")
     w.step("check-in approved", 600)
     w.tap_label("Back")
+    w.app("america")
     w.tap("Add a credential or relationship")
     w.tap("A child")
     w.tap("Agree and check records")
@@ -995,11 +1147,10 @@ def second_wallet(w: Wallet, start):
     w.see("Avery is in your wallet")
     w.step("Casey adds a child", 1600)
     w.tap("Done")
-    w.see("1 held for your child")
     w.step("Casey's wallet, with a Family card", 2200)
-    w.expect("Casey now holds a Family card", w.order(), ["passport", "license", "cac", "refund", "family"])
+    w.expect("Casey now holds a Family card", w.order(), ["refund", "family"])
     reset_refund(w, "$640")
-    w.expect("Casey's cards after starting over", w.order(), ["passport", "license", "cac", "refund"])
+    w.expect("Casey's cards after starting over", w.order(), ["refund"])
 
 
 def navigation_cases(w: Wallet):
@@ -1035,7 +1186,7 @@ def navigation_cases(w: Wallet):
     w.tap_label("Back")
     w.step("a moved person keeps the printed address")
 
-    w.tap_label("Verified person. Name Jordan Rivera")
+    w.person()
     w.tap_label("Add to your phone’s wallet")
     for wallet in ("Samsung Wallet", "Apple Wallet"):
         w.tap(wallet)
@@ -1043,8 +1194,7 @@ def navigation_cases(w: Wallet):
         w.see("Done")
     w.tap("Done")
     w.tap_label("Back")
-    w.tap("Share")
-    w.tap("Your phone’s wallet")
+    w.open("Your phone’s wallet")
     w.see("Also in Apple and Samsung Wallet")
     w.tap_label("Verified person. Also in Apple and Samsung Wallet")
     w.tap("Google Wallet")
@@ -1052,15 +1202,14 @@ def navigation_cases(w: Wallet):
     w.tap("Done")
     w.see("Also in Apple, Google and Samsung Wallet")
     w.tap_label("Back")
-    w.tap("Wallet")
-    w.tap_label("Verified person. Name Jordan Rivera")
+    w.home()
+    w.person()
     w.tap_label("View your phone wallet copies")
     w.expect("all three copies present", page.get_by_text("Added", exact=True).count(), 3)
     w.expect("no fourth copy offered", page.get_by_role("button", name="Add this card").count(), 0)
     w.tap("Done")
     w.tap_label("Back")
-    w.tap("Share")
-    w.tap("Your phone’s wallet")
+    w.open("Your phone’s wallet")
     w.expect("refund is absent from the copy list", w.held("Tax refund. Only"), False)
     for name in ("U.S. Passport", "Driver’s license", "Veteran", "Federal employee"):
         w.tap_label(f"{name}. Only in this wallet")
@@ -1072,8 +1221,8 @@ def navigation_cases(w: Wallet):
     w.tap("Activity")
     w.tap("End all")
     w.see("Nothing is shared right now")
-    w.tap("Wallet")
-    w.tap_label("Verified person. Name Jordan Rivera")
+    w.home()
+    w.person()
     w.expect("taking back all copies clears the issuer button", w.held("Add to your phone’s wallet"), True)
     w.tap_label("Back")
     w.card("veteran")
@@ -1084,11 +1233,13 @@ def navigation_cases(w: Wallet):
     w.see("Choose at least one")
     w.tap_label("Close")
     w.expect("cancel delegate returns to list", w.at("/delegates"), True)
-    w.tap_label("Back")
-    w.expect("list returns to Veteran", w.at("/veteran"), True)
+    w.go_back("login")
+    w.expect("the way back returns to Veteran", w.at("/veteran"), True)
     w.tap_label("Back")
     w.step("phone wallets and the VA shortcut")
 
+    # Sound is each app’s own setting. The refund is in America.
+    w.app("america")
     w.tap_label("Account and settings")
     w.tap_label("Sound effects")
     page.evaluate("window.__sfx.splice(0)")
@@ -1106,14 +1257,13 @@ def navigation_cases(w: Wallet):
     w.expect("Casey has an unclaimed refund", w.held("Tax refund, IRS · $640 · Claim"), True)
     w.tap("Activity")
     w.expect("no late payment to a different person", page.get_by_text("IRS tax refund", exact=True).count(), 0)
-    w.tap("Wallet")
+    w.home()
     w.tap_label("Account and settings")
     w.tap_label("Haptics")
     w.tap_label("Sound effects")
     w.tap_label("Close")
     w.expect("sound resumes", "toggleOn" in page.evaluate("window.__sfx"), True)
-    w.tap("Share")
-    w.tap("Let someone act for you")
+    w.open("Let someone act for you")
     w.see("People who name you will appear here.")
     w.tap("Let someone act for you")
     w.tap("Pat Morgan")
@@ -1125,7 +1275,7 @@ def navigation_cases(w: Wallet):
     w.tap("Activity")
     w.tap_label("End access for Pat Morgan")
     w.see("Access ended for Pat")
-    w.tap("Wallet")
+    w.home()
     w.tap("Add a credential or relationship")
     w.tap("Someone you act for")
     w.expect("Pat's grant ended in both places", w.held("End access for Pat Morgan"), False)
@@ -1151,14 +1301,13 @@ def short_cases(w: Wallet):
     w.in_view("14 MAR 2033")
     w.tap("Done")
     w.tap_label("Back")
-    w.tap("Share")
-    w.tap("Tax preparer app", wait=550)
+    w.open("Tax preparer app", wait=550)
     w.in_view("Apr 15, 2027")
     w.in_view("You can end access early", one_line=True)
     w.tap_label("Share Dependents")
     w.in_view("The preparer needs", one_line=True)
     w.tap_label("Close")
-    w.tap("Wallet")
+    w.home()
     w.tap("Add a credential or relationship")
     w.tap("Someone to act for you", wait=600)
     w.in_view("No end")
@@ -1173,81 +1322,87 @@ def short_cases(w: Wallet):
     w.in_view("Covers park entrance fees")
     w.in_view("The gate sees a valid pass", one_line=True)
     w.tap_label("Back", wait=1900)
-    w.expect("the densest pocket has seven cards", len(w.order()), 7)
-    w.check_strips(40)
-    w.in_view("Verified person")
-    w.step("terms and seven cards at 664")
+    w.expect("the pass joins America’s pocket", w.order(), ["family", "refund", "parks"])
+    w.check_strips(44)
+    w.step("terms and a new card at 664")
     w.page.set_viewport_size({"width": 390, "height": 844})
     w.page.wait_for_timeout(500)
+    w.check_strips(44)
+    w.app("login")
     w.check_strips(44)
     w.in_view("Verified person")
     w.page.set_viewport_size({"width": 390, "height": 664})
     w.page.wait_for_timeout(500)
+    w.check_strips(44)
+    w.in_view("Verified person")
+    w.app("america")
     w.tap_label("Account and settings", wait=600)
-    w.visible(w.page.get_by_text("Changes last until you close this wallet.")).scroll_into_view_if_needed()
-    w.in_view("Changes last until you close this wallet.", one_line=True)
+    w.visible(w.page.get_by_text("Changes last until you close this page.")).scroll_into_view_if_needed()
+    w.in_view("Changes last until you close this page.", one_line=True)
     w.tap("Arrange cards", wait=600)
     w.in_view("Changes show up in your pocket right away.", one_line=True)
     w.tap_label("Move National parks pass up")
-    w.in_view("National parks pass is now 6 of 7.", one_line=True)
+    w.in_view("National parks pass is now 2 of 3.", one_line=True)
     w.tap("Done")
     w.tap_label("Close", wait=700)
-    w.expect("move the seventh card", w.order()[-2:], ["parks", "refund"])
+    w.expect("move the new card", w.order(), ["family", "parks", "refund"])
 
 
 def arrange_cases(w: Wallet):
     page = w.page
-    w.start(664)
-    initial = ["passport", "license", "family", "veteran", "employee", "refund"]
+    w.start(664, app="login")
+    initial = ["passport", "license", "veteran", "employee"]
     w.tap_label("Account and settings", wait=600)
     w.visible(page.get_by_text("Arrange cards")).scroll_into_view_if_needed()
     w.in_view("Arrange cards")
     w.tap("Arrange cards")
     w.see("Use the arrows")
     w.expect("first card cannot go higher", page.get_by_role("button", name="Move U.S. Passport up", disabled=True).count(), 1)
-    w.expect("last card cannot go lower", page.get_by_role("button", name="Move Tax refund down", disabled=True).count(), 1)
+    w.expect("last card cannot go lower", page.get_by_role("button", name="Move Federal employee down", disabled=True).count(), 1)
 
     def move(label):
         page.keyboard.press("Enter")
         page.wait_for_timeout(100)
         w.expect("focus follows the card", page.evaluate("document.activeElement.ariaLabel"), label)
 
-    up = "Move Tax refund up"
+    up = "Move Federal employee up"
     page.get_by_role("button", name=up).focus()
     for _ in range(len(initial) - 1):
         move(up)
-    w.see("Tax refund is now 1 of 6")
+    w.see("Federal employee is now 1 of 4")
     w.expect("top reached", page.get_by_role("button", name=up, disabled=True).count(), 1)
     page.keyboard.press("Tab")
-    move("Move Tax refund down")
-    w.see("Tax refund is now 2 of 6")
+    move("Move Federal employee down")
+    w.see("Federal employee is now 2 of 4")
     w.tap("Done")
     w.expect("arranging ends in Account", w.at("/account"), True)
     w.tap_label("Close", wait=650)
-    w.expect("order in the pocket", w.order(), ["passport", "refund", "license", "family", "veteran", "employee"])
+    w.expect("order in the pocket", w.order(), ["passport", "employee", "license", "veteran"])
     w.tap_label("Account and settings")
     w.tap_label("Close")
     for _ in range(3):
         page.keyboard.press("Tab")
-    w.expect("Tab follows the new order", page.evaluate("document.activeElement.ariaLabel").startswith(CARDS["refund"]), True)
+    w.expect("Tab follows the new order", page.evaluate("document.activeElement.ariaLabel").startswith(CARDS["employee"]), True)
     page.keyboard.press("Enter")
-    w.see("Verified payee")
+    w.see("Checked with your agency")
     w.tap_label("Back")
     w.step("moved without dragging")
     reset_refund(w, "$1,284")
+    w.app("login")
     w.expect("reset restores Jordan’s order", w.order(), initial)
 
     w.tap_label("Account and settings")
     w.tap("Casey Morgan")
     w.tap("Arrange cards")
-    w.expect("only Casey’s cards can move", page.get_by_role("button", name="Move ").count(), 8)
-    w.tap_label("Move Common Access Card down")
-    w.see("Common Access Card is now 4 of 4")
+    w.expect("only Casey’s cards can move", page.get_by_role("button", name="Move ").count(), 6)
+    w.tap_label("Move Common Access Card up")
+    w.see("Common Access Card is now 2 of 3")
     w.tap_label("Back")
     w.tap_label("Close", wait=1650)
-    w.expect("Casey’s changed order", w.order(), ["passport", "license", "refund", "cac"])
+    w.expect("Casey’s changed order", w.order(), ["passport", "cac", "license"])
     reset_refund(w, "$640")
-    w.expect("reset restores Casey’s order", w.order(), ["passport", "license", "cac", "refund"])
+    w.app("login")
+    w.expect("reset restores Casey’s order", w.order(), ["passport", "license", "cac"])
     w.step("Casey’s order restored")
 
 
@@ -1272,17 +1427,18 @@ def touch_cases(w: Wallet):
         page.wait_for_timeout(800)
 
     try:
+        w.app("login")
         initial = w.order()
-        swipe(w.box(CARDS["family"])["y"] + 16, 59, cancel=True)
+        swipe(w.box(CARDS["license"])["y"] + 16, 59, cancel=True)
         w.expect("canceled drag keeps the order", w.order(), initial)
-        swipe(w.box(CARDS["family"])["y"] + 16, 59)
-        reordered = ["passport", "license", "veteran", "family", "employee", "refund"]
-        w.expect("finger moves Family", w.order(), reordered)
-        start = w.box(CARDS["refund"])["y"] + 16
+        swipe(w.box(CARDS["license"])["y"] + 16, 59)
+        reordered = ["passport", "veteran", "license", "employee"]
+        w.expect("finger moves the license", w.order(), reordered)
+        start = w.box(CARDS["employee"])["y"] + 16
         pocket = w.box(CARDS[initial[0]])["y"]
         swipe(start, pocket - 112 - start)
-        w.expect("carried to the refund screen", w.at("/refund"), True)
-        w.see("Where should it go?")
+        w.expect("carried to the federal ID", w.at("/employee"), True)
+        w.see("Checked with your agency")
         w.tap_label("Back", wait=800)
         w.expect("a carried card returns to its own slot", w.order(), reordered)
         w.card("license")
@@ -1302,13 +1458,14 @@ def touch_cases(w: Wallet):
 
 
 def recovery(w: Wallet):
-    path = w.url + "missing-screen?start=verified"
-    w.page.route(path, lambda route: route.fulfill(path=Path(BUILD) / "index.html", content_type="text/html"), times=1)
+    """An address one of the apps doesn’t know, opened on its own the way a stale bookmark would be."""
+    path = w.url + "america/missing-screen?start=home"
+    w.page.route(path, lambda route: route.fulfill(path=WALLET / "index.html", content_type="text/html"), times=1)
     w.page.goto(path)
     w.see("Not here")
     w.step("unknown screen")
-    w.tap("Back to the wallet")
-    w.see("Verified person")
+    w.tap("Back to the start")
+    w.landed()
     w.expect("recovered at the wallet", w.at(""), True)
     w.expect("fresh claim after recovery", w.held("Tax refund, IRS · $1,284 · Claim"), True)
 
@@ -1317,8 +1474,8 @@ def reduced_motion(w: Wallet):
     page = w.page
     page.emulate_media(reduced_motion="reduce")
     try:
-        page.goto(w.url + "?start=verified")
-        w.see("Verified person")
+        page.goto(w.url + "?start=home")
+        w.landed()
         page.evaluate("document.fonts.ready")
         page.wait_for_timeout(140)
         label = CARDS["refund"]
@@ -1378,19 +1535,20 @@ def keyboard_cases(w: Wallet):
         w.expect(f"{name} is selected", page.get_by_role("tab", name=name, selected=True).count(), 1)
         w.expect("one exposed tab panel", page.get_by_role("tabpanel").count(), 1)
 
-    selected("Wallet")
+    selected("Home")
     press("Tab")
-    focus("Wallet")
+    focus("Home")
     press("ArrowRight")
-    focus("Records")
-    selected("Records")
+    focus("Benefits")
+    selected("Benefits")
     press("ArrowRight")
-    focus("Share")
-    selected("Share")
-    w.expect("no wallet behind Share", page.get_by_role("button", name="Account and settings").count(), 0)
-    review = "Utah Medicaid review. Due December 31, 2026. Review and approve."
-    press("Tab")
-    focus(review)
+    focus("Forms")
+    selected("Forms")
+    w.expect("no wallet behind Forms", page.get_by_role("button", name="Account and settings").count(), 0)
+    forms = ("Apply for VA health care. Two questions left to answer.", "Replace a Social Security card. One question left to answer.")
+    for form in forms:
+        press("Tab")
+        focus(form)
     press("Tab")
     focus(IRS_REQUEST)
     press("Tab")
@@ -1417,14 +1575,15 @@ def keyboard_cases(w: Wallet):
     press("Shift+Tab")
     press("Shift+Tab")
     focus(IRS_REQUEST)
+    for form in reversed(forms):
+        press("Shift+Tab")
+        focus(form)
     press("Shift+Tab")
-    focus(review)
-    press("Shift+Tab")
-    focus("Share")
+    focus("Forms")
     press("End")
     selected("Activity")
     press("Home")
-    selected("Wallet")
+    selected("Home")
     w.step("keyboard tabs, switches and Close")
 
     initial = w.box(CARDS["refund"])["y"]
@@ -1445,8 +1604,11 @@ def keyboard_cases(w: Wallet):
     press("Enter")
     focus("Account and settings, JR")
     press("Tab")
-    focus("Verified person. Name Jordan Rivera. Assurance IAL2. Issued by GSA. Valid through December 2031.")
-    for name in ["passport", "license", "family", "veteran", "employee", "refund"]:
+    focus("All messages, 2 new")
+    for start in ("Utah DWS.", "Social Security.", "Jordan Rivera.", "Forms and requests."):
+        press("Tab")
+        w.expect(f"focus on {start}", page.evaluate("document.activeElement.ariaLabel").startswith(start), True)
+    for name in ["family", "refund"]:
         press("Tab")
         w.expect(f"focus on {name}", page.evaluate("document.activeElement.ariaLabel").startswith(CARDS[name]), True)
     w.expect("Tab keeps the cards in the pocket", w.box(CARDS["refund"])["y"], initial)
@@ -1492,8 +1654,9 @@ def keyboard_cases(w: Wallet):
                 return
         focus(label)
 
-    tab_to("Wallet")
-    press("ArrowRight")
+    tab_to("Home")
+    for _ in range(3):
+        press("ArrowRight")
     selected("Records")
     tab_to("Social Security")
     press("Enter")
@@ -1524,11 +1687,10 @@ def keyboard_cases(w: Wallet):
     for _ in range(2):
         press("Shift+Tab")
     focus("Records")
-    press("ArrowRight")
-    selected("Share")
-    press("Tab")
-    focus(review)
-    press("Tab")
+    press("ArrowLeft")
+    selected("Forms")
+    for _ in range(3):
+        press("Tab")
     focus(IRS_REQUEST)
     press("Enter")
     tab_to("2025")
@@ -1548,7 +1710,7 @@ def keyboard_cases(w: Wallet):
     w.see("Your receipt is in Activity.")
     tab_to("Done")
     press("Enter")
-    w.expect("focus returns to the request list", page.evaluate("document.activeElement.id"), "panel-Share")
+    w.expect("focus returns to the request list", page.evaluate("document.activeElement.id"), "panel-Forms")
     w.step("read, choose a file and approve by keyboard")
 
 
@@ -1755,7 +1917,7 @@ def web_share(w: Wallet):
         record_tab(w, "Activity")
         w.expect("a failed share is not logged", page.get_by_text("Exported", exact=True).count(), 3)
         w.expect("no receipt after a share sheet", page.get_by_role("button", name="See details").count(), 0)
-        record_tab(w, "Share")
+        record_tab(w, "Forms")
         w.expect("exports leave the IRS request open", w.held(IRS_REQUEST), True)
         w.step("share files, cancel and retry")
         record_tab(w, "Records")
@@ -1785,8 +1947,7 @@ def choose_casey(w: Wallet):
 
 
 def record_tab(w: Wallet, name):
-    w.page.get_by_role("tab", name=name, exact=True).click()
-    w.page.wait_for_timeout(100)
+    w.section(name)
 
 
 def pulls(w: Wallet):
@@ -1797,7 +1958,7 @@ def pulls(w: Wallet):
         w.start(664)
         for person, total in (("Jordan", 28), ("Casey", 13)):
             if person == "Casey":
-                record_tab(w, "Wallet")
+                record_tab(w, "Home")
                 choose_casey(w)
             record_tab(w, "Records")
             w.see(f"Agencies · {total}")
@@ -1864,9 +2025,9 @@ def pulls(w: Wallet):
             w.expect("all pulls recorded once", page.get_by_text("Pulled", exact=True).count(), total)
             w.expect("exports in Activity", page.get_by_text("Exported", exact=True).count(), total + (10 if person == "Jordan" else 4))
             w.expect("no new sharing", page.get_by_role("button", name="End sharing with").count(), 1)
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             w.tap_label("Account and settings")
-            w.tap("Start this wallet over")
+            w.tap("Start over")
             record_tab(w, "Records")
             w.see("Documents · 0")
             record_tab(w, "Activity")
@@ -1935,11 +2096,11 @@ def approvals(w: Wallet):
         for person in ("Jordan", "Casey"):
             jordan = person == "Jordan"
             if not jordan:
-                record_tab(w, "Wallet")
+                record_tab(w, "Home")
                 choose_casey(w)
-            record_tab(w, "Share")
+            record_tab(w, "Forms")
             inbox = page.get_by_role("tabpanel").get_by_role("button").evaluate_all("items => items.map(item => item.ariaLabel)")
-            w.expect("IRS first in the inbox", [label for label in inbox if not label.startswith("Utah Medicaid review")][0], IRS_REQUEST)
+            w.expect("IRS first in the inbox", [label for label in inbox if not label.startswith(("Apply for", "Replace a"))][0], IRS_REQUEST)
             w.tap_label(IRS_REQUEST)
             w.see("IRS request")
             w.see("From Social Security")
@@ -1976,7 +2137,7 @@ def approvals(w: Wallet):
             w.tap_label("End sharing SSA to IRS", wait=420)
             w.see("Updates ended today")
             w.step(f"{person} ends requested SSA updates")
-            record_tab(w, "Share")
+            record_tab(w, "Forms")
             requests = [
                 ("Department of Education. Name from Social Security", "SSA"),
                 ("Department of Education. Income from the IRS", "IRS"),
@@ -2026,9 +2187,9 @@ def exceptions(w: Wallet):
         for person in ("Jordan", "Casey"):
             jordan = person == "Jordan"
             if not jordan:
-                record_tab(w, "Wallet")
+                record_tab(w, "Home")
                 choose_casey(w)
-            record_tab(w, "Share")
+            record_tab(w, "Forms")
             w.tap_label(IRS_REQUEST)
             w.tap("Decline")
             w.expect("decline clears the IRS request", w.held(IRS_REQUEST), False)
@@ -2062,7 +2223,7 @@ def exceptions(w: Wallet):
             w.see(wrong)
             w.see(f"Your passport shows {right}")
             leave_file(w)
-            record_tab(w, "Share")
+            record_tab(w, "Forms")
             w.tap("Birth date from your passport")
             w.see(right)
             approve_record(w, "Approve once", result="In review")
@@ -2118,7 +2279,7 @@ def mismatch_cases(w: Wallet):
             open_file(w, "Internal Revenue Service")
             w.see(old)
             leave_file(w)
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             w.tap(label)
             w.see(current)
             w.see(old)
@@ -2183,24 +2344,24 @@ def mismatch_cases(w: Wallet):
             open_file(w, "Veterans Affairs" if jordan else "Department of Education")
             w.see(current)
             leave_file(w)
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             w.expect("ending future updates keeps the correction", w.held(label), False)
-            w.tap_label("Verified person. Name")
+            w.person()
             w.see(old)
             w.tap_label("Back")
             record_tab(w, "Records")
             open_file(w, "State DMV")
             leave_file(w)
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             w.in_view("Dates differ", one_line=True)
             w.tap("Dates differ")
             w.see("Your passport shows")
             w.tap_label("Back")
-            record_tab(w, "Share")
+            record_tab(w, "Forms")
             w.tap("Birth date from your passport")
             approve_record(w, "Approve once", result="In review")
             w.tap("Done")
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             w.in_view("Date in review", one_line=True)
             w.tap("Date in review")
             w.see("Correction in review")
@@ -2208,18 +2369,18 @@ def mismatch_cases(w: Wallet):
             w.expect("only an export action", w.held("Approve once"), False)
             w.tap_label("Back")
             w.tap_label("Account and settings")
-            w.tap("Start this wallet over")
+            w.tap("Start over")
             w.see(label)
             record_tab(w, "Records")
             w.see("Documents · 0")
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             w.step(f"{person} compares and fixes two files")
     finally:
         page.emulate_media(reduced_motion="no-preference")
 
 
 def confirm_home(w: Wallet, new):
-    w.tap_label("Verified person. Name")
+    w.person()
     w.tap("Change your current address")
     w.tap(new)
     w.tap("Send the letter")
@@ -2246,7 +2407,7 @@ def update_cases(w: Wallet):
             record_tab(w, "Records")
             open_file(w, "U.S. Postal Service")
             leave_file(w)
-            record_tab(w, "Share")
+            record_tab(w, "Forms")
             for request in ([IRS_ADDRESS, VA_ADDRESS] if jordan else [IRS_ADDRESS]):
                 w.tap_label(request, exact=True)
                 w.tap_label("Ongoing", exact=True)
@@ -2266,14 +2427,15 @@ def update_cases(w: Wallet):
                 w.see("Updates only to VA")
                 w.tap("Back to your copy")
                 leave_file(w)
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             confirm_home(w, first)
             w.see(f"{recipient} will also get this address")
             w.tap_label("Close")
+            w.go_back("login")
             w.tap_label("Back")
             record_tab(w, "Activity")
             w.expect("confirming a move alone sends nothing", page.get_by_text("Automatic update ·").count(), 0)
-            record_tab(w, "Share")
+            record_tab(w, "Forms")
             w.tap("Confirmed address for mail forwarding")
             approve_record(w, "Approve once", 2)
             w.see("Approved address update")
@@ -2286,12 +2448,11 @@ def update_cases(w: Wallet):
             if jordan:
                 w.expect("no update to the IRS", page.get_by_text("USPS update to IRS").count(), 0)
             w.tap_label(f"End sharing USPS to {recipient}", wait=420)
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             confirm_home(w, second)
             w.see("Only USPS gets this address")
             w.tap("Approve once", wait=70)
             w.tap_label("Close", wait=45)
-            w.tap_label("Back", wait=45)
             page.clock.fast_forward(2100)
             record_tab(w, "Activity")
             w.expect("closing keeps approval", page.get_by_text("Wallet to USPS", exact=True).count(), 2)
@@ -2309,36 +2470,36 @@ def update_cases(w: Wallet):
                 open_file(w, "Internal Revenue Service")
                 w.see("68 Elkstone Dr, Ogden, UT 84403")
                 leave_file(w)
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             w.step(f"{person} updates and stops forwarding")
             w.tap_label("Account and settings")
-            w.tap("Start this wallet over")
-            record_tab(w, "Share")
+            w.tap("Start over")
+            record_tab(w, "Forms")
             w.tap_label(IRS_REQUEST)
             w.tap_label("Ongoing", exact=True)
             w.tap("Approve updates", wait=55)
             w.tap_label("Close", wait=45)
             w.expect("no second decision in flight", w.held(IRS_REQUEST), False)
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             w.tap_label("Account and settings", wait=45)
-            w.tap("Start this wallet over", wait=45)
+            w.tap("Start over", wait=45)
             page.clock.fast_forward(2500)
             record_tab(w, "Activity")
             w.expect("no grant after reset", w.held("End sharing SSA to IRS"), False)
             w.expect("no receipt after reset", w.held("See details ·"), False)
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             w.step(f"{person} resets during an approval")
-            record_tab(w, "Share")
+            record_tab(w, "Forms")
             w.tap_label(IRS_ADDRESS)
             w.tap_label("Ongoing", exact=True)
             approve_record(w, "Approve updates")
             w.tap("Done")
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             confirm_home(w, first)
             w.tap("Approve once", wait=50)
             w.tap_label("Close", wait=50)
-            w.tap_label("Back", wait=50)
-            record_tab(w, "Activity")
+            # Quickly, so the approval ends while the order is still on its way.
+            page.locator("#tab-Activity").click()
             w.tap_label("End sharing USPS to IRS", wait=100)
             page.clock.fast_forward(2300)
             w.expect("the new order reached USPS", page.get_by_text("Wallet to USPS", exact=True).count(), 1)
@@ -2347,7 +2508,7 @@ def update_cases(w: Wallet):
             open_file(w, "Internal Revenue Service")
             w.expect("revoked address was never received", first in pdf_text(download(w)), False)
             leave_file(w)
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             w.step(f"{person} ends updates before delivery")
     finally:
         page.emulate_media(reduced_motion="no-preference")
@@ -2366,7 +2527,7 @@ def earnings_year(w: Wallet):
             name = "Jordan Rivera" if jordan else "Casey Morgan"
             amounts = {"2024": "$69,560" if jordan else "$42,180", "2023": "$61,300" if jordan else "$38,460"}
             for year, amount in amounts.items():
-                record_tab(w, "Share")
+                record_tab(w, "Forms")
                 w.tap_label(IRS_REQUEST)
                 w.expect("starts with the latest year", page.get_by_role("radio", name="2025", checked=True).count(), 1)
                 w.tap_label(year, exact=True)
@@ -2387,9 +2548,9 @@ def earnings_year(w: Wallet):
                 w.expect("most recent year withheld", page.get_by_text("2025 earnings").count(), 0)
                 w.expect("other year withheld", page.get_by_text(("2024" if year == "2023" else "2023") + " earnings").count(), 0)
                 w.step(f"{person} approves only {year}")
-                record_tab(w, "Wallet")
+                record_tab(w, "Home")
                 w.tap_label("Account and settings")
-                w.tap("Start this wallet over")
+                w.tap("Start over")
     finally:
         page.emulate_media(reduced_motion="no-preference")
 
@@ -2409,14 +2570,14 @@ def family_scope(w: Wallet):
             record_tab(w, "Records")
             open_file(w, "Social Security")
             leave_file(w)
-            record_tab(w, "Share")
+            record_tab(w, "Forms")
             w.tap_label(IRS_REQUEST)
             if jordan:
                 w.tap_label("Share Family link")
             w.tap_label("Ongoing", exact=True)
             approve_record(w, "Approve updates")
             w.tap("Done")
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             w.tap("Add a credential or relationship")
             w.tap("A child")
             w.tap("Agree and check records", wait=55)
@@ -2438,7 +2599,7 @@ def family_scope(w: Wallet):
             w.see(family)
             w.expect("updated PDF has the new family", child in pdf_text(download(w)), True)
             w.tap_label("Back")
-            record_tab(w, "Share")
+            record_tab(w, "Forms")
             w.tap_label("Internal Revenue Service. New review of your Social Security record")
             w.expect("family is still opt-in", page.get_by_role("switch", name="Share Family link", checked=False).count(), 1)
             w.tap_label("Share Family link")
@@ -2455,7 +2616,7 @@ def family_scope(w: Wallet):
             w.tap("Undo")
             w.expect("only the new scope is active", page.get_by_role("button", name="End sharing SSA to IRS").count(), 1)
             w.tap_label("End sharing SSA to IRS", wait=420)
-            record_tab(w, "Wallet")
+            record_tab(w, "Home")
             w.step(f"{person} chooses a new family link")
     finally:
         page.emulate_media(reduced_motion="no-preference")
@@ -2484,21 +2645,30 @@ CAMERA_SPY = r"""
 """
 
 
+def open_clip(w: Wallet, app):
+    """The first hand-off offers Login’s App Clip over the app that asked. It asks for no face, because a clip can’t."""
+    card = w.shell.get_by_role("dialog", name="Login App Clip")
+    expect(card).to_contain_text(f"Check your ID once for {app}")
+    w.expect("no face check before there is a passkey", w.page.get_by_label("Face ID", exact=True).count(), 0)
+    card.get_by_role("button", name="Open", exact=True).click()
+    w.page.opened("login")
+
+
 def sign_in(w: Wallet):
     page = w.page
+    w.app("irs")
     w.see("Sign in to your account")
-    if page.get_by_text("Hold either button to choose a person").count():
-        page.get_by_role("button", name="Sign in", exact=True).click()
-        page.get_by_text("Hold either button to choose a person").wait_for(state="detached")
     w.expect("no tax data before sign-in", page.get_by_text("Account balance", exact=True).count(), 0)
     w.expect("no cards before proof", w.order(), [])
     w.expect("no tabs before proof", page.get_by_role("tab").count(), 0)
     w.tap_label("Continue with Login.gov")
+    open_clip(w, "the IRS")
     w.see("Verify your identity")
 
 
 def account_home(w: Wallet, name):
     page = w.page
+    page.opened("irs")
     w.see("Welcome, " + name)
     w.see("Account Home")
     w.see("Total amount owed")
@@ -2506,7 +2676,7 @@ def account_home(w: Wallet, name):
     w.see("$640.00" if name == "Casey Morgan" else "$1,284.00")
     w.expect("no questions before IRS account", w.held("Use Utah digital identity"), False)
     w.expect("sign out available", w.held("Sign out"), True)
-    w.expect("wallet tabs stay inside Login.gov", page.get_by_role("tab").count(), 0)
+    w.expect("wallet tabs stay inside Login", page.get_by_role("tab").count(), 0)
     w.expect("no name in link", name.split()[0] in page.url, False)
 
 
@@ -2514,12 +2684,13 @@ def open_wallet(w: Wallet, name):
     account_home(w, name)
     w.step(f"{name} at the IRS", 650)
     w.tap("Login app")
-    w.see("Verified person")
-    w.see("Add a credential or relationship")
+    w.page.opened("login")
+    w.landed()
+    w.see("Sign in to the IRS")
     w.step("wallet after verification", 1800)
     w.expect("return to Wallet", w.at(""), True)
     w.expect("one wallet navigation after verification", w.page.locator('[role="tablist"]').count(), 1)
-    cards = ["passport", "license", "cac", "refund"] if name == "Casey Morgan" else ["passport", "license", "family", "veteran", "employee", "refund"]
+    cards = ["passport", "license", "cac"] if name == "Casey Morgan" else ["passport", "license", "veteran", "employee"]
     w.expect("right wallet unlocked", w.order(), cards)
     w.see(name)
 
@@ -2532,7 +2703,7 @@ def prove_utah(w: Wallet, height=844, review=False):
     w.step("IRS sign-in", 500)
     sign_in(w)
     w.see("No selfie or photo of your ID.")
-    w.see("We ask only for what this sign-in needs.")
+    w.see("This phone saves a passkey, so next time it’s just Face ID.")
     w.in_view("Other ways to verify")
     w.step("unverified in Utah", 700)
     w.tap("Use Utah digital identity")
@@ -2588,12 +2759,13 @@ def irs(w: Wallet):
     w.tap("Activity")
     w.see("Verified name, IAL2 and IRS account link")
     w.expect("one Activity panel after verification", page.locator("#panel-Activity").count(), 1)
-    w.expect("one IRS session", page.get_by_text("IRS online account", exact=True).count(), 1)
+    w.expect("one IRS session", page.get_by_text("Signed in", exact=True).count(), 1)
     w.expect("no ongoing share", w.held("End sharing with IRS online account"), False)
     w.expect("session can be ended", w.held("End session at IRS"), True)
-    w.tap("Share")
+    w.see("Passkey saved")
+    w.section("Forms")
     w.expect("no pending IRS request", w.held("IRS online account. Asks"), False)
-    w.tap("Wallet")
+    w.home()
     w.step("IRS sign-in recorded")
 
 
@@ -2605,7 +2777,7 @@ def utah(w: Wallet):
     w.see("Utah issued this license. Only Utah can replace or revoke it. Your Utah digital identity stays in your phone’s wallet.")
     w.step("the license names its issuer", 300)
     w.tap_label("Back")
-    w.tap_label("Verified person. Name Jordan Rivera")
+    w.person()
     w.see("Utah’s signature checked · no selfie")
     w.step("the verified card says how", 300)
     w.tap_label("Back")
@@ -2613,15 +2785,15 @@ def utah(w: Wallet):
     w.tap("Start unverified")
     sign_in(w)
     w.tap_label("Account and settings")
-    w.tap("Open an already verified wallet")
-    w.see("Verified person")
+    w.tap("Skip to already verified")
+    w.landed()
     w.expect("preset has no proof prompt", w.held("IRS online account"), False)
     w.step("return to a verified start", 900)
     for change, expected in [
         ("SubtleCrypto.prototype.verify = async () => false", "didn’t pass the check"),
         ("Object.defineProperty(crypto, 'subtle', {value: undefined})", "can’t check the signature"),
     ]:
-        page.goto(w.url)
+        page.goto(w.url + "?start=first")
         sign_in(w)
         page.evaluate(change)
         w.tap("Use Utah digital identity")
@@ -2632,7 +2804,7 @@ def utah(w: Wallet):
         w.see("Other ways to verify")
         w.expect("failed proof stays empty", w.order(), [])
         w.step("signature failure returns to choices")
-    page.goto(w.url)
+    page.goto(w.url + "?start=first")
     sign_in(w)
     w.tap("Use Utah digital identity")
     w.tap("Share with Login.gov")
@@ -2661,11 +2833,8 @@ def hand_over(w: Wallet, height=844, keyboard=False):
         w.key_button("Add to Login.gov")
     else:
         w.tap_label("Add to Login.gov", exact=True)
-    w.see("Hold to choose a person")
-    page.get_by_label("Face ID", exact=True).wait_for()
-    page.get_by_label("Face ID passed", exact=True).wait_for()
+    open_clip(w, "Trump Accounts")
     w.see("Use Treasury’s ID check")
-    page.get_by_label("Face ID passed", exact=True).wait_for(state="detached")
     w.expect("still unverified at Login.gov", w.order(), [])
 
 
@@ -2684,7 +2853,7 @@ def agree(w: Wallet):
 def trump(w: Wallet):
     """A parent who claimed a Trump Account in Treasury's app adds it to Login.gov and is verified on that check."""
     page = w.page
-    jordan = ["passport", "license", "family", "veteran", "employee", "refund"]
+    jordan = ["family", "refund"]
     for height in (844, 664):
         page.set_viewport_size({"width": 390, "height": height})
         page.goto(w.url + "?start=trump")
@@ -2732,20 +2901,19 @@ def trump(w: Wallet):
             w.in_view("Treasury’s check counted. No second ID check.", one_line=True)
         else:
             w.see("Treasury’s check counted. No second ID check.")
-        w.in_view("Open your wallet")
+        w.in_view("Open America")
         w.expect("the result is its own screen", w.at("/vouch-done"), True)
         for agency in ("IRS", "Social Security", "Veterans Affairs", "State Department"):
             expect(page.get_by_text(agency, exact=True).locator("visible=true")).to_have_count(1)
         w.step(f"verified on Treasury’s check, {height}", 1500)
 
-        w.tap("Open your wallet")
+        w.tap("Open America")
         w.see("Add a credential or relationship")
         w.expect("return to Wallet", w.at(""), True)
         w.expect("one wallet navigation after verification", page.locator('[role="tablist"]').count(), 1)
+        page.wait_for_timeout(1500)
         w.expect("the wallet a verified Jordan has", w.order(), jordan)
         w.expect("no IRS page for someone who came to add an account", page.get_by_text("Welcome, Jordan Rivera").count(), 0)
-        if height == 844:
-            w.see("11 cards · 4 held for your children")
         w.step(f"wallet after Treasury’s check, {height}", 1800)
 
     w.card("family")
@@ -2761,16 +2929,19 @@ def trump(w: Wallet):
     w.tap_label("Back")
     w.tap("Activity")
     activity = page.get_by_role("tabpanel", name="Activity")
+    expect(activity.get_by_text("Mia’s account, claimed there and added here", exact=True)).to_have_count(1)
+    w.app("login")
+    w.tap("Activity")
+    activity = page.get_by_role("tabpanel", name="Activity")
     expect(activity.get_by_text("Identity verified", exact=True)).to_have_count(1)
     expect(activity.get_by_text("Trump Accounts ID check · Treasury’s signature checked", exact=True)).to_have_count(1)
-    expect(activity.get_by_text("Mia’s account, claimed there and added here", exact=True)).to_have_count(1)
     w.expect("no IRS session before any sign-in", activity.get_by_text("IRS online account", exact=True).count(), 0)
     w.expect("the hand-off is not an ongoing share", w.held("End sharing with Trump Accounts"), False)
     w.step("Treasury’s check in Activity", 500)
-    w.tap("Share")
+    w.section("Forms")
     w.expect("the claim is not asked for again", w.held("Trump Accounts. Asks who can manage Mia’s account."), False)
-    w.tap("Wallet")
-    w.tap_label("Verified person. Name Jordan Rivera")
+    w.home()
+    w.person()
     w.see("Trump Accounts ID check")
     w.see("Signed by Treasury · no second ID check")
     w.step("the verified card says Treasury checked", 300)
@@ -2778,8 +2949,9 @@ def trump(w: Wallet):
     w.tap_label("Account and settings")
     w.see("Now: Trump Account claimed")
     w.tap("Start unverified")
-    w.see("Mia’s account is claimed")
-    w.expect("starting unverified returns to Treasury’s app", w.order(), [])
+    w.app("america")
+    w.see("Messages, benefits and forms from every agency, in one place.")
+    w.expect("starting unverified in Login signs America out too", w.order(), [])
 
     # The same verified account signs in at the IRS, and the IRS asks for no ID.
     hand_over(w, keyboard=True)
@@ -2793,14 +2965,14 @@ def trump(w: Wallet):
     account_home(w, "Jordan Rivera")
     w.expect("no ID check at the IRS", page.get_by_text("Verify your identity").count(), 0)
     w.expect("Treasury’s check is not offered twice", page.get_by_text("Use Treasury’s ID check").count(), 0)
-    w.see("Signed in to IRS just now. Was this you?")
+    w.banner("Was this you?").wait_for()
     w.step("signed in at the IRS on Treasury’s check", 600)
-    w.tap_label("Login.gov now Signed in to IRS just now. Was this you?")
+    w.banner("Login now Signed in to IRS just now. Was this you?").click()
     w.tap("Yes, it was me")
     account_home(w, "Jordan Rivera")
     w.tap("View sign-in activity")
     w.see("You confirmed this sign-in")
-    w.expect("one IRS session", page.get_by_text("IRS online account", exact=True).count(), 1)
+    w.expect("one IRS session", page.get_by_text("Signed in", exact=True).count(), 1)
 
     # Another way stays open, and it ends in the wallet with the account, not at the IRS.
     hand_over(w, 664)
@@ -2808,21 +2980,24 @@ def trump(w: Wallet):
     w.see("Other ways to verify")
     w.expect("the partner is still Trump Accounts", page.get_by_role("img", name="Trump Accounts", exact=True).locator("visible=true").count(), 1)
     w.tap("State ID card")
-    w.see("Once verified, the account you claimed is added to your wallet.")
+    w.see("Once verified, the account you claimed is added to America.")
     w.expect("no IRS sign-in is promised", page.get_by_text("to sign in to the IRS").count(), 0)
     w.tap("Use state ID")
     w.see("Identity verified")
-    w.see("Opening your wallet")
+    w.see("Opening America")
     w.step("verified another way from Trump Accounts", 350)
     w.see("Add a credential or relationship")
     w.expect("another way ends in the wallet", w.order(), jordan)
     w.expect("another way opens no IRS session", page.get_by_text("Welcome, Jordan Rivera").count(), 0)
     w.tap("Activity")
     activity = page.get_by_role("tabpanel", name="Activity")
-    expect(activity.get_by_text("State ID card", exact=True)).to_have_count(1)
     expect(activity.get_by_text("Mia’s account, claimed there and added here", exact=True)).to_have_count(1)
+    w.app("login")
+    w.tap("Activity")
+    activity = page.get_by_role("tabpanel", name="Activity")
+    expect(activity.get_by_text("State ID card", exact=True)).to_have_count(1)
     w.expect("Treasury’s check is not claimed when another way was used", activity.get_by_text("Trump Accounts ID check · Treasury’s signature checked").count(), 0)
-    w.tap("Wallet")
+    w.home()
 
     # A statement that fails its check verifies nobody, and the usual ways stay open.
     for change, expected in [
@@ -2860,7 +3035,7 @@ def trump(w: Wallet):
     try:
         hand_over(w)
         agree(w)
-        w.tap("Open your wallet")
+        w.tap("Open America")
         w.see("Add a credential or relationship")
         w.expect("the same wallet with motion reduced", w.order(), jordan)
         w.step("Treasury’s check with motion reduced", 600)
@@ -2894,37 +3069,33 @@ def sessions(w: Wallet):
             account_home(w, name)
             w.expect("no camera", page.evaluate("__camera.calls"), 0)
             w.expect("no repeated questions", w.held("Share with Login.gov"), False)
-            w.see("Signed in to IRS just now. Was this you?")
+            w.banner("Was this you?").wait_for()
             w.step("Login.gov sign-in notification", 550)
-            header_buttons = [page.get_by_role("button", name=label, exact=True) for label in ["Sign out", "Login app"]]
-            for button in header_buttons:
-                expect(button).to_be_disabled()
             if answer == "End session":
+                dismiss = w.shell.get_by_role("button", name="Dismiss notification")
                 if casey:
-                    dismiss = page.get_by_role("button", name="Dismiss notification")
                     dismiss.focus()
                     page.clock.fast_forward(12000)
                     expect(dismiss).to_be_focused()
-                activate("Dismiss notification")
-                for button in header_buttons:
-                    expect(button).to_be_enabled()
+                    page.keyboard.press("Enter")
+                else:
+                    dismiss.click()
+                expect(dismiss).to_have_count(0)
                 w.tap("View sign-in activity")
                 w.see("Waiting for your confirmation")
                 activate("Review sign-in")
                 w.see("No, sign them out")
                 w.tap_label("Close")
-                w.tap("Login app")
                 w.tap("Activity")
                 activate("End session at IRS")
                 w.see("Ended in Activity")
                 w.expect("session sign-out has no undo", w.held("Undo"), False)
                 w.expect("no open session", w.held("End session at IRS"), False)
-                w.expect("four distinct sign-ins", page.get_by_text("IRS online account", exact=True).count(), 4)
                 w.step("IRS session ended later")
                 w.tap("Open IRS")
                 w.see("You’re signed out")
                 continue
-            activate("Login.gov now Signed in to IRS just now. Was this you?")
+            w.banner("Was this you?").click()
             w.see("Was this you?")
             w.in_view("Yes, it was me")
             w.in_view("No, sign them out")
@@ -2932,7 +3103,7 @@ def sessions(w: Wallet):
             activate(answer)
             if answer.startswith("Yes"):
                 account_home(w, name)
-                w.expect("notification dismissed", w.held("Signed in to IRS just now."), False)
+                w.expect("notification dismissed", w.banner("Was this you?").count(), 0)
                 w.tap("View sign-in activity")
                 w.see("You confirmed this sign-in")
                 w.step("confirmed session in Activity")
@@ -2950,9 +3121,9 @@ def sessions(w: Wallet):
                 w.tap("Open IRS")
                 w.see("We signed them out")
         activate("Continue with Login.gov")
-        w.see("Signed in to IRS just now. Was this you?")
+        w.banner("Was this you?").wait_for()
         page.clock.fast_forward(12000)
-        w.expect("idle notification clears", w.held("Signed in to IRS just now."), False)
+        w.expect("idle notification clears", w.banner("Was this you?").count(), 0)
         w.tap("View sign-in activity")
         w.see("Waiting for your confirmation")
         activate("Review sign-in")
@@ -2961,7 +3132,7 @@ def sessions(w: Wallet):
         w.step("expired banner leaves the sign-in in Activity")
         w.tap("Login app")
         w.tap_label("Account and settings")
-        w.tap("Start this wallet over")
+        w.tap("Start over")
         w.tap("Activity")
         w.expect("starting over clears sign-ins", w.held("Open IRS"), False)
         w.step("sessions cleared on reset")
@@ -2990,7 +3161,7 @@ def prove_casey(w: Wallet):
 def alternatives(w: Wallet):
     page = w.page
     page.set_viewport_size({"width": 390, "height": 664})
-    page.goto(w.url)
+    page.goto(w.url + "?start=first")
     sign_in(w)
     w.tap_label("Account and settings")
     w.tap("Casey Morgan")
@@ -3041,9 +3212,9 @@ def alternatives(w: Wallet):
             activity = page.get_by_role("tabpanel", name="Activity")
             expect(activity.get_by_text("Identity verified", exact=True)).to_have_count(1)
             expect(activity.get_by_text(title, exact=True)).to_have_count(1)
-            w.tap("Wallet")
+            w.home()
             if title == "Without an SSN":
-                w.tap_label(f"Verified person. Name {name}")
+                w.person()
                 w.see("Confirmed in agency review")
                 w.expect("no SSN match implied", page.get_by_text("Matches Social Security").count(), 0)
                 w.tap_label("Back")
@@ -3052,8 +3223,7 @@ def alternatives(w: Wallet):
 
 def at_checkpoint(w: Wallet, name, born):
     page = w.page
-    w.tap("Share")
-    w.tap("TSA checkpoint")
+    w.open("TSA checkpoint")
     w.in_view("Share a verified identity")
     w.in_view("Always carry an acceptable physical ID.")
     w.expect("QR starts selected", page.get_by_role("radio", name="QR code", checked=True).count(), 1)
@@ -3091,14 +3261,14 @@ def at_checkpoint(w: Wallet, name, born):
         w.tap("Done")
         w.expect("reader Done returns to checkpoint", w.at("/checkpoint"), True)
     w.tap_label("Back")
-    w.expect("checkpoint returns to Share", w.at("/share"), True)
+    w.expect("checkpoint returns to Show", w.at("/show"), True)
     w.tap("Activity")
     for method in ["QR", "Tap"]:
         expect(page.get_by_text(f"{method} · one check, today", exact=True)).to_have_count(1)
     w.expect("two presentations in personal history", page.get_by_role("tabpanel", name="Activity").get_by_text("TSA checkpoint", exact=True).count(), 2)
     w.expect("no ongoing checkpoint access", w.held("End sharing with TSA checkpoint"), False)
     w.step("no retained checkpoint access")
-    w.tap("Wallet")
+    w.home()
 
 
 def checkpoint(w: Wallet):
@@ -3120,8 +3290,7 @@ def border(w: Wallet):
             prove_casey(w)
         else:
             prove_utah(w, 664)
-        w.tap("Share")
-        w.tap("Coming home")
+        w.open("Coming home")
         w.see("Mobile Passport Control")
         w.in_view("before you land")
         w.in_view("Bring your physical passport")
@@ -3133,10 +3302,10 @@ def border(w: Wallet):
         w.tap("Compare photos")
         w.see("Send declaration")
         w.tap_label("Close")
-        w.expect("unfinished arrival returns to Share", w.at("/share"), True)
+        w.expect("unfinished arrival returns to Show", w.at("/show"), True)
         w.tap("Activity")
         w.expect("no receipt on close", page.get_by_text("Mobile Passport Control · one arrival, today").count(), 0)
-        w.tap("Wallet")
+        w.home()
         w.card("passport")
         w.tap("Coming home")
         w.tap("Compare photos")
@@ -3166,8 +3335,7 @@ def border(w: Wallet):
         w.expect("no second declaration from the passport", w.held("Send declaration"), False)
         w.tap("Done")
         w.tap_label("Back")
-        w.tap("Share")
-        w.tap("Coming home")
+        w.open("Coming home")
         w.see("At the airport")
         w.expect("no resubmission", w.held("Send declaration"), False)
         w.tap("Done")
@@ -3178,11 +3346,10 @@ def border(w: Wallet):
         w.expect("no purchase kept in Activity", log.get_by_text(purchase).count(), 0)
         w.expect("no ongoing access", w.held("End sharing with U.S. Customs and Border Protection"), False)
         w.step(f"{code} one arrival in Activity")
-        w.tap("Wallet")
+        w.home()
         w.tap_label("Account and settings")
-        w.tap("Start this wallet over")
-        w.tap("Share")
-        w.tap("Coming home")
+        w.tap("Start over")
+        w.open("Coming home")
         w.see("Compare photos")
         w.step(f"{code} reset clears the arrival")
 
@@ -3239,12 +3406,16 @@ def shapes(w: Wallet):
         for h in (844, 664):
             page.set_viewport_size({"width": 390, "height": h})
             page.wait_for_timeout(150)
-            check("person")
-            order = w.order()
-            for name in order:
-                check(name, "pocket")
-            w.check_strips(40 if h == 664 and len(order) == 7 else 44)
-            w.in_view("Add a credential or relationship")
+            for app, button in (("login", "Sign in to the IRS"), ("america", "Add a credential or relationship")):
+                w.app(app)
+                if app == "login":
+                    check("person")
+                order = w.order()
+                for name in order:
+                    check(name, "pocket")
+                if len(order) > 1:
+                    w.check_strips(44)
+                w.in_view(button)
 
     def copy(name):
         w.tap_label("Add to your phone’s wallet")
@@ -3255,11 +3426,13 @@ def shapes(w: Wallet):
 
     def documents(casey):
         pocket()
-        w.tap_label("Verified person. Name")
+        w.person()
         both("person")
         copy("person")
         w.tap_label("Back")
-        for name in w.order():
+        ids = w.order()
+        w.app("america")
+        for name in ids + w.order():
             w.card(name)
             both("payee" if name == "refund" else name)
             if name == "passport":
@@ -3310,6 +3483,7 @@ def shapes(w: Wallet):
             if name not in ("family", "refund"):
                 copy(name)
             w.tap_label("Back")
+        w.app("america")
         w.tap("Add a credential or relationship")
         w.tap("A card from an agency")
         w.tap("Add the pass")
@@ -3340,41 +3514,39 @@ def shapes(w: Wallet):
 
 
 def preview(w: Wallet):
+    """Each app also runs on its own, as one page whose files come from somewhere else."""
     page = w.page
-    root = w.url.split("/gsa/")[0] + "/?public-preview"
-    bundle, = (Path(BUILD) / "_expo/static/js/web").glob("entry-*.js")
-    with serve() as assets:
-        index = (Path(BUILD) / "index.html").read_text().split('<script src="./_expo/')[0] + "</body></html>"
-        index = index.replace("<head>", f'<head><base href="{assets}index.html">')
-        page.route(root, lambda route: route.fulfill(content_type="text/html", body=index))
-        page.route(assets + "assets/**", lambda route: route.fulfill(response=route.fetch(), headers={"Access-Control-Allow-Origin": "*"}))
-        try:
-            page.goto(root)
-            page.add_script_tag(content=bundle.read_text())
-            sign_in(w)
-            page.evaluate("document.fonts.ready")
-            w.tap("Use Utah digital identity")
-            w.tap("Share with Login.gov")
-            w.see("Utah’s signature verified")
-            w.tap_label("Close")
-            w.see("Verify your identity")
-            w.expect("preview stays at its original link", page.url, root)
-            w.step("inline preview with separate assets")
-        finally:
-            page.unroute(root)
-            page.unroute(assets + "assets/**")
+    root = w.url.split("/gsa/")[0] + "/?start=home"
+    for app, sees in (("login", "Sign in to the IRS"), ("america", "Forms and requests"), ("irs", "Sign in to your account")):
+        folder = Path(BUILD) / app
+        bundle, = (folder / "_expo/static/js/web").glob("entry-*.js")
+        with serve() as assets:
+            index = (folder / "index.html").read_text().split('<script src="./_expo/')[0] + "</body></html>"
+            index = index.replace("<head>", f'<head><base href="{assets}{app}/index.html">')
+            page.route(root, lambda route: route.fulfill(content_type="text/html", body=index))
+            page.route(assets + "**", lambda route: route.fulfill(response=route.fetch(), headers={"Access-Control-Allow-Origin": "*"}))
+            try:
+                page.goto(root)
+                page.add_script_tag(content=bundle.read_text())
+                w.see(sees)
+                page.evaluate("document.fonts.ready.then(() => null)")
+                w.expect("preview stays at its original link", page.url, root)
+                w.step(f"{app} on its own with separate assets", 700)
+            finally:
+                page.unroute(root)
+                page.unroute(assets + "**")
 
 
-REVIEW_ALERT = "Login.gov now Utah DWS: A review is due soon"
+REVIEW_ALERT = "America now Utah DWS: A review is due soon"
 
 
 def open_review(w: Wallet, start, height=844):
     page = w.page
     page.set_viewport_size({"width": 390, "height": height})
     page.goto(w.url + "?start=" + start)
-    w.see("Verified person")
+    w.landed()
     page.evaluate("document.fonts.ready")
-    w.expect("the wallet opens with Jordan’s cards", w.order(), ["passport", "license", "family", "veteran", "employee", "refund"])
+    w.expect("America opens with Jordan’s cards", w.order(), ["family", "refund"])
     w.see("Utah DWS: A review is due soon")
     w.step("Login.gov review notification", 600)
     w.tap_label(REVIEW_ALERT, wait=400)
@@ -3438,7 +3610,7 @@ def review_approve(w: Wallet):
     w.tap_label("Close")
     w.expect("closing leaves the review open", w.at(""), True)
     w.expect("no coverage card yet", w.held(CARDS["medicaid"]), False)
-    w.tap("Share")
+    w.section("Benefits", 500)
     w.see("Due December 31, 2026. Review and approve.")
     w.tap("Utah Medicaid review")
     w.tap("Approve and renew", wait=50)
@@ -3473,10 +3645,9 @@ def review_approve(w: Wallet):
     w.see("Complete · through July 31, 2027")
     w.expect("SNAP is not offered twice", w.held("Use this for SNAP too"), False)
     w.tap("Done", wait=900)
-    w.tap("Wallet")
-    w.expect("the coverage card is last in the pocket", w.order(), ["passport", "license", "family", "veteran", "employee", "refund", "medicaid"])
+    w.home()
+    w.expect("the coverage card is last in the pocket", w.order(), ["family", "refund", "medicaid"])
     w.expect("the card says renewed", w.held("Utah Medicaid, DWS · Renewed"), True)
-    w.see("11 cards · 3 held for your children")
     w.step("coverage card in the wallet", 1800)
     page.set_viewport_size({"width": 390, "height": 664})
     page.wait_for_timeout(500)
@@ -3488,24 +3659,24 @@ def review_approve(w: Wallet):
     page.set_viewport_size({"width": 390, "height": 844})
     review_log(w, "Identity, household, address, income, other coverage", snap=1)
     w.step("the review in Activity", 500)
-    w.tap("Share")
+    w.section("Benefits", 500)
     w.see("Renewed through December 31, 2027.")
     w.expect("no review left to answer", w.held("Utah Medicaid review."), False)
-    w.expect("nothing waiting on the Share tab", page.get_by_test_id("waiting").count(), 0)
-    w.tap("Wallet")
+    w.expect("nothing waiting on the Benefits tab", page.get_by_test_id("waiting").count(), 0)
+    w.home()
     w.tap_label("Account and settings")
-    w.tap("Start this wallet over")
-    w.see("Verified person")
+    w.tap("Start over")
+    w.landed()
     w.see("Utah DWS: A review is due soon")
-    w.expect("starting over removes the coverage card", w.order(), ["passport", "license", "family", "veteran", "employee", "refund"])
+    w.expect("starting over removes the coverage card", w.order(), ["family", "refund"])
     w.tap_label("Dismiss notification")
     w.expect("a dismissed notification leaves", w.held(REVIEW_ALERT), False)
-    w.expect("the review waits on the Share tab", page.get_by_test_id("waiting").count(), 1)
+    w.expect("the review waits on the Benefits tab", page.get_by_test_id("waiting").count(), 1)
     review_log(w, None)
-    w.tap("Share")
+    w.section("Benefits", 500)
     w.see("Due December 31, 2026. Review and approve.")
     w.step("starting over restores the review", 500)
-    w.tap("Wallet")
+    w.home()
 
 
 def review_correct(w: Wallet):
@@ -3573,12 +3744,12 @@ def review_correct(w: Wallet):
     w.tap("Done", wait=900)
     w.expect("the card says in review", w.held("Utah Medicaid, DWS · In review"), True)
     review_log(w, "Identity, household, address, income, other coverage, the change you reported")
-    w.tap("Share")
+    w.section("Benefits", 500)
     w.see("DWS needs one thing by January 15, 2027.")
     w.tap("Utah Medicaid")
-    w.expect("Share opens the coverage card", w.at("/medicaid"), True)
+    w.expect("Benefits opens the coverage card", w.at("/medicaid"), True)
     w.tap("Done", wait=600)
-    w.tap("Wallet")
+    w.home()
 
 
 def review_mismatch(w: Wallet):
@@ -3610,20 +3781,20 @@ def review_mismatch(w: Wallet):
     w.tap("Done", wait=900)
     w.expect("the card says in review", w.held("Utah Medicaid, DWS · In review"), True)
     review_log(w, "Identity, household, address, income, other coverage")
-    w.tap("Wallet")
+    w.home()
     w.tap_label("Account and settings")
-    w.tap("Start this wallet over")
-    w.see("Verified person")
+    w.tap("Start over")
+    w.landed()
     w.tap_label(REVIEW_ALERT, wait=400)
     w.see("Utah wage records also list Snowbasin Resort: $2,180 paid July to September")
     w.tap_label("Close")
     w.start()
     page.wait_for_timeout(2600)
     w.expect("the plain verified start has no notification", w.held(REVIEW_ALERT), False)
-    w.expect("the review still waits on the Share tab", page.get_by_test_id("waiting").count(), 1)
+    w.expect("the review still waits on the Benefits tab", page.get_by_test_id("waiting").count(), 1)
     w.tap_label("Account and settings")
     w.tap("Start with a wage mismatch")
-    w.see("Verified person")
+    w.landed()
     w.tap_label(REVIEW_ALERT, wait=400)
     w.see("Utah wage records also list Snowbasin Resort: $2,180 paid July to September")
     w.tap_label("Close")
@@ -3642,7 +3813,7 @@ def review_decline(w: Wallet):
     w.see("Nothing was shared")
     w.expect("declining shows what happens next", w.at("/renewal-declined"), True)
     for line in (
-        "Using the Login app is optional. Declining does not affect your coverage.",
+        "Using the America app is optional. Declining does not affect your coverage.",
         "We did not receive anything from Login.gov or the IRS. Your regular review still applies.",
         "This month, DWS will try to complete your review with the records it already has.",
         "If DWS can’t, it will mail you a review form. Return it by December 31, 2026.",
@@ -3653,7 +3824,7 @@ def review_decline(w: Wallet):
     page.set_viewport_size({"width": 390, "height": 844})
     w.in_view("See other ways to complete your review")
     w.tap("See other ways to complete your review")
-    w.see("Using the Login app is optional. If you don’t use it, your coverage is not affected.")
+    w.see("Using the America app is optional. If you don’t use it, your coverage is not affected.")
     w.see("1-866-435-7414 or 801-526-0950")
     w.tap("Done", wait=700)
     w.expect("Done returns to the wallet", w.at(""), True)
@@ -3661,7 +3832,7 @@ def review_decline(w: Wallet):
     review_log(w, None, declined=1)
     w.expect("the decline shares nothing", page.locator("#panel-Activity").get_by_text("Nothing shared", exact=True).count(), 1)
     w.step("the decline in Activity", 500)
-    w.tap("Share")
+    w.section("Benefits", 500)
     w.see("Declined. Due December 31, 2026.")
     w.tap("Utah Medicaid review")
     w.see("You declined earlier. You can still approve.")
@@ -3674,7 +3845,7 @@ def review_decline(w: Wallet):
     w.see("Shared one time")
     w.tap("Done", wait=900)
     review_log(w, "Identity, household, address, income, other coverage", declined=1)
-    w.tap("Wallet")
+    w.home()
 
 
 def review_another_way(w: Wallet):
@@ -3686,7 +3857,7 @@ def review_another_way(w: Wallet):
         w.expect("another way opens the DWS page", w.at("/renewal-ways"), True)
         for line in (
             "Other ways to complete your review",
-            "Using the Login app is optional. If you don’t use it, your coverage is not affected.",
+            "Using the America app is optional. If you don’t use it, your coverage is not affected.",
             "Your review is due December 31, 2026. Choose the way that works for you.",
             "jobs.utah.gov/mycase", "1-866-435-7414 or 801-526-0950", "Monday – Friday, 8 am – 5 pm", "Imaging Operations", "PO Box 143245",
             "Salt Lake City, UT 84114-3245", "1-877-313-4717 or 801-526-9500", "Any DWS Employment Center",
@@ -3702,9 +3873,9 @@ def review_another_way(w: Wallet):
         w.expect("no coverage card", w.held(CARDS["medicaid"]), False)
         review_log(w, None)
         w.expect("nothing was shared or declined", page.get_by_text("Nothing shared", exact=True).count(), 0)
-        w.tap("Share")
+        w.section("Benefits", 500)
         w.see("Due December 31, 2026. Review and approve.")
-        w.tap("Wallet")
+        w.home()
 
 
 def review_other_people(w: Wallet):
@@ -3717,22 +3888,20 @@ def review_other_people(w: Wallet):
     w.see("Casey Morgan")
     page.wait_for_timeout(2600)
     w.expect("no notification for Casey", w.held(REVIEW_ALERT), False)
-    w.expect("nothing waits on Casey’s Share tab", page.get_by_test_id("waiting").count(), 0)
-    w.expect("Casey’s cards", w.order(), ["passport", "license", "cac", "refund"])
-    w.tap("Share")
-    w.see("No reviews due")
-    w.see("A state’s benefit review appears here.")
+    w.expect("nothing waits on Casey’s Benefits tab", page.get_by_test_id("waiting").count(), 0)
+    w.expect("Casey’s cards", w.order(), ["refund"])
+    w.section("Benefits")
     w.expect("no Utah review for Casey", page.get_by_text("Utah Medicaid review", exact=True).count(), 0)
     w.step("Casey has no review due", 500)
     w.tap("Activity")
     w.expect("no review in Casey’s Activity", page.get_by_text("Utah Medicaid review", exact=True).count(), 0)
-    w.tap("Wallet")
+    w.home()
     w.tap_label("Account and settings")
-    w.tap("Start this wallet over")
-    w.see("Verified person")
-    w.tap("Share")
-    w.see("No reviews due")
-    w.tap("Wallet")
+    w.tap("Start over")
+    w.landed()
+    w.section("Benefits")
+    w.expect("still no review for Casey", page.get_by_text("Utah Medicaid review", exact=True).count(), 0)
+    w.home()
     page.goto(w.url + "?start=renewal")
     w.see("Utah DWS: A review is due soon")
     w.tap_label("Dismiss notification")
@@ -3741,9 +3910,9 @@ def review_other_people(w: Wallet):
     w.tap_label("Close")
     page.wait_for_timeout(2600)
     w.expect("switching to Casey brings no notification", w.held(REVIEW_ALERT), False)
-    w.tap("Share")
-    w.see("No reviews due")
-    w.tap("Wallet")
+    w.section("Benefits")
+    w.expect("still no review for Casey", page.get_by_text("Utah Medicaid review", exact=True).count(), 0)
+    w.home()
     w.tap_label("Account and settings")
     w.tap("Jordan Rivera")
     w.tap_label("Close")
@@ -3752,12 +3921,12 @@ def review_other_people(w: Wallet):
     prove_utah(w)
     page.wait_for_timeout(2600)
     w.expect("no notification after the IRS sign-in", w.held(REVIEW_ALERT), False)
-    w.tap("Share")
+    w.section("Benefits", 500)
     w.see("Due December 31, 2026. Review and approve.")
     w.tap("Utah Medicaid review")
     review_facts(w)
     w.tap_label("Close")
-    w.tap("Wallet")
+    w.home()
 
 
 def renewal(w: Wallet):
@@ -3773,8 +3942,7 @@ def tow(w: Wallet):
     page = w.page
     for height in (844, 664):
         w.start(height)
-        w.tap("Share")
-        w.tap("Prove you’re married")
+        w.open("Prove you’re married")
         w.see("Signed by the Utah County Clerk")
         w.see("Only the clerk can correct or withdraw it.")
         w.step("marriage record", 900)
@@ -3815,7 +3983,7 @@ def tow(w: Wallet):
     w.see("Asks if you’re married to the registered owner")
     w.step("the tow start address", 900)
     w.tap_label("Close")
-    w.see("Verified person")
+    w.landed()
     w.start()
     w.card("family")
     w.tap("Married to Alex Rivera")
@@ -3831,8 +3999,7 @@ def tow(w: Wallet):
     w.step("the declined request in Activity", 500)
     w.start()
     page.evaluate("SubtleCrypto.prototype.verify = async () => false")
-    w.tap("Share")
-    w.tap("Prove you’re married")
+    w.open("Prove you’re married")
     w.tap("Show a code")
     w.tap("See what they see")
     w.see("Signature didn’t pass")
@@ -3859,8 +4026,8 @@ def income(w: Wallet):
 
     def route_wallet(route):
         path = urlsplit(route.request.url).path.lstrip("/") or "index.html"
-        asset = (Path(BUILD) / path).resolve()
-        assert asset.is_relative_to(Path(BUILD))
+        asset = (WALLET / path).resolve()
+        assert asset.is_relative_to(WALLET)
         route.fulfill(path=asset)
 
     def route_issuer(route):
@@ -3951,7 +4118,7 @@ def income(w: Wallet):
             w.step(f"income saved {height}")
             w.tap("Done", wait=1700)
             w.expect("income added once", w.order().count("income"), 1)
-            w.check_strips(40 if height == 664 else 44)
+            w.check_strips(44)
             w.step(f"income wallet {height}")
             page.context.set_offline(True)
             presenting = True
@@ -3977,7 +4144,7 @@ def income(w: Wallet):
             w.step(f"income Activity {height}")
             presenting = False
             page.context.set_offline(False)
-            w.tap("Wallet")
+            w.home()
             w.tap("Add a credential or relationship")
             w.tap("Proof of income")
             answer("declined")
@@ -3987,26 +4154,20 @@ def income(w: Wallet):
             w.expect("decline keeps earlier card", w.order().count("income"), 1)
             w.tap("Activity")
             w.see("Nothing shared")
-            w.tap("Wallet")
+            w.home()
             w.tap("Add a credential or relationship")
             w.tap("A card from an agency")
             w.see("Add the pass")
             w.tap("Add the pass", wait=700)
             w.tap_label("Back", wait=1800)
-            w.check_strips(40 if height == 664 else 44)
-            w.tap("Share")
-            w.tap("Your phone’s wallet")
-            w.see("Your cards")
-            w.expect("no phone copy of income", page.get_by_role("button", name="Income proof").count(), 0)
-            w.tap_label("Back")
-            w.tap("Utah Medicaid review")
+            w.check_strips(44)
+            w.open("Utah Medicaid review")
             w.tap("Approve and renew")
             w.tap("See your coverage", wait=700)
             w.tap("Done", wait=500)
-            w.tap("Wallet", wait=1900)
-            w.expect("nine cards fit", len(w.order()), 9)
-            w.check_strips(40 if height == 664 else 44)
-            w.in_view("Verified person")
+            w.home(1900)
+            w.expect("five cards fit", len(w.order()), 5)
+            w.check_strips(44)
             w.step(f"income full pocket {height}")
             w.tap_label("Add a credential or relationship")
             w.tap("Proof of income")
@@ -4058,7 +4219,7 @@ def income(w: Wallet):
         icon = page.request.get(origin + "/favicon.ico")
         w.expect("the offline wallet icon loads", icon.status, 200)
         w.expect("only the icon can be reused offline", icon.headers.get("cache-control"), "private, max-age=3600")
-        w.see("Verified person")
+        w.landed()
         w.tap("Activity", wait=500)
         w.expect("activity route", urlsplit(page.url).path, "/activity")
         page.reload()
@@ -4068,7 +4229,7 @@ def income(w: Wallet):
 
 def notices(w: Wallet):
     page = w.page
-    alert = "Login.gov now IRS: An update about your refund"
+    alert = "America now IRS: An update about your refund"
 
     def switch(label):
         return w.visible(page.get_by_role("switch", name=label, exact=True))
@@ -4076,7 +4237,7 @@ def notices(w: Wallet):
     for height in (844, 664):
         page.set_viewport_size({"width": 390, "height": height})
         page.goto(w.url + "?start=notices")
-        w.see("Agencies reach you here through Login.gov.")
+        w.see("Every agency reaches you here.")
         page.get_by_text("Hold to choose a person").wait_for(state="detached")
         page.evaluate("document.fonts.ready")
         w.expect("the start lands on the inbox", w.at("/notifications"), True)
@@ -4128,30 +4289,33 @@ def notices(w: Wallet):
         w.see("State Department is not told whether you opened this.")
         w.step(f"second notification at {height}", 400)
         w.tap("See your passport", wait=700)
-        w.expect("a link to the sender’s own site opens the screen for it", w.at("/passport"), True)
-        w.tap_label("Back", wait=600)
+        w.page.opened("login")
+        w.expect("a link to the sender’s own site opens the card in Login", w.at("/passport"), True)
+        w.step(f"the passport in Login at {height}", 400)
+        w.go_back("america")
         w.tap_label("Back", wait=600)
         w.tap_label("Utah DWS. A review is due soon", wait=700)
         w.see("Utah Medicaid review")
         w.expect("the review notice opens the request", w.at("/renewal"), True)
 
     page.set_viewport_size({"width": 390, "height": 844})
-    page.goto(w.url + "?start=verified")
-    w.see("Verified person")
+    page.goto(w.url + "?start=home")
+    w.landed()
     page.get_by_text("Hold to choose a person").wait_for(state="detached")
     page.wait_for_timeout(2600)
-    w.expect("no notice arrives in another start", page.get_by_label("Login.gov now", exact=False).count(), 0)
+    w.expect("no notice arrives in another start", page.get_by_label(" now ", exact=False).count(), 0)
     w.tap_label("Account and settings", wait=500)
-    w.tap_label("Notifications, 1 new", wait=600)
+    w.tap_label("Messages, 2 new", wait=600)
     w.see("A review is due soon")
     w.expect("only the review is waiting", page.get_by_text("An update on your application").count(), 0)
     w.step("inbox in an ordinary wallet", 400)
 
     page.goto(w.url + "?start=ana-verified")
-    w.see("Verified person")
+    w.landed()
     page.get_by_text("Hold to choose a person").wait_for(state="detached")
-    w.tap_label("Account and settings", wait=500)
-    w.tap_label("Notifications", wait=600)
+    w.app("america")
+    w.see("No messages yet")
+    w.tap_label("All messages", wait=600)
     w.see("Nothing yet. When an agency you use has news for you, it shows up here.")
     w.step("empty inbox", 400)
 
@@ -4161,7 +4325,11 @@ MARKED = ("ask", "answer", "answer-no", "ask-senior", "ask-property", "ask-phone
 PEOPLE = [
     ("first", "First IRS sign-in", "", "Sign in to your account"),
     ("trump", "Trump Account claimed", "", "Mia’s account is claimed"),
-    ("verified", "Already verified", "", "Addresses differ"),
+    ("verified", "Already verified", "", "Sign in to the IRS"),
+    ("america", "First time in America", "", "Login checks who you are once."),
+    ("home", "Already signed in", "", "Addresses differ"),
+    ("forms", "Forms, already filled in", "/forms", "Apply for VA health care"),
+    ("casey-home", "Signed in, on active duty", "", "Names differ"),
     ("renewal", "Medicaid review due", "", "Utah DWS: A review is due soon"),
     ("mismatch", "Review where records disagree", "", "Utah DWS: A review is due soon"),
     ("tow", "At the tow yard", "/tow", "Cinderwash Tow Yard"),
@@ -4170,11 +4338,11 @@ PEOPLE = [
     ("return", "A tax return to confirm", "", "IRS: A return was filed in your name. Was this you?"),
     ("return-stolen", "A tax return you didn’t file", "", "IRS: A return was filed in your name. Was this you?"),
     ("records", "Records to see and share", "/records", "See what agencies keep."),
-    ("notices", "Notifications from three agencies", "/notifications", "Agencies reach you here through Login.gov."),
+    ("notices", "Messages from three agencies", "/notifications", "Every agency reaches you here."),
     ("casey", "Passport first", "", "Sign in to your account"),
-    ("casey-verified", "Name change and a military ID", "", "Names differ"),
+    ("casey-verified", "Name change and a military ID", "", "Sign in to the IRS"),
     ("ana", "No Social Security number", "", "Sign in to your account"),
-    ("ana-verified", "Verified with a taxpayer ID", "", "2 cards · last checked today"),
+    ("ana-verified", "Verified with a taxpayer ID", "", "Sign in to the IRS"),
     ("benefits", "Benefits after a life event", "/benefits", "What have you experienced?"),
     ("piv", "Add a PIV card", "/federal-read", "The card proves itself."),
     ("piv-reader", "A PIV card that needs a reader", "/federal-read", "The card proves itself."),
@@ -4208,7 +4376,8 @@ def personas(w: Wallet):
 
     def splash(start="verified"):
         page.goto(w.url + "?start=" + start)
-        w.see("Hold to choose a person")
+        if page.front() != "irs":
+            w.see("Hold to choose a person")
 
     def hold():
         box = page.get_by_role("button", name="Login.gov", exact=True).bounding_box()
@@ -4233,33 +4402,7 @@ def personas(w: Wallet):
         w.expect("the current start is marked", page.get_by_role("button", name=re.compile(r"^Already verified\. .* Showing now\.$")).count(), 1)
         w.step(f"chooser from a hold, {height}", 700)
         w.tap_label("Close")
-        w.see("Verified person")
-
-    for height in (844, 664):
-        page.set_viewport_size({"width": 390, "height": height})
-        page.goto(w.url)
-        w.see("Hold either button to choose a person")
-        page.evaluate("document.fonts.ready")
-        page.wait_for_timeout(2200)
-        w.in_view("Hold either button to choose a person", one_line=True)
-        w.expect("the welcome waits for a choice", page.get_by_role("button", name="Sign in", exact=True).count(), 1)
-        if w.shots:
-            page.screenshot(path=w.shots / f"welcome-{height}.png")
-        for name in ("Sign in", "Create an account"):
-            box = page.get_by_role("button", name=name, exact=True).bounding_box()
-            page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-            page.mouse.down()
-            page.wait_for_timeout(750)
-            page.mouse.up()
-            w.see("Each one starts fresh at the beginning.")
-            w.step(f"chooser from holding {name}, {height}", 500)
-            page.goto(w.url)
-            w.see("Hold either button to choose a person")
-        page.get_by_role("button", name="Sign in", exact=True).click()
-        page.get_by_text("Hold either button to choose a person").wait_for(state="detached")
-        w.expect("a tap opens no chooser", page.get_by_text("Each one starts fresh at the beginning.").count(), 0)
-        w.see("Continue with")
-        w.step(f"welcome tapped through, {height}", 400)
+        w.landed()
 
     page.set_viewport_size({"width": 390, "height": 844})
     splash()
@@ -4267,7 +4410,7 @@ def personas(w: Wallet):
     page.mouse.down()
     page.wait_for_timeout(150)
     page.mouse.up()
-    w.see("Verified person")
+    w.landed()
     w.expect("a short press opens nothing", page.get_by_text("Each one starts fresh at the beginning.").count(), 0)
 
     for start, title, path, first in PEOPLE:
@@ -4281,7 +4424,7 @@ def personas(w: Wallet):
         w.step(f"{start} starts", 1500, marked=start in MARKED)
         if path in ("/verify-someone", "/proofs"):
             w.tap_label("Close" if path == "/verify-someone" else "Back", exact=True)
-            w.see("Verified person")
+            w.landed()
             continue
         if path in ("/desk", "/need"):
             continue
@@ -4293,8 +4436,8 @@ def personas(w: Wallet):
             w.tap_label("Back")
         elif path == "/benefits":
             w.tap_label("Back", 500)
-        elif path == "/records":
-            w.tap("Wallet")
+        elif path in ("/records", "/forms"):
+            w.home()
         elif path == "/notifications":
             w.tap_label("Dismiss notification", 400)
             w.tap_label("Back", 500)
@@ -4311,7 +4454,7 @@ def personas(w: Wallet):
         w.see("Sign in to your account")
         page.wait_for_load_state("networkidle")
     splash("verified")
-    w.see("Verified person")
+    w.landed()
     w.tap_label("Account and settings")
     w.see("Now: Already verified")
     w.step("account names the start", 400)
@@ -4332,38 +4475,43 @@ def personas(w: Wallet):
         w.see("Sign in to your account")
         page.wait_for_timeout(1300)
         w.tap_label("Continue with Login.gov")
-        w.see("Hold to choose a person")
-        page.get_by_label("Face ID", exact=True).wait_for()
+        card = w.shell.get_by_role("dialog", name="Login App Clip")
+        expect(card.get_by_text("App Clip · Part of the Login app, nothing to install")).to_be_in_viewport(ratio=1)
+        page.wait_for_timeout(600)
         if w.shots:
-            page.screenshot(path=w.shots / f"face-check-{height}.png")
-        page.get_by_label("Face ID passed", exact=True).wait_for()
+            page.screenshot(path=w.shots / f"clip-{height}.png")
+        card.get_by_role("button", name="Not now").click()
+        w.see("Sign in to your account")
+        w.expect("Not now puts the card away", card.count(), 0)
+        w.tap_label("Continue with Login.gov")
+        open_clip(w, "the IRS")
         w.see("Verify your identity")
         page.wait_for_timeout(900)
-        w.expect("the face check leaves", page.get_by_label("Face ID passed", exact=True).count(), 0)
         w.step(f"first visit reaches the identity step, {height}", 300)
 
     splash("verified")
-    w.see("Verified person")
+    w.landed()
     page.wait_for_timeout(1300)
     w.tap_label("Account and settings")
     w.tap("Start unverified")
+    w.app("irs")
     w.see("Sign in to your account")
     w.tap_label("Continue with Login.gov")
-    page.get_by_label("Face ID passed", exact=True).wait_for()
+    open_clip(w, "the IRS")
     w.see("Verify your identity")
 
     splash("verified")
-    w.see("Verified person")
+    w.landed()
     page.wait_for_timeout(1300)
     w.tap_label("Account and settings")
     w.tap("Replay the opening")
-    w.see("Verified person")
+    w.landed()
 
     splash("ana")
     w.see("Sign in to your account")
     page.wait_for_timeout(1300)
     w.tap_label("Continue with Login.gov")
-    page.get_by_label("Face ID passed", exact=True).wait_for()
+    open_clip(w, "the IRS")
     w.see("Verify your identity")
     page.wait_for_timeout(900)
     w.tap("Other ways to verify")
@@ -4384,14 +4532,14 @@ def personas(w: Wallet):
     w.step("Ana at the IRS", 700)
     w.tap_label("Signed in with Login.gov View sign-in activity")
     w.see("Passport chip, face, taxpayer ID on record")
-    w.tap("Wallet")
+    w.home()
     w.tap_label(CARDS["itin"], card=True)
     w.see("Checked with the IRS today")
     w.step("taxpayer ID card", 900)
     w.tap_label("Back")
-    w.tap("Share")
+    w.section("Show")
     w.see("Prove your taxpayer ID")
-    w.tap("Wallet")
+    w.home()
     w.tap_label("Account and settings")
     w.see("Read a passport chip")
     w.see("Read a license barcode")
@@ -4410,7 +4558,7 @@ def chip_reader(w: Wallet):
             w.count += 1
             w.page.screenshot(path=w.shots / f"{w.count:02d}-{name.replace(' ', '-')}.png")
 
-    w.start()
+    w.start(app="login")
     w.tap_label("Account and settings")
     w.tap("Read a passport chip")
     w.see("The keys to the sample chips")
@@ -4459,7 +4607,7 @@ def readers(w: Wallet):
             page.screenshot(path=w.shots / f"{w.count:02d}-{name.replace(' ', '-')}.png")
 
     for height in (844, 664):
-        w.start(height)
+        w.start(height, app="login")
         w.tap_label("Account and settings")
         w.see("Read an ID nearby")
         w.expect("the iPhone-only reader is offered in a browser", page.get_by_text("Check an age in person", exact=True).count(), 0)
@@ -4502,15 +4650,18 @@ def benefits(w: Wallet):
         for event, n in (("Death of a loved one", 33), ("Living with a disability or an illness", 22), ("Approaching retirement", 18)):
             w.see(event)
             w.see(f"{n} benefits")
-        for fact, source in (("You served in the military", "Your veteran ID"), ("U.S. citizen", "Your passport"), ("Married", "Your marriage record")):
+        for fact, source in (("Born 04/12/1988", "Your verified identity"), ("Married", "Your marriage record")):
             w.see(fact)
             w.see(source)
+        # The passport and the veteran ID are in Login. America was not given them, so it asks.
+        w.expect("America doesn’t know what Login holds", page.get_by_text("U.S. citizen", exact=True).count(), 0)
         w.step(f"life events at {height}", 400)
         w.tap("Living with a disability or an illness", wait=700)
         w.see("See 14 benefits")
-        w.expect("a fact the wallet holds is not asked again", page.get_by_text("Did you (the applicant) serve in the active military, naval or air service?").count(), 0)
+        w.expect("a fact America was given is not asked again", page.get_by_text("Your marital status is").count(), 0)
         w.expect("nothing is typed", w.visible(page.locator("input:not([type=checkbox]), textarea")).count(), 0)
         w.step(f"benefit questions at {height}", 400)
+        page.get_by_role("radiogroup", name="Did you (the applicant) serve in the active military, naval or air service?").get_by_role("radio", name="Yes").click()
         switch(disabled).click()
         switch(service).click()
         w.step(f"benefit questions answered at {height}", 400)
@@ -4521,7 +4672,6 @@ def benefits(w: Wallet):
         w.step(f"benefits found at {height}", 400)
         w.tap("Disability Compensation", wait=700)
         w.see("You meet every requirement listed.")
-        w.see("Met. Your veteran ID says so.")
         w.see("How to apply at va.gov")
         w.step(f"one benefit at {height}", 400)
         w.tap_label("Back", wait=500)
@@ -4530,10 +4680,9 @@ def benefits(w: Wallet):
         w.tap_label("Back", wait=500)
     # Someone with no veteran ID, passport or marriage record is asked everything and assumed to be nothing.
     page.set_viewport_size({"width": 390, "height": 844})
-    page.goto(w.url + "?start=ana-verified&flags=lifeEvents")
+    page.goto(w.url + "?start=ana-verified")
     page.get_by_text("Hold to choose a person").wait_for(state="detached")
-    w.tap("Share")
-    w.tap("Find benefits", wait=700)
+    w.open("Find benefits", wait=700)
     w.expect("no card answers citizenship for Ana", page.get_by_text("U.S. citizen", exact=True).count(), 0)
     w.expect("no card answers service for Ana", page.get_by_text("You served in the military", exact=True).count(), 0)
     w.tap("Approaching retirement", wait=700)
@@ -4590,7 +4739,7 @@ def no_text(w: Wallet):
 
         # The sign-in screen, in a second page: the app is asked first, and it shows a number.
         # A separate browser profile: the sign-in screen holds none of the phone's keys.
-        other = page.context.browser.new_context(viewport={"width": 390, "height": 844}).new_page()
+        other = Phone(page.context.browser.new_context(viewport={"width": 390, "height": 844}).new_page())
         problems = []
         other.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
         sign_in(other)
@@ -4697,7 +4846,7 @@ def federal(w: Wallet):
         typed = page.locator(pin_field).input_value()
         w.expect("the invented PIN is six to eight digits", typed.isdigit() and 6 <= len(typed) <= 8, True)
         w.tap_label("Unlock the card")
-        w.see("Verified person")
+        w.landed()
         page.wait_for_timeout(900)
         w.expect("the card arrives last in the pocket", w.order()[-1], "employee")
         kept_out(typed)
@@ -4731,7 +4880,7 @@ def federal(w: Wallet):
     begin("piv", 844)
     read("Add your PIV card")
     w.tap("Add without the PIN")
-    w.see("Verified person")
+    w.landed()
     page.wait_for_timeout(900)
     w.card("employee")
     w.tap("Name")
@@ -4758,7 +4907,7 @@ def federal(w: Wallet):
     w.expect("a blocked card takes no more PINs", page.locator("input:visible").count(), 0)
     w.step("card blocked", 500)
     w.tap("Add without the PIN")
-    w.see("Verified person")
+    w.landed()
     page.wait_for_timeout(900)
     w.expect("a blocked PIN still leaves the no-PIN card", w.order()[-1], "employee")
 
@@ -4770,7 +4919,7 @@ def federal(w: Wallet):
         w.expect("no PIN is asked for", page.locator("input:visible").count(), 0)
         w.step("card needs a reader", 500)
         w.tap("Add without the PIN")
-        w.see("Verified person")
+        w.landed()
 
         begin("piv-revoked", height)
         w.expect("the start lands on the card", w.at("/employee"), True)
@@ -4795,7 +4944,7 @@ def federal(w: Wallet):
         w.tap("Enter the card’s PIN")
         w.tap("Fill in the invented PIN")
         w.tap_label("Unlock the card")
-        w.see("Verified person")
+        w.landed()
         page.wait_for_timeout(900)
         w.expect("the CAC arrives last in the pocket", w.order()[-1], "cac")
         w.card("cac")
@@ -4805,7 +4954,7 @@ def federal(w: Wallet):
     begin("cac", 844)
     read("Add your CAC")
     w.tap("Add without the PIN")
-    w.see("Verified person")
+    w.landed()
     page.wait_for_timeout(900)
     w.card("cac")
     w.tap_label("Anywhere else. Show a code that says only that you serve.")
@@ -4844,7 +4993,7 @@ def pair(w: Wallet, starts, height):
     page.set_viewport_size({"width": 390, "height": height})
     page.goto(w.url + "?start=" + starts[0])
     for start in starts[1:]:
-        other = page.context.new_page()
+        other = Phone(page.context.new_page())
         phone = Wallet(other, w.url, w.shots)
         other.set_viewport_size({"width": 390, "height": height})
         other.goto(w.url + "?start=" + start)
@@ -4900,8 +5049,8 @@ def shown_code(phone, title, minutes="[45]"):
 
 
 def scan_with(phone, action):
-    if action == "Scan a request" and phone.page.get_by_role("tab", name="Wallet", selected=False).count():
-        phone.page.get_by_role("tab", name="Wallet").click()
+    if action == "Scan a request":
+        phone.section("Home")
     phone.visible(phone.page.get_by_role("button", name=action)).click()
     phone.in_view("Browser harness", one_line=True)
     phone.in_view("Cancel", one_line=True)
@@ -4922,7 +5071,7 @@ def verify_people(w: Wallet):
         holder = others[0]
         other = holder.page
         for phone in (w, holder):
-            phone.see("Verified person")
+            phone.landed()
             expect(phone.page.get_by_role("button", name="Scan a request")).to_be_in_viewport(ratio=1)
             expect(phone.page.get_by_role("button", name="Add a credential or relationship")).to_be_in_viewport(ratio=1)
             expect(phone.page.get_by_text("Verify someone")).to_have_count(0)
@@ -4930,8 +5079,7 @@ def verify_people(w: Wallet):
         go_quiet(w, holder)
 
     def picker():
-        w.tap("Share")
-        w.tap("Verify someone")
+        w.open("Verify someone")
         w.see("Common checks")
 
     def change(agency, remove, add):
@@ -5110,7 +5258,7 @@ def verify_people(w: Wallet):
         close_pair(w, others)
         others = []
         page.goto(w.url + "?start=verified&flags=verifySomeone")
-        w.see("Verified person")
+        w.landed()
         page.get_by_text("Hold to choose a person").wait_for(state="detached")
         picker()
         page.get_by_role("radio", name="Age check: 21 or older").click()
@@ -5211,7 +5359,7 @@ def fact_cases(w: Wallet):
         holder, other = run("ask-property", "rosa-verified", 664, None, None)
         other.close()
         others.clear()
-        peer_page = page.context.new_page()
+        peer_page = Phone(page.context.new_page())
         peer = Wallet(peer_page, w.url, w.shots)
         others.append(peer)
         peer_page.set_viewport_size({"width": 390, "height": 664})
@@ -5425,7 +5573,7 @@ def ready_cases(w: Wallet):
             link = page.evaluate("navigator.clipboard.readText()")
             assert "?start=desk#p=" in link and 1800 < len(link.split("#p=")[1]) < 2000, (len(link), link[:120])
             requests = []
-            reader = page.context.new_page()
+            reader = Phone(page.context.new_page())
             reader.on("request", lambda r: requests.append(r.url))
             reader.goto(link)
             reader.get_by_text("CHECKED", exact=True).wait_for()
@@ -5435,7 +5583,7 @@ def ready_cases(w: Wallet):
             assert requests and all("p=" not in u for u in requests), requests
             assert "#" not in reader.url, reader.url
             reader.close()
-            again = page.context.new_page()
+            again = Phone(page.context.new_page())
             again.goto(link)
             again.get_by_text("Already checked here").wait_for()
             again.close()
@@ -5452,12 +5600,12 @@ def ready_cases(w: Wallet):
 
         context = page.context.browser.new_context(viewport={"width": 390, "height": 664})
         try:
-            late = context.new_page()
+            late = Phone(context.new_page())
             late.clock.install()
             late.goto(w.url + "?start=rosa-verified")
             late.get_by_text("Hold to choose a person").wait_for(state="detached")
             phone = Wallet(late, w.url, None)
-            phone.tap("Share")
+            phone.section("Benefits")
             press(phone, "Your proofs")
             press(phone, "Senior Pass")
             late.get_by_role("button", name=re.compile("^Show code with")).click()
@@ -5496,8 +5644,10 @@ def need_cases(w: Wallet):
 
     def hand(agency, values, send=True):
         press(f"Open the {agency} app")
+        if agency == "IRS":
+            page.opened("irs")
         w.see(f"Stand-in for the {agency} app · Concept, sample data")
-        w.see("Send these to your Login app?")
+        w.see("Send these to your America app?")
         for value in values:
             w.see(value)
         w.see(f"Signed by {agency}. {agency} isn’t told where you use it.")
@@ -5513,12 +5663,12 @@ def need_cases(w: Wallet):
             arrive(ENERGY, height=height)
             for text in ["Harlow County benefits office", "What to bring · Concept, sample data", "Harlow County energy help", "Household size",
                          "2025 adjusted gross income at or under 150% of the poverty guideline", "Receives retirement benefits", "From IRS", "From SSA",
-                         "These facts come from more than one agency. The Login app walks you through each one.",
+                         "These facts come from more than one agency. The America app walks you through each one.",
                          "Anyone can print a code like this, and it isn’t signed. It only says what is asked. Nothing leaves your phone until you show a code. Paper records work too."]:
                 w.see(text)
             w.expect("several agencies go to Login", page.get_by_role("button", name=re.compile("^Open the IRS app")).count(), 0)
             w.step(f"what to bring at {height}", 500, marked=True)
-            press("Open the Login app")
+            press("Open the America app")
             w.see("0 of 2 agencies answered")
             w.see("Step 1 of 2. You approve in each agency’s app.")
             w.see("From a printed code · Not signed")
@@ -5537,8 +5687,8 @@ def need_cases(w: Wallet):
             w.see("Step 2 of 2. You approve in each agency’s app.")
             w.step(f"one agency answered at {height}", 400, marked=True)
             w.tap_label("Close", exact=True)
-            w.see("Verified person")
-            page.get_by_role("tab", name="Share").click()
+            w.landed()
+            page.get_by_role("tab", name="Benefits").click()
             press("Your proofs")
             press("Continue: Harlow County energy help")
             w.see("1 of 2 agencies answered")
@@ -5553,7 +5703,7 @@ def need_cases(w: Wallet):
             w.step(f"the one code at {height}", 400, marked=True)
 
         arrive("1.7.1.w.6_3p150_16", start="rosa-verified")
-        press("Open the Login app")
+        press("Open the America app")
         w.see("From a website link · Not signed")
         w.see("Ready. You meet what can be checked here.")
         w.see("2 of 2 agencies answered")
@@ -5572,7 +5722,7 @@ def need_cases(w: Wallet):
         w.see("App Clip · Stand-in for the VA app · Concept, sample data")
         w.see("Your VA record doesn’t meet this requirement, or there is no record. The office may count things a record doesn’t show, so you can still apply with paper.")
         press("Back")
-        press("Use Login.gov instead")
+        press("Use America instead")
         w.see("The VA app isn’t on this phone, so a small part of it opens. Nothing to install.")
         w.step("the agency app is not installed", 400, marked=True)
         press("App Clip won’t open")
@@ -5584,7 +5734,7 @@ def need_cases(w: Wallet):
         w.see("The facts on file don’t meet this requirement. The office may count things an agency record doesn’t show, so you can still apply with paper.")
         w.step("asked through Login.gov, and the answer is no", 400, marked=True)
         w.tap("Done")
-        w.see("Verified person")
+        w.landed()
 
         arrive("1.6.1.d.8_10a10", start="need-casey")
         w.see("Everything here comes from VA, so its own app can make the proof. In this concept the VA app is a stand-in.")
@@ -5592,12 +5742,12 @@ def need_cases(w: Wallet):
         w.see("Your VA record doesn’t meet this requirement, or there is no record. The office may count things a record doesn’t show, so you can still apply with paper.")
         w.step("the VA app has nothing to show", 400, marked=True)
         press("Back")
-        press("Use Login.gov instead")
+        press("Use America instead")
         press("Open the VA app")
         w.see("We have no record for you")
-        w.see("Department of Veterans Affairs has nothing on file for these facts. Your Login app will be told that, and nothing else.")
+        w.see("Department of Veterans Affairs has nothing on file for these facts. Your America app will be told that, and nothing else.")
         w.step("the VA app has no record", 400, marked=True)
-        press("Tell Login.gov")
+        press("Tell America")
         w.see("No record")
         w.see("This can’t be checked here. The office decides.")
         w.see("VA has no record for you, so this can’t be checked here. You can still apply with paper.")
@@ -5605,10 +5755,10 @@ def need_cases(w: Wallet):
 
         for height in (844, 664):
             arrive(ENERGY, start="need-clip", height=height)
-            w.see("The Login app isn’t on this phone, so a small part of it opens instead. Nothing to install.")
-            press("Open Login.gov")
+            w.see("The America app isn’t on this phone, so a small part of it opens instead. Nothing to install.")
+            press("Open America")
             w.see("Collect proof for Harlow County energy help")
-            w.see("App Clip · A small part of the Login app. Nothing to install. Stand-in, concept, sample data.")
+            w.see("App Clip · A small part of the America app. Nothing to install. Stand-in, concept, sample data.")
             w.step(f"the Login clip card at {height}", 400, marked=True)
             press("Open$")
             w.see("App Clip · Concept, sample data")
@@ -5616,7 +5766,7 @@ def need_cases(w: Wallet):
             w.see("The IRS app isn’t on this phone, so a small part of it opens. Nothing to install.")
             w.step(f"checklist in a clip at {height}", 400, marked=True)
             press("Open IRS")
-            w.see("Send proof to your Login app")
+            w.see("Send proof to your America app")
             w.step(f"the IRS clip card at {height}", 400, marked=True)
             press("Not now")
             w.see("0 of 2 agencies answered")
@@ -5633,11 +5783,11 @@ def need_cases(w: Wallet):
             press("Send with")
             w.see("2 of 2 agencies answered")
             w.see("Ready. You meet what can be checked here.")
-            w.see("This county program is invented, to show facts from two agencies in one code. This is a small part of the Login app. Get the app to keep these proofs for next time.")
+            w.see("This county program is invented, to show facts from two agencies in one code. This is a small part of the America app. Get the app to keep these proofs for next time.")
             w.step(f"ready in a clip at {height}", 400, marked=True)
 
         arrive(ENERGY, start="need-jordan")
-        press("Open the Login app")
+        press("Open the America app")
         press("Open the IRS app")
         press("Send with")
         w.see("Not met by the checked facts. The office decides.")
@@ -5645,7 +5795,7 @@ def need_cases(w: Wallet):
         w.step("the answer is no", 400, marked=True)
 
         for need, title, body in [
-            ("2.7.1.d.6", "This code is newer than this page", "Update the Login app to read it. Your proofs still work as they are."),
+            ("2.7.1.d.6", "This code is newer than this page", "Update the America app to read it. Your proofs still work as they are."),
             ("1.2.1.d.3", "Not a code this page can read", "The code is damaged or was changed. Nothing was opened or sent."),
             ("1.99.1.d.14", "A program this page doesn’t know", "The code lists these facts. Check with the office before you share anything."),
         ]:
@@ -5690,7 +5840,7 @@ def need_cases(w: Wallet):
         w.tap_label("Back", exact=True)
         scan_with(w, "Scan a request")
         w.see("0 of 2 agencies answered")
-        w.step("scanned inside the Login app", 400, marked=True)
+        w.step("scanned inside the America app", 400, marked=True)
         with d.context.expect_page() as opened:
             others[0].tap("Browser harness: open it as a phone’s camera would")
         camera = opened.value
@@ -5700,7 +5850,9 @@ def need_cases(w: Wallet):
 
         close_pair(w, others)
         others = []
+        # Another repository’s IRS app, with America opened on its own rather than in the phone.
         app = "https://apps.example/irs/"
+        alone = w.url + "america/"
         page.route(app + "**", lambda route: route.fulfill(content_type="text/html", body="<!doctype html><title>Another app</title><p>An agency’s own app would open here.</p>"))
 
         def leave():
@@ -5710,19 +5862,19 @@ def need_cases(w: Wallet):
             ask = base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
             w.expect("the request is version 1 for the IRS", list(ask[:2]), [1, 1])
             w.expect("it asks for household size and income", list(ask[26:29]), [2, 6, 3])
-            w.expect("it returns to this app", ask[30:].decode(), w.url)
+            w.expect("it returns to this app", ask[30:].decode(), alone)
             return ask[2:18]
 
         def back(reply):
-            page.goto(w.url + "#back=" + base64.urlsafe_b64encode(reply).decode().rstrip("="))
+            page.goto(alone + "#back=" + base64.urlsafe_b64encode(reply).decode().rstrip("="))
             w.see("Harlow County benefits office asks for this")
             w.expect("the return is taken out of the address", "#" in page.url, False)
 
         try:
             page.set_viewport_size({"width": 390, "height": 844})
-            page.goto(w.url + "?need=" + ENERGY + "&irs-app=" + app)
+            page.goto(alone + "?need=" + ENERGY + "&irs-app=" + app)
             w.see("What to bring · Concept, sample data")
-            press("Open the Login app")
+            press("Open the America app")
             w.see("0 of 2 agencies answered")
             back(bytes([2, 1, 1]) + leave())
             w.see("0 of 2 agencies answered")
@@ -5732,7 +5884,7 @@ def need_cases(w: Wallet):
             w.see("That didn’t come from the IRS app for this request. Nothing was added.")
             w.see("0 of 2 agencies answered")
             w.step("a forged return from another app is refused", 400, marked=True)
-            page.goto(w.url + "?start=desk&irs-app=" + app)
+            page.goto(alone + "?start=desk&irs-app=" + app)
             press("Show what you need")
             page.get_by_role("button", name="SNAP").click()
             w.see(f"{len(app) + len('?need=1.2.1.d.6_3p130')} characters. It says what is asked and holds nothing about you. Paper records are welcome too.")
@@ -5866,7 +6018,7 @@ def sealed(w: Wallet):
             w.see(text)
         w.expect("Activity keeps no amount", page.get_by_text("45,050").locator("visible=true").count(), 0)
         w.step(f"sealed income in Activity, {height}", 400)
-        w.tap("Wallet", 500)
+        w.home(500)
 
     # Each answer uses a seal. When they are gone the card offers to seal again, and that puts eight back.
     w.card("income")
@@ -5932,12 +6084,12 @@ def sealed(w: Wallet):
             w.tap("Done", 700)
             w.expect(f"{start}: one answer used one seal", answers_left(w), "7")
             w.tap("Done", 700)
-            w.tap("Share", 500)
+            w.section("Benefits", 500)
             w.see("Sealed proofs")
             w.see(title)
-            w.step(f"{start}: listed under Share, {height}", 400)
+            w.step(f"{start}: listed under Benefits, {height}", 400)
             w.tap(title, 600)
-            w.expect(f"{start}: Share opens it again", answers_left(w), "7")
+            w.expect(f"{start}: Benefits opens it again", answers_left(w), "7")
             w.tap("Done", 700)
             w.tap("Activity", 500)
             w.see(logged)
@@ -6142,7 +6294,7 @@ def sealed(w: Wallet):
         offer(person, "sealed", "$45,050", linked, 664)
         person.tap("Seal and add to Login.gov")
         person.see("Login.gov didn’t answer")
-        person.see("Nothing was added to the Login app. You can try again.")
+        person.see("Nothing was added to the America app. You can try again.")
         person.in_view("Seal and add to Login.gov")
         person.step("Login.gov does not answer", 300)
         shot(person, "Login.gov does not answer")
@@ -6218,7 +6370,7 @@ def return_filed(w: Wallet):
         w.see("Sealed until this phone unlocks it.")
         sealed("the locked screen")
         w.expect("no answer before the face check", [button("Yes, I filed this").count(), button("No, this wasn’t me").count()], [0, 0])
-        w.expect("the address holds nothing", page.url.split("prototype")[1].split("?")[0], "/return-filed")
+        w.expect("the address holds nothing", page.url.split("prototype")[1].split("?")[0], "/america/return-filed")
         w.see("2026 federal tax return")
 
     def activity():
@@ -6252,13 +6404,12 @@ def return_filed(w: Wallet):
     w.tap_label("Back", 600)
     w.see("Return confirmed")
     w.tap("Done", wait=600)
-    w.tap("Share")
+    w.section("Benefits", 500)
     w.see("You said you filed it. The IRS is processing it.")
     w.expect("the preparer is not asking again", w.visible(page.get_by_text("Asks for records to file your return.")).count(), 0)
     w.expect("only the yes is logged", activity(), [1, 0])
     w.expect("the preparer’s access is listed", w.held("End sharing with Tax preparer app"), True)
-    w.tap("Share")
-    w.tap("2026 federal tax return", wait=600)
+    w.open("2026 federal tax return", wait=600)
     w.see("Return confirmed")
     w.tap("This wasn’t me after all", wait=600)
     w.tap("Stop this return", wait=800)
@@ -6290,29 +6441,29 @@ def return_filed(w: Wallet):
     w.see("Opened today · case •••• 2291")
     w.step("return stopped", 800)
     w.tap("Done", wait=600)
-    w.tap("Share")
+    w.section("Benefits", 500)
     w.see("You said it wasn’t you. Stopped.")
 
     # Closing answers nothing. The question waits in three places, and the preparer is asked for no PIN.
     question("return-stolen")
     w.tap_label("Close", 600)
-    w.see("Verified person")
+    w.landed()
     w.tap("Did you file this?", wait=400)
     w.see("2026 federal tax return")
     w.tap_label("Close", 600)
     w.expect("closing logs nothing", activity(), [0, 0])
-    w.tap("Share")
+    w.section("Benefits", 500)
     w.see("A tax return in your name")
     w.see("Filed today. The IRS is waiting for your answer.")
-    sealed("Share")
-    w.tap("Tax preparer app", wait=600)
+    sealed("Benefits")
+    w.open("Tax preparer app", wait=600)
     w.see("No IP PIN. Your phone asks when a return arrives.")
     w.expect("no PIN is asked for", "PIN" in shown().replace("No IP PIN", ""), False)
     w.see("Approve 2 items")
     w.tap_label("Close", 600)
-    w.tap("Wallet")
+    w.home()
     w.tap_label("Account and settings", 500)
-    w.visible(page.get_by_role("button", name=re.compile("^Notifications"))).click()
+    w.visible(page.get_by_role("button", name=re.compile("^Messages"))).click()
     w.see("A return was filed in your name. Was this you?")
     sealed("the inbox")
     w.tap("A return was filed in your name. Was this you?", wait=600)
@@ -6358,7 +6509,7 @@ def return_filed(w: Wallet):
     w.tap_label("Dismiss notification", 400)
     w.tap("Activity")
     w.tap_label("End sharing with Tax preparer app", 900)
-    w.tap("Wallet")
+    w.home()
     w.tap("Did you file this?")
     w.see("One thing here doesn’t match your wallet.")
     w.see("You ended sharing with it today")
@@ -6377,7 +6528,7 @@ def return_filed(w: Wallet):
 def flags(w: Wallet):
     """Merged ideas stay out of the wallet until a start or a link turns them on."""
     page = w.page
-    shared = ("Find benefits", "Your proofs", "Verify someone")
+    shared = {"Your proofs": "Benefits", "Verify someone": "Forms"}
 
     def arrive(query, height=844):
         page.set_viewport_size({"width": 390, "height": height})
@@ -6387,81 +6538,80 @@ def flags(w: Wallet):
     def count(text):
         return w.visible(page.get_by_text(text, exact=True)).count()
 
-    for query in ("?start=verified", "?start=verified&flags=wallet,nothing"):
+    def offered():
+        found = []
+        for text, tab in shared.items():
+            w.section(tab, 400)
+            found += [text] * count(text)
+        return found
+
+    for query in ("?start=home", "?start=home&flags=wallet,nothing"):
         arrive(query)
-        w.see("Verified person")
+        w.landed()
         w.expect("no scan button with the flags off", w.visible(page.get_by_role("button", name="Scan a request")).count(), 0)
-        w.tap("Share")
-        w.see("Requests")
-        w.expect("Share offers no merged idea with the flags off", [text for text in shared if count(text)], [])
+        w.expect("the tabs offer no merged idea with the flags off", offered(), [])
     # A route is closed as well as unlisted: going to its address inside the running app does not open it.
     def go(path, query):
         arrive(query)
-        w.see("Verified person")
+        w.landed()
         page.evaluate("""path => {
             history.pushState({}, '', new URL(path, location.href).href);
             dispatchEvent(new PopStateEvent('popstate', {state: {}}));
         }""", path)
         page.wait_for_timeout(700)
-        return w.visible(page.get_by_text("What have you experienced?" if path == "benefits" else "Open a program to show one code.")).count()
+        return w.visible(page.get_by_text("Open a program to show one code.")).count()
 
-    for path, name in (("benefits", "lifeEvents"), ("proofs", "yourProofs")):
-        w.expect(f"/{path} opens with {name} on", go(path, f"?start=verified&flags={name}"), 1)
-        w.expect(f"/{path} is closed with {name} off", go(path, "?start=verified"), 0)
+    for path, name in (("proofs", "yourProofs"),):
+        w.expect(f"/{path} opens with {name} on", go(path, f"?start=home&flags={name}"), 1)
+        w.expect(f"/{path} is closed with {name} off", go(path, "?start=home"), 0)
 
-    for name, text in (("lifeEvents", "Find benefits"), ("yourProofs", "Your proofs"), ("verifySomeone", "Verify someone")):
-        arrive(f"?start=verified&flags={name}")
-        w.tap("Share")
-        w.see(text)
-        w.expect(f"{name} turns on its own row and no other", [row for row in shared if count(row)], [text])
+    for name, text in (("yourProofs", "Your proofs"), ("verifySomeone", "Verify someone")):
+        arrive(f"?start=home&flags={name}")
+        w.expect(f"{name} turns on its own row and no other", offered(), [text])
 
     for height in (844, 664):
-        arrive("?start=verified&flags=all", height)
-        w.see("Verified person")
+        arrive("?start=home&flags=all", height)
+        w.landed()
         expect(page.get_by_role("button", name="Scan a request")).to_be_in_viewport(ratio=1)
         w.step(f"everything on at {height}", 1500)
-        w.tap("Share")
-        for text in shared:
-            w.see(text)
-        w.step(f"Share with everything on at {height}", 800)
+        w.expect("everything on lists every idea", offered(), list(shared))
+        w.step(f"Forms with everything on at {height}", 800)
 
     def heading(path, query, text):
         go(path, query)
         return count(text)
 
-    w.expect("/tax asks for the PIN with returnAlert off", heading("tax", "?start=verified", "Identity protection PIN"), 1)
-    w.expect("/tax asks for no PIN with returnAlert on", heading("tax", "?start=verified&flags=returnAlert", "Identity protection PIN"), 0)
+    w.expect("/tax asks for the PIN with returnAlert off", heading("tax", "?start=home", "Identity protection PIN"), 1)
+    w.expect("/tax asks for no PIN with returnAlert on", heading("tax", "?start=home&flags=returnAlert", "Identity protection PIN"), 0)
     w.see("No IP PIN. Your phone asks when a return arrives.")
-    # With the flag on but no return, the route opens and sends you to Share. With it off there is no route to open.
-    go("return-filed", "?start=verified&flags=returnAlert")
-    w.expect("/return-filed opens with returnAlert on", w.at("/share"), True)
-    go("return-filed", "?start=verified")
-    w.expect("/return-filed is closed with returnAlert off", w.at("/share"), False)
-    arrive("?start=verified&flags=returnAlert")
-    w.see("Verified person")
+    # With the flag on but no return, the route opens and sends you to Benefits. With it off there is no route to open.
+    go("return-filed", "?start=home&flags=returnAlert")
+    w.expect("/return-filed opens with returnAlert on", w.at("/support"), True)
+    go("return-filed", "?start=home")
+    w.expect("/return-filed is closed with returnAlert off", w.at("/support"), False)
+    arrive("?start=home&flags=returnAlert")
+    w.landed()
     page.wait_for_timeout(1900)
     w.expect("the flag alone files no return", [w.held("Dismiss notification"), count("Did you file this?")], [False, 0])
-    w.tap("Share")
-    w.expect("the flag alone adds no Taxes", count("Taxes"), 0)
+    w.section("Benefits", 400)
+    w.expect("the flag alone adds no return", count("A tax return in your name"), 0)
 
-    arrive("?start=verified&flags=federalCards")
-    w.tap_label("Federal employee")
+    arrive("?start=home&flags=federalCards")
+    w.card("employee")
     w.see("Your PIV card was read on December 10")
-    arrive("?start=verified")
-    w.tap_label("Federal employee")
+    arrive("?start=home")
+    w.card("employee")
     w.see("Checked with your agency today")
 
     # Choosing a person keeps what the link turned on, and drops what the last start turned on.
-    arrive("?start=benefits&flags=yourProofs")
-    w.see("What have you experienced?")
-    w.tap_label("Back", 500)
+    arrive("?start=ask-senior&flags=yourProofs")
+    w.see("65 or older")
+    w.tap_label("Close", 500)
     w.tap_label("Account and settings")
     w.tap("Choose a person")
-    w.visible(page.get_by_role("button", name=re.compile(r"^Already verified\. "))).click()
-    w.see("Verified person")
-    w.tap("Share")
-    w.see("Your proofs")
-    w.expect("the last start’s idea is gone", count("Find benefits"), 0)
+    w.visible(page.get_by_role("button", name=re.compile(r"^Already signed in\. "))).click()
+    w.landed()
+    w.expect("the link’s idea stays and the last start’s is gone", offered(), ["Your proofs"])
 
 
 def api(w: Wallet):
@@ -6583,7 +6733,188 @@ def api(w: Wallet):
             mock.wait(timeout=5)
 
 
+def three_apps(w: Wallet):
+    """Login proves who you are, America is what you use it for, and the IRS stand-in talks to both. All of them keep running."""
+    page, shell = w.page, w.shell
+    tabs = lambda: page.get_by_role("tab").evaluate_all("els => els.filter(el => el.checkVisibility()).map(el => el.getAttribute('aria-label') || el.textContent.trim())")
+    LOGIN, AMERICA = ["IDs", "Show", "Activity"], ["Home", "Benefits", "Forms", "Records", "Activity"]
+    running = lambda: sorted(shell.locator(".app").evaluate_all("els => els.map(el => el.dataset.app)"))
+    clip = shell.get_by_role("dialog", name="Login App Clip")
+
+    def arrive(query, height=844):
+        page.set_viewport_size({"width": 390, "height": height})
+        page.goto(w.url + query)
+        page.get_by_text("Hold to choose a person").wait_for(state="detached")
+
+    def flow(title):
+        shell.locator("#home").get_by_role("button", name=title).click()
+        page.settled()
+
+    def picture(name):
+        print(name, flush=True)
+        if w.shots:
+            page.wait_for_timeout(700)
+            w.count += 1
+            page.screenshot(path=w.shots / f"{w.count:02d}-{name.replace(' ', '-')}.png")
+
+    for height in (844, 664):
+        # Opened plain, the prototype is a phone with three apps on it, and nothing is running yet.
+        arrive("", height)
+        w.expect("nothing runs before it is opened", running(), [])
+        for app in ("IRS", "Login", "America"):
+            expect(shell.locator("#icons").get_by_role("button", name=app, exact=True)).to_be_in_viewport(ratio=1)
+        for row in shell.locator("#widget .flow").all():
+            expect(row).to_be_in_viewport(ratio=1)
+        picture(f"the home screen at {height}")
+
+        # The first time, Login comes as an App Clip card over the app that asked, and Not now goes back to it.
+        flow("Sign in to America with Login")
+        w.see("Messages, benefits and forms from every agency, in one place.")
+        w.expect("America shows nothing before sign-in", page.get_by_role("tab").count(), 0)
+        w.tap_label("Continue with Login.gov")
+        expect(clip).to_contain_text("Check your ID once for America")
+        expect(clip).to_be_in_viewport(ratio=1)
+        picture(f"the clip card over America at {height}")
+        clip.get_by_role("button", name="Not now").click()
+        w.expect("Not now leaves America open", page.front(), "america")
+        w.tap_label("Continue with Login.gov")
+        open_clip(w, "America")
+        w.see("America gets your verified name, birth date and an identifier for your account.")
+        w.go_back("america")
+        w.see("Messages, benefits and forms from every agency, in one place.")
+        w.expect("going back signs nobody in", page.get_by_role("tab").count(), 0)
+        w.tap_label("Continue with Login.gov")
+        w.tap("Use Utah digital identity")
+        w.tap("Share with Login.gov")
+        page.opened("america")
+        w.landed()
+        w.expect("America’s tabs", tabs(), AMERICA)
+        w.expect("America holds no ID", [name for name in w.order() if name in IDS], [])
+        w.step(f"signed in to America at {height}", 900)
+
+        # Both kept running. Login has its own tabs and cards, and the sign-in in its history.
+        w.app("login")
+        w.expect("Login’s tabs", tabs(), LOGIN)
+        w.expect("Login holds only IDs", [name for name in w.order() if name not in IDS], [])
+        page.locator("#tab-Activity").click()
+        w.see("Verified name and account identifier")
+        shell.get_by_role("button", name="Home screen", exact=True).click()
+        w.expect("the home bar shows the home screen", page.front(), None)
+        w.expect("the apps keep running behind it", running(), ["america", "login"])
+        w.app("america")
+        w.expect("America is as it was left", tabs(), AMERICA)
+
+        # A second app needs no ID check: the same Login, one look at the phone.
+        w.app("irs")
+        w.see("Sign in to your account")
+        w.tap_label("Continue with Login.gov")
+        page.opened("login")
+        page.get_by_label("Face ID passed", exact=True).wait_for()
+        account_home(w, "Jordan Rivera")
+        w.expect("no clip once Login is here", clip.count(), 0)
+        w.banner("Was this you?").click()
+        page.opened("login")
+        w.see("Was this you?")
+        w.tap("No, sign them out")
+        page.opened("irs")
+        w.see("We signed them out")
+        w.step(f"Login ends the IRS session at {height}", 500)
+
+        # America asks the IRS app one question, and gets one signed answer.
+        flow_start = "America asks the IRS"
+        shell.get_by_role("button", name="Home screen", exact=True).click()
+        flow(flow_start)
+        w.see("Was your 2025 adjusted gross income under $55,000?")
+        w.tap("Open IRS app")
+        page.opened("irs")
+        w.see("Send this answer to America?")
+        w.expect("the way back says where from", shell.locator("#back").inner_text(), "◂ America")
+        w.tap("Don’t send")
+        page.opened("america")
+        w.see("Nothing shared")
+        w.tap("Review the request")
+        w.tap("Open IRS app")
+        page.opened("irs")
+        w.step(f"the IRS app asks before answering at {height}", 500, marked=True)
+        w.tap("Send with Face ID")
+        page.opened("america")
+        w.see("Saved to wallet")
+        w.see("No, $55,000 or more")
+        w.expect("the amount stays at the IRS", "83,400" in page.evaluate("document.body.innerText"), False)
+        w.step(f"the IRS answer in America at {height}", 900)
+
+        # The IRS reaches the person in America: a message that starts America, and a refund to place.
+        shell.get_by_role("button", name="Home screen", exact=True).click()
+        flow("The IRS reaches you in America")
+        w.tap_label("Continue with Login.gov")
+        account_home(w, "Jordan Rivera")
+        w.expect("America is not running yet", "america" in running(), False)
+        page.get_by_role("button", name=re.compile("Turn on")).click()
+        w.banner("An update about your refund").wait_for(timeout=15000)
+        w.expect("the banner gives no amount", "$" in w.banner("An update about your refund").inner_text(), False)
+        picture(f"the IRS reaches America at {height}")
+        w.banner("An update about your refund").click()
+        page.opened("america")
+        w.see("Your refund is ready to claim")
+        w.tap("Choose an account")
+        w.tap("Wells Fargo")
+        w.tap("Approve $1,284 to •••• 0726", wait=5000)
+        w.app("irs")
+        w.expect("the IRS knows an account was chosen", page.get_by_role("button", name="Choose an account in America").count(), 0)
+        w.see("Refund sent")
+        w.step(f"the refund, seen from the IRS at {height}", 500)
+
+        # A form is mostly filled in. It asks what no record can say, and nothing goes before the signature.
+        arrive("?start=home", height)
+        w.section("Forms")
+        w.tap("Apply for VA health care")
+        fits = w.see if height == 664 else lambda text: w.in_view(text, one_line=True)  # A short screen scrolls its hint.
+        fits("2 questions are left for you.")
+        w.in_view("68 Elkstone Dr, Ogden, UT 84403")
+        w.expect("nothing on a form is typed", page.locator("input, textarea").count(), 0)
+        expect(w.visible(page.get_by_role("button", name="Sign with Login"))).to_be_disabled()
+        w.tap("Ogden clinic")
+        w.tap("Not now")
+        fits("Nothing is sent until you sign.")
+        w.step(f"a form ready to sign at {height}", 500)
+        w.tap("Sign with Login")
+        w.see("Veterans Affairs has your form. Login confirmed it was you who signed it.")
+        w.step(f"the form’s receipt at {height}", 900)
+        w.tap("Done", wait=300)
+
+        # VA answers in Messages. The banner opens the conversation after a face check.
+        w.see("Veterans Affairs: We have your application")
+        w.step(f"VA’s answer arrives at {height}", 700)
+        w.tap("Veterans Affairs: We have your application")
+        w.see("We have your health care application. While we review it, would you like your first visit by video or in person?")
+        w.tap("By video")
+        w.see("Thanks. If you’re enrolled, we’ll offer you video times first.")
+        w.expect("a conversation has no text field", page.locator("input, textarea").count(), 0)
+        w.step(f"a conversation at {height}", 700)
+        w.tap_label("Back")
+        w.section("Activity")
+        w.see("Signed with Login · one time, today")
+        w.app("login")
+        page.locator("#tab-Activity").click()
+        page.wait_for_timeout(300)
+        w.expect("Login’s history has no forms in it", w.visible(page.get_by_text("Signed with Login · one time, today")).count(), 0)
+
+    # On a desktop the three apps can be watched side by side.
+    page.set_viewport_size({"width": 1600, "height": 900})
+    page.goto(w.url + "?start=home&front=irs")
+    shell.get_by_role("button", name="See every app at once").click()
+    for app in ("irs", "login", "america"):
+        shell.locator(f'.app.ready[data-app="{app}"]').wait_for(timeout=15000)
+        w.expect(f"{app} has room", shell.locator(f'.app[data-app="{app}"]').bounding_box()["width"] >= 360, True)
+    w.tap_label("Continue with Login.gov")
+    account_home(w, "Jordan Rivera")
+    picture("every app at once")
+    shell.get_by_role("button", name="Back to one phone").click()
+    w.expect("one phone again", shell.locator(".app.front").count(), 1)
+
+
 CASES = {
+    "apps": three_apps,
     "chip": chip_reader,
     "personas": personas,
     "renewal": renewal,

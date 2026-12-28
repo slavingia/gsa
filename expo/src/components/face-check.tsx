@@ -10,7 +10,7 @@ import { Icon, Txt } from './ui';
 
 const FACE = '<svg viewBox="0 0 64 64" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20v-6a8 8 0 0 1 8-8h6M44 6h6a8 8 0 0 1 8 8v6M58 44v6a8 8 0 0 1-8 8h-6M20 58h-6a8 8 0 0 1-8-8v-6"/><path d="M22 24v5M42 24v5M32 24v11c0 1.6-1 2.6-3 2.6M23 43c2.4 2.4 5.4 3.6 9 3.6s6.6-1.2 9-3.6"/></svg>';
 
-export function FaceCheck({ onPassed }: { onPassed: () => void }) {
+export function FaceCheck({ caption, onPassed }: { caption?: string; onPassed: () => void }) {
   const [passed, setPassed] = useState(false);
   useEffect(
     () =>
@@ -38,6 +38,7 @@ export function FaceCheck({ onPassed }: { onPassed: () => void }) {
         </View>
         <Txt style={type(17, 22, 500, '#FFFFFF')}>{UNLOCK_TITLE}</Txt>
       </View>
+      {caption ? <Txt style={[type(15, 20, 600, '#FFFFFF'), { marginTop: 14, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18, overflow: 'hidden', backgroundColor: 'rgba(36,38,46,0.94)' }]}>{caption}</Txt> : null}
     </View>
   );
 }

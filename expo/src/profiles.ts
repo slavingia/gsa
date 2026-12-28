@@ -1,7 +1,7 @@
 import type { Flag, Profile } from './flags';
 
 export const PROFILES: Record<Profile, { name: string; routes: string; about: string }> = {
-  concept: { name: 'Wallet concept', routes: './src/app', about: 'The clickable design concept. Sample people and sample data.' },
+  concept: { name: 'Login concept', routes: './login/app', about: 'The clickable design concept. Sample people and sample data.' },
   production: { name: 'Login', routes: './src/login/app', about: 'Read a passport chip for the website, and hand the result back.' },
 };
 

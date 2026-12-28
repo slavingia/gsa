@@ -14,6 +14,7 @@ import { DeliveryProgress } from '../records/transfer';
 import { answerRequest, approveDelivery, dismissRecordRequest, useAnswer, usePersona, useWallet } from '../store';
 import { C, type } from '../theme';
 import { Stamp } from './cards';
+import { thisApp } from '../apps/which';
 import { useAnswers } from './checks';
 import { Segmented, StepMark, Toggle } from './controls';
 import { Button } from './glass';
@@ -143,7 +144,7 @@ function CardRequest({ id, title, ask, mark, card, confirmation, items, access, 
   useFocusEffect(useCallback(() => {
     if (done && !confirmation) return timeline([[1350, closeFlow]]);
   }, [confirmation, done]));
-  if (!request || (previous && previous !== 'Declined')) return <Redirect href="/share" />;
+  if (!request || (previous && previous !== 'Declined')) return <Redirect href={thisApp() === 'login' ? '/show' : '/forms'} />;
 
   const compact = short && !!card;
   const label = typeof approve === 'function' ? approve(chosen.length) : approve;
@@ -220,7 +221,7 @@ function AgencyReview({ plan }: { plan: Plan }) {
   const approve = () => setDelivery(approveDelivery(plan.id, selected, ongoing));
   const decline = () => {
     dismissRecordRequest(plan.id);
-    closeFlow('/share');
+    closeFlow('/forms');
   };
   const action = refusal ? 'Approve if accepted' : ongoing ? 'Approve updates' : 'Approve once';
   const title = `${receiver} request`;

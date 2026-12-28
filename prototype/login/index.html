@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no" />
+    <title>Login</title>
+    <meta name="description" content="A clickable prototype of a Login app: check your ID once, then sign in with a look. A design concept by Sahil Lavingia, not an official Login.gov or GSA product. Everything shown is sample data." />
+    <meta name="theme-color" content="#1B2A4E" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Login" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Login: the prototype" />
+    <meta property="og:description" content="Tap through the concept. Not an official Login.gov or GSA product; everything shown is sample data." />
+    <meta property="og:image" content="https://slavingia.github.io/gsa/assets/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <style>
+      /* Feel like an app, not a document: no white flash, no text selection, no tap flash, no rubber-band scroll. */
+      html,
+      body {
+        background: #060b1a;
+        overscroll-behavior: none;
+      }
+      body {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
+        -webkit-font-smoothing: antialiased;
+      }
+      #pocket-stack {
+        overflow: clip !important;
+      }
+      #root [tabindex] {
+        scroll-margin-block: 24px;
+      }
+      #root [role][tabindex]:focus-visible {
+        outline: none;
+      }
+      #root :is([role="button"], [role="radio"], [role="tab"], [role="switch"], [role="link"]):focus-visible::after {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        z-index: 5;
+        pointer-events: none;
+        border: 2px solid white;
+        box-shadow: 0 0 0 2px #0b2548, inset 0 0 0 2px #0b2548;
+        border-radius: 12px;
+      }
+      #root [role="tab"]:focus-visible::after,
+      #root [role="switch"]:focus-visible::after {
+        border-radius: 28px;
+      }
+      @media (forced-colors: active) {
+        #root [role][tabindex]:focus-visible {
+          outline: 3px solid Highlight;
+          outline-offset: -5px;
+        }
+      }
+      /* Shown until the app has loaded, then replaced by it. */
+      #boot {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        justify-content: center;
+        gap: 16px;
+        font: 600 14px system-ui, sans-serif;
+        color: white;
+        background: #1b2a4e;
+      }
+      #boot svg {
+        width: 132px;
+        height: 132px;
+      }
+    </style>
+  <link rel="icon" href="./favicon.ico"/></head>
+
+  <body>
+    <noscript>This prototype needs JavaScript. It is a design concept, not an official Login.gov or GSA product.</noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root">
+      <div id="boot" aria-label="Loading Login">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <rect x="34" y="34" width="132" height="132" rx="30" fill="#fff" />
+          <g transform="translate(69.9 61.7) scale(1.94)">
+            <path fill="#e21d3e" d="m11.38 25.34 1.45-8.28a4.39 4.39 0 0 1 2.71-7.86V0H4.34A4.34 4.34 0 0 0 0 4.34v21.28a2.6 2.6 0 0 0 .26 1.16c.94 1.9 4.65 8 15.27 12.69V25.7a24.3 24.3 0 0 1-4.15-.36" />
+            <path fill="#b51e23" d="M26.72 0H15.53v9.19A4.39 4.39 0 0 1 18.28 17l1.45 8.32a24.3 24.3 0 0 1-4.2.36v13.79C26.14 34.8 29.86 28.68 30.8 26.79a2.6 2.6 0 0 0 .26-1.16V4.34A4.34 4.34 0 0 0 26.72 0" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  <script src="./_expo/static/js/web/entry-ece1c2976ed2159a50a552d0509632b4.js" defer></script>
+</body>
+</html>

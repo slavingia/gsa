@@ -4,17 +4,20 @@ import { AppState, View } from 'react-native';
 
 import { useNfc } from '../chip/use-nfc';
 import { useShort } from '../frame';
-import { advanceHandoff, finishHandoff, goToIRS, usePersona, useSender, type Handoff } from '../store';
+import { advanceHandoff, cancelSignIn, finishHandoff, useSender, usePersona, type Handoff } from '../store';
 import { type } from '../theme';
 import { UNLOCK } from '../unlock';
 import { Mark, StateTile } from './marks';
 import { Tap } from './motion';
 import { Action, blue, Body, gray, ink, Link, LoginHeader, Page, Title } from './portal/page';
+import { useSenderWords } from './portal/sender';
 import { Icon, Txt } from './ui';
 
-export function Start({ handoff, cancel = goToIRS }: { handoff?: Handoff; cancel?: () => void }) {
+export function Start({ handoff }: { handoff?: Handoff }) {
   const person = usePersona();
   const utah = person.id === 'jordan';
+  const sender = useSenderWords();
+  const asked = useSender();
   const short = useShort();
   // On a phone that can read a chip, a real passport is offered beside the state's sample ID.
   const nfc = useNfc();
@@ -30,7 +33,7 @@ export function Start({ handoff, cancel = goToIRS }: { handoff?: Handoff; cancel
       <View style={{ paddingHorizontal: 22, paddingTop: short ? 18 : 32, paddingBottom: 15, gap: short ? 12 : 20 }}>
         <View style={{ gap: 10 }}>
           <Title>{title}</Title>
-          {!handoff && <Body>Before you can access your IRS account, we need to make sure it’s you.</Body>}
+          {!handoff && <Body>{sender.before}</Body>}
         </View>
         {handoff ? <SignInDecision handoff={handoff} /> : <>
           <View style={{ borderWidth: 1, borderColor: '#B6C3D0', borderRadius: 7, padding: short ? 14 : 18, gap: short ? 10 : 15 }}>
@@ -51,10 +54,10 @@ export function Start({ handoff, cancel = goToIRS }: { handoff?: Handoff; cancel
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
             <Icon name="lock" size={19} color={blue} />
             <View style={{ flex: 1 }}>
-              <Body small>{utah ? 'We ask only for what this sign-in needs. The IRS gets your verified name and an identifier for your account. It won’t see your ID.' : 'The IRS gets your verified name and an identifier for your account. It won’t see your ID or selfie.'}</Body>
+              <Body small>{`${asked ? `${sender.name === 'IRS' ? 'The IRS' : sender.name} gets your verified name${sender.name === 'America' ? ', birth date' : ''} and an identifier for your account. It won’t see your ID${utah ? '' : ' or selfie'}. ` : ''}This phone saves a passkey, so next time it’s just ${UNLOCK}.`}</Body>
             </View>
           </View>
-          <Link label="Cancel and return to IRS" onPress={cancel} center />
+          {asked ? <Link label={`Cancel and return to ${sender.name}`} onPress={cancelSignIn} center /> : null}
         </>}
       </View>
     </Page>
@@ -62,8 +65,6 @@ export function Start({ handoff, cancel = goToIRS }: { handoff?: Handoff; cancel
 }
 
 const titles = {
-  // Drawn under the splash in the app: the same words as the step that follows, so the title does not change twice.
-  opening: 'Check it’s you',
   face: 'Check it’s you',
   review: 'Sign in to the IRS',
   retry: UNLOCK === 'Face ID' ? 'Try Face ID again' : 'Try again',
@@ -78,14 +79,14 @@ const titles = {
 function SignInDecision({ handoff }: { handoff: Handoff }) {
   const { step } = handoff;
   const person = usePersona();
-  const back = useSender() === 'accounts' ? 'Trump Accounts' : 'the IRS';
+  const { the: back } = useSenderWords();
   // Which button was pressed, so that one shows the work while the answer goes back to the IRS app.
   const [chose, setChose] = useState<'confirm' | 'cancel' | null>(null);
   const cancel = () => {
     setChose('cancel');
     void finishHandoff(handoff);
   };
-  if (step === 'face' || step === 'opening') {
+  if (step === 'face') {
     return <Body>Use {UNLOCK} to continue with Login.gov.</Body>;
   }
   if (step === 'review' || step === 'sending') {
