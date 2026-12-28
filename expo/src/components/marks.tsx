@@ -22,6 +22,7 @@ const marks = {
   white: require('../../assets/marks/login-white.png'),
   irsBlue: require('../../assets/marks/irs-blue.png'),
   irs: require('../../assets/marks/irs.png'),
+  irsSeal: require('../../assets/marks/irs-seal.png'),
   login: require('../../assets/marks/login.png'),
   dws: require('../../assets/marks/dws.png'),
   dwsWordmark: require('../../assets/marks/dws-wordmark.png'),
@@ -34,11 +35,17 @@ export function PrintedMark({ name, width, height = width, tint }: { name: Emble
   return <Image aria-hidden accessible={false} source={marks[name]} resizeMode="contain" tintColor={tint} style={{ width, height }} />;
 }
 
+/** The blue of the IRS’s app icon. */
+export const IRS_BLUE = '#004C97';
+/** How much of a tile’s width the IRS’s seal takes, as on that icon. `scripts/make_irs_icon.py` draws the same tile. */
+export const IRS_SEAL = 0.7;
+
 export function Mark({ name, size = 38 }: { name: Emblem; size?: number }) {
-  const wide = name === 'irs';
+  // The IRS’s tile is its app’s icon: the seal alone on the app’s blue, with no letters.
+  const irs = name === 'irs';
   return (
-    <View aria-hidden style={{ width: size, height: size, borderRadius: size * 0.22, backgroundColor: wide ? '#003C71' : 'transparent', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
-      <PrintedMark name={name} width={wide ? size * 0.86 : size} height={size} />
+    <View aria-hidden style={{ width: size, height: size, borderRadius: size * 0.22, backgroundColor: irs ? IRS_BLUE : 'transparent', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
+      <PrintedMark name={irs ? 'irsSeal' : name} width={irs ? size * IRS_SEAL : size} height={irs ? size * IRS_SEAL : size} />
     </View>
   );
 }

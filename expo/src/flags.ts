@@ -120,7 +120,7 @@ export const PRODUCTION_MODULES = [
   'assets/passport/',
   'assets/marks/ssa.png',
   'assets/marks/va.png',
-  'assets/marks/irs.png',
+  'assets/marks/irs-seal.png',
   'assets/marks/state.png',
   'assets/marks/login-white.png',
 ];

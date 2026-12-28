@@ -3,7 +3,7 @@ import { Image, View } from 'react-native';
 const marks = {
   ssa: require('../../assets/marks/ssa.png'),
   va: require('../../assets/marks/va.png'),
-  irs: require('../../assets/marks/irs.png'),
+  irs: require('../../assets/marks/irs-seal.png'),
   state: require('../../assets/marks/state.png'),
   white: require('../../assets/marks/login-white.png'),
 };
@@ -31,8 +31,9 @@ export function Seals() {
   return (
     <View accessible accessibilityRole="image" accessibilityLabel="Social Security, Veterans Affairs, the IRS and the State Department" style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}>
       {SEALS.map((name) => (
-        <View key={name} aria-hidden style={{ width: size, height: size, borderRadius: size * 0.22, backgroundColor: name === 'irs' ? '#003C71' : 'transparent', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          <Printed name={name} width={name === 'irs' ? size * 0.86 : size} height={size} />
+        // The IRS’s is its app’s icon: the seal alone on the app’s blue, as `Mark` draws it in the concept.
+        <View key={name} aria-hidden style={{ width: size, height: size, borderRadius: size * 0.22, backgroundColor: name === 'irs' ? '#004C97' : 'transparent', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <Printed name={name} width={name === 'irs' ? size * 0.7 : size} height={name === 'irs' ? size * 0.7 : size} />
         </View>
       ))}
     </View>

@@ -17,7 +17,7 @@
       "package": "com.sahillavingia.irsstandin",
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#004C97",
         "foregroundImage": "./assets/android-icon-foreground.png"
       }
     },
