@@ -1,4 +1,4 @@
-# Facts, proofs and codes in one Login app
+# Facts, proofs and codes in America
 
 **Unaudited demonstration code.** The people, programs’ offices, Cinder Mill grant and agency records are invented. No agency is involved, none has agreed to any of this, and none of the facts below was checked against an agency’s own documentation. The office that runs a program decides who qualifies.
 
@@ -170,7 +170,7 @@ There is no asker and so no asker nonce. What stands in for it:
 * **Seen once.** The checker page remembers the nonces it has accepted and refuses a repeat.
 * **A link** lasts 24 hours. The proof rides in the URL fragment (`#p=`), which browsers do not send to a server, and the page removes it from the address once read. It is not encrypted to a recipient: anyone who gets the link can check it until it expires.
 
-The [checker](src/app/desk.tsx) is a plain web page with no sign-in. It verifies in the browser and sends nothing.
+The [checker](america/app/desk.tsx) is a plain web page with no sign-in. It verifies in the browser and sends nothing.
 
 **Not solved.** Nothing binds a proof to the person holding the phone: someone could show a relative’s code, so the desk is told to check a photo ID. “Seen once” is per browser, not shared between desks. The five-minute window still allows a relay. The attested day and any valid-until day are signed and enforced without being shown, but nothing can be revoked inside a window (see “What this does not solve”). A link can be forwarded. Last year’s adjusted gross income is not this month’s income.
 
@@ -204,13 +204,13 @@ An item is a fact’s code from the table above, then nothing (a status or a sho
 
 The longest sample link is 66 characters and draws as a version 5 QR code (37 modules) at error correction M. A prepared proof for the same program is version 20 or more.
 
-**Routing.** [`opens`](src/verifier/need.ts) is the one rule: if every fact in every route comes from one agency and that agency has its own app, that app makes the proof. Otherwise the Login app does. On a phone a link belongs to one host, and a host belongs to one app, so whoever prints the code applies the rule and puts the same `need=` text on that agency’s host or on Login’s. Either app must accept any `need=` and pass it to the other when the rule says so. In this prototype there is one host, and the page the link opens shows the choice.
+**Routing.** [`opens`](src/verifier/need.ts) is the one rule: if every fact in every route comes from one agency and that agency has its own app, that app makes the proof. Otherwise America does. On a phone a link belongs to one host, and a host belongs to one app, so whoever prints the code applies the rule and puts the same `need=` text on that agency’s host or on America’s. Either app must accept any `need=` and pass it to the other when the rule says so. In this prototype there is one host, and the page the link opens shows the choice.
 
 **Not signed.** Anyone can print one of these. This draft does not sign them, because no registry of office keys exists to check a signature against, and an invented registry would be decoration. The honest minimum is what the app does instead: for a program it knows, it uses its own rule from `programs.ts` and treats the link’s list as advisory, saying so when the two differ; it says “Not signed” on the checklist; and nothing leaves the phone until the person shows a code, which names the program and office on screen first. The remaining risk is a false poster that asks for more than a program needs. A real service should sign office links with a key registered to the office and show an unsigned one as unverified.
 
 ## The checklist and the agency apps
 
-The Login app does not fetch each agency’s facts itself here. For each agency the program needs and the phone does not yet hold, it hands off to that agency’s own app. The person approves there once. That app sends signed facts back, Login verifies them, ticks the row and moves to the next. Login.gov’s own facts need no hand-off. The checklist shows the count, returns to the same place each time, and can be left and resumed from Your proofs.
+America does not fetch each agency’s facts itself here. For each agency the program needs and the phone does not yet hold, it hands off to that agency’s own app. The person approves there once. That app sends signed facts back, America verifies them, ticks the row and moves to the next. Login.gov’s own facts need no hand-off. The checklist shows the count, returns to the same place each time, and can be left and resumed from Your proofs.
 
 - Everything already held goes straight to Ready.
 - Cancel in the agency app returns with the row still open.
@@ -219,11 +219,11 @@ The Login app does not fetch each agency’s facts itself here. For each agency 
 - When a held fact already fails a route, the app stops asking other agencies for that route and says the requirement is not met by the checked facts, that the office decides and that paper still works. It never blocks.
 - Ready leads to the same code, desk-first upgrade and link as Your proofs.
 
-The stand-ins for the IRS, VA and SSA apps are one component ([`agency.tsx`](src/app/agency.tsx)) with three headers. They are labelled stand-ins. No agency built or agreed to any of this.
+The stand-ins for the IRS, VA and SSA apps are one component ([`agency.tsx`](src/components/agency.tsx)) with three headers. The IRS’s runs in the IRS app of the prototype. The other two are drawn inside America, because they have no app of their own here. They are labelled stand-ins. No agency built or agreed to any of this.
 
 **Another app in place of a stand-in.** A browser harness setting gives an agency app’s address: `?irs-app=<address>`, `?va-app=` or `?ssa-app=` ([`apps.ts`](src/verifier/apps.ts)), an `https` address or one on this computer, kept for the tab. With it, “Open the IRS app” leaves this page for `<address>?ask=…` with this page as the return address, and a poster for a program only that agency answers points at `<address>?need=…`. Before it leaves, the page saves the open request and the wallet in the tab’s session storage. When `#back=` arrives it restores them, checks the return as below, takes the fragment out of the address and shows the checklist. A `#back=` with no saved request is ignored. Nothing about the other app is in this repo: only its address.
 
-**Without the apps.** Installing three or four apps to apply for one benefit is real friction. On iPhone the answer drawn here is an App Clip: the same link opens the full app when it is installed and a small part of it when it is not. The clip does one job: sign in, show what will be sent, take one approval, return. The first scan of a poster by someone without the Login app opens a Login clip that shows the checklist. A clip was never compiled or invoked on a device for this draft. See [docs/app-clips](../docs/app-clips/README.md) for what Apple’s documentation says, what it does not say and the configuration a build would need. Android has no equivalent today: Google ended Google Play Instant in December 2025. So “Ask through your Login.gov sign-in instead”, the way Your proofs already works, stays on every row. It is the route on Android, on iOS before 17, and wherever a clip will not open.
+**Without the apps.** Installing three or four apps to apply for one benefit is real friction. On iPhone the answer drawn here is an App Clip: the same link opens the full app when it is installed and a small part of it when it is not. The clip does one job: sign in, show what will be sent, take one approval, return. The first scan of a poster by someone without America opens a clip of America that shows the checklist. A clip was never compiled or invoked on a device for this draft. See [docs/app-clips](../docs/app-clips/README.md) for what Apple’s documentation says, what it does not say and the configuration a build would need. Android has no equivalent today: Google ended Google Play Instant in December 2025. So “Ask through your Login.gov sign-in instead”, the way Your proofs already works, stays on every row. It is the route on Android, on iOS before 17, and wherever a clip will not open.
 
 **Beside the sealed draft ([#61](https://github.com/slavingia/gsa/pull/61)).** There the IRS app seals a figure, Login.gov attests to the seal without seeing it, and a batch of eight one-use seals keeps presentations from linking until they run out. Here the agency’s app signs each fact once with BBS, so the agency needs a key, and one signature gives unlimited presentations that do not link. What #61 should take from this: the batch of eight becomes unnecessary if its attestation is a BBS signature over the seal, and an attested day inside the proof replaces a count of uses. What it would give up is P-256. The request and return below only carry bytes between two apps; a merged branch could carry sealed, attested facts in the same envelope.
 

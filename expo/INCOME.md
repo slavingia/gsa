@@ -12,7 +12,7 @@ From this repository’s root, serve the committed web export.
 python3 expo/scripts/serve_wallet.py
 ```
 
-Open [the request](http://127.0.0.1:4173/?start=income) in a top-level tab or hold the Login.gov splash and choose **Income proof for a fee waiver**. You can also open **Add a credential or relationship** in a verified wallet, then **Proof of income**. On a crowded short screen, use **+**.
+Open [the request](http://127.0.0.1:4173/?start=income) in a top-level tab or hold the opening screen and choose **Income proof for a fee waiver**. You can also open **Add a credential or relationship** in a verified wallet, then **Proof of income**. On a crowded short screen, use **+**.
 
 The round trip requires a separate local test issuer implementing the contract below. No issuer ships in this repository. Other hosts and a missing issuer take you to the in-person alternative. Run the browser check below for an isolated walkthrough with an independent test double.
 
@@ -29,7 +29,7 @@ Use the exact numeric addresses below. The browser must support Web Crypto, sess
 
 | Part | Contract |
 | --- | --- |
-| Wallet | `http://127.0.0.1:4173` |
+| America, on its own | `http://127.0.0.1:4173` |
 | Issuer | `http://127.0.0.1:4174` |
 | Availability and trust | Read `/.well-known/income-demo.json` on the fixed issuer origin with no credentials or redirects. Pin the public P-256 JWK (`kty`, `crv`, `x`, `y` only) for this request. |
 | Encoding | Compact UTF-8 JSON. Use unpadded base64url. Timestamps are integer Unix seconds. Dollar limits are integers. Reject duplicates, extra fields and noncanonical encodings. |

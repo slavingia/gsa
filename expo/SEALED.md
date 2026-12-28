@@ -26,7 +26,7 @@ From the repository's root, serve the committed web export.
 python3 expo/scripts/serve_wallet.py
 ```
 
-Open [the IRS app's offer](http://127.0.0.1:4173/?start=sealed), or hold a button on the opening screen and choose **Sealed income for a fee waiver**. Casey's sample income is under the limit. **Sealed income over the limit** is Jordan's, and answers no.
+Open [the IRS app's offer](http://127.0.0.1:4173/?start=sealed), or hold the opening screen and choose **Sealed income for a fee waiver**. Casey's sample income is under the limit. **Sealed income over the limit** is Jordan's, and answers no.
 
 1. **Seal and add to Login.gov.** The page seals the amount, has the seals signed and checks the signatures. The card says Sealed amount and prints no figure.
 2. **Answer a question.** Scan a checker's code, or use the pool's question on a device without a camera. The wallet shows the question and the answer it would give before it makes anything.
@@ -123,13 +123,13 @@ Seals are signed with a key of their own, so a seal can never be taken for an ID
 
 ## What an agency's app does
 
-Only the wallet is in this repository, so `src/app/seal.tsx` draws each agency's side from `src/sealing.ts`. Each is a guess at that screen. No agency's app is changed by any of this. For the IRS, the real one would:
+No agency’s real app is in this repository, so `america/app/seal.tsx` draws each agency's side from `src/sealing.ts`. Each is a guess at that screen. No agency's app is changed by any of this. For the IRS, the real one would:
 
 1. Read the adjusted gross income, tax year and filing status it already shows the person.
 2. Call `sealAmount(amount)` for 8 seals and the numbers that open them.
 3. Send the seals, the year and the return type to `POST /api/sealed_facts/seals` with the person's access token and the app's attestation.
 4. Call `acceptSeals(...)` to confirm Login.gov signed exactly those seals.
-5. Hand the amount, the opening numbers and the signed seals to the Login app on the same phone, and keep none of it.
+5. Hand the amount, the opening numbers and the signed seals to America on the same phone, and keep none of it.
 
 `src/zk/` is plain TypeScript with two dependencies, `@noble/curves` and `@noble/hashes`, and can be used from the IRS app as it is. Step 5 is not built: in this prototype both sides are one page. The app hand-off in [`INCOME.md`](INCOME.md#paired-ios-simulator) is the place to add it.
 
