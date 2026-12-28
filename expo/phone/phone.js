@@ -97,13 +97,17 @@ function offerClip(sender, name, go) {
   clip.firstElementChild.focus({ preventScroll: true });
 }
 
+/** A notification over whichever app is open. A second one sits under the first, so neither is lost to the other. Opening one clears them all. */
 function banner(app, text, link) {
+  const label = `${NAMES[app]} now ${text}`;
+  for (const old of [...$('banners').children]) if (old.firstElementChild.ariaLabel === label) old.remove();
   const box = make('div', { className: 'banner' });
   const shut = () => box.remove();
-  const go = make('button', { className: 'open', type: 'button', ariaLabel: `${NAMES[app]} now ${text}`, onclick() { shut(); open(app, link, null); } },
+  const go = make('button', { className: 'open', type: 'button', ariaLabel: label, onclick() { $('banners').replaceChildren(); open(app, link, null); } },
     icon(app), make('span', { className: 'text' }, make('em', { textContent: 'now' }), make('b', { textContent: NAMES[app] }), make('p', { textContent: text })));
   box.append(go, make('button', { className: 'shut', type: 'button', ariaLabel: 'Dismiss notification', textContent: '×', onclick: shut }));
-  $('banners').replaceChildren(box);
+  $('banners').prepend(box);
+  while ($('banners').children.length > 3) $('banners').lastElementChild.remove();
   let timer = setTimeout(shut, 10000);
   const hold = () => clearTimeout(timer);
   const release = () => { hold(); timer = setTimeout(shut, 10000); };

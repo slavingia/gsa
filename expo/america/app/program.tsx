@@ -9,7 +9,8 @@ import { Heading, Icon, Note, Row, Sheet, Status, Txt } from '../../src/componen
 import { useFrame, useShort } from '../../src/frame';
 import { closeFlow } from '../../src/navigation';
 import { recordPrepared, useWallet } from '../../src/store';
-import { C, onDenim, type } from '../../src/theme';
+import { onPage } from '../../src/look';
+import { C, type } from '../../src/theme';
 import { UNLOCK } from '../../src/unlock';
 import { checkProof, deskBytes, linkFragment, prepare, readDesk, type Desk } from '../../src/verifier/bundle';
 import { browser, openDesk, proofLink, sampleMark } from '../../src/verifier/channel';
@@ -61,7 +62,7 @@ function ShowCode({ program, made, again }: { program: Program; made: Made; agai
           {focused ? <Display matrix={matrix} size={size} /> : null}
         </View>
       </Sheet>
-      <Txt style={[type(15, 21, 500, '#FFFFFF'), onDenim, { textAlign: 'center', marginTop: short ? 8 : 16 }]}>
+      <Txt style={[onPage(15, 21, 500, 'text'), { textAlign: 'center', marginTop: short ? 8 : 16 }]}>
         {made.fresh ? 'Only the desk you scanned can accept it.' : 'Anyone who copies it has five minutes. Show ID if asked.'}
       </Txt>
       <Harness label="Open the desk’s page" onPress={openDesk} />

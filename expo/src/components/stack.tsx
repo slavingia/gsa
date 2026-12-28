@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { moved, type CardDef, type CardId } from '../data';
 import { feel, SPRING, timeline } from '../feel';
 import { useFrame } from '../frame';
+import { look } from '../look';
 import { sawCard, setOrder, useCard, useWallet } from '../store';
 import { C, type } from '../theme';
 import { CardFace } from './document';
@@ -57,6 +58,7 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
   const cardHeight = frame.height;
   const [first] = useState(index);
   const still = useReducedMotion();
+  const flat = look().paper;
 
   const entrance = 300 + first * 85;
   const up = useArrival('card', entrance);
@@ -237,8 +239,8 @@ function PeekCard({ id, index, count, step, height, shared, onOpen }: PeekProps)
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.card, { height: cardHeight }, place]}>
-        <Animated.View style={[styles.far, frame.corners, face, far]} />
-        <Animated.View style={[styles.near, frame.corners, face, near]} />
+        <Animated.View style={[styles.far, flat ? styles.farOnPaper : null, frame.corners, face, far]} />
+        <Animated.View style={[styles.near, flat ? styles.nearOnPaper : null, frame.corners, face, near]} />
         <Animated.View style={[styles.window, frame.corners, face]}>
           <View testID={`pocket-${id}`} aria-hidden style={[{ overflow: 'hidden', height: frame.height, pointerEvents: 'none' }, frame.corners]}>
             <CardFace design={id} frame={frame} pocket={step} />
@@ -336,6 +338,9 @@ const styles = StyleSheet.create({
   near: { position: 'absolute', left: 0, right: 0, top: 0, boxShadow: '0px -2px 7px rgba(3,10,30,0.3), 0px 8px 11px rgba(3,10,30,0.42)' },
   rim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   far: { position: 'absolute', left: 0, right: 0, top: 0, boxShadow: '0px 26px 34px rgba(3,10,30,0.62)' },
+  // Paper is light, so a card's shadow on it is a fraction of what denim takes.
+  nearOnPaper: { boxShadow: '0px -1px 4px rgba(13,20,36,0.10), 0px 6px 12px rgba(13,20,36,0.16)' },
+  farOnPaper: { boxShadow: '0px 22px 32px rgba(13,20,36,0.30)' },
   window: { overflow: 'hidden' },
   hint: { position: 'absolute', top: -31, right: 5, borderRadius: 14, backgroundColor: C.navy, paddingVertical: 4, paddingHorizontal: 10, pointerEvents: 'none' },
 });

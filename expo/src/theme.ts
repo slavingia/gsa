@@ -28,9 +28,52 @@ const FAMILY = {
 
 export type Weight = keyof typeof FAMILY;
 
-/** Text style for a size, line height and weight in Public Sans. */
+type Face = (weight: Weight) => { fontFamily?: string; fontWeight?: `${Weight}` };
+
+// How a weight is set. Public Sans has a file for each. An app that prints in the phone's own font swaps this, once,
+// before any of its screens load (see look.ts).
+let face: Face = (weight) => ({ fontFamily: FAMILY[weight] });
+
+export function setFace(next: Face) {
+  face = next;
+}
+
+// How an app looks: what is behind everything, and the colours of words set straight on the page. Every app starts
+// as Login, which is denim. An app with another look swaps this once, before its screens load (see look.ts), the
+// same way it swaps the type face. It lives here so a shared component never has to know which app it is in.
+const DENIM = {
+  paper: false,
+  /** Behind everything. */
+  page: C.denim,
+  /** Around the phone in a wide browser window. */
+  stage: C.stage,
+  /** Words set straight on the page: a title, an intro, a small label, a link. */
+  title: '#FFFFFF',
+  text: '#E4EBF8',
+  quiet: C.soft,
+  link: '#FFFFFF',
+  /** A hairline on the page. */
+  line: 'rgba(190,212,255,0.26)',
+  /** A pale fill on the page, for a chip or a track. */
+  wash: 'rgba(188,208,250,0.22)',
+  /** What is drawn on a plain round button. */
+  control: '#FFFFFF',
+};
+
+export type Look = typeof DENIM;
+export type Tone = 'title' | 'text' | 'quiet' | 'link';
+
+let current: Look = DENIM;
+
+export const look = (): Look => current;
+
+export function setLook(next: Look) {
+  current = next;
+}
+
+/** Text style for a size, line height and weight: in Public Sans, unless the app has set another face. */
 export function type(size: number, line: number, weight: Weight = 400, color: string = C.ink) {
-  return { fontFamily: FAMILY[weight], fontSize: size, lineHeight: line, color } as const;
+  return { ...face(weight), fontSize: size, lineHeight: line, color } as const;
 }
 
 /** Soft shadow under white text that sits on denim. */
@@ -39,3 +82,12 @@ export const onDenim = {
   textShadowOffset: { width: 0, height: 1 },
   textShadowRadius: 1,
 } as const;
+
+/** Type for words set straight on the page, not on a sheet. On denim they are light and carry a soft shadow. */
+export function onPage(size: number, line: number, weight: Weight = 400, tone: Tone = 'title') {
+  const l = look();
+  return l.paper ? type(size, line, weight, l[tone]) : { ...type(size, line, weight, l[tone]), ...onDenim };
+}
+
+/** A soft shadow under something white that lies on paper. */
+export const LIFT = '0px 1px 2px rgba(13,20,36,0.05), 0px 5px 16px rgba(13,20,36,0.06)';

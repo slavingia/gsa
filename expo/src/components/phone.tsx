@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { PHONE_WALLETS, type Copyable } from '../data';
+import { look } from '../look';
 import { useCopies } from '../store';
 import { C } from '../theme';
 import { Glass } from './glass';
@@ -21,7 +22,7 @@ export function ToPhone({ card }: { card: Copyable }) {
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push({ pathname: '/phone-wallet', params: { card } })} hitSlop={8} scale={0.9}>
       <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="towallet" size={22} sw={2} color="#FFFFFF" />
+        <Icon name="towallet" size={22} sw={2} color={look().control} />
       </Glass>
       {copied ? <View style={{ position: 'absolute', right: 1, top: 1, width: 12, height: 12, borderRadius: 6, backgroundColor: C.green, borderWidth: 2, borderColor: '#FFFFFF' }} /> : null}
     </Tap>

@@ -5,6 +5,7 @@ import Animated, { Extrapolation, interpolate, useAnimatedStyle, useReducedMotio
 
 import { feel, SPRING } from '../feel';
 import { useFrame, useShort } from '../frame';
+import { look } from '../look';
 import { usePersona } from '../store';
 import { CardFace } from './document';
 import { geometry, heightLimit, type Face } from './faces/geometry';
@@ -94,7 +95,7 @@ export function FullCard({ design, details, child, delegate, arrive = 'rise', de
             size.current = { w: e.nativeEvent.layout.width || 350, h: e.nativeEvent.layout.height || 220 };
           }}
           style={[{ flex: 1 }, tilted]}>
-          <View style={[styles.shadow, { flex: 1 }, frame.corners]}>
+          <View style={[look().paper ? styles.lift : styles.shadow, { flex: 1 }, frame.corners]}>
             <View testID={`face-${design}`} aria-hidden={!!onPress} style={[{ flex: 1, overflow: 'hidden' }, frame.corners]}>
               <CardFace design={design} frame={frame} details={details} child={child} delegate={delegate} stamp={stamp} quiet={quietStamp} delay={delay} />
             </View>
@@ -124,4 +125,6 @@ export function FullCard({ design, details, child, delegate, arrive = 'rise', de
 
 const styles = StyleSheet.create({
   shadow: { shadowColor: '#030A1E', shadowOpacity: 0.42, shadowRadius: 11, shadowOffset: { width: 0, height: 8 }, elevation: 5 },
+  // On paper a card lies closer to the page.
+  lift: { boxShadow: '0px 1px 2px rgba(13,20,36,0.10), 0px 9px 20px rgba(13,20,36,0.16)' },
 });

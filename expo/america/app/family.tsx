@@ -9,9 +9,9 @@ import { Screen } from '../../src/components/screen';
 import { chevron, Heading, IconTile, Intro, Row, Sheet, Txt } from '../../src/components/ui';
 import { closeFlow } from '../../src/navigation';
 import { sawChild, useAnswer, useFamily } from '../../src/store';
-import { C, onDenim, type } from '../../src/theme';
+import { onPage } from '../../src/look';
 
-const age = (n: number) => <Txt style={[type(13, 18, 400, C.soft), onDenim]}>Age {n}</Txt>;
+const age = (n: number) => <Txt style={onPage(13, 18, 400, 'quiet')}>Age {n}</Txt>;
 
 /**
  * One card for all of a parent's children. Each child's own cards sit inside it: a Social Security card, and

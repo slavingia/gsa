@@ -6,10 +6,10 @@ import { feel, timeline } from '../feel';
 import { useArrival } from './motion';
 import { Seal } from './ui';
 
-type StampProps = { size?: number; fill: string; check: string; delay?: number; /** No sound or haptic, for moments nobody asked for. */ quiet?: boolean };
+type StampProps = { size?: number; fill: string; check: string; foil?: string; delay?: number; /** No sound or haptic, for moments nobody asked for. */ quiet?: boolean };
 
 /** The seal landing on a card: it drops in oversized, hits, and sends out a ring. */
-export function Stamp({ size = 50, fill, check, delay = 0, quiet }: StampProps) {
+export function Stamp({ size = 50, fill, check, foil, delay = 0, quiet }: StampProps) {
   const still = useReducedMotion();
   const hit = useArrival('stamp', delay);
   const ring = useSharedValue(0);
@@ -29,7 +29,7 @@ export function Stamp({ size = 50, fill, check, delay = 0, quiet }: StampProps) 
     <View style={{ width: size, height: size }}>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: fill }, wave]} />
       <Animated.View style={seal}>
-        <Seal size={size} fill={fill} check={check} />
+        <Seal size={size} fill={fill} check={check} foil={foil} />
       </Animated.View>
     </View>
   );

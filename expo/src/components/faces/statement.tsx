@@ -12,11 +12,12 @@ import type { Print } from './geometry';
 import { statements } from './stock';
 import { Surface } from './surface';
 
-const wave = Array.from({ length: 23 }, (_, i) => `M167 ${156 + i}Q${258 + i} ${92 - i * 5} 293 ${75 - 2 * i}T372 ${35 + i}`).join('');
+export const wave = Array.from({ length: 23 }, (_, i) => `M167 ${156 + i}Q${258 + i} ${92 - i * 5} 293 ${75 - 2 * i}T372 ${35 + i}`).join('');
 
-type Statement = keyof typeof statements;
+export type Statement = keyof typeof statements;
 
-function useRecord({ design, child, delegate, pocket: propsPocket }: Print) {
+/** What a statement card says: whose it is, one line about it, and the short fact printed beside the seal. */
+export function useRecord({ design, child, delegate, pocket: propsPocket }: Print) {
   const { children, deposit, renewal, income, sealed } = useWallet();
   const person = usePersona();
   const amount = person.refund.amount;

@@ -4,7 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 
 import { SPRING } from '../feel';
-import { C, type } from '../theme';
+import { C, look, type } from '../theme';
 import { Pop, Tap } from './motion';
 import { Icon, Sheet, Txt } from './ui';
 
@@ -63,7 +63,9 @@ export function Radio({ on }: { on: boolean }) {
 }
 
 function SegmentLabel({ label, i, pos, selected, onPress }: { label: string; i: number; pos: SharedValue<number>; selected: boolean; onPress: () => void }) {
-  const ink = useAnimatedStyle(() => ({ color: interpolateColor(clamp01(Math.abs(pos.value - i)), [0, 1], ['#FFFFFF', C.ink]) }));
+  // On paper the marker is white, so the chosen word stays ink and the others step back.
+  const [chosen, other] = look().paper ? [C.ink, C.ink2] : ['#FFFFFF', C.ink];
+  const ink = useAnimatedStyle(() => ({ color: interpolateColor(clamp01(Math.abs(pos.value - i)), [0, 1], [chosen, other]) }));
   return (
     <Tap
       accessibilityRole="radio"
@@ -88,9 +90,11 @@ export function Segmented({ options, index, onChange, label, inset }: { options:
     pos.set(withSpring(index, SPRING.slide));
   }, [pos, index]);
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: `${pos.value * 100}%` as const }] }));
+  const flat = look().paper;
+  const marker = flat ? { backgroundColor: '#FFFFFF', boxShadow: '0px 1px 2px rgba(13,20,36,0.10), 0px 3px 8px rgba(13,20,36,0.08)' } : { backgroundColor: C.blue };
   const group = (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', height: 44 }}>
-      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${100 / options.length}%`, borderRadius: 14, backgroundColor: C.blue }, pill]} />
+      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${100 / options.length}%`, borderRadius: 14 }, marker, pill]} />
       {options.map((label, i) => (
         <SegmentLabel
           key={label}
@@ -106,6 +110,7 @@ export function Segmented({ options, index, onChange, label, inset }: { options:
       ))}
     </View>
   );
+  if (flat) return <View style={{ padding: 4, borderRadius: 18, backgroundColor: inset ? '#F0EDE6' : '#ECE9E1', marginHorizontal: inset ? 0 : 20 }}>{group}</View>;
   return inset
     ? <View style={{ padding: 4, borderRadius: 18, backgroundColor: '#E8EDF5' }}>{group}</View>
     : <Sheet style={{ padding: 4 }}>{group}</Sheet>;
@@ -131,7 +136,7 @@ export function Chip({ label, name = label, selected, onPress, disabled, role = 
   return (
     <Tap accessibilityRole={role} accessibilityLabel={name} accessibilityState={role === 'button' ? { selected } : { checked: selected }} disabled={disabled} onPress={onPress}
       style={{ minHeight: 44, justifyContent: 'center' }}>
-      <View style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', backgroundColor: selected ? C.blue : '#E8EDF5', opacity: disabled ? 0.45 : 1 }}>
+      <View style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', backgroundColor: selected ? C.blue : look().paper ? '#F0EDE6' : '#E8EDF5', opacity: disabled ? 0.45 : 1 }}>
         <Txt style={type(14.5, 19, 600, selected ? '#FFFFFF' : C.ink)}>{label}</Txt>
       </View>
     </Tap>

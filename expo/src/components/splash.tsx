@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { thisApp } from '../apps/which';
 import { feel, SPRING, timeline } from '../feel';
+import { look } from '../look';
 import { type } from '../theme';
 import { AmericaName, AmericaTile } from './america/mark';
 import { PrintedMark } from './marks';
@@ -17,7 +18,7 @@ const HOLD = 950;
 const LEAVE = 240;
 const PRESS = 500;
 
-/** An app’s opening screen: its own tile on denim. It passes by itself. Holding it chooses a person. */
+/** An app’s opening screen: its own tile on its own ground. It passes by itself. Holding it chooses a person. */
 export function Splash({ onDone, onChoose }: { onDone: () => void; onChoose: () => void }) {
   const app = thisApp();
   const insets = useSafeAreaInsets();
@@ -67,7 +68,8 @@ export function Splash({ onDone, onChoose }: { onDone: () => void; onChoose: () 
   };
   const cover = useAnimatedStyle(() => ({ opacity: leave.value }));
   const mark = useAnimatedStyle(() => ({ opacity: Math.min(1, arrive.value * 1.6), transform: [{ scale: 0.94 + 0.06 * arrive.value }] }));
-  const denim = (
+  const l = look();
+  const ground = l.paper ? <View style={[StyleSheet.absoluteFill, { backgroundColor: l.page }]} /> : (
     <Texture source={DENIM} style={StyleSheet.absoluteFill}>
       <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
     </Texture>
@@ -85,7 +87,7 @@ export function Splash({ onDone, onChoose }: { onDone: () => void; onChoose: () 
         onPressIn={down}
         onPressOut={up}
         style={{ flex: 1 }}>
-        {denim}
+        {ground}
         {/* The tile sits at the centre of the screen, where the system's own splash drew the same one. */}
         <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }, mark]}>
           <View style={{ width: 84, height: 84 }}>
@@ -97,16 +99,18 @@ export function Splash({ onDone, onChoose }: { onDone: () => void; onChoose: () 
                 <PrintedMark name="white" width={185} height={25} />
               </View>
             </> : <>
-              <AmericaTile size={84} />
-              <View style={{ position: 'absolute', top: 84 + 16, left: (84 - 200) / 2, width: 200, alignItems: 'center' }}>
-                <AmericaName size={34} />
+              <View style={{ borderRadius: 19, boxShadow: '0px 2px 4px rgba(13,20,36,0.10), 0px 12px 28px rgba(13,20,36,0.16)' }}>
+                <AmericaTile size={84} />
+              </View>
+              <View style={{ position: 'absolute', top: 84 + 18, left: (84 - 200) / 2, width: 200, alignItems: 'center' }}>
+                <AmericaName size={33} />
               </View>
             </>}
           </View>
         </Animated.View>
         <View style={{ flex: 1 }} />
         <View style={{ alignItems: 'center', paddingBottom: Math.max(insets.bottom, 14) + 14 }}>
-          <Txt style={type(13, 18, 500, 'rgba(255,255,255,0.78)')}>Hold to choose a person</Txt>
+          <Txt style={type(13, 18, 500, l.paper ? l.quiet : 'rgba(255,255,255,0.78)')}>Hold to choose a person</Txt>
         </View>
       </Pressable>
     </Animated.View>

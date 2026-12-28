@@ -8,7 +8,7 @@ import { useShort } from '../../../src/frame';
 import { DocumentGroup, GroupRow, openRecord } from '../../../src/records/directory';
 import { GROUPS } from '../../../src/records/files';
 import { useWallet } from '../../../src/store';
-import { onDenim, type } from '../../../src/theme';
+import { onPage } from '../../../src/look';
 
 export default function Records() {
   const { personaId, opening } = useWallet();
@@ -23,7 +23,7 @@ function Directory() {
   const short = useShort();
   return (
     <Screen title="Your records" tabs="Records">
-      <Txt style={[type(14.5, 20, 500, '#E4EBF8'), onDenim, { marginHorizontal: 22, marginTop: short ? 0 : 4 }]}>See what agencies keep. Download your copy.</Txt>
+      <Txt style={[onPage(14.5, 20, 500, 'text'), { marginHorizontal: 22, marginTop: short ? 0 : 4 }]}>See what agencies keep. Download your copy.</Txt>
       <View style={{ marginTop: short ? 6 : 12 }}>
         <Segmented label="Browse your records" options={[`Agencies · ${Object.keys(files).length}`, `Documents · ${count}`]} index={tab} onChange={setTab} />
       </View>

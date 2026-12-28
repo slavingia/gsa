@@ -11,7 +11,8 @@ import { PERSONAS } from '../data';
 import { feel } from '../feel';
 import { useFrame, useShort } from '../frame';
 import { closeFlow } from '../navigation';
-import { C, onDenim, type } from '../theme';
+import { look, onPage } from '../look';
+import { C, type } from '../theme';
 import { browser, openOtherPhone, sampleMark } from './channel';
 import { Camera, Display } from './optics';
 import { useWallet } from '../store';
@@ -121,8 +122,8 @@ export function Scanner({ side, title, failure, read: parse, link, cancel }: Sca
           </View>
           <Txt accessibilityLiveRegion="polite" style={[type(15, 21, 500, '#FFFFFF'), { textAlign: 'center' }]}>{error || captured?.label || guide}</Txt>
           <View style={{ width: error ? size : 164, flexDirection: 'row', gap: 10 }}>
-            {error ? <View style={{ flex: 1 }}><Button primary label="Scan again" onPress={() => setError('')} /></View> : null}
-            <View style={{ flex: 1 }}><Button label="Cancel" sound="back" onPress={cancel} /></View>
+            {error ? <View style={{ flex: 1 }}><Button dark primary label="Scan again" onPress={() => setError('')} /></View> : null}
+            <View style={{ flex: 1 }}><Button dark label="Cancel" sound="back" onPress={cancel} /></View>
           </View>
         </Rise>
       </View>
@@ -135,9 +136,9 @@ export function Harness({ label, onPress }: { label: string; onPress: () => void
   return (
     <Tap accessibilityRole="button" accessibilityLabel={`Browser harness: ${label}`} onPress={onPress}
       style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 6 }}>
-      <Txt style={[type(12.5, 18, 600, C.soft), onDenim]}>Browser harness ·</Txt>
-      <Txt style={[type(13.5, 19, 600, '#FFFFFF'), onDenim]}>{label}</Txt>
-      <Icon name="next" size={14} color="#FFFFFF" />
+      <Txt style={onPage(12.5, 18, 600, 'quiet')}>Browser harness ·</Txt>
+      <Txt style={onPage(13.5, 19, 600, 'link')}>{label}</Txt>
+      <Icon name="next" size={14} color={look().link} />
     </Tap>
   );
 }
@@ -191,7 +192,7 @@ export function Code({ request, bytes, answerCount, accept }: CodeProps) {
         </View>
       </Sheet>
       {reply ? (
-        <Txt style={[type(15, 21, 500, '#FFFFFF'), onDenim, { textAlign: 'center', marginTop: short ? 10 : 18 }]}>
+        <Txt style={[onPage(15, 21, 500, 'text'), { textAlign: 'center', marginTop: short ? 10 : 18 }]}>
           {answerCount ? `Only ${first} can read your answers.` : `${first} sees only “Declined.”`}
         </Txt>
       ) : <Harness label="Open the other phone" onPress={() => openOtherPhone(request.asker, scenario)} />}

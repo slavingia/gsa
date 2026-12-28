@@ -117,6 +117,7 @@ Opened plain, the prototype shows the phone’s home screen: three apps and five
 | Jordan Rivera | Already verified | [`verified`](https://slavingia.github.io/gsa/prototype/?start=verified) | Login: Your IDs |
 | Jordan Rivera | First time in America | [`america`](https://slavingia.github.io/gsa/prototype/?start=america) | America’s welcome, not signed in. **Continue with Login.gov** brings up the App Clip card. |
 | Jordan Rivera | Already signed in | [`home`](https://slavingia.github.io/gsa/prototype/?start=home) | America: Home |
+| Jordan Rivera | America in a serif | [`serif`](https://slavingia.github.io/gsa/prototype/?start=serif) | America: Home, with titles and figures in a serif like America.gov’s. Everywhere else America prints in the phone’s own font. |
 | Jordan Rivera | Forms, already filled in | [`forms`](https://slavingia.github.io/gsa/prototype/?start=forms) | America: Forms |
 | Jordan Rivera | Answer a volunteer | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer) | Scan Casey’s request |
 | Jordan Rivera | One answer is No | [`answer-no`](https://slavingia.github.io/gsa/prototype/?start=answer-no) | The same grant, with income right at the limit |
@@ -170,6 +171,7 @@ Some of these ideas are behind a flag, so the apps stay simple until you ask for
 | `yourProofs` | Collect proofs, and read an office’s poster | `ready`, `need`, `need-clip`, `need-jordan`, `need-casey`, `desk`, `rosa-verified` |
 | `sealedFacts` | Prove a limit without sharing the figure | `sealed`, `sealed-over`, `sealed-va`, `sealed-medicare`, `sealed-utah`, `sealed-ssa`, `checker` |
 | `returnAlert` | Say whether a tax return filed in your name is yours, before the IRS acts on it. The preparer’s request stops asking for an IP PIN | `return`, `return-stolen` |
+| `americaFont` | America’s titles and figures in a serif like America.gov’s. Off, America prints in the phone’s own font | `serif` |
 
 Two of them answer the same question in different ways. `sealedFacts` uses a curve federal standards approve, and each seal answers once. `yourProofs` uses BBS signatures, which can be shown any number of times and which those standards don’t approve.
 
@@ -361,7 +363,7 @@ For another pass, press the initials and choose **Start over**. That restores th
 
 Use Jordan for these examples unless noted. Start over between them.
 
-- **Read a saved version.** Pull the IRS record under **Income and work**. Open **Addresses differ** on Home. Compare the Postal Service address with the addresses at the IRS and VA. Approve just the IRS request. The IRS copy in Documents keeps the old address. Use the round info button to check the current source and **Pull a new copy**. The address on the printed license stays put.
+- **Read a saved version.** Pull the IRS record under **Income and work**. Tap **Fix** on the **Addresses differ** alert at the top of Home. Compare the Postal Service address with the addresses at the IRS and VA. Approve just the IRS request. The IRS copy in Documents keeps the old address. Use the round info button to check the current source and **Pull a new copy**. The address on the printed license stays put.
 - **Narrow or decline a request.** For Casey, open **Names differ**. Review the IRS request, turn off earnings and approve the name alone. Education still has the old name. Close its request to leave it open in Forms, or decline to log the decision without sharing anything.
 - **Stop future updates.** In Forms, the IRS and VA each ask for a mailing address from USPS. Approve **Ongoing** for each. In Activity, end **USPS to IRS**. Try **Undo**, then end it again. In Login, open the big card, press **Change your current address**, choose Queens, send the letter and confirm. Back in America, open the new **USPS request**. Only VA still has permission for updates. Approve the forwarding order and look for the separate VA receipt.
 - **Check a family link.** Approve the IRS earnings request with the optional family link and ongoing updates. Add Leo through Family. The receipt still lists only Sam and Mia. A new child or earnings year needs new approval.

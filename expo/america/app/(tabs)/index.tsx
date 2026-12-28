@@ -9,6 +9,7 @@ import { Mark } from '../../../src/components/marks';
 import { Messages } from '../../../src/components/messages';
 import { Tap } from '../../../src/components/motion';
 import { Accounts } from '../../components/accounts';
+import { Attention } from '../../components/attention';
 import { Notification } from '../../../src/components/banner';
 import { Screen } from '../../../src/components/screen';
 import { PeekStack } from '../../../src/components/stack';
@@ -23,7 +24,7 @@ import { dateInReview } from '../../../src/records/routes';
 import { lockLine, useMessages } from '../../../src/notify/inbox';
 import { interrupts } from '../../../src/notify/model';
 import { beginErrand, clearQuestions, dismissReturnAlert, dismissReviewAlert, RETURN_NOTICE, receiveQuestions, seeNotice, useAsks, useFeature, usePersona, useRecordRequests, useReview, useWallet } from '../../../src/store';
-import { onDenim, type } from '../../../src/theme';
+import { look, onPage } from '../../../src/look';
 import { available, sampleMark, verificationStart } from '../../../src/verifier/channel';
 import { askFailure, readAsk, readPoster, Scanner, useExpiry } from '../../../src/verifier/code';
 import type { Request } from '../../../src/verifier/questions';
@@ -77,7 +78,7 @@ function ReturnAlert() {
   return <Notification top={Math.max(insets.top, 10) + 34} message={lockLine(RETURN_NOTICE, alerts.names)} onPress={open} dismiss={dismissReturnAlert} />;
 }
 
-/** America: what agencies have for you, newest first, then the cards they gave you. */
+/** Home: what agencies have for you, newest first, then the cards they gave you. It greets the person and leaves the app's name to the phone. */
 function Home() {
   const { files, copies, log, scenario, incoming, returnFiled, proof, sent, order } = useWallet();
   const person = usePersona();
@@ -86,8 +87,7 @@ function Home() {
   const mismatch = difference(files);
   const birthDate = copies.dmv?.fields['Date of birth'];
   const datesDiffer = birthDate && birthDate !== files.state?.fields['Date of birth'];
-  const dateStatus = dateInReview(log) ? 'Date in review' : 'Dates differ';
-  const comparison = mismatch?.label ?? (datesDiffer ? dateStatus : undefined);
+  const reviewing = dateInReview(log);
   const asking = useFeature('verifySomeone');
   const proofs = useFeature('yourProofs');
   const canScan = available && (asking || proofs);
@@ -110,8 +110,15 @@ function Home() {
   const scan = () => pending ? router.push('/answer') : setScanning(true);
   const scanLabel = pending ? 'Review request' : 'Scan a request';
   const filed = returnFiled?.answer === null;
-  const smallAction = pending ? `${PERSONAS[pending.asker].first} is asking` : filed ? 'Did you file this?' : comparison;
-  const shown = messages.slice(0, short ? 2 : 3);
+  // One thing at a time asks for the person: someone waiting on an answer, then a return to confirm, then records that disagree.
+  const attention = pending ? <Attention title={`${PERSONAS[pending.asker].first} is asking`} about="Answer or decline before the request runs out." action="Answer" onPress={scan} />
+    : filed ? <Attention title="Did you file this?" about="A tax return was filed in your name." action="Answer" onPress={() => router.push('/return-filed')} />
+      : mismatch ? <Attention title={mismatch.label} about={mismatch.about} action="Fix" onPress={() => router.push('/compare')} />
+        : datesDiffer && reviewing ? <Attention title="Date in review" about="The DMV is checking the birth date from your passport." onPress={() => openRecord('dmv')} />
+          : datesDiffer ? <Attention title="Dates differ" about="Your license and your passport show different birth dates." action="Fix" onPress={() => openRecord('dmv')} />
+            : null;
+  // The alert takes the room of a message, so the pocket keeps its cards. The rest are a tap away.
+  const shown = messages.slice(0, (short ? 2 : 3) - (attention ? 1 : 0));
   const unread = messages.filter((m) => !m.read).length;
   const forms = formsFor(files).filter((form) => !sent[form.id]).length;
   const requests = useAsks().length + useRecordRequests().length;
@@ -120,24 +127,16 @@ function Home() {
   if (!playing) return null;
   return (
     <Screen
-      title="America"
+      title={`Hello, ${person.first}`}
       mark={verificationStart(scenario) ? sampleMark : undefined}
       tabs="Home"
       overlay={scanning ? <Scanner side="request" title="Scan a request" failure={askFailure} read={read} link={poster} cancel={() => setScanning(false)} /> : returnFiled?.alert ? <ReturnAlert key={playing} /> : <ReviewAlert key={playing} />}
-      besideTitle={smallAction ? (
-        <Tap accessibilityRole="button" accessibilityLabel={smallAction} style={{ height: 44, marginVertical: -2, justifyContent: 'center' }} onPress={pending ? scan : filed ? () => router.push('/return-filed') : () => mismatch ? router.push('/compare') : openRecord('dmv')}>
-          <Glass radius={18} style={{ height: 36, paddingLeft: 14, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>{smallAction}</Txt>
-            <Icon name="next" size={16} color="#FFFFFF" />
-          </Glass>
-        </Tap>
-      ) : null}
       right={(
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {canScan ? (
             <Tap accessibilityRole="button" accessibilityLabel={scanLabel} onPress={scan}>
               <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="qr" size={22} color="#FFFFFF" />
+                <Icon name="qr" size={22} color={look().control} />
               </Glass>
             </Tap>
           ) : null}
@@ -146,9 +145,10 @@ function Home() {
       )}
       stack={order.length ? <PeekStack key={playing} ids={order} step={short ? 44 : 54} /> : null}
       actions={<Button label="Add a credential or relationship" icon="plus" onPress={() => router.push('/add')} />}>
+      {attention}
       <Heading mt={10} right={
         <Tap accessibilityRole="button" accessibilityLabel={`All messages${unread ? `, ${unread} new` : ''}`} onPress={() => router.push('/notifications')} style={{ minHeight: 44, marginVertical: -12, marginRight: -8, paddingHorizontal: 8, justifyContent: 'center' }}>
-          <Txt style={[type(14, 18, 600, '#FFFFFF'), onDenim]}>See all</Txt>
+          <Txt style={onPage(14, 18, 600, 'link')}>See all</Txt>
         </Tap>
       }>{unread ? `Messages · ${unread} new` : 'Messages'}</Heading>
       {shown.length ? <Messages items={shown} now={now} /> : <Sheet><Row first minHeight={66} left={<IconTile name="mail" />} title="No messages yet" sub="Agencies you use will reach you here." /></Sheet>}

@@ -1,11 +1,11 @@
 // Still building blocks: text, icons, the seal, sheets and rows. Anything that moves lives in motion.tsx and friends.
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
-import Svg, { Path, SvgXml } from 'react-native-svg';
+import Svg, { Circle, Path, SvgXml } from 'react-native-svg';
 
 import type { Haptic, Sfx } from '../feel';
 import { useShort } from '../frame';
-import { C, onDenim, type } from '../theme';
+import { C, LIFT, look, onPage, type } from '../theme';
 import { Tap } from './motion';
 
 /** Text that follows the phone's text size setting, up to a point where the cards still hold together. */
@@ -45,6 +45,7 @@ const ICONS = {
   sound: '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
   haptic: '<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 10.5v3M22 10.5v3"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.8 2.6"/>',
+  alert: '<path d="M12 6v7.200M12 17.400v.100"/>',
   replay: '<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5v4h4"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
   phone: '<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>',
@@ -69,25 +70,26 @@ const ROSETTE =
   'Z';
 
 /** The printed seal that marks a verified credential. */
-export function Seal({ size = 50, fill = C.blue, check = '#FFFFFF' }: { size?: number; fill?: string; check?: string }) {
+export function Seal({ size = 50, fill = C.blue, check = '#FFFFFF', foil }: { size?: number; fill?: string; check?: string; /** A paler disc inside, as on a foil seal. */ foil?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel="Verified">
       <Path d={ROSETTE} fill={fill} stroke={fill} strokeWidth={1.1} strokeLinejoin="round" />
+      {foil ? <Circle cx={12} cy={12} r={7.6} fill={foil} stroke="rgba(72,52,10,0.3)" strokeWidth={0.5} /> : null}
       <Path d="M7.7 12.4l3 3 5.7-6.2" fill="none" stroke={check} strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
 
-// ---------------------------------------------------------------- text on denim
+// ---------------------------------------------------------------- text on the page
 export function Intro({ children }: { children: ReactNode }) {
-  return <Txt style={[type(15.5, 21, 400, '#E4EBF8'), onDenim, { marginHorizontal: 24, marginTop: 8 }]}>{children}</Txt>;
+  return <Txt style={[onPage(15.5, 21, 400, 'text'), { marginHorizontal: 24, marginTop: 8 }]}>{children}</Txt>;
 }
 
 export function Heading({ children, right, mt = 18 }: { children: string; right?: ReactNode; mt?: number }) {
   const short = useShort();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 24, marginTop: short ? Math.min(mt, 8) : mt, marginBottom: short ? 5 : 7 }}>
-      <Txt accessibilityRole="header" aria-level={2} style={[type(12, 16, 600, C.soft), onDenim, { letterSpacing: 1.1, textTransform: 'uppercase' }]}>
+      <Txt accessibilityRole="header" aria-level={2} style={[onPage(12, 16, 600, 'quiet'), { letterSpacing: 1.1, textTransform: 'uppercase' }]}>
         {children}
       </Txt>
       {right}
@@ -96,27 +98,27 @@ export function Heading({ children, right, mt = 18 }: { children: string; right?
 }
 
 export function Note({ children }: { children: ReactNode }) {
-  return <Txt style={[type(13.5, 19, 400, C.soft), onDenim, { marginHorizontal: 24, marginTop: 12 }]}>{children}</Txt>;
+  return <Txt style={[onPage(13.5, 19, 400, 'quiet'), { marginHorizontal: 24, marginTop: 12 }]}>{children}</Txt>;
 }
 
 // ---------------------------------------------------------------- sheets and rows
 /** White sheet that holds records and choices. The shadow sits on the outside so the inside can clip to the corners. */
 export function Sheet({ children, style, mt = 0 }: { children: ReactNode; style?: StyleProp<ViewStyle>; mt?: number }) {
   return (
-    <View style={[styles.sheet, { marginTop: mt }]}>
+    <View style={[styles.sheet, look().paper ? styles.onPaper : null, { marginTop: mt }]}>
       <View style={[styles.sheetInner, style]}>{children}</View>
     </View>
   );
 }
 
 export function Tile({ children, size = 40 }: { children: ReactNode; size?: number }) {
-  return <View style={{ width: size, height: size, borderRadius: size / 4, backgroundColor: '#E8EDF5', borderWidth: 1, borderColor: 'rgba(20,33,61,0.07)', alignItems: 'center', justifyContent: 'center' }}>{children}</View>;
+  return <View style={{ width: size, height: size, borderRadius: size / 4, backgroundColor: look().paper ? '#F2EFE8' : '#E8EDF5', borderWidth: 1, borderColor: 'rgba(20,33,61,0.07)', alignItems: 'center', justifyContent: 'center' }}>{children}</View>;
 }
 
 export function IconTile({ name, size = 40 }: { name: IconName; size?: number }) {
   return (
     <Tile size={size}>
-      <Icon name={name} size={size * 0.55} color="#1B3A6B" />
+      <Icon name={name} size={size * 0.55} color={look().paper ? C.blue : '#1B3A6B'} />
     </Tile>
   );
 }
@@ -184,4 +186,6 @@ export const chevron = <Icon name="next" size={18} sw={2.2} color="#718096" />;
 const styles = StyleSheet.create({
   sheet: { borderRadius: 18, marginHorizontal: 20, backgroundColor: '#FFFFFF', shadowColor: '#030A1E', shadowOpacity: 0.4, shadowRadius: 13, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
   sheetInner: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#FFFFFF' },
+  // On paper a sheet barely leaves the page: a hairline and a soft shadow.
+  onPaper: { shadowOpacity: 0, elevation: 0, boxShadow: `0px 0px 0px 1px rgba(13,20,36,0.06), ${LIFT}` },
 });

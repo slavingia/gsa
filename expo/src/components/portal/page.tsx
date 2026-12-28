@@ -23,15 +23,17 @@ type PageProps = {
   title: string;
   header?: ReactNode;
   background?: string;
+  /** The strip under the phone's clock, for a page whose own colour should run to the top. */
+  bar?: string;
   children: ReactNode;
   enter?: boolean | 'notification';
   scrollLabel?: string;
   systemPrompt?: boolean;
 };
 
-export function Page({ title, header, background = '#FFFFFF', children, enter = true, scrollLabel, systemPrompt }: PageProps) {
+export function Page({ title, header, background = '#FFFFFF', bar, children, enter = true, scrollLabel, systemPrompt }: PageProps) {
   const safe = useSafeAreaInsets();
-  const statusColor = Platform.OS === 'web' ? '#F0F0F0' : systemPrompt ? '#56789E' : '#16273D';
+  const statusColor = bar ?? (Platform.OS === 'web' ? '#F0F0F0' : systemPrompt ? '#56789E' : '#16273D');
   const arrival = useArrival('rise', 0);
   const style = useAnimatedStyle(() => {
     const remaining = Math.max(0, 1 - arrival.value);

@@ -13,7 +13,7 @@ export default function Add() {
   const allDelegated = useDelegates().length === person.delegation.people.length;
   // Each choice takes this screen's place, so finishing or closing a flow lands back on the wallet.
   return (
-    <Screen title="Add to America" nav="close" lead="Agencies supply the cards. Nothing to upload.">
+    <Screen title="Add to your wallet" nav="close" lead="Agencies supply the cards. Nothing to upload.">
       <Intro>A card an agency holds for you, or a person you are tied to.</Intro>
       <Sheet mt={16}>
         <Row first minHeight={72} left={<IconTile name="building" />} title="A card from an agency" sub="Ask agencies what they hold." right={chevron} onPress={() => router.replace('/sweep')} />

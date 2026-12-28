@@ -40,6 +40,7 @@ export const FLAGS = {
   yourProofs: { concept: false, production: false },
   sealedFacts: { concept: false, production: false },
   returnAlert: { concept: false, production: false },
+  americaFont: { concept: false, production: false },
 };
 
 export type Flag = keyof typeof FLAGS;

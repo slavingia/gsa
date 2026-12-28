@@ -1,4 +1,5 @@
-// The denim wallet interior every screen sits in: content above, the stitched pocket below.
+// What every screen sits in: content above, the pocket below. In Login that is denim with a stitched pocket. In
+// America it is paper, and the pocket is only the place the buttons stand.
 import { LinearGradient } from 'expo-linear-gradient';
 import { Children, useEffect, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -8,7 +9,10 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { Sfx } from '../feel';
 import { useFrame, useShort } from '../frame';
-import { C, onDenim, type } from '../theme';
+import { headline, look, onPage } from '../look';
+import { useFeature } from '../store';
+import { C, type } from '../theme';
+import { Flag } from './america/mark';
 import { FocusRegion } from './focus';
 import { NavButton } from './glass';
 import { useScrollKeys } from './keys';
@@ -28,6 +32,38 @@ function Stitch() {
   );
 }
 
+function Interior({ children }: { children: ReactNode }) {
+  const l = look();
+  if (l.paper) return <View style={[styles.interior, { backgroundColor: l.page }]}>{children}</View>;
+  return (
+    <Texture source={DENIM} style={styles.interior}>
+      <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
+      {children}
+    </Texture>
+  );
+}
+
+/** Where a screen's buttons stand. Denim stitches it. Paper leaves it plain, with an edge only where cards tuck in behind it. */
+function Pocket({ bottom, holds, children }: { bottom: number; holds: boolean; children: ReactNode }) {
+  const l = look();
+  if (l.paper) {
+    return (
+      <View style={{ paddingBottom: bottom, backgroundColor: l.page, borderTopWidth: 1, borderColor: holds ? 'rgba(13,20,36,0.14)' : 'transparent' }}>
+        {holds ? <LinearGradient colors={['rgba(13,20,36,0.05)', 'rgba(13,20,36,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 7 }} /> : null}
+        <View style={{ height: 20 }} />
+        {children}
+      </View>
+    );
+  }
+  return (
+    <Texture source={DENIM} style={[styles.pocket, { paddingBottom: bottom }]}>
+      <LinearGradient colors={['rgba(120,160,240,0.16)', 'rgba(5,12,34,0.20)']} style={StyleSheet.absoluteFill} />
+      <Stitch />
+      {children}
+    </Texture>
+  );
+}
+
 function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boolean }) {
   const [shakeStyle, shake] = useShake();
   useEffect(() => {
@@ -36,7 +72,7 @@ function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boole
   return (
     <Animated.View style={shakeStyle}>
       <Rise delay={160} from={6}>
-        <Txt accessibilityLiveRegion="polite" style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center', marginHorizontal: 24 }, flow ? { marginTop: 8 } : { marginVertical: 6 }]}>
+        <Txt accessibilityLiveRegion="polite" style={[onPage(13, 18, 400, 'quiet'), { textAlign: 'center', marginHorizontal: 24 }, flow ? { marginTop: 8 } : { marginVertical: 6 }]}>
           {text}
         </Txt>
       </Rise>
@@ -47,7 +83,6 @@ function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boole
 type ScreenProps = {
   title: string;
   followup?: boolean;
-  besideTitle?: ReactNode;
   /** Left control in the top bar. Tab screens have none. */
   nav?: 'back' | 'close' | 'plus';
   /** Sound for going back, when the default does not fit (a card sliding back into the pocket, say). */
@@ -65,7 +100,7 @@ type ScreenProps = {
   nudge?: number;
   /** Change this number to scroll to the end of the content, when something has been added there. */
   reveal?: number;
-  /** Buttons that sit inside the denim pocket. */
+  /** Buttons that sit inside the pocket. */
   actions?: ReactNode;
   /** Sits above the pocket. Only the wallet has one: its cards. Other screens leave that room to their content. */
   stack?: ReactNode;
@@ -80,20 +115,26 @@ type ScreenProps = {
 /** Empty space under the last item in a screen's scrolling content. */
 const END = 18;
 
-/** The denim's average colour under the screen's shading, at a height given as a fraction from top to bottom. */
-function denimAt(at: number, alpha: number) {
+/**
+ * The colour that shades content at an edge it scrolls past. On denim it is the denim's own average under the screen's
+ * shading, at a height given as a fraction from top to bottom. On paper it is ink.
+ */
+function shadeAt(at: number, alpha: number) {
+  if (look().paper) return `rgba(13,20,36,${alpha * 0.7})`;
   const shade = 0.42 + 0.12 * Math.max(0, Math.min(1, at));
   const mix = (tile: number, dark: number) => Math.round(tile * (1 - shade) + dark * shade);
   return `rgba(${mix(43, 5)},${mix(65, 12)},${mix(108, 34)},${alpha})`;
 }
 
-export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, overlay, mark, followup, children }: ScreenProps) {
+export function Screen({ title, nav, backSound, right, tabs, lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, overlay, mark, followup, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
   const bottom = Math.max(insets.bottom, 14);
   const short = useShort();
   const still = useReducedMotion();
+  const l = look();
+  const america = useFeature('americaFont');
   // A long title on a narrow screen drops a size rather than wrap onto a second line.
   const narrow = !tabs && frame.width < 390;
   const scroller = useScrollKeys();
@@ -124,8 +165,7 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
 
   return (
     <FocusRegion title={typeof tabs === 'string' ? tabs : title} tabs={!!tabs}>
-      <Texture source={DENIM} style={styles.interior}>
-        <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
+      <Interior>
         {/* The mark sits above everything on the screen, a carried card included. */}
         <View style={{ paddingTop: top, alignItems: 'center', zIndex: 20, pointerEvents: 'none' }}>
           {mark ? (
@@ -138,13 +178,12 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
         </View>
         {overlay}
         <View style={styles.bar}>
-          {nav ? <NavButton kind={nav} sound={backSound} /> : short && besideTitle ? null : <View style={styles.barSide} />}
-          <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, short && besideTitle ? { paddingLeft: nav ? 12 : 0, paddingRight: 0, alignItems: 'flex-start' } : null, small]}>
-            <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} aria-level={short ? 1 : undefined} style={[type(tabs ? 20 : 18, 24, 700, '#FFFFFF'), onDenim, { letterSpacing: -0.2 }]}>
+          {nav ? <NavButton kind={nav} sound={backSound} /> : <View style={[styles.barSide, { justifyContent: 'center' }]}>{l.paper && tabs ? <Flag width={30} /> : null}</View>}
+          <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, small]}>
+            <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} aria-level={short ? 1 : undefined} style={headline(tabs ? 20 : 18, 24, america)}>
               {title}
             </Txt>
           </Animated.View>
-          {short && besideTitle ? <View style={{ marginRight: 12 }}>{besideTitle}</View> : null}
           {right ?? <View style={styles.barSide} />}
         </View>
         <View
@@ -170,11 +209,10 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
               all.set(height);
             }}>
             {short ? null : (
-              <Rise visible={followup} style={besideTitle ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 20 } : undefined}>
-                <Txt accessibilityRole="header" aria-level={1} style={[narrow ? type(30, 36, 800, '#FFFFFF') : type(34, 40, 800, '#FFFFFF'), onDenim, { letterSpacing: -0.8, marginHorizontal: 20 }]}>
+              <Rise visible={followup}>
+                <Txt accessibilityRole="header" aria-level={1} style={[narrow ? headline(30, 36, america) : headline(34, 40, america), { marginHorizontal: 20 }]}>
                   {title}
                 </Txt>
-                {besideTitle}
               </Rise>
             )}
             {card}
@@ -187,24 +225,22 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
             {after}
           </ScrollView>
           <Animated.View style={[styles.fade, { top: 0, height: 8 }, above]}>
-            <LinearGradient colors={[denimAt(span[0], 0.08), denimAt(span[0], 0.035), denimAt(span[0], 0)]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={[shadeAt(span[0], 0.08), shadeAt(span[0], 0.035), shadeAt(span[0], 0)]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
           </Animated.View>
           <Animated.View style={[styles.fade, { bottom: 0, height: 8 }, below]}>
-            <LinearGradient colors={[denimAt(span[1], 0), denimAt(span[1], 0.035), denimAt(span[1], 0.08)]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={[shadeAt(span[1], 0), shadeAt(span[1], 0.035), shadeAt(span[1], 0.08)]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
           </Animated.View>
         </View>
         {notice ?? (!short && lead ? <Lead text={lead} nudge={nudge} /> : null)}
         {stack}
-        <Texture source={DENIM} style={[styles.pocket, { paddingBottom: tabs ? 12 : bottom + 6 }]}>
-          <LinearGradient colors={['rgba(120,160,240,0.16)', 'rgba(5,12,34,0.20)']} style={StyleSheet.absoluteFill} />
-          <Stitch />
+        <Pocket bottom={tabs ? 12 : bottom + 6} holds={!!stack}>
           {actions ? (
             <Rise delay={200} from={8} style={{ paddingHorizontal: 20, paddingTop: 8, gap: 10 }}>
               {actions}
             </Rise>
           ) : null}
-        </Texture>
-      </Texture>
+        </Pocket>
+      </Interior>
     </FocusRegion>
   );
 }

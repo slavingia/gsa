@@ -1,4 +1,5 @@
 // Glass controls. On iOS 26 this is the system's Liquid Glass; everywhere else it is drawn to match.
+// On America's paper the same controls are solid: navy for the one to press, white for the rest.
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -7,6 +8,7 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 
 import type { Haptic, Sfx } from '../feel';
 import { closeFlow } from '../navigation';
+import { LIFT, look, NAVY } from '../look';
 import { onDenim, type } from '../theme';
 import { Waiting } from './controls';
 import { Tap } from './motion';
@@ -14,7 +16,23 @@ import { Icon, Txt, type IconName } from './ui';
 
 const LIQUID = Platform.OS === 'ios' && isLiquidGlassAvailable();
 
-export function Glass({ radius, tint, style, children }: { radius: number; tint?: boolean; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+type GlassProps = {
+  radius: number;
+  tint?: boolean;
+  /** Paper only: a control that cannot act yet. */
+  dim?: boolean;
+  /** It sits on something dark, the camera say, whatever the app's own look. */
+  dark?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
+};
+
+export function Glass({ radius, tint, dim, dark, style, children }: GlassProps) {
+  const l = look();
+  if (l.paper && !dark) {
+    const face = tint ? { backgroundColor: NAVY, boxShadow: '0px 1px 2px rgba(0,38,100,0.20), 0px 6px 14px rgba(0,38,100,0.16)' } : dim ? { backgroundColor: '#E9E6DE' } : { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: l.line, boxShadow: LIFT };
+    return <View style={[{ borderRadius: radius }, face, style]}>{children}</View>;
+  }
   if (LIQUID) {
     return (
       <GlassView glassEffectStyle="clear" colorScheme="dark" isInteractive tintColor={tint ? 'rgba(20,104,196,0.92)' : undefined} style={[{ borderRadius: radius, overflow: 'hidden' }, style]}>
@@ -44,11 +62,15 @@ type ButtonProps = {
   onDisabledPress?: () => void;
   /** Shows a spinner and ignores presses while work is under way. */
   busy?: boolean;
+  /** The button sits on something dark, the camera say, whatever the app's own look. */
+  dark?: boolean;
   sound?: Sfx | null;
   hap?: Haptic | null;
 };
 
-export function Button({ label, accessibilityLabel = label, onPress, onPressIn, onPressOut, primary, icon, disabled, onDisabledPress, busy, sound = 'tap', hap = primary && sound !== 'back' && sound !== 'cardIn' ? 'medium' : 'light' }: ButtonProps) {
+export function Button({ label, accessibilityLabel = label, onPress, onPressIn, onPressOut, primary, icon, disabled, onDisabledPress, busy, dark, sound = 'tap', hap = primary && sound !== 'back' && sound !== 'cardIn' ? 'medium' : 'light' }: ButtonProps) {
+  const flat = look().paper && !dark;
+  const ink = !flat || (primary && !disabled) ? '#FFFFFF' : disabled ? look().quiet : look().control;
   return (
     <Tap
       accessibilityRole="button"
@@ -61,9 +83,9 @@ export function Button({ label, accessibilityLabel = label, onPress, onPressIn, 
       onDisabledPress={onDisabledPress}
       sound={busy ? null : sound}
       hap={busy ? null : hap}>
-      <Glass radius={primary ? 27 : 25} tint={primary && !disabled} style={{ height: primary ? 54 : 50, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-        {busy ? <Waiting color="#FFFFFF" /> : disabled ? <Icon name="lock" size={18} color="#FFFFFF" /> : icon ? <Icon name={icon} size={18} sw={2.4} color="#FFFFFF" /> : null}
-        <Txt style={[type(primary ? 17 : 16, 22, 600, '#FFFFFF'), onDenim]}>{label}</Txt>
+      <Glass radius={primary ? 27 : 25} tint={primary && !disabled} dim={disabled} dark={dark} style={{ height: primary ? 54 : 50, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+        {busy ? <Waiting color={ink} /> : disabled ? <Icon name="lock" size={18} color={ink} /> : icon ? <Icon name={icon} size={18} sw={2.4} color={ink} /> : null}
+        <Txt style={[type(primary ? 17 : 16, 22, 600, ink), flat ? null : onDenim]}>{label}</Txt>
       </Glass>
     </Tap>
   );
@@ -76,7 +98,7 @@ export function NavButton({ kind, sound = 'back' }: { kind: 'back' | 'close' | '
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} onPress={add ? () => router.push('/add') : closeFlow} hitSlop={8} scale={0.9} sound={add ? 'tap' : sound} hap="light">
       <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={kind} size={20} sw={2.3} color="#FFFFFF" />
+        <Icon name={kind} size={20} sw={2.3} color={look().control} />
       </Glass>
     </Tap>
   );
@@ -86,8 +108,8 @@ export function NavButton({ kind, sound = 'back' }: { kind: 'back' | 'close' | '
 export function Avatar({ initials, onPress }: { initials: string; onPress: () => void }) {
   return (
     <Tap accessibilityRole="button" accessibilityLabel={`Account and settings, ${initials}`} onPress={onPress} hitSlop={8} scale={0.9}>
-      <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <Txt style={[type(14, 18, 700, '#FFFFFF'), onDenim]}>{initials}</Txt>
+      <Glass radius={22} tint={look().paper} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <Txt style={[type(14, 18, 700, '#FFFFFF'), look().paper ? null : onDenim]}>{initials}</Txt>
       </Glass>
     </Tap>
   );

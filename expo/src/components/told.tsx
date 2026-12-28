@@ -45,11 +45,12 @@ export function Told({ result }: { result: Answer | Refusal | null }) {
   ];
   return (
     <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: 18, paddingTop: short ? 10 : 18, paddingBottom: 4 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: short ? 10 : 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: short ? 10 : 16 }}>
         <Stamp size={48} fill={said.startsWith('Yes') ? C.green : C.ink2} check="#FFFFFF" delay={260} />
         <View style={{ flex: 1, gap: 2 }}>
           <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{said}</Txt>
-          <Txt style={type(14, 19, 400, C.ink2)}>Proof confirmed · signed by Login.gov</Txt>
+          {/* Set a little small and close, so it stays on one line in the phone's own font, whichever that is. */}
+          <Txt style={[type(13.5, 18, 400, C.ink2), { letterSpacing: -0.1 }]}>Proof confirmed · signed by Login.gov</Txt>
         </View>
       </View>
       {lines.map(([label, value]) => (

@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no" />
     <title>America</title>
     <meta name="description" content="A clickable prototype of America, an app where agencies reach you with messages, benefits and forms. A design concept by Sahil Lavingia, not an official Login.gov or GSA product. Everything shown is sample data." />
-    <meta name="theme-color" content="#1B2A4E" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#FAF8F3" />
+    <meta name="color-scheme" content="light" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="America" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="America: the prototype" />
@@ -39,8 +39,15 @@
       /* Feel like an app, not a document: no white flash, no text selection, no tap flash, no rubber-band scroll. */
       html,
       body {
-        background: #060b1a;
+        background: #faf8f3;
         overscroll-behavior: none;
+      }
+      /* In a wide window the phone stands on the navy America.gov frames its page in. */
+      @media (min-width: 560px) {
+        html,
+        body {
+          background: #002664;
+        }
       }
       body {
         -webkit-user-select: none;
@@ -88,12 +95,13 @@
         justify-content: center;
         gap: 16px;
         font: 600 14px system-ui, sans-serif;
-        color: white;
-        background: #1b2a4e;
+        color: #0d1424;
+        background: #faf8f3;
       }
-      #boot svg {
-        width: 132px;
-        height: 132px;
+      #boot img {
+        width: 84px;
+        height: 84px;
+        border-radius: 19px;
       }
     </style>
   <link rel="icon" href="./favicon.ico"/></head>
@@ -103,9 +111,9 @@
     <!-- The root element for your Expo app. -->
     <div id="root">
       <div id="boot" aria-label="Loading America">
-        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#14305F" /><path fill="#fff" d="M32 10.5l6.3 14.2 15.4 1.6-11.5 10.4 3.2 15.2L32 44.1l-13.4 7.8 3.2-15.2-11.5-10.4 15.4-1.6z" /></svg>
+        <img src="apple-touch-icon.png" alt="" />
       </div>
     </div>
-  <script src="./_expo/static/js/web/entry-be3c3119a6fd0bf87ba63518b744d08d.js" defer></script>
+  <script src="./_expo/static/js/web/entry-dc1949339d875d62c82cf764e6e55822.js" defer></script>
 </body>
 </html>

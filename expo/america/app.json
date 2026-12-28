@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.sahillavingia.americaconcept",
@@ -17,7 +17,7 @@
       "package": "com.sahillavingia.americaconcept",
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
-        "backgroundColor": "#1B2A4E",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png"
       }
     },
@@ -28,7 +28,7 @@
     },
     "scheme": "america-concept",
     "description": "A design concept for an app where agencies reach you. Not an official GSA product.",
-    "backgroundColor": "#1B2A4E",
+    "backgroundColor": "#FAF8F3",
     "plugins": [
       [
         "expo-router",
@@ -46,7 +46,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1B2A4E",
+          "backgroundColor": "#FAF8F3",
           "image": "./assets/splash-icon.png",
           "imageWidth": 96
         }

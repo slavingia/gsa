@@ -1588,14 +1588,6 @@ def keyboard_cases(w: Wallet):
 
     initial = w.box(CARDS["refund"])["y"]
     press("Tab")
-    focus("Addresses differ")
-    press("Enter")
-    w.see("Mailing addresses")
-    press("Tab")
-    focus("Back")
-    press("Enter")
-    focus("Addresses differ")
-    press("Tab")
     focus("Account and settings, JR")
     press("Enter")
     w.expect("current sample person", page.get_by_role("radio", name="Jordan Rivera", checked=True).count(), 1)
@@ -1603,9 +1595,20 @@ def keyboard_cases(w: Wallet):
     focus("Close")
     press("Enter")
     focus("Account and settings, JR")
+    # The alert is the first thing in the page, and says what differs and what its button does.
+    alert = "Addresses differ. USPS has Ogden. IRS and VA have Provo. Fix"
+    press("Tab")
+    focus(alert)
+    press("Enter")
+    w.see("Mailing addresses")
+    press("Tab")
+    focus("Back")
+    press("Enter")
+    focus(alert)
     press("Tab")
     focus("All messages, 2 new")
-    for start in ("Utah DWS.", "Social Security.", "Jordan Rivera.", "Forms and requests."):
+    # On a short screen the alert takes the room of the second message.
+    for start in ("Utah DWS.", "Jordan Rivera.", "Forms and requests."):
         press("Tab")
         w.expect(f"focus on {start}", page.evaluate("document.activeElement.ariaLabel").startswith(start), True)
     for name in ["family", "refund"]:
@@ -4328,6 +4331,7 @@ PEOPLE = [
     ("verified", "Already verified", "", "Sign in to the IRS"),
     ("america", "First time in America", "", "Login checks who you are once."),
     ("home", "Already signed in", "", "Addresses differ"),
+    ("serif", "America in a serif", "", "Addresses differ"),
     ("forms", "Forms, already filled in", "/forms", "Apply for VA health care"),
     ("casey-home", "Signed in, on active duty", "", "Names differ"),
     ("renewal", "Medicaid review due", "", "Utah DWS: A review is due soon"),
@@ -6576,6 +6580,21 @@ def flags(w: Wallet):
         w.step(f"everything on at {height}", 1500)
         w.expect("everything on lists every idea", offered(), list(shared))
         w.step(f"Forms with everything on at {height}", 800)
+
+    # The typeface is a flag like the rest: the phone's own font unless a link or the serif start asks for America's.
+    def face(query):
+        arrive(query)
+        w.landed()
+        title = w.visible(page.get_by_role("heading", name="Hello, Jordan", exact=True))
+        expect(title).to_have_count(1)
+        return title.evaluate("e => getComputedStyle(e).fontFamily")
+
+    plain = face("?start=home")
+    w.expect("America prints in the phone's own font with the flags off", [plain.startswith("system-ui"), "Newsreader" in plain], [True, False])
+    for query in ("?start=home&flags=americaFont", "?start=serif"):
+        w.expect(f"the serif is on at {query}", face(query), "NewsreaderDisplay")
+        page.wait_for_function("document.fonts.check('34px NewsreaderDisplay')")
+    w.step("America in its serif", 600)
 
     def heading(path, query, text):
         go(path, query)

@@ -8,7 +8,8 @@ import { Screen } from '../../src/components/screen';
 import { Note, Sheet, Txt } from '../../src/components/ui';
 import { THREAD_AGENCY } from '../../src/notify/threads';
 import { readThread, replyTo, useWallet } from '../../src/store';
-import { C, onDenim, type } from '../../src/theme';
+import { LIFT, onPage } from '../../src/look';
+import { C, type } from '../../src/theme';
 
 /** A conversation with an agency. It opens after the face check, and a reply is picked, never typed. */
 export default function ThreadScreen() {
@@ -36,9 +37,10 @@ export default function ThreadScreen() {
             const you = m.from === 'you';
             return (
               <View key={i} style={{ alignSelf: you ? 'flex-end' : 'flex-start', maxWidth: '86%', gap: 4 }}>
-                <Txt style={[type(12.5, 16, 600, C.soft), onDenim, { textAlign: you ? 'right' : 'left', marginHorizontal: 6 }]}>{you ? 'You' : name}</Txt>
-                <View style={{ borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: you ? '#0A6FC2' : '#FFFFFF' }}>
-                  <Txt style={type(16, 23, 400, you ? '#FFFFFF' : C.ink)}>{m.text}</Txt>
+                <Txt style={[onPage(12.5, 16, 600, 'quiet'), { textAlign: you ? 'right' : 'left', marginHorizontal: 6 }]}>{you ? 'You' : name}</Txt>
+                {/* As America.gov sets a conversation: what you said in a pale bubble, what came back on white. */}
+                <View style={[{ borderRadius: 22, paddingHorizontal: 16, paddingVertical: 12 }, you ? { backgroundColor: '#ECE9E1' } : { backgroundColor: '#FFFFFF', boxShadow: `0px 0px 0px 1px rgba(13,20,36,0.06), ${LIFT}` }]}>
+                  <Txt style={type(16, 23, 400, C.ink)}>{m.text}</Txt>
                 </View>
               </View>
             );

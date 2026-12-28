@@ -1,9 +1,11 @@
 import { View } from 'react-native';
 
+import { look } from '../../look';
 import { usePersona } from '../../store';
 import { PrintedMark } from '../marks';
 import { geometry, type Design } from './geometry';
-import { stock } from './stock';
+import { IVORY } from './certificate';
+import { statements, stock } from './stock';
 import { Surface } from './surface';
 
 export function CardTile({ id, width = 46 }: { id: Design; width?: number }) {
@@ -13,6 +15,22 @@ export function CardTile({ id, width = 46 }: { id: Design; width?: number }) {
   const emblem = id === 'license' && person.id === 'casey' ? 'nc' : mark;
   const wide = emblem === 'irs';
   const size = wide ? width * 0.7 : height * 0.78;
+  // In America a statement card is a certificate, so its thumbnail is one too: the frame in its ink and the mark on ivory.
+  if (look().paper && wallet && id !== 'person' && id in statements) {
+    const rim = Math.max(2.5, width * 0.06);
+    const inside = (height - 2 * rim) * 0.84;
+    return (
+      <View aria-hidden style={{ width, justifyContent: 'center', alignItems: 'center' }}>
+        <View testID={`tile-${id}`} style={[{ width, height, backgroundColor: statements[id as keyof typeof statements].ink, padding: rim }, corners]}>
+          <View style={{ flex: 1, borderRadius: 1.5, backgroundColor: IVORY, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <View style={{ borderRadius: 2, overflow: 'hidden' }}>
+              <PrintedMark name={emblem === 'irs' ? 'irsBlue' : emblem} width={wide ? width * 0.62 : inside} height={inside} />
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  }
   return (
     <View aria-hidden style={{ width, justifyContent: 'center', alignItems: 'center' }}>
       <View testID={`tile-${id}`} style={[{ width, height, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }, corners]}>

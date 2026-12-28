@@ -10,7 +10,7 @@ import { Arrivals } from '../../src/notify/inbox';
 import { RecordTransfer } from '../../src/records/transfer';
 import { useClearShowing } from '../../src/screens/clear';
 import { opensOnLink, replayOpening, resumingErrand, resumingIncome, useFeature, useWallet } from '../../src/store';
-import { C } from '../../src/theme';
+import { look } from '../../src/look';
 import { openLink } from '../links';
 
 export { AppError as ErrorBoundary } from '../../src/apps/frame';
@@ -56,7 +56,7 @@ function Routes() {
   const returnAlert = useFeature('returnAlert');
   useClearShowing();
   return (
-    <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: C.denim } }}>
+    <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: look().page } }}>
       <Stack.Screen name="(tabs)" options={{ title: 'America' }} />
       <Stack.Screen name="personas" options={{ title: 'Choose a person', animation: sheet }} />
       <Stack.Protected guard={!!proof}>
@@ -76,7 +76,7 @@ function Routes() {
         <Stack.Screen name="delegates" options={{ title: 'Delegates' }} />
         <Stack.Screen name="claim" options={{ title: 'Claim a Trump Account', animation: sheet }} />
         <Stack.Screen name="tax" options={{ title: 'Share request', animation: sheet }} />
-        <Stack.Screen name="add" options={{ title: 'Add to America', animation: sheet }} />
+        <Stack.Screen name="add" options={{ title: 'Add to your wallet', animation: sheet }} />
         <Stack.Screen name="sweep" options={{ title: 'Check for cards' }} />
         <Stack.Screen name="child" options={{ title: 'About your child' }} />
         <Stack.Screen name="child-check" options={{ title: 'Records check' }} />
@@ -117,7 +117,7 @@ function Routes() {
           <Stack.Screen name="agency" options={{ title: 'Agency app', animation: sheet }} />
         </Stack.Protected>
         <Stack.Protected guard={!!(proof && sealing)}>
-          <Stack.Screen name="seal" options={{ title: 'Add to America', animation: sheet }} />
+          <Stack.Screen name="seal" options={{ title: 'Add to your wallet', animation: sheet }} />
           <Stack.Screen name="sealed-fact" options={{ title: 'Sealed proof' }} />
           <Stack.Screen name="sealed-ask" options={{ title: 'Answer a question', animation: sheet }} />
           <Stack.Screen name="sealed-code" options={{ title: 'Show this code' }} />

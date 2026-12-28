@@ -12,6 +12,7 @@ import { isRecordId, type AgencyFile, type RecordId } from '../../src/records/fi
 import { Pull } from '../../src/records/pull';
 import { dateInReview, sharedWith } from '../../src/records/routes';
 import { useWallet } from '../../src/store';
+import { look } from '../../src/look';
 import { type } from '../../src/theme';
 
 export default function RecordScreen() {
@@ -55,7 +56,7 @@ function AboutRecord({ id, file }: { id: RecordId; file: AgencyFile }) {
     <Tap accessibilityRole="button" accessibilityLabel={`About this record from ${file.agency}`} scale={0.9}
       onPress={() => router.push({ pathname: '/record', params: { id, about: 'yes' } })}>
       <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="info" size={23} color="#FFFFFF" />
+        <Icon name="info" size={23} color={look().control} />
       </Glass>
     </Tap>
   );
