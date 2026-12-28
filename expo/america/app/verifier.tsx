@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { Code } from '../../src/components/code';
 import { Waiting } from '../../src/components/controls';
-import { Action, blue, Body, Close, gray, Link, LoginHeader, Page, Title } from '../../src/components/portal/page';
+import { Action, blue, Body, Close, gray, Link, Masthead, Page, Title } from '../../src/components/portal/page';
 import { canScan, CodeScanner } from '../../src/components/scanner';
 import { Told } from '../../src/components/told';
 import { Txt } from '../../src/components/ui';
@@ -23,7 +23,7 @@ const first = PROGRAMS.find((p) => isFact(linked) && p.fact === linked) ?? PROGR
 
 /**
  * The checker's side, as a page a desk's staff could open on any phone. It shows one listed question as a code,
- * scans the answer, and checks the proof on this device against Login.gov's public keys. Nothing about the person
+ * scans the answer, and checks the proof on this device against Login with America's public keys. Nothing about the person
  * is sent anywhere: the only request this page makes is for those keys, before anyone is asked anything.
  */
 export default function Verifier() {
@@ -79,7 +79,7 @@ export default function Verifier() {
     else feel('end', 'warning');
   };
 
-  const header = <LoginHeader partner={false} right={<Close onPress={closeFlow} />} />;
+  const header = <Masthead partner={false} right={<Close onPress={closeFlow} />} />;
   const frameStyle = { flex: 1, paddingHorizontal: 22, paddingTop: short ? 16 : 26, paddingBottom: 22, gap: short ? 12 : 16 };
   const { purpose } = question.ask;
 
@@ -90,19 +90,19 @@ export default function Verifier() {
           <Title>Check an answer</Title>
           {!sealService ? (
             <>
-              <Body>This page checks an answer against Login.gov’s public keys, and it has no Login.gov service on this computer to get them from.</Body>
+              <Body>This page checks an answer against Login with America’s public keys, and it has no Login with America service on this computer to get them from.</Body>
               <Body small>From the repo’s root, run node idp-mock/server.mjs. Then open this page with ?start=checker&seal=http://127.0.0.1:4180.</Body>
             </>
           ) : trust === 'down' ? (
             <>
               <Body>{`Nothing answered at ${sealService}.`}</Body>
-              <Body small>Without Login.gov’s public keys this page can’t check an answer.</Body>
+              <Body small>Without Login with America’s public keys this page can’t check an answer.</Body>
               <Action label="Try again" onPress={() => { setTrust(null); setAttempt(attempt + 1); }} />
             </>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Waiting color={blue} />
-              <Body>Getting Login.gov’s public keys.</Body>
+              <Body>Getting Login with America’s public keys.</Body>
             </View>
           )}
         </View>
@@ -118,7 +118,7 @@ export default function Verifier() {
           <View style={{ borderWidth: 1, borderColor: line, borderRadius: 8, overflow: 'hidden' }}>
             <Told result={result} />
           </View>
-          <Body small>{`Checked on this device. Nothing about the person was sent to Login.gov or ${SOURCES[program.fact].short}.`}</Body>
+          <Body small>{`Checked on this device. Nothing about the person was sent to Login with America or ${SOURCES[program.fact].short}.`}</Body>
           <Action label="Ask someone else" onPress={again} />
           {typeof result === 'object' ? null : <Link label="Scan again" center onPress={() => { setResult(null); setScanning(true); }} />}
         </View>

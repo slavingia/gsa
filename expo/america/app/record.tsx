@@ -85,7 +85,7 @@ function Source({ id, file, pull }: { id: RecordId; file: AgencyFile; pull: () =
       </Sheet>
       <Heading>How to get it today</Heading>
       <Sheet><Txt style={[type(15, 21), { padding: 16 }]}>{file.today}</Txt></Sheet>
-      <Note>This wallet connection is a proposal. Login.gov would verify you without keeping your record.</Note>
+      <Note>This connection is a proposal. Login with America would verify you without keeping your record.</Note>
     </Screen>
   );
 }

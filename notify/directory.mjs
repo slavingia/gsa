@@ -1,8 +1,8 @@
 export const AGENCIES = [
   {
     id: 'login',
-    name: 'Login.gov',
-    domains: ['login.gov'],
+    name: 'Login with America',
+    domains: ['america.gov'],
     templates: {
       'sign-in': { category: 'security', title: { en: 'A new sign-in to your account. Was this you?', es: 'Un nuevo inicio de sesión en su cuenta. ¿Fue usted?' } },
     },

@@ -40,10 +40,13 @@ export function useMessages(): Message[] {
   const notices = useNotices();
   const { threads } = useWallet();
   return useMemo(() => [
-    ...notices.map((n) => ({ id: n.id, mark: MARKS[n.agency], from: agency(n.agency)?.name ?? 'Login.gov', title: n.title, about: kind(n.category).title, at: n.at, read: n.read, open: () => openNotice(n) })),
+    ...notices.map((n) => ({ id: n.id, mark: MARKS[n.agency], from: agency(n.agency)?.name ?? 'America', title: n.title, about: kind(n.category).title, at: n.at, read: n.read, open: () => openNotice(n) })),
     ...threads.map((t) => ({ id: t.id, mark: t.agency, from: THREAD_AGENCY[t.agency], title: t.title, about: 'Conversation', at: t.at, read: t.read, open: () => openThread(t.id) })),
   ].sort((a, b) => b.at - a.at), [notices, threads]);
 }
+
+/** How many messages nobody has opened. */
+export const useUnread = () => useMessages().filter((m) => !m.read).length;
 
 export function openNotice(notice: Notice) {
   seeNotice(notice.id);
@@ -57,7 +60,7 @@ export function openNotice(notice: Notice) {
 }
 
 export function lockLine(notice: Pick<Notice, 'agency' | 'title'>, names: boolean) {
-  return names ? `${agency(notice.agency)?.name ?? 'Login.gov'}: ${notice.title}` : 'You have a new message.';
+  return names ? `${agency(notice.agency)?.name ?? 'America'}: ${notice.title}` : 'You have a new message.';
 }
 
 /** The banner for a notice that arrives while the wallet is open, and the loop that fetches from a service. */

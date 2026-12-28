@@ -31,14 +31,16 @@ export function BadgeFace({ frame: { unit, height }, design, pocket }: Print) {
   const header = pocket ? pocket + TUCK : unit * 0.16;
   const width = pocket ? unit * (height - header) / (height - unit * 0.16) : unit;
   const small = width < 270;
-  const mark = <Mark name={army ? 'army' : 'irs'} size={pocket ? 32 : width * 0.105} />;
+  // A civilian's badge carries the seal of the department that issued it: the Treasury's, for someone at the IRS.
+  // Its seal is one colour: white on the band of a tucked card, and the card's own ink on its pale body.
+  const mark = army ? <Mark name="army" size={pocket ? 32 : width * 0.105} /> : <PrintedMark name="treasury" width={pocket ? 34 : width * 0.118} tint={pocket ? undefined : ink} />;
   return (
     <View style={{ flex: 1 }}>
       <Surface colors={army ? ['#F9FCF7', '#EDF2EC', '#E0DDD1'] : ['#FBFCFF', '#DFEAF2', '#ECF3F8']} line={army ? '#9E9A72' : '#73A1AE'} />
       <View style={{ height: header, paddingBottom: pocket ? TUCK : 0, paddingHorizontal: pocket ? 16 : unit * 0.046, alignItems: 'center', gap: 9, flexDirection: 'row', backgroundColor: band }}>
         {pocket ? mark : null}
         <Txt style={[type(pocket ? 15.5 : small ? 12.5 : 15, pocket ? 21 : 19, 700, '#FFFFFF'), { flex: 1 }]}>{pocket ? (army ? 'Common Access Card' : 'Federal employee') : army ? 'U.S. Armed Forces' : 'United States'}</Txt>
-        {pocket ? <Txt style={type(12.5, 17, 600, '#FFFFFF')}>{army ? 'U.S. Army' : 'IRS'}</Txt> : null}
+        {pocket ? <Txt style={type(12.5, 17, 600, '#FFFFFF')}>{army ? 'U.S. Army' : 'Treasury'}</Txt> : null}
       </View>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: unit * 0.048, gap: width * 0.04 }}>
         <Portrait square size={width * 0.25} />
@@ -47,7 +49,7 @@ export function BadgeFace({ frame: { unit, height }, design, pocket }: Print) {
             {pocket ? null : mark}
             <View>
               <Txt style={type(small ? 11 : 13, small ? 14 : 17, 700, ink)}>{army ? 'Active duty' : 'Employee'}</Txt>
-              <Txt style={type(small ? 11.5 : 14, small ? 14 : 18, 600, ink)}>{army ? 'U.S. Army' : 'IRS'}</Txt>
+              <Txt style={type(small ? 11.5 : 14, small ? 14 : 18, 600, ink)}>{army ? 'U.S. Army' : 'Treasury'}</Txt>
             </View>
           </View>
           <View style={{ gap: 1 }}>

@@ -1,8 +1,8 @@
 export type AgencyId = 'login' | 'irs' | 'va' | 'ssa' | 'dod';
 
 export const AGENCIES: Record<AgencyId, { name: string; full: string; title: string; holds: string; term: string; issued: string; expires: string; route?: string }> = {
-  login: { name: 'Login.gov', full: 'Login.gov', title: 'Age and identity', holds: 'Your age, and that you’re a verified person', term: 'While you stay verified', issued: 'Dec 2, 2026', expires: 'Dec 2, 2027' },
-  irs: { name: 'IRS', full: 'Internal Revenue Service', title: 'Proof of income', holds: 'Income, household size and filing', route: 'Here the IRS signs each fact. In another draft the IRS app seals the figure and Login.gov attests to the seal.', term: 'Until next year’s return', issued: 'Dec 13, 2026', expires: 'Apr 15, 2027' },
+  login: { name: 'Login with America', full: 'Login with America', title: 'Age and identity', holds: 'Your age, and that you’re a verified person', term: 'While you stay verified', issued: 'Dec 2, 2026', expires: 'Dec 2, 2027' },
+  irs: { name: 'IRS', full: 'Internal Revenue Service', title: 'Proof of income', holds: 'Income, household size and filing', route: 'Here the IRS signs each fact. In another draft the IRS app seals the figure and Login with America attests to the seal.', term: 'Until next year’s return', issued: 'Dec 13, 2026', expires: 'Apr 15, 2027' },
   va: { name: 'VA', full: 'Department of Veterans Affairs', title: 'Veteran status', holds: 'Service, discharge, disability rating', term: 'One year', issued: 'Dec 13, 2026', expires: 'Dec 13, 2027' },
   ssa: { name: 'SSA', full: 'Social Security Administration', title: 'Social Security benefits', holds: 'SSI, SSDI, retirement, monthly amount', term: 'Three months', issued: 'Dec 13, 2026', expires: 'Mar 13, 2027' },
   dod: { name: 'DoD', full: 'Department of Defense', title: 'Military service', holds: 'Active duty, Reserve, dependent, retired', term: 'One month', issued: 'Dec 13, 2026', expires: 'Jan 13, 2027' },
@@ -40,7 +40,7 @@ export const FACTS: Fact[] = [
     lines: [...atLeast(18, 21, 62, 65), ...under(55)], field: 'age in years on 2026-12-13',
     checks: 'Retailers, venues, senior discounts, online age gates' },
   status(2, 'login', 'person', 'A verified person', 'Are they a verified person?', 'Are you a verified person?', 'Verified person', 'you aren’t verified',
-    'identity verified by Login.gov', 'Ticketing and anti-fraud checks that need one real person'),
+    'identity verified by Login with America', 'Ticketing and anti-fraud checks that need one real person'),
   { shape: 'threshold', code: 3, agency: 'irs', id: 'agi', attribute: 'agi', name: '2025 adjusted gross income', bits: 24, unit: 'dollars',
     lines: under(40000, 60000, 80000), field: '2025 adjusted gross income on one return in whole dollars',
     checks: 'SNAP, Medicaid, Lifeline, housing, fee waivers, student aid' },

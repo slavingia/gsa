@@ -39,14 +39,18 @@ function Arrow({ direction, title, blocked, onPress, explain }: ArrowProps) {
 }
 
 export default function Arrange() {
-  const order = useWallet().order;
-  const [message, setMessage] = useState('Changes show up in your pocket right away.');
+  const { order: kept, children } = useWallet();
+  // The Family card is not in the wallet's pile. Its place there is where the children's Trump Accounts are, and
+  // they move as one. Someone whose children have none has nothing to move for it.
+  const accounts = children.some((child) => child.trump);
+  const order = kept.filter((id) => id !== 'family' || accounts);
+  const [message, setMessage] = useState('Changes show up in your wallet right away.');
   return (
     <Screen title="Arrange cards" nav="back" lead={message} actions={<Button primary label="Done" onPress={closeFlow} sound="back" />}>
       <Intro>Use the arrows to move a card up or down.</Intro>
       <Sheet mt={14}>
         {order.map((id, i) => {
-          const { title } = CARDS[id];
+          const title = id === 'family' ? 'Trump Accounts' : CARDS[id].title;
           function move(to: number) {
             setOrder(moved(order, i, to));
             setMessage(`${title} is now ${to + 1} of ${order.length}.`);
@@ -56,7 +60,7 @@ export default function Arrange() {
               key={id}
               first={i === 0}
               title={title}
-              left={<CardTile id={id} />}
+              left={<CardTile id={id === 'family' ? 'account' : id} />}
               minHeight={60}
               right={
                 <View style={{ flexDirection: 'row', marginVertical: -4, marginRight: -6 }}>

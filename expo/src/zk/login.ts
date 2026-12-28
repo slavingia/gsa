@@ -1,4 +1,4 @@
-// Login.gov's part of a sealed amount: it signs seals it cannot open. With a service named in the address
+// Login with America's part of a sealed amount: it signs seals it cannot open. With a service named in the address
 // (?seal=<service URL on this machine>) or in the build (EXPO_PUBLIC_SEAL_SERVICE) the signature comes from that
 // service, over the contract in SEALED.md. Without one the page acts the signature itself with a key it makes for the
 // visit and never stores, so the static site shows every step.
@@ -25,14 +25,14 @@ function service(value: string | null | undefined, anyHost: boolean) {
 
 /**
  * A link can point this page only at a service on the same machine, so no link can make it take another host for
- * Login.gov. A build can name any host, and that is a decision made by whoever builds it.
+ * Login with America. A build can name any host, and that is a decision made by whoever builds it.
  */
 function named() {
   const linked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('seal');
   return service(linked, false) ?? service(process.env.EXPO_PUBLIC_SEAL_SERVICE, true);
 }
 
-/** The Login.gov service this visit signs and checks against, or null when signatures are acted. */
+/** The Login with America service this visit signs and checks against, or null when signatures are acted. */
 export const sealService = named();
 
 export type Signed = { trust: Trust; tokens: string[] };
@@ -50,7 +50,7 @@ async function call<T>(path: string, signal?: AbortSignal, body?: unknown, token
   return response.json();
 }
 
-/** Login.gov's public keys, from the service itself. Nothing about a person or a proof is sent to get them. */
+/** Login with America's public keys, from the service itself. Nothing about a person or a proof is sent to get them. */
 export async function loginKeys(signal?: AbortSignal): Promise<Trust> {
   const { issuer, keys } = await call<{ issuer: unknown; keys: unknown }>('/api/sealed_facts/keys', signal);
   if (typeof issuer !== 'string' || !Array.isArray(keys)) throw new Error('Unreadable keys');
@@ -76,7 +76,7 @@ function acted({ fact, year, status, seals }: Request): Signed {
 }
 
 /**
- * Asks Login.gov to sign the seals. What goes out is the fact's name, its year, its status and the seals. The amount
+ * Asks Login with America to sign the seals. What goes out is the fact's name, its year, its status and the seals. The amount
  * and the numbers that open the seals never leave the phone.
  *
  * An agency's app already holds the person's access token from signing in. This prototype has no real sign-in on this

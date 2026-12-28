@@ -6,7 +6,6 @@ import { Button } from '../../src/components/glass';
 import { Screen } from '../../src/components/screen';
 import { SealedIncome } from '../../src/components/sealed-income';
 import { Heading, Note, Row, Sheet, Status } from '../../src/components/ui';
-import { useShort } from '../../src/frame';
 import { closeFlow } from '../../src/navigation';
 import { incomeAnswer, incomeDate, program, returnStatus, verifyIncome } from '../../src/proof/income';
 import { paired } from '../../src/proof/simulator';
@@ -15,7 +14,6 @@ import { C } from '../../src/theme';
 
 function SignedIncome({ added }: { added: boolean }) {
   const { income } = useWallet();
-  const short = useShort();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -65,7 +63,7 @@ function SignedIncome({ added }: { added: boolean }) {
       title={added ? 'Saved to wallet' : 'Income proof'}
       nav="back"
       backSound="cardIn"
-      card={<CredentialCard id="income" compact={short} />}
+      card={<CredentialCard id="income" />}
       lead="Only on this device. No server gets your proof."
       actions={
         <>

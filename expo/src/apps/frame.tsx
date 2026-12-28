@@ -21,14 +21,18 @@ import { useFeature } from '../store';
 import { C, type } from '../theme';
 import { inPhone } from './phone';
 
-// The America font. Only America prints it, and only with its flag on, so nothing else loads it.
+// America's name is a mark, set in the serif wherever it is shown: on America's own welcome and on the button
+// another agency's app shows for it. So every app loads this one cut.
+const WORDMARK = { NewsreaderDisplay: require('../../assets/fonts/NewsreaderDisplay.ttf') };
+// The rest of the America font. Only America prints it, and only with its flag on, so nothing else loads it.
 const AMERICA = {
-  NewsreaderDisplay: require('../../assets/fonts/NewsreaderDisplay.ttf'),
   NewsreaderText: require('../../assets/fonts/NewsreaderText.ttf'),
   InstrumentSerif: require('../../assets/fonts/InstrumentSerif.ttf'),
 };
 // Public Sans, for the apps that print in it. America uses the phone's own font, which needs no file.
 const PUBLIC_SANS = { PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold, PublicSans_800ExtraBold };
+const ON_PAPER = { ...agencyFonts, ...WORDMARK };
+const ON_DENIM = { ...agencyFonts, ...PUBLIC_SANS, ...WORDMARK };
 
 // Keep the splash up until the typeface is ready, so the first frame is the real one.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -36,7 +40,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 /** What every app in the prototype sits in: the typeface, the safe area and, in a wide browser window, a phone’s outline. */
 export function AppFrame({ name, about, children }: { name: string; about: string; children: ReactNode }) {
   const l = look();
-  const [fonts, error] = useFonts(l.paper ? agencyFonts : { ...agencyFonts, ...PUBLIC_SANS });
+  const [fonts, error] = useFonts(l.paper ? ON_PAPER : ON_DENIM);
   // The America font arrives when its flag asks for it, which a start can do after the app has opened.
   const america = useFeature('americaFont') && l.paper;
   const [serif, setSerif] = useState(false);
@@ -67,7 +71,7 @@ export function AppFrame({ name, about, children }: { name: string; about: strin
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <StatusBar style={l.paper ? 'dark' : 'light'} />
+        <StatusBar style={l.paper && !l.night ? 'dark' : 'light'} />
         <Outline name={name} about={about}>{children}</Outline>
       </SafeAreaProvider>
     </GestureHandlerRootView>

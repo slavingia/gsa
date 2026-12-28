@@ -41,7 +41,7 @@ function Locked({ unlock }: { unlock: () => void }) {
         <Head title="IRS" sub="Security alerts · Now" />
         <View style={{ gap: 8 }}>
           <Txt accessibilityRole="header" aria-level={2} style={type(21, 27, 700)}>{RETURN_NOTICE.title}</Txt>
-          <Txt style={type(16, 23, 400, '#2A3344')}>The rest is sealed. Look at your phone to read it.</Txt>
+          <Txt style={type(16, 23, 400, C.body)}>The rest is sealed. Look at your phone to read it.</Txt>
         </View>
       </Sheet>
     </Screen>
@@ -82,7 +82,7 @@ function Question({ filed, differs, ended, spouse }: ArrivedReturn) {
       }>
       <Sheet mt={short ? 6 : 16} style={{ paddingHorizontal: 18, paddingTop: short ? 12 : 18, paddingBottom: 4 }}>
         <Head title="2026 federal tax return" sub="Received by the IRS today · e-filed" />
-        <Txt style={[type(15, 21, 400, '#2A3447'), { paddingTop: short ? 8 : 12 }]}>The IRS is holding this return until you answer. Nothing is paid while it waits.</Txt>
+        <Txt style={[type(15, 21, 400, C.body), { paddingTop: short ? 8 : 12 }]}>The IRS is holding this return until you answer. Nothing is paid while it waits.</Txt>
         <Txt style={[type(16, 21, 700), { paddingTop: 6, paddingBottom: short ? 8 : 12 }]}>{`${COUNT[count]} your wallet.`}</Txt>
         <Fact
           label="Filed through"
@@ -131,7 +131,7 @@ function Confirmed({ filed }: ArrivedReturn) {
       }>
       <Intro>{filed.jointly ? 'The IRS has both answers and is processing your 2026 return.' : 'The IRS is processing this 2026 return.'}</Intro>
       <Sheet mt={16}>
-        <Row first left={<Mark name="login" size={40} />} title={person.name} sub="Yes, on this phone · today" right={<Status>Confirmed</Status>} />
+        <Row first left={<Mark name="america" size={40} />} title={person.name} sub="Yes, on this phone · today" right={<Status>Confirmed</Status>} />
         {spouse ? <Row left={<IconTile name="spouse" />} title={filed.jointly!} sub={`Yes, on ${spouse}’s phone · today`} right={<Status>Confirmed</Status>} /> : null}
         <Row left={<Mark name="irs" size={40} />} title="IRS" sub={`2026 return · ${filed.refund} to ${filed.kind} ${filed.mask}`} right={<Status color={C.blue}>Processing</Status>} />
       </Sheet>
@@ -157,7 +157,7 @@ function Stopped({ filed, caseNumber }: ArrivedReturn) {
 export default function ReturnFiled() {
   const found = useReturn();
   useEffect(() => () => sealReturn(false), []);
-  if (!found) return <Redirect href="/support" />;
+  if (!found) return <Redirect href="/benefits" />;
   if (found.answer === 'yes') return <Confirmed {...found} />;
   if (found.answer === 'no') return <Stopped {...found} />;
   return found.unlocked ? <Question {...found} /> : <Locked unlock={() => sealReturn(true)} />;

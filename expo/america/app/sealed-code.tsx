@@ -13,7 +13,7 @@ import { C, type } from '../../src/theme';
 import { inWords, parseAsk, programFor } from '../../src/zk/sealed';
 
 /**
- * The answer, as a code a camera reads. It carries yes or no, Login.gov's signature on one seal and the proof. It is
+ * The answer, as a code a camera reads. It carries yes or no, Login with America's signature on one seal and the proof. It is
  * good for the one question it answers, for as long as that question is: five minutes.
  */
 export default function SealedCode() {

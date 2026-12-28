@@ -10,7 +10,7 @@ import { stopReturn, useReturn } from '../../src/store';
 export default function ReturnStop() {
   const found = useReturn();
   const [settled] = useState(!found || found.answer === 'no');
-  if (!found || settled) return <Redirect href="/support" />;
+  if (!found || settled) return <Redirect href="/benefits" />;
   // Reached by its address, this screen would name the return before the face check.
   if (!found.unlocked && found.answer === null) return <Redirect href="/return-filed" />;
   const { filed, differs, ended } = found;

@@ -12,7 +12,7 @@ export default function Layout() {
   useEffect(() => onAppLink(openLink), []);
   const still = useReducedMotion();
   return (
-    <AppFrame name="IRS stand-in" about="Not the IRS’s app. It is here so Login and America have a real app to talk to.">
+    <AppFrame name="IRS stand-in" about="Not the IRS’s app. It is here so America has a real app to sign in to and to talk to.">
       <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: '#FFFFFF' } }}>
         <Stack.Screen name="index" options={{ title: 'IRS' }} />
         <Stack.Screen name="share" options={{ title: 'Share with America' }} />

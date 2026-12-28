@@ -31,7 +31,7 @@ function Entry({ e, first, fresh, onEnd }: { e: LogEntry; first: boolean; fresh:
             <Txt style={[type(16, 21, 600), { flex: 1 }]}>{e.title}</Txt>
             <Txt style={type(13, 21, 600, COLOR[e.status])}>{e.status}</Txt>
           </View>
-          <Txt style={type(14, 19, 400, '#3A4354')}>{e.what}</Txt>
+          <Txt style={type(14, 19, 400, C.body)}>{e.what}</Txt>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <Txt style={[type(12.5, 17, 400, C.ink2), { flex: 1 }]}>{e.meta}</Txt>
             {onEnd ? (
@@ -96,7 +96,7 @@ function Log({ top }: { top?: ReactNode }) {
   const past = log.filter((e) => e.status !== 'Active' && !e.check);
   const key = (e: LogEntry) => `${e.id}-${e.status}`;
   return (
-    <Screen title="Activity" tabs notice={notice} mark={checks.length ? sampleMark : undefined}>
+    <Screen title="Activity" nav="back" notice={notice} mark={checks.length ? sampleMark : undefined}>
       {checks.length ? (
         <View>
           <Heading>Questions and answers</Heading>

@@ -8,7 +8,6 @@ import { Mark } from '../../src/components/marks';
 import { Screen } from '../../src/components/screen';
 import { Icon, Sheet, Txt } from '../../src/components/ui';
 import { read } from '../../src/notify/device';
-import { openApp } from '../../src/apps/phone';
 import { agency, kind, MARKS, SCREENS } from '../../src/notify/directory';
 import { useNotices } from '../../src/notify/inbox';
 import { when } from '../../src/notify/model';
@@ -32,9 +31,9 @@ export default function NotificationScreen() {
   const notice = useNotices().find((n) => n.id === id);
   const [checking, setChecking] = useState(true);
   const [now] = useState(Date.now);
-  if (!notice || notice.opens) return <Redirect href="/notifications" />;
+  if (!notice || notice.opens) return <Redirect href="/inbox" />;
   const from = agency(notice.agency);
-  const name = from?.name ?? 'Login.gov';
+  const name = from?.name ?? 'America';
   const { body } = notice;
   const locked = !body && !notice.failed;
   const unlock = async () => {
@@ -50,9 +49,7 @@ export default function NotificationScreen() {
   const act = () => {
     if (!action) return;
     const screen = SCREENS[action.url];
-    // The passport is an ID, so its card is in Login.
-    if (screen === '/passport') openApp('login', 'passport');
-    else if (screen) router.push(screen);
+    if (screen) router.push(screen);
     else Linking.openURL(action.url);
   };
   return (
@@ -81,18 +78,18 @@ export default function NotificationScreen() {
         {body ? (
           <View style={{ gap: 8 }}>
             <Txt accessibilityRole="header" aria-level={2} style={type(21, 27, 700)}>{body.title}</Txt>
-            <Txt style={type(16, 23, 400, '#2A3344')}>{body.text}</Txt>
+            <Txt style={type(16, 23, 400, C.body)}>{body.text}</Txt>
           </View>
         ) : (
           <View style={{ gap: 8 }}>
             <Txt accessibilityRole="header" aria-level={2} style={type(21, 27, 700)}>{notice.failed ? 'This couldn’t be opened' : notice.title}</Txt>
-            <Txt style={type(16, 23, 400, '#2A3344')}>
+            <Txt style={type(16, 23, 400, C.body)}>
               {notice.failed ? `It wasn’t sealed for this phone, or it wasn’t signed by ${name}. Nothing in it was shown.` : 'The rest is sealed. Look at your phone to read it.'}
             </Txt>
           </View>
         )}
         <View style={{ gap: 7, paddingTop: 12, borderTopWidth: 1, borderColor: C.hair }}>
-          {body ? <Fact icon="check">{`Signed by ${name} and checked on this phone.`}</Fact> : <Fact icon="lock">Login.gov carried it and could not read it.</Fact>}
+          {body ? <Fact icon="check">{`Signed by ${name} and checked on this phone.`}</Fact> : <Fact icon="lock">America carried it and could not read it.</Fact>}
           {notice.removed ? <Fact icon="info">{`A link to ${notice.removed} was removed. ${name} can only link to ${from?.domains[0] ?? 'its own site'}.`}</Fact> : null}
           {body && notice.receipt ? <Fact icon="clock">{`${name} is told that you opened this, so it knows whether to mail you.`}</Fact> : null}
           {body && !notice.receipt ? <Fact icon="lock">{`${name} is not told whether you opened this.`}</Fact> : null}

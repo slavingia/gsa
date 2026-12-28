@@ -17,7 +17,7 @@ export function CardFace(props: Print) {
     case 'employee': return <BadgeFace {...props} />;
     case 'veteran': return <VeteranFace {...props} />;
     case 'parks': return <ParksFace {...props} />;
-    // Login's own card is Login's everywhere. The rest are America's, and America prints them as certificates.
+    // The Verified person card keeps the statement's design in every look. The rest are certificates on paper.
     case 'person': return <StatementFace {...props} design="person" />;
     default: return look().paper ? <CertificateFace {...props} design={props.design} /> : <StatementFace {...props} design={props.design} />;
   }

@@ -21,7 +21,7 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
   useEffect(() => {
     on.set(withSpring(value ? 1 : 0, SPRING.toggle));
   }, [on, value]);
-  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(clamp01(on.value), [0, 1], ['#737F93', C.blue]) }));
+  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(clamp01(on.value), [0, 1], ['#737F93', C.seal]) }));
   const thumb = useAnimatedStyle(() => {
     const stretch = still ? 0 : clamp01(pressed.value) * 6;
     return { width: 32 + stretch, transform: [{ translateX: on.value * (18 - stretch) }] };
@@ -55,7 +55,7 @@ export function Radio({ on }: { on: boolean }) {
   return (
     <View style={{ width: 24, height: 24 }}>
       <View style={{ position: 'absolute', left: 0, top: 0, width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#758197' }} />
-      <Pop show={on} style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
+      <Pop show={on} style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.seal, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="check" size={15} sw={3} color="#FFFFFF" />
       </Pop>
     </View>
@@ -91,7 +91,8 @@ export function Segmented({ options, index, onChange, label, inset }: { options:
   }, [pos, index]);
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: `${pos.value * 100}%` as const }] }));
   const flat = look().paper;
-  const marker = flat ? { backgroundColor: '#FFFFFF', boxShadow: '0px 1px 2px rgba(13,20,36,0.10), 0px 3px 8px rgba(13,20,36,0.08)' } : { backgroundColor: C.blue };
+  const night = look().night;
+  const marker = night ? { backgroundColor: 'rgba(255,255,255,0.17)', boxShadow: 'inset 0px 0px 0px 1px rgba(255,255,255,0.08)' } : flat ? { backgroundColor: '#FFFFFF', boxShadow: '0px 1px 2px rgba(13,20,36,0.10), 0px 3px 8px rgba(13,20,36,0.08)' } : { backgroundColor: C.blue };
   const group = (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', height: 44 }}>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${100 / options.length}%`, borderRadius: 14 }, marker, pill]} />
@@ -110,7 +111,7 @@ export function Segmented({ options, index, onChange, label, inset }: { options:
       ))}
     </View>
   );
-  if (flat) return <View style={{ padding: 4, borderRadius: 18, backgroundColor: inset ? '#F0EDE6' : '#ECE9E1', marginHorizontal: inset ? 0 : 20 }}>{group}</View>;
+  if (flat) return <View style={{ padding: 4, borderRadius: 18, backgroundColor: night ? look().wash : inset ? '#F0EDE6' : '#ECE9E1', marginHorizontal: inset ? 0 : 20 }}>{group}</View>;
   return inset
     ? <View style={{ padding: 4, borderRadius: 18, backgroundColor: '#E8EDF5' }}>{group}</View>
     : <Sheet style={{ padding: 4 }}>{group}</Sheet>;
@@ -125,7 +126,7 @@ export function StepMark({ state }: { state: 'idle' | 'busy' | 'done' }) {
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={state === 'done' ? 'Confirmed' : state === 'busy' ? 'Checking' : 'Waiting'} style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center' }}>
       {state === 'busy' ? <Waiting color={C.blue} /> : null}
-      <Pop show={state === 'done'} style={{ position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
+      <Pop show={state === 'done'} style={{ position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: C.pass, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="check" size={15} sw={3} color="#FFFFFF" />
       </Pop>
     </View>
@@ -133,11 +134,15 @@ export function StepMark({ state }: { state: 'idle' | 'busy' | 'done' }) {
 }
 
 export function Chip({ label, name = label, selected, onPress, disabled, role = 'button' }: { label: string; name?: string; selected: boolean; onPress: () => void; disabled?: boolean; role?: 'button' | 'radio' | 'checkbox' }) {
+  const l = look();
+  // In America the chosen one is filled like the button to press: navy by day, ivory at night.
+  const fill = selected ? (l.paper ? l.fill : C.blue) : l.night ? l.wash : l.paper ? '#F0EDE6' : '#E8EDF5';
+  const ink = selected ? (l.paper ? l.onFill : '#FFFFFF') : C.ink;
   return (
     <Tap accessibilityRole={role} accessibilityLabel={name} accessibilityState={role === 'button' ? { selected } : { checked: selected }} disabled={disabled} onPress={onPress}
       style={{ minHeight: 44, justifyContent: 'center' }}>
-      <View style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', backgroundColor: selected ? C.blue : look().paper ? '#F0EDE6' : '#E8EDF5', opacity: disabled ? 0.45 : 1 }}>
-        <Txt style={type(14.5, 19, 600, selected ? '#FFFFFF' : C.ink)}>{label}</Txt>
+      <View style={{ height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', backgroundColor: fill, opacity: disabled ? 0.45 : 1 }}>
+        <Txt style={type(14.5, 19, 600, ink)}>{label}</Txt>
       </View>
     </Tap>
   );

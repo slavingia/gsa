@@ -3,22 +3,22 @@ import { View } from 'react-native';
 
 import { useShort } from '../../src/frame';
 import { MONEY } from '../../src/look';
-import { continueWithLogin, useFeature, usePersona } from '../../src/store';
+import { addFromAccounts, useFeature, usePersona } from '../../src/store';
 import { type } from '../../src/theme';
 import { FullCard } from '../../src/components/cards';
-import { Mark, PrintedMark } from '../../src/components/marks';
+import { LoginWithAmerica } from '../../src/components/america/login-with';
+import { Mark } from '../../src/components/marks';
 import { Tap } from '../../src/components/motion';
 import { Icon, Txt } from '../../src/components/ui';
 import { linkTarget, Page } from '../../src/components/portal/page';
 
-// The colours of Treasury's Trump Accounts app: cream paper, near-black ink, a slate button, green for money.
+// The colours of Treasury's Trump Accounts app: cream paper, near-black ink and green for money. Its one button here
+// is America's own, so that app's slate is not used.
 const cream = '#FAF5EB';
 const ink = '#0D1018';
 const body = '#434957';
 const quiet = '#6A6E78';
 const line = '#E7E0CF';
-const slate = '#2D3A50';
-const white = '#FFFFFF';
 
 /** A headline or a figure. With the `americaFont` flag on it is a narrow serif like that app's; off, the phone's own font. */
 const display = (size: number, lineHeight: number, serif: boolean, color = ink) =>
@@ -28,10 +28,11 @@ const display = (size: number, lineHeight: number, serif: boolean, color = ink) 
 
 /**
  * A stand-in for Treasury's Trump Accounts app, at the moment after a parent has claimed a child's account there.
- * Claiming meant passing that app's own ID check. This page offers to carry the result to Login.gov, so the
+ * Claiming meant passing that app's own ID check. This page offers to carry the result to America, so the
  * parent is verified there without a second check. Its look follows that app's: cream paper, a certificate with a
- * gold seal, green for money, a slate button. The certificate is our own drawing and the layout is ours. Nothing
- * here is Treasury's artwork, and the page does not copy a screen of the app.
+ * gold seal and green for money. The button is America's own (`LoginWithAmerica`), the same one every agency's app
+ * shows. The certificate is our own drawing and the layout is ours. Nothing here is Treasury's artwork, and the
+ * page does not copy a screen of the app.
  */
 function Header({ serif }: { serif: boolean }) {
   const short = useShort();
@@ -91,17 +92,13 @@ export function Accounts() {
           <Figure label="Managed by"><Txt numberOfLines={1} adjustsFontSizeToFit style={[type(15, 28, 600, ink), { paddingHorizontal: 8 }]}>{person.name}, parent</Txt></Figure>
         </View>
         <View style={{ gap: short ? 9 : 12 }}>
-          <Txt accessibilityRole="header" aria-level={2} style={display(20, 27, serif)}>Add it to Login.gov</Txt>
-          <Txt style={type(short ? 15 : 16, short ? 21 : 23, 400, body)}>Keep {first}’s account with your other government cards. Treasury can tell Login.gov it has checked your ID, so you won’t show it again.</Txt>
-          <Tap accessibilityRole="button" accessibilityLabel="Add to Login.gov" onPress={continueWithLogin} scale={0.985} highlight="#FFFFFF22"
-            style={{ backgroundColor: slate, minHeight: 54, borderRadius: 27, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden' }}>
-            <Txt style={type(17, 23, 600, white)}>Add to</Txt>
-            <PrintedMark name="white" width={114} height={16.5} />
-          </Tap>
+          <Txt accessibilityRole="header" aria-level={2} style={display(20, 27, serif)}>Add it to America</Txt>
+          <Txt style={type(short ? 15 : 16, short ? 21 : 23, 400, body)}>Keep {first}’s account with your other government cards. Treasury can tell America it has checked your ID, so you won’t show it again.</Txt>
+          <LoginWithAmerica verb="Add to" onPress={addFromAccounts} />
           <Txt style={[type(13.5, 19, 400, quiet), { textAlign: 'center' }]}>You see what is sent before anything goes. Your ID photo and selfie stay here.</Txt>
         </View>
         <View style={{ borderBottomWidth: 1, borderColor: line }}>
-          <Disclosure label="What does Login.gov get?">Your name and date of birth, how and when your ID was checked, and that you manage {first}’s account. It does not get your ID photo, your selfie, a Social Security number or the account number.</Disclosure>
+          <Disclosure label="What does America get?">Your name and date of birth, how and when your ID was checked, and that you manage {first}’s account. It does not get your ID photo, your selfie, a Social Security number or the account number.</Disclosure>
           <Disclosure label="Do I have to?">No. {first}’s account stays claimed either way, and you can keep managing it here.</Disclosure>
         </View>
       </View>

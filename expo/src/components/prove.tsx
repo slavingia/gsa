@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 
 import { CARDS, type Copyable } from '../data';
-import { thisApp } from '../apps/which';
 import { usePersona, useWallet } from '../store';
 import { chevron, Heading, IconTile, Row, Sheet, type IconName } from './ui';
 
@@ -16,12 +15,12 @@ const PROVE: { card: Exclude<Copyable, 'person'>; icon: IconName; title: string;
   { card: 'itin', icon: 'calc', title: 'Prove your taxpayer ID', sub: 'Valid or not, without the number.' },
 ];
 
-/** What this app’s cards can prove to a person standing there. Nothing is drawn when they can’t prove anything. */
+/** What the cards can prove to a person standing there. Nothing is drawn when they can’t prove anything. */
 export function Prove() {
   const { order } = useWallet();
   const { marriage } = usePersona();
   const prove = PROVE.filter((p) => order.includes(p.card));
-  const married = thisApp() === 'america' && marriage;
+  const married = marriage;
   if (!prove.length && !married) return null;
   return (
     <>

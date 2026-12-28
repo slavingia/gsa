@@ -8,9 +8,9 @@ import { SCENARIOS, type ScenarioId } from '../scenarios';
 import { chooseScenario, useWallet } from '../store';
 import { verificationStart, sampleMark } from '../verifier/channel';
 
-const NAMES = { irs: 'IRS', login: 'Login', america: 'America' };
+const NAMES = { irs: 'IRS', america: 'America' };
 const PEOPLE = [...new Set(SCENARIOS.map((s) => s.person))] as PersonaId[];
-const GROUPS = (['irs', 'login', 'america'] as const).flatMap((app) => PEOPLE.map((person) => ({ app, person, starts: SCENARIOS.filter((s) => s.app === app && s.person === person) }))).filter((g) => g.starts.length);
+const GROUPS = (['irs', 'america'] as const).flatMap((app) => PEOPLE.map((person) => ({ app, person, starts: SCENARIOS.filter((s) => s.app === app && s.person === person) }))).filter((g) => g.starts.length);
 
 export default function Personas() {
   const current = useWallet().scenario;

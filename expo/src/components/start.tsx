@@ -1,64 +1,26 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { AppState, View } from 'react-native';
 
-import { useNfc } from '../chip/use-nfc';
 import { useShort } from '../frame';
-import { advanceHandoff, cancelSignIn, finishHandoff, useSender, usePersona, type Handoff } from '../store';
+import { advanceHandoff, finishHandoff, usePersona, type Handoff } from '../store';
 import { type } from '../theme';
 import { UNLOCK } from '../unlock';
-import { Mark, StateTile } from './marks';
-import { Tap } from './motion';
-import { Action, blue, Body, gray, ink, Link, LoginHeader, Page, Title } from './portal/page';
+import { Action, blue, Body, box, edge, ink, Masthead, Page, Title } from './portal/page';
 import { useSenderWords } from './portal/sender';
 import { Icon, Txt } from './ui';
 
-export function Start({ handoff }: { handoff?: Handoff }) {
-  const person = usePersona();
-  const utah = person.id === 'jordan';
-  const sender = useSenderWords();
-  const asked = useSender();
+/**
+ * Login with America, for someone America already knows: another app asked who this is, so this page comes up over
+ * whatever America was showing, the phone checks a face, and the person goes back to the app that asked.
+ */
+export function Start({ handoff }: { handoff: Handoff }) {
   const short = useShort();
-  // On a phone that can read a chip, a real passport is offered beside the state's sample ID.
-  const nfc = useNfc();
-  const title = handoff ? titles[handoff.step] : 'Verify your identity';
-  const account = (
-    <Tap accessibilityRole="button" accessibilityLabel={`Account and settings, ${person.initials}`} onPress={() => router.push('/account')}
-      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8F1FA' }}>
-      <Txt style={type(15, 20, 700, '#153E75')}>{person.initials}</Txt>
-    </Tap>
-  );
+  const title = titles[handoff.step];
   return (
-    <Page title={title} header={<LoginHeader right={handoff ? null : account} />} systemPrompt={handoff?.step === 'face'}>
+    <Page title={title} header={<Masthead />} systemPrompt={handoff.step === 'face'}>
       <View style={{ paddingHorizontal: 22, paddingTop: short ? 18 : 32, paddingBottom: 15, gap: short ? 12 : 20 }}>
-        <View style={{ gap: 10 }}>
-          <Title>{title}</Title>
-          {!handoff && <Body>{sender.before}</Body>}
-        </View>
-        {handoff ? <SignInDecision handoff={handoff} /> : <>
-          <View style={{ borderWidth: 1, borderColor: '#B6C3D0', borderRadius: 7, padding: short ? 14 : 18, gap: short ? 10 : 15 }}>
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              {utah ? <StateTile size={45} /> : <Mark name="state" size={45} />}
-              <View style={{ flex: 1, gap: 3 }}>
-                <Txt style={type(18, 23, 700, ink)}>{utah ? 'Utah digital identity' : 'U.S. passport'}</Txt>
-                <Txt style={type(14, 19, 400, gray)}>{utah ? 'Endorsed by Utah · in your phone’s wallet' : 'Department of State'}</Txt>
-              </View>
-            </View>
-            <Body>{utah ? 'Present it from the wallet on your phone. No selfie or photo of your ID.' : 'North Carolina doesn’t issue mobile IDs yet. Your passport has your current name.'}</Body>
-            <Action label={utah ? 'Use Utah digital identity' : 'Use passport chip'} onPress={() => router.push(utah ? '/verify' : '/alternative?method=passport')} />
-            {utah && nfc ? <Action outline label="Use passport chip" onPress={() => router.push('/alternative?method=passport')} /> : null}
-            <View style={{ alignItems: 'center', marginBottom: -5 }}>
-              <Link label="Other ways to verify" onPress={() => router.push('/ways')} center />
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-            <Icon name="lock" size={19} color={blue} />
-            <View style={{ flex: 1 }}>
-              <Body small>{`${asked ? `${sender.name === 'IRS' ? 'The IRS' : sender.name} gets your verified name${sender.name === 'America' ? ', birth date' : ''} and an identifier for your account. It won’t see your ID${utah ? '' : ' or selfie'}. ` : ''}This phone saves a passkey, so next time it’s just ${UNLOCK}.`}</Body>
-            </View>
-          </View>
-          {asked ? <Link label={`Cancel and return to ${sender.name}`} onPress={cancelSignIn} center /> : null}
-        </>}
+        <Title>{title}</Title>
+        <SignInDecision handoff={handoff} />
       </View>
     </Page>
   );
@@ -87,19 +49,19 @@ function SignInDecision({ handoff }: { handoff: Handoff }) {
     void finishHandoff(handoff);
   };
   if (step === 'face') {
-    return <Body>Use {UNLOCK} to continue with Login.gov.</Body>;
+    return <Body>Use {UNLOCK} to sign in with America.</Body>;
   }
   if (step === 'review' || step === 'sending') {
     const sending = step === 'sending';
     return (
       <>
         <Body>The IRS app wants to sign you in. If you confirm, it will receive these two things.</Body>
-        <View style={{ borderColor: '#B6C3D0', borderWidth: 1, borderRadius: 7 }}>
+        <View style={box}>
           {[
             ['Verified name', person.name],
             ['Account identifier', 'A number just for the IRS app'],
           ].map(([label, value], index) => (
-            <View key={label} style={{ padding: 16, gap: 4, borderTopWidth: index, borderColor: '#D6D7D9' }}>
+            <View key={label} style={{ padding: 16, gap: 4, borderTopWidth: index, borderColor: edge }}>
               <Txt style={type(17, 22, 700, ink)}>{label}</Txt>
               <Body>{value}</Body>
             </View>

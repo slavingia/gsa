@@ -22,7 +22,7 @@ export function FederalCard() {
   }, [federal]);
   if (federal?.withdrawn) {
     const anyway = () => {
-      show({ source: 'employee', signed: 'federal', disclose: ['holds_valid_card', 'federal_employee'], what: 'Federal employee', shown: 'Status', by: 'Login.gov', photo: false, facts: [['Federal employee', 'Yes']], kept: 'agency, name' });
+      show({ source: 'employee', signed: 'federal', disclose: ['holds_valid_card', 'federal_employee'], what: 'Federal employee', shown: 'Status', by: 'Login with America', photo: false, facts: [['Federal employee', 'Yes']], kept: 'agency, name' });
       router.push('/present');
     };
     return (
@@ -77,5 +77,5 @@ export function FederalCard() {
       kept: 'card numbers',
     },
   ];
-  return <DiscloseScreen id="employee" title="Federal employee" by="Login.gov" modes={modes} signed="federal" photo={false} disclose={[['holds_valid_card', 'federal_employee'], ['holds_valid_card', 'federal_employee', 'agency'], ['holds_valid_card', 'federal_employee', 'agency', 'given_name', 'family_name', 'verification']]} />;
+  return <DiscloseScreen id="employee" title="Federal employee" by="Login with America" modes={modes} signed="federal" photo={false} disclose={[['holds_valid_card', 'federal_employee'], ['holds_valid_card', 'federal_employee', 'agency'], ['holds_valid_card', 'federal_employee', 'agency', 'given_name', 'family_name', 'verification']]} />;
 }

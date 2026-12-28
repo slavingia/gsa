@@ -26,7 +26,7 @@ function CheckHeading({ app, source, countdown }: { app: boolean; source?: Copya
   const address = (
     <View style={{ height: 30, paddingHorizontal: 16, borderRadius: 15, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <Icon name="lock" size={13} sw={2.4} color={C.green} />
-      <Txt style={type(13.5, 18, 600)}>login.gov</Txt>
+      <Txt style={type(13.5, 18, 600)}>america.gov</Txt>
     </View>
   );
   return (
@@ -98,7 +98,7 @@ function useFederalCheck(showing: Showing | null) {
 }
 
 /**
- * The other side of a code: what the person who scans it sees. It opens in the Login app if they have it and
+ * The other side of a code: what the person who scans it sees. It opens in the America app if they have it and
  * in a browser if they do not. They get the answer, a photo to match, and nothing the holder left switched off.
  */
 export default function Check() {
@@ -119,7 +119,7 @@ export default function Check() {
     <Screen
       title="What they see"
       nav="back"
-      lead={left ? (where === 0 ? 'Opened in the Login app.' : 'Opened in the checker’s browser.') : 'Ask for a new code to check again.'}
+      lead={left ? (where === 0 ? 'Opened in the America app.' : 'Opened in the checker’s browser.') : 'Ask for a new code to check again.'}
       actions={<Button primary label="Done" onPress={closeFlow} sound="back" />}>
       {dense ? null : <Intro>These are the details you shared.</Intro>}
       <View style={{ marginTop: short ? 8 : 14 }}>
@@ -158,12 +158,12 @@ export default function Check() {
             ))}
             {dense ? null : (
               <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: 14 }}>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>Checked</Txt>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Txt style={type(13, 16, 600, C.ink2)}>Checked</Txt>
                   <Txt style={type(15, 19, 600)}>Just now</Txt>
                 </View>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>Good for</Txt>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Txt style={type(13, 16, 600, C.ink2)}>Good for</Txt>
                   <Txt style={[type(15, 19, 600, C.ink), { fontVariant: ['tabular-nums'] }]}>{time}</Txt>
                 </View>
               </View>

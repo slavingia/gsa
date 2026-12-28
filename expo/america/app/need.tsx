@@ -60,7 +60,7 @@ export default function NeedPage() {
         <Body>{program ? `${program.what}. This is what the office checks. Your phone can prove it without handing over a record.` : 'The code lists these facts. Check with the office before you share anything.'}</Body>
         {routes.map((route, r) => (
           <View key={r} style={{ gap: 6 }}>
-            {routes.length > 1 ? <Txt style={type(13, 18, 700, gray)}>{r ? 'OR' : 'EITHER'}</Txt> : null}
+            {routes.length > 1 ? <Txt style={type(13, 18, 700, gray)}>{r ? 'Or' : 'Either'}</Txt> : null}
             <View accessibilityRole="list" style={{ borderWidth: 1, borderColor: '#D6D7D9', borderRadius: 6 }}>
               {route.map((item, i) => (
                 <View key={item.code} accessibilityRole="listitem" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderTopWidth: i ? 1 : 0, borderColor: '#D6D7D9' }}>

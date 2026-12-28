@@ -1,7 +1,7 @@
-// A computer on the desk beside the phone, in plain HTML: a browser window at the IRS's website, with Login.gov's
-// pages in it. It draws what that browser shows and keeps Login.gov's side of the request (service.js). The phone
-// page lends it a line to the Login app and the phone's alerts. Nothing here reaches a server, and none of it is
-// IRS.gov or Login.gov.
+// A computer on the desk beside the phone, in plain HTML: a browser window at the IRS's website, with America's
+// sign-in pages in it. It draws what that browser shows and keeps the sign-in service's side of the request
+// (service.js). The phone page lends it a line to the America app and the phone's alerts. Nothing here reaches a
+// server, and none of it is IRS.gov or any real government site.
 import encodeQR from './qr.js';
 import { LASTS, Service } from './service.js';
 
@@ -13,11 +13,13 @@ const make = (tag, props = {}, ...children) => {
 // A time stays in one piece when a line breaks: "6:18 PM", never "PM" by itself.
 const clock = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '\u00a0');
 const mark = (name, alt, height) => make('img', { src: `${name}.png`, alt, height });
+// America's mark, as in the app: the flag first, then the name in the serif. The name is real text, so it is read.
+const america = () => [make('img', { className: 'flag', src: 'flag.svg', alt: '' }), make('b', { className: 'america', textContent: 'America' })];
 const SITES = { irs: { host: 'irs.gov', name: 'the IRS' } };
 
 /**
  * @param root the section the window is drawn in
- * @param phone what the phone page lends: `tell` reaches the Login app quietly, as its own service would, `alert`
+ * @param phone what the phone page lends: `tell` reaches the America app quietly, as its own service would, `alert`
  * puts a notification on the phone, and `changed` says this screen shows something new
  */
 export function Computer(root, phone) {
@@ -89,7 +91,7 @@ export function Computer(root, phone) {
     go('in');
   }
 
-  /** What the Login app says to Login.gov. Only an answer to the request on this screen counts, and only once. */
+  /** What the America app says to its sign-in service. Only an answer to the request on this screen counts, and only once. */
   function heard({ path, params }) {
     if (!who) return phone.tell({ path: 'refused', params: { request: String(params?.request ?? ''), why: 'gone' } });
     if (path === 'end') {
@@ -116,7 +118,7 @@ export function Computer(root, phone) {
   function code() {
     const rows = encodeQR(service.code(), 'raw', { ecc: 'medium', border: 4 });
     const scale = 4;
-    const canvas = make('canvas', { width: rows.length * scale, height: rows.length * scale, role: 'img', ariaLabel: 'A code for the Login app to read' });
+    const canvas = make('canvas', { width: rows.length * scale, height: rows.length * scale, role: 'img', ariaLabel: 'A code for the America app to read' });
     const paint = canvas.getContext('2d', { willReadFrequently: true });
     paint.fillStyle = '#fff';
     paint.fillRect(0, 0, canvas.width, canvas.height);
@@ -127,7 +129,7 @@ export function Computer(root, phone) {
 
   const irsBar = (signedIn) => make('header', { className: 'irs-bar' }, mark('irs-mark', 'IRS', 30),
     signedIn ? button('plain', 'Sign out', () => signOut('here')) : make('span', { textContent: 'Individual Online Account' }));
-  const loginBar = () => make('header', { className: 'lg-bar' }, mark('login-wordmark', 'Login.gov', 19), make('i'), mark('irs-blue', 'IRS', 24));
+  const loginBar = () => make('header', { className: 'lg-bar' }, ...america(), make('i'), mark('irs-blue', 'IRS', 24));
   const page = (...children) => make('div', { className: 'page' }, ...children);
   const title = (text) => make('h1', { tabIndex: -1, textContent: text });
   const text = (className, words) => make('p', { className, textContent: words });
@@ -136,10 +138,11 @@ export function Computer(root, phone) {
     irs: () => [irsBar(false), page(
       ended ? make('div', { className: `said ${ended}`, role: 'status' },
         make('b', { textContent: ended === 'phone' ? 'Signed out from your phone' : 'You’re signed out' }),
-        ended === 'phone' ? make('span', { textContent: 'This session was ended in the Login app.' }) : null) : null,
+        ended === 'phone' ? make('span', { textContent: 'This session was ended in the America app.' }) : null) : null,
       title('Sign in to your account'),
       text('lead', 'View your balance, check your refund status and get your tax records.'),
-      make('button', { className: 'irs-go', type: 'button', ariaLabel: 'Continue with Login.gov', onclick: () => { ended = null; go('choose'); } }, 'Continue with', mark('login-white', '', 16)),
+      // America's own button, the same on every agency's page: the words, then the flag and the name.
+      make('button', { className: 'am-go', type: 'button', ariaLabel: 'Login with America', onclick: () => { ended = null; go('choose'); } }, make('span', { textContent: 'Login with' }), ...america()),
     ), make('footer', { className: 'irs-foot', textContent: 'Internal Revenue Service' })],
 
     choose: () => [loginBar(), page(
@@ -153,18 +156,18 @@ export function Computer(root, phone) {
 
     wait: () => [loginBar(), page(
       title('Check your phone'),
-      text('lead', alerted ? 'We sent a request to the Login app on your phone.' : 'Open the Login app on your phone. The request is waiting in it.'),
+      text('lead', alerted ? 'We sent a request to the America app on your phone.' : 'Open the America app on your phone. The request is waiting in it.'),
       make('div', { className: 'pair' },
-        make('ol', {}, make('li', { textContent: alerted ? 'Open the alert from Login.' : 'Open Login and answer the request.' }), make('li', { textContent: 'Look at your phone.' }), make('li', { textContent: 'Point it at this code.' })),
+        make('ol', {}, make('li', { textContent: alerted ? 'Open the alert from America.' : 'Open America and answer the request.' }), make('li', { textContent: 'Look at your phone.' }), make('li', { textContent: 'Point it at this code.' })),
         make('figure', {}, code(), make('figcaption', { textContent: `Works once, until ${clock(service.waiting.made + LASTS)}.` }))),
       service.mayAlert ? make('p', { className: 'fine' }, 'No alert on your phone? ', button('link', 'Send it again', () => { alert(); draw(); (site.querySelector('.fine .link') ?? site.querySelector('h1')).focus({ preventScroll: true }); }))
-        : text('fine', alerted ? 'No alert on your phone? Open Login there. The request is waiting in it.' : 'We have stopped sending alerts for now, because several went by with no sign-in.'),
+        : text('fine', alerted ? 'No alert on your phone? Open America there. The request is waiting in it.' : 'We have stopped sending alerts for now, because several went by with no sign-in.'),
       button('link', 'Cancel', cancel),
     )],
 
     passkey: () => [loginBar(), page(
       title('Use your passkey'),
-      text('lead', `This computer has a passkey for ${who.name}. A passkey answers only the real Login.gov, so a copy of this page can’t use it.`),
+      text('lead', `This computer has a passkey for ${who.name}. A passkey answers only the real site, so a copy of this page can’t use it.`),
       make('div', { className: 'touch', ariaHidden: 'true' }),
       button('lg-go', 'Continue with a fingerprint', passkey),
       text('harness', 'Browser harness: the computer’s fingerprint check is acted.'),
@@ -194,7 +197,7 @@ export function Computer(root, phone) {
     in: () => [irsBar(true), make('nav', { className: 'irs-nav', ariaLabel: 'Account' }, make('b', { textContent: 'Account Home' })), page(
       title(`Welcome, ${who.name}`),
       text('under', 'Individual Online Account'),
-      make('div', { className: 'said ok', role: 'status' }, make('b', { textContent: 'Signed in with Login.gov' }),
+      make('div', { className: 'said ok', role: 'status' }, make('b', { textContent: 'Signed in with America' }),
         make('span', { textContent: session.how === 'phone' ? `Approved on your phone at ${clock(session.at)}.` : `With the passkey on this computer at ${clock(session.at)}.` })),
       make('div', { className: 'box' }, make('h2', { textContent: 'Account balance' }), make('p', {}, make('span', { textContent: 'Total amount owed' }), make('b', { textContent: '$0.00' }))),
     )],
@@ -204,9 +207,9 @@ export function Computer(root, phone) {
     const login = view !== 'irs' && view !== 'in';
     site.className = `site ${login ? 'lg' : view === 'in' ? 'irs gray' : 'irs'}`;
     site.dataset.view = view;
-    address.textContent = login ? 'secure.login.gov' : SITES[who.site].host;
+    address.textContent = login ? 'america.gov' : SITES[who.site].host;
     // The pages are drawn to be recognized, so each one says what it is not.
-    site.replaceChildren(...VIEWS[view](), text('not', 'Design concept. Not IRS.gov or Login.gov. Sample data.'));
+    site.replaceChildren(...VIEWS[view](), text('not', 'Design concept. Not IRS.gov, America.gov, Login.gov or any government site. Sample data.'));
   }
 
   return {

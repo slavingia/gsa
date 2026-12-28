@@ -4,10 +4,11 @@ import { Platform, View } from 'react-native';
 import { useShort } from '../../src/frame';
 import { openApp } from '../../src/apps/phone';
 import { usePersona } from '../../src/store';
-import { continueWithLogin, sendLetters, signOut, useIrs, type Session } from '../store';
+import { loginWithAmerica, sendLetters, signOut, useIrs, type Session } from '../store';
 import { type } from '../../src/theme';
-import { AmericaTile } from '../../src/components/america/mark';
-import { Mark, PrintedMark } from '../../src/components/marks';
+import { LoginWithAmerica } from '../../src/components/america/login-with';
+import { AmericaTile, Flag } from '../../src/components/america/mark';
+import { PrintedMark } from '../../src/components/marks';
 import { Tap } from '../../src/components/motion';
 import { Icon, Txt } from '../../src/components/ui';
 import { ink, linkTarget, Page } from '../../src/components/portal/page';
@@ -42,9 +43,9 @@ export function Header({ session }: { session?: Session }) {
           <View style={{ borderBottomColor: '#FFFFFF', borderBottomWidth: 3, paddingTop: 2 }}>
             <Txt style={font(16, 40, true, white)}>Account Home</Txt>
           </View>
-          <Tap accessibilityRole="button" accessibilityLabel="Login app" onPress={() => openApp('login')} style={{ ...linkTarget, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
-            <Icon name="wallet" color={white} size={18} />
-            <Txt style={font(16, 22, false, white)}>Login app</Txt>
+          <Tap accessibilityRole="button" accessibilityLabel="America app" onPress={() => openApp('america')} style={{ ...linkTarget, flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44 }}>
+            <Flag width={21} />
+            <Txt style={font(16, 22, false, white)}>America app</Txt>
           </Tap>
         </View>
       ) : null}
@@ -73,9 +74,9 @@ function SignedOut({ session }: { session: Session }) {
     <View accessibilityLiveRegion="polite" style={{ backgroundColor: reported ? '#FDE9E7' : '#ECF3EC', borderLeftWidth: 6, borderLeftColor: color, paddingHorizontal: 15, paddingVertical: 12, marginBottom: 18 }}>
       <Txt style={font(19, 24, true)}>{reported ? 'We signed them out' : 'You’re signed out'}</Txt>
       {reported ? <Txt style={font(17, 22)}>This IRS session has ended. Check your other sign-ins for anything you don’t recognize.</Txt> : null}
-      <Tap accessibilityRole="button" accessibilityLabel="Review Login.gov activity" onPress={() => openApp('login', 'activity')}
+      <Tap accessibilityRole="button" accessibilityLabel="Review activity in America" onPress={() => openApp('america', 'activity')}
         style={{ ...linkTarget, alignSelf: 'flex-start', minHeight: 44, marginBottom: -6, justifyContent: 'center' }}>
-        <Txt style={[font(17, 22, true, blue), { textDecorationLine: 'underline' }]}>Review Login.gov activity</Txt>
+        <Txt style={[font(17, 22, true, blue), { textDecorationLine: 'underline' }]}>Review activity in America</Txt>
       </Tap>
     </View>
   );
@@ -90,19 +91,15 @@ function SignIn({ last }: { last?: Session }) {
         <Txt accessibilityRole="header" aria-level={1} style={font(32, 38, true)}>Sign in to your account</Txt>
         <Txt style={[font(19, 26), { marginTop: 12 }]}>View your balance, check your refund status and get your tax records.</Txt>
         <View style={{ marginTop: short ? 23 : 32, marginBottom: 16, gap: 15 }}>
-          <Txt style={font(18, 24)}>{last ? 'You can sign in again with Login.gov.' : 'To protect your tax information, Login.gov will verify your identity the first time you sign in.'}</Txt>
-          <Tap accessibilityRole="button" accessibilityLabel="Continue with Login.gov" onPress={continueWithLogin} scale={0.99} highlight="#00000030"
-            style={{ backgroundColor: '#205493', minHeight: 54, borderRadius: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden' }}>
-            <Txt style={font(19, 25, true, white)}>Continue with</Txt>
-            <PrintedMark name="white" width={118} height={17} />
-          </Tap>
+          <Txt style={font(18, 24)}>{last ? 'You can sign in again with America.' : 'To protect your tax information, the America app checks your ID the first time you sign in.'}</Txt>
+          <LoginWithAmerica onPress={loginWithAmerica} />
         </View>
-        {last ? <Tap accessibilityRole="button" accessibilityLabel="Login app" onPress={() => openApp('login')} style={{ ...linkTarget, alignSelf: 'flex-start', justifyContent: 'center', minHeight: 44 }}>
-          <Txt style={[font(17, 23, true, blue), { textDecorationLine: 'underline' }]}>Login app</Txt>
+        {last ? <Tap accessibilityRole="button" accessibilityLabel="America app" onPress={() => openApp('america')} style={{ ...linkTarget, alignSelf: 'flex-start', justifyContent: 'center', minHeight: 44 }}>
+          <Txt style={[font(17, 23, true, blue), { textDecorationLine: 'underline' }]}>America app</Txt>
         </Tap> : null}
         <View style={{ marginTop: short ? 10 : 25, borderBottomWidth: 1, borderColor: line }}>
-          <Disclosure label="What do I need to sign in?">If you haven’t verified your identity with Login.gov, have your ID ready. You can use a digital identity from your state or choose another way to verify.</Disclosure>
-          <Disclosure label="How is my information protected?">Login.gov checks your identity before you can access your account. The IRS doesn’t get your ID photo or selfie.</Disclosure>
+          <Disclosure label="What do I need to sign in?">If America hasn’t checked your ID yet, have your passport or the ID in your phone’s wallet ready. After that it’s one look at your phone.</Disclosure>
+          <Disclosure label="How is my information protected?">America checks your identity before you can access your account. The IRS doesn’t get your ID photo or selfie.</Disclosure>
         </View>
       </View>
       <View style={{ backgroundColor: '#F3F3F3', borderTopWidth: 1, borderColor: line, paddingHorizontal: 22, paddingVertical: 18, flexDirection: 'row', alignItems: 'center', gap: 9 }}>
@@ -163,11 +160,11 @@ function AccountHome({ session }: { session: Session }) {
           <Disclosure label="Payments">No payments are scheduled. You have no outstanding balance.</Disclosure>
           <Disclosure label="Notices and letters">You have no unread notices or letters.</Disclosure>
         </View>
-        <Tap accessibilityRole="button" accessibilityLabel="Signed in with Login.gov View sign-in activity" onPress={() => openApp('login', 'activity')}
+        <Tap accessibilityRole="button" accessibilityLabel="Signed in with America View sign-in activity" onPress={() => openApp('america', 'activity')}
           style={{ flexDirection: 'row', gap: 11, alignItems: 'center', minHeight: 60, marginVertical: -3, paddingHorizontal: 9, marginHorizontal: -6 }}>
-          <Mark name="login" size={36} />
+          <AmericaTile size={36} />
           <View style={{ flex: 1 }}>
-            <Txt style={font(16, 20, false, '#454545')}>Signed in with Login.gov{' '}</Txt>
+            <Txt style={font(16, 20, false, '#454545')}>Signed in with America{' '}</Txt>
             <Txt style={[font(17, 22, true, blue), { textDecorationLine: 'underline' }]}>View sign-in activity</Txt>
           </View>
           <Icon name="next" size={20} color={blue} />

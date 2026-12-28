@@ -26,8 +26,8 @@ export type Form = {
   reply: Pick<Thread, 'title' | 'choices'> & { text: string };
 };
 
-const NAME: Filled = { title: 'Name', source: 'Verified by Login', value: (p) => p.name };
-const BORN: Filled = { title: 'Date of birth', source: 'Verified by Login', value: (p) => p.born };
+const NAME: Filled = { title: 'Name', source: 'From your verified ID', value: (p) => p.name };
+const BORN: Filled = { title: 'Date of birth', source: 'From your verified ID', value: (p) => p.born };
 const HOME: Filled = { title: 'Mailing address', source: 'You confirmed it by mail', value: (_, __, home) => home };
 
 export const FORMS: Form[] = [

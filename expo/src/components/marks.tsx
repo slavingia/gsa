@@ -24,6 +24,7 @@ const marks = {
   irs: require('../../assets/marks/irs.png'),
   irsSeal: require('../../assets/marks/irs-seal.png'),
   login: require('../../assets/marks/login.png'),
+  america: require('../../assets/marks/america.png'),
   dws: require('../../assets/marks/dws.png'),
   dwsWordmark: require('../../assets/marks/dws-wordmark.png'),
   medicaid: require('../../assets/marks/utah-medicaid.png'),

@@ -16,7 +16,7 @@ export default function RenewalChange() {
   const found = useReview();
   const [choice, setChoice] = useState<IncomeChange | null>(found?.renewal.change ?? null);
   const [nudge, setNudge] = useState(0);
-  if (!found || found.renewal.status === 'renewed' || found.renewal.status === 'follow') return <Redirect href="/support" />;
+  if (!found || found.renewal.status === 'renewed' || found.renewal.status === 'follow') return <Redirect href="/benefits" />;
   const reported = found.renewal.change;
   const save = (change: IncomeChange | null) => {
     reportChange(change);

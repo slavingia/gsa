@@ -1,4 +1,4 @@
-// Login.gov's side of approving a sign-in from a phone, for one browser. The page that plays the computer
+// The sign-in service's side of approving a sign-in from a phone, for one browser. The page that plays the computer
 // (computer.js) keeps one of these. It has no screen and no network, so its rules can be tested by themselves.
 //
 // The rules are NIST's for a phone that approves a sign-in somewhere else (SP 800-63B-4, section 3.1.3): the secret
@@ -13,8 +13,8 @@ export const SENDS = 3;
 export const UNANSWERED = 5;
 /** Wrong secrets before a request is thrown away. */
 export const TRIES = 3;
-/** How the code on the computer's screen starts: a link only the Login app opens. */
-export const CODE = 'login-concept://approve?';
+/** How the code on the computer's screen starts: a link only the America app opens. */
+export const CODE = 'america-concept://approve?';
 
 const token = (bytes) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(bytes)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 

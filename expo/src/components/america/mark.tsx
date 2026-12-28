@@ -1,8 +1,7 @@
 import { View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 
-import { title } from '../../look';
-import { useFeature } from '../../store';
+import { wordmark } from '../../look';
 import { Txt } from '../ui';
 
 // The flag's own red and blue, as the State Department gives them for a screen.
@@ -44,8 +43,11 @@ export function AmericaTile({ size = 38 }: { size?: number }) {
   );
 }
 
-/** The flag by itself, as it sits in the corner of America's own screens. */
-export function Flag({ width = 30 }: { width?: number }) {
+/**
+ * The flag by itself: in the line to ask on, and before the app's name. On a light ground it has a hairline, so its
+ * white stripes do not run into the page. On a dark one (`light`) it has no edge at all (Sahil, 2026-12-28).
+ */
+export function Flag({ width = 30, light }: { width?: number; light?: boolean }) {
   return (
     <Svg aria-hidden width={width} height={(width * 2) / 3} viewBox="0 0 30 20">
       <Defs>
@@ -59,13 +61,29 @@ export function Flag({ width = 30 }: { width?: number }) {
         <Rect width={FLAG.field.w} height={FLAG.field.h} fill={BLUE} />
         <Path d={FLAG.stars} fill="#FFFFFF" />
       </G>
-      <Rect x={0.25} y={0.25} width={29.5} height={19.5} rx={1.6} fill="none" stroke="rgba(13,20,36,0.16)" strokeWidth={0.5} />
+      {light ? null : <Rect x={0.25} y={0.25} width={29.5} height={19.5} rx={1.6} fill="none" stroke="rgba(13,20,36,0.16)" strokeWidth={0.5} />}
     </Svg>
   );
 }
 
-/** The app's name, for the places that say it: the opening screen and the welcome. */
+/**
+ * The app's name. It is a mark, not a line of type: always the serif, whichever font the screens are in (see
+ * `wordmark`). Shown where the app is named: the opening screen, the welcome, and beside the flag in `AmericaMark`.
+ */
 export function AmericaName({ size, color }: { size: number; color?: string }) {
-  const america = useFeature('americaFont');
-  return <Txt style={title(size, Math.round(size * 1.2), america, color)}>America</Txt>;
+  return <Txt style={wordmark(size, color)}>America</Txt>;
+}
+
+/**
+ * America's mark: the flag first, then the name. It is the same wherever the app is named, in its own corner and on
+ * the button another agency's app shows for it. `size` is the height of a line of ordinary type beside it, and
+ * `light` is for a dark ground.
+ */
+export function AmericaMark({ size = 20, light }: { size?: number; light?: boolean }) {
+  return (
+    <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: Math.round(size * 0.4) }}>
+      <Flag width={Math.round(size * 1.45)} light={light} />
+      <AmericaName size={size} color={light ? '#FFFFFF' : undefined} />
+    </View>
+  );
 }

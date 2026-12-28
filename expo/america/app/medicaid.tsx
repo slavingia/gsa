@@ -12,7 +12,7 @@ import { C } from '../../src/theme';
 
 export default function Medicaid() {
   const found = useReview();
-  if (!found) return <Redirect href="/support" />;
+  if (!found) return <Redirect href="/benefits" />;
   const { renewal, review } = found;
   if (renewal.status === 'due' || renewal.status === 'declined') return <Redirect href="/renewal" />;
   const renewed = renewal.status === 'renewed';
@@ -22,7 +22,7 @@ export default function Medicaid() {
       title="Utah Medicaid"
       nav="back"
       backSound="cardIn"
-      card={<CredentialCard id="medicaid" compact />}
+      card={<CredentialCard id="medicaid" />}
       lead={renewed ? 'DWS can’t look again without asking you.' : `Send it by ${review.followUp.due}. Your children stay covered.`}
       actions={<Button primary label="Done" sound="cardIn" onPress={closeFlow} />}>
       {renewed ? null : (
@@ -61,7 +61,7 @@ export default function Medicaid() {
       ) : null}
       <Heading mt={16}>Shared one time</Heading>
       <Sheet>
-        <Row first minHeight={58} left={<Mark name="login" size={40} />} title="Your wallet to DWS" sub="Who you are, your household and address" />
+        <Row first minHeight={58} left={<Mark name="america" size={40} />} title="Your wallet to DWS" sub="Who you are, your household and address" />
         <Row minHeight={58} left={<Mark name="irs" size={40} />} title="IRS to DWS" sub="Wages paid to you in 2026" />
         <Row minHeight={58} left={<Mark name="dws" size={40} />} title="Utah wage records to DWS" sub="Employers and wages on file" />
       </Sheet>

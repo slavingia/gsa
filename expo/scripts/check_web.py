@@ -102,7 +102,7 @@ CARDS = {
     "license": "Driver’s license, ",
     "family": "Family, ",
     "veteran": "Veteran, Department of Veterans Affairs",
-    "employee": "Federal employee, Internal Revenue Service",
+    "employee": "Federal employee, Department of the Treasury",
     "cac": "Common Access Card, Department of Defense",
     "refund": "Tax refund, IRS",
     "parks": "National parks pass, National Park Service",

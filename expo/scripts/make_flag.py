@@ -3,7 +3,8 @@
     uv run --with pillow python scripts/make_flag.py
 
 The geometry is the same as `AmericaTile` in src/components/america/mark.tsx: thirteen stripes, and fifty stars in
-a union half the tile wide. Change both together.
+a union half the tile wide. It also writes the small flag that goes before the name, the same drawing as `Flag`
+there. Change them together.
 """
 import math
 from pathlib import Path
@@ -51,6 +52,24 @@ def rounded(image: Image.Image, radius: float) -> Image.Image:
     return out
 
 
+def small() -> str:
+    """The flag as it sits before the name, three wide by two high, for the page that plays the phone. The same
+    drawing as `Flag` in mark.tsx: a 30 by 20 box, a union two fifths of the width, the corners eased."""
+    w, h, stripe = 30, 20, 20 / 13
+    stripes = "".join(f"M0 {2 * i * stripe:.3f}H{w}v{stripe:.3f}H0Z" for i in range(7))
+    fw, fh = w * 0.4, stripe * 7
+    stars = ""
+    for row in range(9):
+        for i in range(5 if row % 2 else 6):
+            points = star(fw / 12 * (2 + 2 * i if row % 2 else 1 + 2 * i), fh / 10 * (1 + row), fh * 0.0616)
+            stars += "M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in points) + "Z"
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20"><clipPath id="edge"><rect width="30" height="20" rx="1.8"/></clipPath>'
+        f'<g clip-path="url(#edge)"><rect width="30" height="20" fill="#fff"/><path d="{stripes}" fill="#B31942"/>'
+        f'<rect width="{fw:.3f}" height="{fh:.3f}" fill="#0A3161"/><path d="{stars}" fill="#fff"/></g></svg>\n'
+    )
+
+
 def main() -> None:
     flag(1024).save(EXPO / "america/assets/icon.png")
     rounded(flag(196), 196 * 0.22).save(EXPO / "america/assets/favicon.png")
@@ -62,6 +81,10 @@ def main() -> None:
     canvas.save(EXPO / "america/assets/android-icon-foreground.png")
     flag(180).save(EXPO / "america/public/apple-touch-icon.png")
     flag(180).save(EXPO / "phone/america.png")
+    # The mark the app prints for itself on a card or a row, where a seal would go.
+    rounded(flag(192), 192 * 0.2).save(EXPO / "assets/marks/america.png")
+    # The flag before the name, on the computer's pages.
+    (EXPO / "phone/flag.svg").write_text(small())
 
 
 if __name__ == "__main__":

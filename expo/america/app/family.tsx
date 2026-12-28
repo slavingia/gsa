@@ -43,7 +43,7 @@ export default function Family() {
       title="Family"
       nav="back"
       backSound="cardIn"
-      card={<CredentialCard id="family" compact />}
+      card={<CredentialCard id="family" />}
       reveal={fresh ? 1 : 0}
       lead={childAdded ? 'Your family is up to date.' : 'At 18, they get their own wallet.'}
       actions={childAdded

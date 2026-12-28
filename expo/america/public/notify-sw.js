@@ -12,7 +12,7 @@ self.addEventListener('push', (event) => {
     (async () => {
       const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       for (const page of pages) page.postMessage({ type: 'login-notify', id: lock.id });
-      await self.registration.showNotification(String(lock.from || 'Login.gov'), {
+      await self.registration.showNotification(String(lock.from || 'America'), {
         body: String(lock.text || 'You have a new message'),
         tag: String(lock.id || 'login-notify'),
         icon: 'apple-touch-icon.png',

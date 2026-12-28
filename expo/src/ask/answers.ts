@@ -1,0 +1,271 @@
+// What America says when a person asks for something in their own words. There is no model here. The words are
+// matched on the phone against the short list below, and every answer points at a screen the app already has. What
+// is typed is never sent or logged. It is kept on the phone as one of Home's chats. Asking is not a share, so nothing
+// reaches Activity.
+import type { Href } from 'expo-router';
+
+import type { Emblem } from '../components/marks';
+import type { IconName } from '../components/ui';
+
+/** What the app already knows when a question arrives. It is read from the wallet, never from what was typed. */
+export type Known = {
+  refund: { amount: string; state: 'ready' | 'sending' | 'deposited'; to: string | null } | null;
+  review: { status: 'due' | 'declined' | 'renewed' | 'follow'; due: string; through: string; follow: string } | null;
+  unread: number;
+  newest: { from: string; title: string } | null;
+  forms: number;
+  requests: number;
+  /** Records that disagree, as Home’s alert names them. */
+  mismatch: string | null;
+  children: string[];
+  /** A child the records know about who is not on the Family card yet. */
+  toAdd: string | null;
+  acting: number;
+  income: boolean;
+  /** Signed in to the IRS app right now. */
+  irs: boolean;
+  /** A sign-in on a computer is waiting for this phone. */
+  asked: boolean;
+};
+
+export type Step = {
+  title: string;
+  sub: string;
+  icon?: IconName;
+  mark?: Emblem;
+  /** A screen in this app. */
+  href?: Href;
+  /** One of this app’s tabs. */
+  tab?: 'wallet' | 'activity';
+  /** Another app, which this one opens to sign in to. */
+  app?: 'irs';
+};
+
+export type Topic = 'request' | 'refund' | 'review' | 'benefits' | 'moved' | 'show' | 'messages' | 'forms' | 'records' | 'family' | 'delegate' | 'signin' | 'activity' | 'income' | 'cards';
+export type Answer = { topic: Topic | null; text: string; steps: Step[] };
+
+type Entry = {
+  topic: Topic;
+  /** The words a suggestion offers for it. */
+  ask: string;
+  /** Whole words and phrases that point at it. A word ending in * also matches longer words that start with it. */
+  words: string[];
+  /** Whether to suggest it now. */
+  offer: (known: Known) => boolean;
+  answer: (known: Known) => Omit<Answer, 'topic'>;
+};
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+const FIND: Step = { title: 'Benefits', sub: 'Find them by what happened in your life.', icon: 'heart', href: '/benefits' };
+const FORMS: Step = { title: 'Forms', sub: 'Filled in from your records. You sign.', icon: 'doc', href: '/forms' };
+const RECORDS: Step = { title: 'Your records', sub: 'See what agencies keep. Download your copy.', icon: 'folder', href: '/records' };
+const ACTIVITY: Step = { title: 'Activity', sub: 'What you shared and where you signed in.', icon: 'activity', tab: 'activity' };
+
+/** In the order they are suggested and, when two match a question equally, the order they win. */
+export const TOPICS: Entry[] = [
+  {
+    topic: 'request',
+    ask: 'Answer the sign-in request',
+    words: ['sign in request', 'signin request', 'computer', 'approve', 'someone is signing in'],
+    offer: (k) => k.asked,
+    answer: (k) => k.asked
+      ? { text: 'Someone is signing in on a computer and is waiting for this phone. A tap alone does nothing. You read the code off that screen first.', steps: [{ title: 'Answer the sign-in request', sub: 'It closes by itself in ten minutes.', icon: 'computer', href: '/approve' }] }
+      : { text: 'Nothing is waiting for an answer. When a computer asks to sign in as you, the request shows up on Home.', steps: [ACTIVITY] },
+  },
+  {
+    topic: 'refund',
+    ask: 'Where is my refund?',
+    words: ['refund*', 'tax refund', 'my taxes', 'irs owe*', 'deposit*', 'tax money'],
+    offer: (k) => !!k.refund,
+    answer: ({ refund }) => !refund
+      ? { text: 'The IRS has no refund waiting for you. When it has one, it arrives in your wallet as a card.', steps: [{ title: 'Wallet', sub: 'Your IDs and the cards agencies gave you.', icon: 'wallet', tab: 'wallet' }] }
+      : {
+        text: refund.state === 'ready' ? `The IRS has ${refund.amount} for you. Choose the account it goes to. Who you are is already checked.`
+          : refund.state === 'sending' ? `Your ${refund.amount} refund is on its way${refund.to ? ` to ${refund.to}` : ''}.`
+          : `Your ${refund.amount} refund was deposited${refund.to ? ` to ${refund.to}` : ''} today.`,
+        steps: [{ title: 'Tax refund', sub: refund.state === 'ready' ? `${refund.amount} · Choose where the IRS sends it.` : `${refund.amount} · See the receipt.`, mark: 'irs', href: '/refund' }],
+      },
+  },
+  {
+    topic: 'review',
+    ask: 'Renew my Medicaid',
+    words: ['medicaid', 'renew*', 'health coverage', 'health insurance', 'coverage', 'chip', 'dws', 'my review'],
+    offer: (k) => k.review?.status === 'due',
+    answer: ({ review }) => {
+      if (!review) return { text: 'America has no coverage review for you. To see what you may be eligible for, start with what happened in your life.', steps: [FIND] };
+      const open: Step = { title: 'Utah Medicaid review', sub: `Due ${review.due}. Review and approve.`, mark: 'dws', href: '/renewal' };
+      const card: Step = { title: 'Utah Medicaid', sub: review.status === 'follow' ? `DWS needs one thing by ${review.follow}.` : `Renewed through ${review.through}.`, mark: 'dws', href: '/medicaid' };
+      if (review.status === 'due') return { text: `Your Utah Medicaid review is due ${review.due}. The records agencies already hold fill it in, so there is nothing to type. You check it and approve.`, steps: [open] };
+      if (review.status === 'declined') return { text: `You declined to share, and nothing was sent. The review is still due ${review.due}. You can do it here or another way.`, steps: [open] };
+      if (review.status === 'follow') return { text: `DWS needs one more thing by ${review.follow}. Your coverage continues while they check.`, steps: [card] };
+      return { text: `Your coverage is renewed through ${review.through}.`, steps: [card] };
+    },
+  },
+  {
+    topic: 'benefits',
+    ask: 'What benefits can I get?',
+    words: ['benefit*', 'eligib*', 'qualif*', 'assistance', 'snap', 'food stamps', 'wic', 'housing', 'unemploy*', 'disabilit*', 'retire*', 'lost my job', 'had a baby', 'died', 'financial help', 'help paying'],
+    offer: () => true,
+    answer: () => ({
+      text: 'Start with what happened in your life. After a few questions, America lists what you may be eligible for across agencies. Your answers stay on this phone, and each agency decides.',
+      steps: [FIND],
+    }),
+  },
+  {
+    topic: 'moved',
+    ask: 'I moved',
+    words: ['moved', 'moving', 'move', 'address*', 'new home', 'new house', 'new apartment', 'relocat*'],
+    offer: (k) => !k.mismatch,
+    answer: ({ mismatch }) => mismatch
+      ? { text: `${mismatch}. Two agencies hold different records for you. You can see both side by side and ask the one that is wrong to fix it.`, steps: [{ title: 'Compare records', sub: 'See who has what.', icon: 'folder', href: '/compare' }] }
+      : { text: 'Tell America your new address once. A letter confirms it, and then you choose which agencies hear about it.', steps: [{ title: 'New address', sub: 'Confirmed by a code in the mail.', icon: 'pin', href: '/address' }] },
+  },
+  {
+    topic: 'show',
+    ask: 'Show my ID',
+    words: ['show', 'prove', 'my id', 'my age', 'over 21', 'bar', 'tsa', 'airport', 'checkpoint', 'fly', 'flying', 'citizen*', 'in person'],
+    offer: () => true,
+    answer: () => ({
+      text: 'You can prove one thing, such as being over 21, without handing over your card. The other person sees a yes or a no, and it goes into Activity.',
+      steps: [
+        { title: 'Show an ID', sub: 'Prove one thing to a person in front of you.', icon: 'qr', href: '/show' },
+        { title: 'TSA checkpoint', sub: 'Show your verified identity by QR or tap.', mark: 'tsa', href: '/checkpoint' },
+      ],
+    }),
+  },
+  {
+    topic: 'forms',
+    ask: 'What do I need to sign?',
+    words: ['form*', 'sign', 'signature', 'paperwork', 'request*', 'fill out', 'fill in', 'application*', 'waiting for me'],
+    offer: (k) => k.forms + k.requests > 0,
+    answer: ({ forms, requests }) => ({
+      text: [
+        forms ? `${plural(forms, 'form is', 'forms are')} filled in from your records and waiting for you to sign.` : 'No forms are waiting for your signature.',
+        requests ? `${plural(requests, 'request is', 'requests are')} waiting for an answer.` : '',
+      ].filter(Boolean).join(' '),
+      steps: [FORMS],
+    }),
+  },
+  {
+    topic: 'messages',
+    ask: 'Any new messages?',
+    words: ['message*', 'mail', 'inbox', 'letter*', 'notice*', 'unread', 'alert*', 'notification*'],
+    offer: (k) => k.unread > 0,
+    answer: ({ unread, newest }) => ({
+      text: unread && newest ? `You have ${plural(unread, 'new message')}. The newest is from ${newest.from}: “${newest.title}”.`
+        : 'Nothing new. Agencies you use reach you here, and America checks that each message is really from them.',
+      steps: [{ title: 'Messages', sub: 'Letters and questions from agencies.', icon: 'mail', href: '/inbox' }],
+    }),
+  },
+  {
+    topic: 'records',
+    ask: 'What does the government know about me?',
+    words: ['record*', 'know about me', 'my data', 'my file*', 'my information', 'copy', 'copies', 'earnings', 'statement*', 'privacy', 'foia', 'what do you have'],
+    offer: () => true,
+    answer: () => ({
+      text: 'Each agency keeps its own file. You can see what it holds, pull a copy and share it yourself. America does not merge them.',
+      steps: [RECORDS],
+    }),
+  },
+  {
+    topic: 'signin',
+    ask: 'Sign in to the IRS',
+    words: ['sign in', 'signin', 'log in', 'login', 'irs account', 'irs app', 'password', 'passkey', 'face id', 'irs'],
+    offer: (k) => !k.irs,
+    answer: ({ irs }) => ({
+      text: irs ? 'You are signed in to the IRS on this phone. You can end that session in Activity at any time.'
+        : 'Government apps offer Login with America. You look at your phone, and the app gets your verified name and an identifier made just for it. No password and no code.',
+      steps: irs ? [ACTIVITY] : [{ title: 'Sign in to the IRS', sub: 'Opens the IRS app and comes back here to check it’s you.', mark: 'irs', app: 'irs' }],
+    }),
+  },
+  {
+    topic: 'activity',
+    ask: 'Who has my information?',
+    words: ['shared', 'sharing', 'share', 'who has', 'access', 'history', 'activity', 'session*', 'stop sharing', 'revoke', 'signed in', 'who can see'],
+    offer: () => true,
+    answer: () => ({ text: 'Activity lists everything you shared and every place you signed in. Anything still going can be ended there.', steps: [ACTIVITY] }),
+  },
+  {
+    topic: 'family',
+    ask: 'Add my child',
+    words: ['child*', 'kid*', 'baby', 'son', 'daughter', 'family', 'dependent*', 'trump account*', 'newborn'],
+    offer: (k) => !!k.toAdd,
+    answer: ({ children, toAdd }) => ({
+      text: [
+        children.length ? `${list(children)} ${children.length === 1 ? 'is' : 'are'} on your Family card.` : 'Your Family card has no children on it yet.',
+        toAdd ? `You can add ${toAdd}. Records confirm you are the parent, so there is nothing to upload.` : '',
+      ].filter(Boolean).join(' '),
+      steps: [
+        ...(children.length ? [{ title: 'Family', sub: 'Your children and their accounts.', icon: 'spouse', href: '/family' } satisfies Step] : []),
+        ...(toAdd ? [{ title: 'Add a child', sub: 'Records confirm you are the parent.', icon: 'heart', href: '/child' } satisfies Step] : []),
+        ...(children.length || toAdd ? [] : [{ title: 'Add to your wallet', sub: 'A card an agency holds, or a person you are tied to.', icon: 'plus', href: '/add' } satisfies Step]),
+      ],
+    }),
+  },
+  {
+    topic: 'delegate',
+    ask: 'Let someone act for me',
+    words: ['act for me', 'on my behalf', 'behalf', 'delegate*', 'caregiver', 'power of attorney', 'representative', 'my spouse', 'my mom', 'my dad', 'my parent*', 'help someone'],
+    offer: () => false,
+    answer: ({ acting }) => ({
+      text: `${acting ? `${plural(acting, 'person acts', 'people act')} for you now. ` : ''}You can let someone act for you at one agency, for a set time. They sign in as themselves, and every use shows up in Activity.`,
+      steps: [{ title: 'Let someone act for you', sub: 'A spouse, a child or a caregiver.', icon: 'person', href: '/delegates' }],
+    }),
+  },
+  {
+    topic: 'income',
+    ask: 'Prove my income',
+    words: ['income', 'wage*', 'pay stub*', 'fee waiver', 'agi', 'salary', 'how much i make'],
+    offer: () => false,
+    answer: ({ income }) => ({
+      text: 'You can prove your income is under a limit without showing the amount. The IRS signs the answer, and the office that asked checks the signature.',
+      steps: [{ title: 'Proof of income', sub: 'For a fee waiver, without pay stubs.', icon: 'doc', href: income ? '/income' : '/income-request' }],
+    }),
+  },
+  {
+    topic: 'cards',
+    ask: 'Show my cards',
+    words: ['passport', 'license', 'card*', 'wallet', 'veteran', 'my ids', 'credential*'],
+    offer: () => false,
+    answer: () => ({
+      text: 'Your IDs and the cards agencies gave you are in Wallet. Tap one to open it, or the + to add another.',
+      steps: [{ title: 'Wallet', sub: 'Your IDs and the cards agencies gave you.', icon: 'wallet', tab: 'wallet' }],
+    }),
+  },
+];
+
+/** The question as plain lowercase words with a space at each end, so a whole word can be looked for. */
+const plain = (text: string) => ` ${text.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+
+function weight(question: string, words: string[]) {
+  let total = 0;
+  for (const word of words) {
+    const stem = word.endsWith('*');
+    const want = plain(stem ? word.slice(0, -1) : word);
+    if (question.includes(stem ? want.trimEnd() : want)) total += word.split(' ').length;
+  }
+  return total;
+}
+
+/** Up to six things to ask, the ones that matter now first. */
+export function suggestions(known: Known): { topic: Topic; ask: string }[] {
+  return TOPICS.filter((entry) => entry.offer(known)).slice(0, 6).map(({ topic, ask }) => ({ topic, ask }));
+}
+
+/** The answer to a question in the person’s own words. A question nothing matches gets a short list of what can be asked. */
+export function answer(question: string, known: Known): Answer {
+  const asked = plain(question);
+  let best: Entry | null = null;
+  let most = 0;
+  for (const entry of TOPICS) {
+    const found = entry.ask === question.trim() ? 99 : weight(asked, entry.words);
+    if (found > most) {
+      best = entry;
+      most = found;
+    }
+  }
+  if (!best) return { topic: null, text: 'I can’t answer that yet. Here is some of what I can do.', steps: [FIND, FORMS, RECORDS] };
+  return { topic: best.topic, ...best.answer(known) };
+}

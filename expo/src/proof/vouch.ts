@@ -1,7 +1,7 @@
 import type { Shape } from './mdl';
 
 /**
- * What Treasury would sign when someone who claimed a Trump Account asks to add it to Login.gov: who its own ID
+ * What Treasury would sign when someone who claimed a Trump Account asks to add it to America: who its own ID
  * check found them to be, when and how it checked, and the account they manage. It is a statement about a check
  * that already happened, so it carries no photo, no selfie, no Social Security number and no account number.
  */

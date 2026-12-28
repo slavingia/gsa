@@ -14,7 +14,6 @@ import { DeliveryProgress } from '../records/transfer';
 import { answerRequest, approveDelivery, dismissRecordRequest, useAnswer, usePersona, useWallet } from '../store';
 import { C, type } from '../theme';
 import { Stamp } from './cards';
-import { thisApp } from '../apps/which';
 import { useAnswers } from './checks';
 import { Segmented, StepMark, Toggle } from './controls';
 import { Button } from './glass';
@@ -82,8 +81,8 @@ function RecordChoice({ item, position, compact, step, onChange }: ChoiceProps) 
 
 export function AccessTerm({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ flex: 1, gap: 3 }}>
-      <Txt style={[type(11, 14, 700, C.ink2), { letterSpacing: 0.8, textTransform: 'uppercase' }]}>{label}</Txt>
+    <View style={{ flex: 1, gap: 1 }}>
+      <Txt style={type(13, 16, 600, C.ink2)}>{label}</Txt>
       <Txt style={type(15, 19, 600)}>{value}</Txt>
     </View>
   );
@@ -144,7 +143,7 @@ function CardRequest({ id, title, ask, mark, card, confirmation, items, access, 
   useFocusEffect(useCallback(() => {
     if (done && !confirmation) return timeline([[1350, closeFlow]]);
   }, [confirmation, done]));
-  if (!request || (previous && previous !== 'Declined')) return <Redirect href={thisApp() === 'login' ? '/show' : '/forms'} />;
+  if (!request || (previous && previous !== 'Declined')) return <Redirect href="/forms" />;
 
   const compact = short && !!card;
   const label = typeof approve === 'function' ? approve(chosen.length) : approve;

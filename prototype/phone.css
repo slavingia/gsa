@@ -93,7 +93,7 @@ main { height: 100%; }
 .every main { gap: 36px; }
 .every #about { width: 250px; }
 .every #phone { width: auto; flex: 1; max-width: 1260px; border: 0; border-radius: 0; box-shadow: none; background: none; }
-.every #apps { display: grid; grid-template-columns: repeat(3, minmax(0, 390px)); gap: 22px; height: 100%; justify-content: center; }
+.every #apps { display: grid; grid-template-columns: repeat(2, minmax(0, 390px)); gap: 22px; height: 100%; justify-content: center; }
 .every .app { position: relative; inset: auto; visibility: visible; transform: none; transition: none; border-radius: 34px; overflow: clip; border: 1px solid #bed4ff38; }
 .every .app.front { box-shadow: 0 0 0 3px #7cc4ff; }
 .every #home, .every #status, .every #back, .every #bar { display: none; }

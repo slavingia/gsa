@@ -13,10 +13,10 @@ type Message =
   | { kind: 'service'; link: AppLink }
   | { kind: 'camera' };
 
-/** Who a link came from: another app, Login.gov’s own service, which only Login hears from, or the phone itself. */
-export type From = App | 'login.gov' | null;
+/** Who a link came from: another app, America’s own service, which only America hears from, or the phone itself. */
+export type From = App | 'service' | null;
 
-export const SCHEMES: Record<App, string> = { login: 'login-concept', america: 'america-concept', irs: 'irs-concept' };
+export const SCHEMES: Record<App, string> = { america: 'america-concept', irs: 'irs-concept' };
 
 const web = Platform.OS === 'web' && typeof window !== 'undefined';
 const query = web ? new URLSearchParams(window.location.search) : null;
@@ -64,8 +64,8 @@ export function resetPhone(params: Record<string, string>, stay = true) {
 }
 
 /**
- * Login’s own line to Login.gov. A real app would call its service. In the browser the page that plays the phone also
- * plays that service, for the computer on the desk beside it (phone/computer.js), so a native build sends nothing.
+ * America’s own line to its sign-in service. A real app would call it. In the browser the page that plays the phone
+ * also plays that service, for the computer on the desk beside it (phone/computer.js), so a native build sends nothing.
  */
 export function tellService(path: string, params: Record<string, string> = {}) {
   if (inPhone) post({ kind: 'service', link: { path, params } });

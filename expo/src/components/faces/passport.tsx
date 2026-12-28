@@ -23,12 +23,21 @@ export function PassportFace({ frame: { unit, height }, pocket, details = 'full'
   const person = usePersona();
   const full = details === 'full';
   const header = pocket ? pocket + TUCK : unit * 0.145;
-  const width = Math.min(full ? 290 : unit, pocket ? unit * (height - header) / (height - unit * 0.145) : unit);
+  const width = Math.min(full ? 304 : unit, pocket ? unit * (height - header) / (height - unit * 0.145) : unit);
   const small = full || width < 300;
   const scale = width / 350;
   const citizen = details === 'citizenship';
   const label = type(small ? 10.5 : 12, small ? 13 : 15, 600, '#0A304F');
   const value = type(small ? 12.5 : 15, small ? 15 : 18, 700, '#132034');
+  const name = person.name.split(' ').reverse().join(', ').toUpperCase();
+  // As the page is set: the name on a line with the type, then what identifies the holder beside what identifies the book.
+  const rows = full
+    ? [
+        [['Surname / Given names', name], ['Type', 'P']],
+        [['Date of birth', passportDate(person.born)], ['Passport No.', person.passport.number]],
+        [['Nationality', 'USA'], ['Date of expiration', person.passport.expires]],
+      ]
+    : [[['Surname / Given names', name]], [['Date of birth', passportDate(person.born)]]];
   return (
     <View style={{ flex: 1 }}>
       <Surface colors={['#F5EEDD', '#EEF2F1', '#BDD7E0']} line="#799BB1">
@@ -59,34 +68,16 @@ export function PassportFace({ frame: { unit, height }, pocket, details = 'full'
                 <Txt style={label}>Citizenship and photo</Txt>
               </>
             ) : (
-              <View style={{ flexDirection: 'row', gap: 10 * scale }}>
-                <View style={{ flex: 1.2, gap: 3 * scale }}>
-                  <View>
-                    <Txt style={label}>Surname / Given names</Txt>
-                    <Txt style={[value, { textTransform: 'uppercase', fontSize: small ? 13 : 17 }]}>{person.name.split(' ').reverse().join(', ')}</Txt>
-                  </View>
-                  <View>
-                    <Txt style={label}>Date of birth</Txt>
-                    <Txt style={value}>{passportDate(person.born)}</Txt>
-                  </View>
-                  {full ? (
-                    <View>
-                      <Txt style={label}>Type</Txt>
-                      <Txt style={value}>P</Txt>
+              rows.map((row, i) => (
+                <View key={i} style={{ flexDirection: 'row', gap: 8 * scale }}>
+                  {row.map(([key, val], column) => (
+                    <View key={key} style={{ flex: column ? 1 : 1.32 }}>
+                      <Txt numberOfLines={1} style={label}>{key}</Txt>
+                      <Txt numberOfLines={1} style={value}>{val}</Txt>
                     </View>
-                  ) : null}
+                  ))}
                 </View>
-                {full ? (
-                  <View style={{ flex: 1, gap: 3 * scale }}>
-                    {Object.entries({ 'Passport No.': person.passport.number, 'Date of expiration': person.passport.expires, Nationality: 'USA' }).map(([key, val]) => (
-                      <View key={key}>
-                        <Txt style={label}>{key}</Txt>
-                        <Txt style={value}>{val}</Txt>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-              </View>
+              ))
             )}
           </View>
         </View>

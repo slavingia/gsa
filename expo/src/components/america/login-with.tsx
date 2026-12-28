@@ -1,0 +1,19 @@
+import { NAVY, system } from '../../look';
+import { Tap } from '../motion';
+import { Txt } from '../ui';
+import { AmericaMark } from './mark';
+
+/**
+ * The button another government app shows to send a person to America. It is America's own and looks the same on
+ * every agency's page, the way a phone maker's sign-in button does: the words, then America's mark, the flag before
+ * the name. The words are in the phone's font and the name is in the serif, whatever typeface the page around it uses.
+ */
+export function LoginWithAmerica({ onPress, verb = 'Login with' }: { onPress: () => void; verb?: string }) {
+  return (
+    <Tap accessibilityRole="button" accessibilityLabel={`${verb} America`} onPress={onPress} scale={0.985} highlight="#FFFFFF22"
+      style={{ minHeight: 56, borderRadius: 28, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, overflow: 'hidden', backgroundColor: NAVY, boxShadow: '0px 1px 2px rgba(0,38,100,0.20), 0px 8px 20px rgba(0,38,100,0.18)' }}>
+      <Txt aria-hidden style={system(18, 24, 500, '#FFFFFF')}>{verb}</Txt>
+      <AmericaMark size={20} light />
+    </Tap>
+  );
+}

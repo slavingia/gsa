@@ -10,7 +10,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.sahillavingia.americaconcept",
       "infoPlist": {
-        "CFBundleDisplayName": "America"
+        "CFBundleDisplayName": "America",
+        "LSApplicationQueriesSchemes": [
+          "irs"
+        ]
       }
     },
     "android": {
@@ -27,7 +30,7 @@
       "output": "single"
     },
     "scheme": "america-concept",
-    "description": "A design concept for an app where agencies reach you. Not an official GSA product.",
+    "description": "A design concept for one government app: it checks your ID once, signs you in to other government apps, and is where agencies reach you. Not an official GSA product.",
     "backgroundColor": "#FAF8F3",
     "plugins": [
       [
@@ -52,6 +55,19 @@
         }
       ],
       [
+        "react-native-nfc-manager",
+        {
+          "nfcPermission": "Reads the chip in your passport or federal ID card, or a tap from a phone showing an ID. Nothing is saved or sent.",
+          "selectIdentifiers": [
+            "A0000002471001",
+            "A000000308000010000100",
+            "A00000030800001000",
+            "D2760000850101"
+          ],
+          "includeNdefEntitlement": false
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Scan a request, a reply or an ID on another phone, or the barcode on a license. The app doesn’t save camera images.",
@@ -60,6 +76,16 @@
           "barcodeScannerEnabled": true
         }
       ],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "neverForLocation": true,
+          "modes": [],
+          "bluetoothAlwaysPermission": "Connects to the phone showing an ID, over Bluetooth, to read it. Nothing is saved or sent."
+        }
+      ],
+      "../plugins/with-id-verifier",
       "../plugins/with-notify",
       "expo-sharing"
     ],

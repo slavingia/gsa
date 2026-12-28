@@ -48,7 +48,7 @@ export default function ProofSource() {
   );
   if (asking || (added && step > 0)) {
     const sources: Source[] = [
-      { title: 'Login.gov', sub: 'Confirms it’s you asking', left: <AgencyMark agency="login" size={40} />, result: 'Confirmed', tone: 'good' },
+      { title: 'Login with America', sub: 'Confirms it’s you asking', left: <AgencyMark agency="login" size={40} />, result: 'Confirmed', tone: 'good' },
       { title: a.full, sub: 'Looks up your record', left: <AgencyMark agency={agency} size={40} />, result: found.length ? 'Found' : 'No record', tone: found.length ? 'good' : 'plain' },
       { title: 'This phone', sub: 'Keeps the signed facts', icon: 'lock', result: found.length ? 'Saved' : 'Nothing to save', tone: found.length ? 'new' : 'plain' },
     ];

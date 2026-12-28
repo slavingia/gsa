@@ -9,7 +9,7 @@ import { Txt } from './ui';
 const refusals: Record<Refusal, [string, string]> = {
   invalid: ['Proof didn’t pass', 'Ask for proof another way.'],
   mismatch: ['Answer to another question', 'Ask the person to scan your code and show a new one.'],
-  untrusted: ['Not signed by Login.gov', 'This answer can’t be relied on.'],
+  untrusted: ['Not signed by Login with America', 'This answer can’t be relied on.'],
   expired: ['Seal expired', 'Ask the person to seal it again.'],
 };
 
@@ -50,7 +50,7 @@ export function Told({ result }: { result: Answer | Refusal | null }) {
         <View style={{ flex: 1, gap: 2 }}>
           <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{said}</Txt>
           {/* Set a little small and close, so it stays on one line in the phone's own font, whichever that is. */}
-          <Txt style={[type(13.5, 18, 400, C.ink2), { letterSpacing: -0.1 }]}>Proof confirmed · signed by Login.gov</Txt>
+          <Txt style={[type(13.5, 18, 400, C.ink2), { letterSpacing: -0.1 }]}>Proof confirmed · Login with America</Txt>
         </View>
       </View>
       {lines.map(([label, value]) => (

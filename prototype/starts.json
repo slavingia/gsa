@@ -16,7 +16,7 @@
   },
   {
    "id": "verified",
-   "app": "login",
+   "app": "america",
    "person": "jordan",
    "verified": true,
    "title": "Already verified"
@@ -163,14 +163,14 @@
   },
   {
    "id": "api",
-   "app": "login",
+   "app": "america",
    "person": "jordan",
    "verified": true,
    "title": "Sign in against the API"
   },
   {
    "id": "computer",
-   "app": "login",
+   "app": "america",
    "person": "jordan",
    "verified": true,
    "title": "Sign in on a computer",
@@ -184,21 +184,21 @@
   },
   {
    "id": "piv",
-   "app": "login",
+   "app": "america",
    "person": "jordan",
    "verified": true,
    "title": "Add a PIV card"
   },
   {
    "id": "piv-reader",
-   "app": "login",
+   "app": "america",
    "person": "jordan",
    "verified": true,
    "title": "A PIV card that needs a reader"
   },
   {
    "id": "piv-revoked",
-   "app": "login",
+   "app": "america",
    "person": "jordan",
    "verified": true,
    "title": "A PIV card the agency revoked"
@@ -212,7 +212,7 @@
   },
   {
    "id": "casey-verified",
-   "app": "login",
+   "app": "america",
    "person": "casey",
    "verified": true,
    "title": "Name change and a military ID"
@@ -226,7 +226,7 @@
   },
   {
    "id": "cac",
-   "app": "login",
+   "app": "america",
    "person": "casey",
    "verified": true,
    "title": "Add a Common Access Card"
@@ -258,6 +258,13 @@
    "person": "casey",
    "verified": true,
    "title": "Check for a phone discount"
+  },
+  {
+   "id": "rosa",
+   "app": "america",
+   "person": "rosa",
+   "verified": false,
+   "title": "A passport ID in the wallet"
   },
   {
    "id": "ready",
@@ -338,7 +345,7 @@
   },
   {
    "id": "ana-verified",
-   "app": "login",
+   "app": "america",
    "person": "ana",
    "verified": true,
    "title": "Verified with a taxpayer ID"

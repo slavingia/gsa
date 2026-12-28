@@ -26,7 +26,7 @@ export default function Renewal() {
   const person = usePersona();
   const { children, address } = useWallet();
   const short = useShort();
-  if (!found) return <Redirect href="/support" />;
+  if (!found) return <Redirect href="/benefits" />;
   const { renewal, review } = found;
   if (renewal.status === 'renewed' || renewal.status === 'follow') return <Redirect href="/medicaid" />;
 
@@ -67,8 +67,8 @@ export default function Renewal() {
             <Txt style={type(14, 19, 400, C.ink2)}>Department of Workforce Services</Txt>
           </View>
         </View>
-        <Txt style={[type(15, 21, 400, '#2A3447'), { paddingTop: short ? 8 : 12, paddingBottom: short ? 10 : 14 }]}>
-          Utah decides your children’s coverage. With your approval, Login.gov sends DWS the federal records it needs. Utah already has the rest.
+        <Txt style={[type(15, 21, 400, C.body), { paddingTop: short ? 8 : 12, paddingBottom: short ? 10 : 14 }]}>
+          Utah decides your children’s coverage. With your approval, this app sends DWS the federal records it needs. Utah already has the rest.
         </Txt>
         <Fact label="Who you are" value={person.name} detail={`Born ${person.born} · parent of ${listNames(kids)}`} source="Signed in with your Utah digital identity" />
         <Fact

@@ -15,7 +15,7 @@ const PUSH = {
   unavailable: ['This browser can’t take alerts', 'New notices still arrive while this is open'],
 } as const;
 
-/** What may interrupt, who may send, and when. The switches are kept by Login.gov; agencies are not told about them. */
+/** What may interrupt, who may send, and when. The switches are kept by America; agencies are not told about them. */
 export default function NotificationSettings() {
   const { alerts } = useWallet();
   const link = useLink();

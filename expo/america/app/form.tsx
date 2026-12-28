@@ -12,7 +12,8 @@ import { feel } from '../../src/feel';
 import { fill, formsFor, type Form } from '../../src/forms/forms';
 import { closeFlow } from '../../src/navigation';
 import { announce, sendForm, usePersona, useWallet } from '../../src/store';
-import { type } from '../../src/theme';
+import { C, type } from '../../src/theme';
+import { UNLOCK } from '../../src/unlock';
 
 export default function FormScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -45,8 +46,8 @@ function Fill({ form }: { form: Form }) {
       nav="close"
       nudge={nudge}
       lead={left ? `${left === 1 ? 'One question is' : `${left} questions are`} left for you.` : 'Nothing is sent until you sign.'}
-      overlay={signing ? <FaceCheck caption="Sign with Login" onPassed={sign} /> : null}
-      actions={<Button primary label="Sign with Login" disabled={left > 0} onDisabledPress={() => setNudge((n) => n + 1)} onPress={() => setSigning(true)} sound="send" />}>
+      overlay={signing ? <FaceCheck caption={`Sign with ${UNLOCK}`} onPassed={sign} /> : null}
+      actions={<Button primary label={`Sign with ${UNLOCK}`} disabled={left > 0} onDisabledPress={() => setNudge((n) => n + 1)} onPress={() => setSigning(true)} sound="send" />}>
       <Intro>{`${form.number}. Offices that know the answer filled it in.`}</Intro>
       {form.questions.map((q) => (
         <View key={q.id}>
@@ -80,7 +81,7 @@ function Sent({ form }: { form: Form }) {
             <Txt style={type(14, 19, 400, '#4A5568')}>{`${form.number} · signed today`}</Txt>
           </View>
         </View>
-        <Txt style={type(16, 23, 400, '#2A3344')}>{`${form.agency} has your form. Login confirmed it was you who signed it.`}</Txt>
+        <Txt style={type(16, 23, 400, C.body)}>{`${form.agency} has your form. Login with America confirmed it was you who signed it.`}</Txt>
       </Sheet>
       <Heading>What happens next</Heading>
       <Sheet>

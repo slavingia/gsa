@@ -3,14 +3,14 @@
 // The apps' side of it is src/apps/phone.ts. One start puts a computer on the desk beside the phone: computer.js.
 import { Computer } from './computer.js';
 
-const NAMES = { login: 'Login', america: 'America', irs: 'IRS' };
+const NAMES = { america: 'America', irs: 'IRS' };
 const FLOWS = [
-  { title: 'Sign in to the IRS with Login', about: 'The first time. Login checks an ID.', apps: ['irs', 'login'], query: 'start=first' },
-  { title: 'Sign in to the IRS again', about: 'Just a look at the phone.', apps: ['irs', 'login'], query: 'start=verified', front: 'irs' },
-  { title: 'Sign in to America with Login', about: 'Then messages, benefits and forms.', apps: ['america', 'login'], query: 'start=america' },
+  { title: 'Open America for the first time', about: 'A wallet ID or a passport, and you’re in.', apps: ['america'], query: 'start=america' },
+  { title: 'Login with America at the IRS', about: 'The first time. America checks an ID.', apps: ['irs', 'america'], query: 'start=first' },
+  { title: 'Sign in to the IRS again', about: 'Just a look at the phone.', apps: ['irs', 'america'], query: 'start=verified', front: 'irs' },
   { title: 'America asks the IRS', about: 'One yes or no about income.', apps: ['america', 'irs'], query: 'start=home', front: 'america', link: { path: 'income-request', params: {} } },
   { title: 'The IRS reaches you in America', about: 'Sign in, then turn on IRS letters.', apps: ['irs', 'america'], query: 'start=home', front: 'irs' },
-  { title: 'Sign in on a computer', about: 'Your phone asks. Point it at a code.', apps: ['irs', 'login'], query: 'start=computer', home: true },
+  { title: 'Sign in on a computer', about: 'Your phone asks. Point it at a code.', apps: ['irs', 'america'], query: 'start=computer', home: true },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -47,14 +47,14 @@ function lower(down) {
 }
 small.addEventListener('change', () => lower(!front));
 
-// The computer talks to the Login app the way Login.gov's own service would: quietly, starting the app if it has to,
-// as a push does. Its alert is a notification from Login.
+// The computer talks to the America app the way America's own sign-in service would: quietly, starting the app if it
+// has to, as a push does. Its alert is a notification from America.
 const computer = Computer($('computer'), {
   tell(link) {
-    load('login', true);
-    deliver('login', link, 'login.gov');
+    load('america', true);
+    deliver('america', link, 'service');
   },
-  alert: (text, link) => banner('login', text, link),
+  alert: (text, link) => banner('america', text, link),
   // When the computer shows something new and the phone is covering it, the phone is put down after a moment.
   changed() {
     clearTimeout(lowering);
@@ -72,11 +72,11 @@ function desk(search) {
   }
   root.classList.remove('every');
   $('all').ariaPressed = 'false';
-  $('all').textContent = 'See every app at once';
+  $('all').textContent = 'See both apps at once';
   computer.begin(start.computer);
 }
 
-/** Whether Login has been on this phone before. If not, the first sign-in offers its App Clip. */
+/** Whether America has been on this phone before. If not, the first sign-in from another app offers its App Clip. */
 function knows(search) {
   const asked = new URLSearchParams(search);
   return asked.has('start') ? !!named(asked.get('start'))?.verified : asked.has('person') ? asked.has('proof') : asked.has('need') || asked.has('authorization');
@@ -109,6 +109,13 @@ function show(app, sender = null, focus = true) {
     box.classList.toggle('front', name === app);
     box.inert = !every && name !== app;
   }
+  // An app hears when it goes behind another and when it comes to the front again, as a phone tells it.
+  for (const [name, target] of Object.entries(running)) {
+    const now = name === app;
+    if (target.front === now) continue;
+    target.front = now;
+    if (target.ready) send(name, { kind: 'front', front: now });
+  }
   front = app;
   from = sender;
   $('phone').classList.toggle('returning', !!sender);
@@ -121,12 +128,12 @@ function show(app, sender = null, focus = true) {
   // An app that opens is looked at, so the phone is picked up.
   if (app) lower(false);
   else rest();
-  if (app) document.title = `${NAMES[app]} · Login and America on one phone`;
+  if (app) document.title = `${NAMES[app]} · America on one phone`;
 }
 
 /** Opens an app, with a link if there is one. The way back is offered to whoever opened it, until they are returned to. */
 function open(app, link, sender) {
-  if (app === 'login' && link?.path === 'sign-in' && !installed) return offerClip(sender, link.params.from === 'accounts' ? 'Trump Accounts' : null, () => { installed = true; open(app, link, sender); });
+  if (app === 'america' && link?.path === 'sign-in' && !installed) return offerClip(sender, () => { installed = true; open(app, link, sender); });
   load(app, !!link);
   // The new app is placed off screen first, so it has somewhere to slide in from.
   void running[app].box.offsetWidth;
@@ -134,15 +141,15 @@ function open(app, link, sender) {
   show(app, sender && sender !== app && from !== app ? sender : null);
 }
 
-function offerClip(sender, name, go) {
+function offerClip(sender, go) {
   const clip = $('clip');
   const shut = () => { clip.hidden = true; clip.replaceChildren(); };
   const yes = make('button', { className: 'go', type: 'button', textContent: 'Open', onclick() { shut(); go(); } });
-  clip.replaceChildren(make('div', { role: 'dialog', tabIndex: -1, ariaModal: 'true', ariaLabel: 'Login App Clip' },
-    make('header', {}, icon('login'), make('div', {}, make('h2', { textContent: 'Login' }), make('p', { textContent: `Check your ID once for ${name ?? (sender === 'irs' ? 'the IRS' : NAMES[sender] ?? 'this app')}` }))),
+  clip.replaceChildren(make('div', { role: 'dialog', tabIndex: -1, ariaModal: 'true', ariaLabel: 'America App Clip' },
+    make('header', {}, icon('america'), make('div', {}, make('h2', { textContent: 'America' }), make('p', { textContent: `Check your ID once for ${sender === 'irs' ? 'the IRS' : NAMES[sender] ?? 'this app'}` }))),
     yes,
     make('button', { className: 'no', type: 'button', textContent: 'Not now', onclick() { shut(); running[sender]?.frame.focus(); } }),
-    make('footer', { textContent: 'App Clip · Part of the Login app, nothing to install' })));
+    make('footer', { textContent: 'App Clip · Part of the America app, nothing to install' })));
   clip.hidden = false;
   clip.firstElementChild.focus({ preventScroll: true });
 }
@@ -205,9 +212,9 @@ addEventListener('message', ({ source, origin, data }) => {
     load(data.to, false);
     deliver(data.to, data.link, app);
   } else if (data.kind === 'notify') banner(app, String(data.text), data.link);
-  // Only Login speaks to Login.gov, and only Login's camera is shown the computer's screen.
-  else if (data.kind === 'service' && app === 'login') computer.heard(data.link);
-  else if (data.kind === 'camera' && app === 'login') send('login', { kind: 'seen', image: computer.shown() });
+  // Only America speaks to its sign-in service, and only America's camera is shown the computer's screen.
+  else if (data.kind === 'service' && app === 'america') computer.heard(data.link);
+  else if (data.kind === 'camera' && app === 'america') send('america', { kind: 'seen', image: computer.shown() });
   else if (data.kind === 'reset') {
     const start = named(new URLSearchParams(data.query).get('start'));
     // A start with a computer begins on the computer, with the phone put down and nothing open on it.
@@ -224,14 +231,14 @@ addEventListener('message', ({ source, origin, data }) => {
 });
 
 function loadEvery() {
-  for (const app of ['irs', 'login', 'america']) load(app, false);
+  for (const app of ['america', 'irs']) load(app, false);
 }
 
 const flows = () => FLOWS.map(({ title, about, apps, query, front, link, home }) => make('button', { className: 'flow', type: 'button', onclick: () => begin(query, home ? null : front ?? named(new URLSearchParams(query).get('start')).app, link) },
   make('i', {}, ...apps.map(icon)), make('span', {}, make('b', { textContent: title }), make('small', { textContent: about }))));
 $('flows').append(...flows());
 $('widget').lastElementChild.append(...flows());
-for (const app of ['irs', 'login', 'america']) {
+for (const app of ['america', 'irs']) {
   const button = make('button', { type: 'button', onclick: () => open(app, null, null) }, icon(app), NAMES[app]);
   button.dataset.app = app;
   $('icons').append(button);
@@ -244,9 +251,9 @@ $('back').onclick = () => open(from, null, null);
 $('all').onclick = () => {
   const every = document.documentElement.classList.toggle('every');
   $('all').ariaPressed = String(every);
-  $('all').textContent = every ? 'Back to one phone' : 'See every app at once';
+  $('all').textContent = every ? 'Back to one phone' : 'See both apps at once';
   if (every) loadEvery();
-  show(front ?? (every ? 'irs' : null));
+  show(front ?? (every ? 'america' : null));
 };
 const tick = () => { $('clock').textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ [AP]M/, ''); };
 tick();
@@ -259,7 +266,8 @@ function lightAt(y) {
     const [r, g, b, a = 1] = (getComputedStyle(node).backgroundColor.match(/[\d.]+/g) ?? [0, 0, 0, 0]).map(Number);
     if (a > 0.5) return r * 0.3 + g * 0.59 + b * 0.11 > 150;
   }
-  return front === 'irs';
+  // Until an app has drawn, both are taken for what they open on: a pale page.
+  return !!front;
 }
 setInterval(() => {
   $('phone').classList.toggle('light', lightAt(4));
@@ -272,7 +280,7 @@ setInterval(() => {
   const start = named(asked.get('start') ?? '');
   const app = NAMES[asked.get('front')] ? asked.get('front')
     : NAMES[asked.get('open')] ? asked.get('open')
-    : asked.has('authorization') ? 'login'
+    : asked.has('authorization') ? 'america'
     // A start with a computer begins there, with the phone on its home screen.
     : start?.computer ? null
     : start?.app ?? (asked.has('need') || hash.length > 1 ? 'america' : asked.has('start') ? 'irs' : null);

@@ -20,7 +20,7 @@ import { C } from '../theme';
  * Apple Wallet, Google Wallet or Samsung Wallet. The agency that issued the card issues the copy, so whoever
  * checks it sees the same source. Each copy is listed in Activity, and ending it there takes it back.
  *
- * Opened from a card it adds that card. Opened from Show in Login it lists the cards first.
+ * Opened from a card it adds that card. Opened from Show an ID it lists the cards first.
  */
 export default function PhoneWalletScreen() {
   const { card } = useLocalSearchParams<{ card?: string }>();
@@ -28,7 +28,7 @@ export default function PhoneWalletScreen() {
   const federal = useFeature('federalCards');
   const { license } = usePersona();
   if (!isCopyable(card) || (card !== 'person' && !order.includes(card))) return <Cards />;
-  return card === 'person' ? <Person /> : <Add card={card} from={card === 'license' ? license.issuer : federal && (card === 'employee' || card === 'cac') ? 'Login.gov' : CARDS[card].from} face={<CredentialCard compact id={card} />} />;
+  return card === 'person' ? <Person /> : <Add card={card} from={card === 'license' ? license.issuer : federal && (card === 'employee' || card === 'cac') ? 'Login with America' : CARDS[card].from} face={<CredentialCard compact id={card} />} />;
 }
 
 /** "Also in Apple and Google Wallet". */
@@ -42,14 +42,14 @@ function CardRow({ id, first }: { id: Copyable; first?: boolean }) {
 
 function Cards() {
   const order = useWallet().order;
-  const tucked = order.filter((c) => c === 'family' || isCopyable(c));
+  const tucked = order.filter((c): c is Exclude<typeof c, 'family' | 'refund' | 'medicaid' | 'income'> => isCopyable(c));
   return (
     <Screen title="Your phone’s wallet" nav="back" lead="Each agency issues its own copy.">
       <Intro>Choose a credential to copy to Apple Wallet, Google Wallet or Samsung Wallet.</Intro>
       <Heading>Your cards</Heading>
       <Sheet>
         <CardRow id="person" first />
-        {tucked.map((c) => (c === 'family' ? <Row key={c} minHeight={62} left={<CardTile id={c} />} title="Family" sub="Stays here. It holds your children’s cards." /> : <CardRow key={c} id={c} />))}
+        {tucked.map((c) => <CardRow key={c} id={c} />)}
       </Sheet>
     </Screen>
   );

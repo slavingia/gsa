@@ -18,7 +18,7 @@ export type Statement = keyof typeof statements;
 
 /** What a statement card says: whose it is, one line about it, and the short fact printed beside the seal. */
 export function useRecord({ design, child, delegate, pocket: propsPocket }: Print) {
-  const { children, deposit, renewal, income, sealed } = useWallet();
+  const { children, deposit, renewal, income, sealed, log } = useWallet();
   const person = usePersona();
   const amount = person.refund.amount;
   switch (design) {
@@ -45,9 +45,13 @@ export function useRecord({ design, child, delegate, pocket: propsPocket }: Prin
     case 'marriage':
       return { subject: person.name, detail: `Married to ${person.marriage?.spouse} · ${person.marriage?.clerk.replace(' Clerk', '')}`, tag: 'Utah' };
     case 'payee':
-      return { subject: person.name, detail: 'Verified by Login.gov · IAL2', tag: amount };
-    case 'account':
-      return { subject: child, detail: `Managed by ${person.name}`, tag: 'Treasury' };
+      return { subject: person.name, detail: 'Verified by Login with America', tag: amount };
+    case 'account': {
+      // Tucked in the wallet only its head shows, so the head says whose account it is, and whether it is still to claim.
+      const first = child?.split(' ')[0];
+      const toClaim = children.find((c) => c.name === child)?.trump === 'claim' && !log.some((e) => e.request === 'claim' && e.status === 'Shared');
+      return { subject: child, detail: toClaim ? 'Treasury · $1,000 seed' : `Managed by ${person.name}`, tag: toClaim ? (propsPocket ? `${first} · Claim` : 'Claim') : propsPocket ? first : 'Treasury' };
+    }
     case 'delegate':
       return { subject: person.name, detail: `Held by ${delegate?.holder} · ${person.delegation.agency}`, tag: delegate?.ends };
     case 'traveler':

@@ -37,7 +37,7 @@ export function CardTile({ id, width = 46 }: { id: Design; width?: number }) {
       <View testID={`tile-${id}`} style={[{ width, height, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }, corners]}>
         <Surface colors={[base, depth]} paper={id === 'ssn'} />
         {wallet ? <View style={{ position: 'absolute', right: width * 0.15, top: 3, bottom: 3, borderLeftWidth: 1, borderStyle: 'dashed', borderColor: id === 'person' ? '#687C94' : '#FFFFFF88' }} /> : null}
-        <View style={{ borderRadius: emblem === 'login' ? 3 : 0, overflow: 'hidden' }}>
+        <View style={{ borderRadius: emblem === 'america' ? 3 : 0, overflow: 'hidden' }}>
           <PrintedMark name={irs ? 'irsSeal' : emblem} width={size} height={size} />
         </View>
       </View>

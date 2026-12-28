@@ -58,7 +58,6 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start:login": "npm start -w login-prototype",
     "start:america": "npm start -w america-prototype",
     "start:irs": "npm start -w irs-prototype",
     "export:web": "node scripts/export-prototype.mjs",
@@ -70,8 +69,8 @@
     "curves": "tsx scripts/make_curves.ts",
     "fixtures": "tsx scripts/make_fixtures.ts",
     "masterlist": "NODE_OPTIONS=--use-system-ca tsx scripts/make_masterlist.ts",
-    "test": "tsx --require ./scripts/stub-images.cjs --test src/chip/*.test.ts src/mdoc/*.test.ts src/online/*.test.ts src/nearby/*.test.ts src/barcode/*.test.ts src/piv/*.test.ts src/verifier/*.test.ts src/notify/*.test.ts src/*.test.ts src/login/*.test.ts src/login/benefits/*.test.ts src/login/push/*.test.ts src/benefits/*.test.ts src/forms/*.test.ts src/federal/*.test.ts src/zk/*.test.ts && node --test ../signer/*.test.mjs ../notify/*.test.mjs ../gateway/*.test.mjs ../attest/*.test.mjs ../idp-mock/push.test.mjs phone/*.test.mjs",
-    "lint": "expo lint src login america irs",
+    "test": "tsx --require ./scripts/stub-images.cjs --test src/chip/*.test.ts src/mdoc/*.test.ts src/online/*.test.ts src/nearby/*.test.ts src/barcode/*.test.ts src/piv/*.test.ts src/verifier/*.test.ts src/notify/*.test.ts src/*.test.ts src/login/*.test.ts src/login/benefits/*.test.ts src/login/push/*.test.ts src/benefits/*.test.ts src/ask/*.test.ts src/forms/*.test.ts src/federal/*.test.ts src/zk/*.test.ts && node --test ../signer/*.test.mjs ../notify/*.test.mjs ../gateway/*.test.mjs ../attest/*.test.mjs ../idp-mock/push.test.mjs phone/*.test.mjs",
+    "lint": "expo lint src america irs",
     "mdoc": "tsx scripts/make_mdoc.ts",
     "vical": "tsx scripts/make_vical.ts",
     "iaca": "tsx scripts/make_iaca.ts",
@@ -82,7 +81,6 @@
   },
   "private": true,
   "workspaces": [
-    "login",
     "america",
     "irs"
   ]

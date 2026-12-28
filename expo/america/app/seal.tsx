@@ -19,14 +19,14 @@ import { acceptSeals, isFact, sealAmount, type Sealed } from '../../src/zk/seale
 
 const line = '#D6D7D9';
 const points: [IconName, string][] = [
-  ['check', 'Login.gov signs the seal. It can’t open it.'],
+  ['check', 'Login with America signs the seal. It can’t open it.'],
   ['person', 'You choose who gets an answer, one question at a time.'],
 ];
 
 function Arrived({ sealed }: { sealed: Sealed }) {
   const focused = useIsFocused();
   const checks: Source[] = [
-    { title: 'Login.gov signature', sub: 'Checked on this device', left: <Mark name="login" size={40} />, result: 'Verified' },
+    { title: 'Login with America signature', sub: 'Checked on this device', left: <Mark name="america" size={40} />, result: 'Verified' },
     { title: sealed.fact === 'agi' ? 'Seals from the IRS app' : `Seals from ${SOURCES[sealed.fact].short}`, sub: `${sealed.made} seals only this phone opens`, icon: 'lock', result: 'Match' },
   ];
   const step = useAnswers(checks.length, {
@@ -52,8 +52,8 @@ function Arrived({ sealed }: { sealed: Sealed }) {
 
 /**
  * An agency app's side of a sealed fact, drawn here because only the wallet is in this repository. The app reads the
- * figure it already shows the person, seals it on the phone, has Login.gov sign the seals, and hands the wallet the
- * seals and the numbers that open them. Login.gov is sent the seals, the fact's name, a year and a status. The IRS
+ * figure it already shows the person, seals it on the phone, has Login with America sign the seals, and hands the wallet the
+ * seals and the numbers that open them. Login with America is sent the seals, the fact's name, a year and a status. The IRS
  * page is drawn in the IRS's style. The other agencies get a plain bar with their name.
  */
 export default function Seal() {
@@ -131,12 +131,12 @@ export default function Seal() {
         </View>
         {failed ? (
           <View accessibilityLiveRegion="polite" style={{ backgroundColor: '#FDE9E7', borderLeftWidth: 6, borderLeftColor: '#B50909', paddingHorizontal: 15, paddingVertical: 10 }}>
-            <Txt style={text(18, 23, true)}>{failed === 'offline' ? 'Login.gov didn’t answer' : 'The signature didn’t check out'}</Txt>
+            <Txt style={text(18, 23, true)}>{failed === 'offline' ? 'Login with America didn’t answer' : 'The signature didn’t check out'}</Txt>
             <Txt style={text(16, 22)}>Nothing was added to the America app. You can try again.</Txt>
           </View>
         ) : null}
         <View style={{ gap: 4, marginTop: short ? 0 : 4 }}>
-          <Action label={busy ? 'Sealing' : 'Seal and add to Login.gov'} busy={busy} onPress={seal} />
+          <Action label={busy ? 'Sealing' : 'Seal and add to America'} busy={busy} onPress={seal} />
           <Link label="Not now" center onPress={leave} />
         </View>
       </View>

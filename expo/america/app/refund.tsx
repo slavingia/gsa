@@ -61,13 +61,13 @@ export default function Refund() {
         title={title}
         nav="back"
         backSound="cardIn"
-        card={<CredentialCard id="payee" compact />}
+        card={<CredentialCard id="payee" />}
         lead={short ? undefined : done ? 'Your receipt is here and in Activity.' : 'You can go back while the banks finish.'}
         actions={done ? <Button primary label="Done" onPress={closeFlow} sound="cardIn" /> : <Button primary label="Sending your refund" busy />}>
         <Heading mt={short ? 10 : 18}>{done ? 'Deposited' : 'On its way'}</Heading>
         <Answers sources={sources} step={step === 'deposited' ? sources.length : step} />
         {done ? <Intro>{`${refund.amount} is available now in ${accountLabel(account)}.`}</Intro> : null}
-        <Note>{short ? 'Login.gov never holds or moves the money.' : 'The banks move the money. Login.gov verifies your identity and never holds or moves your refund.'}</Note>
+        <Note>{short ? 'This app never holds or moves the money.' : 'The banks move the money. Login with America verifies your identity and never holds or moves your refund.'}</Note>
       </Screen>
     );
   }
@@ -77,7 +77,7 @@ export default function Refund() {
       title={title}
       nav="back"
       backSound="cardIn"
-      card={<CredentialCard id="payee" compact />}
+      card={<CredentialCard id="payee" />}
       nudge={nudge}
       lead={selected ? 'Check the account. Instant deposits are final.' : 'Choose an account in your name.'}
       actions={
@@ -93,7 +93,7 @@ export default function Refund() {
       <Intro>Your 2025 refund is in your name. Your bank keeps your account number private.</Intro>
       <Heading mt={short ? 10 : 18}>Where should it go?</Heading>
       <Accounts selected={selected} choose={choose} />
-      <Note>Treasury’s Fiscal Service sends the refund over the Federal Reserve’s FedNow Service. Banks move the money. Login.gov never holds or moves it.</Note>
+      <Note>Treasury’s Fiscal Service sends the refund over the Federal Reserve’s FedNow Service. Banks move the money. This app never holds or moves it.</Note>
     </Screen>
   );
 }

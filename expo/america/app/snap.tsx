@@ -32,7 +32,7 @@ export default function Snap() {
       feel('success', 'success');
     },
   });
-  if (!found) return <Redirect href="/support" />;
+  if (!found) return <Redirect href="/benefits" />;
   if (!open) return <Redirect href="/medicaid" />;
   const { review } = found;
   return (
@@ -49,7 +49,7 @@ export default function Snap() {
             <Txt style={type(14, 19, 400, C.ink2)}>Department of Workforce Services</Txt>
           </View>
         </View>
-        <Txt style={[type(15, 21, 400, '#2A3447'), { paddingTop: short ? 8 : 12, paddingBottom: started ? 0 : short ? 10 : 14 }]}>
+        <Txt style={[type(15, 21, 400, C.body), { paddingTop: short ? 8 : 12, paddingBottom: started ? 0 : short ? 10 : 14 }]}>
           Your SNAP review asks for the same facts you approved for Medicaid today. We can use them again, so you don’t prove them twice.
         </Txt>
         {started ? null : (

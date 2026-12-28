@@ -116,7 +116,7 @@ export function Declined() {
   return (
     <DwsPage title="Nothing was shared" heading="Nothing was shared">
       <Callout>Using the America app is optional. Declining does not affect your coverage.</Callout>
-      <Txt style={sans(16, 23)}>We did not receive anything from Login.gov or the IRS. Your regular review still applies.</Txt>
+      <Txt style={sans(16, 23)}>We did not receive anything from the America app or the IRS. Your regular review still applies.</Txt>
       <Txt accessibilityRole="header" aria-level={2} style={sans(18, 24, true, ink)}>What happens next</Txt>
       <View style={{ gap: 10 }}>
         {steps.map((text, i) => (

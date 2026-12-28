@@ -33,7 +33,7 @@ export default function RenewalCheck() {
       feel(follow ? 'tick' : 'success', follow ? 'light' : 'success');
     },
   });
-  if (!found) return <Redirect href="/support" />;
+  if (!found) return <Redirect href="/benefits" />;
   if (!open) return <Redirect href="/medicaid" />;
   const kids = listNames(children.map((child) => child.first));
   return (

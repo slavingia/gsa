@@ -11,10 +11,9 @@ export default function TabsLayout() {
     <Tabs tabBar={(props) => proof && surface === 'wallet' ? <WalletTabBar {...props} /> : null} screenOptions={{ headerShown: false, tabBarPosition: Platform.OS === 'web' ? 'top' : 'bottom', sceneStyle: { backgroundColor: look().page } }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Protected guard={!!proof}>
-        <Tabs.Screen name="support" options={{ title: 'Benefits' }} />
-        <Tabs.Screen name="forms" options={{ title: 'Forms' }} />
-        <Tabs.Screen name="records" options={{ title: 'Records' }} />
-        <Tabs.Screen name="activity" options={{ title: 'Activity' }} />
+        <Tabs.Screen name="wallet" options={{ title: 'Wallet' }} />
+        <Tabs.Screen name="benefits" options={{ title: 'Benefits' }} />
+        <Tabs.Screen name="inbox" options={{ title: 'Inbox' }} />
       </Tabs.Protected>
     </Tabs>
   );

@@ -1,4 +1,4 @@
-// What the IRS stand-in remembers while it is open: who Login said this is, and what other apps have told it.
+// What the IRS stand-in remembers while it is open: who America said this is, and what other apps have told it.
 import { useSyncExternalStore } from 'react';
 
 import { openApp, tellApp } from '../src/apps/phone';
@@ -28,11 +28,11 @@ export const useIrs = () => useSyncExternalStore((l) => {
 
 export const signedInNow = () => !!state.session && !state.session.ended;
 
-/** Asks Login who this is. The answer counts only if it carries the same state back. */
-export function continueWithLogin() {
+/** Login with America: asks America who this is. The answer counts only if it carries the same state back. */
+export function loginWithAmerica() {
   const asking = newAsking();
   set({ asking });
-  openApp('login', 'sign-in', { from: 'irs', state: asking });
+  openApp('america', 'sign-in', { from: 'irs', state: asking });
 }
 
 export function signedIn(params: Record<string, string>) {
@@ -43,11 +43,11 @@ export function signedIn(params: Record<string, string>) {
 export function signOut() {
   if (!state.session || state.session.ended) return;
   set({ session: { ...state.session, ended: 'signout' } });
-  tellApp('login', 'signed-out', { session: state.session.id });
+  tellApp('america', 'signed-out', { session: state.session.id });
 }
 
-/** Login ended this session: the person said it was not them, or ended it in Activity. */
-export function endedByLogin(id: string, reason: string) {
+/** America ended this session: the person said it was not them, or ended it in Activity. */
+export function endedByAmerica(id: string, reason: string) {
   if (state.session?.id === id && !state.session.ended) set({ session: { ...state.session, ended: reason === 'reported' ? 'reported' : 'activity' } });
 }
 

@@ -91,7 +91,7 @@ export default function Checklist() {
       </Sheet>
       {next ? (
         <Sheet mt={10}>
-          <Row first minHeight={56} title={apps.includes(next) ? `Don’t have the ${appName(next)}?` : 'App Clip won’t open?'} sub="Ask through your Login.gov sign-in instead." right={chevron}
+          <Row first minHeight={56} title={apps.includes(next) ? `Don’t have the ${appName(next)}?` : 'App Clip won’t open?'} sub="Ask through Login with America instead." right={chevron}
             onPress={() => router.push({ pathname: '/proof-source', params: { agency: next } })} />
         </Sheet>
       ) : null}

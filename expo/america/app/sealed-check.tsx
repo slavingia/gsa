@@ -34,7 +34,7 @@ export default function SealedCheck() {
     <Screen
       title="What they see"
       nav="back"
-      lead={passed ? `Checked without contacting ${source.short} or Login.gov.` : 'Their device checks the proof itself.'}
+      lead={passed ? `Checked without contacting ${source.short} or Login with America.` : 'Their device checks the proof itself.'}
       actions={<Button primary label="Done" onPress={closeFlow} sound="back" />}>
       <Sheet mt={short ? 10 : 16}>
         <Told result={result} />

@@ -13,7 +13,7 @@ export default function RecordRequest() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const requests = useRecordRequests();
   const [plan] = useState(() => requests.find((entry) => entry.id === id));
-  if (!plan) return <Redirect href="/support" />;
+  if (!plan) return <Redirect href="/benefits" />;
   if (!plan.blocked) return <RequestScreen plan={plan} />;
   const dismiss = () => {
     dismissRecordRequest(plan.id);

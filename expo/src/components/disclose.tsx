@@ -81,7 +81,6 @@ export function DiscloseScreen({ id, title, by, modes, ask, children, after, sig
   const license = id === 'license';
   const book = id === 'passport';
   const details = mode.all ? 'full' : book ? (at === 0 ? 'citizenship' : 'identity') : license ? (at === 0 ? 'age' : 'driving') : 'valid';
-  const height = book ? (short ? 166 : 187) : license ? (short ? 143 : 198) : short ? 145 : 205;
   const request = person.asks.find((a) => a.id === ask);
   const answer = useAnswer(ask);
   const code = () => {
@@ -96,7 +95,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children, after, sig
       right={id === 'marriage' ? undefined : <ToPhone card={id} />}
       lead={mode.lead}
       after={after}
-      card={<CredentialCard id={id} details={details} height={height} />}
+      card={<CredentialCard id={id} details={details} />}
       actions={<Button primary label="Show a code" onPress={code} />}>
       <View style={{ marginTop: short ? 8 : 12 }}>
         <Segmented label="How much to show" options={modes.map((m) => m.label)} index={at} onChange={setAt} />

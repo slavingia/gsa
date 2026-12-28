@@ -88,7 +88,7 @@ function Result({ result, at, again }: Seen & { again: () => void }) {
         <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: green, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="check" size={20} color="#FFFFFF" sw={2.6} />
         </View>
-        <Txt style={type(14, 19, 700, green)}>{fresh ? 'CHECKED · FRESH' : 'CHECKED'}</Txt>
+        <Txt style={type(14, 19, 700, green)}>{fresh ? 'Checked · fresh' : 'Checked'}</Txt>
       </View>
       <Title>{program.name}</Title>
       <Body>{`Meets the checked requirement: ${route.charAt(0).toLowerCase()}${route.slice(1)}.`}</Body>
@@ -127,7 +127,7 @@ function Poster({ close }: { close: () => void }) {
         {POSTERS.map((p) => <Link key={p.id} label={p === program ? `${p.name} ✓` : p.name} onPress={() => setProgram(p)} />)}
       </View>
       <View style={{ borderWidth: 2, borderColor: ink, padding: 18, gap: 10, alignItems: 'center' }}>
-        <Txt style={type(13, 18, 700, gray)}>{OFFICES[OFFICE].toUpperCase()}</Txt>
+        <Txt style={type(13, 18, 700, gray)}>{OFFICES[OFFICE]}</Txt>
         <Txt accessibilityRole="header" style={[type(24, 29, 700, ink), { textAlign: 'center' }]}>{`Applying for ${program.name}?`}</Txt>
         <Txt style={[type(15, 21, 500, ink), { textAlign: 'center' }]}>Point your phone’s camera here to see what to bring. You can prove it from your phone.</Txt>
         <View accessible accessibilityRole="image" accessibilityLabel={`What you need for ${program.name}`} style={{ width: 196, height: 196, backgroundColor: '#FFFFFF' }}>
