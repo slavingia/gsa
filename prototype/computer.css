@@ -35,14 +35,15 @@
 .irs-nav { flex: none; padding: 0 28px; background: #002d62; color: #fff; }
 .irs-nav b { display: inline-block; line-height: 40px; border-bottom: 3px solid #fff; font-size: 16px; }
 /* America's own button on an agency's page. It keeps America's shape, navy and type whatever the page around it uses. */
-.am-go { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 56px; margin-top: 30px; padding: 0 20px; border-radius: 28px; background: #002664; color: #fff; font: 500 18px/24px system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif; box-shadow: 0 1px 2px #00266433, 0 8px 20px #0026642e; }
+.am-go { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; min-height: 56px; margin-top: 30px; padding: 0 20px; border-radius: 28px; background: #002664; color: #fff; font: 500 18px/24px system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif; box-shadow: 0 1px 2px #00266433, 0 8px 20px #0026642e; }
 .am-go:active { background: #001b47; }
 /* America's mark: the flag, then the name in the serif the app draws it in. On the navy button both are light. */
 .site .flag { display: block; height: 20px; border-radius: 1.200px; box-shadow: 0 0 0 .500px #0d142429; }
 /* The serif draws its letters high on the line: the middle of “America” is .128em above the line's own. `top` puts the
    word back on the middle, level with the flag beside it (the same number as `wordmark` in src/look.ts). */
 .site .america { position: relative; top: .128em; font: 400 23px/28px 'America Mark', 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif; letter-spacing: -.016em; color: #0d1424; }
-/* On the button's navy the flag has no edge at all. */
+/* On the button's navy the flag has no edge at all. It stands between two words there, with 14px of room on each side
+   (`flagRoom` in the apps): the name starts a pixel closer than the words end, because its A leans away. */
 .site .am-go .flag { height: 19px; box-shadow: none; }
 .site .am-go .america { margin-left: -1px; color: #fff; }
 .irs-foot { flex: none; padding: 16px 28px; border-top: 1px solid #d6d7d9; background: #f3f3f3; color: #454545; font-size: 16px; line-height: 22px; }

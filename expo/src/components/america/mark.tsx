@@ -75,13 +75,22 @@ export function AmericaName({ size, color }: { size: number; color?: string }) {
 }
 
 /**
+ * The room on each side of the flag where the mark follows words on a button, as in “Login with”, the flag, “America”.
+ * The flag stands between two words there and needs more air than it has before the name alone (Sahil, 2026-12-29:
+ * “More margin left and right of flag”). The page that plays the computer has the same number, in `.am-go`.
+ */
+export const flagRoom = (size: number) => Math.round(size * 0.7);
+
+/**
  * America's mark: the flag first, then the name. It is the same wherever the app is named, in its own corner and on
  * the button another agency's app shows for it. `size` is the height of a line of ordinary type beside it, and
  * `light` is for a dark ground, and `ink` is for a ground that is pale at every hour, where the night's ink would not show.
+ * `after` is for a mark that follows words on a button: the name then starts a point closer to the flag than the
+ * words end, because its A leans away from it.
  */
-export function AmericaMark({ size = 20, light, ink }: { size?: number; light?: boolean; ink?: string }) {
+export function AmericaMark({ size = 20, light, ink, after }: { size?: number; light?: boolean; ink?: string; after?: boolean }) {
   return (
-    <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: Math.round(size * 0.4) }}>
+    <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: after ? flagRoom(size) - 1 : Math.round(size * 0.4) }}>
       <Flag width={Math.round(size * 1.45)} light={light} />
       <AmericaName size={size} color={light ? '#FFFFFF' : ink} />
     </View>

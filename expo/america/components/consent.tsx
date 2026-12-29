@@ -8,7 +8,7 @@ import { closeFlow } from '../../src/navigation';
 import { PRINT } from '../../src/look';
 import { usePersona } from '../../src/store';
 import { type } from '../../src/theme';
-import { AmericaMark } from '../../src/components/america/mark';
+import { AmericaMark, flagRoom } from '../../src/components/america/mark';
 import { FaceCheck } from '../../src/components/face-check';
 import { Portrait, StateTile } from '../../src/components/marks';
 import { Tap } from '../../src/components/motion';
@@ -97,10 +97,10 @@ export function Consent({ onApproved }: { onApproved: () => void }) {
           </View>
           <View style={{ flex: 1, justifyContent: 'flex-end' }}>
             <Tap accessibilityRole="button" accessibilityLabel={shared ? 'Shared' : 'Share with America'} onPress={() => setChecking(true)} sound="send" disabled={shared || checking}
-              style={{ borderRadius: 27, paddingVertical: 13, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, backgroundColor: '#FFFFFF' }}>
+              style={{ borderRadius: 27, paddingVertical: 13, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: shared ? 10 : flagRoom(19), backgroundColor: '#FFFFFF' }}>
               {shared ? <Icon name="check" size={20} color="#176A38" sw={3} /> : null}
               <Txt style={type(17, 22, 700, '#002664')}>{shared ? 'Shared' : 'Share with'}</Txt>
-              {shared ? null : <AmericaMark size={19} ink={PRINT.ink} />}
+              {shared ? null : <AmericaMark size={19} ink={PRINT.ink} after />}
             </Tap>
             {shared ? <View style={{ height: 58 }} /> : (
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
