@@ -170,9 +170,12 @@ export default function Ask() {
                 </View>
               ))}
               {last?.said && more.length ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {more.slice(0, 3).map((s) => <Suggestion key={s.topic} words={s.ask} onPress={() => ask(s.ask)} />)}
-                </View>
+                // What to ask next comes up after the answer it follows, not before it.
+                <Rise key={last.id} index={2} from={8}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {more.slice(0, 3).map((s) => <Suggestion key={s.topic} words={s.ask} onPress={() => ask(s.ask)} />)}
+                  </View>
+                </Rise>
               ) : null}
             </View>
           )}

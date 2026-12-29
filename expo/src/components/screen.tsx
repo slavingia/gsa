@@ -5,7 +5,7 @@
 // In America only Home opens with words of its own, its flag and its greeting, and it is the sky for the hour from
 // edge to edge: its sheets are glass on that sky. Another tab has no title: the bar under it says where the person
 // is. A screen pushed from a tab carries its name small, beside the way back.
-import { Children, useEffect, useState, type ReactNode } from 'react';
+import { Children, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -174,6 +174,14 @@ export function Screen({ title, nav, backSound, right, tabs, hero, replay = '', 
   const room = bar ? tabRoom(insets.bottom) + (foot ? FOOT : 0) : 0;
   // On paper, a screen with nothing standing in its pocket runs on under the bar and scrolls clear of it.
   const [docked, setDocked] = useState(0);
+  // In a browser the dock's height arrives a frame after the dock is drawn, and for that frame the content showed
+  // between its suggestions. So it is measured there before that frame is painted.
+  const docks = useRef<ComponentRef<typeof Animated.View>>(null);
+  const floats = !!dock;
+  useLayoutEffect(() => {
+    const node = docks.current;
+    if (Platform.OS === 'web' && floats && node instanceof HTMLElement) setDocked(node.offsetHeight);
+  }, [floats]);
   const under = bar && l.paper && !actions && !lead ? room + (dock ? docked : 0) : 0;
   // A tab other than Home has no title to show, and a pushed screen keeps its title in the bar at any height.
   const plain = l.paper && !!tabs && !hero;
@@ -356,11 +364,12 @@ export function Screen({ title, nav, backSound, right, tabs, hero, replay = '', 
           </>
         )}
         {dock ? (
-          <Animated.View onLayout={(e) => setDocked(Math.round(e.nativeEvent.layout.height))} style={[styles.dock, { bottom: room ? room - 6 : bottom + 6 }, around]}>
+          <Animated.View ref={docks} onLayout={(e) => setDocked(Math.round(e.nativeEvent.layout.height))} style={[styles.dock, { bottom: room ? room - 6 : bottom + 6 }, around]}>
             {/* Whatever floats at the bottom is glass, like the tab bar under it: the page or the cards behind show through. */}
             <OnSky value={l.paper}>
-              {/* On Home it is there from the first frame: the opening screen sets its flag down in it. */}
-              {hero ? dock : <Rise delay={220} from={10}>{dock}</Rise>}
+              {/* It is there from a tab's first frame. The line to ask on stands on every tab, so it does not leave and
+                  come back when the tab changes, and on Home the opening screen sets its flag down in it. */}
+              {dock}
             </OnSky>
           </Animated.View>
         ) : null}
