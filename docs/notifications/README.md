@@ -235,7 +235,7 @@ These are questions, not conclusions. I am not a lawyer and none of this has bee
 | | |
 | --- | --- |
 | **Real, end to end** | The service and every rule above, with tests. The agency client and the example sender. A Web Push delivery from the service through Google's push service to Chrome on this computer, shown by a service worker, with the sealed message fetched, verified and decrypted in the app. |
-| **Acted** | On the static site no service runs, so the notices in "Notifications from three agencies" are written into the app. Each is still sealed to a key made in the browser and opened with Web Crypto when read. The face check passes by itself. The agencies are invented integrations with keys made on first run. |
+| **Acted** | On the static site no service runs, so the notices in "Messages from three agencies" are written into the app. Each is still sealed to a key made in the browser and opened with Web Crypto when read. The face check passes by itself. The agencies are invented integrations with keys made on first run. |
 | **Written, never run** | [`notify/native.mjs`](../../notify/native.mjs) builds the APNs and FCM requests and the service accepts those tokens, but nothing sends them. [`expo/src/notify/native.ts`](../../expo/src/notify/native.ts) and the `with-notify` config plugin wire `expo-notifications` behind `NOTIFY_NATIVE=1` and `EXPO_PUBLIC_NOTIFY_NATIVE=1`. No native build has been made with them. |
 | **Not built** | Persisting anything across a restart of the service, key rotation, more than one language in the app, template review, and an agency console. |
 

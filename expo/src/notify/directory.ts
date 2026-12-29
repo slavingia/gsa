@@ -10,8 +10,8 @@ export type Agency = { id: AgencyId; name: string; domains: string[]; templates:
 export const AGENCIES: Agency[] = [
   {
     id: 'login',
-    name: 'Login.gov',
-    domains: ['login.gov'],
+    name: 'Login with America',
+    domains: ['america.gov'],
     templates: {
       'sign-in': { category: 'security', title: { en: 'A new sign-in to your account. Was this you?', es: 'Un nuevo inicio de sesión en su cuenta. ¿Fue usted?' } },
     },
@@ -47,7 +47,7 @@ export const AGENCIES: Agency[] = [
   },
 ];
 
-export const MARKS: Record<AgencyId, Emblem> = { login: 'login', irs: 'irs', 'utah-dws': 'dws', state: 'state' };
+export const MARKS: Record<AgencyId, Emblem> = { login: 'america', irs: 'irs', 'utah-dws': 'dws', state: 'state' };
 
 export const KINDS: { id: Category; title: string; about: string }[] = [
   { id: 'security', title: 'Security alerts', about: 'Sign-ins and changes to your account' },

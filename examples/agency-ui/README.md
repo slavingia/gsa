@@ -15,4 +15,4 @@ Run it from the repo's root:
 node idp-mock/server.mjs
 ```
 
-The agency page is then on http://127.0.0.1:4190. The Login.gov front end is the Expo app on http://localhost:8081 (`npm run web` in `expo/`). Sign in as `jordan.rivera@example.com`; the app shows the invented password and codes.
+The agency page is then on http://127.0.0.1:4190. The Login.gov front end is the Expo app on http://localhost:8081 (`npm run start:login` in `expo/`). Sign in as `jordan.rivera@example.com`; the app shows the invented password and codes.

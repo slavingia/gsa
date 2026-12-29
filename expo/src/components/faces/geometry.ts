@@ -53,6 +53,18 @@ export function geometry(design: Design, width: number, maxHeight = Infinity) {
   return { width, height, unit: height / ratio, radius, corners: { borderRadius: radius }, wallet: ratio === WALLET };
 }
 
+/** The space between the top bar and a card at the top of a screen, its own or the wallet's. */
+export const SEAT = (short: boolean) => (short ? 8 : 14);
+
+/**
+ * How tall a card stands in the wallet, and on its own screen. It glides from one to the other, so both ask here.
+ * On a tall phone every card is its real shape. On a short one the big ones give up some height.
+ */
+export function standing(design: Design, short: boolean) {
+  if (!short) return undefined;
+  return ratios[design] === WALLET ? 128 : 170;
+}
+
 export function heightLimit(design: Design, short: boolean, compact?: boolean) {
   const ratio = ratios[design];
   if (ratio === WALLET) return design === 'traveler' && short ? 99 : compact ? (short ? 112 : 136) : undefined;

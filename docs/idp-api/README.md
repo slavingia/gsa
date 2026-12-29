@@ -8,7 +8,7 @@ This API is the cleaner, later step. An app does not need it to start: [`../prod
 
 - [`openapi.yaml`](openapi.yaml) is the contract.
 - [`../../idp-mock/`](../../idp-mock/) is a dependency-free Node server that implements it with invented accounts.
-- `expo/src/app/idp.tsx` and `expo/src/app/idp-account.tsx` are the screens, driven by `expo/src/idp/client.ts`.
+- `expo/login/app/idp.tsx` and `expo/login/app/idp-account.tsx` are the screens, driven by `expo/src/idp/client.ts`.
 - [`../../examples/agency-ui/`](../../examples/agency-ui/) is a second client, for an invented agency.
 
 ## What was read
@@ -271,7 +271,7 @@ A screen that does worse on any of these for any group goes back.
 |---|---|---|
 | Sign in, wrong password, lockout | Yes | |
 | Authentication app, backup codes, text message | Yes | Voice |
-| The Login app answering instead of a text message, and turning text messages off ([design](app-approval.md)) | In the mock and the browser build | A phone build; delivery through Apple and Google; recovery for people left with no method |
+| The Login app answering instead of a text message, and turning text messages off ([design](app-approval.md)) | In the mock only. The app’s screens for it were removed: NIST’s 2025 guidelines no longer accept the method, and [a sign-in on a computer](../computer-sign-in/README.md) replaced it | A phone build; delivery through Apple and Google; recovery for people left with no method |
 | Passkey | On the web, on `localhost`, in test mode (challenge, type and origin are checked; the signature is not) | Native; signature and attestation checks |
 | Create an account, confirm an email, add a second step | Yes | Rules of use |
 | Reset a password | Yes | |
@@ -286,10 +286,10 @@ To run it:
 
 ```
 node idp-mock/server.mjs          # API on 127.0.0.1:4180, agency page on 127.0.0.1:4190
-cd expo && npm run web            # the app on localhost:8081
+cd expo && npm run start:login    # the app on localhost:8081
 ```
 
-Open Account, then "Login.gov account". Or open the agency page and continue from there. With the mock stopped, the same screen says the API is not running.
+Open Account, then **Sign in against the API**. Or open the agency page and continue from there. With the mock stopped, the same screen says the API is not running.
 
 ## Stage two
 

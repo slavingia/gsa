@@ -1,4 +1,4 @@
-// A sealed fact: what an agency's app seals, what Login.gov signs without seeing, what the wallet holds, what a
+// A sealed fact: what an agency's app seals, what Login with America signs without seeing, what the wallet holds, what a
 // checker asks and what the wallet answers. It began with an income amount and the IRS app. Every fact is a whole
 // number, and a yes or no is the number 1 or 0. The contract is in SEALED.md.
 import { p256 } from '@noble/curves/nist.js';
@@ -70,7 +70,7 @@ export type Claims = { iss: string; fact: Fact; year: number; status: Status; se
 export type Trust = { issuer: string; keys: Record<string, JsonWebKey> };
 export type Opening = { r: string; seal: string };
 export type Held = { r: string; token: string };
-/** What the wallet keeps: the amount, and the seals Login.gov signed that have not been shown yet. */
+/** What the wallet keeps: the amount, and the seals Login with America signed that have not been shown yet. */
 export type Sealed = { fact: Fact; amount: number; year: number; status: Status; trust: Trust; seals: Held[]; made: number; iat: number; exp: number };
 export type Ask = { v: 1; verifier: string; purpose: string; fact: Fact; year: number; limit: number; nonce: string; iat: number };
 export type Answer = { under: boolean; verifier: string; purpose: string; fact: Fact; limit: number; year: number; status: Status; iat: number; exp: number };
@@ -89,7 +89,7 @@ export function unb64(value: unknown, length?: number) {
 
 export const header = (kid: string) => json({ alg: 'ES256', typ: 'sealed-fact+jwt', kid });
 const validKid = (kid: unknown): kid is string => typeof kid === 'string' && /^[A-Za-z0-9._-]{1,40}$/.test(kid);
-/** Login.gov dates a seal by the day, so the date cannot tell two people's seals apart. */
+/** Login with America dates a seal by the day, so the date cannot tell two people's seals apart. */
 export const sealDay = (now = seconds()) => now - (now % 86400);
 
 /** The agency app's part: hide the amount in `count` seals. Only the holder of `r` can prove anything about one. */
@@ -129,8 +129,8 @@ function readToken(token: string) {
 }
 
 /**
- * The agency app's check before it hands anything over: Login.gov signed exactly the seals it was sent, for this
- * fact, year and status, with a key on Login.gov's list. Anything else and nothing is kept.
+ * The agency app's check before it hands anything over: Login with America signed exactly the seals it was sent, for this
+ * fact, year and status, with a key on Login with America's list. Anything else and nothing is kept.
  */
 export function acceptSeals(fact: Fact, amount: number, year: number, status: Status, openings: Opening[], tokens: string[], trust: Trust, now = seconds()): Sealed | undefined {
   try {
@@ -190,7 +190,7 @@ export function canAnswer(sealed: Sealed, ask: Ask, now = seconds()) {
 }
 
 /**
- * The wallet's part: answer one question with one seal. The answer says under or not, carries Login.gov's signature
+ * The wallet's part: answer one question with one seal. The answer says under or not, carries Login with America's signature
  * on the seal, and proves the sealed amount is on that side of the limit. It holds for this question only.
  */
 export function present(sealed: Sealed, question: string): string {
@@ -209,7 +209,7 @@ export function present(sealed: Sealed, question: string): string {
 }
 
 /**
- * The checker's part, with nothing but its own question, the answer it scanned and Login.gov's public keys. It
+ * The checker's part, with nothing but its own question, the answer it scanned and Login with America's public keys. It
  * contacts nobody. It learns under or not, the year, the return status and the seal's dates.
  */
 export function check(answer: string, question: string, trust: Trust, now = seconds()): Answer | Refusal {

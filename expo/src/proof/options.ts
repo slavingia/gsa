@@ -40,7 +40,7 @@ export const options = {
     title: 'At a Post Office',
     sub: 'Bring a physical license or state ID',
     icon: 'building',
-    intro: 'Some services let you finish a Login.gov check in person. Start online and bring the same ID and your enrollment barcode.',
+    intro: 'You can finish this ID check in person at a Post Office. Start here, then bring the same ID and your enrollment barcode.',
     checks: [
       { title: 'Before the visit', sub: 'Complete the online steps', icon: 'doc', result: 'Ready' },
       { title: 'At the counter', sub: 'Show your ID to the clerk', icon: 'person', result: 'Match' },

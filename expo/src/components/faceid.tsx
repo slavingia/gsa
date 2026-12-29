@@ -24,7 +24,7 @@ export function FaceId({ handoff }: { handoff: Handoff }) {
           return;
         }
         const result = await FaceID.authenticateAsync({
-          promptMessage: senderNow() === 'accounts' ? 'Add your account to Login.gov' : 'Sign in to the IRS with Login.gov',
+          promptMessage: senderNow() === 'accounts' ? 'Add your account to America' : 'Sign in to the IRS with America',
           disableDeviceFallback: true, fallbackLabel: '', cancelLabel: 'Cancel',
           biometricsSecurityLevel: 'strong',
         });

@@ -42,7 +42,7 @@ export function Officer({ showing, left }: { showing: Showing; left: number }) {
           <Mark name="tsa" size={42} />
           <View style={{ flex: 1 }}>
             <Txt style={type(16, 21, 700, '#FFFFFF')}>TSA · Identity check</Txt>
-            <Txt style={type(13, 18, 500, '#D4EBF8')}>Login.gov attestation</Txt>
+            <Txt style={type(13, 18, 500, '#D4EBF8')}>Login with America attestation</Txt>
           </View>
           <Txt style={[type(14, 19, 600, '#FFFFFF'), { fontVariant: ['tabular-nums'] }]}>{left ? `${left}s left` : 'Expired'}</Txt>
         </View>

@@ -1,23 +1,37 @@
-// The denim wallet interior every screen sits in: content above, the stitched pocket below.
+// What every screen sits in: content above, the pocket below. On denim the pocket is stitched. In America it is
+// paper, and the pocket is only the place the buttons stand. On a tab screen, and on a screen pushed from one, the
+// tab bar floats over the bottom of all of it, so the screen leaves room there.
+//
+// In America only Home opens with words of its own, its flag and its greeting, and it is the sky for the hour from
+// edge to edge: its sheets are glass on that sky. Another tab has no title: the bar under it says where the person
+// is. A screen pushed from a tab carries its name small, beside the way back.
 import { LinearGradient } from 'expo-linear-gradient';
 import { Children, useEffect, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, useReducedMotion } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import type { Sfx } from '../feel';
 import { useFrame, useShort } from '../frame';
-import { C, onDenim, type } from '../theme';
+import { headline, look, onPage } from '../look';
+import { useFeature, useWallet } from '../store';
+import { inks, type Hues } from '../sun';
+import { C, type } from '../theme';
+import { Sky, skyAt, Veil } from './america/sky';
 import { FocusRegion } from './focus';
 import { NavButton } from './glass';
 import { useScrollKeys } from './keys';
 import { Rise, useShake } from './motion';
+import { Scrolled } from './scrolled';
+import { tabRoom } from './tab-room';
+import { StandingTabBar } from './tabbar';
 import { Texture } from './texture';
-import { Txt } from './ui';
+import { OnSky, Txt } from './ui';
 
 export const DENIM = require('../../assets/tex/denim.jpg');
-export const STEEL = require('../../assets/tex/steel.jpg');
+
+export { TAB_BAR, tabRoom } from './tab-room';
 
 function Stitch() {
   return (
@@ -25,6 +39,36 @@ function Stitch() {
       <Path d="M0 10.9H2000" stroke="rgba(3,10,30,0.40)" strokeWidth={2} strokeDasharray="6 4.5" strokeLinecap="round" />
       <Path d="M0 10H2000" stroke="#D1AC6A" strokeOpacity={0.7} strokeWidth={1.7} strokeDasharray="6 4.5" strokeLinecap="round" />
     </Svg>
+  );
+}
+
+function Interior({ children }: { children: ReactNode }) {
+  const l = look();
+  if (l.paper) return <View style={[styles.interior, { backgroundColor: l.page }]}>{children}</View>;
+  return (
+    <Texture source={DENIM} style={styles.interior}>
+      <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
+      {children}
+    </Texture>
+  );
+}
+
+/** Where a screen's buttons stand. Denim stitches it. Paper leaves it plain. */
+function Pocket({ bottom, children }: { bottom: number; children: ReactNode }) {
+  const l = look();
+  if (l.paper) {
+    return (
+      <View style={{ paddingTop: 21, paddingBottom: bottom, backgroundColor: l.page }}>
+        {children}
+      </View>
+    );
+  }
+  return (
+    <Texture source={DENIM} style={[styles.pocket, { paddingBottom: bottom }]}>
+      <LinearGradient colors={['rgba(120,160,240,0.16)', 'rgba(5,12,34,0.20)']} style={StyleSheet.absoluteFill} />
+      <Stitch />
+      {children}
+    </Texture>
   );
 }
 
@@ -36,7 +80,7 @@ function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boole
   return (
     <Animated.View style={shakeStyle}>
       <Rise delay={160} from={6}>
-        <Txt accessibilityLiveRegion="polite" style={[type(13, 18, 400, C.soft), onDenim, { textAlign: 'center', marginHorizontal: 24 }, flow ? { marginTop: 8 } : { marginVertical: 6 }]}>
+        <Txt accessibilityLiveRegion="polite" style={[onPage(13, 18, 400, 'quiet'), { textAlign: 'center', marginHorizontal: 24 }, flow ? { marginTop: 8 } : { marginVertical: 6 }]}>
           {text}
         </Txt>
       </Rise>
@@ -47,7 +91,6 @@ function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boole
 type ScreenProps = {
   title: string;
   followup?: boolean;
-  besideTitle?: ReactNode;
   /** Left control in the top bar. Tab screens have none. */
   nav?: 'back' | 'close' | 'plus';
   /** Sound for going back, when the default does not fit (a card sliding back into the pocket, say). */
@@ -56,6 +99,11 @@ type ScreenProps = {
   right?: ReactNode;
   /** This screen sits above the tab bar, which carries the bottom safe area for it. */
   tabs?: boolean | string;
+  /**
+   * Home’s alone: the sky for the hour behind the whole screen, the flag, and a greeting set large in two lines.
+   * Everything on the screen is then glass on that sky. Every other tab opens on its content, on the page.
+   */
+  hero?: { lead: string; name: string; sky: Hues };
   /** Small line above the pocket. */
   lead?: string;
   after?: ReactNode;
@@ -65,12 +113,16 @@ type ScreenProps = {
   nudge?: number;
   /** Change this number to scroll to the end of the content, when something has been added there. */
   reveal?: number;
-  /** Buttons that sit inside the denim pocket. */
+  /** Buttons that sit inside the pocket. */
   actions?: ReactNode;
-  /** Sits above the pocket. Only the wallet has one: its cards. Other screens leave that room to their content. */
-  stack?: ReactNode;
-  /** A credential card shown under the title. It brings its own arrival, so it is left out of the stagger. */
+  /** A row that floats across the bottom, above the tab bar: where a person asks for something. Every tab has one. */
+  dock?: ReactNode;
+  /** A credential card under the title, or the wallet's own. It brings its own arrival, so it is left out of the stagger. */
   card?: ReactNode;
+  /** The wallet's pile of cards. It lies over the screen from the top of the content, and runs on under whatever floats at the bottom. */
+  stack?: ReactNode;
+  /** As this goes to 1, what stands around the content leaves: a card is on its way to a screen of its own. */
+  away?: SharedValue<number>;
   /** Words for a mark at the top, on a screen that has read something real. No mark otherwise. */
   mark?: string;
   overlay?: ReactNode;
@@ -80,20 +132,44 @@ type ScreenProps = {
 /** Empty space under the last item in a screen's scrolling content. */
 const END = 18;
 
-/** The denim's average colour under the screen's shading, at a height given as a fraction from top to bottom. */
-function denimAt(at: number, alpha: number) {
+/** How a strip of sky at the top of the content thins out: solid where the bar ends, clear a little way down. */
+const LEAVES = [[0, 1], [0.3, 0.9], [1, 0]] as const;
+
+/** A colour written as six digits, let through by an amount. */
+const clear = (hex: string, alpha: number) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${alpha})`;
+
+/**
+ * The colour that shades content at an edge it scrolls past. On denim it is the denim's own average under the screen's
+ * shading, at a height given as a fraction from top to bottom. On paper it is ink.
+ */
+function shadeAt(at: number, alpha: number) {
+  if (look().paper) return `rgba(13,20,36,${alpha * 0.7})`;
   const shade = 0.42 + 0.12 * Math.max(0, Math.min(1, at));
   const mix = (tile: number, dark: number) => Math.round(tile * (1 - shade) + dark * shade);
   return `rgba(${mix(43, 5)},${mix(65, 12)},${mix(108, 34)},${alpha})`;
 }
 
-export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, stack, card, overlay, mark, followup, children }: ScreenProps) {
+export function Screen({ title, nav, backSound, right, tabs, hero, lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, dock, card, stack, away, overlay, mark, followup, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
   const bottom = Math.max(insets.bottom, 14);
   const short = useShort();
   const still = useReducedMotion();
+  const l = look();
+  const america = useFeature('americaFont');
+  const { proof, surface } = useWallet();
+  // A screen pushed from a tab keeps the tab bar, as it does on a phone. A flow that closes takes the whole screen.
+  const standing = l.paper && nav === 'back' && !!proof && surface === 'wallet';
+  const bar = !!tabs || standing;
+  // The tab bar floats over the screen, which leaves it this much room.
+  const room = bar ? tabRoom(insets.bottom) : 0;
+  // On paper, a screen with nothing standing in its pocket runs on under the bar and scrolls clear of it.
+  const [docked, setDocked] = useState(0);
+  const under = bar && l.paper && !actions && !lead ? room + (dock ? docked : 0) : 0;
+  // A tab other than Home has no title to show, and a pushed screen keeps its title in the bar at any height.
+  const plain = l.paper && !!tabs && !hero;
+  const inline = (short && !hero) || standing;
   // A long title on a narrow screen drops a size rather than wrap onto a second line.
   const narrow = !tabs && frame.width < 390;
   const scroller = useScrollKeys();
@@ -110,22 +186,35 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
   useEffect(() => {
     if (!reveal) return;
     const id = requestAnimationFrame(() => {
-      if (all.value - seen.value > END) scroller.current?.scrollToEnd({ animated: !still });
+      if (all.value - seen.value > END + under) scroller.current?.scrollToEnd({ animated: !still });
     });
     return () => cancelAnimationFrame(id);
-  }, [reveal, all, seen, still, scroller]);
+  }, [reveal, all, seen, still, scroller, under]);
 
-  // The small title in the bar: always there on a short screen, otherwise it appears once the large one has scrolled away.
-  const small = useAnimatedStyle(() => ({ opacity: short ? 1 : interpolate(y.value, [26, 44], [0, 1], Extrapolation.CLAMP) }));
+  // The small title in the bar: always there on a short screen and a pushed one, otherwise it appears once the large one has scrolled away.
+  const small = useAnimatedStyle(() => ({ opacity: inline ? 1 : interpolate(y.value, [26, 44], [0, 1], Extrapolation.CLAMP) }));
   // Content fades out at an edge it continues past, which also says there is more to scroll to.
   const above = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [0, 14], [0, 1], Extrapolation.CLAMP) }));
+  // Home's greeting: two lines, in the ink that reads on the sky behind them. The sky stays where it is while the
+  // page moves over it, and every colour of it takes the same ink, so the words read wherever they are.
+  const sky = hero && l.paper ? hero.sky : null;
+  // The greeting has no bar over it: its first line shares its row with the button at the top right, so it is
+  // sized to leave that button its room at the longest greeting.
+  const line = short ? 40 : 45;
+  // The first thing under the name follows it closely: they are read together.
+  const gap = short ? 8 : 4;
+  const words = top + 26 + 6;
+  const greeting = sky ? inks([skyAt(sky, words / frame.height), skyAt(sky, (words + line) / frame.height)], l.night) : null;
+  // Where the scrolling area is on the screen, for the strips of sky that content leaves behind.
+  const [from, to] = [span[0] * frame.height, span[1] * frame.height];
+  const around = useAnimatedStyle(() => ({ opacity: away ? interpolate(away.value, [0, 0.5], [1, 0], Extrapolation.CLAMP) : 1 }));
   // The empty space under the last item does not count: only fade when something real is cut off.
-  const below = useAnimatedStyle(() => ({ opacity: interpolate(all.value - seen.value - y.value - END, [0, 14], [0, 1], Extrapolation.CLAMP) }));
+  const below = useAnimatedStyle(() => ({ opacity: interpolate(all.value - seen.value - y.value - END - under, [0, 14], [0, 1], Extrapolation.CLAMP) }));
 
   return (
     <FocusRegion title={typeof tabs === 'string' ? tabs : title} tabs={!!tabs}>
-      <Texture source={DENIM} style={styles.interior}>
-        <LinearGradient colors={['rgba(5,12,34,0.42)', 'rgba(5,12,34,0.54)']} style={StyleSheet.absoluteFill} />
+      <Interior>
+        {sky ? <Sky sky={sky} /> : null}
         {/* The mark sits above everything on the screen, a carried card included. */}
         <View style={{ paddingTop: top, alignItems: 'center', zIndex: 20, pointerEvents: 'none' }}>
           {mark ? (
@@ -137,16 +226,25 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
           )}
         </View>
         {overlay}
-        <View style={styles.bar}>
-          {nav ? <NavButton kind={nav} sound={backSound} /> : short && besideTitle ? null : <View style={styles.barSide} />}
-          <Animated.View aria-hidden={!short} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, short && besideTitle ? { paddingLeft: nav ? 12 : 0, paddingRight: 0, alignItems: 'flex-start' } : null, small]}>
-            <Txt numberOfLines={1} accessibilityRole={short ? 'header' : undefined} aria-level={short ? 1 : undefined} style={[type(tabs ? 20 : 18, 24, 700, '#FFFFFF'), onDenim, { letterSpacing: -0.2 }]}>
-              {title}
-            </Txt>
-          </Animated.View>
-          {short && besideTitle ? <View style={{ marginRight: 12 }}>{besideTitle}</View> : null}
-          {right ?? <View style={styles.barSide} />}
-        </View>
+        <OnSky value={!!sky}>
+        {hero ? null : plain ? (
+          // No flag and no title: the tab bar says which tab this is. The name is still there for a screen reader.
+          <View style={right ? styles.bar : { height: 8 }}>
+            <Txt accessibilityRole="header" aria-level={1} style={styles.unseen}>{title}</Txt>
+            {right ? <View style={{ flex: 1 }} /> : null}
+            {right ? <Animated.View style={around}>{right}</Animated.View> : null}
+          </View>
+        ) : (
+          <View style={styles.bar}>
+            {nav ? <NavButton kind={nav} sound={backSound} /> : <View style={styles.barSide} />}
+            <Animated.View aria-hidden={!inline} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, small]}>
+              <Txt numberOfLines={1} accessibilityRole={inline ? 'header' : undefined} aria-level={inline ? 1 : undefined} style={headline(tabs ? 20 : 18, 24, america)}>
+                {title}
+              </Txt>
+            </Animated.View>
+            {right ?? <View style={styles.barSide} />}
+          </View>
+        )}
         <View
           style={{ flex: 1 }}
           onLayout={(e) => {
@@ -157,7 +255,7 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
             ref={scroller}
             {...(Platform.OS === 'web' && scrollLabel ? { role: 'group' as const, tabIndex: 0 as const, accessibilityLabel: scrollLabel } : {})}
             style={{ flex: 1 }}
-            contentContainerStyle={{ paddingBottom: stack ? 8 : END }}
+            contentContainerStyle={{ paddingBottom: END + under }}
             showsVerticalScrollIndicator={false}
             scrollEventThrottle={16}
             onScroll={(e) => {
@@ -169,42 +267,89 @@ export function Screen({ title, besideTitle, nav, backSound, right, tabs, lead, 
             onContentSizeChange={(_, height) => {
               all.set(height);
             }}>
-            {short ? null : (
-              <Rise visible={followup} style={besideTitle ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 20 } : undefined}>
-                <Txt accessibilityRole="header" aria-level={1} style={[narrow ? type(30, 36, 800, '#FFFFFF') : type(34, 40, 800, '#FFFFFF'), onDenim, { letterSpacing: -0.8, marginHorizontal: 20 }]}>
+            {hero ? (
+              // The greeting, then who it is to: the first line a little softer than the name under it. It is the top
+              // of the screen. There is no bar over it, and the button at the top right stands beside its first line.
+              <Rise visible={followup}>
+                <View style={{ marginHorizontal: 20, marginTop: 6, marginBottom: gap }}>
+                  <Txt accessibilityRole="header" aria-level={1} style={styles.unseen}>{title}</Txt>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: line }}>
+                    <Txt aria-hidden numberOfLines={1} style={[headline(line - 6, line, america), { flex: 1, fontWeight: '600' }, greeting ? { color: greeting.soft } : null]}>{hero.lead}</Txt>
+                    {right ? <Animated.View style={around}>{right}</Animated.View> : null}
+                  </View>
+                  <Txt aria-hidden numberOfLines={1} style={[headline(line - 6, line, america), greeting ? { color: greeting.title } : null]}>{hero.name}</Txt>
+                </View>
+              </Rise>
+            ) : inline || plain ? null : (
+              <Rise visible={followup}>
+                <Txt accessibilityRole="header" aria-level={1} style={[narrow ? headline(30, 36, america) : headline(34, 40, america), { marginHorizontal: 20 }]}>
                   {title}
                 </Txt>
-                {besideTitle}
               </Rise>
             )}
-            {card}
-            {Children.toArray(children).map((child, i) => (
-              <Rise key={i} visible={followup} index={i + (card ? 2 : 1)}>
-                {child}
-              </Rise>
-            ))}
+            <Scrolled value={y}>
+              {card}
+              {Children.toArray(children).map((child, i) => (
+                <Rise key={i} visible={followup} index={i + (card ? 2 : 1)}>
+                  {child}
+                </Rise>
+              ))}
+            </Scrolled>
             {short && lead ? <Lead flow text={lead} nudge={nudge} /> : null}
             {after}
           </ScrollView>
-          <Animated.View style={[styles.fade, { top: 0, height: 8 }, above]}>
-            <LinearGradient colors={[denimAt(span[0], 0.08), denimAt(span[0], 0.035), denimAt(span[0], 0)]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
-          </Animated.View>
-          <Animated.View style={[styles.fade, { bottom: 0, height: 8 }, below]}>
-            <LinearGradient colors={[denimAt(span[1], 0), denimAt(span[1], 0.035), denimAt(span[1], 0.08)]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
-          </Animated.View>
+          {away ? null : sky ? (
+            // On the sky, content leaves under the bar into the sky itself.
+            <Animated.View style={[styles.fade, { top: 0 }, above]}>
+              <Veil sky={sky} top={from} height={22} screen={frame.height} solid={LEAVES} />
+            </Animated.View>
+          ) : (
+            <Animated.View style={[styles.fade, { top: 0, height: 8 }, above]}>
+              <LinearGradient colors={[shadeAt(span[0], 0.08), shadeAt(span[0], 0.035), shadeAt(span[0], 0)]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+            </Animated.View>
+          )}
+          {stack ? null : under && dock && sky ? (
+            <Veil sky={sky} top={to - under - 34} height={under + 34} screen={frame.height} solid={[[0, 0], [34 / (under + 34), 0.96], [1, 1]]} style={[styles.fade, { bottom: 0 }]} />
+          ) : under && dock ? (
+            // Content is gone by the time it reaches the line to ask on, so nothing shows between its suggestions.
+            <LinearGradient colors={[clear(l.page, 0), clear(l.page, 0.96), l.page]} locations={[0, 34 / (under + 34), 1]} style={[styles.fade, { bottom: 0, height: under + 34 }]} />
+          ) : under ? (
+            // Content thins out as it passes under the bar, so the bar's own words stay easy to read.
+            <LinearGradient colors={[clear(l.page, 0), clear(l.page, 0.6), l.page]} locations={[0, 0.45, 0.88]} style={[styles.fade, { bottom: 0, height: under + 22 }]} />
+          ) : (
+            <Animated.View style={[styles.fade, { bottom: 0, height: 8 }, below]}>
+              <LinearGradient colors={[shadeAt(span[1], 0), shadeAt(span[1], 0.035), shadeAt(span[1], 0.08)]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+            </Animated.View>
+          )}
+          {stack}
         </View>
-        {notice ?? (!short && lead ? <Lead text={lead} nudge={nudge} /> : null)}
-        {stack}
-        <Texture source={DENIM} style={[styles.pocket, { paddingBottom: tabs ? 12 : bottom + 6 }]}>
-          <LinearGradient colors={['rgba(120,160,240,0.16)', 'rgba(5,12,34,0.20)']} style={StyleSheet.absoluteFill} />
-          <Stitch />
-          {actions ? (
-            <Rise delay={200} from={8} style={{ paddingHorizontal: 20, paddingTop: 8, gap: 10 }}>
-              {actions}
-            </Rise>
-          ) : null}
-        </Texture>
-      </Texture>
+        {under ? (
+          // Nothing stands under the content, so a notice floats over it like the bar does.
+          notice ? <View style={[styles.floating, { left: 0, right: 0, bottom: under - 6 }]}>{notice}</View> : null
+        ) : (
+          <>
+            {notice ?? (!short && lead ? <Lead text={lead} nudge={nudge} /> : null)}
+            <Pocket bottom={bar ? room + (dock ? docked + 6 : 0) : bottom + 6}>
+              {actions ? (
+                <Rise delay={200} from={8} style={{ paddingHorizontal: 20, paddingTop: 8, gap: 10 }}>
+                  {actions}
+                </Rise>
+              ) : null}
+            </Pocket>
+          </>
+        )}
+        {dock ? (
+          <Animated.View onLayout={(e) => setDocked(Math.round(e.nativeEvent.layout.height))} style={[styles.dock, { bottom: room ? room - 6 : bottom + 6 }, around]}>
+            {/* Whatever floats at the bottom is glass, like the tab bar under it: the page or the cards behind show through. */}
+            <OnSky value={l.paper}>
+              {/* On Home it is there from the first frame: the opening screen sets its flag down in it. */}
+              {hero ? dock : <Rise delay={220} from={10}>{dock}</Rise>}
+            </OnSky>
+          </Animated.View>
+        ) : null}
+        </OnSky>
+        {standing ? <StandingTabBar /> : null}
+      </Interior>
     </FocusRegion>
   );
 }
@@ -216,5 +361,8 @@ const styles = StyleSheet.create({
   bar: { height: 52, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   barSide: { width: 44, height: 44 },
   fade: { position: 'absolute', left: 0, right: 0, pointerEvents: 'none' },
+  floating: { position: 'absolute', right: 20, zIndex: 3 },
+  unseen: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
+  dock: { position: 'absolute', left: 0, right: 0, zIndex: 3 },
   pocket: { backgroundColor: C.pocket, borderTopWidth: 1, borderColor: 'rgba(190,212,255,0.26)' },
 });

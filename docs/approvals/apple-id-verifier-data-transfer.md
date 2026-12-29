@@ -28,7 +28,7 @@ Program account submits it. It is granted per bundle ID. Entitlement:
 
 ## Data elements and the legal basis for each
 
-The in-person reader in this repository asks for these (`expo/src/app/nearby.tsx`). Ask for fewer if you can.
+The in-person reader in this repository asks for these (`expo/login/app/nearby.tsx`). Ask for fewer if you can.
 
 | Element | Why it is asked for | Legal requirement |
 | --- | --- | --- |

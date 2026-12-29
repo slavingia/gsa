@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect, sync_playwright
 
-from check_web import serve
+from check_web import Phone, serve
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULT = ROOT / ".result"
@@ -100,7 +100,7 @@ class Phones:
             film.people(*people)
 
     def open(self, start):
-        page = self.context.new_page()
+        page = Phone(self.context.new_page())
         page.on("pageerror", lambda e: self.errors.append(str(e)))
         page.on("console", lambda m: m.type == "error" and self.errors.append(m.text))
         page.on("requestfailed", lambda r: self.errors.append(r.url))
@@ -157,7 +157,12 @@ class Phones:
         self.roll(after, (side, x, y))
 
     def wait(self, side, text):
-        self.pages[side].get_by_text(text).filter(visible=True).last.wait_for()
+        # An answer can bring another app to the front, so look in whichever one is open now.
+        for _ in range(150):
+            if self.pages[side].get_by_text(text).filter(visible=True).count():
+                return
+            self.pages[side].wait_for_timeout(200)
+        raise AssertionError(f"never said: {text}")
 
     def shot(self, side, name):
         space()
@@ -185,12 +190,12 @@ def need(browser, url, height, film):
     p.say(chapter, "Rosa’s camera opens it: two facts from the IRS and one from Social Security.")
     p.shot(0, "need-bring")
     p.hold(3.2)
-    p.tap(0, "Open Login.gov", after=0.8)
+    p.tap(0, "Open America", after=0.8)
     p.say(chapter, "She has none of these apps. An App Clip opens instead: nothing to install.")
     p.shot(0, "need-clip-login")
     p.hold(2.4)
     p.tap(0, "Open", after=1.0)
-    p.say(chapter, "Two agencies, so Login.gov keeps the checklist and each agency answers for itself.")
+    p.say(chapter, "Two agencies, so America keeps the checklist and each agency answers for itself.")
     p.shot(0, "need-checklist")
     p.hold(2.6)
     for agency, name, words in (("IRS", "irs", "The IRS clip shows what it will send. One approval, and it returns."),
@@ -213,7 +218,7 @@ def need(browser, url, height, film):
         p.wait(0, "1 of 2 agencies answered" if name == "irs" else "2 of 2 agencies answered")
         p.roll(0.9)
         p.shot(0, f"need-after-{name}")
-    p.say(chapter, "Ready. Login.gov checked both signatures and makes one code.")
+    p.say(chapter, "Ready. America checked both signatures and makes one code.")
     p.hold(2.4)
     p.tap(0, "Get your code", after=0.9)
     p.shot(0, "need-program")
@@ -246,23 +251,23 @@ def need(browser, url, height, film):
             p.shot(0, "need-clip-va")
         p.close()
     p = Phones(browser, url, height, None, ["need"], [])
-    p.tap(0, "Open the Login app")
+    p.tap(0, "Open the America app")
     p.shot(0, "need-checklist-apps")
     p.tap(0, re.compile("^Open the IRS app"))
     p.shot(0, "need-full-app-irs")
     p.close()
     p = Phones(browser, url, height, None, ["need-jordan"], [])
-    p.tap(0, "Open the Login app")
+    p.tap(0, "Open the America app")
     p.tap(0, re.compile("^Open the IRS app"))
     p.tap(0, re.compile("^Send with"))
     p.wait(0, "The office decides.")
     p.shot(0, "need-unmet")
     p.close()
     p = Phones(browser, url, height, None, ["need-casey&need=1.6.1.d.8_10a10"], [])
-    p.tap(0, "Use Login.gov instead")
+    p.tap(0, "Use America instead")
     p.tap(0, re.compile("^Open the VA app"))
     p.shot(0, "need-app-va")
-    p.tap(0, "Tell Login.gov")
+    p.tap(0, "Tell America")
     p.wait(0, "The office decides.")
     p.shot(0, "need-no-record")
     p.close()
@@ -369,8 +374,8 @@ def ready(browser, url, height, film):
     if not film:
         p.tap(0, "Close")
         p.tap(0, "Back")
-        p.tap(0, "Share", "tab")
-        p.shot(0, "share")
+        p.tap(0, "Benefits", "tab")
+        p.shot(0, "benefits")
         p.tap(0, "Activity", "tab")
         p.shot(0, "activity-proofs")
     p.close()
@@ -439,7 +444,7 @@ def play(browser, url, height, film):
           "Two yes answers and a real zero-knowledge proof. The rating stays on Jordan’s phone.")
     if film:
         return
-    asked(browser, url, height, film, "none", ["ask-property", "ana-verified"], [casey, ("Ana Lima", "ANSWERING")],
+    asked(browser, url, height, film, "none", ["ask-property", "ana-verified&front=america&flags=verifySomeone"], [casey, ("Ana Lima", "ANSWERING")],
           "Ana has no VA record at all.", "2 questions",
           "“Can’t answer” is its own state. It is not a No, and Casey won’t see which it was.",
           "Casey sees only that nothing was shared.", decline=True)

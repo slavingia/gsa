@@ -8,12 +8,17 @@ import { CardTile } from './cards';
 import { Flash, PopIn } from './motion';
 import { chevron, Row, Status } from './ui';
 
-type Props = { child: Child; index: number; account?: boolean; fresh?: boolean };
+type Props = { child: Child; index: number; account?: boolean; fresh?: boolean; listed?: 'first' | 'next' };
 
-export function FamilyRow({ child, index, account, fresh }: Props) {
+/**
+ * One of a child's cards, as a row. On the Family card it sits under the child's name and is titled with the kind of
+ * card. `listed` is for a list that holds only accounts, where each row is titled with the child instead.
+ */
+export function FamilyRow({ child, index, account, fresh, listed }: Props) {
   const answer = useAnswer('claim');
   const claim = account && child.trump === 'claim' && answer !== 'Shared';
-  const title = account ? 'Trump Account' : 'Social Security card';
+  const kind = account ? 'Trump Account' : 'Social Security card';
+  const title = listed ? child.name : kind;
   const status = !account ? 'Added' : claim ? 'Claim' : 'Active';
   const open = () => {
     if (claim) router.push('/claim');
@@ -25,10 +30,10 @@ export function FamilyRow({ child, index, account, fresh }: Props) {
     <View>
       <Flash on={!!fresh} color="rgba(26,127,71,0.16)" />
       <Row
-        first={!account}
+        first={listed ? listed === 'first' : !account}
         left={<CardTile id={account ? 'account' : 'ssn'} />}
         title={title}
-        label={`${child.name}, ${title}. ${sub}. ${status}`}
+        label={`${child.name}, ${kind}. ${sub}. ${status}`}
         sub={sub}
         onPress={open}
         sound={claim ? 'tap' : 'cardOut'}

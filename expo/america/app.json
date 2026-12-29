@@ -1,0 +1,96 @@
+{
+  "expo": {
+    "name": "America",
+    "slug": "america-concept",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sahillavingia.americaconcept",
+      "infoPlist": {
+        "CFBundleDisplayName": "America",
+        "LSApplicationQueriesSchemes": [
+          "irs"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.sahillavingia.americaconcept",
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "america-concept",
+    "description": "A design concept for one government app: it checks your ID once, signs you in to other government apps, and is where agencies reach you. Not an official GSA product.",
+    "backgroundColor": "#FAF8F3",
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
+      "expo-font",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Use Face ID to confirm it’s you when you sign in or show answers to someone."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FAF8F3",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 96
+        }
+      ],
+      [
+        "react-native-nfc-manager",
+        {
+          "nfcPermission": "Reads the chip in your passport or federal ID card, or a tap from a phone showing an ID. Nothing is saved or sent.",
+          "selectIdentifiers": [
+            "A0000002471001",
+            "A000000308000010000100",
+            "A00000030800001000",
+            "D2760000850101"
+          ],
+          "includeNdefEntitlement": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan a request, a reply or an ID on another phone, or the barcode on a license. The app doesn’t save camera images.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "neverForLocation": true,
+          "modes": [],
+          "bluetoothAlwaysPermission": "Connects to the phone showing an ID, over Bluetooth, to read it. Nothing is saved or sent."
+        }
+      ],
+      "../plugins/with-id-verifier",
+      "../plugins/with-notify",
+      "expo-sharing"
+    ],
+    "experiments": {
+      "baseUrl": "/gsa/prototype/america"
+    }
+  }
+}

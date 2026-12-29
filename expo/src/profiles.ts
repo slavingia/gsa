@@ -1,7 +1,7 @@
 import type { Flag, Profile } from './flags';
 
 export const PROFILES: Record<Profile, { name: string; routes: string; about: string }> = {
-  concept: { name: 'Wallet concept', routes: './src/app', about: 'The clickable design concept. Sample people and sample data.' },
+  concept: { name: 'Login concept', routes: './login/app', about: 'The clickable design concept. Sample people and sample data.' },
   production: { name: 'Login', routes: './src/login/app', about: 'Read a passport chip for the website, and hand the result back.' },
 };
 
@@ -39,10 +39,11 @@ export const ABOUT: Record<Flag, string> = {
   sampleChip: 'The emulated sample passport',
   deepLinks: 'Links from other apps that open a screen',
   lifeEvents: 'Find benefits by what happened in your life, across agencies',
-  appApproval: 'Answer a sign-in on the phone by tapping a number, in place of a text message',
   federalCards: 'Make a wallet card from a PIV card or a CAC, and withdraw it when the agency revokes the card',
   verifySomeone: 'Ask another person up to four yes-or-no questions, or answer theirs',
   yourProofs: 'Collect proofs from agencies, show them as one code, and scan an office’s poster for what to bring',
   sealedFacts: 'Seal a figure on the phone, then prove a limit without showing it',
   returnAlert: 'Ask on the phone whether a tax return filed in your name is yours, before the IRS acts on it',
+  americaFont: 'Set America’s titles and figures in a serif like America.gov’s. Off, America prints in the phone’s own font',
+  computerSignIn: 'Approve a sign-in on a computer from the phone: an alert, a look, and the phone reads a code off that screen',
 };

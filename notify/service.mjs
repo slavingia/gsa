@@ -254,7 +254,7 @@ export class Service {
     const agency = this.agencies.get(notice.agency);
     const names = this.prefsOf(notice.account).names;
     const title = agency.templates[notice.template].title;
-    return { id: notice.id, from: names ? agency.name : 'Login.gov', text: names ? title[device.language] ?? title.en : device.language === 'es' ? 'Tiene un mensaje nuevo' : 'You have a new message', category: notice.category };
+    return { id: notice.id, from: names ? agency.name : 'America', text: names ? title[device.language] ?? title.en : device.language === 'es' ? 'Tiene un mensaje nuevo' : 'You have a new message', category: notice.category };
   }
 
   async tick() {

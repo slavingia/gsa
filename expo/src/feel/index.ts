@@ -32,6 +32,8 @@ export const SPRING = {
   rise: { duration: 460, dampingRatio: 0.92 },
   /** A card arriving. */
   card: { duration: 560, dampingRatio: 0.72 },
+  /** The land coming up under the flag as the app opens. */
+  sky: { duration: 780, dampingRatio: 0.82 },
   /** The seal landing. */
   stamp: { duration: 300, dampingRatio: 0.48 },
   /** Small things popping in. */

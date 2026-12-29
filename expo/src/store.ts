@@ -1,12 +1,15 @@
 // A tiny in-memory store so the prototype remembers what you do while it is open.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Platform } from 'react-native';
 
 import { provideSettings } from './feel/settings';
 import type { Format } from './records/export';
 import type { Body } from './notify/directory';
 import { defaultAlerts, seedNotices, type Alerts, type Notice, type Reason } from './notify/model';
+import { notifyPhone, openApp, resetPhone, tellApp, tellService } from './apps/phone';
+import { thisApp } from './apps/which';
 import { scenario, scenarioFor, type Scenario, type ScenarioId } from './scenarios';
+import { startThreads, type Thread } from './notify/threads';
+import type { FormId } from './forms/forms';
 import { activeShare, mailShares, origin, recordRequests, type Address, type Delivery, type RecordRequestId } from './records/routes';
 import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
@@ -60,13 +63,40 @@ export type Showing = {
 
 export const CODE_SECONDS = 60;
 
-export type Proof = 'utah' | 'itin' | 'treasury' | Method;
+export type Proof = 'utah' | 'wallet' | 'itin' | 'treasury' | Method;
 
 export type Session = {
   id: number;
   started: number;
   confirmation: 'verified' | 'pending' | 'confirmed';
   ended?: { at: number; reason: 'reported' | 'signout' | 'activity' };
+};
+
+/** A site a person can be signing in to somewhere else. The words on the screen are the app’s own. */
+export type Site = 'irs';
+
+/** A sign-in on a computer that asks this phone: where it is, until when, and what became of it. */
+export type Approval = {
+  id: string;
+  site: Site;
+  browser: string;
+  near: string;
+  until: number;
+  /** `open` waits for the person. `sending` has their answer on its way to the service. The rest are over. */
+  state: 'open' | 'sending' | 'approved' | 'stopped' | 'expired' | 'gone';
+  /** The service said the code the phone read was not this request’s. */
+  wrong?: boolean;
+};
+
+/** A session in a browser somewhere else. The app lists it and can end it. */
+export type Elsewhere = {
+  id: string;
+  site: Site;
+  browser: string;
+  near: string;
+  started: number;
+  how: 'phone' | 'passkey';
+  ended?: { at: number; reason: 'signout' | 'activity' };
 };
 
 export type Renewal = {
@@ -79,23 +109,33 @@ export type Renewal = {
 };
 
 export type Handoff = {
-  step: 'opening' | 'face' | 'retry' | 'review' | 'sending' | 'failed' | 'expired' | 'rejected' | 'different';
+  step: 'face' | 'retry' | 'review' | 'sending' | 'failed' | 'expired' | 'rejected' | 'different';
   request?: SignIn;
 };
+
+/** Who can ask America who a person is. The Trump Accounts app is Treasury’s, and its stand-in is drawn inside America. */
+export type Sender = 'irs' | 'accounts';
 
 type State = {
   /** What the start or the link turned on. See features.ts. */
   features: Feature[];
   federal: { level: 1 | 2; on: string; withdrawn: boolean } | null;
-  surface: 'irs' | 'accounts' | 'login' | 'wallet' | 'review';
-  /** The app that last sent the person to Login.gov. Login.gov's pages name it as the partner. */
-  sender: 'irs' | 'accounts';
+  /** What this app shows: its own first screen before anyone is signed in, or what it holds once they are. */
+  surface: 'start' | 'accounts' | 'wallet' | 'review';
+  /** The app that asked who this is. The sign-in pages name it as the partner. */
+  sender: Sender | null;
+  /** The sign-in that is under way, to answer. */
+  asking: string | null;
   scenario: ScenarioId | null;
   handoff: Handoff | null;
   sessions: Session[];
+  /** The sign-in on a computer that is waiting for this phone, or was just answered. */
+  approval: Approval | null;
+  /** Sessions in browsers on other devices. */
+  elsewhere: Elsewhere[];
   proof: Proof | 'preset' | null;
   personaId: PersonaId;
-  /** The tucked cards, back to front. It starts as the person's own order and changes when a card is moved. */
+  /** The cards in the wallet's pile, back to front: the last is the one that shows whole. It starts as the person's own order and changes when a card is moved. A new card goes in front. */
   order: CardId[];
   /** The children on the Family card. */
   children: Child[];
@@ -127,7 +167,13 @@ type State = {
   renewal: Renewal | null;
   /** A tax return the IRS is holding in this person’s name, and what they said about it. */
   returnFiled: { kind: 'mine' | 'stolen'; answer: 'yes' | 'no' | null; alert: boolean; unlocked: boolean } | null;
-  /** What agencies sent through Login.gov, newest first, and the ones the person has looked at. */
+  /** Conversations with agencies, newest first. */
+  threads: Thread[];
+  /** A conversation whose banner has not been shown yet. */
+  announcing: string | null;
+  /** The forms sent, by id. */
+  sent: Partial<Record<FormId, string>>;
+  /** What agencies sent, newest first, and the ones the person has looked at. */
   notices: Notice[];
   seen: string[];
   alerts: Alerts;
@@ -135,10 +181,39 @@ type State = {
   haptics: boolean;
   /** Goes up by one to replay the wallet's opening. */
   opening: number;
+  /** The person left the app for a while and has come back to it. Home says so. */
+  back: boolean;
+  /** What the person asked, as Home lists it: one entry for each conversation. Kept on this phone, for this visit. */
+  chats: Chat[];
 };
 
-/** The app an unverified person starts in: the IRS site, or the Trump Accounts app for a start that opens there. */
-const opener = (id: ScenarioId | null) => (id && scenario(id).opens) || 'irs';
+/** A conversation: what was asked in it, in order, and when it was last added to. The answers are worked out again when it is opened. */
+export type Chat = { id: string; asked: string[]; at: number };
+
+const DAY = 86400000;
+/** Someone who has used the app before has a few conversations behind them. Someone new has none. */
+function pastChats(personaId: PersonaId, now: number): Chat[] {
+  const refund = PERSONAS[personaId].cards.includes('refund');
+  return [
+    ...(refund ? [{ id: 'past-refund', asked: ['Where is my refund?'], at: now - DAY - 3 * 3600000 }] : []),
+    { id: 'past-benefits', asked: ['What benefits can I get?'], at: now - 3 * DAY },
+    { id: 'past-records', asked: ['What does the government know about me?'], at: now - 6 * DAY },
+  ];
+}
+
+/** What the app shows before anyone is signed in. */
+const opener = (id: ScenarioId | null) => (id && scenario(id).opens) || 'start';
+
+/** Where this person last signed in, for a wallet that was already in use. */
+const SIGN_INS: Record<PersonaId, [title: string, on: string][]> = {
+  jordan: [['VA.gov', 'Dec 9'], ['HealthCare.gov', 'Dec 2']],
+  casey: [['Defense Travel System', 'Dec 8'], ['StudentAid.gov', 'Nov 20']],
+  ana: [['IRS online account', 'Dec 7']],
+  rosa: [['my Social Security', 'Dec 1']],
+};
+const signedInTo = (id: PersonaId): LogEntry[] => SIGN_INS[id].map(([title, on], i) => ({
+  id: `signed-in-${i}`, icon: 'id', title, what: 'Verified name and account identifier', meta: `${UNLOCK} · ${on}`, status: 'Shared',
+}));
 
 /** The share that let a preparer file. It is there from the start when the return that arrives is the person’s own. */
 const PREPARER: LogEntry = { id: 'request-tax', request: 'tax', icon: 'calc', title: 'Tax preparer app', what: 'AGI, dependents', meta: 'IRS · ends Apr 15, 2027', status: 'Active' };
@@ -148,11 +223,14 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
   const filed = proof === 'preset' && chosen.person === personaId && PERSONAS[personaId].returns ? chosen.filed : undefined;
   return {
     features: [...new Set([...linked, ...(chosen.features ?? []), ...(arrivedNeed ? ['yourProofs' as const] : [])])],
-    surface: proof === 'preset' ? 'wallet' : opener(kept),
-    sender: opener(kept),
+    surface: proof ? 'wallet' : opener(kept),
+    sender: null,
+    asking: null,
     scenario: kept,
     handoff: null,
     sessions: [],
+    approval: null,
+    elsewhere: [],
     proof,
     personaId,
     order: proof ? PERSONAS[personaId].cards.filter((id) => id !== chosen.without) : [],
@@ -167,7 +245,10 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     files: sampleFiles(PERSONAS[personaId]),
     copies: {},
     sending: null,
-    log: proof ? [...(filed === 'mine' ? [PREPARER] : []), ...PERSONAS[personaId].log] : [],
+    log: !proof ? [] : [...(filed === 'mine' ? [PREPARER] : []), ...PERSONAS[personaId].log, ...(proof === 'preset' ? signedInTo(personaId) : [])],
+    threads: proof ? startThreads(personaId) : [],
+    announcing: null,
+    sent: {},
     deposit: null,
     income: null,
     incoming: null,
@@ -189,6 +270,8 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     sound: keep?.sound ?? true,
     haptics: keep?.haptics ?? true,
     opening: (keep?.opening ?? 0) + (keep ? 1 : 0),
+    back: false,
+    chats: proof === 'preset' ? pastChats(personaId, Date.now()) : [],
   };
 }
 
@@ -203,18 +286,22 @@ const connected = query?.has('notify') ?? false;
 let chosen = scenarioFor(start);
 let sequence = 0;
 let state: State = begin(chosen);
-let landing = arrivedNeed && chosen.verified ? '/need' : chosen.lands && chosen.id !== 'income' ? chosen.lands : null;
+// Another app changed the person, so this one opens on the same person. There is no start with a name for that.
+const person = query?.get('person');
+if (person && Object.hasOwn(PERSONAS, person)) state = fresh(person as PersonaId, state, query?.get('proof') ? 'preset' : null);
+let landing = chosen.app !== thisApp() ? null : arrivedNeed && chosen.verified ? '/need' : chosen.lands && chosen.id !== 'income' ? chosen.lands : null;
 
 function begin(to: Scenario, keep?: State): State {
   chosen = to;
-  const from = opener(to.id);
-  return { ...fresh(to.person, keep, to.verified ? 'preset' : null), scenario: to.id, surface: to.verified ? 'wallet' : from, sender: from };
+  return { ...fresh(to.person, keep, to.verified ? 'preset' : null), scenario: to.id, surface: to.verified ? 'wallet' : opener(to.id) };
 }
 
 export function chooseScenario(id: ScenarioId) {
   const to = scenario(id);
   const kept = state.renewal ? { ...state, renewal: null } : state;
   landing = to.lands ?? null;
+  const here = to.app === thisApp();
+  resetPhone({ start: id }, here);
   set(begin(to, kept));
 }
 
@@ -233,7 +320,7 @@ let receipt: Promise<IncomeProof | Outcome> | undefined;
       Object.hasOwn(PERSONAS, wallet.personaId) && Array.isArray(wallet.sessions) && Array.isArray(wallet.log) &&
       Array.isArray(wallet.children) && wallet.address && Array.isArray(wallet.order) &&
       wallet.order.every((id) => Object.hasOwn(CARDS, id)) && wallet.order.includes('income') === !!(wallet.income?.attribute || wallet.sealed)) {
-    state = { ...wallet, features: wallet.features ?? [], sealedFacts: wallet.sealedFacts ?? {}, returnFiled: wallet.returnFiled ?? null };
+    state = { ...wallet, approval: wallet.approval ?? null, elsewhere: wallet.elsewhere ?? [], features: wallet.features ?? [], sealedFacts: wallet.sealedFacts ?? {}, returnFiled: wallet.returnFiled ?? null, threads: wallet.threads ?? [], announcing: null, sent: wallet.sent ?? {} };
     sequence = saved.sequence;
     receipt = received?.result;
   } else if (received) {
@@ -286,14 +373,14 @@ export function saveSealed(sealed: Sealed) {
   if (!state.proof) return;
   if (sealed.fact !== 'agi') {
     const [title, what] = SEALERS[sealed.fact];
-    const entry: LogEntry = { id: 'sealed-' + ++sequence, title, icon: 'doc', what: `${sealed.year} ${what} · not shared`, meta: 'Signed by Login.gov · on this device', status: 'Verified' };
+    const entry: LogEntry = { id: 'sealed-' + ++sequence, title, icon: 'doc', what: `${sealed.year} ${what} · not shared`, meta: 'Signed by America · on this device', status: 'Verified' };
     set({ ...state, sealedFacts: { ...state.sealedFacts, [sealed.fact]: sealed }, answered: null, surface: 'wallet', log: [entry, ...state.log] });
     return;
   }
   const entry: LogEntry = {
     id: 'sealed-' + ++sequence, title: 'IRS income, sealed', icon: 'doc',
     what: `${sealed.year} AGI · ${returnType(sealed.status)} · amount not shared`,
-    meta: 'Signed by Login.gov · on this device', status: 'Verified',
+    meta: 'Signed by America · on this device', status: 'Verified',
   };
   const held = state.order.includes('income');
   set({
@@ -453,53 +540,97 @@ export function recordPrepared(program: string, office: string, answers: Answer[
   set({ ...state, log: [entry, ...state.log] });
 }
 
+/** Starts this app over, and every other app on the phone with it. */
+function startAgain(id: PersonaId, verified: boolean) {
+  resetPhone({ person: id, ...(verified ? { proof: '1' } : {}) });
+  set(fresh(id, state, verified ? 'preset' : null));
+}
+
 /** Switches to another sample person. Their wallet starts fresh. */
 export function setPersona(id: PersonaId) {
   if (id === state.personaId) return;
-  const next = fresh(id, state, state.proof ? 'preset' : null);
-  set(state.surface === 'login' ? { ...next, surface: 'login' } : next);
+  startAgain(id, !!state.proof);
 }
 
 /** Puts this person's wallet back the way it started. */
 export function startOver() {
-  set(fresh(state.personaId, state));
+  startAgain(state.personaId, true);
 }
 
 export function startUnverified() {
-  set(fresh(state.personaId, state, null));
-}
-
-export function openPreset() {
-  set(fresh(state.personaId, state));
+  startAgain(state.personaId, false);
 }
 
 const PROVED: Record<Exclude<Proof, Method>, string> = {
   utah: 'Utah digital identity · signature checked',
+  // An ID the phone’s wallet made from a passport. The wallet read the chip and matched a face when it was made.
+  wallet: 'Passport ID in your phone’s wallet · signature checked',
   itin: 'Passport chip, face, taxpayer ID on record',
   treasury: 'Trump Accounts ID check · Treasury’s signature checked',
 };
 
+/** This person’s identity is checked, and a passkey is saved for next time. The wallet opens with what agencies hold for them. */
 export function finishVerification(proof: Proof) {
   if (state.proof || (proof === 'utah' && state.personaId !== 'jordan')) return;
+  const { sender, asking } = state;
+  if (proof === 'treasury' && sender !== 'accounts') return;
   const wallet = fresh(state.personaId, state, proof);
-  // Someone who came from the Trump Accounts app was adding an account, not signing in to the IRS. They land in
-  // the wallet with no IRS session, and the account they claimed there comes with them however they verified.
-  const pushed = state.sender === 'accounts';
-  if (proof === 'treasury' && !pushed) return;
-  const child = pushed ? wallet.children.find((c) => c.trump === 'claim') : undefined;
+  // Someone who came from the Trump Accounts app was adding an account there, so it comes with them however they verified.
+  const child = sender === 'accounts' ? wallet.children.find((c) => c.trump === 'claim') : undefined;
   const account: LogEntry[] = child ? [{
     id: 'pushed', request: 'claim', icon: 'bank', title: 'Trump Accounts', status: 'Shared',
-    what: `${child.first}’s account, claimed there and added here`, meta: 'Treasury to Login.gov · today',
+    what: `${child.first}’s account, claimed there and added here`, meta: 'Treasury to America · today',
   }] : [];
   set({
-    ...wallet,
-    surface: pushed ? 'wallet' : 'irs',
-    sessions: pushed ? [] : [newSession('verified')],
+    ...wallet, sender, asking,
     log: [...account, {
       id: 'proof', icon: 'id', title: 'Identity verified', status: 'Verified',
-      what: proof === 'utah' || proof === 'itin' || proof === 'treasury' ? PROVED[proof] : options[proof].title, meta: 'Login.gov · IAL2 · today',
+      what: proof === 'utah' || proof === 'wallet' || proof === 'itin' || proof === 'treasury' ? PROVED[proof] : options[proof].title, meta: 'America · IAL2 · today',
+    }, {
+      id: 'passkey', icon: 'id', title: 'Passkey saved', status: 'Confirmed',
+      what: `Next time, sign in with ${UNLOCK}`, meta: 'This phone · today',
     }, ...wallet.log],
   });
+}
+
+/** Where an answer goes. The Trump Accounts stand-in is drawn inside this app, so there is no other app to open for it. */
+const PARTNERS: Record<Sender | Site, { app: 'irs' | null; title: string }> = {
+  irs: { app: 'irs', title: 'IRS online account' },
+  accounts: { app: null, title: 'Trump Accounts' },
+};
+
+/** Answers the app that asked, and goes back to it. Nothing but the name and an identifier for that app is sent. */
+export function handBack() {
+  const { sender, asking, proof } = state;
+  if (!sender || !asking || !proof) return;
+  const partner = PARTNERS[sender];
+  if (!partner.app) return set({ ...state, surface: 'wallet', sender: null, asking: null, handoff: null });
+  const session = newSession(state.handoff ? 'pending' : 'verified');
+  const entry: LogEntry = {
+    id: 'sign-in-' + ++sequence, icon: 'id', title: partner.title, status: 'Shared',
+    what: 'Verified name and account identifier', meta: `Signed in with ${UNLOCK} · today`,
+  };
+  set({
+    ...state, surface: 'wallet', sender: null, asking: null, handoff: null,
+    sessions: [session, ...state.sessions.map((s) => s.ended ? s : { ...s, ended: { at: Date.now(), reason: 'signout' as const } })],
+    log: [entry, ...state.log],
+  });
+  if (session.confirmation === 'pending') askAbout(session.id);
+  openApp(partner.app, 'signed-in', { state: asking, name: PERSONAS[state.personaId].name, session: String(session.id) });
+}
+
+/** A moment after a sign-in that nobody looked at closely, the phone asks whether it was them. */
+function askAbout(id: number) {
+  setTimeout(() => {
+    if (state.sessions.some((s) => s.id === id && !s.ended && s.confirmation === 'pending')) notifyPhone('Signed in to IRS just now. Was this you?', 'review', { session: String(id) });
+  }, 1400);
+}
+
+/** Login with America: another app asks who this is. The first time that starts an ID check. After that it is one look at the phone. */
+export function askedToSignIn(sender: Sender, asking: string) {
+  if (state.handoff?.step === 'sending') return;
+  if (state.proof) set({ ...state, surface: 'wallet', sender, asking, handoff: { step: 'face' } });
+  else set({ ...state, surface: 'start', sender, asking, handoff: null });
 }
 
 export function useCard(id: CardId): CardDef {
@@ -517,13 +648,27 @@ export function useCard(id: CardId): CardDef {
   return card;
 }
 
-/** Remembers where the tucked cards sit after one has been moved. */
+/** Remembers where the cards sit after one has been moved. */
 export function setOrder(order: CardId[]) {
-  if (order.join() !== state.order.join()) set({ ...state, order });
+  // A card that was not named keeps a place behind the rest: the Family card of someone whose children have no account.
+  const next = [...state.order.filter((id) => !order.includes(id)), ...order];
+  if (next.join() !== state.order.join()) set({ ...state, order: next });
 }
 
 export function replayOpening() {
   set({ ...state, opening: state.opening + 1 });
+}
+
+/** Adds a question to a conversation, or starts one with it, and puts that conversation first on Home. */
+export function keepChat(id: string, question: string) {
+  const had = state.chats.find((chat) => chat.id === id);
+  const chat = { id, asked: [...(had?.asked ?? []), question], at: Date.now() };
+  set({ ...state, chats: [chat, ...state.chats.filter((other) => other.id !== id)] });
+}
+
+/** Someone who is signed in left the app for a while and has come back. */
+export function cameBack() {
+  if (state.proof && !state.back) set({ ...state, back: true });
 }
 
 export function setSound(sound: boolean) {
@@ -538,23 +683,24 @@ function newSession(confirmation: Session['confirmation']): Session {
   return { id: ++sequence, started: Date.now(), confirmation };
 }
 
-export function continueWithLogin() {
-  // The Trump Accounts app hands over the same way, and only someone who is not verified yet starts there.
-  const accounts = state.surface === 'accounts' && !state.proof;
-  if ((state.surface !== 'irs' && !accounts) || state.handoff || state.sessions.some((s) => !s.ended)) return;
-  const next: State = { ...state, handoff: { step: 'opening' }, sender: accounts ? 'accounts' : 'irs' };
-  if (Platform.OS !== 'web') set(next);
-  else if (state.proof) set({ ...next, sessions: [newSession('pending'), ...state.sessions] });
-  else set({ ...next, surface: 'login' });
+/** The Trump Accounts stand-in asks America to add the account claimed there. It is drawn in this app, so it asks here. */
+export function addFromAccounts() {
+  if (!state.proof && state.surface === 'accounts') askedToSignIn('accounts', newAsking());
 }
+
+/** Opened by another app’s link, so it goes straight to what the link asks for. */
+export const opensOnLink = query?.has('link') ?? false;
+
+/** Ties an answer to the request that asked for it. */
+export const newAsking = () => b64u(crypto.getRandomValues(new Uint8Array(12)));
 
 export function beginAppSignIn(request: SignIn | undefined, initial: boolean) {
   if (state.handoff?.step === 'sending' || (!request && state.handoff)) return;
   if (!request) return set({ ...state, handoff: { step: 'rejected' } });
-  const first = state.scenario === 'first' && state.surface === 'irs' && !state.proof;
+  const first = state.scenario === 'first' && !state.proof;
   const wallet = initial || first ? begin(scenario('verified'), state) : state;
   const eligible = wallet.proof && wallet.personaId === 'jordan';
-  // Straight to Face ID: the person has just chosen Login.gov in the IRS app, so the wallet skips its splash.
+  // Straight to Face ID: the person has just chosen Login with America in the IRS app, so the wallet skips its splash.
   set({ ...wallet, sender: 'irs', handoff: { step: eligible ? 'face' : 'different', request } });
 }
 
@@ -568,18 +714,17 @@ export function changeHandoff(current: Handoff, step: Handoff['step'] | null) {
 export function advanceHandoff(current: Handoff) {
   if (current !== state.handoff) return;
   if (current.request && !freshSignIn(current.request)) return changeHandoff(current, 'expired');
-  if (current.step === 'opening' || current.step === 'retry') return changeHandoff(current, 'face');
+  if (current.step === 'retry') return changeHandoff(current, 'face');
   if (current.step !== 'face') return;
   if (current.request) return changeHandoff(current, 'review');
-  if (Platform.OS === 'web') return changeHandoff(current, null);
-  if (state.proof) set({ ...state, handoff: null, sessions: [newSession('pending'), ...state.sessions] });
-  else set({ ...state, handoff: null, surface: 'login' });
+  handBack();
 }
 
 export async function finishHandoff(current: Handoff, confirm = false) {
   if (current !== state.handoff || current.step === 'sending') return;
   const { request } = current;
-  if (!request || current.step === 'expired' || current.step === 'failed') {
+  if (!request) return cancelSignIn();
+  if (current.step === 'expired' || current.step === 'failed') {
     changeHandoff(current, null);
     return;
   }
@@ -601,20 +746,22 @@ export async function finishHandoff(current: Handoff, confirm = false) {
   }
 }
 
-export function goToIRS() {
-  set({ ...state, surface: 'irs' });
+/** Back to the app that asked, with nothing sent. */
+export function cancelSignIn() {
+  const { sender, asking } = state;
+  if (!sender || !asking) return;
+  const { app } = PARTNERS[sender];
+  set({ ...state, sender: null, asking: null, handoff: null, surface: state.proof ? 'wallet' : app ? 'start' : 'accounts' });
+  if (app) openApp(app, 'signed-in', { state: asking, cancelled: '1' });
 }
 
-/** Back to the app that sent an unverified person here, with nothing sent. */
-export function cancelVerification() {
-  if (!state.proof) set({ ...state, surface: state.sender });
-}
-
-/** Which app sent the person here, for the words and the partner mark on Login.gov's pages. */
+/** Which app asked, for the words and the partner mark on the sign-in pages. */
 export function useSender() {
   return useWallet().sender;
 }
 
+export const isSignedIn = () => !!state.proof;
+export const personaNow = () => state.personaId;
 export const senderNow = () => state.sender;
 
 export function goToWallet() {
@@ -623,21 +770,88 @@ export function goToWallet() {
 
 export function reviewSession(id: number) {
   const session = state.sessions[0];
-  if (session?.id !== id || session.ended || session.confirmation !== 'pending') return;
-  set({ ...state, surface: 'review' });
+  if (session?.id !== id || session.ended) return;
+  set({ ...state, surface: session.confirmation === 'pending' ? 'review' : 'wallet' });
 }
 
 export function confirmSession(id: number) {
   const [session, ...rest] = state.sessions;
   if (session?.id !== id || session.ended || state.surface !== 'review') return;
-  set({ ...state, surface: 'irs', sessions: [{ ...session, confirmation: 'confirmed' }, ...rest] });
+  set({ ...state, surface: 'wallet', sessions: [{ ...session, confirmation: 'confirmed' }, ...rest] });
 }
 
 export function endSession(id: number, reason: NonNullable<Session['ended']>['reason']) {
   const [session, ...rest] = state.sessions;
   if (session?.id !== id || session.ended) return;
   const ended = { at: Date.now(), reason };
-  set({ ...state, surface: reason === 'activity' ? state.surface : 'irs', sessions: [{ ...session, ended }, ...rest] });
+  set({ ...state, surface: 'wallet', sessions: [{ ...session, ended }, ...rest] });
+  // The IRS ended it when the person signed out there. Otherwise this app ends it, and tells the IRS.
+  if (reason !== 'signout') tellApp('irs', 'signed-out', { session: String(id), reason });
+}
+
+/** The service says someone is signing in on a computer with this account. The newest request is the one to answer. */
+export function askedElsewhere(asked: Pick<Approval, 'id' | 'site' | 'browser' | 'near' | 'until'>) {
+  if (!state.proof || !state.features.includes('computerSignIn')) return;
+  set({ ...state, approval: { ...asked, state: 'open' } });
+}
+
+/**
+ * The person’s answer goes to the service. A yes carries the secret the phone read off the computer’s screen,
+ * which is what ties it to that screen. A no carries nothing.
+ */
+export function answerElsewhere(id: string, secret: string | null) {
+  const { approval } = state;
+  if (approval?.id !== id || approval.state !== 'open') return;
+  set({ ...state, approval: { id, site: approval.site, browser: approval.browser, near: approval.near, until: approval.until, state: 'sending' } });
+  tellService(secret === null ? 'deny' : 'approve', secret === null ? { request: id } : { request: id, secret });
+}
+
+/** What the service said back. Only the request on the screen is settled, and a yes or a no only after the phone sent one. */
+export function settleElsewhere(id: string, outcome: 'approved' | 'stopped' | 'expired' | 'gone' | 'code', session?: string) {
+  const { approval } = state;
+  if (approval?.id !== id || (approval.state !== 'open' && approval.state !== 'sending')) return;
+  const answered = outcome === 'approved' || outcome === 'stopped' || outcome === 'code';
+  if (answered && approval.state !== 'sending') return;
+  if (outcome === 'code') return set({ ...state, approval: { ...approval, state: 'open', wrong: true } });
+  if (outcome === 'approved' && !session) return;
+  const about = { id: 'sign-in-' + ++sequence, icon: 'id' as const, title: PARTNERS[approval.site].title };
+  const log: LogEntry[] = outcome === 'approved' ? [{ ...about, status: 'Shared', what: 'Verified name and account identifier', meta: `${approval.browser} · approved on this phone` }]
+    : outcome === 'stopped' ? [{ ...about, status: 'Stopped', what: 'You said it wasn’t you. Nothing shared', meta: `${approval.browser} · near ${approval.near}` }]
+    : [];
+  set({
+    ...state, approval: { ...approval, state: outcome },
+    elsewhere: outcome === 'approved' && session ? [{ id: session, site: approval.site, browser: approval.browser, near: approval.near, started: Date.now(), how: 'phone' }, ...state.elsewhere] : state.elsewhere,
+    log: [...log, ...state.log],
+  });
+}
+
+/** The request that is waiting for an answer, by name. */
+export const waitingElsewhere = () => (state.approval?.state === 'open' ? state.approval.id : null);
+
+/** The phone’s own clock says the request is over, whether or not the service has said so yet. */
+export function expireElsewhere(id: string) {
+  if (state.approval?.id === id && state.approval.state === 'open' && Date.now() >= state.approval.until) settleElsewhere(id, 'expired');
+}
+
+/** The person has read how the request ended, so it leaves the screen. One still waiting stays. */
+export function doneElsewhere() {
+  const { approval } = state;
+  if (approval && approval.state !== 'open' && approval.state !== 'sending') set({ ...state, approval: null });
+}
+
+/** A sign-in with the passkey on a computer is listed here too, so it can be ended from the phone. */
+export function signedInElsewhere(session: Pick<Elsewhere, 'id' | 'site' | 'browser' | 'near'>) {
+  if (!state.proof || !state.features.includes('computerSignIn') || state.elsewhere.some((s) => s.id === session.id)) return;
+  set({ ...state, elsewhere: [{ ...session, started: Date.now(), how: 'passkey' }, ...state.elsewhere] });
+}
+
+/** Ends one session in a browser somewhere else. Only the one that was named. */
+export function endElsewhere(id: string, reason: NonNullable<Elsewhere['ended']>['reason']) {
+  if (!state.elsewhere.some((s) => s.id === id && !s.ended)) return;
+  const ended = { at: Date.now(), reason };
+  set({ ...state, elsewhere: state.elsewhere.map((s) => (s.id === id ? { ...s, ended } : s)) });
+  // The person signed out on the computer, and the service said so. Otherwise this app ends it, and tells the service.
+  if (reason === 'activity') tellService('end', { session: id });
 }
 
 export function sessionTime(ms: number) {
@@ -760,6 +974,7 @@ export function advanceDelivery(delivery: Delivery, step: number) {
 export function approveRefund(account: BankAccount) {
   if (state.deposit || !account.bank.instant || !PERSONAS[state.personaId].refund.accounts.includes(account)) return;
   set({ ...state, deposit: { account, step: 0 } });
+  tellApp('irs', 'refund', { status: 'sending' });
 }
 
 export function recordDeposit(account: BankAccount, step: Deposit['step']) {
@@ -771,6 +986,7 @@ export function recordDeposit(account: BankAccount, step: Deposit['step']) {
     return;
   }
   const { refund } = PERSONAS[state.personaId];
+  tellApp('irs', 'refund', { status: 'sent' });
   set({
     ...state,
     deposit,
@@ -1024,7 +1240,7 @@ export function addFederal(kind: 'piv' | 'cac', level: 1 | 2) {
     order: [...state.order, id],
     fresh: id,
     federal: { level, on: 'today', withdrawn: false },
-    log: [{ id: `federal-${++sequence}`, icon: 'building', title: 'Login.gov', what: `${CARDS[id].title} card issued · ${level === 2 ? 'card and PIN' : 'card only'}`, meta: 'From your card · today', status: 'Verified' }, ...state.log],
+    log: [{ id: `federal-${++sequence}`, icon: 'building', title: 'America', what: `${CARDS[id].title} card issued · ${level === 2 ? 'card and PIN' : 'card only'}`, meta: 'From your card · today', status: 'Verified' }, ...state.log],
   });
 }
 
@@ -1039,7 +1255,7 @@ export function removeFederal() {
     ...state,
     order: state.order.filter((c) => c !== id),
     federal: null,
-    log: [{ id: `federal-removed-${++sequence}`, icon: 'building', title: 'Login.gov', what: `${CARDS[id].title} card removed`, meta: 'The card was revoked · today', status: 'Ended' }, ...state.log],
+    log: [{ id: `federal-removed-${++sequence}`, icon: 'building', title: 'America', what: `${CARDS[id].title} card removed`, meta: 'The card was revoked · today', status: 'Ended' }, ...state.log],
   });
 }
 
@@ -1126,6 +1342,35 @@ export function receiveNotice(notice: Notice) {
 
 export function seeNotice(id: string) {
   if (!state.seen.includes(id)) set({ ...state, seen: [...state.seen, id] });
+}
+
+/** Raises the banner for a conversation that has just begun. The second call, with nothing, puts it away. */
+export function announce(id: string | null) {
+  if (id !== state.announcing && (!id || state.threads.some((t) => t.id === id && !t.read))) set({ ...state, announcing: id });
+}
+
+export function readThread(id: string) {
+  if (state.threads.some((t) => t.id === id && !t.read)) set({ ...state, threads: state.threads.map((t) => (t.id === id ? { ...t, read: true } : t)) });
+}
+
+/** Sends the reply that was picked. The agency’s answer comes with it, because no agency is on the other end. */
+export function replyTo(id: string, choice: number) {
+  const thread = state.threads.find((t) => t.id === id);
+  const reply = thread?.choices?.[choice];
+  if (!thread || !reply) return;
+  const next: Thread = { ...thread, read: true, at: Date.now(), choices: undefined, messages: [...thread.messages, { from: 'you', text: reply.label }, { from: 'agency', text: reply.answer }] };
+  set({ ...state, threads: [next, ...state.threads.filter((t) => t.id !== id)] });
+}
+
+/** A signed form goes to its agency. Activity keeps which facts went, and the agency answers in the Inbox. */
+export function sendForm(form: { id: FormId; name: string; agency: string }, facts: string[], thread: Thread) {
+  if (!state.proof || state.sent[form.id]) return;
+  set({
+    ...state,
+    sent: { ...state.sent, [form.id]: TODAY },
+    threads: [thread, ...state.threads],
+    log: [{ id: `form-${++sequence}`, icon: 'doc', title: form.agency, what: `${form.name} · ${facts.join(', ')}`, meta: `Signed with ${UNLOCK} · one time, today`, status: 'Shared' }, ...state.log],
+  });
 }
 
 function changeNotice(id: string, change: Partial<Notice>) {

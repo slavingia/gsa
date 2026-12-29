@@ -10,7 +10,7 @@ It was written against Apple's ProximityReader documentation as read on 2026-12-
 | --- | --- |
 | Swift module: `MobileDocumentReader().prepare()`, then `requestDocument(MobileDriversLicenseDisplayRequest(elements: [.ageAtLeast(21)], options: .init(validationMode: .confirm)))` | `expo/modules/id-verifier/ios/IdVerifierModule.swift` |
 | Entitlement, added only when asked for | `expo/plugins/with-id-verifier.js` |
-| Screen, offered on Account under Readers on iOS only | `expo/src/app/id-verifier.tsx` |
+| Screen, offered on Account under Readers on iOS only | `expo/login/app/id-verifier.tsx` |
 | What the app is told: approved, rejected, or no decision | `expo/src/verifier/outcome.ts` |
 
 ## Steps

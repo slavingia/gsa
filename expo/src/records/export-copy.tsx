@@ -7,7 +7,7 @@ import { Txt } from '../components/ui';
 import { feel } from '../feel';
 import { useShort } from '../frame';
 import { exportRecord } from '../store';
-import { C, onDenim, type } from '../theme';
+import { onPage } from '../look';
 import { attachment, type ExportAction, type Format } from './export';
 import type { AgencyFile, RecordId } from './files';
 import { prepare } from './share';
@@ -66,7 +66,7 @@ export function ExportCopy({ id, copy }: Props) {
   const hint = share ? 'Save the file or choose an app.' : 'Save a copy on this device.';
   return (
     <View style={{ gap: 8 }}>
-      <Txt accessibilityLiveRegion="polite" style={[type(13, 18, 500, C.soft), onDenim, { textAlign: 'center' }]}>
+      <Txt accessibilityLiveRegion="polite" style={[onPage(13, 18, 500, 'quiet'), { textAlign: 'center' }]}>
         {message || (copy.csv && !short ? hint : `${contents} · ${hint}`)}
       </Txt>
       <View style={{ flexDirection: inline ? 'row' : 'column', gap: 10, alignItems: inline ? 'center' : 'stretch' }}>

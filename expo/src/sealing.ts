@@ -58,24 +58,24 @@ export function offer(fact: Fact, person: Persona, files: Files): Offer | null {
     const status = person.delegation.people.some((p) => p.sub.includes('on your tax return')) ? 'joint' : 'single';
     const year = Number(record?.['Tax year']);
     return !record ? null : {
-      fact, amount: whole(record['Adjusted gross income']), year, status, page: 'Add income to Login.gov',
-      heading: 'Add your income to Login.gov, sealed', intro: 'Prove your income is under a limit without showing anyone the amount.',
+      fact, amount: whole(record['Adjusted gross income']), year, status, page: 'Add income to America',
+      heading: 'Add your income to America, sealed', intro: 'Prove your income is under a limit without showing anyone the amount.',
       line: `${year} tax return · ${status === 'joint' ? 'Joint' : 'Single'}`, label: 'Adjusted gross income', value: record['Adjusted gross income'], first: amount,
     };
   }
   if (fact === 'ssa_earnings') {
     const record = files.ssa?.fields;
     return !record ? null : {
-      fact, amount: whole(record['2025 earnings']), year: 2025, status: 'current', page: 'Add earnings to Login.gov',
-      heading: 'Add your earnings to Login.gov, sealed', intro: 'Prove your earnings are under a limit without showing anyone the amount.',
+      fact, amount: whole(record['2025 earnings']), year: 2025, status: 'current', page: 'Add earnings to America',
+      heading: 'Add your earnings to America, sealed', intro: 'Prove your earnings are under a limit without showing anyone the amount.',
       line: '2025 earnings record', label: 'Earnings', value: record['2025 earnings'], first: amount,
     };
   }
   if (fact === 'va_rating') {
     const record = files.va?.fields;
     return !record ? null : {
-      fact, amount: whole(record['Combined rating']), year: 2026, status: 'current', page: 'Add your rating to Login.gov',
-      heading: 'Add your rating to Login.gov, sealed', intro: 'Prove your rating is at or over a level without showing anyone the rating.',
+      fact, amount: whole(record['Combined rating']), year: 2026, status: 'current', page: 'Add your rating to America',
+      heading: 'Add your rating to America, sealed', intro: 'Prove your rating is at or over a level without showing anyone the rating.',
       line: `${record['Benefit type']} · since ${record['Effective date']}`, label: 'Combined rating', value: record['Combined rating'],
       first: 'The rating is sealed on this phone and stays here.',
     };
@@ -83,16 +83,16 @@ export function offer(fact: Fact, person: Persona, files: Files): Offer | null {
   if (fact === 'medicare_b') {
     const record = files.medicare?.fields;
     return !record || record.Coverage !== 'Active' || !record['Part B · medical'] ? null : {
-      fact, amount: 1, year: 2026, status: 'current', page: 'Add Part B to Login.gov',
-      heading: 'Add Part B to Login.gov, sealed', intro: 'Prove you’re enrolled in Part B without showing your Medicare number or your claims.',
+      fact, amount: 1, year: 2026, status: 'current', page: 'Add Part B to America',
+      heading: 'Add Part B to America, sealed', intro: 'Prove you’re enrolled in Part B without showing your Medicare number or your claims.',
       line: 'Medicare · since ' + record['Part B · medical'], label: 'Part B', value: 'Enrolled',
       first: 'Your enrollment is sealed on this phone and stays here.',
     };
   }
   const review = person.review;
   return review ? {
-    fact, amount: 1, year: 2026, status: 'current', page: 'Add Medicaid to Login.gov',
-    heading: 'Add your coverage to Login.gov, sealed', intro: 'Prove you’re covered by Utah Medicaid without showing your case.',
+    fact, amount: 1, year: 2026, status: 'current', page: 'Add Medicaid to America',
+    heading: 'Add your coverage to America, sealed', intro: 'Prove you’re covered by Utah Medicaid without showing your case.',
     line: 'Case ' + review.caseNumber, label: 'Medicaid', value: 'Covered',
     first: 'Your coverage is sealed on this phone and stays here.',
   } : null;

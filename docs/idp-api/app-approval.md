@@ -2,6 +2,8 @@
 
 A design concept by Sahil Lavingia. Nobody at Login.gov, GSA or any agency has seen it, asked for it or agreed to it. The server here is the mock in `idp-mock/`; the accounts are invented.
 
+**Read this first.** NIST’s 2025 guidelines no longer accept the method below. [SP 800-63B-4, section 3.1.3](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/#out-of-band) says that asking for approval on the phone after a comparison is “no longer considered acceptable”, and that “a list of secrets to compare is not sufficient”. Three numbers on a phone is such a list. [The design that follows the 2025 text](../computer-sign-in/README.md) has the phone read a code off the sign-in screen instead, and it replaced this one: the screens described here were taken out of the prototype on December 28, 2026. The server’s side is still in the mock, with its tests. This page is kept as the record of the idea, and of the questions about setup and recovery that the newer design has not answered either.
+
 ## The problem
 
 The goal is that Login.gov sends no text messages. A code sent by text is the weakest second step a person can have, and it is the one most people have:
@@ -58,7 +60,7 @@ In order:
 | --- | --- |
 | Server | `idp-mock/core.mjs`: `mfa_app`, `setup_app`, `pendingApprovals`, `answerApproval`, the `sms` setting. Tests in `idp-mock/app.test.mjs` |
 | Contract | `openapi.yaml`: the two steps and `/api/v1/app/approvals` |
-| App | `expo/src/idp/phone.ts` (keys, signing, the offline code), `app/idp-approve.tsx` (the question), `app/idp.tsx` (the number, and adding the phone) |
-| Run it | `MOCK_SMS=existing node idp-mock/server.mjs`, then `?start=api`. Sign in as Jordan, add the Login app under Sign-in methods, then sign in again in a second tab |
+| App | None now. The screens that showed the number, asked the question on the phone and held its key were removed from the prototype. The sign-in screens leave the Login app out of the methods the server offers |
+| Run it | `node --test idp-mock/app.test.mjs` |
 
-What has run: the mock and the browser build, with real signatures checked by the server. Nothing has run on a phone, and no alert has been delivered through Apple or Google.
+What has run: the mock, and until the screens were removed, the browser build, with real signatures checked by the server. Nothing has run on a phone, and no alert has been delivered through Apple or Google.

@@ -1,4 +1,6 @@
+import { look } from '../look';
 import { BadgeFace, VeteranFace } from './faces/badge';
+import { CertificateFace } from './faces/certificate';
 import type { Print } from './faces/geometry';
 import { LicenseFace } from './faces/license';
 import { PaperFace } from './faces/paper';
@@ -15,6 +17,8 @@ export function CardFace(props: Print) {
     case 'employee': return <BadgeFace {...props} />;
     case 'veteran': return <VeteranFace {...props} />;
     case 'parks': return <ParksFace {...props} />;
-    default: return <StatementFace {...props} design={props.design} />;
+    // The Verified person card keeps the statement's design in every look. The rest are certificates on paper.
+    case 'person': return <StatementFace {...props} design="person" />;
+    default: return look().paper ? <CertificateFace {...props} design={props.design} /> : <StatementFace {...props} design={props.design} />;
   }
 }

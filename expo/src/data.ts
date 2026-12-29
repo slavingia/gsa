@@ -7,7 +7,7 @@ import type { History } from './verifier/questions';
 
 export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund' | 'medicaid' | 'itin' | 'income';
 
-export function moved(list: CardId[], from: number, to: number) {
+export function moved<T>(list: T[], from: number, to: number) {
   const next = list.slice();
   const [item] = next.splice(from, 1);
   next.splice(to, 0, item);
@@ -50,8 +50,9 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   employee: {
     title: 'Federal employee',
-    issuer: 'Internal Revenue Service',
-    from: 'the IRS',
+    // The department issues the badge, and its seal is on it (Sahil, 2026-12-28). The IRS is the bureau the person works in.
+    issuer: 'Department of the Treasury',
+    from: 'Treasury',
     href: '/employee',
   },
   cac: {
@@ -93,6 +94,9 @@ export const CARDS: Record<CardId, CardDef> = {
     href: '/taxid',
   },
 };
+
+/** The cards that say who you are. Every other card is something an agency gives you. */
+export const IDS: readonly CardId[] = ['passport', 'license', 'veteran', 'employee', 'cac', 'itin'];
 
 /** Every card there is, in the order they are drawn. A person holds some of them. */
 export const ALL_CARDS = Object.keys(CARDS) as CardId[];
@@ -180,6 +184,11 @@ export type FiledReturn = {
 
 export type Persona = {
   passport: { number: string; expires: string };
+  /**
+   * An ID already in this phone’s own wallet, which the app can tell before it asks anything: one a state issued,
+   * or one the wallet made from a passport. Left out, the phone has none and the passport itself is scanned.
+   */
+  walletId?: 'state' | 'passport';
   arrival: { code: string; city: string; goods: string };
   license: { category: string; state: string; agency: string; issuer: string; number: string; expires: string };
   id: PersonaId;
@@ -250,6 +259,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
   jordan: {
     id: 'jordan',
     passport: { number: 'A06853247', expires: '14 MAR 2033' },
+    walletId: 'state',
     arrival: { code: 'SLC', city: 'Salt Lake City', goods: 'One book for $18 · personal use' },
     name: `${sample.fields.given_name} ${sample.fields.family_name}`,
     license: { category: 'D', state: 'Utah', agency: 'Utah Driver License Division', issuer: 'Utah DLD', number: sample.fields.document_number, expires: displayDate(sample.fields.expiry_date) },
@@ -257,7 +267,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     initials: 'JR',
     about: 'Parent, veteran, IRS employee',
     born: displayDate(sample.fields.birth_date),
-    cards: ['passport', 'license', 'family', 'veteran', 'employee', 'refund'],
+    cards: ['refund', 'family', 'employee', 'veteran', 'license', 'passport'],
     refund: {
       amount: '$1,284',
       accounts: [
@@ -330,7 +340,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     initials: 'CM',
     about: 'Army sergeant who flies with a CAC',
     born: '09/03/1996',
-    cards: ['passport', 'license', 'cac', 'refund'],
+    cards: ['refund', 'cac', 'license', 'passport'],
     refund: {
       amount: '$640',
       accounts: [
@@ -404,6 +414,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
   rosa: {
     id: 'rosa',
     passport: { number: 'A04417726', expires: '22 JUL 2031' },
+    walletId: 'passport',
     arrival: { code: 'CMH', city: 'Columbus', goods: 'Nothing to declare' },
     name: 'Rosa Delgado',
     license: { category: 'D', state: 'Ohio', agency: 'Ohio Bureau of Motor Vehicles', issuer: 'Ohio BMV', number: 'TK480217', expires: '08/11/2029' },
@@ -447,6 +458,21 @@ export type PhoneWallet = (typeof PHONE_WALLETS)[number];
 
 export type Copyable = Exclude<CardId, 'family' | 'refund' | 'medicaid' | 'income'> | 'person';
 export const isCopyable = (id: unknown): id is Copyable => id === 'person' || (typeof id === 'string' && id !== 'family' && id !== 'refund' && id !== 'medicaid' && id !== 'income' && Object.hasOwn(CARDS, id));
+
+/**
+ * A card in the wallet's pile: one of the person's own, or a child's Trump Account, one card for each child who has
+ * one (Sahil, 2026-12-28). The Family card is not in the pile. Its place in the order is where those accounts go.
+ */
+export type Held = CardId | `account:${number}`;
+export const accountOf = (held: Held) => (held.startsWith('account:') ? Number(held.slice(8)) : null);
+/** The pile, back to front, from the order the wallet keeps. */
+export const pileOf = (order: CardId[], children: Child[]) =>
+  order.flatMap((id): Held[] => (id === 'family' ? children.flatMap((child, i): Held[] => (child.trump ? [`account:${i}`] : [])) : [id]));
+/** The order to keep after the pile has been rearranged. The accounts move together, as the one place they have. */
+export function orderOf(pile: Held[]): CardId[] {
+  const first = pile.findIndex((held) => accountOf(held) !== null);
+  return pile.flatMap((held, i): CardId[] => (accountOf(held) === null ? [held as CardId] : i === first ? ['family'] : []));
+}
 
 /** "1 child", "3 children". */
 export const childCount = (n: number) => (n === 1 ? '1 child' : `${n} children`);

@@ -63,7 +63,7 @@ export function DeliveryProgress({ delivery }: { delivery: Delivery }) {
   const lead = pending ? 'You can leave and check Activity.' : refusal ? 'No access granted.' : 'Your receipt is in Activity.';
   return (
     <Screen title={title} nav="close" lead={lead}
-      actions={<Button primary label={pending ? 'Waiting for answers' : 'Done'} busy={pending} onPress={() => closeFlow('/share')} sound="back" />}>
+      actions={<Button primary label={pending ? 'Waiting for answers' : 'Done'} busy={pending} onPress={() => closeFlow('/forms')} sound="back" />}>
       <Intro>{intro}</Intro>
       <View style={{ marginTop: 14 }}>
         <Answers sources={sources} step={pending ? sending.step : sources.length} />

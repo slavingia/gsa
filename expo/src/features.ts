@@ -1,9 +1,9 @@
 // Ideas merged into the wallet that stay out of its way until someone turns them on. Each has a flag in flags.ts that
 // is off in both apps. In the wallet a start that shows the idea turns its flag on, and so does a link:
-// ?flags=lifeEvents,sealedFacts or ?flags=all. EXPO_PUBLIC_FLAGS does the same for a build on a phone.
+// ?flags=yourProofs,sealedFacts or ?flags=all. EXPO_PUBLIC_FLAGS does the same for a build on a phone.
 import { type Flag } from './flags';
 
-export const FEATURES = ['lifeEvents', 'appApproval', 'federalCards', 'verifySomeone', 'yourProofs', 'sealedFacts', 'returnAlert'] as const satisfies readonly Flag[];
+export const FEATURES = ['federalCards', 'verifySomeone', 'yourProofs', 'sealedFacts', 'returnAlert', 'americaFont', 'computerSignIn'] as const satisfies readonly Flag[];
 
 export type Feature = (typeof FEATURES)[number];
 

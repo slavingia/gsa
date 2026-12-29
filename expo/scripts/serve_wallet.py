@@ -3,6 +3,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 BUILD = Path(__file__).resolve().parents[2] / "prototype"
+# The income request goes to another repository's IRS app, which answers America opened on its own.
+WALLET = BUILD / "america"
 ENTRY = "/?start=income"
 
 
@@ -39,7 +41,7 @@ class Server(ThreadingHTTPServer):
 
 
 def wallet_server(port=4173):
-    return Server(("127.0.0.1", port), partial(WalletHandler, directory=BUILD))
+    return Server(("127.0.0.1", port), partial(WalletHandler, directory=WALLET))
 
 
 if __name__ == "__main__":

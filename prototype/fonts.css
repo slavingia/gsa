@@ -1,0 +1,4 @@
+/* Written by scripts/export-prototype.mjs. The typefaces of the computer’s pages, from the files already in the apps. */
+@font-face { font-family: 'IRS Sans'; font-weight: 400; font-display: swap; src: url('irs/assets/_assets/fonts/sourcesans3-regular.2bbd402483a18da827587c369bc375d8.woff2'); }
+@font-face { font-family: 'IRS Sans'; font-weight: 700; font-display: swap; src: url('irs/assets/_assets/fonts/sourcesans3-bold.1d14517aa4472869be490a3b42f2a85d.woff2'); }
+@font-face { font-family: 'America Mark'; font-weight: 400; font-display: swap; src: url('america/assets/_assets/fonts/NewsreaderDisplay.260994cb07ac9dc7495a39dd96e1ab6a.ttf'); }
