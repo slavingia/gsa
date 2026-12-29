@@ -12,7 +12,7 @@
   <div id="nav"></div>
   <span class="mark">Concept, invented people</span>
   <h1 id="title">The agency’s own app</h1>
-  <p class="lede">The same app the person uses. A representative who arrives from Login.gov sees the same account with one banner on top, and can open only what the form covers. The agency builds no list of clients and no second app. The names are from the agency’s own records.</p>
+  <p class="lede">The same app the person uses. A representative who arrives from America sees the same account with one banner on top, and can open only what the form covers. The agency builds no list of clients and no second app. The names are from the agency’s own records.</p>
   <p class="said" id="unstarted">This page has not started. It needs a current browser with JavaScript switched on.</p>
   <p class="said" id="said" hidden></p>
   <section id="banner" class="acting" hidden></section>
@@ -34,7 +34,7 @@
 <script type="module">
   import { agencyClient } from '../../delegate/client.mjs';
   import { readStatement } from '../../delegate/keys.mjs';
-  import { $, ask, cap, connect, el, fill, pageURL, put, tab, top } from '../../delegate/page.mjs';
+  import { $, ask, cap, connect, el, fill, pageURL, put, tab, toAmerica, top } from '../../delegate/page.mjs';
 
   const api = await connect();
   $('nav').replaceWith(...top('site', api));
@@ -46,7 +46,7 @@
   const say = (text) => Object.assign($('said'), { hidden: !text, textContent: text ?? '' });
   const agencyOf = (id) => directory.agencies.find((a) => a.id === id);
   const recordsOf = (id) => setup.agencies.find((a) => a.id === id);
-  // The agency knows people by its own records. Login.gov sent it identifiers and never a name.
+  // The agency knows people by its own records. Login with America sent it identifiers and never a name.
   const nameAt = (agency, sub) => recordsOf(agency).people.find((p) => p.sub === sub)?.name ?? 'someone';
   const clientFor = (id) => agencyClient({ base: api.base, agency: id, privateJwk: recordsOf(id).privateJwk, fetcher: api.fetcher });
   const wrote = (line) => {
@@ -69,7 +69,7 @@
     $('file').hidden = false;
   }
 
-  /** A representative arrives with a statement from Login.gov. The app checks it, takes it once, and reads who is acting for whom. */
+  /** A representative arrives with a statement from Login with America. The app checks it, takes it once, and reads who is acting for whom. */
   async function arrive(token) {
     const claims = await readStatement(token, { jwk: published.keys[0], typ: 'login-acting+jwt' });
     if (!agencyOf(claims.aud) || typeof claims.exp !== 'number') throw new Error('It is not addressed to an agency this app knows');
@@ -114,17 +114,17 @@
         el('h2', { textContent: 'No longer acting' }),
         el('p', { className: 'whom' }, el('b', { textContent: actor }), ' can no longer act for ', el('b', { textContent: person })),
         el('p', { className: 'sub', textContent: why }),
-        el('div', { className: 'buttons' }, el('button', { className: 'quiet', textContent: 'Back to your clients', onclick: back })),
+        el('div', { className: 'buttons' }, toAmerica('Back to', back)),
       );
       for (const id of ['file', 'may']) $(id).hidden = true;
       wrote(`${actor} was signed out of ${person}’s account. ${why}`);
     };
-    // Before anything opens, the agency asks Login.gov whether the appointment still stands. The person sees each time it asked.
+    // Before anything opens, the agency asks Login with America whether the appointment still stands. The person sees each time it asked.
     const open = async (what) => {
       try {
         const { assertion } = await client.acting(visit.appointment, visit.actor);
         await readStatement(assertion, { jwk: published.keys[0], audience: agency.id, typ: 'login-acting+jwt' });
-        wrote(`${actor}, acting for ${person}, opened ${what}. Login.gov confirmed the appointment first.`);
+        wrote(`${actor}, acting for ${person}, opened ${what}. Login with America confirmed the appointment first.`);
       } catch (e) {
         over(e.message);
       }
@@ -156,7 +156,7 @@
       put($('mine'),
         el('h2', { textContent: 'Who acts for you here' }),
         appointments.length ? appointments.map((a) => el('div', { className: 'row' }, el('b', { textContent: a.organization ? agency.organizations.find((o) => o.id === a.organization).name : nameAt(agency.id, a.representative) }), el('div', { className: 'sub', textContent: agency.forms.find((f) => f.id === a.form).number }))) : el('p', { className: 'hint', textContent: 'Nobody.' }),
-        el('p', { className: 'hint', textContent: `From ${agency.record ?? 'what Login.gov tells it'}. You end an appointment in the Login app.` }),
+        el('p', { className: 'hint', textContent: `From ${agency.record ?? 'what Login with America tells it'}. You end an appointment in America.` }),
       );
       $('mine').hidden = false;
     }, () => {});

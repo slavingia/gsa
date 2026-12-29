@@ -123,7 +123,7 @@ export class Service {
     return account;
   }
 
-  /** The agency says whom it lists, for which of its forms and as what. That is all Login.gov learns of a representative's licence. */
+  /** The agency says whom it lists, for which of its forms and as what. That is all Login with America learns of a representative's licence. */
   setStanding(agency, sub, body) {
     const account = this.accountFor(agency, sub);
     const forms = body?.forms ?? {};
@@ -227,7 +227,7 @@ export class Service {
     return this.entries.filter((e) => e.agency === agency.id).map(({ seq, at, actor, action, appointment, form, person, representative, acting, state, hash }) => ({ seq, at, actor, action, appointment, form, person, representative, acting, state, hash }));
   }
 
-  // ---- A person, signed in to Login.gov. In this sketch the demo signs in as an invented person ----
+  // ---- A person, signed in with America. In this sketch the demo signs in as an invented person ----
 
   signIn(id) {
     const account = this.accounts.get(id);
@@ -243,7 +243,7 @@ export class Service {
   session(header) {
     const token = /^Bearer (\S+)$/.exec(header ?? '')?.[1];
     const account = token ? this.sessions.get(this.crypto.sha(token)) : undefined;
-    if (!account) throw new Refused(401, 'not_signed_in', 'Sign in to Login.gov first');
+    if (!account) throw new Refused(401, 'not_signed_in', 'Sign in with America first');
     return this.accounts.get(account);
   }
 
@@ -257,7 +257,7 @@ export class Service {
   }
 
   mayTakePart(account, agency) {
-    if (!account.verified) throw new Refused(403, 'not_verified', 'Verify your identity with Login.gov first. Both people have to be verified');
+    if (!account.verified) throw new Refused(403, 'not_verified', 'Verify your identity in America first. Both people have to be verified');
     if (!this.known.has(`${agency.id}\n${account.id}`)) throw new Refused(409, 'not_known_here', `Sign in to ${agency.said} once first, so it knows which of its records are yours`);
   }
 
@@ -312,7 +312,7 @@ export class Service {
     if (rule) throw new Refused(422, rule.code, `${cap(agency.said)} ${rule.says}.`);
     if (body.as !== 'representative' && body.as !== 'person') throw new Refused(400, 'bad_as', 'as is "representative" or "person": which of the two you are');
     this.mayTakePart(account, agency);
-    if ((this.reported.get(account.id) ?? 0) >= this.limits.reports) throw new Refused(403, 'paused', 'People reported requests from this account. It cannot start another until someone at Login.gov has looked');
+    if ((this.reported.get(account.id) ?? 0) >= this.limits.reports) throw new Refused(403, 'paused', 'People reported requests from this account. It cannot start another until someone at Login with America has looked');
     if ([...this.requests.values()].filter((r) => r.starter === account.id && OPEN.includes(r.state)).length >= this.limits.open) throw new Refused(429, 'too_many_open', `One account has at most ${this.limits.open} requests waiting at a time`);
     const now = this.now();
     const request = { id: `req_${this.crypto.uuid().replaceAll('-', '')}`, agency: agency.id, form: form.id, as: body.as, starter: account.id, person: null, representative: null, organization: null, until: null, keep: false, state: 'waiting', created: now, expires: now + (form.pending ?? this.limits.pending) * DAY, opened: null, appointment: null };
@@ -470,7 +470,7 @@ export class Service {
   }
 
   /**
-   * The representative starts from Login.gov: they choose someone they act for and go to the agency with proof of it.
+   * The representative starts from America: they choose someone they act for and go to the agency with proof of it.
    * The agency then needs no list of a representative's clients and no way to switch between them.
    */
   visit(account, id) {

@@ -40,8 +40,8 @@ export async function signJwt(claims, privateJwk, typ = 'JWT') {
 }
 
 /**
- * Reads a statement Login.gov signed: an appointment for an agency's file, or proof that a representative is acting now.
- * It throws unless the signature is Login.gov's, the statement is of the kind expected, it is addressed to this agency and it has not expired.
+ * Reads a statement Login with America signed: an appointment for an agency's file, or proof that a representative is acting now.
+ * It throws unless the signature is Login with America's, the statement is of the kind expected, it is addressed to this agency and it has not expired.
  */
 export async function readStatement(token, { jwk, audience, typ, now = Date.now() }) {
   const parts = String(token).split('.');
@@ -51,7 +51,7 @@ export async function readStatement(token, { jwk, audience, typ, now = Date.now(
   if (head.alg !== 'ES256') throw new Error('Signed with something other than ES256');
   if (typ && head.typ !== typ) throw new Error(`This is a ${head.typ}, not a ${typ}`);
   const key = await subtle.importKey('jwk', publicJwk(jwk), curve, false, ['verify']);
-  if (!(await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, unb64u(parts[2]), text.encode(`${parts[0]}.${parts[1]}`)))) throw new Error('Not signed by Login.gov’s key');
+  if (!(await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, unb64u(parts[2]), text.encode(`${parts[0]}.${parts[1]}`)))) throw new Error('Not signed by Login with America’s key');
   if (audience && claims.aud !== audience) throw new Error('Addressed to another agency');
   if (typeof claims.exp === 'number' && claims.exp * 1000 <= now) throw new Error('Expired');
   return claims;
