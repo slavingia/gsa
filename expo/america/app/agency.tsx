@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { Hand, Header, LOOK, Rows } from '../../src/components/agency';
-import { Action, Body, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, Page, Title } from '../../src/components/portal/daylight';
 import { useFrame } from '../../src/frame';
 import { recordPrepared, returnFromAgency, useWallet } from '../../src/store';
 import { checkProof, prepare } from '../../src/verifier/bundle';

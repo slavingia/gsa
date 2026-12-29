@@ -8,7 +8,7 @@ import { answer, type Ask } from '../verifier/handoff';
 import { own, useRecords } from '../verifier/mine';
 import { Approval } from '../verifier/optics';
 import { agencySecret } from '../verifier/samples';
-import { Action, Body, gray, green, ink, Link, Page, Title } from './portal/page';
+import { Action, Body, gray, green, ink, Link, Page, Title } from './portal/daylight';
 import { Txt } from './ui';
 
 export const LOOK: Partial<Record<AgencyId, { bar: string; name: string }>> = {

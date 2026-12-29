@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Action, Body, gray, ink, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, gray, ink, Page, Title } from '../../src/components/portal/daylight';
 import { Txt } from '../../src/components/ui';
 import { useWallet } from '../../src/store';
 import { type } from '../../src/theme';

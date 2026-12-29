@@ -2,7 +2,7 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { Action, Body, gray, green, ink, Link, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, gray, green, ink, Link, Page, Title } from '../../src/components/portal/daylight';
 import { Icon, Txt } from '../../src/components/ui';
 import { arrivedProof } from '../../src/store';
 import { type } from '../../src/theme';

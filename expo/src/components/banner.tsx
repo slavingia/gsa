@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { AmericaTile } from './america/mark';
 import { Tap, useArrival } from './motion';
-import { gray } from './portal/page';
+import { gray } from './portal/daylight';
 import { Icon } from './ui';
 import { timeline } from '../feel';
 import { useShort } from '../frame';

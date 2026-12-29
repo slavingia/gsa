@@ -9,7 +9,7 @@ import { type } from '../../src/theme';
 import { Mark } from '../../src/components/marks';
 import { Tap } from '../../src/components/motion';
 import { Icon, Txt } from '../../src/components/ui';
-import { Action, blue, Body, gray, ink, Link, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, blue, Body, gray, ink, Link, Masthead, Page, rule, Title } from '../../src/components/portal/page';
 
 /**
  * America's side of the hand-off from the Trump Accounts app. Treasury has already checked this person's ID, so
@@ -39,7 +39,7 @@ export function Vouch() {
           <Title>Use Treasury’s ID check</Title>
           <Body>Trump Accounts has already checked your ID. Login with America can accept that check, so you don’t show your ID again.</Body>
         </View>
-        <View style={{ borderWidth: 1, borderColor: '#B6C3D0', borderRadius: 7, padding: short ? 14 : 18, gap: short ? 10 : 15 }}>
+        <View style={{ borderWidth: 1, borderColor: rule('#B6C3D0'), borderRadius: 7, padding: short ? 14 : 18, gap: short ? 10 : 15 }}>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Mark name="accounts" size={45} />
             <View style={{ flex: 1, gap: 3 }}>
@@ -47,9 +47,9 @@ export function Vouch() {
               <Txt style={type(14, 19, 400, gray)}>Department of the Treasury · one time</Txt>
             </View>
           </View>
-          <View style={{ borderTopWidth: 1, borderColor: '#D6D7D9' }}>
+          <View style={{ borderTopWidth: 1, borderColor: rule('#D6D7D9') }}>
             {rows.map(([label, value]) => (
-              <View key={label} style={{ flexDirection: 'row', gap: 12, paddingVertical: short ? 7 : 9, borderBottomWidth: 1, borderColor: '#D6D7D9' }}>
+              <View key={label} style={{ flexDirection: 'row', gap: 12, paddingVertical: short ? 7 : 9, borderBottomWidth: 1, borderColor: rule('#D6D7D9') }}>
                 <Txt style={[type(14, 20, 400, gray), { width: 94 }]}>{label}</Txt>
                 <Txt style={[type(15, 20, 600, ink), { flex: 1 }]}>{value}</Txt>
               </View>

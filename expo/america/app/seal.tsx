@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { Answers, useAnswers, type Source } from '../../src/components/checks';
 import { Mark } from '../../src/components/marks';
 import { font, Header } from '../../irs/components/irs';
-import { Action, green, Link, Page } from '../../src/components/portal/page';
+import { Action, green, ink, Link, Page } from '../../src/components/portal/daylight';
 import { Screen } from '../../src/components/screen';
 import { Icon, Intro, Txt, type IconName } from '../../src/components/ui';
 import { offer, SOURCES } from '../../src/sealing';
@@ -73,7 +73,7 @@ export default function Seal() {
   const made = offer(fact, person, files);
   const { amount, year, status } = made ?? { amount: NaN, year: NaN, status: 'current' as const };
   // The IRS's pages have their own type. The others use the wallet's.
-  const text = (size: number, lineHeight: number, bold = false, color?: string) => (irs ? font(size, lineHeight, bold, color) : plain(size, lineHeight, bold ? 700 : 400, color));
+  const text = (size: number, lineHeight: number, bold = false, color: string = ink) => (irs ? font(size, lineHeight, bold, color) : plain(size, lineHeight, bold ? 700 : 400, color));
 
   const leave = () => {
     goToWallet();

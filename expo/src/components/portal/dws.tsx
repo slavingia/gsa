@@ -9,7 +9,7 @@ import { type } from '../../theme';
 import { PrintedMark } from '../marks';
 import { Tap } from '../motion';
 import { Icon, Txt, type IconName } from '../ui';
-import { Close, linkTarget, Page } from './page';
+import { Close, linkTarget, Page } from './daylight';
 
 const navy = '#071D49';
 const ink = '#131F48';

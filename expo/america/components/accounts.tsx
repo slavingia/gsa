@@ -10,7 +10,7 @@ import { LoginWithAmerica } from '../../src/components/america/login-with';
 import { Mark } from '../../src/components/marks';
 import { Tap } from '../../src/components/motion';
 import { Icon, Txt } from '../../src/components/ui';
-import { linkTarget, Page } from '../../src/components/portal/page';
+import { linkTarget, Page } from '../../src/components/portal/daylight';
 
 // The colours of Treasury's Trump Accounts app: cream paper, near-black ink and green for money. Its one button here
 // is America's own, so that app's slate is not used.

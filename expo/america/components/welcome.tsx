@@ -19,13 +19,14 @@ import type { Method } from '../../src/proof/options';
 
 const AGENCIES: Emblem[] = ['ssa', 'va', 'irs', 'state'];
 
-/** The way in the phone chose: one navy button with a picture on it. */
+/** The way in the phone chose: one button with a picture on it, navy by day and ivory at night. */
 function Way({ label, icon, onPress }: { label: string; icon: IconName; onPress: () => void }) {
+  const l = look();
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={onPress} scale={0.985} highlight="#FFFFFF22"
-      style={{ height: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden', backgroundColor: NAVY, boxShadow: '0px 1px 2px rgba(0,38,100,0.20), 0px 10px 24px rgba(0,38,100,0.20)' }}>
-      <Icon name={icon} size={22} color="#FFFFFF" />
-      <Txt style={type(18, 24, 600, '#FFFFFF')}>{label}</Txt>
+    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={onPress} scale={0.985} highlight={l.night ? '#0B143326' : '#FFFFFF22'}
+      style={{ height: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden', backgroundColor: l.fill, boxShadow: l.night ? '0px 10px 28px rgba(0,0,0,0.36)' : '0px 1px 2px rgba(0,38,100,0.20), 0px 10px 24px rgba(0,38,100,0.20)' }}>
+      <Icon name={icon} size={22} color={l.onFill} />
+      <Txt style={type(18, 24, 600, l.onFill)}>{label}</Txt>
     </Tap>
   );
 }
@@ -39,14 +40,16 @@ const OTHERS: { method: Method; label: string; icon: IconName; say: string }[] =
   { method: 'agency', label: 'No SSN', icon: 'person', say: 'For someone without a Social Security number' },
 ];
 
-/** One of the other ways in: a quiet button, white with a fine edge, beside the rest in one row. */
+/** One of the other ways in: a quiet button with a fine edge, beside the rest in one row. White by day, a dark sheet at night. */
 function Other({ label, icon, say, onPress }: { label: string; icon: IconName; say: string; onPress: () => void }) {
   const short = useShort();
+  const l = look();
+  const ink = l.night ? l.control : NAVY;
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={`${label}. ${say}`} onPress={onPress} scale={0.97} highlight="#00266412"
-      style={{ flex: 1, height: short ? 64 : 72, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: short ? 3 : 5, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.9)', borderWidth: 1, borderColor: 'rgba(0,38,100,0.16)', boxShadow: '0px 1px 2px rgba(13,20,36,0.04)' }}>
-      <Icon name={icon} size={23} color={NAVY} sw={1.8} />
-      <Txt numberOfLines={1} style={type(13, 17, 600, NAVY)}>{label}</Txt>
+    <Tap accessibilityRole="button" accessibilityLabel={`${label}. ${say}`} onPress={onPress} scale={0.97} highlight={l.night ? '#FFFFFF14' : '#00266412'}
+      style={{ flex: 1, height: short ? 64 : 72, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: short ? 3 : 5, overflow: 'hidden', backgroundColor: l.night ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.9)', borderWidth: 1, borderColor: l.night ? l.line : 'rgba(0,38,100,0.16)', boxShadow: l.night ? undefined : '0px 1px 2px rgba(13,20,36,0.04)' }}>
+      <Icon name={icon} size={23} color={ink} sw={1.8} />
+      <Txt numberOfLines={1} style={type(13, 17, 600, ink)}>{label}</Txt>
     </Tap>
   );
 }
@@ -63,10 +66,12 @@ function Found({ kind }: { kind: 'state' | 'passport' }) {
   const height = Math.round(width / 1.586);
   const pocket = Math.round(height * 0.44);
   const bar = { borderRadius: 5, backgroundColor: '#C9D5E6' } as const;
+  // At night the page is as dark as the wallet, so the wallet is a lighter blue with a fine edge, and shadows are black.
+  const night = look().night;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel="An ID card in a wallet, with a check mark on it" style={{ alignSelf: 'center', width: width + 60, height: height + 30, alignItems: 'center' }}>
       <Rise from={34} delay={140} style={{ position: 'absolute', top: 0 }}>
-        <View aria-hidden style={{ width, height, borderRadius: 14, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(0,38,100,0.16)', boxShadow: '0px 12px 28px rgba(0,38,100,0.22)', transform: [{ rotate: '-3deg' }] }}>
+        <View aria-hidden style={{ width, height, borderRadius: 14, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(0,38,100,0.16)', boxShadow: night ? '0px 12px 28px rgba(0,0,0,0.42)' : '0px 12px 28px rgba(0,38,100,0.22)', transform: [{ rotate: '-3deg' }] }}>
           <LinearGradient colors={['#FFFFFF', '#E6EEF9']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
           <View style={{ height: Math.round(height * 0.23), paddingHorizontal: 12, justifyContent: 'center', backgroundColor: NAVY }}>
             <Txt style={type(12.5, 15, 700, '#FFFFFF')}>{kind === 'state' ? 'State ID' : 'Passport ID'}</Txt>
@@ -83,8 +88,8 @@ function Found({ kind }: { kind: 'state' | 'passport' }) {
           </View>
         </View>
       </Rise>
-      <View aria-hidden style={{ position: 'absolute', bottom: 0, width: width + 60, height: pocket, borderRadius: 20, borderTopLeftRadius: 12, borderTopRightRadius: 12, overflow: 'hidden', backgroundColor: '#0A2152', boxShadow: '0px 10px 24px rgba(0,38,100,0.28)' }}>
-        <LinearGradient colors={['#17377A', '#0A2152']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      <View aria-hidden style={{ position: 'absolute', bottom: 0, width: width + 60, height: pocket, borderRadius: 20, borderTopLeftRadius: 12, borderTopRightRadius: 12, overflow: 'hidden', backgroundColor: night ? '#1C3688' : '#0A2152', borderWidth: night ? 1 : 0, borderColor: 'rgba(255,255,255,0.14)', boxShadow: night ? '0px 10px 24px rgba(0,0,0,0.46)' : '0px 10px 24px rgba(0,38,100,0.28)' }}>
+        <LinearGradient colors={night ? ['#2F52B8', '#1C3688'] : ['#17377A', '#0A2152']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
         <View style={{ position: 'absolute', left: 14, right: 14, top: 9, flexDirection: 'row', justifyContent: 'space-between' }}>
           {STITCHES.map((i) => <View key={i} style={{ width: 7, height: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.34)' }} />)}
         </View>
@@ -127,19 +132,20 @@ export function Welcome() {
   return (
     <FocusRegion title="America">
       <View style={{ flex: 1, backgroundColor: l.page }}>
-        {/* A pale sky behind the top of the page, where America.gov has a photograph of one. It is pale at night as well, so the name on it keeps the day's ink. */}
-        <LinearGradient colors={['#DDE8F6', '#EEF1F1', l.page]} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '46%' }} />
+        {/* A sky behind the top of the page, where America.gov has a photograph of one: pale by day, and at night the
+            deep blue Home's sky has then, so the name on it is in the ink of the hour. */}
+        <LinearGradient colors={l.night ? ['#24377F', '#141D4A', l.page] : ['#DDE8F6', '#EEF1F1', l.page]} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '46%' }} />
         <View style={{ position: 'absolute', zIndex: 1, top, left: 20, right: 20, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-            <AmericaMark size={21} ink={PRINT.ink} />
+            <AmericaMark size={21} ink={l.night ? l.title : PRINT.ink} />
             {sender === 'irs' ? <>
-              <View style={{ height: 24, width: 1, marginHorizontal: 4, backgroundColor: 'rgba(13,20,36,0.18)' }} />
-              <PrintedMark name="irsBlue" width={58} height={22} />
+              <View style={{ height: 24, width: 1, marginHorizontal: 4, backgroundColor: l.night ? l.line : 'rgba(13,20,36,0.18)' }} />
+              <PrintedMark name="irsBlue" width={58} height={22} tint={l.night ? '#FFFFFF' : undefined} />
             </> : null}
           </View>
           <Tap accessibilityRole="button" accessibilityLabel="Account and settings" onPress={() => router.push('/account')} hitSlop={8}
             style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
-            <Txt style={type(15, 20, 600, NAVY)}>Settings</Txt>
+            <Txt style={type(15, 20, 600, l.night ? l.link : NAVY)}>Settings</Txt>
           </Tap>
         </View>
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 28, paddingTop: 44, gap: short ? 18 : 28 }}>

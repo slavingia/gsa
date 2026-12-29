@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { Code } from '../../src/components/code';
 import { Waiting } from '../../src/components/controls';
-import { Action, blue, Body, Close, gray, Link, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, blue, Body, Close, gray, ink, Link, Masthead, Page, rule, Title } from '../../src/components/portal/page';
 import { canScan, CodeScanner } from '../../src/components/scanner';
 import { Told } from '../../src/components/told';
 import { Txt } from '../../src/components/ui';
@@ -11,12 +11,14 @@ import { feel } from '../../src/feel';
 import { Tap } from '../../src/components/motion';
 import { useFrame, useShort } from '../../src/frame';
 import { closeFlow } from '../../src/navigation';
-import { type } from '../../src/theme';
+import { look, type } from '../../src/theme';
 import { SOURCES } from '../../src/sealing';
 import { loginKeys, sealService } from '../../src/zk/login';
 import { ANSWER, check, isFact, newAsk, PROGRAMS, type Answer, type Program, type Refusal, type Trust } from '../../src/zk/sealed';
 
-const line = '#D6D7D9';
+const line = rule('#D6D7D9');
+// What a row is printed in: the web page's black by day, the night's ivory after dark.
+const black = look().night ? ink : '#1B1B1B';
 /** A link can open the page on one agency's question: ?ask=va_rating. Otherwise it starts on the first. */
 const linked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('ask');
 const first = PROGRAMS.find((p) => isFact(linked) && p.fact === linked) ?? PROGRAMS[0];
@@ -148,8 +150,8 @@ export default function Verifier() {
           <View style={{ borderWidth: 1, borderColor: line, borderRadius: 8, overflow: 'hidden' }}>
             {PROGRAMS.map((listed, i) => (
               <Tap key={listed.purpose} accessibilityRole="button" accessibilityLabel={`${listed.purpose}. ${listed.asked}`} onPress={() => choose(listed)}
-                style={{ paddingHorizontal: 16, paddingVertical: short ? 9 : 12, borderTopWidth: i ? 1 : 0, borderColor: line, backgroundColor: listed === program ? '#EFF6FB' : '#FFFFFF' }}>
-                <Txt style={type(16, 21, 700, '#1B1B1B')}>{listed.asked}</Txt>
+                style={{ paddingHorizontal: 16, paddingVertical: short ? 9 : 12, borderTopWidth: i ? 1 : 0, borderColor: line, backgroundColor: listed === program ? (look().night ? look().wash : '#EFF6FB') : look().night ? 'transparent' : '#FFFFFF' }}>
+                <Txt style={type(16, 21, 700, black)}>{listed.asked}</Txt>
                 <Txt style={type(14, 19, 400, gray)}>{`${listed.purpose} · from ${listed.source}`}</Txt>
               </Tap>
             ))}
@@ -166,7 +168,7 @@ export default function Verifier() {
       <View style={frameStyle}>
         <Title>{title}</Title>
         <View style={{ gap: 2 }}>
-          <Txt style={type(17, 23, 700, '#1B1B1B')}>{purpose}</Txt>
+          <Txt style={type(17, 23, 700, black)}>{purpose}</Txt>
           <Body>{`${program.asked} The answer is yes or no.${SOURCES[program.fact].never}`}</Body>
         </View>
         <View style={{ alignItems: 'center', gap: 8, borderWidth: 1, borderColor: line, borderRadius: 8, paddingVertical: short ? 10 : 16 }}>

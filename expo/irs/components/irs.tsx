@@ -11,7 +11,7 @@ import { AmericaTile, Flag } from '../../src/components/america/mark';
 import { PrintedMark } from '../../src/components/marks';
 import { Tap } from '../../src/components/motion';
 import { Icon, Txt } from '../../src/components/ui';
-import { ink, linkTarget, Page } from '../../src/components/portal/page';
+import { ink, linkTarget, Page } from '../../src/components/portal/daylight';
 
 const navy = '#002D62';
 const blue = '#00599C';

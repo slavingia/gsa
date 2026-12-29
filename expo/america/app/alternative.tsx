@@ -13,7 +13,7 @@ import { useAnswers, type Source } from '../../src/components/checks';
 import { ChipField } from '../../src/components/chip-field';
 import { StepMark } from '../../src/components/controls';
 import { Mark, Portrait } from '../../src/components/marks';
-import { Action, Body, Close, gray, ink, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, Close, gray, ink, Masthead, Page, rule, Title } from '../../src/components/portal/page';
 import { useSenderWords } from '../../src/components/portal/sender';
 import { IconTile, Row, Status, Txt } from '../../src/components/ui';
 import { feel } from '../../src/feel';
@@ -82,7 +82,7 @@ function RealPassport() {
           <>
             <Title>Passport chip</Title>
             <Body>Type three things from the photo page. They are the key to the chip. Then hold the top of the phone to the photo page or the back cover.</Body>
-            <View style={{ borderColor: '#C6CBD2', borderWidth: 1, borderRadius: 10 }}>
+            <View style={{ borderColor: rule('#C6CBD2'), borderWidth: 1, borderRadius: 10 }}>
               <ChipField first label="Passport number" hint="As printed" value={number} onChange={setNumber} />
               <ChipField label="Date of birth" hint="YYMMDD" value={born} onChange={setBorn} numeric />
               <ChipField label="Date of expiry" hint="YYMMDD" value={expires} onChange={setExpires} numeric />
@@ -125,7 +125,7 @@ function Outcome({ proof, again }: { proof: Proofing; again: () => void }) {
     <>
       <View accessibilityLiveRegion="polite"><Title>{done ? 'Identity verified' : shown ? 'Not verified' : 'Checking your passport'}</Title></View>
       <Body>{done ? leaving : shown ? 'This read is not enough to verify you. Nothing was shared.' : 'The chip was read. Checking what its country signed.'}</Body>
-      <View style={{ borderColor: '#C6CBD2', borderWidth: 1, borderRadius: 10 }}>
+      <View style={{ borderColor: rule('#C6CBD2'), borderWidth: 1, borderRadius: 10 }}>
         <View accessibilityLiveRegion="polite">
           {rows.map((row, i) => (
             <Row
@@ -175,7 +175,7 @@ function Check({ method }: { method: Method }) {
             <Txt style={type(15, 20, 400, gray)}>{option.title}</Txt>
           </View>
         </View>
-        <View style={{ borderColor: '#C6CBD2', borderWidth: 1, borderRadius: 10 }}>
+        <View style={{ borderColor: rule('#C6CBD2'), borderWidth: 1, borderRadius: 10 }}>
           <View accessibilityLiveRegion="polite">
             {sources.slice(0, started ? sources.length : option.checks.length).map((check, i) => (
               <Row

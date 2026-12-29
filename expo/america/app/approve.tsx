@@ -7,7 +7,7 @@ import { Platform, View } from 'react-native';
 import { SCHEMES } from '../../src/apps/phone';
 import { FaceCheck } from '../../src/components/face-check';
 import { Mark } from '../../src/components/marks';
-import { Action, Body, Close, gray, green, ink, Link, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, Close, gray, green, ink, Link, Masthead, Page, rule, Title } from '../../src/components/portal/page';
 import { Icon, Txt, type IconName } from '../../src/components/ui';
 import { feel } from '../../src/feel';
 import { useShort } from '../../src/frame';
@@ -110,7 +110,7 @@ export default function Approve() {
               <Body>It is on the computer’s screen, under “Check your phone”.</Body>
             </View>
             {found ? <DeskCamera key={looks} starts={CODE} height={short ? 220 : 260} onRead={(text) => { const secret = secretIn(text, waiting.id); if (secret) answerElsewhere(waiting.id, secret); else setFound(false); }} onNothing={() => setFound(false)} /> : (
-              <View style={{ paddingHorizontal: 16, paddingVertical: 15, gap: 4, borderRadius: 7, borderWidth: 1, borderColor: '#C6CBD2' }}>
+              <View style={{ paddingHorizontal: 16, paddingVertical: 15, gap: 4, borderRadius: 7, borderWidth: 1, borderColor: rule('#C6CBD2') }}>
                 <Txt style={type(17, 23, 700, ink)}>No code for this sign-in in view</Txt>
                 <Txt style={type(15, 21, 400, gray)}>The computer shows it under “Check your phone” until the request runs out.</Txt>
               </View>
@@ -127,7 +127,7 @@ export default function Approve() {
               <Title center>Is this you signing in?</Title>
               <Body center>{`Someone is using Login with America to sign in to ${site.name} as you.`}</Body>
             </View>
-            <View style={{ paddingHorizontal: 16, paddingVertical: 15, gap: 7, borderRadius: 7, borderWidth: 1, borderColor: '#C6CBD2' }}>
+            <View style={{ paddingHorizontal: 16, paddingVertical: 15, gap: 7, borderRadius: 7, borderWidth: 1, borderColor: rule('#C6CBD2') }}>
               <Txt style={type(17, 23, 700, ink)}>{site.account}</Txt>
               <Fact icon="computer">{waiting.browser}</Fact>
               <Fact icon="pin">{`Near ${waiting.near}`}</Fact>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { type } from '../theme';
-import { Action, gray, ink } from './portal/page';
+import { Action, gray, ink } from './portal/daylight';
 import { Txt } from './ui';
 
 type ClipSheetProps = { mark: ReactNode; name: string; does: string; note: string; open: () => void; cancel: () => void };

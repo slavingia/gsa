@@ -73,6 +73,12 @@ const NIGHT: Look = {
   faint: '#7F89A6',
 };
 
+/**
+ * America by day, whatever the hour. A page that stands in for someone else’s (an agency’s app, a state’s website)
+ * keeps its daylight at night, and asks this for its paper. Every other app has one look, and gets it.
+ */
+export const daylight = (): Look => (look().paper ? PAPER : look());
+
 // The inks the shared screens print in. At night the blue, the green and the red are light enough to read on a dark
 // sheet, and `seal` and `pass` are the blue and the green that still carry a white mark.
 const BY_DAY = { blue: NAVY, ink: '#0D1424', ink2: '#5A6170', body: '#3A4354', hair: 'rgba(13,20,36,0.09)', seal: NAVY, pass: '#126D3E' };

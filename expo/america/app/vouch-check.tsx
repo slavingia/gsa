@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { StepMark } from '../../src/components/controls';
 import { Mark } from '../../src/components/marks';
-import { Action, Body, Close, ink, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, Close, ink, Masthead, Page, rule, Title } from '../../src/components/portal/page';
 import { Icon, Txt } from '../../src/components/ui';
 import { feel, timeline } from '../../src/feel';
 import { useShort } from '../../src/frame';
@@ -82,7 +82,7 @@ function Check() {
         <View style={{ borderRadius: 70, backgroundColor: done ? '#E2F2E7' : '#E9F1F8', alignItems: 'center', justifyContent: 'center', width: short ? 96 : 113, height: short ? 96 : 113 }}>
           {done ? <Icon name="check" size={short ? 54 : 65} sw={2.4} color="#216E46" /> : <Mark name="accounts" size={short ? 52 : 62} />}
         </View>
-        <View accessibilityLiveRegion="polite" style={{ width: '100%', borderColor: '#C5CFD5', borderWidth: 1, padding: 16, borderRadius: 6, gap: 13 }}>
+        <View accessibilityLiveRegion="polite" style={{ width: '100%', borderColor: rule('#C5CFD5'), borderWidth: 1, padding: 16, borderRadius: 6, gap: 13 }}>
           {steps.map(([label, state]) => (
             <View key={label} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
               <StepMark state={state} /><Txt style={type(16, 21, 500, ink)}>{label}</Txt>
