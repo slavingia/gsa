@@ -288,13 +288,6 @@
    "title": "Scanned an office’s poster"
   },
   {
-   "id": "need-clip",
-   "app": "america",
-   "person": "rosa",
-   "verified": true,
-   "title": "Scanned a poster with no apps installed"
-  },
-  {
    "id": "need-jordan",
    "app": "america",
    "person": "jordan",
@@ -364,6 +357,7 @@
   "jordan": "first",
   "login": "first",
   "messages": "notices",
-  "approve": "computer"
+  "approve": "computer",
+  "need-clip": "need"
  }
 }

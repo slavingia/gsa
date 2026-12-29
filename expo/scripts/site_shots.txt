@@ -13,25 +13,25 @@ start=home; Where is my refund?; w2200; >america-ask; Ask the IRS; w2500; >ask-i
 start=income; >america-asks; Open IRS app; w2500; >irs-answers
 start=verified; app:irs; Login with America; w3500; ^Dismiss notification; w600; Turn on; w1500; >irs-reaches; !An update about your refund; w3100; >irs-message
 
-# A sign-in on a computer. Its clip and the clip's first frame are filmed apart from this.
+# A sign-in on a computer. Its recording and the recording's first frame are filmed apart from this.
 start=computer; ^Login with America; w1200; ^Approve on my phone; w1500; >computer-code; !Is this you signing in; w2800; >computer-ask; Yes, scan the code on its screen ~150; >computer-scan
 start=computer; ^Login with America; w1200; ^Approve on my phone; w1500; !Is this you signing in; w2800; Yes, scan the code on its screen; w3500; ^Pick up the phone; w900; Done; w1200; Profile; w900; Activity; w1200; >computer-activity
 
 # Verifying the first time, signing in after that, and the hand-off between the two apps
-start=first; >start; Login with America; w1200; >clip; !Open; w2500; >login; Continue; w1200; >utah-consent; Share with America; w4000; >proof-checking
+start=first; >start; Login with America; w3000; >login; Continue; w1200; >utah-consent; Share with America; w4000; >proof-checking
 start=verified; app:irs; Login with America; w300; >signin-faceid; w3000; >alert; ^Dismiss notification; w900; >home
 start=verified; app:irs; Login with America; w3500; !Was this you; w1500; >review-signin; No, sign them out; w1500; >reported
 
 # Other IDs, and no Social Security number
-start=casey; Login with America; w1200; !Open; w2500; >casey-login; ID card; w900; >ways
-start=casey; Login with America; w1200; !Open; w2500; No SSN; w900; >agency
-start=ana; Login with America; w1200; !Open; w2500; No SSN; w900; >itin; Agree and start; w6500; >itinchip; Check with the IRS; w7000; >itincheck; Finish verifying; w3000; >itindone
+start=casey; Login with America; w3000; >casey-login; ID card; w900; >ways
+start=casey; Login with America; w3000; No SSN; w900; >agency
+start=ana; Login with America; w3000; No SSN; w900; >itin; Agree and start; w6500; >itinchip; Check with the IRS; w7000; >itincheck; Finish verifying; w3000; >itindone
 
 # A Trump Account that is already claimed
 start=trump; >trump-accounts; Add to America; w1500; >trump-offer; Agree and verify; w1500; >trump-check; w4500; >trump-done
 start=trump; Add to America; w1500; Agree and verify; w6000; Open America; w6000; tab:Wallet; w900; Mia’s Trump Account; w1200; >trump-family
 start=trump; Add to America; w1500; Agree and verify; w6000; Open America; w6000; Profile; w900; Activity; w1200; >trump-activity
-start=trump; Add to America; w1500; Agree and verify; w6000; IRS; w3000; Login with America; w1200; !Open; w4500; >trump-irs
+start=trump; Add to America; w1500; Agree and verify; w6000; IRS; w3000; Login with America; w5000; >trump-irs
 
 # Reading a real passport chip
 start=home; Profile; w900; Read a passport chip; w1500; Read the sample passport; w5000; scroll:300; >reader-chip; scroll:1100; >reader-chip-verdict

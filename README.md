@@ -16,15 +16,15 @@ Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-s
 
 ## A poster that says what to bring
 
-Open [the office’s poster link](https://slavingia.github.io/gsa/prototype/?start=need-clip) as a phone with none of the apps, or [with the apps installed](https://slavingia.github.io/gsa/prototype/?start=need).
+Open [the office’s poster link](https://slavingia.github.io/gsa/prototype/?start=need).
 
 1. The office prints one small QR code per program. It is a plain link, 66 characters at most, that names the program and the facts it checks. It holds nothing about anyone.
 2. If every fact comes from one agency with its own app, that app makes the proof. If they span agencies, America keeps a checklist.
 3. For each agency America opens that agency’s own app. The person approves once there, the app returns signed facts, and America verifies them and moves on.
-4. Without the apps, the same links open App Clips on iPhone. Android has no equivalent since Google ended Play Instant, so asking through a Login.gov sign-in stays on every row.
+4. For someone without an agency’s app, asking through Login with America stays on every row.
 5. Ready leads to the same one code or link, checked by the same web page.
 
-The agency apps and clips are stand-ins drawn in a browser. No App Clip was compiled or run on a device, and whether a clip may return to another vendor’s app is not confirmed. See [docs/app-clips](docs/app-clips/README.md). The link, the request and return an agency’s app must implement, and test vectors are in [expo/VERIFY.md](expo/VERIFY.md#for-an-agency-app). The link is not signed, and the notes say why.
+The agency apps are stand-ins drawn in a browser. The link, the request and return an agency’s app must implement, and test vectors are in [expo/VERIFY.md](expo/VERIFY.md#for-an-agency-app). The link is not signed, and the notes say why.
 
 ## Your proofs
 
@@ -85,8 +85,6 @@ python3 -m http.server 8000 --directory ../prototype      # the phone, at http:/
 America has four tabs: Home, Wallet, Benefits and Inbox. Home is a greeting, the one thing that needs you, your chats and a line to ask anything. Answers come from a short list on the phone (`expo/src/ask/answers.ts`), and no model is behind it. One answer is not America’s to give: asked where a refund is, it says it cannot see into an IRS account and offers to ask the IRS. The phone switches to the IRS stand-in, which names what America would get and asks you to allow it with a look, and the answer comes back to the chat. A no shares nothing. It is the shape of an OAuth consent between two apps on one phone, acted in a browser, and the IRS has not been asked about it. Forms and Records have no tab and open from an answer. Activity, notifications and settings are behind the person button on Home. Home’s sky follows the sun, worked out from the phone’s clock and time zone alone, and the app is dark from sunset to sunrise. Behind flags, a few faint things cross that sky once the sun is down. At dusk a rocket goes up far away, a small light with a trail that fades ([`?start=sky&hour=dusk`](https://slavingia.github.io/gsa/prototype/?start=sky&hour=dusk)). After dark a line of satellites climbs across now and then, and once in a while a shooting star falls ([`?start=sky&hour=22`](https://slavingia.github.io/gsa/prototype/?start=sky&hour=22)). Nothing in that sky carries a name or a mark. Pages that stand in for someone else’s (an agency’s app, Utah’s website, an office’s desk) keep their own daylight at night, as the IRS stand-in does. `?hour=22` in the address shows any hour.
 
 They are separate projects in one npm workspace, with their own name, icon, bundle identifier and routes. Nothing is held in common while they run. In the browser each runs in its own frame, and the phone page passes a link from one to another the way iOS would, with the way back in the corner. Which app may ask for what is in each app’s `links.ts`. On a phone those links would be universal links between installed apps; that part has never been built or run on a device.
-
-The first time an app asks for Login with America, the phone offers America as an **App Clip**. It is drawn, not built. [What a clip can and can’t do](docs/app-clips/README.md), which includes that a clip cannot use Face ID.
 
 ### On a phone or simulator
 
@@ -154,7 +152,6 @@ Opened plain, the prototype shows the phone’s home screen: two apps and six th
 | Casey Morgan | A caseworker’s web page | [`desk`](https://slavingia.github.io/gsa/prototype/?start=desk) | A web page that checks a prepared proof |
 | Rosa Delgado | Getting ready for a benefits appointment | [`ready`](https://slavingia.github.io/gsa/prototype/?start=ready) | Your proofs, with only Login.gov’s facts held |
 | Rosa Delgado | Scanned an office’s poster | [`need`](https://slavingia.github.io/gsa/prototype/?start=need) | What to bring, with the IRS and SSA stand-in apps installed |
-| Rosa Delgado | Scanned a poster with no apps installed | [`need-clip`](https://slavingia.github.io/gsa/prototype/?start=need-clip) | What to bring, with App Clip stand-ins |
 | Jordan Rivera | Scanned a poster, and the answer is no | [`need-jordan`](https://slavingia.github.io/gsa/prototype/?start=need-jordan) | What to bring; the checked facts don’t meet it |
 | Casey Morgan | Scanned a poster, and an agency has no record | [`need-casey`](https://slavingia.github.io/gsa/prototype/?start=need-casey) | What to bring |
 | Rosa Delgado | Proofs already collected | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) | America: Home |
@@ -174,7 +171,7 @@ Some of these ideas are behind a flag, so the apps stay simple until you ask for
 | `computerSignIn` | Approve a sign-in on a computer from the phone, by reading a code off its screen | `computer` |
 | `federalCards` | Cards made from a PIV card or a CAC | `piv`, `piv-reader`, `piv-revoked`, `cac` |
 | `verifySomeone` | Ask and answer yes-or-no questions | `ask`, `ask-senior`, `ask-property`, `ask-phone`, `answer`, `answer-no`, `rosa-verified` |
-| `yourProofs` | Collect proofs, and read an office’s poster | `ready`, `need`, `need-clip`, `need-jordan`, `need-casey`, `desk`, `rosa-verified` |
+| `yourProofs` | Collect proofs, and read an office’s poster | `ready`, `need`, `need-jordan`, `need-casey`, `desk`, `rosa-verified` |
 | `sealedFacts` | Prove a limit without sharing the figure | `sealed`, `sealed-over`, `sealed-va`, `sealed-medicare`, `sealed-utah`, `sealed-ssa`, `checker` |
 | `returnAlert` | Say whether a tax return filed in your name is yours, before the IRS acts on it. The preparer’s request stops asking for an IP PIN | `return`, `return-stolen` |
 | `americaFont` | America’s titles and figures in a serif like America.gov’s. Off, America prints in the phone’s own font | `serif` |
@@ -186,7 +183,7 @@ Two of them answer the same question in different ways. `sealedFacts` uses a cur
 
 The plain **Login** app has its own flags in `expo/src/flags.ts`. The Amazon Rekognition face check there is for testing, and stays off unless a build sets `EXPO_PUBLIC_LOGIN_FACE_LIVENESS=rekognition`.
 
-The Pages links show these starts once this branch is published. **Login with America**, in the IRS stand-in, opens America. The first time it comes as a card for an App Clip and checks an ID. After that the phone checks your face and hands you back. The face check is acted: it reads nothing.
+The Pages links show these starts once this branch is published. **Login with America**, in the IRS stand-in, opens America. The first time America checks an ID. After that the phone checks your face and hands you back. The face check is acted: it reads nothing.
 
 Utah’s [State-Endorsed Digital Identity program](https://sedi.utah.gov/what-is-sedi/) is law, but [Utah had not issued one to residents](https://sedi.utah.gov/faq/) when this was written, and [the mobile driver license program ends January 1, 2027](https://dld.utah.gov/utah-mdl/). The sign-in imagines a resident who holds one. Utah has not chosen a credential format. The prototype models an ISO mobile document. The Utah, IRS, TSA and CBP interactions here are proposals. [See the sources and the assumptions behind the screens](.github/pr/verify/SOURCES.md).
 
@@ -333,7 +330,7 @@ The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there an
 
 Open [`/prototype/`](https://slavingia.github.io/gsa/prototype/). Keep the same tab open so it remembers the first sign-in. The IRS app is a stand-in. The people, street addresses, records and account numbers are invented, and nothing is typed. On a wide screen, **See both apps at once** puts them side by side.
 
-1. **Sign in to the IRS with Login with America.** Pick **Login with America at the IRS**. Press **Login with America**. A card offers America as an App Clip. Open it. The app says **ID found in your wallet**. Press **Continue**. The phone’s wallet asks to share four fields; **See the data fields** lists them. Press **Share with America**. The browser checks a signature made with a test key, and you’re back at the IRS. **Verify another way** is there the whole time, and so is a button for each other way to verify.
+1. **Sign in to the IRS with Login with America.** Pick **Login with America at the IRS**. Press **Login with America**. America opens. The app says **ID found in your wallet**. Press **Continue**. The phone’s wallet asks to share four fields; **See the data fields** lists them. Press **Share with America**. The browser checks a signature made with a test key, and you’re back at the IRS. **Verify another way** is there the whole time, and so is a button for each other way to verify.
 2. **Sign in again.** Press **Sign out**, then **Login with America**. This time it’s one look at the phone. Tap the alert from America, “Was this you?”, and choose **No, sign them out**. The IRS session ends.
 3. **Open America itself.** Press the bar at the bottom for the home screen and open **America**. It is the app that just checked your ID, so there is nothing more to prove. Tap **Where is my refund?** under the greeting. The answer comes with the screen that does it.
 4. **Let America ask the IRS.** On the home screen pick **America asks the IRS**. A pool wants to know if income was under $55,000. **Open IRS app** goes to the IRS, which shows the answer and asks before it sends it. America gets the no, and never the amount.

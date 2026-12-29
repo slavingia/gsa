@@ -29,7 +29,7 @@ export default function Income() {
   };
   const rows = [['Under $55,000 in 2025?', under ? 'Yes' : 'No'], ['Return type', joint ? 'Joint' : 'Single']];
   return (
-    <Page title="Income question" header={<Header agency="irs" clip={false} />}>
+    <Page title="Income question" header={<Header agency="irs" />}>
       {face ? <Approval onPassed={() => { setFace(false); back(signIncome(nonce!, under, joint ? 'joint' : 'single')); }} onCancel={() => setFace(false)} /> : null}
       <View style={{ padding: 20, gap: 14 }}>
         <Title>Send this answer to America?</Title>

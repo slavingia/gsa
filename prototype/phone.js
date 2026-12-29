@@ -1,5 +1,5 @@
 // A page that stands in for the phone. Each app is a separate build in its own frame, and all of them keep running.
-// What a phone does between apps happens here: opening a link, the App Clip card, a banner, the way back.
+// What a phone does between apps happens here: opening a link, a banner, the way back.
 // The apps' side of it is src/apps/phone.ts. One start puts a computer on the desk beside the phone: computer.js.
 import { Computer } from './computer.js';
 
@@ -29,7 +29,6 @@ let query = '';
 let hash = '';
 let front = null;
 let from = null;
-let installed = false;
 let lowering;
 const root = document.documentElement;
 const small = matchMedia('(max-width: 979px)');
@@ -74,12 +73,6 @@ function desk(search) {
   $('all').ariaPressed = 'false';
   $('all').textContent = 'See both apps at once';
   computer.begin(start.computer);
-}
-
-/** Whether America has been on this phone before. If not, the first sign-in from another app offers its App Clip. */
-function knows(search) {
-  const asked = new URLSearchParams(search);
-  return asked.has('start') ? !!named(asked.get('start'))?.verified : asked.has('person') ? asked.has('proof') : asked.has('need') || asked.has('authorization');
 }
 
 function load(app, linked) {
@@ -133,27 +126,11 @@ function show(app, sender = null, focus = true) {
 
 /** Opens an app, with a link if there is one. The way back is offered to whoever opened it, until they are returned to. */
 function open(app, link, sender) {
-  if (app === 'america' && link?.path === 'sign-in' && !installed) return offerClip(sender, () => { installed = true; open(app, link, sender); });
-  // America opened for any other reason is the app itself, so it is on this phone and nothing offers its clip after that.
-  if (app === 'america') installed = true;
   load(app, !!link);
   // The new app is placed off screen first, so it has somewhere to slide in from.
   void running[app].box.offsetWidth;
   if (link) deliver(app, link, sender);
   show(app, sender && sender !== app && from !== app ? sender : null);
-}
-
-function offerClip(sender, go) {
-  const clip = $('clip');
-  const shut = () => { clip.hidden = true; clip.replaceChildren(); };
-  const yes = make('button', { className: 'go', type: 'button', textContent: 'Open', onclick() { shut(); go(); } });
-  clip.replaceChildren(make('div', { role: 'dialog', tabIndex: -1, ariaModal: 'true', ariaLabel: 'America App Clip' },
-    make('header', {}, icon('america'), make('div', {}, make('h2', { textContent: 'America' }), make('p', { textContent: `Check your ID once for ${sender === 'irs' ? 'the IRS' : NAMES[sender] ?? 'this app'}` }))),
-    yes,
-    make('button', { className: 'no', type: 'button', textContent: 'Not now', onclick() { shut(); running[sender]?.frame.focus(); } }),
-    make('footer', { textContent: 'App Clip · Part of the America app, nothing to install' })));
-  clip.hidden = false;
-  clip.firstElementChild.focus({ preventScroll: true });
 }
 
 /** A notification over whichever app is open. A second one sits under the first, so neither is lost to the other. Opening one clears them all. */
@@ -186,7 +163,6 @@ function drop(keep) {
 function begin(search, app, link, focus = true) {
   drop(null);
   query = search;
-  installed = knows(search);
   front = null;
   from = null;
   desk(search);
@@ -225,7 +201,6 @@ addEventListener('message', ({ source, origin, data }) => {
     drop(app);
     query = data.query;
     hash = '';
-    installed = knows(query);
     desk(query);
     if (document.documentElement.classList.contains('every')) loadEvery();
     show(app);
