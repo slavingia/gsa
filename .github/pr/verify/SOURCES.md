@@ -143,28 +143,12 @@ Checked December 19, 2026, by reading the pages linked here. The catalog of fact
 - That an agency would sign a yes-or-no fact for a wallet, the terms shown (three months for SSA, one month for DoD, one year for VA), and the codes, link and checker page.
 - Citizenship or residency, which both parks passes require, is not checked.
 
-## A poster link, agency apps and App Clips
-
-Read December 19, 2026. The full table, with each quotation and its effect on the design, is in [docs/app-clips](../../../docs/app-clips/README.md).
-
-**Read on the page**
-
-- Apple, [Configuring App Clip experiences](https://developer.apple.com/documentation/appclip/configuring-the-launch-experience-of-your-app-clip): a clip opens from a QR code and, on iOS 17 and later, from a link in another app; that works for a default experience and not for an advanced one; once the full app is installed it takes every invocation.
-- Apple, [Choosing the right functionality for your App Clip](https://developer.apple.com/documentation/appclip/choosing-the-right-functionality-for-your-app-clip): size limits, no background activity, no custom URL schemes, sign-in through `ASWebAuthenticationSession`, and “App Clips can’t share data with any other app except its corresponding full app.”
-- Apple, [Sharing data between your App Clip and your full app](https://developer.apple.com/documentation/appclip/sharing-data-between-your-app-clip-and-your-full-app): keychain items a clip stores reach its full app from iOS 15.4.
-- Apple, [Responding to invocations](https://developer.apple.com/documentation/appclip/responding-to-invocations) and [Associating your App Clip with your website](https://developer.apple.com/documentation/appclip/associating-your-app-clip-with-your-website).
-- Google, [Google Play Instant](https://developer.android.com/topic/google-play-instant): “Starting December 2025, Instant Apps cannot be published through Google Play, and all Google Play services Instant APIs will no longer work.”
-
-**Not confirmed**
-
-- That a clip may open another app’s universal link, that one clip can open another, that a link’s fragment reaches the app, how long a clip’s data is kept, and that Face ID works in a clip. None of the pages read says.
-- The size table’s last row read “iOS 27.3 and later, 25 MB” on the day it was read. It is recorded as served.
-- Whether Google’s shutdown took effect on the date announced. Only the notice was read.
+## A poster link and agency apps
 
 **Invented or assumed**
 
 - Harlow County energy help is an invented program, so that one code needs two agencies.
-- That the IRS, VA or SSA has an app that would answer another app, sign facts or ship an App Clip. The IRS, VA and SSA screens are stand-ins.
+- That the IRS, VA or SSA has an app that would answer another app, sign facts. The IRS, VA and SSA screens are stand-ins.
 - That an office would print such a code. The link is not signed because no registry of office keys exists.
 
 ## Unlimited shows and attested dates
@@ -239,7 +223,6 @@ Checked December 24, 2026 through search results only. irs.gov, taxpayeradvocate
 
 ## Login, America and the IRS on one phone
 
-- **App Clips.** [Choosing the right functionality](https://developer.apple.com/documentation/appclip/choosing-the-right-functionality-for-your-app-clip) says “App Clips can’t use Face ID because the NSFaceIDUsageDescription entitlement isn’t available to them.” The [design guidelines](https://developer.apple.com/design/human-interface-guidelines/app-clips) say a clip is removed after a period of inactivity, may send notifications for up to eight hours after launch without further permission, and has a card with a title, a subtitle and Open. Read December 28, 2026. What that means for each part of Login is in [docs/app-clips](../../../docs/app-clips/README.md). The card in the prototype is drawn from the guidelines. No clip was built.
 - **VA Form 10-10EZ**, [Application for Health Benefits](https://www.va.gov/find-forms/about-form-10-10ez/), is a real form. The prototype shows a few of its fields. Which office could fill in which field, and VA answering in America, are assumptions.
 - **Assumed.** An app called America does not exist here outside this concept, and nobody at GSA was asked. That the IRS would answer America, send it notices, or let a person choose a refund account there is a proposal. Login passing America a verified name, birth date and identifier follows what Login.gov can already share with an agency’s service.
 

@@ -223,7 +223,7 @@ The stand-ins for the IRS, VA and SSA apps are one component ([`agency.tsx`](src
 
 **Another app in place of a stand-in.** A browser harness setting gives an agency app’s address: `?irs-app=<address>`, `?va-app=` or `?ssa-app=` ([`apps.ts`](src/verifier/apps.ts)), an `https` address or one on this computer, kept for the tab. With it, “Open the IRS app” leaves this page for `<address>?ask=…` with this page as the return address, and a poster for a program only that agency answers points at `<address>?need=…`. Before it leaves, the page saves the open request and the wallet in the tab’s session storage. When `#back=` arrives it restores them, checks the return as below, takes the fragment out of the address and shows the checklist. A `#back=` with no saved request is ignored. Nothing about the other app is in this repo: only its address.
 
-**Without the apps.** Installing three or four apps to apply for one benefit is real friction. On iPhone the answer drawn here is an App Clip: the same link opens the full app when it is installed and a small part of it when it is not. The clip does one job: sign in, show what will be sent, take one approval, return. The first scan of a poster by someone without America opens a clip of America that shows the checklist. A clip was never compiled or invoked on a device for this draft. See [docs/app-clips](../docs/app-clips/README.md) for what Apple’s documentation says, what it does not say and the configuration a build would need. Android has no equivalent today: Google ended Google Play Instant in December 2025. So “Ask through Login with America instead”, the way Your proofs already works, stays on every row. It is the route on Android, on iOS before 17, and wherever a clip will not open.
+**Without an agency’s app.** Installing three or four apps to apply for one benefit is real friction. So “Ask through Login with America instead”, the way Your proofs already works, stays on every row.
 
 **Beside the sealed draft ([#61](https://github.com/slavingia/gsa/pull/61)).** There the IRS app seals a figure, Login with America attests to the seal without seeing it, and a batch of eight one-use seals keeps presentations from linking until they run out. Here the agency’s app signs each fact once with BBS, so the agency needs a key, and one signature gives unlimited presentations that do not link. What #61 should take from this: the batch of eight becomes unnecessary if its attestation is a BBS signature over the seal, and an attested day inside the proof replaces a count of uses. What it would give up is P-256. The request and return below only carry bytes between two apps; a merged branch could carry sealed, attested facts in the same envelope.
 
@@ -307,21 +307,9 @@ https://apps.example/irs/?ask=AQGkwCdx0n9tFGD-K8afbfSB6NMxjmUgI7wEAwQFBypodHRwcz
 
 The return with status `00` is 456 bytes (20 + 4 × 89 + 80), a 656-character link. It begins `020100a4c02771d27f6d1460fe2bc69f6df48104`: version, agency, status, the nonce, then the count `04`. Declined is 19 bytes. Refused and no record are 99 bytes. The file has each in full with the nonce it answers, the values, the attested day and the day to check on, the generators, eight `need=` texts a reader must refuse, and a prepared proof with the time to check it at. The script draws a fresh nonce each time it runs, so the file, not this page, is the reference.
 
-### 5. App Clips
-
-One link shape serves the full app and a clip, because Apple hands the same invocation URL to whichever is present.
-
-- Register the request path under the app’s **default** App Clip experience with an associated website. Apple’s table says a link opened from another app works for that kind and not for an advanced experience, and that it carries URL parameters.
-- Keep everything in the query (`?ask=`) and the fragment (`#back=`). A clip cannot register a custom URL scheme, so there is no `agency://` form.
-- The clip must be able to handle the bare path with no parameters.
-- A clip keeps no session for later. It signs the person in, answers once and returns.
-- The full app must do everything the clip does, because once installed it takes every invocation.
-
-Not confirmed from Apple’s pages: that a clip may open another app’s universal link to return; that the fragment reaches the receiving app; and that a clip of America left for an agency clip is resumed with its state. A clip of America must save the open request before it leaves.
-
 ## What’s acted and what leaks
 
-After loading, tabs on one origin work with no further requests. **Browser harness** passes [canvas pixels over BroadcastChannel](src/verifier/channel.ts) to the QR decoder in place of a camera. Camera and Face ID are acted. Moving between America, an agency app and an App Clip is acted too: they are screens of one web app, and the request and return travel through its memory in the byte formats above, not through links between installed apps. The one exception is the harness setting above, where the request and the return are real links between two web pages on different origins. The [phone path](src/verifier/optics.tsx) uses Expo Camera and local biometrics. It has not run on a device.
+After loading, tabs on one origin work with no further requests. **Browser harness** passes [canvas pixels over BroadcastChannel](src/verifier/channel.ts) to the QR decoder in place of a camera. Camera and Face ID are acted. Moving between America and an agency app is acted too: they are screens of one web app, and the request and return travel through its memory in the byte formats above, not through links between installed apps. The one exception is the harness setting above, where the request and the return are real links between two web pages on different origins. The [phone path](src/verifier/optics.tsx) uses Expo Camera and local biometrics. It has not run on a device.
 
 The sample request keys and agency keys are public, so anyone can play either part. A verified sample name establishes no affiliation. Presentations of one fact do not link to each other or to issuance. Code size, timing and the agencies named can leak. One line per asker and topic applies after any reply in a visit. Reloads, collusion, screenshots and coercion remain possible.
 

@@ -155,7 +155,6 @@ type State = {
   income: IncomeProof | null;
   incoming: { request: Request; choices?: boolean[] } | null;
   facts: AgencyId[];
-  apps: AgencyId[];
   received: Record<string, Attribute>;
   absent: AgencyId[];
   errand: Errand | null;
@@ -256,7 +255,6 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     income: null,
     incoming: null,
     facts: proof ? (chosen.person === personaId ? chosen.facts : undefined) ?? ['login', 'irs', 'va', 'ssa', 'dod'] : [],
-    apps: (chosen.person === personaId ? chosen.apps : undefined) ?? ['login', 'irs', 'va', 'ssa'],
     received: {},
     absent: [],
     errand: proof && (arrivedNeed || chosen.lands === '/need') && chosen.person === personaId ? { need: arrivedNeed ?? DEFAULT_NEED, ask: null, refused: null } : null,

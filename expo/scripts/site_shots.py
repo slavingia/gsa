@@ -20,7 +20,7 @@ in the afternoon. A whole address in its place opens that page instead of the ph
     tab:Wallet       a tab of the app, from a tab or from a screen under one
     @Label           press by accessible name
     =Answer          press what reads exactly that, where the words alone would match something else too
-    !Open            a button the phone itself draws: the App Clip card, a banner
+    !Open            a button the phone itself draws: a banner
     ^Label           something on the page around the phone
     app:irs          open an app from its icon
     home             the phone's home screen
@@ -199,7 +199,7 @@ def take(base, line, out, quiet=False):
                         bar = target.get_by_role("navigation", name="Sections").get_by_role("button", name=step[4:])
                         found = target.get_by_role("tab", name=step[4:]).or_(bar).locator("visible=true").last
                     elif step.startswith("!"):
-                        found = page.locator("#banners button, #clip button, [role=dialog] button").filter(has_text=step[1:]).first
+                        found = page.locator("#banners button, [role=dialog] button").filter(has_text=step[1:]).first
                     elif step.startswith("@"):
                         found = target.get_by_label(step[1:]).locator("visible=true").last
                     elif step.startswith("="):

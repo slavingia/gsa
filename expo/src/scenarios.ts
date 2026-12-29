@@ -6,7 +6,7 @@ import type { Feature } from './features';
 import type { AgencyId } from './verifier/facts';
 
 export type ScenarioId =
-  | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-clip' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
+  | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
 
 export type Scenario = {
   id: ScenarioId;
@@ -24,7 +24,6 @@ export type Scenario = {
   card?: 'reader' | 'revoked';
   facts?: AgencyId[];
   preset?: string;
-  apps?: AgencyId[];
   /** What this start turns on. Without it, a feature stays out of the wallet. */
   features?: Feature[];
   /** The app this start opens in, when it is not the IRS site. */
@@ -73,8 +72,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'ask-phone', app: 'america', person: 'casey', title: 'Check for a phone discount', about: 'One question about SSI, answered from Social Security.', verified: true, lands: '/verify-someone', preset: 'phone', features: ['verifySomeone'] },
   { id: 'rosa', app: 'america', person: 'rosa', title: 'A passport ID in the wallet', about: 'Not verified yet. The phone’s wallet holds an ID made from a passport.', verified: false },
   { id: 'ready', app: 'america', person: 'rosa', title: 'Getting ready for a benefits appointment', about: 'Collects proofs from three agencies and shows one code.', verified: true, lands: '/proofs', facts: ['login'], features: ['yourProofs'] },
-  { id: 'need', app: 'america', person: 'rosa', title: 'Scanned an office’s poster', about: 'A code says what a program needs. Two agency apps answer.', verified: true, lands: '/need', facts: ['login'], apps: ['login', 'irs', 'ssa'], features: ['yourProofs'] },
-  { id: 'need-clip', app: 'america', person: 'rosa', title: 'Scanned a poster with no apps installed', about: 'App Clips stand in for each agency’s app.', verified: true, lands: '/need', facts: ['login'], apps: [], features: ['yourProofs'] },
+  { id: 'need', app: 'america', person: 'rosa', title: 'Scanned an office’s poster', about: 'A code says what a program needs. Two agency apps answer.', verified: true, lands: '/need', facts: ['login'], features: ['yourProofs'] },
   { id: 'need-jordan', app: 'america', person: 'jordan', title: 'Scanned a poster, and the answer is no', about: 'The checked facts don’t meet it. The office still decides.', verified: true, lands: '/need', facts: ['login'], features: ['yourProofs'] },
   { id: 'need-casey', app: 'america', person: 'casey', title: 'Scanned a poster, and an agency has no record', about: 'The agency’s app says so. Paper still works.', verified: true, lands: '/need', facts: ['login'], features: ['yourProofs'] },
   { id: 'rosa-verified', app: 'america', person: 'rosa', title: 'Proofs already collected', about: 'Answers a question, or shows a code for a program.', verified: true, features: ['verifySomeone', 'yourProofs'] },
@@ -87,7 +85,7 @@ export const SCENARIOS: Scenario[] = [
 ];
 
 /** Older names for a start. `approve` was a sign-in answered by tapping one of three numbers, which the sign-in on a computer replaced. */
-export const ALIASES: Record<string, ScenarioId> = { utah: 'first', irs: 'first', jordan: 'first', login: 'first', messages: 'notices', approve: 'computer' };
+export const ALIASES: Record<string, ScenarioId> = { utah: 'first', irs: 'first', jordan: 'first', login: 'first', messages: 'notices', approve: 'computer', 'need-clip': 'need' };
 
 export function scenario(id: ScenarioId) {
   return SCENARIOS.find((s) => s.id === id) ?? SCENARIOS[0];
