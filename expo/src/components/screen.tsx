@@ -16,7 +16,7 @@ import type { Sfx } from '../feel';
 import { useFrame, useShort } from '../frame';
 import { headline, look, onPage } from '../look';
 import { useFeature, useWallet } from '../store';
-import { inks, type Hues } from '../sun';
+import { greetingSize, inks, type Hues } from '../sun';
 import { C, type } from '../theme';
 import { Sky, skyAt, Veil } from './america/sky';
 import { FocusRegion } from './focus';
@@ -199,8 +199,8 @@ export function Screen({ title, nav, backSound, right, tabs, hero, lead, after, 
   // page moves over it, and every colour of it takes the same ink, so the words read wherever they are.
   const sky = hero && l.paper ? hero.sky : null;
   // The greeting has no bar over it: its first line shares its row with the button at the top right, so it is
-  // sized to leave that button its room at the longest greeting.
-  const line = short ? 40 : 45;
+  // sized for the longest greeting to end well clear of that button (see greetingSize).
+  const line = greetingSize(frame.width, short) + 6;
   // The first thing under the name follows it closely: they are read together.
   const gap = short ? 8 : 4;
   const words = top + 26 + 6;
