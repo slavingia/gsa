@@ -309,6 +309,8 @@ npx expo prebuild -p ios
 npx expo run:ios --device --configuration Release
 ```
 
+A build signed by another Apple team takes its own bundle ID from `AMERICA_BUNDLE_ID` in `expo/america/.env.local`, which is not committed (`expo/america/app.config.js`). Without it, the bundle ID in `app.json` is used.
+
 On Android, `npx expo prebuild -p android` and `npx expo run:android --device --variant release`, on a phone with NFC switched on.
 
 - iOS finds a chip by the application identifiers in Info.plist, which `app.json` sets, and selects the passport application as it does. The reader selects the top of the card again before it looks for EF.CardAccess, or PACE would never be offered.
