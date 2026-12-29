@@ -4,8 +4,7 @@ import { View } from 'react-native';
 
 import { openApp } from '../../src/apps/phone';
 import { STATE } from '../../src/ask/irs';
-import { AmericaTile } from '../../src/components/america/mark';
-import { Mark } from '../../src/components/marks';
+import { Connection } from '../../src/components/connect';
 import { Tap } from '../../src/components/motion';
 import { Page } from '../../src/components/portal/page';
 import { Icon, Txt } from '../../src/components/ui';
@@ -51,15 +50,11 @@ export default function RefundStatus() {
     <Page title="America asks about your refund" header={<Header />}>
       {face ? <Approval onPassed={() => { setFace(false); back(refund); }} onCancel={() => setFace(false)} /> : null}
       <View style={{ flex: 1, paddingTop: short ? 16 : 28, paddingHorizontal: 22, paddingBottom: short ? 18 : 22, gap: short ? 10 : 16 }}>
-        <View accessible accessibilityRole="image" accessibilityLabel="America is asking the IRS" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <AmericaTile size={short ? 34 : 44} />
-          <View style={{ flexDirection: 'row', gap: 4 }}>
-            {[0, 1, 2].map((dot) => <View key={dot} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#9AA3AD' }} />)}
-          </View>
-          <Mark name="irs" size={short ? 34 : 44} />
+        <View style={{ marginTop: short ? 2 : 8, marginBottom: short ? 2 : 6 }}>
+          <Connection from="america" to="irs" size={short ? 56 : 72} label="America is asking the IRS" />
         </View>
-        <Txt accessibilityRole="header" aria-level={1} style={font(short ? 27 : 30, short ? 32 : 36, true)}>America wants to see your refund status</Txt>
-        <Txt style={font(short ? 17 : 18, short ? 23 : 24)}>{`${person.first}, you asked America where your refund is. We tell America only if you allow it here.`}</Txt>
+        <Txt accessibilityRole="header" aria-level={1} style={[font(short ? 27 : 30, short ? 32 : 36, true), { textAlign: 'center' }]}>America wants to see your refund status</Txt>
+        <Txt style={[font(short ? 17 : 18, short ? 23 : 24), { textAlign: 'center' }]}>{`${person.first}, you asked America where your refund is. We tell America only if you allow it here.`}</Txt>
         <View style={{ borderWidth: 1, borderColor: line, marginTop: 2 }}>
           <View accessibilityRole="list" accessibilityLabel="America will get" style={{ paddingHorizontal: 15, paddingVertical: short ? 11 : 14, gap: 5 }}>
             <Txt style={font(17, 22, true)}>America will get</Txt>

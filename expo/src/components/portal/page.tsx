@@ -5,12 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useShort } from '../../frame';
 import { daylight, look, NAVY, title as titled } from '../../look';
-import { useFeature, useSender } from '../../store';
+import { useFeature } from '../../store';
 import { type } from '../../theme';
 import { AmericaMark, beforeAmerica, ThenAmerica } from '../america/mark';
 import { FocusRegion } from '../focus';
 import { Waiting } from '../controls';
-import { Mark, PrintedMark } from '../marks';
 import { Tap, useArrival } from '../motion';
 import { Icon, Txt } from '../ui';
 
@@ -150,31 +149,17 @@ function kit(p: Palette) {
   }
 
   /**
-   * The top of one of America’s pages for checking who someone is and signing them in: the flag and the name, and
-   * beside them whoever sent the person here.
+   * The top of one of America’s own pages: the flag and the name, and a way out beside them. Whoever sent the person
+   * here is not drawn in it. A page where another app is asking shows the two apps’ icons with dots between them, big
+   * and in the middle (`Connection` in `../connect`), in place of a logo up here (Sahil, 2026-12-29).
    */
-  function Masthead({ right, partner = true }: { right?: ReactNode; partner?: boolean }) {
+  function Masthead({ right }: { right?: ReactNode }) {
     const short = useShort();
-    const sender = useSender();
     return (
       <View style={{ minHeight: short ? 56 : 68, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1, borderColor: p.edge }}>
         <View accessible accessibilityRole="image" accessibilityLabel="America">
           <AmericaMark size={21} ink={paper ? p.ink : undefined} />
         </View>
-        {partner && sender ? <>
-          <View style={{ height: 28, width: 1, backgroundColor: p.edge }} />
-          {sender === 'accounts' ? (
-            <View accessible accessibilityRole="image" accessibilityLabel="Trump Accounts" style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-              <Mark name="accounts" size={28} />
-              <Txt style={type(12, 14, 700, p.ink)}>{'Trump\nAccounts'}</Txt>
-            </View>
-          ) : sender !== 'irs' ? (
-            <View accessible accessibilityRole="image" accessibilityLabel={sender === 'va' ? 'VA' : 'Utah Workforce Services'} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-              <Mark name={sender === 'va' ? 'va' : 'dws'} size={28} />
-              <Txt style={type(12, 14, 700, p.ink)}>{sender === 'va' ? 'Veterans\nAffairs' : 'Workforce\nServices'}</Txt>
-            </View>
-          ) : <View accessible accessibilityRole="image" accessibilityLabel="IRS"><PrintedMark name="irsBlue" width={64} height={24} tint={p.dark ? '#FFFFFF' : undefined} /></View>}
-        </> : null}
         <View style={{ flex: 1 }} />
         {right}
       </View>

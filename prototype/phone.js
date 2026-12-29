@@ -5,11 +5,11 @@ import { Computer } from './computer.js';
 
 const NAMES = { america: 'America', irs: 'IRS', va: 'VA', utah: 'Utah DWS' };
 const FLOWS = [
-  { title: 'File for unemployment in Utah', about: 'One look. Then VA and IRS answers.', apps: ['utah', 'america'], query: 'start=claim' },
-  { title: 'Apply for Medicaid', about: 'A passport and a look. No SSN needed.', apps: ['utah', 'america'], query: 'start=medicaid' },
-  { title: 'Open America for the first time', about: 'A wallet ID or a passport, and you’re in.', apps: ['america'], query: 'start=america' },
+  { title: 'File for unemployment in Utah', about: 'A Utah ID, then VA and IRS answers.', apps: ['utah', 'america'], query: 'start=claim' },
+  { title: 'Apply for Medicaid', about: 'A passport and a selfie. No SSN.', apps: ['utah', 'america'], query: 'start=medicaid' },
+  { title: 'Open America for the first time', about: 'Verify with a wallet ID or a passport.', apps: ['america'], query: 'start=america' },
   { title: 'Login with America at the IRS', about: 'The first time. America checks an ID.', apps: ['irs', 'america'], query: 'start=first' },
-  { title: 'Sign in to the IRS again', about: 'Just a look at the phone.', apps: ['irs', 'america'], query: 'start=verified', front: 'irs' },
+  { title: 'Sign in to the IRS again', about: 'This time it’s Face ID alone.', apps: ['irs', 'america'], query: 'start=verified', front: 'irs' },
   { title: 'America asks the IRS', about: 'One yes or no about income.', apps: ['america', 'irs'], query: 'start=home', front: 'america', link: { path: 'income-request', params: {} } },
   { title: 'The IRS reaches you in America', about: 'Sign in, then turn on IRS letters.', apps: ['irs', 'america'], query: 'start=home', front: 'irs' },
   { title: 'Sign in on a computer', about: 'Your phone asks. Point it at a code.', apps: ['irs', 'america'], query: 'start=computer', home: true },

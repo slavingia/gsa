@@ -1,51 +1,65 @@
 import { useSender } from '../../store';
+import type { End } from '../connect';
+
+type Words = {
+  name: string;
+  the: string;
+  back: string;
+  purpose: string;
+  leaving: string;
+  then: string;
+  /** Whose icon stands beside America’s on a page where that app is asking. */
+  end: End;
+  /** What the two icons say, in words, for a screen reader. */
+  asks: string;
+};
 
 /** What America’s sign-in pages call the app that sent the person, and where they go back to. */
-const SENDERS = {
+const SENDERS: Record<'irs' | 'va' | 'utah' | 'medicaid' | 'accounts', Words> = {
   irs: {
     name: 'IRS', the: 'the IRS', back: 'Return to the IRS',
-    before: 'Before you can open your IRS account, America checks it’s you. Once.',
     purpose: 'To sign in to your IRS account',
     leaving: 'Returning you to the IRS…',
     then: 'Once verified, you’ll share your name and account identifier to sign in to the IRS.',
+    end: 'irs', asks: 'The IRS app is asking America who you are',
   },
   va: {
     name: 'VA', the: 'the VA', back: 'Return to the VA',
-    before: 'Before you can open your VA account, America checks it’s you. Once.',
     purpose: 'To sign in to your VA account',
     leaving: 'Returning you to the VA…',
     then: 'Once verified, you’ll share your name and account identifier to sign in to the VA.',
+    end: 'va', asks: 'The VA app is asking America who you are',
   },
   utah: {
     name: 'Workforce Services', the: 'Workforce Services', back: 'Return to your claim',
-    before: 'Before Utah can pay your claim, it needs to know it’s you.',
     purpose: 'For your Utah unemployment claim',
     leaving: 'Returning you to your claim…',
     then: 'Once verified, you’ll share your name and Utah’s signed ID with your claim.',
+    end: 'utah', asks: 'Utah Workforce Services is asking America who you are',
   },
   medicaid: {
     name: 'Utah Medicaid', the: 'Utah Medicaid', back: 'Return to your application',
-    before: 'Before Utah can work on your application, it needs to know it’s you.',
     purpose: 'For your Utah Medicaid application',
     leaving: 'Next, choose what to share…',
     then: 'Once verified, you’ll see what goes to Utah and agree to it.',
+    end: 'medicaid', asks: 'Utah Medicaid is asking America who you are',
   },
   accounts: {
     name: 'Trump Accounts', the: 'Trump Accounts', back: 'Open America',
-    before: 'Before we can add your account, we need to make sure it’s you.',
     purpose: 'To add your account to America',
     leaving: 'Opening America…',
     then: 'Once verified, the account you claimed is added to America.',
+    end: 'accounts', asks: 'Trump Accounts is offering America its ID check',
   },
 };
 
 /** America opened by itself, with no app waiting for an answer. */
-const ALONE = {
+const ALONE: Words = {
   name: 'America', the: 'America', back: 'Open America',
-  before: 'Check your ID once. After that you’re in, here and in every government app that offers Login with America.',
   purpose: 'To set up America on this phone',
   leaving: 'Opening America…',
   then: 'Once verified, you can sign in to any government app that offers Login with America.',
+  end: 'america', asks: 'America',
 };
 
 export function useSenderWords() {

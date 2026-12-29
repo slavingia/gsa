@@ -58,7 +58,7 @@ export function Claim() {
             <View style={{ gap: 12 }}>
               <View style={{ gap: 2 }}>
                 <Txt style={sans(17, 22, true, ink)}>Verify your identity</Txt>
-                <Txt style={sans(15.5, 22)}>{walletId === 'state' ? 'Use the Utah digital identity on your phone. One look, nothing to upload.' : 'Use an ID that America checks. Nothing to upload here.'}</Txt>
+                <Txt style={sans(15.5, 22)}>{walletId === 'state' ? 'Use the Utah digital identity on your phone. Nothing to upload here.' : 'Use an ID that America checks. Nothing to upload here.'}</Txt>
               </View>
               {failed ? <Txt accessibilityLiveRegion="polite" style={sans(15.5, 21, true, '#B50909')}>We couldn’t check that. Nothing was saved. Please try again.</Txt> : null}
               <LoginWithAmerica verb="Verify with" onPress={verifyWithAmerica} />

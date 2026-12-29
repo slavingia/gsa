@@ -22,7 +22,7 @@ export { AppError as ErrorBoundary } from '../../src/apps/frame';
 
 export default function Layout() {
   return (
-    <AppFrame name="America" about="America checks your ID once, signs you in to government apps with a look, and keeps your messages, benefits, forms and records. The gear on Home changes who you are.">
+    <AppFrame name="America" about="America checks your ID once, signs you in to government apps with Face ID, and keeps your messages, benefits, forms and records. The person button on Home changes who you are.">
       <Routes />
       <Arrivals />
       <Opening />
@@ -44,7 +44,7 @@ function fronted(front: boolean) {
 
 /** What is over the app’s own screens: its splash, or a sign-in that another app asked for. */
 function Opening() {
-  const { handoff, proof, surface } = useWallet();
+  const { handoff, proof, surface, sender } = useWallet();
   const { lead, name } = useGreeting();
   const path = usePathname();
   const [opened, setOpened] = useState(resumingIncome || resumingErrand || opensOnLink);
@@ -90,6 +90,7 @@ function Opening() {
   return (
     <Splash
       settles={!!proof && surface === 'wallet' && path === '/'}
+      welcomes={!proof && surface === 'start' && sender !== 'accounts' && path === '/'}
       greeting={[lead, name]}
       onChoose={() => {
         setOpened(true);

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feel, SPRING, timeline } from '../feel';
 import { useFrame, useShort } from '../frame';
 import { greetingType, look } from '../look';
-import { GREETING, greetingSize, inks } from '../sun';
+import { GREETING, greetingSize, HELLO, helloTop, inks } from '../sun';
 import { type } from '../theme';
 import { AmericaTile, Flag } from './america/mark';
 import { Sky, skyAt, useSky } from './america/sky';
@@ -32,11 +32,16 @@ const READY = 50;
 const HUSH = 110;
 const LEAVE = 240;
 const PRESS = 500;
-const TILE = 84;
+const TILE = HELLO.tile;
 
 type Props = {
-  /** Home is behind this, and this is on Home's sky: the flag is set down in Home's line to ask on. Otherwise the opening screen is plain, and fades. */
+  /** Home is behind this, and this is on Home's sky: the flag is set down in Home's line to ask on. Otherwise the opening screen fades. */
   settles: boolean;
+  /**
+   * The welcome is behind this, on the same sky, with its own words where these are. So this is on that sky too, and
+   * when it fades the sky and the words stay as they are. Without Home or the welcome behind it the opening is plain.
+   */
+  welcomes?: boolean;
   /** Home's greeting, when Home is behind this: its first line and who it is to. The words here travel to it and turn into it. */
   greeting?: readonly [string, string];
   /** They are in place: what is behind may start to arrive. */
@@ -53,7 +58,7 @@ type Props = {
  * becomes Home's two and America becomes the person's name. Home is simply there around them. It passes by itself.
  * Holding it chooses a person.
  */
-export function Splash({ settles, greeting, onSettled, onDone, onChoose }: Props) {
+export function Splash({ settles, welcomes, greeting, onSettled, onDone, onChoose }: Props) {
   const insets = useSafeAreaInsets();
   const { width, height } = useFrame();
   const short = useShort();
@@ -134,14 +139,16 @@ export function Splash({ settles, greeting, onSettled, onDone, onChoose }: Props
   const cover = useAnimatedStyle(() => ({ opacity: leave.value }));
   // Home's own sky, where Home has it.
   const above = useAnimatedStyle(() => ({ opacity: Math.min(1, grown.value * 1.4) }));
+  // Home's sky, or the welcome's, is behind the words.
+  const skied = settles || !!welcomes;
   // Words on the sky are in the ink every colour of it takes: white at night, ink by day.
-  const ink = settles && l.night ? '#FFFFFF' : l.title;
+  const ink = skied && l.night ? '#FFFFFF' : l.title;
   // The greeting, in the type and the two inks Home's has: the hello a little softer than who it is to. It stands over
   // the tile, so when the two part, the words go up and the flag goes down and neither crosses the other.
   const size = greetingSize(width, short);
   const line = size + 6;
-  const hello = height / 2 - TILE / 2 - 18 - line;
-  const soft = settles ? inks([skyAt(sky.sky, hello / height), skyAt(sky.sky, (hello + line) / height)], l.night).soft : l.text;
+  const hello = helloTop(height, line);
+  const soft = skied ? inks([skyAt(sky.sky, hello / height), skyAt(sky.sky, (hello + line) / height)], l.night).soft : l.text;
   // Where each word starts, as one centred line, and where Home has its greeting: the first line, and the name a line under it.
   const starts = (width - wide.all) / 2;
   const names = starts + wide.all - wide.last;
@@ -199,7 +206,7 @@ export function Splash({ settles, greeting, onSettled, onDone, onChoose }: Props
         onPressIn={down}
         onPressOut={up}
         style={{ flex: 1, overflow: 'hidden', backgroundColor: l.page }}>
-        {settles ? (
+        {skied ? (
           <Animated.View style={[StyleSheet.absoluteFill, above]}>
             <Sky sky={sky.sky} />
           </Animated.View>
@@ -245,7 +252,7 @@ export function Splash({ settles, greeting, onSettled, onDone, onChoose }: Props
         ) : null}
         <View style={{ flex: 1 }} />
         <Animated.View style={[{ alignItems: 'center', paddingBottom: Math.max(insets.bottom, 14) + 8 }, hint]}>
-          <Txt style={type(13, 18, 500, settles ? ink : l.quiet)}>Hold to choose a person</Txt>
+          <Txt style={type(13, 18, 500, skied ? ink : l.quiet)}>Hold to choose a person</Txt>
         </Animated.View>
       </Pressable>
     </Animated.View>

@@ -33,7 +33,7 @@ export type Scenario = {
 };
 
 export const SCENARIOS: Scenario[] = [
-  { id: 'claim', app: 'utah', person: 'jordan', title: 'Unemployment claim, already verified', about: 'Utah asks who you are. One look answers it.', verified: true, without: 'employee', facts: ['login', 'utah'], features: ['yourProofs', 'betweenJobs'] },
+  { id: 'claim', app: 'utah', person: 'jordan', title: 'Unemployment claim, already verified', about: 'Utah asks who you are. You answer with Face ID.', verified: true, without: 'employee', facts: ['login', 'utah'], features: ['yourProofs', 'betweenJobs'] },
   { id: 'claim-first', app: 'utah', person: 'jordan', title: 'Unemployment claim, new to America', about: 'Not verified yet. Uses a Utah digital identity.', verified: false, without: 'employee', facts: ['login', 'utah'], features: ['yourProofs', 'betweenJobs'] },
   { id: 'first', app: 'irs', person: 'jordan', title: 'First IRS sign-in', about: 'Not verified yet. Uses a Utah digital identity.', verified: false },
   { id: 'trump', app: 'america', person: 'jordan', title: 'Trump Account claimed', about: 'Not verified yet. Treasury has checked an ID.', verified: false, opens: 'accounts' },
@@ -42,7 +42,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'home', app: 'america', person: 'jordan', title: 'Already signed in', about: 'Messages, benefits, forms and family.', verified: true },
   { id: 'serif', app: 'america', person: 'jordan', title: 'America in a serif', about: 'The same home, with titles set like America.gov’s.', verified: true, features: ['americaFont'] },
   { id: 'sky', app: 'america', person: 'jordan', title: 'The sky over Home', about: 'A far launch at dusk. After dark, satellites and a shooting star.', verified: true, features: ['satellites', 'launch', 'shootingStars'] },
-  { id: 'forms', app: 'america', person: 'jordan', title: 'Forms, already filled in', about: 'Agencies’ records fill the form. You sign with a look.', verified: true, lands: '/forms' },
+  { id: 'forms', app: 'america', person: 'jordan', title: 'Forms, already filled in', about: 'Agencies’ records fill the form. You sign with Face ID.', verified: true, lands: '/forms' },
   { id: 'answer', app: 'america', person: 'jordan', title: 'Answer a county office', about: 'Scan Casey’s code and choose what to answer.', verified: true, features: ['verifySomeone'] },
   { id: 'answer-no', app: 'america', person: 'jordan', title: 'One answer is No', about: 'The same county office, with income right at the limit.', verified: true, features: ['verifySomeone'] },
   { id: 'renewal', app: 'america', person: 'jordan', title: 'Medicaid review due', about: 'Utah asks the family to review its coverage.', verified: true, alert: true },
@@ -60,7 +60,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'sealed-medicare', app: 'america', person: 'jordan', title: 'Medicare Part B, sealed', about: 'Proves enrollment without the Medicare number.', verified: true, lands: '/seal?fact=medicare_b', features: ['sealedFacts'] },
   { id: 'sealed-utah', app: 'america', person: 'jordan', title: 'Utah Medicaid, sealed', about: 'Proves coverage without the case.', verified: true, lands: '/seal?fact=medicaid_ut', features: ['sealedFacts'] },
   { id: 'api', app: 'america', person: 'jordan', title: 'Sign in against the API', about: 'Typed sign-in, driven by an API.', verified: true, lands: '/idp' },
-  { id: 'computer', app: 'america', person: 'jordan', title: 'Sign in on a computer', about: 'Your phone asks. One look, then point it at a code.', verified: true, features: ['computerSignIn'], computer: 'irs' },
+  { id: 'computer', app: 'america', person: 'jordan', title: 'Sign in on a computer', about: 'Your phone asks. Use Face ID, then point it at a code.', verified: true, features: ['computerSignIn'], computer: 'irs' },
   { id: 'piv', app: 'america', person: 'jordan', title: 'Add a PIV card', about: 'Reads the card, then puts it in the wallet.', verified: true, without: 'employee', lands: '/federal-read', features: ['federalCards'] },
   { id: 'piv-reader', app: 'america', person: 'jordan', title: 'A PIV card that needs a reader', about: 'An older card takes no PIN over the air.', verified: true, without: 'employee', card: 'reader', lands: '/federal-read', features: ['federalCards'] },
   { id: 'piv-revoked', app: 'america', person: 'jordan', title: 'A PIV card the agency revoked', about: 'The card in the wallet is withdrawn.', verified: true, card: 'revoked', lands: '/employee', features: ['federalCards'] },

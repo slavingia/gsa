@@ -2,12 +2,13 @@ import { Redirect, router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { Connection } from '../../src/components/connect';
 import { StepMark } from '../../src/components/controls';
-import { Mark } from '../../src/components/marks';
-import { Action, Body, Close, ink, Masthead, Page, rule, Title } from '../../src/components/portal/page';
-import { Icon, Txt } from '../../src/components/ui';
+import { Action, Body, box, Close, ink, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Txt } from '../../src/components/ui';
 import { feel, timeline } from '../../src/feel';
 import { useShort } from '../../src/frame';
+import { look } from '../../src/look';
 import { closeFlow } from '../../src/navigation';
 import { checkSample } from '../../src/proof/mdl';
 import { storyDate, vouch } from '../../src/proof/vouch';
@@ -77,12 +78,10 @@ function Check() {
   ];
   return (
     <Page title="Identity check" header={header}>
-      <View style={{ alignItems: 'center', paddingHorizontal: 22, paddingTop: short ? 18 : 32, paddingBottom: 16, gap: short ? 16 : 24 }}>
+      <View style={{ alignItems: 'center', paddingHorizontal: 22, paddingTop: short ? 20 : 40, paddingBottom: 16, gap: short ? 14 : 22 }}>
+        <Connection from="accounts" to="america" size={short ? 56 : 72} dark={look().night} label="America is checking what Trump Accounts sent" />
         <View accessibilityLiveRegion="polite"><Title center>{done ? 'Identity verified' : 'Verifying your identity'}</Title></View>
-        <View style={{ borderRadius: 70, backgroundColor: done ? '#E2F2E7' : '#E9F1F8', alignItems: 'center', justifyContent: 'center', width: short ? 96 : 113, height: short ? 96 : 113 }}>
-          {done ? <Icon name="check" size={short ? 54 : 65} sw={2.4} color="#216E46" /> : <Mark name="accounts" size={short ? 52 : 62} />}
-        </View>
-        <View accessibilityLiveRegion="polite" style={{ width: '100%', borderColor: rule('#C5CFD5'), borderWidth: 1, padding: 16, borderRadius: 6, gap: 13 }}>
+        <View accessibilityLiveRegion="polite" style={[box, { width: '100%', padding: 16, gap: 13 }]}>
           {steps.map(([label, state]) => (
             <View key={label} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
               <StepMark state={state} /><Txt style={type(16, 21, 500, ink)}>{label}</Txt>
