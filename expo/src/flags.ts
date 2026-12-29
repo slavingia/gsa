@@ -42,6 +42,8 @@ export const FLAGS = {
   americaFont: { concept: false, production: false },
   computerSignIn: { concept: false, production: false },
   satellites: { concept: false, production: false },
+  launch: { concept: false, production: false },
+  shootingStars: { concept: false, production: false },
 };
 
 export type Flag = keyof typeof FLAGS;

@@ -1,12 +1,12 @@
 // America's sky: one soft gradient from the top of the screen to the bottom, and nothing else. No drawing, no sun,
 // no stars. Its colours follow the hour where the person is (see sun.ts). Home is this sky from edge to edge, and
-// the opening screen is the same one, so one becomes the other without a seam. With the `satellites` flag on, one
-// faint thing crosses Home's sky at night now and then (satellites.tsx). It is not part of this gradient.
+// the opening screen is the same one, so one becomes the other without a seam. Behind flags of their own, a few
+// faint things cross Home's sky once the sun is down (overhead.tsx). They are not part of this gradient.
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { look } from '../../look';
-import { harnessHour, hues, moment, place, shade, sun, type Hues } from '../../sun';
+import { dark, harnessHour, hues, moment, place, shade, sun, type Hues } from '../../sun';
 import { LinearGradient } from '../gradient';
 
 /** Where down the screen each of a sky's four colours is, as fractions of its height. */
@@ -83,4 +83,13 @@ export function useSky() {
     const { height, rising } = sun(at, place());
     return { at, sky: hues(height, rising, night) };
   }, [at, night]);
+}
+
+/** Which part of the dark it is where the person is: dusk, the night or first light. Nothing while the sun is up. */
+export function useDark() {
+  const at = useMoment();
+  return useMemo(() => {
+    const { height, rising } = sun(at, place());
+    return dark(height, rising);
+  }, [at]);
 }

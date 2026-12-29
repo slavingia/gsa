@@ -16,6 +16,19 @@ export type Hues = readonly [string, string, string, string];
  */
 export const HORIZON = -0.833;
 
+/**
+ * How far under the horizon the sun is when the last of the day has left the sky, in degrees. From the horizon down
+ * to here is dusk in the evening and first light in the morning. Below it is the dark of the night.
+ */
+export const TWILIGHT = -12;
+
+/** Which part of the dark it is for a height of the sun: dusk, the night or first light. Nothing while the sun is up. */
+export function dark(height: number, rising: boolean) {
+  if (height >= HORIZON) return null;
+  if (height < TWILIGHT) return 'night' as const;
+  return rising ? ('dawn' as const) : ('dusk' as const);
+}
+
 const NIGHT: Hues = ['#0A1130', '#111A44', '#1B285C', '#3F4F8C'];
 const DAY: Hues = ['#BCD6F5', '#D3E3F6', '#EAEFF3', '#FAEFDC'];
 
@@ -238,11 +251,25 @@ export function greetingSize(width: number, short: boolean, clear = 28) {
 }
 
 /**
- * Browser harness: `?hour=18.5` shows the app at that hour of today, so each sky and greeting can be looked at
- * without waiting for it. Anything that is not an hour is ignored.
+ * The hour this evening when the setting sun is `height` degrees up, at a place: by default five under the
+ * horizon, when the sky is dark and the horizon still glows. Nothing where the sun does not get that low by midnight.
  */
-export function harnessHour(search: string | undefined) {
+export function evening(now: Date, where: readonly [number, number], height = -5) {
+  for (let minutes = 12 * 60; minutes < 24 * 60; minutes++) {
+    const at = sun(moment(now, minutes / 60), where);
+    if (!at.rising && at.height <= height) return minutes / 60;
+  }
+  return null;
+}
+
+/**
+ * Browser harness: `?hour=18.5` shows the app at that hour of today, so each sky and greeting can be looked at
+ * without waiting for it. `?hour=dusk` is this evening's dusk, whatever the season and the time zone. Anything that
+ * is not an hour is ignored.
+ */
+export function harnessHour(search: string | undefined, now?: Date, where?: readonly [number, number]) {
   const asked = search ? new URLSearchParams(search).get('hour') : null;
+  if (asked === 'dusk') return evening(now ?? new Date(), where ?? place());
   const hour = asked === null || asked.trim() === '' ? NaN : Number(asked);
   return Number.isFinite(hour) && hour >= 0 && hour < 24 ? hour : null;
 }

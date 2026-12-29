@@ -40,7 +40,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'america', app: 'america', person: 'jordan', title: 'First time in America', about: 'Not verified yet. A passport or a wallet ID gets you in.', verified: false },
   { id: 'home', app: 'america', person: 'jordan', title: 'Already signed in', about: 'Messages, benefits, forms and family.', verified: true },
   { id: 'serif', app: 'america', person: 'jordan', title: 'America in a serif', about: 'The same home, with titles set like America.gov’s.', verified: true, features: ['americaFont'] },
-  { id: 'sky', app: 'america', person: 'jordan', title: 'Satellites over Home', about: 'After dark, a faint line of them crosses the sky.', verified: true, features: ['satellites'] },
+  { id: 'sky', app: 'america', person: 'jordan', title: 'The sky over Home', about: 'A far launch at dusk. After dark, satellites and a shooting star.', verified: true, features: ['satellites', 'launch', 'shootingStars'] },
   { id: 'forms', app: 'america', person: 'jordan', title: 'Forms, already filled in', about: 'Agencies’ records fill the form. You sign with a look.', verified: true, lands: '/forms' },
   { id: 'answer', app: 'america', person: 'jordan', title: 'Answer a volunteer', about: 'Scan Casey’s code and choose what to answer.', verified: true, features: ['verifySomeone'] },
   { id: 'answer-no', app: 'america', person: 'jordan', title: 'One answer is No', about: 'The same grant, with income right at the limit.', verified: true, features: ['verifySomeone'] },

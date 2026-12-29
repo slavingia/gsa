@@ -1,7 +1,8 @@
-// Now and then something crosses Home's night sky: a line of satellites, small and faint and slow (Sahil,
-// 2026-12-29: “very subtle weather effects like Starlink satellites every once in a while”). It is the one thing
-// drawn on the sky. It passes behind everything on the screen, only at night, only with the `satellites` flag on,
-// and never with Reduce Motion. Its shape, its ways across and its timing are in src/satellites.ts.
+// Now and then a line of satellites crosses Home's night sky, small and faint and slow, and always climbing (Sahil,
+// 2026-12-29: “very subtle weather effects like Starlink satellites every once in a while”, then “Make satellites go
+// up not down too at night they’re human made”). It passes behind everything on the screen, only at night, only with
+// the `satellites` flag on, and never with Reduce Motion. Its shape, its ways across and its timing are in
+// src/satellites.ts.
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -15,11 +16,16 @@ let next = 0;
 
 const DOTS = Array.from({ length: COUNT }, (_, i) => i);
 
-/** `floor` is where the open sky ends on the screen, at the top of the line to ask on. */
-export function Satellites({ width, floor }: { width: number; floor: number }) {
+/**
+ * `floor` is where the open sky ends on the screen, at the top of the line to ask on. `wait` is how long the first
+ * train holds off after Home shows when something else has the sky first, in milliseconds.
+ */
+export function Satellites({ width, floor, wait }: { width: number; floor: number; wait?: number }) {
   const focused = useIsFocused();
   const t = useSharedValue(0);
   const [way, setWay] = useState(0);
+  // Only the first train of a visit waits, so what was asked when Home first showed is what counts.
+  const [first] = useState(wait ?? FIRST);
   useEffect(() => {
     if (!focused) return;
     let timer: ReturnType<typeof setTimeout>;
@@ -31,14 +37,14 @@ export function Satellites({ width, floor }: { width: number; floor: number }) {
       timer = setTimeout(pass, PASS + BETWEEN);
     };
     const now = Date.now();
-    if (!next) next = now + FIRST;
+    if (!next) next = now + first;
     timer = setTimeout(pass, Math.max(next - now, 900));
     return () => {
       clearTimeout(timer);
       cancelAnimation(t);
       t.set(0);
     };
-  }, [focused, t]);
+  }, [focused, first, t]);
   const style = useAnimatedStyle(() => {
     const at = passing(way, t.value, width, floor);
     return { opacity: at.clear, transform: [{ translateX: at.x }, { translateY: at.y }, { rotate: `${at.turn}rad` }] };

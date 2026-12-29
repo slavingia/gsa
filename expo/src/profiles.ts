@@ -46,5 +46,7 @@ export const ABOUT: Record<Flag, string> = {
   returnAlert: 'Ask on the phone whether a tax return filed in your name is yours, before the IRS acts on it',
   americaFont: 'Set America’s titles and figures in a serif like America.gov’s. Off, America prints in the phone’s own font',
   computerSignIn: 'Approve a sign-in on a computer from the phone: an alert, a look, and the phone reads a code off that screen',
-  satellites: 'Now and then a line of satellites crosses Home’s night sky, small, faint and slow. Off, the sky is only its colours',
+  satellites: 'Now and then a line of satellites climbs across Home’s night sky, small, faint and slow. Off, the sky is only its colours',
+  launch: 'At dusk a rocket goes up far away over Home’s line to ask on, a small light with a trail that fades. It has no name on it',
+  shootingStars: 'Once in a while a shooting star falls across a corner of Home’s sky, in the dark of the night',
 };

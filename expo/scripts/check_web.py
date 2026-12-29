@@ -4334,7 +4334,7 @@ PEOPLE = [
     ("america", "First time in America", "", "Login checks who you are once."),
     ("home", "Already signed in", "", "Addresses differ"),
     ("serif", "America in a serif", "", "Addresses differ"),
-    ("sky", "Satellites over Home", "", "Addresses differ"),
+    ("sky", "The sky over Home", "", "Addresses differ"),
     ("forms", "Forms, already filled in", "/forms", "Apply for VA health care"),
     ("casey-home", "Signed in, on active duty", "", "Names differ"),
     ("renewal", "Medicaid review due", "", "Utah DWS: A review is due soon"),

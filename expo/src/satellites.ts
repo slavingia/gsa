@@ -17,15 +17,16 @@ export const FIRST = 5000;
 export const LIGHT = [1, 0.82, 0.94, 0.7, 0.9, 1, 0.76, 0.88, 0.96, 0.72, 0.9, 0.8, 1, 0.74, 0.86, 0.68] as const;
 
 /**
- * The ways across, each from one side of the screen to the other, as heights above `floor`. The floor is where
- * Home's open sky ends, at the top of the line to ask on. A train stays low, in the strip just over that line,
- * because it is the one part of Home that is sky whatever else is on the screen: higher up, the chats stand in
- * front of the sky, and a train goes behind them like anything else in it. On a short screen that strip is about
- * a hundred points tall, and the last 34 of them fade into the line to ask on, so the ways keep between the two.
+ * The ways across. Every one climbs: what people put up there goes up (Sahil, 2026-12-29: “Make satellites go up
+ * not down too at night they’re human made”). Each runs from one side of the screen to the other, as heights above
+ * `floor`, which is where Home's open sky ends, at the top of the line to ask on. A train comes in low, in the strip
+ * just over that line, because it is the one part of Home that is sky whatever else is on the screen, and clear of
+ * the last 34 points of it, which fade into the line. From there it climbs. On a tall screen it is in open sky all
+ * the way across. On a short one it goes behind the chats before it is over, like anything else in the sky.
  */
 export const WAYS = [
-  { from: [0, 38], to: [1, 88] },
-  { from: [1, 92], to: [0, 46] },
+  { from: [0, 36], to: [1, 148] },
+  { from: [1, 42], to: [0, 136] },
 ] as const;
 
 /** Where the head of a train is, which way it points and how clear it is, `t` of the way across. */

@@ -31,22 +31,52 @@ test('it is never more than faint, and small', () => {
   for (const light of LIGHT) assert.ok(light > 0.6 && light <= 1);
 });
 
-test('it stays in the strip of sky over the line to ask on', () => {
+test('every pass climbs: it comes in low over the line to ask on and leaves higher, and none comes down', () => {
+  for (const width of WIDTHS) {
+    for (let way = 0; way < WAYS.length; way++) {
+      let last = passing(way, 0, width, FLOOR).y;
+      for (const t of steps.slice(1)) {
+        const at = passing(way, t, width, FLOOR);
+        assert.ok(at.y < last, `way ${way} stops climbing at ${t}, ${width} wide`);
+        last = at.y;
+      }
+      // The whole train points up its way: each one is higher than the one behind it.
+      const dots = train(way, 0.5, width);
+      for (let i = 1; i < dots.length; i++) assert.ok(dots[i].y > dots[i - 1].y);
+      const [low, high] = [FLOOR - WAYS[way].from[1], FLOOR - WAYS[way].to[1]];
+      assert.ok(low - high >= 80, `way ${way} climbs ${low - high} points`);
+    }
+  }
+});
+
+test('it comes in through the strip of sky over the line to ask on, clear of where that sky fades out', () => {
+  for (const way of WAYS) {
+    // On a short screen that strip is about a hundred points tall, and its last 34 fade into the line.
+    assert.ok(way.from[1] >= 34 && way.from[1] <= 60, `it comes in ${way.from[1]} over the floor`);
+    assert.ok(way.to[1] <= 150, `it leaves ${way.to[1]} over the floor`);
+  }
   for (const width of WIDTHS) {
     for (let way = 0; way < WAYS.length; way++) {
       for (const t of steps) {
         for (const dot of train(way, t, width)) {
           if (dot.x < 0 || dot.x > width) continue;
-          assert.ok(dot.y < FLOOR - 34 && dot.y > FLOOR - 96, `way ${way} at ${t}, ${width} wide: ${FLOOR - dot.y} over the floor`);
+          assert.ok(dot.y < FLOOR - 34 && dot.y > FLOOR - 150, `way ${way} at ${t}, ${width} wide: ${FLOOR - dot.y} over the floor`);
         }
       }
     }
   }
 });
 
-test('the ways cross in opposite directions, at an easy slope', () => {
+test('the ways start from opposite sides, at a slope that reads as a climb and not as a launch', () => {
   const [east, west] = [passing(0, 0.5, 390, FLOOR), passing(1, 0.5, 390, FLOOR)];
-  assert.ok(Math.cos(east.turn) > 0.97 && Math.cos(west.turn) < -0.97);
+  assert.ok(Math.cos(east.turn) > 0.9 && Math.cos(west.turn) < -0.9);
+  for (const width of WIDTHS) {
+    for (let way = 0; way < WAYS.length; way++) {
+      const at = passing(way, 0.5, width, FLOOR);
+      const slope = (Math.asin(-Math.sin(at.turn)) * 180) / Math.PI;
+      assert.ok(slope > 10 && slope < 22, `way ${way} climbs at ${slope} degrees, ${width} wide`);
+    }
+  }
 });
 
 test('it is slow, and the sky is empty far longer than it is crossed', () => {

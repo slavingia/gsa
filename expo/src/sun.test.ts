@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { contrast, greeting, greetingSize, harnessHour, HORIZON, hues, inks, isNight, moment, SKIES, sun } from './sun';
+import { contrast, dark, evening, greeting, greetingSize, harnessHour, HORIZON, hues, inks, isNight, moment, place, SKIES, sun, TWILIGHT } from './sun';
 
 const INK = '#0D1424';
 const WHITE = '#FFFFFF';
@@ -67,6 +67,37 @@ test('the harness hour is an hour of today or nothing', () => {
   assert.deepEqual([at.getHours(), at.getMinutes(), at.getDate()], [18, 30, 28]);
   const now = new Date(2026, 11, 28, 9, 12);
   assert.equal(moment(now, null), now);
+});
+
+test('the dark has three parts: dusk, the night and first light', () => {
+  assert.equal(dark(4, false), null);
+  assert.equal(dark(HORIZON, false), null);
+  assert.equal(dark(-3, false), 'dusk');
+  assert.equal(dark(-3, true), 'dawn');
+  assert.equal(dark(TWILIGHT, false), 'dusk');
+  assert.equal(dark(-12.5, false), 'night');
+  assert.equal(dark(-40, true), 'night');
+  // In Utah on the longest day: dark at one in the morning, first light before sunrise, dusk after sunset.
+  const at = (hour: number, minute = 0) => sun(new Date(Date.UTC(2026, 5, 21, hour, minute)), UTAH);
+  const part = (hour: number, minute = 0) => dark(at(hour, minute).height, at(hour, minute).rising);
+  assert.equal(part(7), 'night');
+  assert.equal(part(11, 30), 'dawn');
+  assert.equal(part(19), null);
+  assert.equal(part(3, 40), 'dusk');
+});
+
+test('the harness can ask for this evening’s dusk, wherever the phone is', () => {
+  const here = place();
+  for (const now of [new Date(2026, 11, 29, 9, 0), new Date(2026, 2, 20, 23, 30), new Date(2026, 8, 22, 4, 0)]) {
+    const hour = harnessHour('?start=sky&hour=dusk', now, here);
+    assert.ok(hour !== null && hour > 12 && hour < 24, `${hour}`);
+    const { height, rising } = sun(moment(now, hour), here);
+    assert.equal(dark(height, rising), 'dusk');
+    assert.ok(height < -4 && height > -6.5, `${height} degrees`);
+    assert.equal(moment(now, hour).getDate(), now.getDate());
+  }
+  // Where the sun never gets that low, there is no such hour.
+  assert.equal(evening(new Date(2026, 5, 21, 12, 0), [89, here[1]]), null);
 });
 
 test('the longest greeting ends well short of the button beside it, on a phone of any width', () => {
