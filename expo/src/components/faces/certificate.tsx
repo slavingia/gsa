@@ -116,7 +116,7 @@ export function CertificateFace(props: Print & { design: Statement }) {
           ? <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: deep, alignItems: 'center', justifyContent: 'center' }}><Icon name="clock" size={size * 0.6} color={deep} sw={2.1} /></View>
           : stamp
             ? <Stamp size={size} {...FOIL} quiet={quiet} delay={delay + 430} />
-            : design === 'account' || design === 'refund'
+            : design === 'account'
               ? <Coin size={size} />
               : design === 'traveler' || design === 'delegate'
                 ? <PrintedMark name={design === 'traveler' ? 'army' : 'gsa'} width={size} />

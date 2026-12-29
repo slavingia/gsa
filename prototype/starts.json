@@ -113,13 +113,6 @@
    "title": "Income proof for a scholarship"
   },
   {
-   "id": "refund",
-   "app": "america",
-   "person": "jordan",
-   "verified": true,
-   "title": "Refund ready to claim"
-  },
-  {
    "id": "return",
    "app": "america",
    "person": "jordan",

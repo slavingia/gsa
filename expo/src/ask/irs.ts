@@ -5,7 +5,7 @@
 // state America sent with the question and says one of the few things the IRS app can say.
 
 /** What the IRS app can say about a refund, or that the person said no there. */
-export const SAYS = ['approved', 'sending', 'sent', 'declined'] as const;
+export const SAYS = ['approved', 'none', 'declined'] as const;
 export type Said = (typeof SAYS)[number];
 
 /** The state that goes out with a question: twelve random bytes, as `newAsking` in the store writes them. */

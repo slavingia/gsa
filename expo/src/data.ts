@@ -5,7 +5,7 @@ import type { Receipt, RecordRequestId } from './records/routes';
 import type { RecordId } from './records/files';
 import type { History } from './verifier/questions';
 
-export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'refund' | 'medicaid' | 'itin' | 'income';
+export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'medicaid' | 'itin' | 'income';
 
 export function moved<T>(list: T[], from: number, to: number) {
   const next = list.slice();
@@ -61,12 +61,6 @@ export const CARDS: Record<CardId, CardDef> = {
     from: 'DoD',
     href: '/cac',
   },
-  refund: {
-    title: 'Tax refund',
-    issuer: 'IRS',
-    from: 'the IRS',
-    href: '/refund',
-  },
   // A card the wallet finds for you: the Park Service gives veterans and service members a free pass.
   // What kind it is depends on the person, so the store fills in the row of details.
   parks: {
@@ -121,7 +115,7 @@ export type LogEntry = {
   title: string;
   what: string;
   meta: string;
-  status: 'Active' | 'Shared' | 'Shown' | 'Declined' | 'Expired' | 'Ended' | 'Deposited' | 'Verified' | 'Pulled' | 'Exported' | 'Refused' | 'Blocked' | 'In review' | 'Confirmed' | 'Stopped';
+  status: 'Active' | 'Shared' | 'Shown' | 'Declined' | 'Expired' | 'Ended' | 'Verified' | 'Pulled' | 'Exported' | 'Refused' | 'Blocked' | 'In review' | 'Confirmed' | 'Stopped';
   receipt?: Receipt;
   check?: History;
   pull?: RecordId;
@@ -154,19 +148,18 @@ export const INCOME_CHANGES: Record<IncomeChange, { title: string; said: string;
   lost: { title: 'I lost my job', said: 'You lost your job', ask: 'The date your job ended' },
 };
 
-export type Bank = { name: string; instant: boolean; mark?: number };
+export type Bank = { name: string };
 
-const chase: Bank = { name: 'Chase', instant: true, mark: require('../assets/banks/chase.png') };
-const wellsFargo: Bank = { name: 'Wells Fargo', instant: true, mark: require('../assets/banks/wells-fargo.png') };
-const larkspur: Bank = { name: 'Larkspur Row Bank', instant: false };
+const chase: Bank = { name: 'Chase' };
+const wellsFargo: Bank = { name: 'Wells Fargo' };
+const larkspur: Bank = { name: 'Larkspur Row Bank' };
 
+/** An account a sample person's returns have named before. A return that names another one stands out. */
 export type BankAccount = {
   bank: Bank;
   kind: 'Checking' | 'Savings';
   mask: `•••• ${string}`;
 };
-
-export const accountLabel = (account: BankAccount) => `${account.kind} ${account.mask}`;
 
 export const displayDate = (iso: string) => [iso.slice(5, 7), iso.slice(8, 10), iso.slice(0, 4)].join('/');
 
@@ -201,6 +194,7 @@ export type Persona = {
   born: string;
   /** Cards tucked in the pocket, back to front. */
   cards: CardId[];
+  /** The refund the IRS shows in its own app, and the accounts this person's returns have named. The IRS pays it. Nothing here claims it. */
   refund: { amount: `$${string}`; accounts: BankAccount[] };
   /** Two returns that could arrive in this person’s name, and the case a stopped one opens. */
   returns?: { mine: FiledReturn; stolen: FiledReturn; caseNumber: `•••• ${string}` };
@@ -267,7 +261,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     initials: 'JR',
     about: 'Parent, veteran, IRS employee',
     born: displayDate(sample.fields.birth_date),
-    cards: ['refund', 'family', 'employee', 'veteran', 'license', 'passport'],
+    cards: ['family', 'employee', 'veteran', 'license', 'passport'],
     refund: {
       amount: '$1,284',
       accounts: [
@@ -340,7 +334,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     initials: 'CM',
     about: 'Army sergeant who flies with a CAC',
     born: '09/03/1996',
-    cards: ['refund', 'cac', 'license', 'passport'],
+    cards: ['cac', 'license', 'passport'],
     refund: {
       amount: '$640',
       accounts: [
@@ -456,8 +450,8 @@ export function listNames(names: string[]) {
 export const PHONE_WALLETS = ['Apple Wallet', 'Google Wallet', 'Samsung Wallet'] as const;
 export type PhoneWallet = (typeof PHONE_WALLETS)[number];
 
-export type Copyable = Exclude<CardId, 'family' | 'refund' | 'medicaid' | 'income'> | 'person';
-export const isCopyable = (id: unknown): id is Copyable => id === 'person' || (typeof id === 'string' && id !== 'family' && id !== 'refund' && id !== 'medicaid' && id !== 'income' && Object.hasOwn(CARDS, id));
+export type Copyable = Exclude<CardId, 'family' | 'medicaid' | 'income'> | 'person';
+export const isCopyable = (id: unknown): id is Copyable => id === 'person' || (typeof id === 'string' && id !== 'family' && id !== 'medicaid' && id !== 'income' && Object.hasOwn(CARDS, id));
 
 /**
  * A card in the wallet's pile: one of the person's own, or a child's Trump Account, one card for each child who has

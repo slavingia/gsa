@@ -85,7 +85,7 @@ export default function Ask() {
     }]]);
   }, [waiting, known, still]);
 
-  // Where a refund is can change while the chat is open: the IRS app answers, or an account is chosen. So that one
+  // What is known about a refund can change while the chat is open: the IRS app answers. So that one
   // answer is always worked out from what is known now, and the IRS app's reply shows up in the turn that asked.
   const shown = turns.map((turn) => (turn.said?.topic === 'refund' ? { ...turn, said: answer(turn.asked, known) } : turn));
   const heard = useRef(known.irsSaid);

@@ -19,7 +19,7 @@ test('a link names the features it wants, and nothing else', () => {
 
 test('every feature has a start that shows it, and the starts that came before use none', () => {
   for (const feature of FEATURES) assert.ok(SCENARIOS.some((s) => s.features?.includes(feature)), feature);
-  for (const id of ['first', 'america', 'home', 'forms', 'casey-home', 'benefits', 'trump', 'verified', 'renewal', 'mismatch', 'tow', 'income', 'refund', 'records', 'notices', 'api', 'casey', 'casey-verified', 'ana', 'ana-verified']) {
+  for (const id of ['first', 'america', 'home', 'forms', 'casey-home', 'benefits', 'trump', 'verified', 'renewal', 'mismatch', 'tow', 'income', 'records', 'notices', 'api', 'casey', 'casey-verified', 'ana', 'ana-verified']) {
     const start = SCENARIOS.find((s) => s.id === id);
     assert.ok(start && !start.features, id);
   }

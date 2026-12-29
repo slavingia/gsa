@@ -15,7 +15,7 @@ import { closeFlow } from '../../src/navigation';
 import { addPass, usePersona, useWallet } from '../../src/store';
 
 /** The agency that answers for each card. */
-const HOLDER: Record<Exclude<CardId, 'refund' | 'medicaid' | 'income'>, string> = {
+const HOLDER: Record<Exclude<CardId, 'medicaid' | 'income'>, string> = {
   passport: 'State Department',
   license: 'State DMV',
   family: 'Social Security',

@@ -5,8 +5,6 @@ import type { Design } from './geometry';
 export const statements = {
   person: { title: 'Verified person', mark: 'america', base: '#FFFFFF', depth: '#EBF1FA', accent: '#204678', ink: '#204678', deep: '#14213D' },
   family: { title: 'Family', mark: 'ssa', base: '#A42438', depth: '#721F39', accent: '#FFD8DF', ink: '#5A6A88', deep: '#34415B' },
-  payee: { title: 'Verified payee', mark: 'irs', base: '#43315F', depth: '#2A2246', accent: '#F4E6FF', ink: '#3E7B51', deep: '#23563A' },
-  refund: { title: 'Tax refund', mark: 'irs', base: '#513669', depth: '#2E234C', accent: '#F4E6FF', ink: '#3E7B51', deep: '#23563A' },
   account: { title: 'Trump Account', mark: 'accounts', base: '#705011', depth: '#3B2A0D', accent: '#FFEAB7', ink: '#A58747', deep: '#6B5320' },
   traveler: { title: 'Known Traveler Number', mark: 'tsa', base: '#074375', depth: '#032848', accent: '#C4EDFF', ink: '#3F6D93', deep: '#274B6B' },
   income: { title: 'Income proof', mark: 'irs', base: '#155678', depth: '#143057', accent: '#CAECFF', ink: '#3F6D93', deep: '#274B6B' },

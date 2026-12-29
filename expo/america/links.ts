@@ -15,7 +15,7 @@ import {
 /** Where a link was going when nobody was signed in yet. */
 let waiting: AppLink | null = null;
 
-const SCREENS = ['refund', 'income-request', 'delegates', 'record-request', 'notifications', 'notification', 'person', 'passport'] as const;
+const SCREENS = ['income-request', 'delegates', 'record-request', 'notifications', 'notification', 'person', 'passport'] as const;
 
 const top = () => {
   if (router.canDismiss()) router.dismissAll();

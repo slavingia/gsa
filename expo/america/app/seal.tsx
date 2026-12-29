@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { LoginWithAmerica } from '../../src/components/america/login-with';
 import { Answers, useAnswers, type Source } from '../../src/components/checks';
+import { Connection, type End } from '../../src/components/connect';
 import { Mark } from '../../src/components/marks';
 import { font, Header } from '../../irs/components/irs';
 import { green, ink, Link, Page } from '../../src/components/portal/daylight';
@@ -16,9 +17,11 @@ import { useShort } from '../../src/frame';
 import { closeFlow } from '../../src/navigation';
 import { goToWallet, saveSealed, usePersona, useWallet } from '../../src/store';
 import { askLogin } from '../../src/zk/login';
-import { acceptSeals, isFact, sealAmount, type Sealed } from '../../src/zk/sealed';
+import { acceptSeals, isFact, sealAmount, type Fact, type Sealed } from '../../src/zk/sealed';
 
 const line = '#D6D7D9';
+/** Whose icon stands beside America's on each agency's page: the agency whose app would seal the fact. */
+const ENDS: Record<Fact, End> = { agi: 'irs', ssa_earnings: 'ssa', va_rating: 'va', medicare_b: 'medicare', medicaid_ut: 'utah' };
 const points: [IconName, string][] = [
   ['check', 'Login with America signs the seal. It can’t open it.'],
   ['person', 'You choose who gets an answer, one question at a time.'],
@@ -56,6 +59,9 @@ function Arrived({ sealed }: { sealed: Sealed }) {
  * figure it already shows the person, seals it on the phone, has Login with America sign the seals, and hands the wallet the
  * seals and the numbers that open them. Login with America is sent the seals, the fact's name, a year and a status. The IRS
  * page is drawn in the IRS's style. The other agencies get a plain bar with their name.
+ *
+ * It is a page where one app offers another something, so the two icons stand at its top with dots between them:
+ * the agency that offers on the left, America on the right (connect.tsx).
  */
 export default function Seal() {
   const short = useShort();
@@ -112,9 +118,12 @@ export default function Seal() {
   );
   return (
     <Page title={made.page} header={irs ? <Header /> : bar}>
-      <View style={{ flex: 1, paddingTop: short ? 18 : 30, paddingHorizontal: 22, paddingBottom: short ? 14 : 22, gap: short ? 12 : 18 }}>
-        <Txt accessibilityRole="header" aria-level={1} style={text(short ? 26 : 30, short ? 31 : 36, true)}>{made.heading}</Txt>
-        <Txt style={text(short ? 17 : 18, short ? 23 : 25)}>{made.intro}</Txt>
+      <View style={{ flex: 1, paddingTop: short ? 10 : 26, paddingHorizontal: 22, paddingBottom: short ? 12 : 22, gap: short ? 8 : 16 }}>
+        <View style={{ alignItems: 'center', paddingBottom: short ? 0 : 4 }}>
+          <Connection from={ENDS[fact]} to="america" size={short ? 40 : 64} label={`${source.agency} is offering to add this to America`} />
+        </View>
+        <Txt accessibilityRole="header" aria-level={1} style={[text(short ? 24 : 28, short ? 29 : 34, true), { textAlign: 'center' }]}>{made.heading}</Txt>
+        <Txt style={[text(short ? 16 : 18, short ? 22 : 25), { textAlign: 'center' }]}>{made.intro}</Txt>
         <View style={{ borderWidth: 1, borderColor: line, backgroundColor: '#F3F3F3', paddingHorizontal: 16, paddingVertical: short ? 10 : 14, gap: 4 }}>
           <Txt style={text(16, 21, false, '#454545')}>{made.line}</Txt>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -122,11 +131,11 @@ export default function Seal() {
             <Txt style={text(24, 30, true)}>{made.value}</Txt>
           </View>
         </View>
-        <View style={{ gap: short ? 6 : 10 }}>
+        <View style={{ gap: short ? 5 : 10 }}>
           {([['lock', made.first], ...points] as [IconName, string][]).map(([icon, words]) => (
             <View key={words} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
               <View style={{ marginTop: 2 }}><Icon name={icon} size={19} sw={2.2} color={green} /></View>
-              <Txt style={[text(17, 23), { flex: 1 }]}>{words}</Txt>
+              <Txt style={[text(short ? 16 : 17, short ? 21 : 23), { flex: 1 }]}>{words}</Txt>
             </View>
           ))}
         </View>

@@ -19,16 +19,11 @@ export type Statement = keyof typeof statements;
 
 /** What a statement card says: whose it is, one line about it, and the short fact printed beside the seal. */
 export function useRecord({ design, child, delegate, pocket: propsPocket }: Print) {
-  const { children, deposit, renewal, income, sealed, log } = useWallet();
+  const { children, renewal, income, sealed, log } = useWallet();
   const person = usePersona();
-  const amount = person.refund.amount;
   switch (design) {
     case 'family':
       return { subject: person.name, detail: 'Parent · Social Security', tag: childCount(children.length) };
-    case 'refund': {
-      const status = !deposit ? 'Claim' : deposit.step === 'deposited' ? 'Deposited' : 'Sending';
-      return { subject: person.name, detail: 'Verified payee · 2025 tax year', tag: `${amount} · ${status}` };
-    }
     case 'income':
       // A sealed amount prints no answer: there is none until someone asks, and the amount is never printed.
       if (sealed) return { subject: 'Sealed amount', detail: `${sealed.year} AGI · ${sealed.status === 'joint' ? 'Joint return' : 'Single'}`, tag: propsPocket ? `${sealed.year} AGI` : 'Sealed' };
@@ -45,8 +40,6 @@ export function useRecord({ design, child, delegate, pocket: propsPocket }: Prin
       return { subject: person.name, detail: 'ITIN · Internal Revenue Service', tag: 'Valid' };
     case 'marriage':
       return { subject: person.name, detail: `Married to ${person.marriage?.spouse} · ${person.marriage?.clerk.replace(' Clerk', '')}`, tag: 'Utah' };
-    case 'payee':
-      return { subject: person.name, detail: 'Verified by Login with America', tag: amount };
     case 'account': {
       // Tucked in the wallet only its head shows, so the head says whose account it is, and whether it is still to claim.
       const first = child?.split(' ')[0];
@@ -103,9 +96,9 @@ export function StatementFace(props: Print & { design: Statement }) {
           ? <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: accent, alignItems: 'center', justifyContent: 'center' }}><Icon name="clock" size={size * 0.6} color={accent} sw={2.1} /></View>
           : stamp
             ? <Stamp {...badge} quiet={quiet} delay={delay + 430} />
-            : design === 'family' || design === 'payee' || design === 'medicaid' || design === 'marriage' || design === 'income'
+            : design === 'family' || design === 'medicaid' || design === 'marriage' || design === 'income'
               ? <Seal {...badge} />
-              : <PrintedMark name={design === 'account' || design === 'refund' ? 'treasury' : design === 'traveler' ? 'army' : 'gsa'} width={size} />}
+              : <PrintedMark name={design === 'account' ? 'treasury' : design === 'traveler' ? 'army' : 'gsa'} width={size} />}
         {!pocket ? <Txt style={[type(design === 'delegate' ? 12 : small ? 11.5 : 13, 17, 700, text), { textAlign: 'center' }]}>{tag}</Txt> : null}
       </View>
     </View>
