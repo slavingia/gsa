@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { answer, suggestions, TOPICS, type Known } from './answers';
 
 const nothing: Known = {
-  refund: null, review: null, unread: 0, newest: null, forms: 0, requests: 0, mismatch: null, children: [], toAdd: null, acting: 0, income: false, irs: false, asked: false, asks: false,
+  refund: null, review: null, unread: 0, newest: null, forms: 0, requests: 0, mismatch: null, children: [], toAdd: null, acting: 0, income: false, irs: false, asked: false, asks: false, irsApp: false, irsSaid: null,
 };
 const jordan: Known = {
   ...nothing,
@@ -78,7 +78,7 @@ test('answers come from what the wallet holds, not from the question', () => {
 });
 
 test('no answer promises a benefit or says an agency has agreed', () => {
-  for (const known of [nothing, jordan, every(jordan)]) {
+  for (const known of [nothing, jordan, every(jordan), { ...jordan, irsApp: true }, { ...jordan, irsApp: true, irsSaid: 'declined' as const }, { ...jordan, irsApp: true, irsSaid: 'approved' as const }]) {
     for (const entry of TOPICS) {
       const { text } = answer(entry.ask, known);
       assert.doesNotMatch(text, /\byou are eligible\b|\byou qualify\b|\bapproved\b/i, entry.ask);
@@ -94,11 +94,36 @@ test('suggestions lead with what is waiting and never pass six', () => {
 });
 
 test('every step leads somewhere', () => {
-  for (const known of [nothing, jordan, every(jordan), { ...jordan, asked: true, irs: true, mismatch: 'Addresses differ' }]) {
+  for (const known of [nothing, jordan, every(jordan), { ...jordan, asked: true, irs: true, mismatch: 'Addresses differ' }, { ...jordan, irsApp: true }, { ...jordan, irsApp: true, irsSaid: 'declined' as const }, { ...jordan, irsApp: true, irsSaid: 'approved' as const }]) {
     for (const entry of TOPICS) {
       const { steps } = answer(entry.ask, known);
       assert.ok(steps.length > 0, entry.ask);
-      for (const step of steps) assert.ok(step.href || step.tab || step.app, `${entry.ask}: ${step.title}`);
+      for (const step of steps) assert.ok(step.href || step.tab || step.app || step.asks, `${entry.ask}: ${step.title}`);
     }
   }
+});
+
+test('where a refund is comes from the IRS app, and only once the person agrees there', () => {
+  const there: Known = { ...jordan, irsApp: true };
+  // Before the IRS app has said anything, America names no amount and offers one thing: to ask.
+  const first = answer('Where is my refund?', there);
+  assert.doesNotMatch(first.text, /\$|1,284/);
+  assert.deepEqual(first.steps.map((step) => step.asks), ['refund']);
+  assert.equal(first.from, undefined);
+  // A no in the IRS app shares nothing, and asking again is still there.
+  const no = answer('Where is my refund?', { ...there, irsSaid: 'declined' });
+  assert.match(no.text, /told America nothing/);
+  assert.doesNotMatch(no.text, /\$|1,284/);
+  assert.deepEqual(no.steps.map((step) => step.asks), ['refund']);
+  // A yes brings the answer back, marked as the IRS app's, with the card to act on.
+  const yes = answer('Where is my refund?', { ...there, irsSaid: 'approved' });
+  assert.match(yes.text, /\$1,284 refund is ready/);
+  assert.equal(yes.from?.mark, 'irs');
+  assert.deepEqual(yes.steps.map((step) => step.href), ['/refund']);
+  // Once an account is chosen here the wallet holds its own receipt, so nothing needs asking.
+  const sent = answer('refund', { ...there, refund: { amount: '$1,284', state: 'sending', to: 'Chase •••• 0148' } });
+  assert.match(sent.text, /on its way to Chase •••• 0148/);
+  assert.deepEqual(sent.steps.map((step) => step.asks), [undefined]);
+  // With no IRS app to ask, the wallet answers from the card it holds, as it always did.
+  assert.deepEqual(answer('refund', jordan).steps.map((step) => step.href), ['/refund']);
 });

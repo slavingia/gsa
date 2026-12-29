@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { inPhone } from '../apps/phone';
 import { accountLabel } from '../data';
 import { formsFor } from '../forms/forms';
 import { useMessages } from '../notify/inbox';
@@ -10,7 +11,7 @@ import type { Known } from './answers';
 
 /** What the wallet holds that an answer can speak from. */
 export function useKnown(): Known {
-  const { order, deposit, files, sent, sessions, approval } = useWallet();
+  const { order, deposit, files, sent, sessions, approval, refundAsk } = useWallet();
   const person = usePersona();
   const found = useReview();
   const messages = useMessages();
@@ -41,6 +42,9 @@ export function useKnown(): Known {
       irs: sessions.some((session) => !session.ended),
       asked: elsewhere && approval?.state === 'open',
       asks,
+      // Only the page that plays the phone has the IRS app beside this one. A native build has never run.
+      irsApp: inPhone,
+      irsSaid: refundAsk.said,
     };
-  }, [order, deposit, files, sent, sessions, approval, person, found, messages, requests, children, childAdded, acting, elsewhere, asks]);
+  }, [order, deposit, files, sent, sessions, approval, person, found, messages, requests, children, childAdded, acting, elsewhere, asks, refundAsk]);
 }

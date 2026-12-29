@@ -10,7 +10,7 @@ export function openLink({ path, params }: AppLink, from: From) {
   else if (path === 'refund' && from === 'america') refundIs(params.status);
   else if (path === 'sign-in') {
     if (!signedInNow()) loginWithAmerica();
-  } else if ((path === 'share' || path === 'income') && from === 'america') {
+  } else if ((path === 'share' || path === 'income' || path === 'refund-status') && from === 'america') {
     if (router.canDismiss()) router.dismissAll();
     router.push({ pathname: `/${path}`, params });
   }

@@ -6,6 +6,7 @@ import type { Href } from 'expo-router';
 
 import type { Emblem } from '../components/marks';
 import type { IconName } from '../components/ui';
+import type { Said } from './irs';
 
 /** What the app already knows when a question arrives. It is read from the wallet, never from what was typed. */
 export type Known = {
@@ -28,6 +29,10 @@ export type Known = {
   asked: boolean;
   /** This phone can ask another person questions: the idea is on and two phones can reach each other here. */
   asks: boolean;
+  /** The IRS app is on this phone to be asked. Where it is not, the wallet answers from the card it holds. */
+  irsApp: boolean;
+  /** What the IRS app said when it was last asked where the refund is, or that the person said no there. */
+  irsSaid: Said | null;
 };
 
 export type Step = {
@@ -41,10 +46,13 @@ export type Step = {
   tab?: 'wallet' | 'activity';
   /** Another app, which this one opens to sign in to. */
   app?: 'irs';
+  /** A question for another agency's app: this one opens it, the person agrees there, and the answer comes back here. */
+  asks?: 'refund';
 };
 
 export type Topic = 'request' | 'verify' | 'refund' | 'review' | 'benefits' | 'moved' | 'show' | 'messages' | 'forms' | 'records' | 'family' | 'delegate' | 'signin' | 'activity' | 'income' | 'cards';
-export type Answer = { topic: Topic | null; text: string; steps: Step[] };
+/** `from` is who an answer came from, when another agency's app gave it: its mark and a few words, shown over the answer. */
+export type Answer = { topic: Topic | null; text: string; steps: Step[]; from?: { mark: Emblem; text: string } };
 
 type Entry = {
   topic: Topic;
@@ -94,14 +102,20 @@ export const TOPICS: Entry[] = [
     ask: 'Where is my refund?',
     words: ['refund*', 'tax refund', 'my taxes', 'irs owe*', 'deposit*', 'tax money'],
     offer: (k) => !!k.refund,
-    answer: ({ refund }) => !refund
-      ? { text: 'The IRS has no refund waiting for you. When it has one, it arrives in your wallet as a card.', steps: [{ title: 'Wallet', sub: 'Your IDs and the cards agencies gave you.', icon: 'wallet', tab: 'wallet' }] }
-      : {
-        text: refund.state === 'ready' ? `The IRS has ${refund.amount} for you. Choose the account it goes to. Who you are is already checked.`
-          : refund.state === 'sending' ? `Your ${refund.amount} refund is on its way${refund.to ? ` to ${refund.to}` : ''}.`
-          : `Your ${refund.amount} refund was deposited${refund.to ? ` to ${refund.to}` : ''} today.`,
-        steps: [{ title: 'Tax refund', sub: refund.state === 'ready' ? `${refund.amount} · Choose where the IRS sends it.` : `${refund.amount} · See the receipt.`, mark: 'irs', href: '/refund' }],
-      },
+    answer: ({ refund, irsApp, irsSaid }) => {
+      if (!refund) return { text: 'The IRS has no refund waiting for you. When it has one, it arrives in your wallet as a card.', steps: [{ title: 'Wallet', sub: 'Your IDs and the cards agencies gave you.', icon: 'wallet', tab: 'wallet' }] };
+      const card: Step = { title: 'Tax refund', sub: refund.state === 'ready' ? `${refund.amount} · Choose where the IRS sends it.` : `${refund.amount} · See the receipt.`, mark: 'irs', href: '/refund' };
+      if (refund.state !== 'ready') {
+        return { text: refund.state === 'sending' ? `Your ${refund.amount} refund is on its way${refund.to ? ` to ${refund.to}` : ''}.` : `Your ${refund.amount} refund was deposited${refund.to ? ` to ${refund.to}` : ''} today.`, steps: [card] };
+      }
+      // Where a refund is sits in the person's IRS account, which this app cannot see into. With the IRS app on the
+      // phone, America asks it, and the IRS app asks the person before it says anything (src/ask/irs.ts).
+      const ask: Step = { title: 'Ask the IRS', sub: 'Opens the IRS app. You agree there and come back.', mark: 'irs', asks: 'refund' };
+      if (irsApp && !irsSaid) return { text: 'The IRS has that, and America can’t see into your IRS account. It can ask the IRS app, which checks with you first and then answers here.', steps: [ask] };
+      if (irsApp && irsSaid === 'declined') return { text: 'You said no in the IRS app, so the IRS told America nothing. You can ask again whenever you like.', steps: [ask] };
+      if (irsApp) return { from: { mark: 'irs', text: 'From the IRS app · shared once' }, text: `The IRS says your ${refund.amount} refund is ready and waiting for an account. Choose where it goes. Who you are is already checked.`, steps: [card] };
+      return { text: `The IRS has ${refund.amount} for you. Choose the account it goes to. Who you are is already checked.`, steps: [card] };
+    },
   },
   {
     topic: 'review',

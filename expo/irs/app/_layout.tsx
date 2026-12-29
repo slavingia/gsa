@@ -17,6 +17,7 @@ export default function Layout() {
         <Stack.Screen name="index" options={{ title: 'IRS' }} />
         <Stack.Screen name="share" options={{ title: 'Share with America' }} />
         <Stack.Screen name="income" options={{ title: 'Income question' }} />
+        <Stack.Screen name="refund-status" options={{ title: 'America asks about your refund' }} />
         <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
       </Stack>
     </AppFrame>

@@ -6,7 +6,7 @@ import { unb64u } from '../src/online/b64';
 import { ARRIVING, interrupts } from '../src/notify/model';
 import { PERSONAS } from '../src/data';
 import {
-  alertsNow, askedElsewhere, askedToSignIn, endElsewhere, endSession, isSignedIn, personaNow, receiveNotice, returnFromAgency, reviewSession,
+  alertsNow, askedElsewhere, askedToSignIn, endElsewhere, endSession, irsReplied, isSignedIn, personaNow, receiveNotice, returnFromAgency, reviewSession,
   settleElsewhere, signedInElsewhere, waitingElsewhere, type Site,
 } from '../src/store';
 
@@ -59,6 +59,9 @@ export function openLink(link: AppLink, from: From) {
     returnFromAgency(params.reply ? unb64u(params.reply) : null);
   } else if (path === 'income' && from === 'irs') {
     proofFrom(params);
+  } else if (path === 'refund-status' && from === 'irs') {
+    // The IRS app's answer to where the refund is. The chat that asked is still open under it, and shows it.
+    irsReplied(params);
   } else if ((SCREENS as readonly string[]).includes(path)) {
     if (!isSignedIn()) {
       waiting = link;

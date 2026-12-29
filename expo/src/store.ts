@@ -21,6 +21,7 @@ import { inWords, programFor, type Answer as SealedAnswer, type Fact, type Seale
 import { freshSignIn, type SignIn } from './proof/app-link';
 import { returnSignIn } from './proof/simulator';
 import { options, type Method } from './proof/options';
+import { readReply, type Said } from './ask/irs';
 import { UNLOCK } from './unlock';
 import { readFragment } from './verifier/bundle';
 import { AGENCIES, type AgencyId } from './verifier/facts';
@@ -185,6 +186,8 @@ type State = {
   back: boolean;
   /** What the person asked, as Home lists it: one entry for each conversation. Kept on this phone, for this visit. */
   chats: Chat[];
+  /** The question about a refund that is out with the IRS app, and what the IRS app last said. Kept for this visit. */
+  refundAsk: { asking: string | null; said: Said | null };
 };
 
 /** A conversation: what was asked in it, in order, and when it was last added to. The answers are worked out again when it is opened. */
@@ -272,6 +275,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     opening: (keep?.opening ?? 0) + (keep ? 1 : 0),
     back: false,
     chats: proof === 'preset' ? pastChats(personaId, Date.now()) : [],
+    refundAsk: { asking: null, said: null },
   };
 }
 
@@ -320,7 +324,7 @@ let receipt: Promise<IncomeProof | Outcome> | undefined;
       Object.hasOwn(PERSONAS, wallet.personaId) && Array.isArray(wallet.sessions) && Array.isArray(wallet.log) &&
       Array.isArray(wallet.children) && wallet.address && Array.isArray(wallet.order) &&
       wallet.order.every((id) => Object.hasOwn(CARDS, id)) && wallet.order.includes('income') === !!(wallet.income?.attribute || wallet.sealed)) {
-    state = { ...wallet, approval: wallet.approval ?? null, elsewhere: wallet.elsewhere ?? [], features: wallet.features ?? [], sealedFacts: wallet.sealedFacts ?? {}, returnFiled: wallet.returnFiled ?? null, threads: wallet.threads ?? [], announcing: null, sent: wallet.sent ?? {} };
+    state = { ...wallet, approval: wallet.approval ?? null, elsewhere: wallet.elsewhere ?? [], features: wallet.features ?? [], sealedFacts: wallet.sealedFacts ?? {}, returnFiled: wallet.returnFiled ?? null, threads: wallet.threads ?? [], announcing: null, sent: wallet.sent ?? {}, refundAsk: { asking: null, said: wallet.refundAsk?.said ?? null } };
     sequence = saved.sequence;
     receipt = received?.result;
   } else if (received) {
@@ -664,6 +668,33 @@ export function keepChat(id: string, question: string) {
   const had = state.chats.find((chat) => chat.id === id);
   const chat = { id, asked: [...(had?.asked ?? []), question], at: Date.now() };
   set({ ...state, chats: [chat, ...state.chats.filter((other) => other.id !== id)] });
+}
+
+/**
+ * America asks the IRS app where the refund is (src/ask/irs.ts). It cannot see into the IRS account itself, so the
+ * phone switches to the IRS app, which asks the person. The state goes out with the question and has to come back.
+ */
+export function askIrsForRefund() {
+  if (!state.proof) return;
+  const asking = newAsking();
+  set({ ...state, refundAsk: { ...state.refundAsk, asking } });
+  openApp('irs', 'refund-status', { state: asking });
+}
+
+/**
+ * The IRS app answered, or the person said no there. Either goes into Activity: it is the IRS telling this app
+ * something, once. A reply to a question this app did not ask is nothing.
+ */
+export function irsReplied(params: Record<string, string>) {
+  const said = readReply(state.refundAsk.asking, params);
+  if (!said || !state.proof) return;
+  const entry: LogEntry = {
+    id: `irs-refund-${++sequence}`, icon: 'calc', title: 'IRS refund status',
+    what: said === 'declined' ? 'Nothing shared' : 'Where your 2025 refund is',
+    meta: said === 'declined' ? 'Today' : 'IRS app to this app · one time · today',
+    status: said === 'declined' ? 'Declined' : 'Shared',
+  };
+  set({ ...state, refundAsk: { asking: null, said }, log: [entry, ...state.log] });
 }
 
 /** Someone who is signed in left the app for a while and has come back. */

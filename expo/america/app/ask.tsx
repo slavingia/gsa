@@ -17,7 +17,7 @@ import { chevron, Icon, IconTile, Row, Sheet, Txt } from '../../src/components/u
 import { feel, timeline } from '../../src/feel';
 import { useShort } from '../../src/frame';
 import { headline, look, title } from '../../src/look';
-import { keepChat, useFeature, useWallet } from '../../src/store';
+import { askIrsForRefund, keepChat, useFeature, useWallet } from '../../src/store';
 import { C, type } from '../../src/theme';
 
 type Turn = { id: number; asked: string; said: Answer | null };
@@ -85,8 +85,20 @@ export default function Ask() {
     }]]);
   }, [waiting, known, still]);
 
+  // Where a refund is can change while the chat is open: the IRS app answers, or an account is chosen. So that one
+  // answer is always worked out from what is known now, and the IRS app's reply shows up in the turn that asked.
+  const shown = turns.map((turn) => (turn.said?.topic === 'refund' ? { ...turn, said: answer(turn.asked, known) } : turn));
+  const heard = useRef(known.irsSaid);
+  useEffect(() => {
+    if (heard.current === known.irsSaid) return;
+    heard.current = known.irsSaid;
+    feel('tick', 'light');
+  }, [known.irsSaid]);
+
   const go = (step: Step) => {
-    if (step.app) openApp(step.app, 'sign-in');
+    // A question for the IRS app: the phone switches to it, and its answer comes back to this conversation.
+    if (step.asks) askIrsForRefund();
+    else if (step.app) openApp(step.app, 'sign-in');
     else if (step.tab) {
       router.dismissAll();
       router.navigate(`/${step.tab}`);
@@ -125,14 +137,21 @@ export default function Ask() {
             </View>
           ) : (
             <View accessibilityLiveRegion="polite" style={{ gap: 22 }}>
-              {turns.map((turn) => (
+              {shown.map((turn) => (
                 <View key={turn.id} style={{ gap: 14 }}>
                   <View accessible accessibilityLabel={`You asked: ${turn.asked}`} style={{ alignSelf: 'flex-end', maxWidth: '84%', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22, borderBottomRightRadius: 7, backgroundColor: C.seal }}>
                     <Txt style={type(16.5, 23, 400, '#FFFFFF')}>{turn.asked}</Txt>
                   </View>
                   {turn.said ? (
-                    <Rise from={8}>
+                    <Rise key={turn.said.text} from={8}>
                       <View style={{ gap: 12 }}>
+                        {turn.said.from ? (
+                          // Who the answer came from, when another agency's app gave it.
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <Mark name={turn.said.from.mark} size={22} />
+                            <Txt style={type(13.5, 18, 600, l.quiet)}>{turn.said.from.text}</Txt>
+                          </View>
+                        ) : null}
                         <Txt style={type(17, 25, 400, l.title)}>{turn.said.text}</Txt>
                         <View style={{ marginHorizontal: -20 }}>
                           <Sheet>
