@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>America · Ask anything</title>
+<meta name="description" content="A short film for a design concept. Government has a website and a form for everything. America has one line: ask anything. Not an official product.">
+<meta name="theme-color" content="#0A1130">
+<meta property="og:type" content="website">
+<meta property="og:title" content="America · Ask anything">
+<meta property="og:description" content="Government has a website and a form for everything. America has one line: ask anything. A film for an independent design concept.">
+<meta property="og:url" content="https://slavingia.github.io/gsa/announce/ask/">
+<meta property="og:image" content="https://slavingia.github.io/gsa/assets/og-america.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="America, a design concept by Sahil Lavingia: the flag and the name, a Login with America button, and the app’s home and wallet. Not an official Login.gov or GSA product.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="America · Ask anything">
+<meta name="twitter:description" content="Government has a website and a form for everything. America has one line: ask anything. A film for an independent design concept.">
+<meta name="twitter:image" content="https://slavingia.github.io/gsa/assets/og-america.jpg">
+<meta name="twitter:image:alt" content="America, a design concept by Sahil Lavingia: the flag and the name, a Login with America button, and the app’s home and wallet. Not an official Login.gov or GSA product.">
+<link rel="icon" href="../../prototype/america.png">
+<link rel="apple-touch-icon" href="../../prototype/america.png">
+<link rel="preload" href="../../assets/fonts/newsreader-display.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Newsreader Display";font-weight:400;font-display:block;src:url(../../assets/fonts/newsreader-display.woff2) format("woff2")}
+@font-face{font-family:"Public Sans";font-weight:500;font-display:block;src:url(../../assets/fonts/public-sans-500.woff2) format("woff2")}
+@font-face{font-family:"Public Sans";font-weight:600;font-display:block;src:url(../../assets/fonts/public-sans-600.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0A1130}
+body{font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%}
+#film{position:fixed;inset:0;overflow:hidden}
+.fill{position:absolute;inset:0;pointer-events:none}
+#day,#rise{opacity:0}
+#stage{position:absolute;left:50%;top:50%;transform-origin:0 0}
+.a{position:absolute;left:0;top:0;transform-origin:0 0}
+.serif{font-family:"Newsreader Display","Iowan Old Style",Georgia,"Times New Roman",serif;font-weight:400;line-height:1;white-space:pre}
+.sub{font-weight:500;letter-spacing:-.01em;line-height:1.3;white-space:nowrap;opacity:0}
+/* The places and the forms: small, quiet and many. */
+.place{font-weight:500;letter-spacing:-.005em;line-height:1;white-space:nowrap;color:#FFFFFF;opacity:0;will-change:transform,opacity}
+#title,#mark{display:flex;align-items:center;white-space:nowrap}
+/* The title's flag flies into the line to ask on, so it is over the line's glass and not under it. */
+#title{z-index:2}
+#title svg,#mark svg{flex:none;display:block}
+#title .serif,#mark .serif{position:relative;top:.128em;letter-spacing:-.016em}
+#mark{opacity:0}
+/* The line to ask on, as the app draws it on a day sky: glass, with the words and a round button to send. */
+#pill{display:flex;align-items:center;border-radius:999px;background:rgba(255,255,255,.66);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85),0 0 0 1px rgba(13,20,36,.06),0 calc(10px*var(--u)) calc(26px*var(--u)) rgba(0,38,100,.13);opacity:0}
+#pill .words{position:absolute;display:flex;align-items:center;white-space:pre;line-height:1}
+#hint{color:#4A5674;font-weight:500}
+#hint svg{flex:none;display:block}
+#typed{color:#0D1424;font-weight:500}
+#caret{position:absolute;border-radius:2px;background:#002664;opacity:0}
+#send{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center}
+#send svg{display:block}
+/* The light that gathers behind the flag as everything goes into it. */
+#bloom{border-radius:50%;background:radial-gradient(closest-side,rgba(255,242,224,.9),rgba(255,238,216,.66) 10%,rgba(255,234,208,.4) 22%,rgba(255,232,204,.21) 36%,rgba(255,232,204,.09) 52%,rgba(255,232,204,.03) 70%,rgba(255,232,204,0) 100%);opacity:0}
+#ring{border-radius:50%;background:rgba(255,255,255,.3);box-shadow:inset 0 0 0 calc(1.5px*var(--u)) rgba(255,255,255,.85);opacity:0}
+#url{font-size:calc(19px*var(--u));font-weight:500;letter-spacing:-.005em;white-space:nowrap;color:#2B3650;text-decoration:none;opacity:0}
+#url:focus-visible{outline:calc(2px*var(--u)) solid #002664;outline-offset:calc(4px*var(--u));border-radius:calc(4px*var(--u))}
+/* The address is small on a phone, as it is in the film. Its room for a finger is not. */
+#url::after{content:"";position:absolute;left:-14px;right:-14px;top:50%;height:44px;min-height:100%;transform:translateY(-50%)}
+#foot{display:flex;flex-direction:column;gap:calc(14px*var(--u));opacity:0}
+#foot .by{font-size:calc(23px*var(--u));font-weight:600;white-space:nowrap;color:#0D1424}
+#foot .chip{padding:calc(8px*var(--u)) calc(19px*var(--u));border-radius:calc(22px*var(--u));font-size:calc(20px*var(--u));font-weight:500;white-space:nowrap;color:#2B3650;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 0 0 1px rgba(13,20,36,.07)}
+#label{font-weight:500;white-space:nowrap;text-align:center;line-height:1.45}
+.phone{display:block;height:auto;border-radius:calc(40px*var(--p));box-shadow:0 0 0 1px rgba(13,20,36,.10),0 calc(30px*var(--p)) calc(60px*var(--p)) rgba(13,20,36,.24);opacity:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#again{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));height:44px;padding:0 20px;border:0;border-radius:22px;font:600 15px/1 "Public Sans",system-ui,sans-serif;color:#002664;background:rgba(255,255,255,.78);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),0 0 0 1px rgba(13,20,36,.08),0 8px 24px rgba(13,20,36,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:pointer;opacity:0;transition:opacity .4s}
+#again.on{opacity:1}
+#again:focus-visible{outline:2px solid #002664;outline-offset:3px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="flag" viewBox="0 0 30 20"><clipPath id="flag-edge"><rect width="30" height="20" rx="1.8"/></clipPath><g clip-path="url(#flag-edge)"><rect width="30" height="20" fill="#fff"/><path d="M0 0.000H30v1.538H0ZM0 3.077H30v1.538H0ZM0 6.154H30v1.538H0ZM0 9.231H30v1.538H0ZM0 12.308H30v1.538H0ZM0 15.385H30v1.538H0ZM0 18.462H30v1.538H0Z" fill="#B31942"/><rect width="12.000" height="10.769" fill="#0A3161"/><path d="M1.00 0.41L1.15 0.87L1.63 0.87L1.24 1.16L1.39 1.61L1.00 1.33L0.61 1.61L0.76 1.16L0.37 0.87L0.85 0.87ZM3.00 0.41L3.15 0.87L3.63 0.87L3.24 1.16L3.39 1.61L3.00 1.33L2.61 1.61L2.76 1.16L2.37 0.87L2.85 0.87ZM5.00 0.41L5.15 0.87L5.63 0.87L5.24 1.16L5.39 1.61L5.00 1.33L4.61 1.61L4.76 1.16L4.37 0.87L4.85 0.87ZM7.00 0.41L7.15 0.87L7.63 0.87L7.24 1.16L7.39 1.61L7.00 1.33L6.61 1.61L6.76 1.16L6.37 0.87L6.85 0.87ZM9.00 0.41L9.15 0.87L9.63 0.87L9.24 1.16L9.39 1.61L9.00 1.33L8.61 1.61L8.76 1.16L8.37 0.87L8.85 0.87ZM11.00 0.41L11.15 0.87L11.63 0.87L11.24 1.16L11.39 1.61L11.00 1.33L10.61 1.61L10.76 1.16L10.37 0.87L10.85 0.87ZM2.00 1.49L2.15 1.95L2.63 1.95L2.24 2.23L2.39 2.69L2.00 2.41L1.61 2.69L1.76 2.23L1.37 1.95L1.85 1.95ZM4.00 1.49L4.15 1.95L4.63 1.95L4.24 2.23L4.39 2.69L4.00 2.41L3.61 2.69L3.76 2.23L3.37 1.95L3.85 1.95ZM6.00 1.49L6.15 1.95L6.63 1.95L6.24 2.23L6.39 2.69L6.00 2.41L5.61 2.69L5.76 2.23L5.37 1.95L5.85 1.95ZM8.00 1.49L8.15 1.95L8.63 1.95L8.24 2.23L8.39 2.69L8.00 2.41L7.61 2.69L7.76 2.23L7.37 1.95L7.85 1.95ZM10.00 1.49L10.15 1.95L10.63 1.95L10.24 2.23L10.39 2.69L10.00 2.41L9.61 2.69L9.76 2.23L9.37 1.95L9.85 1.95ZM1.00 2.57L1.15 3.03L1.63 3.03L1.24 3.31L1.39 3.77L1.00 3.48L0.61 3.77L0.76 3.31L0.37 3.03L0.85 3.03ZM3.00 2.57L3.15 3.03L3.63 3.03L3.24 3.31L3.39 3.77L3.00 3.48L2.61 3.77L2.76 3.31L2.37 3.03L2.85 3.03ZM5.00 2.57L5.15 3.03L5.63 3.03L5.24 3.31L5.39 3.77L5.00 3.48L4.61 3.77L4.76 3.31L4.37 3.03L4.85 3.03ZM7.00 2.57L7.15 3.03L7.63 3.03L7.24 3.31L7.39 3.77L7.00 3.48L6.61 3.77L6.76 3.31L6.37 3.03L6.85 3.03ZM9.00 2.57L9.15 3.03L9.63 3.03L9.24 3.31L9.39 3.77L9.00 3.48L8.61 3.77L8.76 3.31L8.37 3.03L8.85 3.03ZM11.00 2.57L11.15 3.03L11.63 3.03L11.24 3.31L11.39 3.77L11.00 3.48L10.61 3.77L10.76 3.31L10.37 3.03L10.85 3.03ZM2.00 3.64L2.15 4.10L2.63 4.10L2.24 4.39L2.39 4.84L2.00 4.56L1.61 4.84L1.76 4.39L1.37 4.10L1.85 4.10ZM4.00 3.64L4.15 4.10L4.63 4.10L4.24 4.39L4.39 4.84L4.00 4.56L3.61 4.84L3.76 4.39L3.37 4.10L3.85 4.10ZM6.00 3.64L6.15 4.10L6.63 4.10L6.24 4.39L6.39 4.84L6.00 4.56L5.61 4.84L5.76 4.39L5.37 4.10L5.85 4.10ZM8.00 3.64L8.15 4.10L8.63 4.10L8.24 4.39L8.39 4.84L8.00 4.56L7.61 4.84L7.76 4.39L7.37 4.10L7.85 4.10ZM10.00 3.64L10.15 4.10L10.63 4.10L10.24 4.39L10.39 4.84L10.00 4.56L9.61 4.84L9.76 4.39L9.37 4.10L9.85 4.10ZM1.00 4.72L1.15 5.18L1.63 5.18L1.24 5.46L1.39 5.92L1.00 5.64L0.61 5.92L0.76 5.46L0.37 5.18L0.85 5.18ZM3.00 4.72L3.15 5.18L3.63 5.18L3.24 5.46L3.39 5.92L3.00 5.64L2.61 5.92L2.76 5.46L2.37 5.18L2.85 5.18ZM5.00 4.72L5.15 5.18L5.63 5.18L5.24 5.46L5.39 5.92L5.00 5.64L4.61 5.92L4.76 5.46L4.37 5.18L4.85 5.18ZM7.00 4.72L7.15 5.18L7.63 5.18L7.24 5.46L7.39 5.92L7.00 5.64L6.61 5.92L6.76 5.46L6.37 5.18L6.85 5.18ZM9.00 4.72L9.15 5.18L9.63 5.18L9.24 5.46L9.39 5.92L9.00 5.64L8.61 5.92L8.76 5.46L8.37 5.18L8.85 5.18ZM11.00 4.72L11.15 5.18L11.63 5.18L11.24 5.46L11.39 5.92L11.00 5.64L10.61 5.92L10.76 5.46L10.37 5.18L10.85 5.18ZM2.00 5.80L2.15 6.26L2.63 6.26L2.24 6.54L2.39 7.00L2.00 6.71L1.61 7.00L1.76 6.54L1.37 6.26L1.85 6.26ZM4.00 5.80L4.15 6.26L4.63 6.26L4.24 6.54L4.39 7.00L4.00 6.71L3.61 7.00L3.76 6.54L3.37 6.26L3.85 6.26ZM6.00 5.80L6.15 6.26L6.63 6.26L6.24 6.54L6.39 7.00L6.00 6.71L5.61 7.00L5.76 6.54L5.37 6.26L5.85 6.26ZM8.00 5.80L8.15 6.26L8.63 6.26L8.24 6.54L8.39 7.00L8.00 6.71L7.61 7.00L7.76 6.54L7.37 6.26L7.85 6.26ZM10.00 5.80L10.15 6.26L10.63 6.26L10.24 6.54L10.39 7.00L10.00 6.71L9.61 7.00L9.76 6.54L9.37 6.26L9.85 6.26ZM1.00 6.88L1.15 7.33L1.63 7.33L1.24 7.62L1.39 8.08L1.00 7.79L0.61 8.08L0.76 7.62L0.37 7.33L0.85 7.33ZM3.00 6.88L3.15 7.33L3.63 7.33L3.24 7.62L3.39 8.08L3.00 7.79L2.61 8.08L2.76 7.62L2.37 7.33L2.85 7.33ZM5.00 6.88L5.15 7.33L5.63 7.33L5.24 7.62L5.39 8.08L5.00 7.79L4.61 8.08L4.76 7.62L4.37 7.33L4.85 7.33ZM7.00 6.88L7.15 7.33L7.63 7.33L7.24 7.62L7.39 8.08L7.00 7.79L6.61 8.08L6.76 7.62L6.37 7.33L6.85 7.33ZM9.00 6.88L9.15 7.33L9.63 7.33L9.24 7.62L9.39 8.08L9.00 7.79L8.61 8.08L8.76 7.62L8.37 7.33L8.85 7.33ZM11.00 6.88L11.15 7.33L11.63 7.33L11.24 7.62L11.39 8.08L11.00 7.79L10.61 8.08L10.76 7.62L10.37 7.33L10.85 7.33ZM2.00 7.95L2.15 8.41L2.63 8.41L2.24 8.69L2.39 9.15L2.00 8.87L1.61 9.15L1.76 8.69L1.37 8.41L1.85 8.41ZM4.00 7.95L4.15 8.41L4.63 8.41L4.24 8.69L4.39 9.15L4.00 8.87L3.61 9.15L3.76 8.69L3.37 8.41L3.85 8.41ZM6.00 7.95L6.15 8.41L6.63 8.41L6.24 8.69L6.39 9.15L6.00 8.87L5.61 9.15L5.76 8.69L5.37 8.41L5.85 8.41ZM8.00 7.95L8.15 8.41L8.63 8.41L8.24 8.69L8.39 9.15L8.00 8.87L7.61 9.15L7.76 8.69L7.37 8.41L7.85 8.41ZM10.00 7.95L10.15 8.41L10.63 8.41L10.24 8.69L10.39 9.15L10.00 8.87L9.61 9.15L9.76 8.69L9.37 8.41L9.85 8.41ZM1.00 9.03L1.15 9.49L1.63 9.49L1.24 9.77L1.39 10.23L1.00 9.95L0.61 10.23L0.76 9.77L0.37 9.49L0.85 9.49ZM3.00 9.03L3.15 9.49L3.63 9.49L3.24 9.77L3.39 10.23L3.00 9.95L2.61 10.23L2.76 9.77L2.37 9.49L2.85 9.49ZM5.00 9.03L5.15 9.49L5.63 9.49L5.24 9.77L5.39 10.23L5.00 9.95L4.61 10.23L4.76 9.77L4.37 9.49L4.85 9.49ZM7.00 9.03L7.15 9.49L7.63 9.49L7.24 9.77L7.39 10.23L7.00 9.95L6.61 10.23L6.76 9.77L6.37 9.49L6.85 9.49ZM9.00 9.03L9.15 9.49L9.63 9.49L9.24 9.77L9.39 10.23L9.00 9.95L8.61 10.23L8.76 9.77L8.37 9.49L8.85 9.49ZM11.00 9.03L11.15 9.49L11.63 9.49L11.24 9.77L11.39 10.23L11.00 9.95L10.61 10.23L10.76 9.77L10.37 9.49L10.85 9.49Z" fill="#fff"/></g></symbol>
+</svg>
+<main id="film">
+  <p class="sr">A twenty-three second film. The words Ask America anything stand in a night sky, with the flag in place of the name. The addresses of government websites and the numbers of government forms crowd in round them, about a hundred of them, until all are pulled into the flag and gone. The sun comes up, and the words become the line to ask on. Six questions are typed into it, and a screen of the app answers each: where a refund is, a move to a new address, renewing Medicaid, which benefits a person can get, what there is to sign, and showing an ID. Then the name, America, and the words: One app for every agency. Just ask. A design concept by Sahil Lavingia. Not an official U.S. government product. No agency has been asked about any of it, and in the prototype the answers come from a short list on the phone.</p>
+  <div id="night" class="fill"></div>
+  <div id="day" class="fill"></div>
+  <div id="rise" class="fill"></div>
+  <div id="grain" class="fill"></div>
+  <div id="stage" aria-hidden="true">
+    <div id="swarm" class="a"></div>
+    <div id="bloom" class="a"></div>
+    <div id="title" class="a"><span class="serif">Ask</span><svg viewBox="0 0 30 20"><use href="#flag"/></svg><span class="serif">anything</span></div>
+    <div id="mark" class="a"><svg viewBox="0 0 30 20"><use href="#flag"/></svg><span class="serif">America</span></div>
+    <p id="line1" class="a sub">One app for every agency.</p>
+    <p id="line2" class="a sub">Just ask.</p>
+    <img id="ph0" class="a phone" src="../../assets/screens/ask-irs-answer.webp" alt="">
+    <img id="ph1" class="a phone" src="../../assets/screens/mailreceipt.webp" alt="">
+    <img id="ph2" class="a phone" src="../../assets/screens/review-request.webp" alt="">
+    <img id="ph3" class="a phone" src="../../assets/screens/benefits-results.webp" alt="">
+    <img id="ph4" class="a phone" src="../../assets/screens/america-form.webp" alt="">
+    <img id="ph5" class="a phone" src="../../assets/screens/america-morning-wallet.webp" alt="">
+    <img id="home" class="a phone" src="../../assets/screens/america-morning.webp" alt="">
+    <div id="pill" class="a">
+      <span id="hint" class="words"><span>Ask</span><svg viewBox="0 0 30 20"><use href="#flag"/></svg><span>anything</span></span>
+      <span id="typed" class="words"></span>
+      <span id="caret"></span>
+      <span id="send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></span>
+    </div>
+    <div id="ring" class="a"></div>
+    <p id="cap0" class="a sub cap"></p>
+    <p id="cap1" class="a sub cap"></p>
+    <p id="cap2" class="a sub cap"></p>
+    <p id="cap3" class="a sub cap"></p>
+    <p id="cap4" class="a sub cap"></p>
+    <p id="cap5" class="a sub cap"></p>
+    <div id="foot" class="a"><span class="by">A design concept by Sahil Lavingia</span><span class="chip">Not an official U.S. government product</span></div>
+    <p id="label" class="a"><span>A design concept by Sahil Lavingia</span><span class="dot"> · </span><span>Not an official U.S. government product</span></p>
+  </div>
+  <a id="url" class="a" href="../../">slavingia.github.io/gsa</a>
+</main>
+<button id="again" type="button" hidden>Play again</button>
+<script>
+// The film. Everything on the screen is worked out from one number, the seconds since it began, so a browser can play
+// it and expo/scripts/make_film.py can step through it a frame at a time: `?film` waits for `film.seek(seconds)`.
+// `?shape=wide` or `?shape=tall` chooses the layout whatever the window is; without it a wide window gets the wide one.
+(() => {
+'use strict';
+const query = new URLSearchParams(location.search);
+const FILMED = query.has('film');
+
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (x) => x * x * (3 - 2 * x);
+const out3 = (x) => 1 - (1 - x) ** 3;
+const io2 = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+const io3 = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
+const outExpo = (x) => (x >= 1 ? 1 : 1 - 2 ** (-10 * x));
+/** Where a spring let go at nought has got to on its way to one: `hz` is how fast it is, `zeta` how soon it stops. */
+const spring = (t, hz, zeta) => {
+  if (t <= 0) return 0;
+  const w = 2 * Math.PI * hz;
+  if (zeta >= 1) return 1 - Math.exp(-w * t) * (1 + w * t);
+  const wd = w * Math.sqrt(1 - zeta * zeta);
+  return 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + ((zeta * w) / wd) * Math.sin(wd * t));
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// The sky is the app's own (expo/src/sun.ts): its night, its first light, and its sunrise, by the sun's height.
+const HORIZON = -0.833;
+const DAWN = [
+  [-18, ['#0A1130', '#111A44', '#1B285C', '#3F4F8C']],
+  [-12, ['#0E1740', '#17204F', '#272D68', '#5A5391']],
+  [-6, ['#162259', '#28306F', '#473D82', '#8C5383']],
+  [HORIZON, ['#25357A', '#46468F', '#774F91', '#B05A78']],
+];
+const SUNRISE = [
+  [HORIZON, ['#8AA3DA', '#BDB7DE', '#EFCBD3', '#FDD7BA']],
+  [2, ['#9DB6E6', '#CBCBEA', '#F4D9D6', '#FDE1C2']],
+  [8, ['#CFDEF3', '#E1E9F4', '#F5ECDF', '#FAEBD5']],
+];
+const PLACES = [0, 0.3, 0.62, 1];
+const WHITE = [255, 255, 255];
+const INK = [13, 20, 36];
+const BODY = [43, 54, 80];
+const NAVY = [0, 38, 100];
+
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * clamp(t));
+const css = (c, alpha = 1) => `rgba(${c.map((v) => Math.round(v * 10) / 10).join(',')},${Math.round(alpha * 1000) / 1000})`;
+
+function hues(keys, height) {
+  if (height <= keys[0][0]) return keys[0][1].map(rgb);
+  for (let i = 1; i < keys.length; i++) {
+    if (height > keys[i][0]) continue;
+    const t = (height - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]);
+    return keys[i][1].map((hex, k) => mix(rgb(keys[i - 1][1][k]), rgb(hex), t));
+  }
+  return keys[keys.length - 1][1].map(rgb);
+}
+
+/** A sky's colour part of the way down, with no corners in it: `shade` in sun.ts. */
+function shade(sky, p, reach = 0.05) {
+  const at = (q) => {
+    const c = clamp(q);
+    for (let i = 1; i < PLACES.length; i++) {
+      if (c > PLACES[i]) continue;
+      const t = (c - PLACES[i - 1]) / (PLACES[i] - PLACES[i - 1]);
+      return mix(sky[i - 1], sky[i], i === PLACES.length - 1 ? 1 - (1 - t) * (1 - t) : t);
+    }
+    return sky[sky.length - 1];
+  };
+  const r = Math.min(reach, p, 1 - p);
+  const near = [-1, -0.5, 0, 0.5, 1].map((d) => at(p + d * r));
+  return [0, 1, 2].map((k) => near.reduce((sum, c) => sum + c[k], 0) / near.length);
+}
+
+const gradient = (sky) => `linear-gradient(180deg,${Array.from({ length: 25 }, (_, i) => `${css(shade(sky, i / 24))} ${((i / 24) * 100).toFixed(2)}%`).join(',')})`;
+
+/** Writes a style only when it has changed, so a still frame costs nothing. */
+const set = (node, key, value) => {
+  const kept = node.__kept || (node.__kept = {});
+  if (kept[key] === value) return;
+  kept[key] = value;
+  if (key === 'mask') {
+    node.style.webkitMaskImage = value;
+    node.style.maskImage = value;
+  } else if (key === 'text') node.textContent = value;
+  else node.style[key] = value;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// What is asked, what the app does about it, and how long the film stays on it. Each is something the prototype
+// does: the words are the Ask line's own suggestions (expo/src/ask/answers.ts), and each answer's picture is the
+// prototype's own screen (assets/screens/, taken by expo/scripts/site_shots.py).
+const ASKS = [
+  { ask: 'Where is my refund?', says: 'It asks the IRS, with your yes.', lasts: 2.4 },
+  { ask: 'I moved', says: 'Tell it once. You choose who hears.', lasts: 2.15 },
+  { ask: 'Renew my Medicaid', says: 'Your records fill it in.', lasts: 2.15 },
+  { ask: 'What benefits can I get?', says: 'One list, across agencies.', lasts: 2.15 },
+  { ask: 'What do I need to sign?', says: 'Filled in. Signed with a look.', lasts: 2.15 },
+  { ask: 'Show my ID', says: 'Every ID, ready to show.', lasts: 2.2 },
+];
+
+// Where government sends a person today: some of its websites and some of its forms, a site and then a form, the
+// best known first. Every one of these is real, and none of them is a count of anything.
+const GO = [
+  'irs.gov', 'Form 1040', 'ssa.gov', 'Form SS-5', 'va.gov', 'VA Form 10-10EZ', 'medicare.gov', 'Form CMS-40B',
+  'usps.com', 'PS Form 3575', 'travel.state.gov', 'Form DS-82', 'studentaid.gov', 'FAFSA', 'uscis.gov', 'Form I-9',
+  'healthcare.gov', 'Form 1095-A', 'medicaid.gov', 'Form W-4', 'usajobs.gov', 'SF-86', 'tsa.gov', 'Form DS-11',
+  'sba.gov', 'Form SS-4', 'fema.gov', 'Form 4868', 'hud.gov', 'Form N-400', 'dol.gov', 'Form W-2',
+  'archives.gov', 'SF-180', 'cbp.gov', 'Form I-94', 'usda.gov', 'Form 8822', 'fcc.gov', 'Form 1099',
+  'nps.gov', 'DD Form 214', 'opm.gov', 'SF-50', 'treasury.gov', 'Form W-9', 'state.gov', 'Form DS-160',
+  'benefits.va.gov', 'VA Form 21-526EZ', 'pay.gov', 'Form 9465', 'usa.gov', 'Form SSA-1099', 'sam.gov', 'Form I-130',
+  'grants.gov', 'Form 2848', 'recreation.gov', 'Form 4506-T', 'cms.gov', 'Form CMS-L564', 'hhs.gov', 'Form I-485',
+  'dhs.gov', 'Form 14039', 'justice.gov', 'Form I-765', 'ftc.gov', 'Form SSA-44', 'cdc.gov', 'VA Form 22-1990',
+  'fda.gov', 'Form 1040-X', 'census.gov', 'Form 8962', 'sss.gov', 'Form I-90', 'vote.gov', 'OF-306',
+  'identitytheft.gov', 'Form W-7', 'disasterassistance.gov', 'Form DS-64', 'tsp.gov', 'SF-2809', 'eftps.gov', 'Form 1098-T',
+  'treasurydirect.gov', 'PS Form 1583', 'uspto.gov', 'Form SSA-827', 'copyright.gov', 'VA Form 21-22', 'regulations.gov', 'Form 8821',
+  'foia.gov', 'Form 1040-ES', 'tricare.mil', 'Form SSA-1696', 'faa.gov', 'SBA Form 1919', 'weather.gov', 'CBP Form 6059B',
+  'epa.gov', 'Form 941', 'eeoc.gov', 'Form CMS-1500', 'osha.gov',
+];
+// How far off each seems: its size beside the middle one's, how clear it is, and how much it drifts.
+const FAR = { size: 0.74, clear: [0.24, 0.36], drift: 0.6 };
+const MID = { size: 1, clear: [0.42, 0.58], drift: 1 };
+const NEAR = { size: 1.34, clear: [0.74, 0.92], drift: 1.5 };
+const FIRST = 8; // the first few are near, so that they can be read before the rest come
+
+// When things happen, in seconds.
+// The first frame is the whole of the title, because the first frame is what a video shows before it is played.
+const CROWD = 2.45; // how long the places take to crowd in, the last of them much faster than the first
+const GATHER = 0.8; // how long they take to go, once they are pulled
+const WIPE = 1.05; // how long the sunrise takes to cross the screen
+const FEATHER = 0.42; // how much of the screen its edge is spread over
+const TURN = 0.85; // how long the title takes to become the line
+const KEY = 0.03; // a letter, at the fastest
+const TYPING = 0.54; // the longest a question takes to type
+const SENT = 0.74; // when a question is sent, after it is begun
+const ANSWER = 0.82; // when its answer starts up the screen
+const T = { crowd: 0.55, pull: 3.05 };
+T.gone = T.pull + GATHER; // the last of them is in the flag
+T.wipe = T.gone - 0.12; // the sun comes up
+T.turn = T.wipe + 0.75; // the title becomes the line to ask on
+T.asks = T.turn + TURN + 0.62; // the first question
+const STARTS = ASKS.map((_, k) => T.asks + ASKS.slice(0, k).reduce((sum, a) => sum + a.lasts, 0));
+T.close = STARTS[ASKS.length - 1] + ASKS[ASKS.length - 1].lasts; // the last question has been answered
+T.name = T.close + 0.62; // the name, once the line has made room for it
+T.lines = T.close + 0.86; // the two lines
+T.home = T.close + 0.05; // the app, whole: the last answer steps aside first, clear of the line as it comes down
+T.url = T.close + 1.75; // where to find it
+const END = T.close + 3.9;
+
+// Where things are, in the film's own units: 1920 by 1080 wide, 1080 by 1920 tall. The window shows all of it.
+// The last frame's mark, lines and two phones are where the first film has them. In the tall shape whose concept it
+// is stands at the top for the whole film, clear of what a phone's video player draws over the foot of a video.
+const SHAPES = {
+  wide: {
+    w: 1920, h: 1080, u: 1.6, centre: false,
+    word: 0.6, at: 0.45, // how much of the width the title takes, and how far down its middle is
+    end: { size: 173, x: 140, y: 150 }, // the mark: the name's size and the flag's corner
+    sub: { size: 54, y: 372 },
+    pill: { w: 1000, h: 132, type: 50, y: 392, last: 566, shrink: 0.86 }, // the line: while it is asked, and at the end
+    cap: { size: 52, y: 586 },
+    url: { y: 728 }, foot: { y: 884 }, label: { size: 26, y: 1004 },
+    one: { x: 1262, y: 100, w: 500 }, // the answer's screen
+    phones: [{ x: 1126, y: 92, w: 480 }, { x: 1396, y: 180, w: 480 }],
+    place: 25,
+  },
+  tall: {
+    w: 1080, h: 1920, u: 1.55, centre: true,
+    word: 0.84, at: 0.4,
+    end: { size: 150, x: 0, y: 400 },
+    sub: { size: 52, y: 574 },
+    pill: { w: 900, h: 122, type: 46, y: 400, last: 752, shrink: 1 },
+    cap: { size: 48, y: 580 },
+    url: { y: 902 }, foot: null, label: { size: 30, y: 236 },
+    one: { x: 230, y: 712, w: 620 },
+    phones: [{ x: 84, y: 1024, w: 440 }, { x: 556, y: 970, w: 440 }],
+    place: 30,
+  },
+};
+
+const el = Object.fromEntries(['film', 'night', 'day', 'rise', 'grain', 'stage', 'swarm', 'bloom', 'title', 'mark', 'line1', 'line2', 'home', 'pill', 'hint', 'typed', 'caret', 'send', 'ring', 'foot', 'label', 'url', 'again'].map((id) => [id, $(id)]));
+const answers = ASKS.map((_, k) => $(`ph${k}`));
+const caps = ASKS.map((_, k) => $(`cap${k}`));
+let G = null; // the geometry of this window, from build()
+const film = { duration: END, ready: false, cues: null, seek: (t) => draw(clamp(t, 0, END)) };
+window.film = film;
+
+const widthOf = (node) => node.offsetWidth;
+const apart = (a, b) => a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0;
+
+function build() {
+  const kind = query.get('shape') === 'tall' || query.get('shape') === 'wide' ? query.get('shape') : innerWidth >= innerHeight ? 'wide' : 'tall';
+  const S = SHAPES[kind];
+  const scale = Math.min(innerWidth / S.w, innerHeight / S.h);
+  // What the window shows, in the film's units: the film itself, and whatever sky is left over round it.
+  const view = { x0: -(innerWidth / scale - S.w) / 2, y0: -(innerHeight / scale - S.h) / 2 };
+  view.x1 = S.w - view.x0;
+  view.y1 = S.h - view.y0;
+  view.w = view.x1 - view.x0;
+  view.h = view.y1 - view.y0;
+  el.stage.style.width = `${S.w}px`;
+  el.stage.style.height = `${S.h}px`;
+  el.stage.style.transform = `translate(${(-S.w * scale) / 2}px,${(-S.h * scale) / 2}px) scale(${scale})`;
+  el.stage.style.setProperty('--u', S.u);
+  el.url.style.setProperty('--u', S.u * scale);
+  const left = (w) => (S.centre ? (S.w - w) / 2 : S.end.x);
+
+  // The title: “Ask”, the flag, “anything”, as the app's line has it, in the serif and as wide as the first film's name.
+  const [titleAsk, titleFlag, titleAny] = el.title.children;
+  const dress = (F) => {
+    el.title.style.fontSize = `${F}px`;
+    titleFlag.style.height = `${0.6 * F}px`;
+    titleFlag.style.width = `${0.9 * F}px`;
+    titleFlag.style.margin = `0 ${0.27 * F}px`;
+  };
+  dress(100);
+  const F = (S.word * S.w * 100) / widthOf(el.title);
+  dress(F);
+  const title = { w: widthOf(el.title), h: el.title.offsetHeight, words: [titleAsk, titleAny] };
+  title.x = (S.w - title.w) / 2;
+  title.y = S.at * S.h - title.h / 2;
+  // The middle of its flag, where everything goes.
+  const flag = { x: title.x + titleAsk.offsetWidth + (0.27 + 0.45) * F, y: title.y + title.h / 2, w: 0.9 * F };
+  titleFlag.style.transformOrigin = '50% 50%';
+  const bloom = 7 * F;
+  el.bloom.style.width = el.bloom.style.height = `${bloom}px`;
+  el.bloom.style.transformOrigin = '50% 50%';
+
+  // The mark: the flag, a gap, the name, as on the last frame of the first film.
+  const [markFlag] = el.mark.getElementsByTagName('svg');
+  const size = S.end.size;
+  markFlag.style.width = `${1.25 * size}px`;
+  markFlag.style.height = `${(1.25 * size * 2) / 3}px`;
+  markFlag.style.marginRight = `${0.33 * size}px`;
+  el.mark.style.fontSize = `${size}px`;
+  const mark = { w: widthOf(el.mark), h: (1.25 * size * 2) / 3 };
+  mark.x = left(mark.w);
+  mark.y = S.end.y;
+  el.mark.style.height = `${mark.h}px`;
+
+  // The line to ask on.
+  const P = S.pill;
+  const pad = P.h * 0.38;
+  const rim = P.h * 0.14;
+  const round = P.h - 2 * rim;
+  el.pill.style.width = `${P.w}px`;
+  el.pill.style.height = `${P.h}px`;
+  el.pill.style.fontSize = `${P.type}px`;
+  el.pill.style.transformOrigin = `0px ${P.h / 2}px`;
+  for (const words of [el.hint, el.typed]) {
+    words.style.left = `${pad}px`;
+    words.style.top = '0px';
+    words.style.height = `${P.h}px`;
+  }
+  const [hintAsk, hintFlag, hintAny] = el.hint.children;
+  hintFlag.style.height = `${0.62 * P.type}px`;
+  hintFlag.style.width = `${0.93 * P.type}px`;
+  hintFlag.style.margin = `0 ${0.3 * P.type}px`;
+  el.send.style.width = el.send.style.height = `${round}px`;
+  el.send.style.left = `${P.w - rim - round}px`;
+  el.send.style.top = `${rim}px`;
+  el.send.style.transformOrigin = '50% 50%';
+  const [arrow] = el.send.getElementsByTagName('svg');
+  arrow.style.width = arrow.style.height = `${round * 0.5}px`;
+  el.caret.style.width = `${Math.max(3, P.type * 0.075)}px`;
+  el.caret.style.height = `${P.type * 1.08}px`;
+  el.caret.style.top = `${(P.h - P.type * 1.08) / 2}px`;
+  const pill = { x: left(P.w), w: P.w, h: P.h, pad, rim, round, words: [hintAsk, hintAny], flag: hintFlag };
+  // Where the middle of the line's own flag is, and how wide it is: the title's flag goes exactly there.
+  pill.flagW = 0.93 * P.type;
+  pill.flagX = pill.x + pad + hintAsk.offsetWidth + 0.3 * P.type + pill.flagW / 2;
+  // How wide each question is after each letter, so the caret can stand at the end of what has been typed.
+  const pen = document.createElement('canvas').getContext('2d');
+  pen.font = `500 ${P.type}px "Public Sans"`;
+  const typing = ASKS.map(({ ask }) => Array.from({ length: ask.length + 1 }, (_, n) => pen.measureText(ask.slice(0, n)).width));
+  const ringSize = round * 1.05;
+  el.ring.style.width = el.ring.style.height = `${ringSize}px`;
+  el.ring.style.transformOrigin = '50% 50%';
+
+  // What it says under the line, one for each question, and the two lines of the last frame.
+  const says = caps.map((node, k) => {
+    node.textContent = ASKS[k].says;
+    node.style.fontSize = `${S.cap.size}px`;
+    const w = widthOf(node);
+    return { node, x: S.centre ? (S.w - w) / 2 : S.end.x + 4, y: S.cap.y };
+  });
+  const subs = [el.line1, el.line2].map((node, i) => {
+    node.style.fontSize = `${S.sub.size}px`;
+    return { node, x: left(widthOf(node)), y: S.sub.y + i * S.sub.size * 1.3, i };
+  });
+
+  // Whose concept it is. The wide shape has it at the foot, small under the title and then in the corner. The tall
+  // shape has it at the top throughout.
+  el.label.style.fontSize = `${S.label.size}px`;
+  el.label.querySelector('.dot').style.display = S.centre ? 'none' : 'inline';
+  el.label.querySelectorAll('span:not(.dot)').forEach((s) => (s.style.display = S.centre ? 'block' : 'inline'));
+  const label = { x: (S.w - widthOf(el.label)) / 2, y: S.label.y, w: widthOf(el.label), h: el.label.offsetHeight };
+  el.foot.style.display = S.foot ? 'flex' : 'none';
+  el.foot.style.alignItems = 'flex-start';
+  const foot = S.foot ? { x: S.end.x - 2 * S.u, y: S.foot.y } : null;
+  // The address is a link, so it is not inside the part of the page that is hidden from a screen reader. It is placed
+  // in the window's own units for that reason.
+  const urlW = el.url.offsetWidth / scale;
+  const url = { x: left(urlW), y: S.url.y, scale, ox: innerWidth / 2 - (S.w * scale) / 2, oy: innerHeight / 2 - (S.h * scale) / 2 };
+
+  // The answers' screens all stand in one place. The last of them and the app's Home make the last frame's pair.
+  for (const node of answers) {
+    node.style.width = `${S.one.w}px`;
+    node.style.setProperty('--p', S.one.w / 300);
+  }
+  el.home.style.width = `${S.phones[1].w}px`;
+  el.home.style.setProperty('--p', S.phones[1].w / 300);
+
+  // The places. Each is put where there is room for it: clear of the title, of whose concept it is and of every
+  // place put down before it. Where, how large and how clear are all fixed, so every showing is the same.
+  let seed = 20261229;
+  const next = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const area = { x0: view.x0 + 30, x1: view.x1 - 30, y0: view.y0 + 26, y1: view.y1 - 26 };
+  const taken = [
+    { x0: title.x - 0.2 * F, x1: title.x + title.w + 0.2 * F, y0: title.y - 0.12 * F, y1: title.y + title.h + 0.12 * F },
+    { x0: label.x - 70, x1: label.x + label.w + 70, y0: label.y - 46, y1: label.y + label.h + 46 },
+  ];
+  while (el.swarm.children.length < GO.length) el.swarm.appendChild(Object.assign(document.createElement('div'), { className: 'a place' }));
+  const far = Math.hypot(Math.max(flag.x - view.x0, view.x1 - flag.x), Math.max(flag.y - view.y0, view.y1 - flag.y));
+  const places = [];
+  GO.forEach((name, i) => {
+    const node = el.swarm.children[i];
+    const pick = next();
+    const depth = i < FIRST || pick < 0.15 ? NEAR : pick < 0.56 ? MID : FAR;
+    const type = S.place * depth.size;
+    node.textContent = name;
+    node.style.fontSize = `${type}px`;
+    node.style.transformOrigin = '50% 50%';
+    node.style.opacity = '0';
+    node.__kept = null;
+    const w = node.offsetWidth;
+    const h = node.offsetHeight;
+    const room = { x: 0.62 * type, y: 0.5 * type };
+    let at = null;
+    for (let tries = 0; tries < 400 && !at; tries++) {
+      const x = lerp(area.x0 + w / 2, area.x1 - w / 2, next());
+      const y = lerp(area.y0 + h / 2, area.y1 - h / 2, next());
+      const box = { x0: x - w / 2 - room.x, x1: x + w / 2 + room.x, y0: y - h / 2 - room.y, y1: y + h / 2 + room.y };
+      if (taken.every((other) => apart(box, other))) at = { x, y, box };
+    }
+    const shown = { clear: lerp(depth.clear[0], depth.clear[1], next()), drift: [(next() - 0.5) * 16 * depth.drift, (next() - 0.5) * 10 * depth.drift], late: next(), swirl: (next() < 0.5 ? -1 : 1) * lerp(0.08, 0.22, next()) };
+    if (!at) return; // no room for this one
+    taken.push({ x0: at.x - w / 2, x1: at.x + w / 2, y0: at.y - h / 2, y1: at.y + h / 2 });
+    places.push({ node, x: at.x, y: at.y, w, h, ...shown, away: Math.hypot(flag.x - at.x, flag.y - at.y) / far });
+  });
+  places.forEach((p, i) => {
+    // The first come one at a time and the last come in a rush.
+    p.born = T.crowd + CROWD * (i / places.length) ** 0.56;
+    // They set off almost together, and the nearest are in first.
+    p.goes = T.pull + 0.16 * p.late;
+    p.lands = T.gone - 0.3 * (1 - p.away);
+  });
+
+  G = { S, kind, scale, view, F, title, flag, titleFlag, bloom, mark, pill, typing, ringSize, says, subs, foot, label, url, places };
+  // When its moments are, for whoever lays sound under it (expo/scripts/make_film.py).
+  film.cues = {
+    ...T,
+    births: places.map((p) => p.born),
+    asked: ASKS.map((a, k) => {
+      const from = STARTS[k];
+      const each = Math.min(KEY, TYPING / a.ask.length);
+      return { from, keys: Array.from(a.ask, (_, n) => from + 0.08 + n * each), sent: from + SENT, up: from + ANSWER, landed: from + ANSWER + 0.7 };
+    }),
+    home: T.home + 0.42,
+    landed: T.home + 0.42 + 0.7,
+    end: END,
+  };
+}
+
+function grain() {
+  // A fine, still grain over the sky. A smooth gradient in eight bits shows steps, most of all in the dark, and a
+  // little noise hides them, on the page and in the video.
+  const size = 192;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d');
+  const data = c.createImageData(size, size);
+  let seed = 20261229;
+  const next = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < size * size; i++) {
+    const v = next() < 0.5 ? 0 : 255;
+    data.data.set([v, v, v, 1 + Math.floor(next() * 3)], i * 4);
+  }
+  c.putImageData(data, 0, 0);
+  el.grain.style.backgroundImage = `url(${canvas.toDataURL()})`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+function draw(t) {
+  const { S, view, F, title, flag, titleFlag, bloom, mark, pill, typing, ringSize, says, subs, foot, label, url, places } = G;
+  const count = ASKS.length;
+  // ----- The sky. First light comes as the places go; then the sun is up, from the horizon upward.
+  const first = hues(DAWN, lerp(-18, HORIZON, io2(prog(t, T.pull - 0.5, T.wipe + 0.35))));
+  set(el.night, 'background', gradient(first));
+  const w = io3(prog(t, T.wipe, T.wipe + WIPE));
+  const edge = w * (1 + FEATHER); // how far up the screen the day has got, as a share of it
+  set(el.day, 'opacity', w > 0 ? '1' : '0');
+  if (w > 0) {
+    set(el.day, 'background', gradient(hues(SUNRISE, lerp(HORIZON, 2.4, out3(prog(t, T.wipe, T.wipe + 4.5))))));
+    const stops = [0, 0.25, 0.5, 0.75, 1].map((q) => `rgba(0,0,0,${(1 - smooth(q)).toFixed(3)}) ${((edge - FEATHER + q * FEATHER) * 100).toFixed(2)}%`);
+    set(el.day, 'mask', w >= 1 ? 'none' : `linear-gradient(to top,#000 0%,${stops.join(',')})`);
+    const glare = 0.5 * Math.sin(Math.PI * w) ** 1.5;
+    set(el.rise, 'opacity', glare > 0.004 ? '1' : '0');
+    set(el.rise, 'background', `linear-gradient(to top,rgba(255,238,212,0) ${((edge - FEATHER - 0.3) * 100).toFixed(2)}%,rgba(255,238,212,${glare.toFixed(3)}) ${((edge - FEATHER * 0.55) * 100).toFixed(2)}%,rgba(255,238,212,0) ${((edge + 0.1) * 100).toFixed(2)}%)`);
+  } else set(el.rise, 'opacity', '0');
+  /** How far something at a height on the film has gone from the night's ink to the day's. */
+  const lit = (y) => {
+    const up = 1 - (y - view.y0) / view.h;
+    return smooth(clamp(((edge - up) / FEATHER - 0.1) / 0.42));
+  };
+
+  // ----- The places crowd in round the title, and then every one of them is pulled into its flag.
+  const crowded = t < T.gone + 0.02;
+  set(el.swarm, 'visibility', crowded ? 'visible' : 'hidden');
+  if (crowded) {
+    // The whole crowd comes a little closer all the while, about the flag.
+    const closer = lerp(1, 1.05, prog(t, T.crowd, T.gone));
+    set(el.swarm, 'transform', `translate(${flag.x.toFixed(2)}px,${flag.y.toFixed(2)}px) scale(${closer.toFixed(5)}) translate(${(-flag.x).toFixed(2)}px,${(-flag.y).toFixed(2)}px)`);
+    for (const p of places) {
+      const age = t - p.born;
+      if (age <= 0) {
+        set(p.node, 'opacity', '0');
+        continue;
+      }
+      const come = out3(clamp(age / 0.45));
+      const u = clamp((t - p.goes) / (p.lands - p.goes));
+      const fall = u ** 2.6; // slow to leave and fast to arrive, like anything falling
+      const x = p.x + p.drift[0] * age;
+      const y = p.y + p.drift[1] * age;
+      const [dx, dy] = [flag.x - x, flag.y - y];
+      const bend = Math.sin(Math.PI * u) * p.swirl; // a little round the flag on the way in
+      const px = x + dx * fall - dy * bend;
+      const py = y + dy * fall + dx * bend;
+      const k = lerp(0.88, 1, come) * lerp(1, 0.08, fall);
+      // Nothing passes over whose concept this is: a place that comes near those words fades until it is clear of them.
+      const [ax, ay] = [flag.x + (px - flag.x) * closer, flag.y + (py - flag.y) * closer];
+      const [hw, hh] = [(p.w * k * closer) / 2, (p.h * k * closer) / 2];
+      const off = Math.hypot(Math.max(label.x - (ax + hw), ax - hw - (label.x + label.w), 0), Math.max(label.y - (ay + hh), ay - hh - (label.y + label.h), 0));
+      set(p.node, 'opacity', (p.clear * come * (1 - smooth(clamp((u - 0.8) / 0.2))) * smooth(clamp((off - 6) / 34))).toFixed(3));
+      set(p.node, 'transform', `translate(${(px - p.w / 2).toFixed(2)}px,${(py - p.h / 2).toFixed(2)}px) scale(${k.toFixed(4)})`);
+    }
+  }
+
+  // ----- Light gathers behind the flag as they go in, and lets go when the last has gone.
+  const gathered = prog(t, T.pull + 0.2, T.gone);
+  const let_go = prog(t, T.gone, T.gone + 1.0);
+  const glow = t < T.gone ? 0.5 * gathered * gathered : lerp(0.5 + 0.5 * prog(t, T.gone, T.gone + 0.05), 0, out3(let_go));
+  set(el.bloom, 'opacity', glow > 0.003 ? glow.toFixed(3) : '0');
+  if (glow > 0.003) {
+    const wide = t < T.gone ? lerp(0.1, 0.24, gathered) : lerp(0.24, 1.2, outExpo(let_go));
+    set(el.bloom, 'transform', `translate(${(flag.x - bloom / 2).toFixed(2)}px,${(flag.y - bloom / 2).toFixed(2)}px) scale(${wide.toFixed(4)})`);
+  }
+
+  // ----- The title. Its flag takes them all in, and gives one beat when the last has gone.
+  const since = t - T.gone;
+  const beat = since <= 0 ? 0 : 0.1 * Math.sin(Math.PI * clamp(since / 0.55)) * (1 - clamp(since / 0.55));
+  set(titleFlag, 'transform', beat > 0.0005 ? `scale(${(1 + beat).toFixed(5)})` : 'none');
+  const titleLit = lit(title.y + title.h / 2);
+  set(el.title, 'color', css(mix(WHITE, INK, titleLit)));
+  // White type on a night sky carries a little light of its own. It goes as the day comes.
+  set(el.title, 'textShadow', titleLit < 0.99 ? `0 0 ${(0.16 * F).toFixed(1)}px rgba(170,190,255,${(0.3 * (1 - titleLit)).toFixed(3)})` : 'none');
+
+  // ----- The title becomes the line to ask on. Its flag goes to where the line's own flag is and never leaves the
+  // screen: the title's words go from round it on the way, and the line's own words come in round it when it is there.
+  const closing = io3(prog(t, T.close + 0.2, T.close + 1.1));
+  const py = lerp(S.pill.y, S.pill.last, closing);
+  const turn = io3(prog(t, T.turn, T.turn + TURN));
+  const turned = t >= T.turn + TURN;
+  const small = lerp(1, pill.flagW / flag.w, turn);
+  const cx = lerp(flag.x, pill.flagX, turn);
+  const cy = lerp(flag.y, S.pill.y + pill.h / 2, turn);
+  set(el.title, 'visibility', turned ? 'hidden' : 'visible');
+  set(el.title, 'transform', `translate(${(cx - (flag.x - title.x) * small).toFixed(3)}px,${(cy - (flag.y - title.y) * small).toFixed(3)}px) scale(${small.toFixed(5)})`);
+  const worded = String(1 - smooth(prog(t, T.turn, T.turn + 0.3)));
+  for (const word of title.words) set(word, 'opacity', worded);
+  const shadow = titleLit * (1 - turn);
+  set(titleFlag, 'filter', shadow > 0.01 ? `drop-shadow(0 ${(0.035 * F).toFixed(2)}px ${(0.08 * F).toFixed(2)}px rgba(13,20,36,${(0.16 * shadow).toFixed(3)}))` : 'none');
+
+  // ----- What is being asked: which question, how much of it is typed, and whether it has been sent.
+  let k = 0;
+  while (k < count - 1 && t >= STARTS[k + 1]) k++;
+  const from = STARTS[k];
+  const asking = t >= T.asks && t < T.close;
+  const ask = ASKS[k].ask;
+  const each = Math.min(KEY, TYPING / ask.length);
+  const letters = asking && t >= from + 0.08 ? Math.min(ask.length, Math.floor((t - from - 0.08) / each + 1e-6) + 1) : 0;
+  const wiped = asking ? smooth(prog(t, from + ASKS[k].lasts - 0.22, from + ASKS[k].lasts - 0.04)) : 1;
+  const pressed = asking ? t - (from + SENT) : -1;
+  const dip = pressed <= 0 ? 0 : pressed < 0.11 ? out3(pressed / 0.11) : 1 - spring(pressed - 0.11, 4.2, 0.5);
+  // The round button is navy while there is something to send.
+  const ready = asking ? prog(t, from + 0.1, from + 0.24) * (1 - prog(t, from + SENT + 0.26, from + SENT + 0.56)) : 0;
+
+  const came = spring(t - (T.turn + 0.3), 2.4, 0.74);
+  set(el.pill, 'opacity', String(out3(prog(t, T.turn + 0.3, T.turn + 0.72))));
+  const shrunk = lerp(1, S.pill.shrink, closing);
+  const grown = lerp(0.94, 1, came);
+  // It comes up about its own middle, and at the end it draws in toward where the mark and the lines begin.
+  const px = pill.x + (pill.w * (1 - grown)) / 2 + (S.centre ? (pill.w * (1 - shrunk)) / 2 : 0);
+  set(el.pill, 'transform', `translate(${px.toFixed(3)}px,${py.toFixed(3)}px) scale(${(grown * shrunk * (1 - 0.012 * dip)).toFixed(5)})`);
+  const hinted = t < T.close ? smooth(prog(t, T.turn + TURN - 0.08, T.turn + TURN + 0.22)) * (1 - prog(t, T.asks - 0.1, T.asks + 0.06)) : smooth(prog(t, T.close + 0.1, T.close + 0.5));
+  for (const word of pill.words) set(word, 'opacity', String(hinted));
+  set(pill.flag, 'opacity', t < T.close ? (turned ? String(1 - prog(t, T.asks - 0.1, T.asks + 0.06)) : '0') : String(hinted));
+  set(el.typed, 'text', asking ? ask.slice(0, letters) : '');
+  set(el.typed, 'opacity', String(1 - wiped));
+  const caret = asking && t > from + 0.03 && pressed < 0.02;
+  set(el.caret, 'opacity', caret ? '1' : '0');
+  if (caret) set(el.caret, 'left', `${(pill.pad + typing[k][letters] + pill.h * 0.035).toFixed(2)}px`);
+  set(el.send, 'background', css(mix(INK, NAVY, ready), lerp(0.07, 1, ready)));
+  set(el.send, 'color', css(mix(BODY, WHITE, ready), lerp(0.6, 1, ready)));
+  set(el.send, 'transform', `scale(${(1 - 0.1 * dip).toFixed(4)})`);
+  const touch = prog(pressed, 0, 0.62);
+  set(el.ring, 'opacity', String(pressed <= 0 ? 0 : out3(prog(pressed, 0, 0.09)) * (1 - io2(prog(pressed, 0.16, 0.62)))));
+  set(el.ring, 'transform', `translate(${(pill.x + pill.w - pill.rim - pill.round / 2 - ringSize / 2).toFixed(2)}px,${(py + pill.h / 2 - ringSize / 2).toFixed(2)}px) scale(${lerp(0.62, 1.5, out3(touch)).toFixed(4)})`);
+
+  // ----- What the app does about each question, under the line, until the next one is sent.
+  says.forEach((line, i) => {
+    const at = STARTS[i];
+    const inn = prog(t, at + 0.95, at + 1.35);
+    const leaves = i < count - 1 ? STARTS[i + 1] + SENT - 0.1 : T.close;
+    const out = prog(t, leaves, leaves + 0.24);
+    // It steps back as soon as the next question is begun, and goes when that one is sent.
+    const old = i < count - 1 ? 0.5 * smooth(prog(t, STARTS[i + 1] + 0.04, STARTS[i + 1] + 0.3)) : 0;
+    set(line.node, 'opacity', String(out3(inn) * (1 - old) * (1 - io2(out))));
+    set(line.node, 'transform', `translate(${line.x.toFixed(2)}px,${(line.y + (1 - outExpo(inn)) * 14).toFixed(3)}px)`);
+    set(line.node, 'color', css(BODY));
+  });
+
+  // ----- The answers: each is a screen of the app. Each comes up over the last, which steps back to let it.
+  const pair = io3(prog(t, T.home, T.home + 0.95));
+  answers.forEach((node, i) => {
+    const at = STARTS[i] + ANSWER;
+    const last = i === count - 1;
+    const over = last ? Infinity : STARTS[i + 1] + ANSWER;
+    const hidden = t <= at || (!last && t > over + 0.85);
+    // Once the next one has landed on it, what still shows of it over the top goes.
+    set(node, 'opacity', hidden ? '0' : last ? '1' : String(1 - smooth(prog(t, over + 0.45, over + 0.85))));
+    if (hidden) return;
+    const up = spring(t - at, 1.25, 0.9);
+    const rest = lerp(view.y1 + 60, S.one.y, up) - prog(t, at + 0.9, at + 4) * 8;
+    if (!last) {
+      const back = io2(prog(t, over, over + 0.6));
+      const kk = 1 - 0.05 * back;
+      set(node, 'transform', `translate(${(S.one.x + (S.one.w * (1 - kk)) / 2).toFixed(3)}px,${(rest - 18 * back).toFixed(3)}px) scale(${kk.toFixed(5)})`);
+      return;
+    }
+    // The last one, the wallet, steps aside to be half of the last frame's pair.
+    const to = S.phones[0];
+    set(node, 'transform', `translate(${lerp(S.one.x, to.x, pair).toFixed(3)}px,${lerp(rest, to.y - 8 - prog(t, T.home + 0.95, END) * 10, pair).toFixed(3)}px) scale(${lerp(1, to.w / S.one.w, pair).toFixed(5)})`);
+  });
+  const homeAt = T.home + 0.42;
+  set(el.home, 'opacity', t > homeAt ? '1' : '0');
+  set(el.home, 'transform', `translate(${S.phones[1].x}px,${(lerp(view.y1 + 60, S.phones[1].y, spring(t - homeAt, 1.2, 0.88)) - prog(t, homeAt + 0.9, END) * 18).toFixed(3)}px)`);
+
+  // ----- The name, and the two lines of the last frame.
+  const named = prog(t, T.name, T.name + 0.75);
+  set(el.mark, 'opacity', String(out3(named)));
+  set(el.mark, 'transform', `translate(${mark.x.toFixed(2)}px,${(mark.y + (1 - outExpo(named)) * 22).toFixed(3)}px)`);
+  set(el.mark, 'color', css(INK));
+  subs.forEach((line) => {
+    const at = T.lines + line.i * 0.3;
+    set(line.node, 'opacity', String(out3(prog(t, at, at + 0.7))));
+    set(line.node, 'transform', `translate(${line.x.toFixed(2)}px,${(line.y + (1 - outExpo(prog(t, at, at + 1))) * 0.5 * S.sub.size).toFixed(3)}px)`);
+    set(line.node, 'color', css(BODY));
+  });
+
+  // ----- Whose concept this is, and that nobody official made it. It is on every frame.
+  const handed = foot ? prog(t, T.turn + 0.1, T.turn + 0.55) : 0;
+  const labelLit = lit(label.y + label.h / 2);
+  set(el.label, 'opacity', String(1 - io2(handed)));
+  set(el.label, 'transform', `translate(${label.x.toFixed(2)}px,${label.y}px)`);
+  set(el.label, 'color', css(mix(WHITE, INK, labelLit), lerp(0.86, 0.76, labelLit)));
+  if (foot) {
+    set(el.foot, 'opacity', String(io2(handed)));
+    set(el.foot, 'transform', `translate(${foot.x.toFixed(2)}px,${(foot.y + (1 - out3(prog(t, T.turn + 0.1, T.turn + 0.8))) * 14).toFixed(3)}px)`);
+  }
+  const found = prog(t, T.url, T.url + 0.7);
+  set(el.url, 'opacity', String(out3(found)));
+  set(el.url, 'visibility', found > 0 ? 'visible' : 'hidden');
+  set(el.url, 'transform', `translate(${(url.ox + url.x * url.scale).toFixed(2)}px,${(url.oy + (url.y + (1 - out3(found)) * 12) * url.scale).toFixed(2)}px)`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+let at = 0;
+let before = 0;
+let playing = false;
+
+function tick(now) {
+  if (!playing) return;
+  // A tab that was in the background comes back to where it left off, not to where the clock has got to.
+  at += Math.min((now - before) / 1000, 0.1);
+  before = now;
+  if (at >= END) {
+    at = END;
+    playing = false;
+    el.again.hidden = false;
+    requestAnimationFrame(() => el.again.classList.add('on'));
+  }
+  draw(at);
+  if (playing) requestAnimationFrame(tick);
+}
+
+function play() {
+  el.again.classList.remove('on');
+  el.again.hidden = true;
+  at = 0;
+  playing = true;
+  before = performance.now();
+  requestAnimationFrame(tick);
+}
+
+async function start() {
+  await Promise.all(['400 100px "Newsreader Display"', '500 30px "Public Sans"', '600 30px "Public Sans"'].map((f) => document.fonts.load(f)));
+  await document.fonts.ready;
+  await Promise.all([...answers, el.home].map((img) => img.decode().catch(() => {})));
+  grain();
+  build();
+  draw(0);
+  film.ready = true;
+  addEventListener('resize', () => {
+    build();
+    draw(at);
+  });
+  el.again.addEventListener('click', play);
+  if (FILMED) return;
+  // Someone who has asked for less motion gets the last frame, and the button plays it if they want it.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    at = END;
+    draw(END);
+    el.again.textContent = 'Play the film';
+    el.again.hidden = false;
+    el.again.classList.add('on');
+    return;
+  }
+  setTimeout(play, 350);
+}
+start();
+})();
+</script>
+</body>
+</html>
