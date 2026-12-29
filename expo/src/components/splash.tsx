@@ -6,10 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feel, SPRING, timeline } from '../feel';
 import { useFrame, useShort } from '../frame';
 import { greetingType, look } from '../look';
-import { greetingSize, inks } from '../sun';
+import { greetingSize } from '../sun';
 import { type } from '../theme';
 import { AmericaTile, Flag } from './america/mark';
-import { Sky, skyAt, useSky } from './america/sky';
+import { Sky, useSky } from './america/sky';
 import { ASK, askFlag } from './ask-dock';
 import { Txt } from './ui';
 
@@ -45,7 +45,8 @@ type Props = {
 
 /**
  * America's opening screen: the flag, on the sky for the hour, and “Hello, America” under it, set as Home sets its
- * greeting to the person, which is what it turns into: the serif, in one regular weight (Sahil, 2026-12-29). For someone signed in it is the sky Home
+ * greeting to the person, which is what it turns into: the serif, in one regular weight and, being one line, one ink
+ * (Sahil, 2026-12-29). For someone signed in it is the sky Home
  * has from edge to edge, so the flag goes down to the line to ask on, between "Ask" and "anything", and Home is
  * simply there around it. It passes by itself. Holding it chooses a person.
  */
@@ -129,10 +130,10 @@ export function Splash({ settles, onSettled, onDone, onChoose }: Props) {
   const above = useAnimatedStyle(() => ({ opacity: Math.min(1, grown.value * 1.4) }));
   // Words on the sky are in the ink every colour of it takes: white at night, ink by day.
   const ink = settles && l.night ? '#FFFFFF' : l.title;
-  // The greeting, in the type and the two inks Home's has: the hello a little softer than who it is to.
+  // The greeting, in the type Home's has. It is one line, so it is one ink (Sahil, 2026-12-29: “Same color if on
+  // same line”). Home's is two lines, and there the hello is a little softer than who it is to.
   const size = greetingSize(width, short);
   const hello = height / 2 + TILE / 2 + 18;
-  const soft = settles ? inks([skyAt(sky.sky, hello / height), skyAt(sky.sky, (hello + size + 6) / height)], l.night).soft : l.text;
   const to = askFlag(height, insets.bottom, word);
   // One thing makes the trip: the tile, which turns into the flag on the way. It comes down first and sweeps in
   // sideways at the end, so its path is a shallow curve and not a ruled line.
@@ -179,8 +180,7 @@ export function Splash({ settles, onSettled, onDone, onChoose }: Props) {
         <Txt aria-hidden onLayout={(e) => setWord(e.nativeEvent.layout.width)} style={[type(ASK.size, ASK.line, 400), styles.measure]}>Ask</Txt>
         <Animated.View style={[styles.words, { top: hello }, words]}>
           <Txt aria-hidden numberOfLines={1} style={greetingType(size, size + 6, ink)}>
-            <Txt style={{ color: soft }}>Hello, </Txt>
-            America
+            Hello, America
           </Txt>
         </Animated.View>
         <View style={{ flex: 1 }} />
