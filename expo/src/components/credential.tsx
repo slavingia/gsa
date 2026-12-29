@@ -1,9 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 
-import { CARDS } from '../data';
 import { useShort } from '../frame';
 import { FullCard } from './cards';
 import { standing, type Design, type Details } from './faces/geometry';
+import { handedOver, printed, same, useGlided } from './handover';
 
 type Props = {
   id: Design;
@@ -15,14 +16,24 @@ type Props = {
 };
 
 /**
- * A credential at the top of its own screen, as tall as it stands in the wallet. Opened from the wallet, `from` names
- * the card that glided here, so it is in place already and only what this screen prints differently changes.
+ * A credential at the top of its own screen, as tall as it stands in the wallet. Opened from the wallet, the card
+ * glided here: it is in place already, printed as the wallet handed it over, and only what this screen prints
+ * differently changes. This screen says how it prints the card, so the wallet takes the same print back.
  */
 export function CredentialCard({ id, details, compact, stamp, child }: Props) {
-  const { added, from } = useLocalSearchParams<{ added?: string; from?: string }>();
+  const { added } = useLocalSearchParams<{ added?: string }>();
   const short = useShort();
   const stamped = stamp || !!added;
-  const glided = !added && !!from && (Object.hasOwn(CARDS, from) || from === 'account');
+  const glided = useGlided();
+  const [was] = useState(() => {
+    const handed = glided ? handedOver() : null;
+    return handed && !same(handed, { design: id, details }) ? handed : undefined;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      if (!compact) printed({ design: id, details });
+    }, [compact, details, id]),
+  );
   return (
     <FullCard
       design={id}
@@ -31,7 +42,7 @@ export function CredentialCard({ id, details, compact, stamp, child }: Props) {
       height={compact ? undefined : standing(id, short) ?? Infinity}
       compact={compact}
       arrive={glided ? 'here' : added ? 'drop' : 'rise'}
-      was={glided ? (from as Design) : undefined}
+      was={was}
       stamp={stamped}
       delay={stamped ? 120 : 0}
     />

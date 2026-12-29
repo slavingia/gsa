@@ -142,6 +142,8 @@ function Home() {
       overlay={scanning ? <Scanner side="request" title="Scan a request" failure={askFailure} read={read} link={poster} cancel={() => setScanning(false)} /> : returnFiled?.alert ? <ReturnAlert key={playing} /> : <ReviewAlert key={playing} />}
       right={<ProfileButton onPress={() => router.push('/account')} />}
       hero={{ lead, name, sky }}
+      // The greeting and what is under it come up again when the opening sets its flag down.
+      replay={playing}
       // Scanning a request is one round button beside the line to ask on, where the wallet has its +.
       dock={(
         <AskDock

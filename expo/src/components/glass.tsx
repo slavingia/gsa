@@ -2,7 +2,6 @@
 // On America's paper the same controls are solid: navy for the one to press, white for the rest. At night they
 // change places with the page: ivory for the one to press, a pale wash for the rest. On Home's sky they are frosted.
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { use, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -12,6 +11,7 @@ import { closeFlow } from '../navigation';
 import { look } from '../look';
 import { onDenim, type } from '../theme';
 import { Waiting } from './controls';
+import { LinearGradient } from './gradient';
 import { Tap } from './motion';
 import { Icon, OnSky, Txt, useSurface, type IconName } from './ui';
 
@@ -103,7 +103,7 @@ export function NavButton({ kind, sound = 'back' }: { kind: 'back' | 'close' | '
   const add = kind === 'plus';
   const label = add ? 'Add a credential or relationship' : kind === 'back' ? 'Back' : 'Close';
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={add ? () => router.push('/add') : closeFlow} hitSlop={8} scale={0.9} sound={add ? 'tap' : sound} hap="light">
+    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={add ? () => router.push('/add') : () => closeFlow()} hitSlop={8} scale={0.9} sound={add ? 'tap' : sound} hap="light">
       <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={kind} size={20} sw={2.3} color={look().control} />
       </Glass>

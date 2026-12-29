@@ -3,33 +3,80 @@
 // cuts it off.
 //
 // They behave like cards. Press one and it lifts. Tap it and it is drawn up out of the pile, from behind the cards in
-// front of it, to the place it has on its own screen, while the rest leave. Its screen opens around it, already
-// there. Come back and it slides home behind them again. Drag one and it comes free in your hand: it follows your
-// finger, leans as it moves, and throws a wider shadow. The others make room where it would go, and it tucks in
-// there when you let go.
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+// front of it, to the place it has on its own screen, while every other card goes down to wait at the foot of the
+// screen: a short stack whose heads show above the tab bar and which runs on under it (Sahil, 2026-12-28). Nothing
+// fades: a card is there until another card covers it. Its screen opens around it, already there and printed as that
+// screen prints it, with the same short stack at its foot, and a tap on that stack goes back. Come back and the card
+// slides home as the pile comes up around it again. Drag one and it comes free in your hand: it follows your finger,
+// leans as it moves, and throws a wider shadow. The others make room where it would go, and it tucks in there when
+// you let go.
+import { router, useFocusEffect, usePathname } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { accountOf, CARDS, moved, orderOf, type CardId, type Held } from '../data';
+import { accountOf, CARDS, moved, orderOf, pileOf, type CardId, type Held } from '../data';
 import { feel, SPRING, timeline } from '../feel';
 import { useFrame, useShort } from '../frame';
 import { look } from '../look';
+import { closeFlow } from '../navigation';
 import { sawCard, setOrder, useCard, useWallet } from '../store';
 import { CardFace } from './document';
-import { geometry, SEAT, standing, type Design } from './faces/geometry';
+import { geometry, headOf, SEAT, standing, type Design } from './faces/geometry';
+import { LinearGradient } from './gradient';
+import { handOver, opens, useOpened, usePrinted } from './handover';
 import { Tap, useArrival } from './motion';
+import { TAB_BAR, tabRoom } from './tab-room';
+
+/** The design a card in the pile is drawn in. */
+function designOf(id: Held): Design {
+  return accountOf(id) === null ? (id as CardId) : 'account';
+}
 
 /** Stands in for "no card in front" when working out how much of a card shows. */
 const NONE = 9999;
-/** How long a tapped card takes to reach its place. Its own screen opens then. */
-const GLIDE = 320;
+/** How long a tapped card takes to reach its place, on the spring that takes it there. Its own screen opens then. */
+const GLIDE = 300;
+/**
+ * How long the rest of the pile takes to get to the foot of the screen. They set off gently, as things do that are
+ * let go, and are set down gently, a moment before the tapped card's own screen opens with them drawn there.
+ */
+const FALL = 280;
+const DROP = Easing.inOut(Easing.sin);
 /** The least and the most of a tucked card that shows. */
 const HEADS = [40, 66] as const;
 /** How much of the card in front shows above the line to ask on when the pile is too tall to show it whole. */
 const FRONT = 104;
+/**
+ * The rest of the pile while one card is on its own screen: how much of the short stack shows above the tab bar, and
+ * how far apart the heads in it are.
+ */
+const SHOWS = 24;
+const APART = 8;
+/** The clear space over that stack, which is also where a finger can land to go back to the cards. */
+const OVER = 12;
+/** The other tabs. A card's own screen can be left for one of them without going back through the wallet. */
+const ELSEWHERE = ['/', '/benefits', '/inbox'];
+/** The room a card's own screen leaves at its foot for that stack, beyond the 16 points it leaves over the tab bar. */
+export const FOOT = SHOWS + OVER - 16;
+/** How far under the top of the tab bar those cards are still themselves. Below that they are lost in the page. */
+const UNDER = 3;
+/** Over how many points they go. */
+const SINKS = 30;
+
+/**
+ * The page, coming up over the cards that wait at the foot of a screen. Their heads stand clear above the tab bar and
+ * the rest of them is under it, where the bar's own words have to stay easy to read, as they are over the page.
+ */
+function Sunk() {
+  const insets = useSafeAreaInsets();
+  const height = Math.max(insets.bottom, 14) + TAB_BAR - UNDER;
+  const page = look().page;
+  const rgb = `${parseInt(page.slice(1, 3), 16)},${parseInt(page.slice(3, 5), 16)},${parseInt(page.slice(5, 7), 16)}`;
+  return <LinearGradient colors={[`rgba(${rgb},0)`, `rgba(${rgb},0.62)`, page, page]} locations={[0, SINKS * 0.5 / height, SINKS / height, 1]} style={[styles.sunk, { height }]} />;
+}
 
 /**
  * How much of each tucked card shows, for a pile of cards in a room: as much as lets the card in front show whole,
@@ -41,6 +88,24 @@ export function pileStep(count: number, room: number, front: number) {
   const whole = Math.floor((room - front) / (count - 1));
   if (whole >= 48) return Math.min(most, whole);
   return Math.max(least, Math.min(most, Math.floor((room - Math.min(front, FRONT)) / (count - 1))));
+}
+
+/**
+ * The pile as the wallet lays it out: the cards back to front, how much of each tucked one shows, where the top of the
+ * first one is on the screen, and where the top of the short stack is that the rest make while one card is away.
+ */
+export function usePile() {
+  const { order, children } = useWallet();
+  const pile = useMemo(() => pileOf(order, children), [order, children]);
+  const frame = useFrame();
+  const insets = useSafeAreaInsets();
+  const short = useShort();
+  const top = Math.max(insets.top, 10) + 78 + SEAT(short);
+  // From the top of the first card down to the line to ask on.
+  const room = frame.height - top - tabRoom(insets.bottom) - 58;
+  const last = pile[pile.length - 1];
+  const front = last === undefined ? 0 : geometry(designOf(last), frame.width - 40, standing(designOf(last), short)).height;
+  return { pile, step: pileStep(pile.length, room, front), top, waits: frame.height - Math.max(insets.bottom, 14) - TAB_BAR - SHOWS };
 }
 
 /** Past a limit, movement carries on at a fraction of the finger's, as if on a spring. */
@@ -68,21 +133,25 @@ type Shared = {
   press: SharedValue<number>;
   /** The slot of the card that was tapped and is on its way to its own screen, or -1. */
   chosen: SharedValue<number>;
-  /** 0 while the cards are in the pile, 1 once the tapped one is in its place and the rest are gone. */
+  /** 0 while the cards are in the pile, 1 once the tapped one is in its place on its own screen. */
   away: SharedValue<number>;
+  /** 0 while the cards are in the pile, 1 once the ones that were not tapped are waiting at the foot of the screen. */
+  down: SharedValue<number>;
 };
 
 type PeekProps = {
   id: Held; index: number; count: number; step: number; shared: Shared;
+  /** Where the top of the short stack is that the rest make while one card is away, from the top of the pile. */
+  foot: number;
   /** It is the card that was tapped: on its way to its own screen, there, or on its way back. */
   picked: boolean;
   onOpen: (id: Held, claim: boolean) => void;
 };
 
-function PeekCard({ id, index, count, step, shared, picked, onOpen }: PeekProps) {
+function PeekCard({ id, index, count, step, shared, foot, picked, onOpen }: PeekProps) {
   const card = useHeld(id);
-  const design: Design = accountOf(id) === null ? (id as CardId) : 'account';
-  const { order, pressed, press, chosen, away } = shared;
+  const design = designOf(id);
+  const { order, pressed, press, chosen, away, down } = shared;
   const { width, height: screen } = useFrame();
   const short = useShort();
   const frame = geometry(design, width - 40, standing(design, short));
@@ -90,6 +159,11 @@ function PeekCard({ id, index, count, step, shared, picked, onOpen }: PeekProps)
   const [first] = useState(index);
   const still = useReducedMotion();
   const flat = look().paper;
+  const tucked = index < count - 1;
+  // On its way to its own screen it is printed as that screen prints it, and on the way back as that screen left it.
+  const lands = opens(design);
+  const left = usePrinted();
+  const to = picked ? (left && left.design === lands.design ? left : lands) : null;
 
   const fresh = useWallet().fresh;
   const isNew = accountOf(id) === null && fresh === id;
@@ -219,15 +293,19 @@ function PeekCard({ id, index, count, step, shared, picked, onOpen }: PeekProps)
     const arrived = Math.min(1, up.value * 2.2);
     const f = away.value;
     if (chosen.value >= 0 && !out) {
-      if (chosen.value === slot) {
-        // It is drawn up from behind the cards in front of it, which is why it keeps its place among them, and is
-        // set down at the top, where its own screen has it.
-        const lifted = Math.sin(Math.PI * Math.max(0, Math.min(1, f)));
-        return { zIndex: slot, opacity: 1, transform: [{ translateX: 0 }, { translateY: rest.value * (1 - f) }, { rotate: '0deg' }, { scale: 1 + 0.025 * lifted }] };
+      if (slot !== chosen.value) {
+        // Every other card goes down to wait at the foot of the screen, closing up into a short stack on the way. On
+        // the way back they come up to their places, and from there they give with the pile as the tapped card
+        // settles into it.
+        const waits = foot + (slot < chosen.value ? slot : slot - 1) * APART;
+        return { zIndex: slot, opacity: arrived, transform: [{ translateX: 0 }, { translateY: rising + (rest.value + nudge) * (1 - Math.min(0, f)) + (waits - rest.value) * Math.max(0, Math.min(1, down.value)) }, { rotate: '0deg' }, { scale: 1 }] };
       }
-      // The cards behind it go up with it and are gone. The cards in front of it drop out of the way.
-      const gone = slot < chosen.value ? rest.value * (1 - f) - 40 * f : rest.value + screen * 0.6 * f;
-      return { zIndex: slot, opacity: interpolate(f, [0.05, slot < chosen.value ? 0.5 : 0.8], [1, 0], Extrapolation.CLAMP), transform: [{ translateX: 0 }, { translateY: gone }, { rotate: '0deg' }, { scale: 1 - 0.04 * Math.max(0, f) }] };
+      // It is drawn up from behind the cards in front of it, which is why it keeps its place among them, and is set
+      // down at the top, where its own screen has it. A spring is never quite there, and its screen draws it exactly
+      // there, so the last hair of the way is given to it a frame early.
+      const g = f > 0 ? Math.min(1, f / 0.997) : f;
+      const lifted = Math.sin(Math.PI * Math.max(0, g));
+      return { zIndex: slot, opacity: arrived, transform: [{ translateX: 0 }, { translateY: rising + (rest.value + nudge) * (1 - g) }, { rotate: '0deg' }, { scale: 1 + 0.025 * lifted + (held ? 0.012 * Math.min(1, press.value) * (1 - Math.max(0, g)) : 0) }] };
     }
     return {
       zIndex: out ? 100 : slot,
@@ -246,11 +324,20 @@ function PeekCard({ id, index, count, step, shared, picked, onOpen }: PeekProps)
     const showing = Math.max(0, Math.min(cardHeight, edge.value - y.value));
     return { height: cardHeight + (showing - cardHeight) * tuck.value };
   });
-  // A tucked card is printed for its head. On its way to its own screen it becomes the whole card that screen
-  // shows, and on the way back the tucked one again, so nothing changes at either end.
-  const whole = useAnimatedStyle(() => ({ opacity: interpolate(away.value, [0.1, 0.8], [0, 1], Extrapolation.CLAMP) }));
-  // Two shadows: a tight one for a card lying on the others, and a wide soft one for a card held above them.
-  const near = useAnimatedStyle(() => ({ opacity: 1 - 0.6 * free.value }));
+  // A tucked card is printed for its head. On its way to its own screen its head becomes the head that screen prints,
+  // over a card that is already printed that way, and on the way back the tucked one again. Only the head changes,
+  // so the words on the card are never there twice.
+  // It is always this card's to answer for, so that the print comes back whichever way the card does.
+  const own = useAnimatedStyle(() => ({ opacity: chosen.value >= 0 && chosen.value === order.value.indexOf(id) ? interpolate(away.value, [0.1, 0.8], [1, 0], Extrapolation.CLAMP) : 1 }));
+  // The tapped card gets to its own screen with the shadow it has there, and without the light on its top edge.
+  const going = useAnimatedStyle(() => ({ opacity: chosen.value >= 0 && chosen.value === order.value.indexOf(id) ? Math.max(0, Math.min(1, away.value)) : 0 }));
+  const lit = useAnimatedStyle(() => ({ opacity: chosen.value >= 0 && chosen.value === order.value.indexOf(id) ? 1 - Math.max(0, Math.min(1, away.value)) : 1 }));
+  // Two shadows: a tight one for a card lying on the others, and a wide soft one for a card held above them. The
+  // tapped card swaps the tight one for the one it has on its own screen.
+  const near = useAnimatedStyle(() => {
+    const leaving = chosen.value >= 0 && chosen.value === order.value.indexOf(id) ? Math.max(0, Math.min(1, away.value)) : 0;
+    return { opacity: (1 - 0.6 * free.value) * (1 - leaving) };
+  });
   const far = useAnimatedStyle(() => {
     const lifted = chosen.value >= 0 && chosen.value === order.value.indexOf(id) ? Math.sin(Math.PI * Math.max(0, Math.min(1, away.value))) : 0;
     return { opacity: Math.min(1, free.value + lifted), transform: [{ translateX: -x.value * 0.04 }, { translateY: 4 * free.value }] };
@@ -261,16 +348,21 @@ function PeekCard({ id, index, count, step, shared, picked, onOpen }: PeekProps)
       <Animated.View style={[styles.card, { height: cardHeight }, place]}>
         <Animated.View style={[styles.far, flat ? styles.farOnPaper : null, frame.corners, face, far]} />
         <Animated.View style={[styles.near, flat ? styles.nearOnPaper : null, frame.corners, face, near]} />
+        <Animated.View style={[styles.near, flat ? styles.standOnPaper : styles.stand, frame.corners, face, going]} />
         <Animated.View style={[styles.window, frame.corners, face]}>
           <View testID={`pocket-${id}`} aria-hidden style={[{ overflow: 'hidden', height: frame.height, pointerEvents: 'none' }, frame.corners]}>
-            {/* The card in front is whole, so it is printed as it is on its own screen. A tucked one is printed for its head. */}
-            <CardFace design={design} child={card.child} frame={frame} pocket={index === count - 1 ? undefined : step} />
-            {picked && index < count - 1 ? (
-              <Animated.View style={[StyleSheet.absoluteFill, whole]}>
-                <CardFace design={design} child={card.child} frame={frame} />
-              </Animated.View>
+            {to ? (
+              <View style={StyleSheet.absoluteFill}>
+                <CardFace design={to.design} details={to.details} child={card.child} frame={geometry(to.design, width - 40, standing(to.design, short))} />
+              </View>
             ) : null}
-            <View style={[styles.rim, frame.corners]} />
+            {/* The card in front is whole, so it is printed as it is on its own screen. A tucked one is printed for its head. */}
+            <Animated.View style={[styles.own, to ? { height: tucked ? headOf(design, step) : frame.height } : null, own]}>
+              <View style={{ height: frame.height }}>
+                <CardFace design={design} child={card.child} frame={frame} pocket={tucked ? step : undefined} />
+              </View>
+            </Animated.View>
+            <Animated.View style={[styles.rim, frame.corners, lit]} />
           </View>
           <Tap
             sound={null}
@@ -311,7 +403,7 @@ function PeekCard({ id, index, count, step, shared, picked, onOpen }: PeekProps)
  * `step` is how much of each tucked card shows (see `pileStep`). `away` goes to 1 as a tapped card leaves for its own
  * screen, so the screen around the pile can clear the way for it.
  */
-export function PeekStack({ ids, step, away }: { ids: Held[]; step: number; away: SharedValue<number> }) {
+export function PeekStack({ ids, step, foot, away }: { ids: Held[]; step: number; foot: number; away: SharedValue<number> }) {
   const short = useShort();
   const still = useReducedMotion();
   const order = useSharedValue<Held[]>(ids);
@@ -321,10 +413,26 @@ export function PeekStack({ ids, step, away }: { ids: Held[]; step: number; away
   const pressed = useSharedValue(-1);
   const press = useSharedValue(0);
   const chosen = useSharedValue(-1);
+  const down = useSharedValue(0);
   const [picked, setPicked] = useState<Held | null>(null);
   const out = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // A pile that has just been laid out has every card in it, whatever the one before it was doing.
+  useEffect(() => {
+    away.set(0);
+  }, [away]);
+  // Leaving a card's screen for another tab puts the pile back without a show: nobody is looking at it.
+  const path = usePathname();
+  useEffect(() => {
+    if (!out.current || !ELSEWHERE.includes(path)) return;
+    out.current = false;
+    clearTimeout(timer.current);
+    away.set(0);
+    down.set(0);
+    chosen.set(-1);
+    setPicked(null);
+  }, [away, chosen, down, path]);
 
   // Back from a card's own screen, it goes home and the others come back in around it.
   useFocusEffect(
@@ -333,12 +441,17 @@ export function PeekStack({ ids, step, away }: { ids: Held[]; step: number; away
       if (!out.current) return;
       out.current = false;
       away.set(withSpring(0, SPRING.card));
+      // The tapped card comes home with a little life. The rest come up quickly and are set down softly: the one at
+      // the top of the pile has nowhere to give.
+      down.set(withSpring(0, SPRING.open));
       timer.current = setTimeout(() => {
         chosen.set(-1);
         setPicked(null);
       }, 760);
-    }, [away, chosen, press]),
+    }, [away, chosen, down, press]),
   );
+
+  const sinking = useAnimatedStyle(() => ({ opacity: chosen.value >= 0 ? Math.max(0, Math.min(1, down.value)) : 0 }));
 
   // A tapped card glides to the top, where its own screen draws it, and that screen opens once it is there.
   const open = useCallback((id: Held, claim: boolean) => {
@@ -353,24 +466,77 @@ export function PeekStack({ ids, step, away }: { ids: Held[]; step: number; away
     const to = child === null ? { pathname: CARDS[id as CardId].href, params: { from: id } } : { pathname: '/family-record' as const, params: { child: String(child), record: 'account', from: 'account' } };
     clearTimeout(timer.current);
     feel('cardOut', 'light');
+    const design = designOf(id);
     if (still) {
+      // Nothing travels and nothing dissolves. Its screen has it at once, printed as that screen prints it.
+      handOver(opens(design));
       router.push(to);
       return;
     }
     out.current = true;
-    pressed.set(-1);
-    press.set(0);
+    // The press that chose it is left to let go by itself, so the card starts from where the finger had it.
     chosen.set(order.value.indexOf(id));
+    handOver(opens(design));
     setPicked(id);
     away.set(withSpring(1, SPRING.open));
+    down.set(withTiming(1, { duration: FALL, easing: DROP }));
     timer.current = setTimeout(() => router.push(to), GLIDE);
-  }, [away, chosen, order, press, pressed, still]);
+  }, [away, chosen, down, order, still]);
 
   return (
     <View nativeID="pocket-stack" style={[styles.pile, { top: SEAT(short) }]}>
       {ids.map((id, i) => (
-        <PeekCard key={id} id={id} index={i} count={ids.length} step={step} shared={{ order, pressed, press, chosen, away }} picked={picked === id} onOpen={open} />
+        <PeekCard key={id} id={id} index={i} count={ids.length} step={step} shared={{ order, pressed, press, chosen, away, down }} foot={foot} picked={picked === id} onOpen={open} />
       ))}
+      {/* As the rest of the pile gets to the foot of the screen, the page comes up over what is under the tab bar. */}
+      <Animated.View style={[styles.sinking, sinking]}>
+        <Sunk />
+      </Animated.View>
+    </View>
+  );
+}
+
+/** One of the cards that wait at the foot of a screen, drawn as the wallet left it there. */
+function FootCard({ id, top, pocket }: { id: Held; top: number; pocket?: number }) {
+  const card = useHeld(id);
+  const design = designOf(id);
+  const { width } = useFrame();
+  const frame = geometry(design, width - 40, standing(design, useShort()));
+  const flat = look().paper;
+  return (
+    <View testID={`foot-${id}`} style={[styles.card, { top, height: frame.height }]}>
+      <View style={[styles.near, flat ? styles.nearOnPaper : null, frame.corners, { height: frame.height }]} />
+      <View style={[styles.window, frame.corners, { height: frame.height }]}>
+        <CardFace design={design} child={card.child} frame={frame} pocket={pocket} />
+        <View style={[styles.rim, frame.corners]} />
+      </View>
+    </View>
+  );
+}
+
+/** Whether a screen has the rest of the pile at its foot: it is the screen of a card taken out of a pile of several. */
+export function useFoot() {
+  const open = useOpened();
+  const { pile } = usePile();
+  return !!open && pile.length > 1 && pile.includes(open);
+}
+
+/**
+ * The rest of the pile, at the foot of the screen of the card that was taken out of it: the short stack the wallet
+ * left there, head for head. The tab bar floats over it. A tap on what shows of it goes back to the cards.
+ */
+export function PileFoot() {
+  const open = useOpened();
+  const { pile, step, waits } = usePile();
+  if (!open || pile.length < 2 || !pile.includes(open)) return null;
+  const at = pile.indexOf(open);
+  return (
+    <View style={[styles.foot, { top: waits }]}>
+      <View aria-hidden style={styles.waiting}>
+        {pile.map((id, i) => (id === open ? null : <FootCard key={id} id={id} top={(i < at ? i : i - 1) * APART} pocket={i < pile.length - 1 ? step : undefined} />))}
+        <Sunk />
+      </View>
+      <Tap accessibilityRole="button" accessibilityLabel="Back to your cards" onPress={() => closeFlow('/wallet')} sound="cardIn" hap="light" scale={1} style={styles.back} />
     </View>
   );
 }
@@ -385,5 +551,17 @@ const styles = StyleSheet.create({
   // Paper is light, so a card's shadow on it is a fraction of what denim takes.
   nearOnPaper: { boxShadow: '0px -1px 4px rgba(13,20,36,0.10), 0px 6px 12px rgba(13,20,36,0.16)' },
   farOnPaper: { boxShadow: '0px 22px 32px rgba(13,20,36,0.30)' },
+  // The shadow a card throws on its own screen, which it has by the time it gets there.
+  stand: { boxShadow: '0px 8px 11px rgba(3,10,30,0.42)' },
+  standOnPaper: { boxShadow: '0px 1px 2px rgba(13,20,36,0.10), 0px 9px 20px rgba(13,20,36,0.16)' },
   window: { overflow: 'hidden' },
+  own: { position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden' },
+  // The short stack starts where the wallet set it down and runs off the bottom of the screen.
+  foot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  waiting: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, pointerEvents: 'none' },
+  sunk: { position: 'absolute', left: 0, right: 0, bottom: 0, pointerEvents: 'none' },
+  // Over every card in the pile, and under one that is in the hand.
+  sinking: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 90, pointerEvents: 'none' },
+  // What shows of it above the tab bar, and the clear space over that, takes the tap.
+  back: { position: 'absolute', left: 20, right: 20, top: -OVER, height: SHOWS + OVER },
 });

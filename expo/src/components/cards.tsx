@@ -8,7 +8,8 @@ import { useFrame, useShort } from '../frame';
 import { look } from '../look';
 import { usePersona } from '../store';
 import { CardFace } from './document';
-import { geometry, heightLimit, SEAT, type Design, type Face, type Frame } from './faces/geometry';
+import { geometry, heightLimit, SEAT, type Face, type Frame } from './faces/geometry';
+import type { Printing } from './handover';
 import { Tap, useArrival } from './motion';
 
 export { CardTile } from './faces/tile';
@@ -17,8 +18,8 @@ export { Stamp } from './stamp';
 type CardProps = Face & {
   /** `here`: it has glided in from the wallet and is in its place. */
   arrive?: 'drop' | 'rise' | 'here';
-  /** The card it was in the wallet, drawn over this one and gone in a moment, so a face that changes does not blink. */
-  was?: Design;
+  /** How the wallet printed it, when that differs: drawn over this one and gone in a moment, so a face that changes does not blink. */
+  was?: Printing;
   delay?: number;
   /** Stamp the seal once the card has landed. */
   stamp?: boolean;
@@ -35,7 +36,7 @@ type CardProps = Face & {
 };
 
 /** The wallet's print of a card, fading off the one that is there now. */
-function Fading({ design, frame, child }: { design: Design; frame: Frame; child?: string }) {
+function Fading({ was, frame, child }: { was: Printing; frame: Frame; child?: string }) {
   const [gone, setGone] = useState(false);
   const print = useSharedValue(1);
   useEffect(() => {
@@ -45,7 +46,7 @@ function Fading({ design, frame, child }: { design: Design; frame: Frame; child?
   }, [print]);
   const fade = useAnimatedStyle(() => ({ opacity: print.value }));
   if (gone) return null;
-  return <Animated.View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }, fade]}><CardFace design={design} child={child} frame={frame} /></Animated.View>;
+  return <Animated.View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }, fade]}><CardFace design={was.design} details={was.details} child={child} frame={frame} /></Animated.View>;
 }
 
 export function FullCard({ design, details, child, delegate, was, arrive = 'rise', delay = 0, stamp, quietStamp, compact, height, tilt = 'side', onPress }: CardProps) {
@@ -116,7 +117,7 @@ export function FullCard({ design, details, child, delegate, was, arrive = 'rise
           <View style={[look().paper ? styles.lift : styles.shadow, { flex: 1 }, frame.corners]}>
             <View testID={`face-${design}`} aria-hidden={!!onPress} style={[{ flex: 1, overflow: 'hidden' }, frame.corners]}>
               <CardFace design={design} frame={frame} details={details} child={child} delegate={delegate} stamp={stamp} quiet={quietStamp} delay={delay} />
-              {was ? <Fading design={was} frame={frame} child={child} /> : null}
+              {was ? <Fading was={was} frame={frame} child={child} /> : null}
             </View>
             {onPress ? (
               <Tap

@@ -1,15 +1,15 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useNfc } from '../../src/chip/use-nfc';
 import { useShort } from '../../src/frame';
-import { look, NAVY, title } from '../../src/look';
+import { look, NAVY, PRINT, title } from '../../src/look';
 import { cancelSignIn, useFeature, usePersona, useSender } from '../../src/store';
 import { type } from '../../src/theme';
 import { UNLOCK } from '../../src/unlock';
 import { FocusRegion } from '../../src/components/focus';
+import { LinearGradient } from '../../src/components/gradient';
 import { Mark, PrintedMark, type Emblem } from '../../src/components/marks';
 import { PopIn, Rise, Tap } from '../../src/components/motion';
 import { Icon, Txt, type IconName } from '../../src/components/ui';
@@ -127,11 +127,11 @@ export function Welcome() {
   return (
     <FocusRegion title="America">
       <View style={{ flex: 1, backgroundColor: l.page }}>
-        {/* A pale sky behind the top of the page, where America.gov has a photograph of one. */}
+        {/* A pale sky behind the top of the page, where America.gov has a photograph of one. It is pale at night as well, so the name on it keeps the day's ink. */}
         <LinearGradient colors={['#DDE8F6', '#EEF1F1', l.page]} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '46%' }} />
         <View style={{ position: 'absolute', zIndex: 1, top, left: 20, right: 20, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-            <AmericaMark size={21} />
+            <AmericaMark size={21} ink={PRINT.ink} />
             {sender === 'irs' ? <>
               <View style={{ height: 24, width: 1, marginHorizontal: 4, backgroundColor: 'rgba(13,20,36,0.18)' }} />
               <PrintedMark name="irsBlue" width={58} height={22} />

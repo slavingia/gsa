@@ -1,7 +1,8 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+
+import { LinearGradient } from '../gradient';
 
 const curves = Array.from({ length: 38 }, (_, i) => `M-5 ${7 * i - 8}C135 ${i * 1.5 + 49} 186 ${300 - i * 8} 358 ${6 * i - 1}`).join('');
 const fine = Array.from({ length: 33 }, (_, i) => `M${175 + 6 * i} 240q-45 -111 ${140 - 4 * i} -265`).join('');

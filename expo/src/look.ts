@@ -77,6 +77,11 @@ const NIGHT: Look = {
 // sheet, and `seal` and `pass` are the blue and the green that still carry a white mark.
 const BY_DAY = { blue: NAVY, ink: '#0D1424', ink2: '#5A6170', body: '#3A4354', hair: 'rgba(13,20,36,0.09)', seal: NAVY, pass: '#126D3E' };
 const BY_NIGHT = { blue: '#A9C2FF', ink: '#F4F1EA', ink2: '#A7AEC2', body: '#C8CCDB', hair: 'rgba(255,255,255,0.10)', green: '#6FD39A', red: '#FF9A8F', seal: '#3E6BEB', pass: '#17824A' };
+/**
+ * What a card is printed in. A card is printed once, on stock of its own, so its ink is the day's whatever the hour:
+ * the page around it turns dark at night and the card does not.
+ */
+export const PRINT = { ink: BY_DAY.ink, blue: BY_DAY.blue };
 const ALERT_BY_NIGHT: typeof ALERT = { slip: '#34280F', edge: 'rgba(255,196,96,0.30)', mark: '#F2A33A', onMark: '#2A1D05', words: '#F1D9A7' };
 
 /**

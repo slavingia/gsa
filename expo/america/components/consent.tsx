@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { feel, timeline } from '../../src/feel';
 import { useShort } from '../../src/frame';
 import { closeFlow } from '../../src/navigation';
+import { PRINT } from '../../src/look';
 import { usePersona } from '../../src/store';
 import { type } from '../../src/theme';
 import { AmericaMark } from '../../src/components/america/mark';
@@ -95,7 +96,7 @@ export function Consent({ onApproved }: { onApproved: () => void }) {
             style={{ borderRadius: 27, paddingVertical: 13, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, backgroundColor: '#FFFFFF' }}>
             {shared ? <Icon name="check" size={20} color="#176A38" sw={3} /> : null}
             <Txt style={type(17, 22, 700, '#002664')}>{shared ? 'Shared' : 'Share with'}</Txt>
-            {shared ? null : <AmericaMark size={19} />}
+            {shared ? null : <AmericaMark size={19} ink={PRINT.ink} />}
           </Tap>
           {shared ? <View style={{ height: 58 }} /> : (
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>

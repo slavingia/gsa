@@ -1,10 +1,10 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { cardholder } from '../../data';
 import { usePersona } from '../../store';
 import { type } from '../../theme';
+import { LinearGradient } from '../gradient';
 import { Mark, Portrait } from '../marks';
 import { Txt } from '../ui';
 import type { Print } from './geometry';

@@ -68,7 +68,7 @@ export function Flag({ width = 30, light }: { width?: number; light?: boolean })
 
 /**
  * The app's name. It is a mark, not a line of type: always the serif, whichever font the screens are in (see
- * `wordmark`). Shown where the app is named: the opening screen, the welcome, and beside the flag in `AmericaMark`.
+ * `wordmark`). Shown where the app is named: beside the flag in `AmericaMark`, on the welcome and on the button another app shows for it.
  */
 export function AmericaName({ size, color }: { size: number; color?: string }) {
   return <Txt style={wordmark(size, color)}>America</Txt>;
@@ -77,13 +77,13 @@ export function AmericaName({ size, color }: { size: number; color?: string }) {
 /**
  * America's mark: the flag first, then the name. It is the same wherever the app is named, in its own corner and on
  * the button another agency's app shows for it. `size` is the height of a line of ordinary type beside it, and
- * `light` is for a dark ground.
+ * `light` is for a dark ground, and `ink` is for a ground that is pale at every hour, where the night's ink would not show.
  */
-export function AmericaMark({ size = 20, light }: { size?: number; light?: boolean }) {
+export function AmericaMark({ size = 20, light, ink }: { size?: number; light?: boolean; ink?: string }) {
   return (
     <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: Math.round(size * 0.4) }}>
       <Flag width={Math.round(size * 1.45)} light={light} />
-      <AmericaName size={size} color={light ? '#FFFFFF' : undefined} />
+      <AmericaName size={size} color={light ? '#FFFFFF' : ink} />
     </View>
   );
 }
