@@ -29,7 +29,10 @@
       "bundler": "metro",
       "output": "single"
     },
-    "scheme": "america-concept",
+    "scheme": [
+      "america-concept",
+      "walletconcept"
+    ],
     "description": "A design concept for one government app: it checks your ID once, signs you in to other government apps, and is where agencies reach you. Not an official GSA product.",
     "backgroundColor": "#FAF8F3",
     "plugins": [

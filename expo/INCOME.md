@@ -59,19 +59,20 @@ Verify the signature over the original bytes before trusting claims. Require the
 
 ## Paired iOS Simulator
 
-The wallet can also answer a sign-in request and collect a proof through iOS app links. All identities and program details are sample data. A separate, paired test app must implement the peer side of the protocol. Only this wallet is included here.
+America can also answer a sign-in request and collect a proof through iOS app links. All identities and program details are sample data. A separate, paired test app must implement the peer side of the protocol. Only America is included here. The IRS app’s paired demonstration build answers the sign-in request and nothing else.
 
-From `expo/` on an Apple silicon Mac with Xcode, Node 22, CocoaPods and a booted iPhone simulator, build a standalone Release app.
+America’s native build answers on `walletconcept://` beside its own scheme, and links the demonstration keys in `modules/wallet-demo`. It links none of the other modules in that folder. Run `npm ci` in `expo/`. Then, from `expo/america/` on an Apple silicon Mac with Xcode, Node 22, CocoaPods and a booted iPhone simulator, build a standalone Release app.
 
 ```sh
-npm ci
 npx expo prebuild --platform ios --no-install
 pod install --project-directory=ios
-xcodebuild -workspace ios/Walletconcept.xcworkspace -scheme Walletconcept -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PWD/.expo/demo" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build
-xcrun simctl install booted .expo/demo/Build/Products/Release-iphonesimulator/Walletconcept.app
+xcodebuild -workspace ios/America.xcworkspace -scheme America -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PWD/.expo/demo" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build
+xcrun simctl install booted .expo/demo/Build/Products/Release-iphonesimulator/America.app
 ```
 
-Use a fresh demo P-256 key pair for each participant. Provision the wallet while stopped. Its simulator data container is `xcrun simctl get_app_container booted com.sahillavingia.walletconcept data`. Write `Library/Application Support/wallet-simulator-demo.pair` with permissions `0600`. The 97 bytes are the wallet’s own 32-byte private scalar followed by the peer’s 65-byte uncompressed public point (`04 || x || y` in hex). The issuer private key never enters the wallet. Exchange only public points. Replace both pairs to start over and discard the files after testing. CryptoKit reads these keys in the simulator, and on a phone only in a build made with the opt-in below. No signing key ships here.
+A wallet built before America (`com.sahillavingia.walletconcept`) claims the same scheme. Keep only one of the two on a simulator.
+
+Use a fresh demo P-256 key pair for each participant. Provision America while it is stopped. Its simulator data container is `xcrun simctl get_app_container booted com.sahillavingia.americaconcept data`. Write `Library/Application Support/wallet-simulator-demo.pair` with permissions `0600`. The 97 bytes are the wallet’s own 32-byte private scalar followed by the peer’s 65-byte uncompressed public point (`04 || x || y` in hex). The issuer private key never enters the wallet. Exchange only public points. Replace both pairs to start over and discard the files after testing. CryptoKit reads these keys in the simulator, and on a phone only in a build made with the opt-in below. No signing key ships here.
 
 1. Enroll Face ID in Simulator’s **Features** menu. Open a sign-in request from the paired test app. Allow Face ID and choose **Matching Face** during the iOS prompt. This exercises the system prompt with a simulated match. Only Jordan’s verified sample wallet can confirm. A fresh sign-in request opens **Already verified** for Jordan. If you chose a different person, cancel, change the person from Account and start again.
 2. Review the verified name and account identifier. **Confirm and return to IRS** sends just those two sample fields with the signed reply. **Cancel** sends no identity.
@@ -81,15 +82,15 @@ You can also hold the splash on launch or use **Choose a person** in Account to 
 
 ### On a phone
 
-A phone build leaves the demo keys out unless it is asked for them. Set `WALLET_DEMO_DEVICE=1` for both `pod install` and `xcodebuild`, and sign with a development profile so a computer can copy a file into the app.
+A phone build leaves the demo keys out unless it is asked for them. In `expo/america/`, set `WALLET_DEMO_DEVICE=1` for both `pod install` and `xcodebuild`, and sign with a development profile so a computer can copy a file into the app.
 
 ```sh
 WALLET_DEMO_DEVICE=1 pod install --project-directory=ios
-WALLET_DEMO_DEVICE=1 xcodebuild -workspace ios/Walletconcept.xcworkspace -scheme Walletconcept -configuration Release -destination 'id=<device id>' -allowProvisioningUpdates DEVELOPMENT_TEAM=<team> build
-xcrun devicectl device install app --device <device id> <path to Walletconcept.app>
+WALLET_DEMO_DEVICE=1 xcodebuild -workspace ios/America.xcworkspace -scheme America -configuration Release -destination 'id=<device id>' -allowProvisioningUpdates DEVELOPMENT_TEAM=<team> build
+xcrun devicectl device install app --device <device id> <path to America.app>
 ```
 
-The key file is the same 97 bytes at the same path. Copy it in with `xcrun devicectl device copy to --domain-type appDataContainer --domain-identifier com.sahillavingia.walletconcept`. The paired test app's own script does this for both apps. The steps and messages are the ones above, with the phone's real Face ID in place of the simulated match. Anyone who can sign a development build for the phone can replace these keys. Do not ship a build made this way.
+The key file is the same 97 bytes at the same path. Copy it in with `xcrun devicectl device copy to --domain-type appDataContainer --domain-identifier com.sahillavingia.americaconcept`. The paired test app's own script does this for both apps. The steps and messages are the ones above, with the phone's real Face ID in place of the simulated match. Anyone who can sign a development build for the phone can replace these keys. Do not ship a build made this way.
 
 ### Simulator messages
 
