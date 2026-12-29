@@ -14,13 +14,15 @@ import { Service } from './service.mjs';
 export { seed };
 
 const LIMIT = 16 * 1024;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const here = fileURLToPath(new URL('.', import.meta.url)).replace(/\/$/, '');
 // The pages are served where they sit in the repository, so the links between them are the same here as on a static host.
 const STATIC = {
   '/examples/representative/': join(here, '..', 'examples', 'representative'),
   '/examples/agency-record/': join(here, '..', 'examples', 'agency-record'),
   '/examples/agency-site/': join(here, '..', 'examples', 'agency-site'),
+  // The serif America's name is drawn in, for America's own button on these pages.
+  '/assets/fonts/': join(here, '..', 'assets', 'fonts'),
   '/delegate/person/': join(here, 'person'),
   '/delegate/': here,
 };

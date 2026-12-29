@@ -16,7 +16,6 @@ export default function Share() {
   return (
     <Hand
       ask={asked}
-      clip={false}
       reply={(bytes) => {
         router.replace('/');
         openApp('america', 'back', { reply: b64u(bytes) });

@@ -128,7 +128,7 @@ class Phone:
     """The phone page, seen the way a person sees it: whatever is looked for is looked for in the app that is open.
 
     Each app runs in a frame of its own. The mouse, the keyboard, the clock and the size belong to the phone. `shell` is
-    the phone itself: its home screen, the App Clip card, and the banners it lays over an app.
+    the phone itself: its home screen and the banners it lays over an app.
     """
 
     FRONT = "document.documentElement.dataset.front"
@@ -2648,12 +2648,9 @@ CAMERA_SPY = r"""
 """
 
 
-def open_clip(w: Wallet, app):
-    """The first hand-off offers Login’s App Clip over the app that asked. It asks for no face, because a clip can’t."""
-    card = w.shell.get_by_role("dialog", name="Login App Clip")
-    expect(card).to_contain_text(f"Check your ID once for {app}")
-    w.expect("no face check before there is a passkey", w.page.get_by_label("Face ID", exact=True).count(), 0)
-    card.get_by_role("button", name="Open", exact=True).click()
+def first_handoff(w: Wallet):
+    """The first hand-off opens the app itself. Nothing stands between the app that asked and it."""
+    w.expect("no card over the app that asked", w.shell.get_by_role("dialog").count(), 0)
     w.page.opened("login")
 
 
@@ -2665,7 +2662,7 @@ def sign_in(w: Wallet):
     w.expect("no cards before proof", w.order(), [])
     w.expect("no tabs before proof", page.get_by_role("tab").count(), 0)
     w.tap_label("Continue with Login.gov")
-    open_clip(w, "the IRS")
+    first_handoff(w)
     w.see("Verify your identity")
 
 
@@ -2836,7 +2833,7 @@ def hand_over(w: Wallet, height=844, keyboard=False):
         w.key_button("Add to Login.gov")
     else:
         w.tap_label("Add to Login.gov", exact=True)
-    open_clip(w, "Trump Accounts")
+    first_handoff(w)
     w.see("Use Treasury’s ID check")
     w.expect("still unverified at Login.gov", w.order(), [])
 
@@ -4325,7 +4322,7 @@ def notices(w: Wallet):
     w.step("empty inbox", 400)
 
 
-MARKED = ("ask", "answer", "answer-no", "ask-senior", "ask-property", "ask-phone", "ready", "rosa-verified", "desk", "need", "need-clip", "need-jordan", "need-casey")
+MARKED = ("ask", "answer", "answer-no", "ask-senior", "ask-property", "ask-phone", "ready", "rosa-verified", "desk", "need", "need-jordan", "need-casey")
 
 PEOPLE = [
     ("first", "First IRS sign-in", "", "Sign in to your account"),
@@ -4364,7 +4361,6 @@ PEOPLE = [
     ("ask-phone", "Check for a phone discount", "/verify-someone", "Receives SSI"),
     ("ready", "Getting ready for a benefits appointment", "/proofs", "Open a program to show one code."),
     ("need", "Scanned an office’s poster", "/need", "Harlow County energy help"),
-    ("need-clip", "Scanned a poster with no apps installed", "/need", "Harlow County energy help"),
     ("need-jordan", "Scanned a poster, and the answer is no", "/need", "Harlow County energy help"),
     ("need-casey", "Scanned a poster, and an agency has no record", "/need", "Harlow County energy help"),
     ("rosa-verified", "Proofs already collected", "", "Rosa Delgado"),
@@ -4490,16 +4486,7 @@ def personas(w: Wallet):
         w.see("Sign in to your account")
         page.wait_for_timeout(1300)
         w.tap_label("Continue with Login.gov")
-        card = w.shell.get_by_role("dialog", name="Login App Clip")
-        expect(card.get_by_text("App Clip · Part of the Login app, nothing to install")).to_be_in_viewport(ratio=1)
-        page.wait_for_timeout(600)
-        if w.shots:
-            page.screenshot(path=w.shots / f"clip-{height}.png")
-        card.get_by_role("button", name="Not now").click()
-        w.see("Sign in to your account")
-        w.expect("Not now puts the card away", card.count(), 0)
-        w.tap_label("Continue with Login.gov")
-        open_clip(w, "the IRS")
+        first_handoff(w)
         w.see("Verify your identity")
         page.wait_for_timeout(900)
         w.step(f"first visit reaches the identity step, {height}", 300)
@@ -4512,7 +4499,7 @@ def personas(w: Wallet):
     w.app("irs")
     w.see("Sign in to your account")
     w.tap_label("Continue with Login.gov")
-    open_clip(w, "the IRS")
+    first_handoff(w)
     w.see("Verify your identity")
 
     splash("verified")
@@ -4526,7 +4513,7 @@ def personas(w: Wallet):
     w.see("Sign in to your account")
     page.wait_for_timeout(1300)
     w.tap_label("Continue with Login.gov")
-    open_clip(w, "the IRS")
+    first_handoff(w)
     w.see("Verify your identity")
     page.wait_for_timeout(900)
     w.tap("Other ways to verify")
@@ -4895,7 +4882,7 @@ def federal(w: Wallet):
     w.step("checker sees service only", 700)
 
 
-MARKED = ("ask", "answer", "answer-no", "ask-senior", "ask-property", "ask-phone", "ready", "rosa-verified", "desk", "need", "need-clip", "need-jordan", "need-casey")
+MARKED = ("ask", "answer", "answer-no", "ask-senior", "ask-property", "ask-phone", "ready", "rosa-verified", "desk", "need", "need-jordan", "need-casey")
 WATCH = """
   const deliver = BroadcastChannel.prototype.postMessage;
   window.shots = 0;
@@ -5642,19 +5629,14 @@ def need_cases(w: Wallet):
 
         arrive("1.6.1.d.8_10a10")
         w.see("Veteran property tax exemption")
-        w.see("Everything here comes from VA. Its app isn’t on this phone, so a small part of it opens instead. Nothing to install.")
-        press("Open VA")
-        w.see("App Clip · A small part of the VA app. Nothing to install. Stand-in, concept, sample data.")
-        w.see("Make a code for Veteran property tax exemption")
-        w.step("the VA clip card", 400, marked=True)
-        press("Open$")
-        w.see("App Clip · Stand-in for the VA app · Concept, sample data")
+        w.see("Everything here comes from VA, so its own app can make the proof. In this concept the VA app is a stand-in.")
+        press("Open the VA app")
+        w.see("Stand-in for the VA app · Concept, sample data")
         w.see("Your VA record doesn’t meet this requirement, or there is no record. The office may count things a record doesn’t show, so you can still apply with paper.")
         press("Back")
         press("Use America instead")
-        w.see("The VA app isn’t on this phone, so a small part of it opens. Nothing to install.")
-        w.step("the agency app is not installed", 400, marked=True)
-        press("App Clip won’t open")
+        w.step("the checklist offers another way", 400, marked=True)
+        press("Don’t have the VA app")
         page.get_by_role("button", name=re.compile("^Add with")).click()
         w.see("Added to your proofs.")
         w.tap("Done")
@@ -5681,39 +5663,6 @@ def need_cases(w: Wallet):
         w.see("This can’t be checked here. The office decides.")
         w.see("VA has no record for you, so this can’t be checked here. You can still apply with paper.")
         w.step("an agency with no record", 400, marked=True)
-
-        for height in (844, 664):
-            arrive(ENERGY, start="need-clip", height=height)
-            w.see("The America app isn’t on this phone, so a small part of it opens instead. Nothing to install.")
-            press("Open America")
-            w.see("Collect proof for Harlow County energy help")
-            w.see("App Clip · A small part of the America app. Nothing to install. Stand-in, concept, sample data.")
-            w.step(f"the Login clip card at {height}", 400, marked=True)
-            press("Open$")
-            w.see("App Clip · Concept, sample data")
-            w.see("0 of 2 agencies answered")
-            w.see("The IRS app isn’t on this phone, so a small part of it opens. Nothing to install.")
-            w.step(f"checklist in a clip at {height}", 400, marked=True)
-            press("Open IRS")
-            w.see("Send proof to your America app")
-            w.step(f"the IRS clip card at {height}", 400, marked=True)
-            press("Not now")
-            w.see("0 of 2 agencies answered")
-            press("Open IRS")
-            press("Open$")
-            w.see("App Clip · Stand-in for the IRS app · Concept, sample data")
-            w.see("You are signed in to IRS for this one answer. Nothing is kept on this phone by IRS afterward.")
-            w.see("$19,840")
-            w.step(f"the IRS clip asks at {height}", 400, marked=True)
-            press("Send with")
-            w.see("1 of 2 agencies answered")
-            press("Open SSA")
-            press("Open$")
-            press("Send with")
-            w.see("2 of 2 agencies answered")
-            w.see("Ready. You meet what can be checked here.")
-            w.see("This county program is invented, to show facts from two agencies in one code. This is a small part of the America app. Get the app to keep these proofs for next time.")
-            w.step(f"ready in a clip at {height}", 400, marked=True)
 
         arrive(ENERGY, start="need-jordan")
         press("Open the America app")
@@ -6696,7 +6645,6 @@ def three_apps(w: Wallet):
     tabs = lambda: page.get_by_role("tab").evaluate_all("els => els.filter(el => el.checkVisibility()).map(el => el.getAttribute('aria-label') || el.textContent.trim())")
     LOGIN, AMERICA = ["IDs", "Show", "Activity"], ["Home", "Benefits", "Forms", "Records", "Activity"]
     running = lambda: sorted(shell.locator(".app").evaluate_all("els => els.map(el => el.dataset.app)"))
-    clip = shell.get_by_role("dialog", name="Login App Clip")
 
     def arrive(query, height=844):
         page.set_viewport_size({"width": 390, "height": height})
@@ -6724,18 +6672,12 @@ def three_apps(w: Wallet):
             expect(row).to_be_in_viewport(ratio=1)
         picture(f"the home screen at {height}")
 
-        # The first time, Login comes as an App Clip card over the app that asked, and Not now goes back to it.
+        # The first time, Login opens straight from the app that asked.
         flow("Sign in to America with Login")
         w.see("Messages, benefits and forms from every agency, in one place.")
         w.expect("America shows nothing before sign-in", page.get_by_role("tab").count(), 0)
         w.tap_label("Continue with Login.gov")
-        expect(clip).to_contain_text("Check your ID once for America")
-        expect(clip).to_be_in_viewport(ratio=1)
-        picture(f"the clip card over America at {height}")
-        clip.get_by_role("button", name="Not now").click()
-        w.expect("Not now leaves America open", page.front(), "america")
-        w.tap_label("Continue with Login.gov")
-        open_clip(w, "America")
+        first_handoff(w)
         w.see("America gets your verified name, birth date and an identifier for your account.")
         w.go_back("america")
         w.see("Messages, benefits and forms from every agency, in one place.")
@@ -6768,7 +6710,6 @@ def three_apps(w: Wallet):
         page.opened("login")
         page.get_by_label("Face ID passed", exact=True).wait_for()
         account_home(w, "Jordan Rivera")
-        w.expect("no clip once Login is here", clip.count(), 0)
         w.banner("Was this you?").click()
         page.opened("login")
         w.see("Was this you?")

@@ -220,7 +220,7 @@ Stated as tiers of a partner API, each with its own scope and agreement.
 | 1. Entry and exit | Its own page before (what it asks for and why, `login_hint`, starting at account creation) and its own page after (trading the code, checking the token) | Credentials, verification, consent |
 | 2. App hand-off | An app that opens Login.gov's app by app link and gets the answer on a return address it has claimed | The same, shown in Login.gov's app |
 | 3. Attested capture | Identity-verification capture steps in its own app or at its own counter: photos of an ID, an in-person check. It works under attestation, and submits evidence for Login.gov to verify. | The decision, the record, and every credential step |
-| 4. Requests through the wallet | Requests for attributes that the person answers in the Login app, as the rest of this prototype shows | Consent |
+| 4. Requests through the wallet | Requests for attributes that the person answers in America, as the rest of this prototype shows | Consent |
 
 The routes under `/api/proofing_agent/` suggest that a partner-facing proofing API is not a new idea for the service. This document does not claim to know how it is used.
 
