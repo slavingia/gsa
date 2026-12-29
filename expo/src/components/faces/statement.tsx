@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { childCount, listNames } from '../../data';
+import { look, PRINT } from '../../look';
 import { returnStatus } from '../../proof/income';
 import { usePersona, useWallet } from '../../store';
 import { C, type } from '../../theme';
@@ -69,11 +70,13 @@ export function StatementFace(props: Print & { design: Statement }) {
   const { width, height, unit } = frame;
   const small = unit < 300;
   const slim = unit < 244;
-  const text = verified ? C.ink : '#FFFFFF';
+  // The Verified person card is light stock, so after dark it keeps the day's ink while the page around it changes.
+  const night = look().night;
+  const text = verified ? (night ? PRINT.ink : C.ink) : '#FFFFFF';
   const size = Math.round(unit * 0.143);
   const rail = Math.round(width * 0.225);
   const gap = Math.round(unit * 0.046);
-  const badge = { size, fill: verified ? C.blue : '#FFFFFF', check: verified ? '#FFFFFF' : depth };
+  const badge = { size, fill: verified ? (night ? PRINT.blue : C.blue) : '#FFFFFF', check: verified ? '#FFFFFF' : depth };
   return (
     <View style={{ flex: 1 }}>
       <Surface colors={[base, depth]}>

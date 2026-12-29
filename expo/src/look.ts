@@ -77,12 +77,17 @@ const NIGHT: Look = {
 // sheet, and `seal` and `pass` are the blue and the green that still carry a white mark.
 const BY_DAY = { blue: NAVY, ink: '#0D1424', ink2: '#5A6170', body: '#3A4354', hair: 'rgba(13,20,36,0.09)', seal: NAVY, pass: '#126D3E' };
 const BY_NIGHT = { blue: '#A9C2FF', ink: '#F4F1EA', ink2: '#A7AEC2', body: '#C8CCDB', hair: 'rgba(255,255,255,0.10)', green: '#6FD39A', red: '#FF9A8F', seal: '#3E6BEB', pass: '#17824A' };
+/**
+ * What a card is printed in. A card is printed once, on stock of its own, so its ink is the day's whatever the hour:
+ * the page around it turns dark at night and the card does not.
+ */
+export const PRINT = { ink: BY_DAY.ink, blue: BY_DAY.blue };
 const ALERT_BY_NIGHT: typeof ALERT = { slip: '#34280F', edge: 'rgba(255,196,96,0.30)', mark: '#F2A33A', onMark: '#2A1D05', words: '#F1D9A7' };
 
 /**
  * The America font: a serif like the one America.gov sets its headlines in. It is Newsreader, cut for a headline
  * and for a line of text (scripts/make_fonts.py). Only the `americaFont` flag prints it in a title; see `title`. The
- * app's name is the one thing always set in it; see `wordmark`.
+ * app's name and the greeting are the two things always set in it; see `wordmark` and `greetingType`.
  */
 export function serif(size: number, line: number, color: string = look().title) {
   return { fontFamily: size >= 26 ? 'NewsreaderDisplay' : 'NewsreaderText', fontSize: size, lineHeight: line, color, letterSpacing: size >= 26 ? -size * 0.022 : -size * 0.008 } as const;
@@ -95,6 +100,17 @@ export function serif(size: number, line: number, color: string = look().title) 
 export function wordmark(size: number, color: string = look().title) {
   const set = Math.round(size * 1.16);
   return { fontFamily: 'NewsreaderDisplay', fontSize: set, lineHeight: Math.round(set * 1.2), color, letterSpacing: -set * 0.016 } as const;
+}
+
+/**
+ * The greeting: “Hello, America” on the opening screen and “Hello, Jordan” on Home, which the first turns into. It
+ * is the serif the app's name is set in, whatever the `americaFont` flag says, and every word of it is the one
+ * regular weight that serif is cut in: no part of it is bold (Sahil, 2026-12-29: “Opening and hero should be serif
+ * and same font weight. Not bold.”). `size` is the size a title would be; the serif is set a little larger, as in
+ * `title`.
+ */
+export function greetingType(size: number, line: number, color: string = look().title) {
+  return { ...serif(Math.round(size * 1.09), line, color), fontWeight: '400' } as const;
 }
 
 /**

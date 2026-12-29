@@ -1,10 +1,10 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { title } from '../../look';
+import { PRINT, title } from '../../look';
 import { useFeature } from '../../store';
-import { C, type } from '../../theme';
+import { type } from '../../theme';
+import { LinearGradient } from '../gradient';
 import { Mark, PrintedMark, StateTile } from '../marks';
 import { Stamp } from '../stamp';
 import { Icon, Seal, Txt } from '../ui';
@@ -107,7 +107,7 @@ export function CertificateFace(props: Print & { design: Statement }) {
       </View>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingBottom: band + height * 0.04 }}>
         <View style={{ flex: 1, paddingLeft: pad, paddingRight: rail + band + 6, gap: height * 0.024 }}>
-          <Txt numberOfLines={1} adjustsFontSizeToFit style={title(fits, slim ? 22 : small ? 26 : 31, america, C.ink)}>{subject}</Txt>
+          <Txt numberOfLines={1} adjustsFontSizeToFit style={title(fits, slim ? 22 : small ? 26 : 31, america, PRINT.ink)}>{subject}</Txt>
           {unit < 209 ? null : <Txt numberOfLines={1} style={type(slim ? 11 : small ? 11.5 : 13.5, small ? 15 : 18, 500, deep)}>{detail}</Txt>}
         </View>
       </View>
@@ -121,7 +121,7 @@ export function CertificateFace(props: Print & { design: Statement }) {
               : design === 'traveler' || design === 'delegate'
                 ? <PrintedMark name={design === 'traveler' ? 'army' : 'gsa'} width={size} />
                 : <Seal size={size} {...FOIL} />}
-        {!pocket ? <Txt style={[type(small ? 11.5 : 12.5, 16, 700, C.ink), { textAlign: 'center' }]}>{tag}</Txt> : null}
+        {!pocket ? <Txt style={[type(small ? 11.5 : 12.5, 16, 700, PRINT.ink), { textAlign: 'center' }]}>{tag}</Txt> : null}
       </View>
     </View>
   );

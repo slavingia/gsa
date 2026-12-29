@@ -1,12 +1,12 @@
 // America's sky: one soft gradient from the top of the screen to the bottom, and nothing else. No drawing, no sun,
 // no stars. Its colours follow the hour where the person is (see sun.ts). Home is this sky from edge to edge, and
 // the opening screen is the same one, so one becomes the other without a seam.
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { look } from '../../look';
 import { harnessHour, hues, moment, place, shade, sun, type Hues } from '../../sun';
+import { LinearGradient } from '../gradient';
 
 /** Where down the screen each of a sky's four colours is, as fractions of its height. */
 const PLACES = [0, 0.3, 0.62, 1] as const;

@@ -11,6 +11,7 @@ import { C } from '../theme';
 import { CredentialCard } from './credential';
 import { Segmented } from './controls';
 import { Button } from './glass';
+import { amount } from './handover';
 import { ToPhone } from './phone';
 import { Rise } from './motion';
 import { Screen } from './screen';
@@ -79,8 +80,7 @@ export function DiscloseScreen({ id, title, by, modes, ask, children, after, sig
   const [at, setAt] = useState(0);
   const mode = modes[at];
   const license = id === 'license';
-  const book = id === 'passport';
-  const details = mode.all ? 'full' : book ? (at === 0 ? 'citizenship' : 'identity') : license ? (at === 0 ? 'age' : 'driving') : 'valid';
+  const details = amount(id, at, mode.all);
   const request = person.asks.find((a) => a.id === ask);
   const answer = useAnswer(ask);
   const code = () => {

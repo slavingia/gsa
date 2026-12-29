@@ -2,10 +2,9 @@
 // selection flows from tab to tab like a drop. On iOS 26 the capsule is the system's own glass. Everywhere else it
 // is drawn to match: a blur of what is behind, under a bright rim.
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -14,6 +13,7 @@ import { SPRING } from '../feel';
 import { useUnread } from '../notify/inbox';
 import { look, NAVY } from '../look';
 import { onDenim, type } from '../theme';
+import { LinearGradient } from './gradient';
 import { Tap } from './motion';
 import { TAB_BAR } from './tab-room';
 import { Icon, Txt, type IconName } from './ui';
@@ -28,8 +28,11 @@ type ItemProps = { label: string; icon: IconName; focused: boolean; unread: numb
 
 function Item({ label, icon, focused, unread, standing, onPress, onTouch }: ItemProps) {
   const bounce = useSharedValue(1);
+  // The icon answers when its tab is chosen. A bar that has just been drawn with a tab already lit says nothing.
+  const was = useRef(focused);
   useEffect(() => {
-    if (focused) bounce.set(withSequence(withTiming(0.84, { duration: 90 }), withSpring(1, SPRING.pop)));
+    if (focused && !was.current) bounce.set(withSequence(withTiming(0.84, { duration: 90 }), withSpring(1, SPRING.pop)));
+    was.current = focused;
   }, [bounce, focused]);
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: bounce.value }] }));
   const l = look();
@@ -106,10 +109,12 @@ const ROUTES: (Entry & { href: '/' | '/wallet' | '/benefits' | '/inbox' })[] = [
 
 /** The tab the person is on. A screen pushed over the tabs keeps the same one lit. */
 let lit = 0;
+/** How wide the row of tabs was when it was last measured. A bar drawn later has its selection from its first frame. */
+let measured = 0;
 
 function Bar({ index, entries, bottom, standing = false, choose }: { index: number; entries: Entry[]; bottom: number; standing?: boolean; choose: (i: number) => void }) {
   const unread = useUnread();
-  const [width, setWidth] = useState(0);
+  const [width, setWidth] = useState(measured);
   // Where the drop is, where it is going, and how much a finger is pressing on the bar.
   const pos = useSharedValue(index);
   const to = useSharedValue(index);
@@ -122,7 +127,13 @@ function Bar({ index, entries, bottom, standing = false, choose }: { index: numb
   return (
     <View style={[styles.float, { paddingBottom: Math.max(bottom, 14) }]}>
       <Capsule>
-        <View accessibilityRole={standing ? 'navigation' : 'tablist'} accessibilityLabel="Sections" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flex: 1, flexDirection: 'row' }}>
+        <View accessibilityRole={standing ? 'navigation' : 'tablist'} accessibilityLabel="Sections" onLayout={(e) => {
+            // Under a screen that covers it the bar measures nothing. It keeps its selection for when it is seen again.
+            if (e.nativeEvent.layout.width <= 0) return;
+            measured = e.nativeEvent.layout.width;
+            setWidth(measured);
+          }}
+          style={{ flex: 1, flexDirection: 'row' }}>
           {width > 0 ? <Drop pos={pos} to={to} lens={lens} seg={seg} /> : null}
           {entries.map(({ name, label }, i) => (
             <Item

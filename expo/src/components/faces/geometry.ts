@@ -18,6 +18,10 @@ export type Print = Face & {
 };
 
 export const TUCK = 22;
+/** The faces whose head is a band of colour, which runs on under the card in front. */
+const BANDED: readonly Design[] = ['passport', 'veteran', 'employee', 'cac', 'parks'];
+/** How far down a tucked card's own head goes. Below it, it can be printed as the whole card is. */
+export const headOf = (design: Design, pocket: number) => pocket + (BANDED.includes(design) ? TUCK : 0);
 const RADIUS = 16 / 350;
 const ID = 53.98 / 85.6;
 const BOOK = 88 / 125;

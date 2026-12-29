@@ -5,7 +5,6 @@
 // In America only Home opens with words of its own, its flag and its greeting, and it is the sky for the hour from
 // edge to edge: its sheets are glass on that sky. Another tab has no title: the bar under it says where the person
 // is. A screen pushed from a tab carries its name small, beside the way back.
-import { LinearGradient } from 'expo-linear-gradient';
 import { Children, useEffect, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, useReducedMotion, type SharedValue } from 'react-native-reanimated';
@@ -14,16 +13,19 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { Sfx } from '../feel';
 import { useFrame, useShort } from '../frame';
-import { headline, look, onPage } from '../look';
+import { greetingType, headline, look, onPage } from '../look';
 import { useFeature, useWallet } from '../store';
 import { greetingSize, inks, type Hues } from '../sun';
 import { C, type } from '../theme';
 import { Sky, skyAt, Veil } from './america/sky';
 import { FocusRegion } from './focus';
+import { LinearGradient } from './gradient';
+import { useGlided } from './handover';
 import { NavButton } from './glass';
 import { useScrollKeys } from './keys';
-import { Rise, useShake } from './motion';
+import { Rise, useArrival, useShake } from './motion';
 import { Scrolled } from './scrolled';
+import { FOOT, PileFoot, useFoot } from './stack';
 import { tabRoom } from './tab-room';
 import { StandingTabBar } from './tabbar';
 import { Texture } from './texture';
@@ -72,14 +74,14 @@ function Pocket({ bottom, children }: { bottom: number; children: ReactNode }) {
   );
 }
 
-function Lead({ text, nudge, flow }: { text: string; nudge: number; flow?: boolean }) {
+function Lead({ text, nudge, flow, delay = 160 }: { text: string; nudge: number; flow?: boolean; delay?: number }) {
   const [shakeStyle, shake] = useShake();
   useEffect(() => {
     if (nudge > 0) shake();
   }, [nudge, shake]);
   return (
     <Animated.View style={shakeStyle}>
-      <Rise delay={160} from={6}>
+      <Rise delay={delay} from={6}>
         <Txt accessibilityLiveRegion="polite" style={[onPage(13, 18, 400, 'quiet'), { textAlign: 'center', marginHorizontal: 24 }, flow ? { marginTop: 8 } : { marginVertical: 6 }]}>
           {text}
         </Txt>
@@ -104,6 +106,8 @@ type ScreenProps = {
    * Everything on the screen is then glass on that sky. Every other tab opens on its content, on the page.
    */
   hero?: { lead: string; name: string; sky: Hues };
+  /** Changes when the screen's opening plays again, so that its title and content arrive again with it. */
+  replay?: string;
   /** Small line above the pocket. */
   lead?: string;
   after?: ReactNode;
@@ -149,7 +153,7 @@ function shadeAt(at: number, alpha: number) {
   return `rgba(${mix(43, 5)},${mix(65, 12)},${mix(108, 34)},${alpha})`;
 }
 
-export function Screen({ title, nav, backSound, right, tabs, hero, lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, dock, card, stack, away, overlay, mark, followup, children }: ScreenProps) {
+export function Screen({ title, nav, backSound, right, tabs, hero, replay = '', lead, after, notice, scrollLabel, nudge = 0, reveal = 0, actions, dock, card, stack, away, overlay, mark, followup, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const top = Math.max(insets.top, 10);
@@ -162,8 +166,10 @@ export function Screen({ title, nav, backSound, right, tabs, hero, lead, after, 
   // A screen pushed from a tab keeps the tab bar, as it does on a phone. A flow that closes takes the whole screen.
   const standing = l.paper && nav === 'back' && !!proof && surface === 'wallet';
   const bar = !!tabs || standing;
-  // The tab bar floats over the screen, which leaves it this much room.
-  const room = bar ? tabRoom(insets.bottom) : 0;
+  // A card taken out of the wallet's pile has the rest of the pile waiting at the foot of its screen.
+  const foot = useFoot() && standing && !!card;
+  // The tab bar floats over the screen, which leaves it this much room, and a little more for those cards.
+  const room = bar ? tabRoom(insets.bottom) + (foot ? FOOT : 0) : 0;
   // On paper, a screen with nothing standing in its pocket runs on under the bar and scrolls clear of it.
   const [docked, setDocked] = useState(0);
   const under = bar && l.paper && !actions && !lead ? room + (dock ? docked : 0) : 0;
@@ -172,6 +178,11 @@ export function Screen({ title, nav, backSound, right, tabs, hero, lead, after, 
   const inline = (short && !hero) || standing;
   // A long title on a narrow screen drops a size rather than wrap onto a second line.
   const narrow = !tabs && frame.width < 390;
+  // A card that glided here from the wallet is in its place already, so the screen opens around it at once: its bar
+  // comes up as the card lands, and what is under the card follows without waiting for it.
+  const glided = useGlided() && !!card;
+  const opened = useArrival('rise', 0);
+  const landing = useAnimatedStyle(() => ({ opacity: glided ? Math.min(1, opened.value * 2.4) : 1 }));
   const scroller = useScrollKeys();
   const y = useSharedValue(0);
   const seen = useSharedValue(0);
@@ -235,7 +246,7 @@ export function Screen({ title, nav, backSound, right, tabs, hero, lead, after, 
             {right ? <Animated.View style={around}>{right}</Animated.View> : null}
           </View>
         ) : (
-          <View style={styles.bar}>
+          <Animated.View style={[styles.bar, glided ? landing : null]}>
             {nav ? <NavButton kind={nav} sound={backSound} /> : <View style={styles.barSide} />}
             <Animated.View aria-hidden={!inline} style={[{ flex: 1, alignItems: 'center', paddingHorizontal: 10 }, small]}>
               <Txt numberOfLines={1} accessibilityRole={inline ? 'header' : undefined} aria-level={inline ? 1 : undefined} style={headline(tabs ? 20 : 18, 24, america)}>
@@ -243,7 +254,7 @@ export function Screen({ title, nav, backSound, right, tabs, hero, lead, after, 
               </Txt>
             </Animated.View>
             {right ?? <View style={styles.barSide} />}
-          </View>
+          </Animated.View>
         )}
         <View
           style={{ flex: 1 }}
@@ -270,14 +281,14 @@ export function Screen({ title, nav, backSound, right, tabs, hero, lead, after, 
             {hero ? (
               // The greeting, then who it is to: the first line a little softer than the name under it. It is the top
               // of the screen. There is no bar over it, and the button at the top right stands beside its first line.
-              <Rise visible={followup}>
+              <Rise key={replay} visible={followup}>
                 <View style={{ marginHorizontal: 20, marginTop: 6, marginBottom: gap }}>
                   <Txt accessibilityRole="header" aria-level={1} style={styles.unseen}>{title}</Txt>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: line }}>
-                    <Txt aria-hidden numberOfLines={1} style={[headline(line - 6, line, america), { flex: 1, fontWeight: '600' }, greeting ? { color: greeting.soft } : null]}>{hero.lead}</Txt>
+                    <Txt aria-hidden numberOfLines={1} style={[greetingType(line - 6, line), { flex: 1 }, greeting ? { color: greeting.soft } : null]}>{hero.lead}</Txt>
                     {right ? <Animated.View style={around}>{right}</Animated.View> : null}
                   </View>
-                  <Txt aria-hidden numberOfLines={1} style={[headline(line - 6, line, america), greeting ? { color: greeting.title } : null]}>{hero.name}</Txt>
+                  <Txt aria-hidden numberOfLines={1} style={[greetingType(line - 6, line), greeting ? { color: greeting.title } : null]}>{hero.name}</Txt>
                 </View>
               </Rise>
             ) : inline || plain ? null : (
@@ -290,12 +301,12 @@ export function Screen({ title, nav, backSound, right, tabs, hero, lead, after, 
             <Scrolled value={y}>
               {card}
               {Children.toArray(children).map((child, i) => (
-                <Rise key={i} visible={followup} index={i + (card ? 2 : 1)}>
+                <Rise key={`${replay}/${i}`} visible={followup} index={i + (glided ? 0 : card ? 2 : 1)}>
                   {child}
                 </Rise>
               ))}
             </Scrolled>
-            {short && lead ? <Lead flow text={lead} nudge={nudge} /> : null}
+            {short && lead ? <Lead flow text={lead} nudge={nudge} delay={glided ? 110 : undefined} /> : null}
             {after}
           </ScrollView>
           {away ? null : sky ? (
@@ -328,10 +339,10 @@ export function Screen({ title, nav, backSound, right, tabs, hero, lead, after, 
           notice ? <View style={[styles.floating, { left: 0, right: 0, bottom: under - 6 }]}>{notice}</View> : null
         ) : (
           <>
-            {notice ?? (!short && lead ? <Lead text={lead} nudge={nudge} /> : null)}
+            {notice ?? (!short && lead ? <Lead text={lead} nudge={nudge} delay={glided ? 110 : undefined} /> : null)}
             <Pocket bottom={bar ? room + (dock ? docked + 6 : 0) : bottom + 6}>
               {actions ? (
-                <Rise delay={200} from={8} style={{ paddingHorizontal: 20, paddingTop: 8, gap: 10 }}>
+                <Rise delay={glided ? 140 : 200} from={8} style={{ paddingHorizontal: 20, paddingTop: 8, gap: 10 }}>
                   {actions}
                 </Rise>
               ) : null}
@@ -348,6 +359,7 @@ export function Screen({ title, nav, backSound, right, tabs, hero, lead, after, 
           </Animated.View>
         ) : null}
         </OnSky>
+        {foot ? <PileFoot /> : null}
         {standing ? <StandingTabBar /> : null}
       </Interior>
     </FocusRegion>

@@ -211,8 +211,12 @@ export function greeting(at: Date, first: string, met: Met): readonly [string, s
   return ['Good night,', first];
 }
 
-/** How wide the longest greeting, "Good afternoon,", sets in a bold system face: points of width for each point of type. */
-const WIDEST = 7.7;
+/**
+ * How wide the longest greeting, "Good afternoon,", sets: points of width for each point of the size. The greeting
+ * is the serif, set at 1.09 of the size (`greetingType` in `look.ts`), where it measures 7.2 points wide for each
+ * point of type. That is a little over 7.8 for each point of the size, and 8 leaves room for the rounding.
+ */
+const WIDEST = 8;
 
 /**
  * The size of the greeting's type on a screen this wide. Its first line shares a row with the round button at the
