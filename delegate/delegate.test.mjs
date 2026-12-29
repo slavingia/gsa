@@ -82,7 +82,7 @@ test('nothing reaches the agency until both have signed, and a declined request 
   assert.equal(service.requestsOf(who('dana'))[0].state, 'declined');
 });
 
-test('the agency gets its own identifiers and a statement signed by Login.gov, never a name', async () => {
+test('the agency gets its own identifiers and a statement signed by Login with America, never a name', async () => {
   const { service, who, agency, sub, appoint, read, signing } = await world();
   const id = appoint('dana', 'jordan', IRS_2848, IRS_2848, null);
   const [waiting] = service.appointmentsFor(agency('irs'), { state: 'pending' });
@@ -97,7 +97,7 @@ test('the agency gets its own identifiers and a statement signed by Login.gov, n
   assert.equal(claims.exp, undefined);
   await assert.rejects(read(waiting.statement, 'va', 'login-appointment+jwt'), /another agency/);
   await assert.rejects(read(waiting.statement, 'irs', 'login-acting+jwt'), /not a login-acting/);
-  await assert.rejects(readStatement(waiting.statement, { jwk: signing.irs.jwk, audience: 'irs' }), /Login.gov’s key/);
+  await assert.rejects(readStatement(waiting.statement, { jwk: signing.irs.jwk, audience: 'irs' }), /Login with America’s key/);
   // The same two people are different identifiers at another agency, so two agencies cannot join their files on them.
   assert.notEqual(sub('irs', 'jordan'), sub('va', 'jordan'));
   assert.throws(() => service.owned(agency('va'), id), refused('not_found'));

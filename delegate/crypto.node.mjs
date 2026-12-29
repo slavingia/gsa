@@ -3,7 +3,7 @@
 
 import { createHash, createHmac, createPrivateKey, createPublicKey, randomBytes, randomInt, randomUUID, sign, verify } from 'node:crypto';
 
-/** `privateJwk` is the key Login.gov signs statements with. */
+/** `privateJwk` is the key Login with America signs statements with. */
 export function nodeCrypto({ privateJwk }) {
   const signer = createPrivateKey({ key: privateJwk, format: 'jwk' });
   return {

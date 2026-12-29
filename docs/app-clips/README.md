@@ -17,7 +17,7 @@ Read December 19, 2026, and again December 28.
 | The first ID check, from a mobile ID in the phone’s wallet | Should fit | It is a request to the system and a network call. Not built. |
 | The first ID check, from a passport’s chip | Not confirmed | Core NFC is not on Apple’s list of frameworks without function in a clip. The size limit and the entitlement need a build to test. |
 | Face ID | **No** | “App Clips can’t use Face ID because the NSFaceIDUsageDescription entitlement isn’t available to them. However, you can use the LocalAuthentication framework to authenticate people with Touch ID.” |
-| Signing in again with one look | Needs a passkey or the full app | With a passkey the system does the face check, not the clip. Whether a clip can make or use one is [an open question on Apple’s forum](https://developer.apple.com/forums/thread/734395). The full Login app can use Face ID. |
+| Signing in again with one look | Needs a passkey or the full app | With a passkey the system does the face check, not the clip. Whether a clip can make or use one is [an open question on Apple’s forum](https://developer.apple.com/forums/thread/734395). The full app can use Face ID. |
 | Holding IDs, showing one, sign-in history | Full app | A clip is removed after a period of inactivity, and the person expects these to stay. |
 | Alerts such as “Was this you?” | Full app, or America | A clip can send notifications for up to eight hours after it is opened, longer only with permission. |
 

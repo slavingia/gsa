@@ -295,7 +295,7 @@ When a `need=` link lands in an agency’s app because the routing rule chose it
 
 ### 4. Worked example
 
-Rosa’s Login app asks the sample IRS for four attributes (codes [3, 4, 5, 7]) with return address `https://slavingia.github.io/gsa/prototype/`. The request is 74 bytes:
+Rosa’s America asks the sample IRS for four attributes (codes [3, 4, 5, 7]) with return address `https://slavingia.github.io/gsa/prototype/`. The request is 74 bytes:
 
 ```
 0101a4c02771d27f6d1460fe2bc69f6df481e8d3318e652023bc04030405072a68747470733a2f2f736c6176696e6769612e6769746875622e696f2f6773612f70726f746f747970652f
@@ -321,7 +321,7 @@ Not confirmed from Apple’s pages: that a clip may open another app’s univers
 
 ## What’s acted and what leaks
 
-After loading, tabs on one origin work with no further requests. **Browser harness** passes [canvas pixels over BroadcastChannel](src/verifier/channel.ts) to the QR decoder in place of a camera. Camera and Face ID are acted. Moving between the Login app, an agency app and an App Clip is acted too: they are screens of one web app, and the request and return travel through its memory in the byte formats above, not through links between installed apps. The one exception is the harness setting above, where the request and the return are real links between two web pages on different origins. The [phone path](src/verifier/optics.tsx) uses Expo Camera and local biometrics. It has not run on a device.
+After loading, tabs on one origin work with no further requests. **Browser harness** passes [canvas pixels over BroadcastChannel](src/verifier/channel.ts) to the QR decoder in place of a camera. Camera and Face ID are acted. Moving between America, an agency app and an App Clip is acted too: they are screens of one web app, and the request and return travel through its memory in the byte formats above, not through links between installed apps. The one exception is the harness setting above, where the request and the return are real links between two web pages on different origins. The [phone path](src/verifier/optics.tsx) uses Expo Camera and local biometrics. It has not run on a device.
 
 The sample request keys and agency keys are public, so anyone can play either part. A verified sample name establishes no affiliation. Presentations of one fact do not link to each other or to issuance. Code size, timing and the agencies named can leak. One line per asker and topic applies after any reply in a visit. Reloads, collusion, screenshots and coercion remain possible.
 
