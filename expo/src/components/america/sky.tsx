@@ -1,6 +1,7 @@
 // America's sky: one soft gradient from the top of the screen to the bottom, and nothing else. No drawing, no sun,
 // no stars. Its colours follow the hour where the person is (see sun.ts). Home is this sky from edge to edge, and
-// the opening screen is the same one, so one becomes the other without a seam.
+// the opening screen is the same one, so one becomes the other without a seam. With the `satellites` flag on, one
+// faint thing crosses Home's sky at night now and then (satellites.tsx). It is not part of this gradient.
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 

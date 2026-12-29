@@ -17,6 +17,7 @@ import { greetingType, headline, look, onPage } from '../look';
 import { useFeature, useWallet } from '../store';
 import { GREETING, greetingSize, inks, type Hues } from '../sun';
 import { C, type } from '../theme';
+import { Satellites } from './america/satellites';
 import { Sky, skyAt, Veil } from './america/sky';
 import { FocusRegion } from './focus';
 import { LinearGradient } from './gradient';
@@ -162,6 +163,7 @@ export function Screen({ title, nav, backSound, right, tabs, hero, replay = '', 
   const still = useReducedMotion();
   const l = look();
   const america = useFeature('americaFont');
+  const passes = useFeature('satellites');
   const { proof, surface } = useWallet();
   // A screen pushed from a tab keeps the tab bar, as it does on a phone. A flow that closes takes the whole screen.
   const standing = l.paper && nav === 'back' && !!proof && surface === 'wallet';
@@ -226,6 +228,8 @@ export function Screen({ title, nav, backSound, right, tabs, hero, replay = '', 
     <FocusRegion title={typeof tabs === 'string' ? tabs : title} tabs={!!tabs}>
       <Interior>
         {sky ? <Sky sky={sky} /> : null}
+        {/* The one thing that ever crosses the sky, and only at night. It stays low, just over the line to ask on. */}
+        {sky && l.night && passes && !still ? <Satellites width={frame.width} floor={to - under} /> : null}
         {/* The mark sits above everything on the screen, a carried card included. */}
         <View style={{ paddingTop: top, alignItems: 'center', zIndex: 20, pointerEvents: 'none' }}>
           {mark ? (

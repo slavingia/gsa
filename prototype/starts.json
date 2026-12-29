@@ -43,6 +43,13 @@
    "title": "America in a serif"
   },
   {
+   "id": "sky",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Satellites over Home"
+  },
+  {
    "id": "forms",
    "app": "america",
    "person": "jordan",
