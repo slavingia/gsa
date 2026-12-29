@@ -5,6 +5,7 @@ import { formsFor } from '../forms/forms';
 import { useMessages } from '../notify/inbox';
 import { difference } from '../records/compare';
 import { useAsks, useDelegates, useFamily, useFeature, usePersona, useRecordRequests, useReview, useWallet } from '../store';
+import { available } from '../verifier/channel';
 import type { Known } from './answers';
 
 /** What the wallet holds that an answer can speak from. */
@@ -17,6 +18,7 @@ export function useKnown(): Known {
   const { children, childAdded } = useFamily();
   const acting = useDelegates().length;
   const elsewhere = useFeature('computerSignIn');
+  const asks = useFeature('verifySomeone') && available;
   return useMemo(() => {
     const fresh = messages.filter((m) => !m.read);
     const apart = difference(files);
@@ -38,6 +40,7 @@ export function useKnown(): Known {
       income: order.includes('income'),
       irs: sessions.some((session) => !session.ended),
       asked: elsewhere && approval?.state === 'open',
+      asks,
     };
-  }, [order, deposit, files, sent, sessions, approval, person, found, messages, requests, children, childAdded, acting, elsewhere]);
+  }, [order, deposit, files, sent, sessions, approval, person, found, messages, requests, children, childAdded, acting, elsewhere, asks]);
 }

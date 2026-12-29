@@ -1,5 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Welcome } from '../../components/welcome';
@@ -8,6 +8,7 @@ import { Tap } from '../../../src/components/motion';
 import { Accounts } from '../../components/accounts';
 import { Attention } from '../../components/attention';
 import { Review } from '../../components/review';
+import { useScan } from '../../components/scan';
 import { Vouch } from '../../components/vouch';
 import { answer } from '../../../src/ask/answers';
 import { useKnown } from '../../../src/ask/known';
@@ -23,12 +24,10 @@ import { openRecord } from '../../../src/records/directory';
 import { dateInReview } from '../../../src/records/routes';
 import { lockLine } from '../../../src/notify/inbox';
 import { interrupts, when } from '../../../src/notify/model';
-import { beginErrand, clearQuestions, dismissReturnAlert, dismissReviewAlert, RETURN_NOTICE, receiveQuestions, seeNotice, useFeature, useReview, useWallet } from '../../../src/store';
+import { dismissReturnAlert, dismissReviewAlert, RETURN_NOTICE, seeNotice, useFeature, useReview, useWallet } from '../../../src/store';
 import { look } from '../../../src/look';
 import { C, type } from '../../../src/theme';
-import { available, sampleMark, verificationStart } from '../../../src/verifier/channel';
-import { askFailure, readAsk, readPoster, Scanner, useExpiry } from '../../../src/verifier/code';
-import type { Request } from '../../../src/verifier/questions';
+import { sampleMark, verificationStart } from '../../../src/verifier/channel';
 import { useGreeting } from '../../../src/screens/greeting';
 import { usePlaying } from '../../../src/screens/playing';
 
@@ -88,40 +87,23 @@ function ReturnAlert() {
  * of every tab. Someone who has asked nothing yet has the greeting and the sky.
  */
 function Home() {
-  const { files, copies, log, scenario, incoming, returnFiled, order, approval, chats } = useWallet();
+  const { files, copies, log, scenario, returnFiled, order, approval, chats } = useWallet();
   const known = useKnown();
   const [now] = useState(Date.now);
   const mismatch = difference(files);
   const birthDate = copies.dmv?.fields['Date of birth'];
   const datesDiffer = birthDate && birthDate !== files.state?.fields['Date of birth'];
   const reviewing = dateInReview(log);
-  const asking = useFeature('verifySomeone');
-  const proofs = useFeature('yourProofs');
   // A sign-in on a computer that is waiting for this phone. It is answered from here when its alert was missed.
   const elsewhere = useFeature('computerSignIn') && approval?.state === 'open';
-  const canScan = available && (asking || proofs);
-  const pending = incoming?.request;
-  const [scanning, setScanning] = useState(false);
-  const accept = useCallback((request: Request) => {
-    if (!receiveQuestions(request)) return false;
-    setScanning(false);
-    router.push('/answer');
-    return true;
-  }, []);
-  const read = useMemo(() => readAsk(accept), [accept]);
-  const poster = useMemo(() => readPoster((need) => { setScanning(false); beginErrand(need); router.push('/checklist'); }), []);
-  const expire = useCallback(() => {
-    if (pending) clearQuestions(pending);
-  }, [pending]);
-  useExpiry(pending?.expires, expire);
+  const scan = useScan();
+  const { pending } = scan;
   const playing = usePlaying(order.length);
   const short = useShort();
-  const scan = () => pending ? router.push('/answer') : setScanning(true);
-  const scanLabel = pending ? 'Review request' : 'Scan a request';
   const filed = returnFiled?.answer === null;
   // One thing at a time asks for the person: a sign-in waiting on this phone, someone waiting on an answer, a return to confirm, then records that disagree.
   const attention = elsewhere ? <Attention title="Someone is signing in" about="A computer is waiting for this phone." action="Answer" onPress={() => router.push('/approve')} />
-    : pending ? <Attention title={`${PERSONAS[pending.asker].first} is asking`} about="Answer or decline before the request runs out." action="Answer" onPress={scan} />
+    : pending ? <Attention title={`${PERSONAS[pending.asker].first} is asking`} about="Answer or decline before the request runs out." action="Answer" onPress={scan.open} />
     : filed ? <Attention title="Did you file this?" about="A tax return was filed in your name." action="Answer" onPress={() => router.push('/return-filed')} />
       : mismatch ? <Attention title={mismatch.label} about={mismatch.about} action="Fix" onPress={() => router.push('/compare')} />
         : datesDiffer && reviewing ? <Attention title="Date in review" about="The DMV is checking the birth date from your passport." onPress={() => openRecord('dmv')} />
@@ -136,17 +118,18 @@ function Home() {
       title={`${lead} ${name}`}
       mark={verificationStart(scenario) ? sampleMark : undefined}
       tabs="Home"
-      overlay={scanning ? <Scanner side="request" title="Scan a request" failure={askFailure} read={read} link={poster} cancel={() => setScanning(false)} /> : returnFiled?.alert ? <ReturnAlert key={playing} /> : <ReviewAlert key={playing} />}
+      overlay={scan.overlay ?? (returnFiled?.alert ? <ReturnAlert key={playing} /> : <ReviewAlert key={playing} />)}
       right={<ProfileButton onPress={() => router.push('/account')} />}
       hero={{ lead, name, sky }}
       // What is under the greeting comes up again when the opening sets its flag down. The greeting itself is the
       // opening's own words, arrived.
       replay={playing}
-      // Scanning a request is one round button beside the line to ask on, where the wallet has its +.
+      // Scanning a code is one round button beside the line to ask on, where the wallet has its +. The code button
+      // at the top right of Wallet opens the same camera.
       dock={(
         <AskDock
-          trailing={canScan ? (
-            <Tap accessibilityRole="button" accessibilityLabel={scanLabel} onPress={scan} scale={0.92}>
+          trailing={scan.can ? (
+            <Tap accessibilityRole="button" accessibilityLabel={scan.label} onPress={scan.open} scale={0.92}>
               <Glass radius={26} style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="share" size={23} color={look().control} />
               </Glass>

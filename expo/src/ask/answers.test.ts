@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { answer, suggestions, TOPICS, type Known } from './answers';
 
 const nothing: Known = {
-  refund: null, review: null, unread: 0, newest: null, forms: 0, requests: 0, mismatch: null, children: [], toAdd: null, acting: 0, income: false, irs: false, asked: false,
+  refund: null, review: null, unread: 0, newest: null, forms: 0, requests: 0, mismatch: null, children: [], toAdd: null, acting: 0, income: false, irs: false, asked: false, asks: false,
 };
 const jordan: Known = {
   ...nothing,
@@ -13,8 +13,20 @@ const jordan: Known = {
   unread: 2, newest: { from: 'IRS', title: 'Your refund is ready' }, forms: 2, requests: 1, children: ['Sam'], toAdd: 'Mia',
 };
 
+/** With every idea behind a flag turned on, so each topic is there to be asked. */
+const every = (known: Known): Known => ({ ...known, asks: true });
+
 test('every suggestion is answered by its own topic', () => {
-  for (const entry of TOPICS) assert.equal(answer(entry.ask, jordan).topic, entry.topic, entry.ask);
+  for (const entry of TOPICS) assert.equal(answer(entry.ask, every(jordan)).topic, entry.topic, entry.ask);
+});
+
+test('a topic behind a flag is not there until the flag is on', () => {
+  assert.notEqual(answer('Verify someone', jordan).topic, 'verify');
+  assert.notEqual(answer('how do I verify someone at my office', jordan).topic, 'verify');
+  assert.ok(!suggestions(jordan).some((s) => s.topic === 'verify'));
+  assert.equal(answer('how do I verify someone at my office', every(jordan)).topic, 'verify');
+  assert.equal(suggestions(every(jordan))[0].topic, 'verify');
+  assert.equal(suggestions(every(jordan)).length, 6);
 });
 
 test('a person’s own words find the topic', () => {
@@ -66,7 +78,7 @@ test('answers come from what the wallet holds, not from the question', () => {
 });
 
 test('no answer promises a benefit or says an agency has agreed', () => {
-  for (const known of [nothing, jordan]) {
+  for (const known of [nothing, jordan, every(jordan)]) {
     for (const entry of TOPICS) {
       const { text } = answer(entry.ask, known);
       assert.doesNotMatch(text, /\byou are eligible\b|\byou qualify\b|\bapproved\b/i, entry.ask);
@@ -82,7 +94,7 @@ test('suggestions lead with what is waiting and never pass six', () => {
 });
 
 test('every step leads somewhere', () => {
-  for (const known of [nothing, jordan, { ...jordan, asked: true, irs: true, mismatch: 'Addresses differ' }]) {
+  for (const known of [nothing, jordan, every(jordan), { ...jordan, asked: true, irs: true, mismatch: 'Addresses differ' }]) {
     for (const entry of TOPICS) {
       const { steps } = answer(entry.ask, known);
       assert.ok(steps.length > 0, entry.ask);

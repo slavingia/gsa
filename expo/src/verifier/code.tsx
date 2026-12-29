@@ -1,6 +1,6 @@
 import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Modal, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Button } from '../components/glass';
@@ -57,7 +57,11 @@ export function Expiry({ expires, label = 'Expires in' }: { expires: number; lab
 }
 
 export type Capture = { label: string; finish: () => boolean };
-type ScanProps = { side: Side; title: string; failure: string; read: (bytes: Uint8Array) => Capture | null; link?: (text: string) => Capture | null; cancel: () => void };
+type ScanProps = {
+  side: Side; title: string; failure: string; read: (bytes: Uint8Array) => Capture | null; link?: (text: string) => Capture | null; cancel: () => void;
+  /** Another thing the same button leads to, offered under the camera. */
+  more?: { label: string; onPress: () => void };
+};
 
 function questionCount(request: Request) {
   const count = request.questions.length;
@@ -83,7 +87,42 @@ export function readPoster(open: (need: string) => void) {
   };
 }
 
-export function Scanner({ side, title, failure, read: parse, link, cancel }: ScanProps) {
+/**
+ * A phone asks before an app first uses its camera. In a browser nothing would, because the other tab stands in for
+ * the camera, so the phone's question is acted once a visit and marked as the harness's. On a phone the system asks
+ * for itself. The line under the title is the one this app gives the phone, `cameraPermission` in its app.json.
+ */
+let camera: 'unasked' | 'allowed' | 'refused' = browser ? 'unasked' : 'allowed';
+const CAMERA_USE = 'Scan a request, a reply or an ID on another phone, or the barcode on a license. The app doesn’t save camera images.';
+const CAMERA_OFF = 'Allow camera access in Settings to scan.';
+
+function CameraQuestion({ answer }: { answer: (allowed: boolean) => void }) {
+  const { night } = look();
+  const ink = night ? '#FFFFFF' : '#0B0B0F';
+  const choice = (label: string, allowed: boolean) => (
+    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={() => answer(allowed)} sound={allowed ? 'tap' : 'back'} style={{ flex: 1 }}>
+      <View style={{ height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: night ? 'rgba(255,255,255,0.14)' : 'rgba(118,118,128,0.16)' }}>
+        <Txt style={type(17, 22, allowed ? 600 : 500, ink)}>{label}</Txt>
+      </View>
+    </Tap>
+  );
+  return (
+    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.42)', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 }]}>
+      <Rise from={6} style={{ alignSelf: 'stretch', maxWidth: 320, marginHorizontal: 'auto', borderRadius: 32, padding: 22, paddingBottom: 18, gap: 8, backgroundColor: night ? '#26282F' : '#F7F7F9' }}>
+        <Txt accessibilityRole="header" style={type(18, 23, 700, ink)}>“America” Would Like to Access the Camera</Txt>
+        <Txt style={type(15, 21, 400, night ? 'rgba(255,255,255,0.72)' : 'rgba(11,11,15,0.68)')}>{CAMERA_USE}</Txt>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+          {choice('Don’t Allow', false)}
+          {choice('Allow', true)}
+        </View>
+      </Rise>
+      <Txt style={type(12, 18, 600, '#FFFFFF')}>Browser harness · A phone asks this itself</Txt>
+    </View>
+  );
+}
+
+export function Scanner({ side, title, failure, read: parse, link, cancel, more }: ScanProps) {
+  const [asked, setAsked] = useState(camera);
   const [error, setError] = useState('');
   const [captured, setCaptured] = useState<Capture>();
   const focused = useIsFocused();
@@ -108,24 +147,36 @@ export function Scanner({ side, title, failure, read: parse, link, cancel }: Sca
   }, [captured, failure, focused]);
   if (!focused) return null;
   const guide = browser ? `Show the ${names[side]} code in the other tab.` : 'Fit the whole QR code inside the frame.';
+  const answer = (allowed: boolean) => {
+    camera = allowed ? 'allowed' : 'refused';
+    setAsked(camera);
+  };
+  const off = asked === 'refused';
+  // Only the harness can ask twice. A phone that was told no sends the person to Settings.
+  const again = () => {
+    if (off) answer(true);
+    setError('');
+  };
   return (
     <Modal transparent onRequestClose={cancel} animationType="none">
       <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: '#09142A', alignItems: 'center', justifyContent: 'center' }}>
         <Rise style={{ gap: 18, alignItems: 'center', width: size }}>
           <Txt style={type(12, 18, 600, C.soft)}>{browser ? 'Browser harness · ' : ''}{sampleMark}</Txt>
-          <Txt accessibilityRole="header" style={type(25, 30, 700, '#FFFFFF')}>{error ? 'Couldn’t read that code' : title}</Txt>
+          <Txt accessibilityRole="header" style={type(25, 30, 700, '#FFFFFF')}>{off ? 'The camera is off' : error ? 'Couldn’t read that code' : title}</Txt>
           <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', backgroundColor: '#030813', borderRadius: 24, overflow: 'hidden' }}>
-            {error ? <Icon name="qr" size={64} color={C.soft} /> : <Camera size={browser ? size - 48 : size} read={read} />}
+            {off || error ? <Icon name="qr" size={64} color={C.soft} /> : asked === 'allowed' ? <Camera size={browser ? size - 48 : size} read={read} /> : null}
             <Svg aria-hidden width={size} height={size} style={{ position: 'absolute', pointerEvents: 'none' }} viewBox="0 0 340 340">
               <Path d="M16 57V29Q16 16 29 16H57 M283 16H311Q324 16 324 29V57 M324 283V311Q324 324 311 324H283 M57 324H29Q16 324 16 311V283" stroke="white" strokeWidth={4} strokeLinecap="round" fill="none" />
             </Svg>
           </View>
-          <Txt accessibilityLiveRegion="polite" style={[type(15, 21, 500, '#FFFFFF'), { textAlign: 'center' }]}>{error || captured?.label || guide}</Txt>
-          <View style={{ width: error ? size : 164, flexDirection: 'row', gap: 10 }}>
-            {error ? <View style={{ flex: 1 }}><Button dark primary label="Scan again" onPress={() => setError('')} /></View> : null}
+          <Txt accessibilityLiveRegion="polite" style={[type(15, 21, 500, '#FFFFFF'), { textAlign: 'center' }]}>{off ? CAMERA_OFF : error || captured?.label || guide}</Txt>
+          <View style={{ width: off || error || more ? size : 164, flexDirection: 'row', gap: 10 }}>
+            {off || error ? <View style={{ flex: 1 }}><Button dark primary label={off ? 'Allow the camera' : 'Scan again'} onPress={again} /></View>
+              : more ? <View style={{ flex: 1 }}><Button dark icon="qr" label={more.label} onPress={more.onPress} /></View> : null}
             <View style={{ flex: 1 }}><Button dark label="Cancel" sound="back" onPress={cancel} /></View>
           </View>
         </Rise>
+        {asked === 'unasked' ? <CameraQuestion answer={answer} /> : null}
       </View>
     </Modal>
   );

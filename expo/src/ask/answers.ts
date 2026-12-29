@@ -26,6 +26,8 @@ export type Known = {
   irs: boolean;
   /** A sign-in on a computer is waiting for this phone. */
   asked: boolean;
+  /** This phone can ask another person questions: the idea is on and two phones can reach each other here. */
+  asks: boolean;
 };
 
 export type Step = {
@@ -41,7 +43,7 @@ export type Step = {
   app?: 'irs';
 };
 
-export type Topic = 'request' | 'refund' | 'review' | 'benefits' | 'moved' | 'show' | 'messages' | 'forms' | 'records' | 'family' | 'delegate' | 'signin' | 'activity' | 'income' | 'cards';
+export type Topic = 'request' | 'verify' | 'refund' | 'review' | 'benefits' | 'moved' | 'show' | 'messages' | 'forms' | 'records' | 'family' | 'delegate' | 'signin' | 'activity' | 'income' | 'cards';
 export type Answer = { topic: Topic | null; text: string; steps: Step[] };
 
 type Entry = {
@@ -52,6 +54,8 @@ type Entry = {
   words: string[];
   /** Whether to suggest it now. */
   offer: (known: Known) => boolean;
+  /** An idea behind a flag: with this false the topic is not there at all, so nothing typed can reach it. */
+  when?: (known: Known) => boolean;
   answer: (known: Known) => Omit<Answer, 'topic'>;
 };
 
@@ -73,6 +77,17 @@ export const TOPICS: Entry[] = [
     answer: (k) => k.asked
       ? { text: 'Someone is signing in on a computer and is waiting for this phone. A tap alone does nothing. You read the code off that screen first.', steps: [{ title: 'Answer the sign-in request', sub: 'It closes by itself in ten minutes.', icon: 'computer', href: '/approve' }] }
       : { text: 'Nothing is waiting for an answer. When a computer asks to sign in as you, the request shows up on Home.', steps: [ACTIVITY] },
+  },
+  {
+    topic: 'verify',
+    ask: 'Verify someone',
+    words: ['verify someone', 'verify a person', 'verify', 'check someone', 'ask someone', 'ask a person', 'check a discount', 'check their age', 'check eligibility'],
+    when: (k) => k.asks,
+    offer: (k) => k.asks,
+    answer: () => ({
+      text: 'Ask someone up to four yes-or-no questions. They scan your code, see what you asked and choose what to answer. Each answer comes from the agency that holds the record.',
+      steps: [{ title: 'Verify someone', sub: 'Ask up to four yes-or-no questions.', icon: 'verify', href: '/verify-someone' }],
+    }),
   },
   {
     topic: 'refund',
@@ -249,9 +264,11 @@ function weight(question: string, words: string[]) {
   return total;
 }
 
+const there = (entry: Entry, known: Known) => !entry.when || entry.when(known);
+
 /** Up to six things to ask, the ones that matter now first. */
 export function suggestions(known: Known): { topic: Topic; ask: string }[] {
-  return TOPICS.filter((entry) => entry.offer(known)).slice(0, 6).map(({ topic, ask }) => ({ topic, ask }));
+  return TOPICS.filter((entry) => there(entry, known) && entry.offer(known)).slice(0, 6).map(({ topic, ask }) => ({ topic, ask }));
 }
 
 /** The answer to a question in the person’s own words. A question nothing matches gets a short list of what can be asked. */
@@ -260,6 +277,7 @@ export function answer(question: string, known: Known): Answer {
   let best: Entry | null = null;
   let most = 0;
   for (const entry of TOPICS) {
+    if (!there(entry, known)) continue;
     const found = entry.ask === question.trim() ? 99 : weight(asked, entry.words);
     if (found > most) {
       best = entry;

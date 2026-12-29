@@ -36,7 +36,7 @@ Each fact is signed once and can be shown any number of times: every showing is 
 
 ## Verify someone
 
-The same facts can be asked for. Casey Morgan opens **Verify someone** under Forms, taps a common check or adds up to four questions from five agencies, and shows a request code. The other person taps the small code button beside the Ask line on Home, reviews each answer beside the agency it comes from, and approves with Face ID. “No” starts switched off. A fact with no record reads “Can’t answer”, and the asker sees it as “Not shared”.
+The same facts can be asked for. Casey Morgan taps **Verify someone** above the Ask line (it is also under Forms), taps a common check or adds up to four questions from five agencies, and shows a request code. The other person taps the code button at the top right of Wallet, or the small one beside the Ask line on Home, lets the app use the camera, reviews each answer beside the agency it comes from, and approves with Face ID. “No” starts switched off. A fact with no record reads “Can’t answer”, and the asker sees it as “Not shared”.
 
 | Check | Casey | Answerer |
 | --- | --- | --- |
