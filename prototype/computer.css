@@ -39,9 +39,12 @@
 .am-go:active { background: #001b47; }
 /* America's mark: the flag, then the name in the serif the app draws it in. On the navy button both are light. */
 .site .flag { display: block; height: 20px; border-radius: 1.200px; box-shadow: 0 0 0 .500px #0d142429; }
-.site .america { font: 400 23px/28px 'America Mark', 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif; letter-spacing: -.016em; color: #0d1424; }
-.site .am-go .flag { height: 19px; box-shadow: 0 0 0 1px #fff; }
-.site .am-go .america { color: #fff; }
+/* The serif draws its letters high on the line: the middle of “America” is .128em above the line's own. `top` puts the
+   word back on the middle, level with the flag beside it (the same number as `wordmark` in src/look.ts). */
+.site .america { position: relative; top: .128em; font: 400 23px/28px 'America Mark', 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif; letter-spacing: -.016em; color: #0d1424; }
+/* On the button's navy the flag has no edge at all. */
+.site .am-go .flag { height: 19px; box-shadow: none; }
+.site .am-go .america { margin-left: -1px; color: #fff; }
 .irs-foot { flex: none; padding: 16px 28px; border-top: 1px solid #d6d7d9; background: #f3f3f3; color: #454545; font-size: 16px; line-height: 22px; }
 .said { display: grid; gap: 2px; margin-bottom: 20px; padding: 12px 15px; border-left: 6px solid #008817; background: #ecf3ec; }
 .said b { font-size: 19px; line-height: 24px; }

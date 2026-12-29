@@ -96,10 +96,16 @@ export function serif(size: number, line: number, color: string = look().title) 
 /**
  * The app's name as its mark: “America” in the serif, whatever the `americaFont` flag says. A mark is drawn once and
  * is not the phone's type, so `AppFrame` always loads the headline cut for it, in every app that shows the name.
+ *
+ * The serif draws its letters high on the line. Its line runs from 0.265 of the type size under the baseline to
+ * 0.735 over it, and the word's ink from the baseline to 0.7365 over, so the middle of “America” is 0.128 of the size
+ * above the middle of its line. `top` puts the word back on the middle, level with the flag beside it and with the
+ * words of a button (Sahil, 2026-12-29: “America should be vertically centered”). `phone/computer.css` has the same
+ * number for the computer's pages. Measure again if the typeface changes.
  */
 export function wordmark(size: number, color: string = look().title) {
   const set = Math.round(size * 1.16);
-  return { fontFamily: 'NewsreaderDisplay', fontSize: set, lineHeight: Math.round(set * 1.2), color, letterSpacing: -set * 0.016 } as const;
+  return { fontFamily: 'NewsreaderDisplay', fontSize: set, lineHeight: Math.round(set * 1.2), color, letterSpacing: -set * 0.016, top: set * 0.128 } as const;
 }
 
 /**
