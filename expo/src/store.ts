@@ -1362,7 +1362,7 @@ export function replyTo(id: string, choice: number) {
   set({ ...state, threads: [next, ...state.threads.filter((t) => t.id !== id)] });
 }
 
-/** A signed form goes to its agency. Activity keeps which facts went, and the agency answers in Messages. */
+/** A signed form goes to its agency. Activity keeps which facts went, and the agency answers in the Inbox. */
 export function sendForm(form: { id: FormId; name: string; agency: string }, facts: string[], thread: Thread) {
   if (!state.proof || state.sent[form.id]) return;
   set({

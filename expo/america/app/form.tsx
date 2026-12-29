@@ -69,7 +69,7 @@ function Fill({ form }: { form: Form }) {
 }
 
 function Sent({ form }: { form: Form }) {
-  // The agency answers in Messages. Its banner waits until this receipt closes.
+  // The agency answers in the Inbox. Its banner waits until this receipt closes.
   useFocusEffect(useCallback(() => () => announce(`form-${form.id}`), [form.id]));
   return (
     <Screen title="Sent" nav="close" lead="Your receipt is in Activity." actions={<Button primary label="Done" onPress={closeFlow} sound="back" />}>
@@ -85,7 +85,7 @@ function Sent({ form }: { form: Form }) {
       </Sheet>
       <Heading>What happens next</Heading>
       <Sheet>
-        <Row first minHeight={62} left={<IconTile name="mail" />} title="Answers come to Messages" sub="A letter comes too if you don’t open them." />
+        <Row first minHeight={62} left={<IconTile name="mail" />} title="Answers come to your Inbox" sub="A letter comes too if you don’t open them." />
       </Sheet>
       <Sheet mt={10}>
         <Row first minHeight={62} left={<IconTile name="activity" />} title="See what you sent" sub="In Activity" right={chevron} onPress={() => { if (router.canDismiss()) router.dismissAll(); router.navigate('/activity'); }} />

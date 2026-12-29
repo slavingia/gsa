@@ -36,7 +36,7 @@ function Directory() {
           <Sheet mt={short ? 8 : 12}>
             {GROUPS.map((group, i) => <GroupRow key={group.title} group={group} index={i} />)}
           </Sheet>
-          <Note>Requests from agencies appear in Forms, under Services.</Note>
+          <Note>Requests from agencies appear in Forms.</Note>
         </View>
       ) : count ? (
         <View>

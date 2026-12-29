@@ -1,8 +1,8 @@
-# Login and America
+# America
 
-Two apps. **Login** checks who you are, starting with a passport or a mobile ID, and signs you in to the IRS or anything else that uses Login.gov with Face ID. **America** is where agencies reach you: messages, alerts, benefits, forms and records. You sign in to it with Login. A stand-in for the IRS’s app gives them someone to talk to.
+One app. **America** checks who you are, starting with an ID in your phone’s wallet or a passport, and signs you in to the IRS or any other government app with Face ID. That sign-in is called **Login with America**. The same app is where agencies reach you: messages, alerts, benefits, forms and records. A stand-in for the IRS’s app gives it someone to talk to.
 
-The prototype is a phone with all three on it. Each is its own Expo app, they run at the same time, and they pass links to each other. See [Three apps](#three-apps).
+The prototype is a phone with both on it. Each is its own Expo app, they run at the same time, and they pass links to each other. See [Two apps](#two-apps).
 
 This is a personal concept by Sahil Lavingia. It is not an official Login.gov, IRS or GSA product, website or plan. All personal details, records and codes are samples. The codes in **Verify someone**, **Your proofs** and the sealed facts can be scanned. The rest cannot.
 
@@ -36,7 +36,7 @@ Each fact is signed once and can be shown any number of times: every showing is 
 
 ## Verify someone
 
-The same facts can be asked for. Casey Morgan opens **Verify someone** under Forms, taps a common check or adds up to four questions from five agencies, and shows a request code. The other person taps the small code button on America’s Home tab, reviews each answer beside the agency it comes from, and approves with Face ID. “No” starts switched off. A fact with no record reads “Can’t answer”, and the asker sees it as “Not shared”.
+The same facts can be asked for. Casey Morgan opens **Verify someone** under Forms, taps a common check or adds up to four questions from five agencies, and shows a request code. The other person taps the small code button beside the Ask line on Home, reviews each answer beside the agency it comes from, and approves with Face ID. “No” starts switched off. A fact with no record reads “Can’t answer”, and the asker sees it as “Not shared”.
 
 | Check | Casey | Answerer |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/wa
 ## What is here
 
 - `index.html` and `assets/` are the write-up. The [Public Sans license](assets/fonts/LICENSE.txt) and [Source Sans 3 license](expo/assets/fonts/OFL.txt) are included.
-- `expo/login/`, `expo/america/` and `expo/irs/` are the three apps. `expo/src/` is what they share, and `expo/phone/` is the page that runs them on one phone.
+- `expo/america/` and `expo/irs/` are the two apps: America, and a stand-in for the IRS’s app. `expo/src/` is what they share, and `expo/phone/` is the page that runs them on one phone.
 - `prototype/` is their web build, committed so GitHub Pages can serve it.
 - `notify/` is a notification service agencies could share, with [its design](docs/notifications/README.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
 - `delegate/` is one service for letting someone act for you at any agency, with each agency’s own form as a template: [its design](docs/delegation/README.md), [a representative’s side](examples/representative/), [an agency’s desk](examples/agency-record/) and [the agency’s own app with a banner on top](examples/agency-site/). [It runs in a browser with nothing behind it](https://slavingia.github.io/gsa/delegate/), and `node delegate/server.mjs` runs the same pages against a service.
@@ -63,30 +63,31 @@ With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/wa
 
 ## Running the prototype
 
-### Three apps
+### Two apps
 
 ```
 cd expo
 npm install
-npm run export:web                                        # builds all three into prototype/
+npm run export:web                                        # builds both into prototype/
 python3 -m http.server 8000 --directory ../prototype      # the phone, at http://127.0.0.1:8000/
 ```
 
-`npm run export:web login` rebuilds one app. To work on one by itself, run `npm run start:login`, `start:america` or `start:irs`.
+`npm run export:web america` rebuilds one app. To work on one by itself, run `npm run start:america` or `start:irs`.
 
 | App | What it does | Folder |
 | --- | --- | --- |
-| Login | Checks an ID, signs you in, holds your IDs, shows them to a person, lists your sign-ins | `expo/login/` |
-| America | Messages, benefits, forms and requests, records, family, refunds, proofs | `expo/america/` |
-| IRS | A stand-in that signs in with Login, answers America and sends to it | `expo/irs/` |
+| America | Checks an ID, signs you in to other apps, holds your IDs and shows them to a person. Also messages, benefits, forms and requests, records, family, refunds and proofs | `expo/america/` |
+| IRS | A stand-in that signs in with Login with America, answers America and sends to it | `expo/irs/` |
+
+America has four tabs: Home, Wallet, Benefits and Inbox. Home is a greeting, the one thing that needs you, your chats and a line to ask anything. Answers come from a short list on the phone (`expo/src/ask/answers.ts`), and no model is behind it. Forms and Records have no tab and open from an answer. Activity, notifications and settings are behind the person button on Home. Home’s sky follows the sun, worked out from the phone’s clock and time zone alone, and the app is dark from sunset to sunrise. `?hour=22` in the address shows any hour.
 
 They are separate projects in one npm workspace, with their own name, icon, bundle identifier and routes. Nothing is held in common while they run. In the browser each runs in its own frame, and the phone page passes a link from one to another the way iOS would, with the way back in the corner. Which app may ask for what is in each app’s `links.ts`. On a phone those links would be universal links between installed apps; that part has never been built or run on a device.
 
-The first time an app asks for Login, the phone offers it as an **App Clip**. It is drawn, not built. [What a clip can and can’t do](docs/app-clips/README.md), which includes that a clip cannot use Face ID.
+The first time an app asks for Login with America, the phone offers America as an **App Clip**. It is drawn, not built. [What a clip can and can’t do](docs/app-clips/README.md), which includes that a clip cannot use Face ID.
 
 ### On a phone or simulator
 
-`npm run start:login` (or another app) serves one app. Press `w` for the browser. On a phone or a simulator it needs a native build (`npx expo run:ios` or `run:android`, in that app’s folder), because the NFC library is not in Expo Go. Before it was split in three, the app was run in a browser, in an iOS simulator, on an iPhone, and on an Android 16 emulator (a Pixel 8 image with Google Play; it builds with JDK 17 and Android SDK 36). An emulator has no NFC, and its Bluetooth has no other phone to reach, so there the chip reader and the in-person reader use their sample chips and sample phone (see [Android on an emulator](#android-on-an-emulator)). The three apps have so far run only in a browser. Set `EXPO_PUBLIC_START_AT` to a route such as `/chip?read=sample` when building, and the app opens on that screen. The round button with initials in Login and America opens Account, with the people, sound and haptics. Login’s also has the readers.
+`npm run start:america` (or `start:irs`) serves one app. Press `w` for the browser. On a phone or a simulator it needs a native build (`npx expo run:ios` or `run:android`, in that app’s folder), because the NFC library is not in Expo Go. Before it was split into separate apps, the app was run in a browser, in an iOS simulator, on an iPhone, and on an Android 16 emulator (a Pixel 8 image with Google Play; it builds with JDK 17 and Android SDK 36). An emulator has no NFC, and its Bluetooth has no other phone to reach, so there the chip reader and the in-person reader use their sample chips and sample phone (see [Android on an emulator](#android-on-an-emulator)). America and the IRS stand-in, as they are now, have so far run only in a browser. Set `EXPO_PUBLIC_START_AT` to a route such as `/chip?read=sample` when building, and the app opens on that screen. The person button at the top of Home opens Profile, with Activity, the people, sound, haptics and the readers.
 
 ### Android on an emulator
 
@@ -100,7 +101,7 @@ sdkmanager --sdk_root=$ANDROID_HOME "cmdline-tools;latest" "platform-tools" "emu
 export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
 avdmanager create avd -n gsa36 -k "system-images;android-36;google_apis_playstore;arm64-v8a" -d pixel_8
 emulator -avd gsa36 &
-cd expo/login && npx expo run:android
+cd expo/america && npx expo run:android
 ```
 
 - If a network filter on the Mac inspects HTTPS, Gradle fails with `PKIX path building failed`. Give Java a trust store that also holds the filter's root certificate, through `JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=… -Djavax.net.ssl.trustStorePassword=…"`, rather than changing the JDK's own.
@@ -109,14 +110,14 @@ cd expo/login && npx expo run:android
 
 ### Choose a person
 
-Opened plain, the prototype shows the phone’s home screen: three apps and six things to try. To choose a sample person and where they start, press your initials in Login or America, then **Choose a person**, or hold the screen an app opens with. Each choice starts every app fresh and opens the right one. A link can open one directly with `?start=` and its id, on the directory ending in `/prototype/`. Refreshing an inner route on a static host may give a 404.
+Opened plain, the prototype shows the phone’s home screen: two apps and six things to try. To choose a sample person and where they start, press the person button at the top of Home, then **Choose a person**, or hold the screen an app opens with. Each choice starts every app fresh and opens the right one. A link can open one directly with `?start=` and its id, on the directory ending in `/prototype/`. Refreshing an inner route on a static host may give a 404.
 
 | Person | Start | `?start=` | Lands on |
 | --- | --- | --- | --- |
 | Jordan Rivera | First IRS sign-in | [`first`](https://slavingia.github.io/gsa/prototype/?start=first) (the default; `utah` still works) | IRS sign-in, not verified, with a Utah digital identity in the phone’s wallet |
 | Jordan Rivera | Trump Account claimed | [`trump`](https://slavingia.github.io/gsa/prototype/?start=trump) | A stand-in for Treasury’s Trump Accounts app, not verified, with Mia’s account already claimed there. It sits in America. **Add to Login.gov** opens Login, which verifies Jordan on the ID check that app already ran. |
 | Jordan Rivera | Already verified | [`verified`](https://slavingia.github.io/gsa/prototype/?start=verified) | Login: Your IDs |
-| Jordan Rivera | First time in America | [`america`](https://slavingia.github.io/gsa/prototype/?start=america) | America’s welcome, not signed in. **Continue with Login.gov** brings up the App Clip card. |
+| Jordan Rivera | First time in America | [`america`](https://slavingia.github.io/gsa/prototype/?start=america) | America’s welcome, not verified yet. It says **ID found in your wallet**, with **Continue** and a button for each other way to verify. |
 | Jordan Rivera | Already signed in | [`home`](https://slavingia.github.io/gsa/prototype/?start=home) | America: Home |
 | Jordan Rivera | America in a serif | [`serif`](https://slavingia.github.io/gsa/prototype/?start=serif) | America: Home, with titles and figures in a serif like America.gov’s. Everywhere else America prints in the phone’s own font. |
 | Jordan Rivera | Forms, already filled in | [`forms`](https://slavingia.github.io/gsa/prototype/?start=forms) | America: Forms |
@@ -178,13 +179,13 @@ Two of them answer the same question in different ways. `sealedFacts` uses a cur
 
 The plain **Login** app has its own flags in `expo/src/flags.ts`. The Amazon Rekognition face check there is for testing, and stays off unless a build sets `EXPO_PUBLIC_LOGIN_FACE_LIVENESS=rekognition`.
 
-The Pages links show these starts once this branch is published. Continue with Login.gov, in the IRS stand-in or in America, opens Login. The first time it comes as a card for an App Clip and checks an ID. After that the phone checks your face and hands you back. The face check is acted: it reads nothing.
+The Pages links show these starts once this branch is published. **Login with America**, in the IRS stand-in, opens America. The first time it comes as a card for an App Clip and checks an ID. After that the phone checks your face and hands you back. The face check is acted: it reads nothing.
 
 Utah’s [State-Endorsed Digital Identity program](https://sedi.utah.gov/what-is-sedi/) is law, but [Utah had not issued one to residents](https://sedi.utah.gov/faq/) when this was written, and [the mobile driver license program ends January 1, 2027](https://dld.utah.gov/utah-mdl/). The sign-in imagines a resident who holds one. Utah has not chosen a credential format. The prototype models an ISO mobile document. The Utah, IRS, TSA and CBP interactions here are proposals. [See the sources and the assumptions behind the screens](.github/pr/verify/SOURCES.md).
 
 On a short screen, such as a phone browser with its bars showing, inner screens move their title into the top bar so the fullest ones still fit.
 
-After changing the app, run `npm run lint`, `npm run typecheck`, `npm test`, `npm run export:web` and `python3 scripts/check_web.py` in `expo/`, in that order. Commit the new `prototype/` with your change. The last check taps and drags through all three apps as each person, on the phone page. The [script](expo/scripts/check_web.py) lists the commands to install Playwright and Chromium. Run `node --test scripts/mdl.test.mjs` with a Node version that can load TypeScript directly to check the signed test data. `node --test scripts/vouch.test.mjs` does the same for the statement Treasury signs in the Trump Account start. The browser uses Web Crypto to verify the fixture on HTTPS or localhost. If the signature fails or Web Crypto is unavailable, try another document. The web test uses a browser test camera for the permission, capture and cleanup checks.
+After changing the app, run `npm run lint`, `npm run typecheck`, `npm test`, `npm run export:web` and `python3 scripts/check_web.py` in `expo/`, in that order. Commit the new `prototype/` with your change. The last check taps and drags through the apps as each person, on the phone page. **It has not been brought over to the one-app build yet:** `check_web.py` and `walkthrough.py` still expect three apps and the earlier tabs, and do not pass. Until they are, open the changed screens in a browser at both phone heights and say what was checked. The [script](expo/scripts/check_web.py) lists the commands to install Playwright and Chromium. Run `node --test scripts/mdl.test.mjs` with a Node version that can load TypeScript directly to check the signed test data. `node --test scripts/vouch.test.mjs` does the same for the statement Treasury signs in the Trump Account start. The browser uses Web Crypto to verify the fixture on HTTPS or localhost. If the signature fails or Web Crypto is unavailable, try another document. The web test uses a browser test camera for the permission, capture and cleanup checks.
 
 The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there and run `npm run sfx` to regenerate them.
 
@@ -323,16 +324,16 @@ The sounds are synthesized by `expo/scripts/make_sfx.py`. Edit a recipe there an
 
 ## A five-minute demo
 
-Open [`/prototype/`](https://slavingia.github.io/gsa/prototype/). Keep the same tab open so it remembers the first sign-in. The IRS app is a stand-in. The people, street addresses, records and account numbers are invented, and nothing is typed. On a wide screen, **See every app at once** puts all three side by side.
+Open [`/prototype/`](https://slavingia.github.io/gsa/prototype/). Keep the same tab open so it remembers the first sign-in. The IRS app is a stand-in. The people, street addresses, records and account numbers are invented, and nothing is typed. On a wide screen, **See both apps at once** puts them side by side.
 
-1. **Sign in to the IRS with Login.** Pick the first thing to try. Press **Continue with Login.gov**. A card offers Login as an App Clip. Open it and choose **Use Utah digital identity**. The phone’s wallet asks to share four fields; **See the data fields** lists them. Press **Share with Login.gov**. The browser checks a signature made with a test key, and you’re back at the IRS. **Verify another way** is there the whole time.
-2. **Sign in again.** Press **Sign out**, then **Continue with Login.gov**. This time it’s one look at the phone. Tap the alert from Login, “Was this you?”, and choose **No, sign them out**. The IRS session ends.
-3. **Sign in to America with the same Login.** Press the bar at the bottom for the home screen and open **America**. There’s no second ID check. America gets a verified name, a birth date and an identifier.
+1. **Sign in to the IRS with Login with America.** Pick **Login with America at the IRS**. Press **Login with America**. A card offers America as an App Clip. Open it. The app says **ID found in your wallet**. Press **Continue**. The phone’s wallet asks to share four fields; **See the data fields** lists them. Press **Share with America**. The browser checks a signature made with a test key, and you’re back at the IRS. **Verify another way** is there the whole time, and so is a button for each other way to verify.
+2. **Sign in again.** Press **Sign out**, then **Login with America**. This time it’s one look at the phone. Tap the alert from America, “Was this you?”, and choose **No, sign them out**. The IRS session ends.
+3. **Open America itself.** Press the bar at the bottom for the home screen and open **America**. It is the app that just checked your ID, so there is nothing more to prove. Tap **Where is my refund?** under the greeting. The answer comes with the screen that does it.
 4. **Let America ask the IRS.** On the home screen pick **America asks the IRS**. A pool wants to know if income was under $55,000. **Open IRS app** goes to the IRS, which shows the answer and asks before it sends it. America gets the no, and never the amount.
 5. **Let the IRS reach you in America.** Pick **The IRS reaches you in America**, sign in, and turn on IRS letters. A banner from America follows. Open it, press **Choose an account**, pick Wells Fargo and approve. The IRS app now says the refund was sent.
-6. **Sign a form.** In America open **Forms → Apply for VA health care**. Answer the two questions left and press **Sign with Login**. VA’s answer arrives as a message, with two buttons to reply.
-7. **Show an ID.** In Login, pull the Utah license out of the pocket. Compare **Age**, **Driving** and **Whole card**. On **Age** press **Show a code**, then **See what they see**.
-8. **Fly and come home.** In Login’s **Show** tab, choose **TSA checkpoint**, then **Show QR code** and **See the officer’s reader**. The proposed reader gets a name, birth date and photo and keeps nothing. TSA would have to accept this attestation. Carry physical ID. Back in **Show**, open **Coming home**, press **Compare photos** and review the $18 book. Press **Send declaration**. Jordan still needs a physical passport and inspection by a CBP officer. No code scans, no NFC signal is sent and no information goes to an agency.
+6. **Sign a form.** On Home, tap **What do I need to sign?** and open **Forms**, then **Apply for VA health care**. Answer the two questions left and press **Sign with Face ID**. VA’s answer arrives as a message, with two buttons to reply.
+7. **Show an ID.** In **Wallet**, tap the Utah license. It glides up out of the stack. Compare **Age**, **Driving** and **Whole card**. On **Age** press **Show a code**, then **See what they see**.
+8. **Fly and come home.** In **Wallet**, press the code button at the top right, choose **TSA checkpoint**, then **Show QR code** and **See the officer’s reader**. The proposed reader gets a name, birth date and photo and keeps nothing. TSA would have to accept this attestation. Carry physical ID. Back in **Show**, open **Coming home**, press **Compare photos** and review the $18 book. Press **Send declaration**. Jordan still needs a physical passport and inspection by a CBP officer. No code scans, no NFC signal is sent and no information goes to an agency.
 
 ### Renew Medicaid without paperwork
 
@@ -363,7 +364,7 @@ Start with Jordan Rivera in America, at [`?start=records`](https://slavingia.git
 
 1. **See your records.** Open **Records → Social Security**. Read what the agency holds and how to get your record today. Press **Pull a copy**. Compare three years of earnings, check which children are listed and look at the two dates. Only Jordan has this copy.
 2. **Download a file.** In a browser that shows **Download**, choose **Full PDF** and download it. Open the file and compare it with the screen. Switch to **Earnings CSV** for a spreadsheet with one row per year and no children’s names. On short screens the format choices say **PDF** and **CSV**. If the button says **Share**, use the save option in the system sheet instead.
-3. **Answer an agency request.** Go back to the tabs. Open **Forms** and tap the first IRS request, **Name and earnings from Social Security**. The IRS asks for a tax review. Select **2024**, leave **Family link** off and press **Approve once**. The receipt shows Jordan’s name and $69,560. Press **Done** and open **Activity → See details**. The other years and both children stayed out. You can answer a request even if you never pulled a copy.
+3. **Answer an agency request.** Go back to Home, tap **What do I need to sign?** and open **Forms**. Tap the first IRS request, **Name and earnings from Social Security**. The IRS asks for a tax review. Select **2024**, leave **Family link** off and press **Approve once**. The receipt shows Jordan’s name and $69,560. Press **Done** and open **Activity → See details**. The other years and both children stayed out. You can answer a request even if you never pulled a copy.
 4. **Share your own copy.** On a phone, return to **Records → Documents → Earnings and family**. Choose a format and press **Share**. The phone’s share sheet offers ways to save the file or share it with an app. The full PDF includes the family names even though the IRS approval left them out. Activity records an export. The wallet can’t see where the file went or take it back.
 
 For another pass, press the initials and choose **Start over**. That restores the current person’s sample records, requests, activity, cards and refund. It leaves files you saved outside the app alone. You can also choose **Casey Morgan** for a fresh start with 13 sources, an earlier name on file and no children listed at the start.
@@ -383,7 +384,9 @@ See the [agency guide in the write-up](index.html#agency-guide) for ways to get 
 
 ## More to try with cards
 
-Start with Jordan Rivera again. Steps 1 to 5 are in Login, at [`?start=verified`](https://slavingia.github.io/gsa/prototype/?start=verified). The rest are in America.
+Start with Jordan Rivera again, at [`?start=verified`](https://slavingia.github.io/gsa/prototype/?start=verified).
+
+These steps were written when Login and America were two apps, and have not been walked again since they became one. Every screen is still there, but some are reached differently now: the cards are in **Wallet**, with no Verified person card or Family card in the stack; what was under the initials is behind the person button on Home; Family and Forms open from an answer on Home; and **Show** is the code button at the top of Wallet.
 
 1. Open Login. The verified card drops in, the seal lands, and the cards rise out of the pocket. To see it again, press the round button and choose "Replay the opening".
 2. Drag a tucked card. It comes out of the pocket with its face showing, follows your finger and throws a wider shadow, and the others make room. Let go over the pocket to tuck it in somewhere else. Carry it up out of the pocket and let go to open it. Every card opens. To reorder without dragging, press your initials, choose "Arrange cards" and use the arrows.

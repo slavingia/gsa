@@ -156,7 +156,7 @@ export const TOPICS: Entry[] = [
     answer: ({ unread, newest }) => ({
       text: unread && newest ? `You have ${plural(unread, 'new message')}. The newest is from ${newest.from}: “${newest.title}”.`
         : 'Nothing new. Agencies you use reach you here, and America checks that each message is really from them.',
-      steps: [{ title: 'Messages', sub: 'Letters and questions from agencies.', icon: 'mail', href: '/inbox' }],
+      steps: [{ title: 'Inbox', sub: 'Letters and questions from agencies.', icon: 'mail', href: '/inbox' }],
     }),
   },
   {
