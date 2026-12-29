@@ -9,8 +9,8 @@ import { PRINT } from '../../src/look';
 import { usePersona, useSender } from '../../src/store';
 import { type } from '../../src/theme';
 import { AmericaMark, flagRoom } from '../../src/components/america/mark';
+import { Connection } from '../../src/components/connect';
 import { FaceCheck } from '../../src/components/face-check';
-import { Portrait, StateTile } from '../../src/components/marks';
 import { Tap } from '../../src/components/motion';
 import { Icon, Txt } from '../../src/components/ui';
 import { linkTarget, Page } from '../../src/components/portal/page';
@@ -23,7 +23,9 @@ const navy = '#181B3F';
  * The phone’s own wallet, asked for an ID. Utah put one in Jordan’s. Rosa made hers from a passport: the wallet read
  * the chip and matched her face then, which is why nothing is photographed now. The sheet is acted, and it names no
  * wallet and draws no wallet’s mark. A phone’s wallet hands nothing over until the phone has checked who is holding
- * it, so the share waits for that look: it is the “one look” the welcome promises, and it is acted here too.
+ * it, so the share waits for the phone’s own face check, which is acted here too.
+ *
+ * At its top are the two that are connecting, with dots between them: America, which is asking, and the ID.
  */
 /** A way out of the sheet. It is a button, so it is found, and quiet beside the white one, so it is not chosen by accident. */
 function Quiet({ label, onPress }: { label: string; onPress: () => void }) {
@@ -52,22 +54,13 @@ export function Consent({ onApproved }: { onApproved: () => void }) {
       <Page title="Your phone’s wallet" background={night}>
         <View style={{ flex: 1, paddingHorizontal: 18, paddingTop: short ? 10 : 18, paddingBottom: 12, gap: short ? 9 : 16 }}>
           <Txt style={[type(13, 18, 600, '#9BA6B8'), { textAlign: 'center', letterSpacing: 0.4 }]}>Your phone’s wallet</Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, borderRadius: 16, padding: short ? 12 : 15, backgroundColor: '#DCEAF2' }}>
-            <Portrait size={short ? 50 : 62} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Txt style={type(13, 16, 700, navy)}>{utah ? 'Utah' : 'Digital ID'}</Txt>
-              <Txt style={type(17, 22, 700, navy)}>{name}</Txt>
-              <Txt style={type(13.5, 18, 500, '#34466B')}>{utah ? 'State-endorsed digital identity' : 'Made from your U.S. passport'}</Txt>
-            </View>
-            {utah ? <StateTile size={short ? 38 : 46} /> : (
-              <View aria-hidden style={{ width: short ? 38 : 46, height: short ? 38 : 46, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: navy }}>
-                <Icon name="doc" size={short ? 21 : 25} color="#FFFFFF" />
-              </View>
-            )}
+          {/* Who is asking, and what for: America, then the ID. The ID is drawn as a plain tile, never as a wallet’s mark. */}
+          <View style={{ marginTop: short ? 2 : 8 }}>
+            <Connection from="america" to={utah ? 'utahId' : 'walletId'} size={short ? 56 : 72} dark label={`America is asking your phone’s wallet for ${utah ? 'your Utah ID' : 'the ID made from your passport'}`} />
           </View>
-          <View style={{ alignItems: 'center', gap: 3 }}>
-            <Txt accessibilityRole="header" aria-level={1} accessibilityLiveRegion="polite" style={type(21, 27, 700, '#FFFFFF')}>{shared ? 'Shared with America' : 'Request from America'}</Txt>
-            <Txt style={type(14, 19, 500, '#B9C4D6')}>{purpose}</Txt>
+          <View style={{ alignItems: 'center', gap: 4 }}>
+            <Txt accessibilityRole="header" aria-level={1} accessibilityLiveRegion="polite" style={[type(short ? 21 : 23, short ? 27 : 29, 700, '#FFFFFF'), { textAlign: 'center' }]}>{shared ? 'Shared with America' : `Share your ${utah ? 'Utah ID' : 'Digital ID'} with America?`}</Txt>
+            <Txt style={[type(14, 19, 500, '#B9C4D6'), { textAlign: 'center' }]}>{`${utah ? 'Utah’s state-endorsed digital identity' : 'Made from your U.S. passport'}\n${purpose}`}</Txt>
           </View>
           <View style={{ backgroundColor: '#FFFFFF', borderRadius: 15, paddingHorizontal: 16, paddingTop: 3, paddingBottom: 3 }}>
             {[

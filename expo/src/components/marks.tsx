@@ -6,6 +6,7 @@ import { type } from '../theme';
 
 const marks = {
   accounts: require('../../assets/marks/accounts.png'),
+  accountsIcon: require('../../assets/marks/accounts-icon.png'),
   army: require('../../assets/marks/army.png'),
   fiscal: require('../../assets/marks/fiscal.png'),
   flag: require('../../assets/marks/flag.png'),

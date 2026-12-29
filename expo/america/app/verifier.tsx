@@ -81,7 +81,7 @@ export default function Verifier() {
     else feel('end', 'warning');
   };
 
-  const header = <Masthead partner={false} right={<Close onPress={closeFlow} />} />;
+  const header = <Masthead right={<Close onPress={closeFlow} />} />;
   const frameStyle = { flex: 1, paddingHorizontal: 22, paddingTop: short ? 16 : 26, paddingBottom: 22, gap: short ? 12 : 16 };
   const { purpose } = question.ask;
 

@@ -4,8 +4,10 @@ import { View } from 'react-native';
 
 import { openApp } from '../../src/apps/phone';
 import { Header } from '../../src/components/agency';
+import { Connection } from '../../src/components/connect';
 import { Action, Body, gray, ink, Page, Title } from '../../src/components/portal/page';
 import { Txt } from '../../src/components/ui';
+import { useShort } from '../../src/frame';
 import { is32Bytes, program } from '../../src/proof/income';
 import { signIncome } from '../../src/proof/income-app';
 import { offer } from '../../src/sealing';
@@ -18,6 +20,7 @@ export default function Income() {
   const { nonce } = useLocalSearchParams<{ nonce?: string }>();
   const { files } = useWallet();
   const person = usePersona();
+  const short = useShort();
   const [face, setFace] = useState(false);
   const record = offer('agi', person, files);
   if (!is32Bytes(nonce) || !record) return <Redirect href="/" />;
@@ -31,9 +34,12 @@ export default function Income() {
   return (
     <Page title="Income question" header={<Header agency="irs" />}>
       {face ? <Approval onPassed={() => { setFace(false); back(signIncome(nonce!, under, joint ? 'joint' : 'single')); }} onCancel={() => setFace(false)} /> : null}
-      <View style={{ padding: 20, gap: 14 }}>
-        <Title>Send this answer to America?</Title>
-        <Body>{`${person.first}, America asked for ${program.purpose}. This is all it gets.`}</Body>
+      <View style={{ padding: 20, paddingTop: short ? 20 : 30, gap: 14 }}>
+        <View style={{ alignItems: 'center', gap: short ? 12 : 18 }}>
+          <Connection from="america" to="irs" size={short ? 56 : 72} label="America is asking the IRS" />
+          <Title center>Send this answer to America?</Title>
+          <Body center>{`${person.first}, America asked for ${program.purpose}. This is all it gets.`}</Body>
+        </View>
         <View accessibilityRole="list" style={{ borderWidth: 1, borderColor: '#D6D7D9', borderRadius: 6 }}>
           {rows.map(([label, value], i) => (
             <View key={label} accessibilityRole="listitem" style={{ flexDirection: 'row', gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderColor: '#D6D7D9' }}>

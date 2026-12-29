@@ -239,6 +239,16 @@ const WIDEST = 8;
 export const GREETING = { left: 20, top: 32 } as const;
 
 /**
+ * The opening's flag tile, in the middle of the screen, and how far over it the opening's one line of words stands.
+ * The welcome's headline stands in that same place (`america/components/welcome.tsx`), so when the opening clears
+ * from over the welcome its words do not move.
+ */
+export const HELLO = { tile: 84, over: 18 } as const;
+
+/** Where the top of the opening's line of words is, on a screen this tall, in type with this line height. */
+export const helloTop = (height: number, line: number) => height / 2 - HELLO.tile / 2 - HELLO.over - line;
+
+/**
  * The size of the greeting's type on a screen this wide. Its first line shares a row with the round button at the
  * top right, so the longest greeting has to end well short of that button, not just fit beside it: `clear` points
  * of open sky between the comma and the button. A shorter greeting leaves more. A short screen caps the size

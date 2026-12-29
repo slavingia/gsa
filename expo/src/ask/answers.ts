@@ -226,7 +226,7 @@ export const TOPICS: Entry[] = [
     offer: (k) => !k.irs,
     answer: ({ irs }) => ({
       text: irs ? 'You are signed in to the IRS on this phone. You can end that session in Activity at any time.'
-        : 'Government apps offer Login with America. You look at your phone, and the app gets your verified name and an identifier made just for it. No password and no code.',
+        : 'Government apps offer Login with America. You approve with Face ID, and the app gets your verified name and an identifier made just for it. No password and no code.',
       steps: irs ? [ACTIVITY] : [{ title: 'Sign in to the IRS', sub: 'Opens the IRS app and comes back here to check it’s you.', mark: 'irs', app: 'irs' }],
     }),
   },

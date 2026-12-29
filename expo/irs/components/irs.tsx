@@ -98,7 +98,7 @@ function SignIn({ last }: { last?: Session }) {
           <Txt style={[font(17, 23, true, blue), { textDecorationLine: 'underline' }]}>America app</Txt>
         </Tap> : null}
         <View style={{ marginTop: short ? 10 : 25, borderBottomWidth: 1, borderColor: line }}>
-          <Disclosure label="What do I need to sign in?">If America hasn’t checked your ID yet, have your passport or the ID in your phone’s wallet ready. After that it’s one look at your phone.</Disclosure>
+          <Disclosure label="What do I need to sign in?">If America hasn’t checked your ID yet, have your passport or the ID in your phone’s wallet ready. After that, you sign in with Face ID.</Disclosure>
           <Disclosure label="How is my information protected?">America checks your identity before you can access your account. The IRS doesn’t get your ID photo or selfie.</Disclosure>
         </View>
       </View>

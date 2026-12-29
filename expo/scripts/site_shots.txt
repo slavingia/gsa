@@ -7,7 +7,7 @@ start=home; tab:Benefits; w900; >america-benefits; tab:Inbox; w900; >america-inb
 start=home&hour=22; >america-night
 # The announcement film (announce/) shows the wallet and Home as the sun comes up
 [7:30] start=home; >america-morning; tab:Wallet; w900; >america-morning-wallet
-start=america; >america-welcome; Continue; w1200; >america-wallet-id; Share with America; w7500; >america-hello
+start=america; >america-welcome; Verify with this ID; w1200; >america-wallet-id; Share with America; w7500; >america-hello
 start=america; Passport; w7500; >america-scan-chip
 start=home; Where is my refund?; w2200; >america-ask; Ask the IRS; w2500; >ask-irs-consent; Allow with Face ID ~200; >ask-irs-face; w1600; >ask-irs-answer
 start=income; >america-asks; Open IRS app; w2500; >irs-answers
@@ -18,7 +18,7 @@ start=computer; ^Login with America; w1200; ^Approve on my phone; w1500; >comput
 start=computer; ^Login with America; w1200; ^Approve on my phone; w1500; !Is this you signing in; w2800; Yes, scan the code on its screen; w3500; ^Pick up the phone; w900; Done; w1200; Profile; w900; Activity; w1200; >computer-activity
 
 # Verifying the first time, signing in after that, and the hand-off between the two apps
-start=first; >start; Login with America; w3000; >login; Continue; w1200; >utah-consent; Share with America; w4000; >proof-checking
+start=first; >start; Login with America; w3000; >login; Verify with this ID; w1200; >utah-consent; Share with America; w4000; >proof-checking
 start=verified; app:irs; Login with America; w300; >signin-faceid; w3000; >alert; ^Dismiss notification; w900; >home
 start=verified; app:irs; Login with America; w3500; !Was this you; w1500; >review-signin; No, sign them out; w1500; >reported
 
