@@ -72,6 +72,8 @@ xcrun simctl install booted .expo/demo/Build/Products/Release-iphonesimulator/Am
 
 A wallet built before America (`com.sahillavingia.walletconcept`) claims the same scheme. Keep only one of the two on a simulator.
 
+With `EXPO_PUBLIC_IRS_APP=irs://agency/` set for `xcodebuild` as well, the checklist hands off to the IRS app’s sample build on the same simulator in place of the stand-in, and the answer comes back to `america-concept://checklist` (see [the checklist and the agency apps](VERIFY.md#the-checklist-and-the-agency-apps)).
+
 Use a fresh demo P-256 key pair for each participant. Provision America while it is stopped. Its simulator data container is `xcrun simctl get_app_container booted com.sahillavingia.americaconcept data`. Write `Library/Application Support/wallet-simulator-demo.pair` with permissions `0600`. The 97 bytes are the wallet’s own 32-byte private scalar followed by the peer’s 65-byte uncompressed public point (`04 || x || y` in hex). The issuer private key never enters the wallet. Exchange only public points. Replace both pairs to start over and discard the files after testing. CryptoKit reads these keys in the simulator, and on a phone only in a build made with the opt-in below. No signing key ships here.
 
 1. Enroll Face ID in Simulator’s **Features** menu. Open a sign-in request from the paired test app. Allow Face ID and choose **Matching Face** during the iOS prompt. This exercises the system prompt with a simulated match. Only Jordan’s verified sample wallet can confirm. A fresh sign-in request opens **Already verified** for Jordan. If you chose a different person, cancel, change the person from Account and start again.
