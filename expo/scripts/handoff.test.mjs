@@ -8,30 +8,37 @@ require('tsx/cjs');
 require('./stub-images.cjs');
 const platform = { OS: 'ios' };
 const replies = [];
+const opened = [];
 const stub = (id, exports) => { require.cache[require.resolve(id)] = { loaded: true, exports }; };
 stub('react', { useSyncExternalStore: (_, get) => get() });
-stub('react-native', { Platform: platform });
+stub('react-native', { Platform: platform, Linking: { openURL: async (url) => { opened.push(url); } } });
 stub('../src/proof/simulator', {
   returnSignIn: async (request, name) => { replies.push({ request, name }); },
 });
 
 const {
-  advanceHandoff, beginAppSignIn, chooseScenario, continueWithLogin, finishHandoff, useWallet: wallet,
+  advanceHandoff, askedToSignIn, beginAppSignIn, chooseScenario, finishHandoff, useWallet: wallet,
 } = require('../src/store');
 const request = () => ({ iat: Math.floor(Date.now() / 1000), nonce: randomBytes(32).toString('base64url') });
 const step = () => wallet().handoff;
 
-test('a local sign-in opens on the splash; one from the IRS app goes straight to the face check', async () => {
+test('Login with America goes straight to the face check, asked for on the phone or by the IRS app', async () => {
+  // Someone not yet verified starts the ID check instead.
   chooseScenario('first');
-  continueWithLogin();
-  assert.equal(step().step, 'opening');
-  advanceHandoff(step());
+  askedToSignIn('irs', 'local');
+  assert.equal(step(), null);
+  assert.equal(wallet().surface, 'start');
+
+  chooseScenario('verified');
+  askedToSignIn('irs', 'local');
   assert.equal(step().step, 'face');
   await finishHandoff(step());
-  assert.equal(wallet().surface, 'irs');
+  assert.equal(step(), null);
   assert.equal(wallet().sessions.length, 0);
   assert.equal(replies.length, 0);
+  assert.deepEqual(opened.splice(0), ['irs-concept://signed-in?state=local&cancelled=1']);
 
+  chooseScenario('first');
   const first = request();
   beginAppSignIn(first, false);
   assert.equal(step().step, 'face');
