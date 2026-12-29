@@ -5,8 +5,9 @@ import { p256 } from '@noble/curves/nist.js';
 import { randomBytes } from '@noble/hashes/utils.js';
 
 import { openApp } from '../apps/phone';
-import { b64u, unb64u, utf8 } from '../online/b64';
-import { issuerScheme, json, lifetime, program, simulatorHeader, verifyIncome, walletScheme, type Attribute, type IncomeProof, type Outcome, type SimulatorKeys } from './income';
+import { b64u, utf8 } from '../online/b64';
+import { issuerScheme, json, lifetime, program, simulatorHeader, verifyIncome, walletScheme, type Attribute, type IncomeProof, type Outcome } from './income';
+import { linkKeys } from './income-keys';
 
 const seconds = () => Math.floor(Date.now() / 1000);
 
@@ -38,12 +39,7 @@ export async function proofFrom({ nonce, proof, key, status }: Record<string, st
   try {
     const { x, y } = JSON.parse(key);
     const jwk = { kty: 'EC', crv: 'P-256', x, y };
-    const point = Uint8Array.of(4, ...unb64u(x), ...unb64u(y));
-    const keys = {
-      issuer: () => jwk,
-      verify: (message: string, signature: string) => p256.verify(unb64u(signature), utf8(message), point, { lowS: false }),
-    } as SimulatorKeys;
-    asked.finish(await verifyIncome(proof, { nonce: asked.nonce, iat: asked.iat, key: jwk }, seconds(), keys));
+    asked.finish(await verifyIncome(proof, { nonce: asked.nonce, iat: asked.iat, key: jwk }, seconds(), linkKeys(jwk)));
   } catch {
     asked.finish('invalid');
   }

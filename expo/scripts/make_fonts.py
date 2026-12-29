@@ -7,6 +7,11 @@ a line of 18 to 24 points. Each is pinned here, trimmed to the Latin the app pri
     uv run --with fonttools python scripts/make_fonts.py Newsreader[opsz,wght].ttf InstrumentSerif-Regular.ttf
 
 The two files come from github.com/google/fonts, under ofl/newsreader and ofl/instrumentserif.
+
+The site sets the app's name in the same headline cut. `--site` writes it from the cut already here, as a web font
+with the letters, figures and marks a headline needs, beside the licence it comes under:
+
+    uv run --with fonttools --with brotli python scripts/make_fonts.py --site
 """
 import sys
 from pathlib import Path
@@ -46,7 +51,29 @@ def rename(font: TTFont, family: str) -> None:
             font["name"].setName("Regular", record.nameID, record.platformID, record.platEncID, record.langID)
 
 
+def site() -> None:
+    """The headline cut for the page at the root of the repository: Basic Latin and the curly quotes, as WOFF2."""
+    fonts = OUT.parent.parent.parent / "assets" / "fonts"
+    font = TTFont(OUT / "NewsreaderDisplay.ttf")
+    options = subset.Options()
+    options.layout_features = ["kern", "liga", "lnum", "pnum"]
+    options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14]
+    options.notdef_outline = True
+    options.hinting = False
+    options.flavor = "woff2"
+    chooser = subset.Subsetter(options)
+    chooser.populate(unicodes=subset.parse_unicodes("U+0020-007E,U+00A0,U+2018-2019,U+201C-201D"))
+    chooser.subset(font)
+    font.flavor = "woff2"
+    font.save(fonts / "newsreader-display.woff2")
+    (fonts / "OFL-Newsreader.txt").write_bytes((OUT / "OFL-Newsreader.txt").read_bytes())
+    print("newsreader-display.woff2", (fonts / "newsreader-display.woff2").stat().st_size)
+
+
 def main() -> None:
+    if sys.argv[1:] == ["--site"]:
+        site()
+        return
     newsreader, instrument = sys.argv[1:3]
     for name, place in CUTS.items():
         font = instancer.instantiateVariableFont(TTFont(newsreader), place)

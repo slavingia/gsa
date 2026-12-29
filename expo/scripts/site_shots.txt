@@ -1,0 +1,115 @@
+# The pictures on the site, one line for each run through the prototype. site_shots.py reads this and says how a line
+# is written. A name after ">" is a file in assets/screens. Lines are in the order the page shows them.
+
+# The top of the page, and Why one app
+start=home; >america-home; tab:Wallet; w900; >america-wallet; Veteran, Department; w1200; >america-card
+start=home; tab:Benefits; w900; >america-benefits; tab:Inbox; w900; >america-inbox
+start=home&hour=22; >america-night
+start=america; >america-welcome; Continue; w1200; >america-wallet-id; Share with America; w7500; >america-hello
+start=america; Passport; w7500; >america-scan-chip
+start=home; Where is my refund?; w2200; >america-ask; Ask the IRS; w2500; >ask-irs-consent; Allow with Face ID ~200; >ask-irs-face; w1600; >ask-irs-answer
+start=income; >america-asks; Open IRS app; w2500; >irs-answers
+start=verified; app:irs; Login with America; w3500; ^Dismiss notification; w600; Turn on; w1500; >irs-reaches; !An update about your refund; w3100; >irs-message
+
+# A sign-in on a computer. Its clip and the clip's first frame are filmed apart from this.
+start=computer; ^Login with America; w1200; ^Approve on my phone; w1500; >computer-code; !Is this you signing in; w2800; >computer-ask; Yes, scan the code on its screen ~150; >computer-scan
+start=computer; ^Login with America; w1200; ^Approve on my phone; w1500; !Is this you signing in; w2800; Yes, scan the code on its screen; w3500; ^Pick up the phone; w900; Done; w1200; Profile; w900; Activity; w1200; >computer-activity
+
+# Verifying the first time, signing in after that, and the hand-off between the two apps
+start=first; >start; Login with America; w1200; >clip; !Open; w2500; >login; Continue; w1200; >utah-consent; Share with America; w4000; >proof-checking
+start=verified; app:irs; Login with America; w300; >signin-faceid; w3000; >alert; ^Dismiss notification; w900; >home
+start=verified; app:irs; Login with America; w3500; !Was this you; w1500; >review-signin; No, sign them out; w1500; >reported
+
+# Other IDs, and no Social Security number
+start=casey; Login with America; w1200; !Open; w2500; >casey-login; ID card; w900; >ways
+start=casey; Login with America; w1200; !Open; w2500; No SSN; w900; >agency
+start=ana; Login with America; w1200; !Open; w2500; No SSN; w900; >itin; Agree and start; w6500; >itinchip; Check with the IRS; w7000; >itincheck; Finish verifying; w3000; >itindone
+
+# A Trump Account that is already claimed
+start=trump; >trump-accounts; Add to America; w1500; >trump-offer; Agree and verify; w1500; >trump-check; w4500; >trump-done
+start=trump; Add to America; w1500; Agree and verify; w6000; Open America; w6000; tab:Wallet; w900; Mia’s Trump Account; w1200; >trump-family
+start=trump; Add to America; w1500; Agree and verify; w6000; Open America; w6000; Profile; w900; Activity; w1200; >trump-activity
+start=trump; Add to America; w1500; Agree and verify; w6000; IRS; w3000; Login with America; w1200; !Open; w4500; >trump-irs
+
+# Reading a real passport chip
+start=home; Profile; w900; Read a passport chip; w1500; Read the sample passport; w5000; scroll:300; >reader-chip; scroll:1100; >reader-chip-verdict
+start=home; Profile; w900; Read a passport chip; w1500; Read the sample card; w5000; scroll:300; >reader-card
+
+# Forms, requests and records
+start=forms; >america-forms; Apply for VA health care; w1200; >america-form; Ogden clinic; Yes; Sign with Face ID; w3000; Done; w3500; >america-reply; tab:Inbox; w900; Unread. Veterans Affairs; w2800; >america-thread
+start=forms; Tax preparer app; w1200; >consent
+start=records; >records; Social Security; w1200; >ssasource; Pull a copy; w3500; >earnings; Earnings CSV; w600; >sharecopy; Download; w1500; tab:Home; w900; Profile; w900; Activity; w1200; >exportlog
+start=forms; Internal Revenue Service. Name and earnings; w1200; 2024; >irsrequest; Approve once; w3500; >received
+start=home; Fix; w1200; >compare
+start=casey-home; Fix; w1200; >names
+start=forms; State DMV. Birth date from your passport; w1200; >correction
+start=forms; Internal Revenue Service. Mailing address from USPS; w1200; Ongoing; Approve updates; w3500; Done; w900; Veterans Affairs. Mailing address from USPS; w1200; Ongoing; Approve updates; w3500; Done; w900; tab:Home; w900; Profile; w900; Activity; w1200; >mailshares; @End sharing USPS to IRS; w1500; Back; w900; Jordan Rivera. Verified; w1200; Change your current address; w900; 31 Bluffpine Rd; w500; Send the letter; w1500; Confirm with the letter; w1500; USPS request; w1500; >mailnotice; Approve once; w3500; >mailreceipt
+
+# A refund, a return filed in your name, and a Medicaid review
+start=refund; >refund; Wells Fargo; w600; Approve $1,284; w6500; >deposited; Done; w1200; Profile; w900; Activity; w1200; >payment
+start=return; >return-alert; =Answer; w2500; >return-mine
+start=return-stolen; =Answer; w2500; >return-stolen; No, this wasn’t me; w1200; Stop this return; w2500; >return-stopped
+start=renewal; >review-alert; America now Utah DWS; w2800; >review-request; Approve and renew; w1500; >review-check; See your coverage; w2500; >review-card
+start=mismatch; America now Utah DWS; w2800; Approve and renew; w2500; >review-follow
+start=renewal; America now Utah DWS; w2800; Decline; w1500; >review-declined
+start=renewal; America now Utah DWS; w2800; Renew another way; w1500; >review-ways
+
+# Proof of income: a signed answer, then a sealed one. The last line needs the sign-in service.
+start=casey-home; tab:Benefits; w900; Proof of income; w1500; >income-request; Open IRS app; w2500; >income-irs; Send with Face ID; w4500; >income-card; Show to Juniper Pool; w1500; See what they see; w1500; >income-reader
+start=sealed; >sealed-offer; Seal and add to America; w5000; Answer a question; w900; Use the pool’s question; w900; Answer with a code; w1500; >sealed-code; See what they see; w1500; >sealed-desk-yes
+start=sealed-va; >sealed-va-offer; Seal and add to America; w5000; Answer a question; w900; Use a listed question; w900; Answer with a code; w1500; See what they see; w1500; >sealed-va-desk
+start=sealed-utah; Seal and add to America; w5000; Answer a question; w900; Use a listed question; w900; >sealed-utah-question
+start=checker&seal=http://127.0.0.1:4180; Ask something else; w900; >sealed-desk-choose
+
+# Verifying someone, your proofs and what to bring. Two of these use a second phone.
+start=ask-property; >verify-ask; Ask 2 questions; w1500; other:start=answer; @Scan a code; w900; Allow; w2500; >verify-review; Show 2 with Face ID; w3000; >verify-proof; first; Scan their reply; w900; Allow; w3000; >verify-answers
+start=rosa-verified; tab:Benefits; w900; Your proofs; w1200; >proofs-collected; SNAP; w1200; >program-snap; Show code with Face ID; w2500; >program-code; other:start=desk; Scan their code; w900; Allow; w3000; >desk-checked
+start=need; >need-bring; Open the America app; w1500; >need-checklist; Open the IRS app; w2500; >need-app-irs; Send with Face ID; w3500; Open the SSA app; w2500; Send with Face ID; w3500; >need-after-ssa
+
+# Showing an ID, a marriage, and details that are out of date
+start=home; tab:Wallet; Driver’s license, Utah; w1200; >license; Show a code; w1500; >licensecode; See what they see; w1500; >licensecheck
+start=home; tab:Wallet; U.S. Passport, Department; w1200; >passport
+start=casey-home; tab:Wallet; U.S. Passport; w1200; Airline check-in; w1200; >trip
+start=home; tab:Wallet; Show an ID; w900; Prove you’re married; w1200; >marriage
+start=tow; >tow; Show a code; w1500; See what they see; w1500; >towcheck
+start=home; Profile; w900; Jordan Rivera. Verified; w1200; >person; Change your current address; w900; 31 Bluffpine Rd; w500; Send the letter; w1500; scroll:-600; >personpending
+start=casey-home; Profile; w900; Casey Morgan. Verified; w1200; >personname
+
+# Children
+start=home; tab:Wallet; Add a credential or relationship; w900; >addrelationship; A child. Records; w1200; >childdetails; Agree and check records; w6500; >checking; Add Leo to Family; w2500; >issued
+start=home; @Ask America anything; w900; type:my family; key:Enter; w2200; =Family; w1200; >family; Sam Rivera, Social Security card; w1200; >childcard
+start=forms; Trump Accounts. Asks who can manage; w1200; >trumpclaim
+
+# Status, a federal ID, a checkpoint, coming home and a Common Access Card
+start=home; tab:Wallet; Veteran, Department; w1200; >veteran; Show a code; w1500; >present; See what they see; w1500; >verifierapp; In a browser; w900; >verifier
+start=home; tab:Wallet; Federal employee, Department; w1200; >employee; Show a code; w1500; >employeecode
+start=home; tab:Wallet; Show an ID; w900; TSA checkpoint; w1200; Show QR code; w1500; >tsa-qr-show; See the officer’s reader; w1500; >tsa-qr-reader
+start=home; tab:Wallet; Show an ID; w900; TSA checkpoint; w1200; =Tap; w600; Tap to share; w2500; >tsa-tap-show
+start=home; tab:Wallet; U.S. Passport, Department; w1200; Coming home; w1200; >arrival; Compare photos; w2500; >review; Send declaration; w2500; >airport
+start=casey-home; tab:Wallet; w900; >caseywallet; Common Access Card; w1200; >cac; Share your traveler number; w1200; >ktn
+
+# Readers, and a PIV card
+start=home; Profile; w900; Ask for a mobile ID; w1500; Ask the sample wallet; w3500; scroll:330; >reader-mobile-id
+start=home; Profile; w900; Read an ID nearby; w1500; Read the sample phone; w4000; scroll:250; >reader-nearby
+start=home; Profile; w900; Read a federal ID card; w1500; Read the sample card; w4000; scroll:500; >reader-piv
+start=home; Profile; w900; Read a license barcode; w1500; Read the sample barcode; w3000; scroll:500; >reader-barcode
+start=piv; w5000; >piv-read; Enter the card’s PIN; w1200; >piv-pin; Fill in the invented PIN; w500; Unlock the card; w4500; tab:Wallet; w900; Federal employee, Department; w1200; =Name; w600; Show a code; w1500; See what they see; w1500; >piv-check-name
+start=piv-revoked; >piv-withdrawn
+
+# The sign-in API, with the invented agency's own pages. Needs the sign-in service.
+http://127.0.0.1:4190/; Try to start a sign-in from this page; w1500; >idp-agency; Continue with Login with America; w4500; >idp-signin; Fill in Jordan Rivera; w600; Sign in; w2000; Use code; w800; Continue; w2500; >idp-consent; Agree and continue; w2500; Continue to Office of Trail Permits; w3500; >idp-return
+
+# Notifications, the people, and a card that finds you
+start=notices; >notify-banner; Dismiss notification; w600; Unread. IRS; w700; >notify-sealed; w2500; >notify-open
+start=home; Profile; w900; Notifications. Who; w1200; >notify-settings
+/; >welcome
+start=home; Profile; w900; Choose a person; w1200; >chooser
+start=home; tab:Wallet; Add a credential or relationship; w900; A card from an agency; w6500; >sweep; Add the pass; w2500; >parks; Back; w1500; >walletpass
+
+# Benefits, the phone's own wallet, someone acting for you, and the cards whole
+start=benefits; >benefits-events; Living with a disability or an illness; w1200; >benefits-questions; You have a physical or mental impairment; w300; Your disability was caused; w300; See 14 benefits; w1500; >benefits-results; Disability Compensation; w1200; >benefits-one
+start=home; tab:Wallet; Driver’s license, Utah; w1200; @Add to your phone’s wallet; w1200; Apple Wallet; w3500; >phonewallet; Done; w1200; tab:Wallet; w900; Show an ID; w900; Your phone’s wallet; w1200; >phonecards
+start=home; tab:Wallet; Driver’s license, Utah; w1200; @Add to your phone’s wallet; w1200; Apple Wallet; w3500; Done; w1200; tab:Home; w900; Profile; w900; Activity; w1200; >phoneactivity
+start=home; tab:Wallet; Veteran, Department; w1200; Let someone act for you at VA; w1200; Let someone act for you; w1200; >delegatenew; Ask Alex to accept; w3500; >delegatedone; Done; w1500; >delegates
+start=home; tab:Wallet; Driver’s license, Utah; w1200; Whole card; w900; >wholelicense
+start=home; tab:Wallet; U.S. Passport, Department; w1200; Whole page; w900; >passportwhole

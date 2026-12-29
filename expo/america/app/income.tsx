@@ -7,7 +7,8 @@ import { Screen } from '../../src/components/screen';
 import { SealedIncome } from '../../src/components/sealed-income';
 import { Heading, Note, Row, Sheet, Status } from '../../src/components/ui';
 import { closeFlow } from '../../src/navigation';
-import { incomeAnswer, incomeDate, program, returnStatus, verifyIncome } from '../../src/proof/income';
+import { incomeAnswer, incomeDate, program, returnStatus } from '../../src/proof/income';
+import { recheck } from '../../src/proof/income-keys';
 import { paired } from '../../src/proof/simulator';
 import { show, useWallet } from '../../src/store';
 import { C } from '../../src/theme';
@@ -30,13 +31,14 @@ function SignedIncome({ added }: { added: boolean }) {
     return () => clearTimeout(timer);
   }, [expires, now]);
   if (!income) return <Redirect href="/income-request" />;
-  const { attribute: a, signed, challenge } = income;
+  const { attribute: a } = income;
   const expired = expires <= now;
   const usable = !failed && !expired;
   const dates = incomeDate(a.iat) + ' – ' + incomeDate(a.exp);
   const present = async () => {
     setBusy(true);
-    const checked = await verifyIncome(signed, challenge, undefined, paired);
+    // An answer the IRS app gave on this phone is checked with the key it came with, as it was when it arrived.
+    const checked = await recheck(income, paired);
     if (!active.current) return;
     setBusy(false);
     if (typeof checked === 'string' || JSON.stringify(checked.attribute) !== JSON.stringify(a)) {
