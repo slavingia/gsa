@@ -1,8 +1,8 @@
 # Prove an income limit
 
-A design concept by Sahil Lavingia. No agency has approved it. Juniper Pool, the program and all personal records are invented.
+A design concept by Sahil Lavingia. No agency has approved it. The Marshall White Center's scholarship is a real Ogden City program, which has not seen this or agreed to it. All personal records are invented.
 
-A parent asks for a swim lesson fee waiver. They can review a single question, keep the answer in their wallet and decide separately whether to show the pool. Staff only see the program, the year and limit, the answer, single or joint status and the dates. A joint answer covers both spouses. The pool decides whether to waive the fee. The [sources and assumptions](../.github/pr/verify/SOURCES.md#a-swim-lesson-fee-waiver) explain where a real program needs more.
+A parent asks for a scholarship for a youth program. They can review a single question, keep the answer in their wallet and decide separately whether to show the center. Staff only see the program, the year and limit, the answer, single or joint status and the dates. A joint answer covers both spouses. The center decides. The [sources and assumptions](../.github/pr/verify/SOURCES.md#a-scholarship-at-a-city-recreation-center) explain what the program also needs. The rule is that income “must not exceed” $46,771 for a family of four, and the question answered is “under”, so `limit` is 46772 and the words on screen are “$46,771 or less”.
 
 ## Try the wallet
 
@@ -12,14 +12,14 @@ From this repository’s root, serve the committed web export.
 python3 expo/scripts/serve_wallet.py
 ```
 
-Open [the request](http://127.0.0.1:4173/?start=income) in a top-level tab or hold the opening screen and choose **Income proof for a fee waiver**. You can also open **Add a credential or relationship** in a verified wallet, then **Proof of income**. On a crowded short screen, use **+**.
+Open [the request](http://127.0.0.1:4173/?start=income) in a top-level tab or hold the opening screen and choose **Income proof for a scholarship**. You can also open **Add a credential or relationship** in a verified wallet, then **Proof of income**. On a crowded short screen, use **+**.
 
 The round trip requires a separate local test issuer implementing the contract below. No issuer ships in this repository. Other hosts and a missing issuer take you to the in-person alternative. Run the browser check below for an isolated walkthrough with an independent test double.
 
 1. Review the year, limit and program. Open the IRS app or choose another way.
 2. Review the answer before sharing. Approval returns a signed yes or no. Declining returns no income information.
 3. The wallet checks the signature and the request, then adds a card and an Activity entry. A new valid proof replaces the old one in place. Declining keeps the earlier proof.
-4. Close the card. Reopen it from the pocket and choose **Show to Juniper Pool**. The wallet verifies it again. **See what they see** previews the reader. Activity records the showing. The illustrated code cannot scan. No pool service receives anything.
+4. Close the card. Reopen it from the pocket and choose **Show to the center**. The wallet verifies it again. **See what they see** previews the reader. Activity records the showing. The illustrated code cannot scan. No service at the center receives anything.
 
 The card lasts for this wallet visit, at most 30 days. Resetting or changing people starts over. The local server sends a refresh of an inner screen back to a new request. It never restores a previous answer. A single handoff uses this tab’s `sessionStorage` for a pending request, the public key and the existing sample wallet. The wallet removes the entry when it loads again. Closing the tab clears the session. The card stays out of other phone wallets and agency lookups.
 
@@ -40,7 +40,7 @@ Use the exact numeric addresses below. The browser must support Web Crypto, sess
 The following values illustrate the schema. Replace placeholders and example times before encoding. A nonce is 32 fresh random bytes encoded as base64url. One request lasts less than 300 seconds.
 
 ```json
-{"v":1,"requester":"Login.gov app concept","purpose":"Juniper Pool fee waiver","limit":55000,"year":2025,"nonce":"<nonce>","origin":"http://127.0.0.1:4173","returnTo":"http://127.0.0.1:4173/?start=income","iat":1800000000}
+{"v":1,"requester":"Login.gov app concept","purpose":"Marshall White Center scholarship","limit":46772,"year":2025,"nonce":"<nonce>","origin":"http://127.0.0.1:4173","returnTo":"http://127.0.0.1:4173/?start=income","iat":1800000000}
 ```
 
 Use exactly this protected header in this order. The second object is the claim set. Sign the ASCII string `base64url(header).base64url(claims)` with ES256 and append a dot and the encoded 64-byte P-256 signature (`r || s`).
@@ -50,10 +50,10 @@ Use exactly this protected header in this order. The second object is the claim 
 ```
 
 ```json
-{"iss":"http://127.0.0.1:4174","aud":"http://127.0.0.1:4173","nonce":"<nonce>","purpose":"Juniper Pool fee waiver","limit":55000,"year":2025,"agi_under":true,"filing_status":"single","iat":1800000001,"exp":1802592001}
+{"iss":"http://127.0.0.1:4174","aud":"http://127.0.0.1:4173","nonce":"<nonce>","purpose":"Marshall White Center scholarship","limit":46772,"year":2025,"agi_under":true,"filing_status":"single","iat":1800000001,"exp":1802592001}
 ```
 
-`agi_under` is a boolean. At exactly $55,000 the answer is false. Status is `single` or `joint`. The answer contains no AGI, person identifier or transcript. Reject any other program, threshold or year. The closed list has one entry so a caller cannot vary the limit to infer an amount. Adding overlapping programs would need a separate privacy review.
+`agi_under` is a boolean. At $46,771 the answer is true, and at $46,772 it is false. Status is `single` or `joint`. The answer contains no AGI, person identifier or transcript. Reject any other program, threshold or year. The closed list has one entry so a caller cannot vary the limit to infer an amount. Adding overlapping programs would need a separate privacy review.
 
 Verify the signature over the original bytes before trusting claims. Require the exact issuer, audience, nonce and program. Issuance must fall within the request window and cannot be in the future. The proof expires exactly 2,592,000 seconds later. A showing lasts at most a minute and cannot extend the proof. The public key comes only from the local test origin. Control of that origin would allow forgery. This demonstrates signature verification without establishing government identity or binding the proof to a person.
 
@@ -80,7 +80,7 @@ Use a fresh demo P-256 key pair for each participant. Provision America while it
 2. Review the verified name and account identifier. **Confirm and return to IRS** sends just those two sample fields with the signed reply. **Cancel** sends no identity.
 3. Return to the wallet with the iOS return control or open it from the Home Screen. Choose **Add a credential or relationship**, **Proof of income**, then **Open IRS app**. A verified answer appears in the same pocket and Activity as the web example. The card stays in memory on the device. Restarting the app clears it.
 
-You can also hold the splash on launch or use **Choose a person** in Account to start **Income proof for a fee waiver**. This starts a fresh wallet. Without a paired issuer the simulator offers the local browser flow when the wallet server is running. The proof stays in that browser visit. If neither app is available, the request explains the in-person option. The browser acts the face check. On iOS a local sign-in uses the same system check as an incoming request, and cancelling it leaves the sample session signed out.
+You can also hold the splash on launch or use **Choose a person** in Account to start **Income proof for a scholarship**. This starts a fresh wallet. Without a paired issuer the simulator offers the local browser flow when the wallet server is running. The proof stays in that browser visit. If neither app is available, the request explains the in-person option. The browser acts the face check. On iOS a local sign-in uses the same system check as an incoming request, and cancelling it leaves the sample session signed out.
 
 ### On a phone
 

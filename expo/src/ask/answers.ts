@@ -267,11 +267,11 @@ export const TOPICS: Entry[] = [
   {
     topic: 'income',
     ask: 'Prove my income',
-    words: ['income', 'wage*', 'pay stub*', 'fee waiver', 'agi', 'salary', 'how much i make'],
+    words: ['income', 'wage*', 'pay stub*', 'fee waiver', 'scholarship', 'agi', 'salary', 'how much i make'],
     offer: () => false,
     answer: ({ income }) => ({
       text: 'You can prove your income is under a limit without showing the amount. The IRS signs the answer, and the office that asked checks the signature.',
-      steps: [{ title: 'Proof of income', sub: 'For a fee waiver, without pay stubs.', icon: 'doc', href: income ? '/income' : '/income-request' }],
+      steps: [{ title: 'Proof of income', sub: 'For a scholarship, without pay stubs.', icon: 'doc', href: income ? '/income' : '/income-request' }],
     }),
   },
   {

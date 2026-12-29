@@ -56,7 +56,7 @@ export default function Benefits() {
       <Heading>Proof for an office</Heading>
       <Sheet>
         {proofs ? <Row first minHeight={68} left={<IconTile name="qr" />} title="Your proofs" sub="Income and benefits, ready as one code." right={chevron} onPress={() => router.push('/proofs')} /> : null}
-        <Row first={!proofs} minHeight={68} left={<IconTile name="doc" />} title="Proof of income" sub="For a fee waiver, without pay stubs." right={chevron} onPress={() => router.push(order.includes('income') ? '/income' : '/income-request')} />
+        <Row first={!proofs} minHeight={68} left={<IconTile name="doc" />} title="Proof of income" sub="For a scholarship, without pay stubs." right={chevron} onPress={() => router.push(order.includes('income') ? '/income' : '/income-request')} />
         {sealed.map((held) => {
           const source = SOURCES[held.fact];
           return (

@@ -1,8 +1,8 @@
 # Prove an income limit, with the amount sealed
 
-A design concept by Sahil Lavingia. No agency has approved it or reviewed it. Juniper Pool, its program and every record are invented. The cryptography was written for this concept and nobody has reviewed it. Read [the boundaries](#boundaries) before relying on any of it.
+A design concept by Sahil Lavingia. No agency has approved it or reviewed it. The programs are real and [their rules are linked](../.github/pr/verify/SOURCES.md#facts-from-other-agencies). None of them has agreed to take a proof, and every record is invented. The cryptography was written for this concept and nobody has reviewed it. Read [the boundaries](#boundaries) before relying on any of it.
 
-[`INCOME.md`](INCOME.md) has the IRS sign one answer to one question. Here nobody signs an answer. The IRS app seals the amount on the phone, Login.gov signs the seal without being able to open it, and the wallet proves on the spot that the sealed amount is under a limit. The pool learns yes or no. The IRS learns nothing about where the proof is used, and its servers are not changed.
+[`INCOME.md`](INCOME.md) has the IRS sign one answer to one question. Here nobody signs an answer. The IRS app seals the amount on the phone, Login.gov signs the seal without being able to open it, and the wallet proves on the spot that the sealed amount is under a limit. The checker learns yes or no. The IRS learns nothing about where the proof is used, and its servers are not changed.
 
 The same flow carries a fact from any agency whose app could seal it. [Five are built](#one-flow-five-agencies): the IRS, Social Security, the VA, Medicare and Utah's Medicaid agency. The income case below is the worked example, and the others differ only in the page that seals and the question that is asked.
 
@@ -26,10 +26,10 @@ From the repository's root, serve the committed web export.
 python3 expo/scripts/serve_wallet.py
 ```
 
-Open [the IRS app's offer](http://127.0.0.1:4173/?start=sealed), or hold the opening screen and choose **Sealed income for a fee waiver**. Casey's sample income is under the limit. **Sealed income over the limit** is Jordan's, and answers no.
+Open [the IRS app's offer](http://127.0.0.1:4173/?start=sealed), or hold the opening screen and choose **Sealed income for a scholarship**. Jordan's sample income is within the limit there. **Sealed income over the limit** answers no.
 
 1. **Add to America.** The page seals the amount, has the seals signed and checks the signatures. The card says Sealed amount and prints no figure.
-2. **Answer a question.** Scan a checker's code, or use the pool's question on a device without a camera. The wallet shows the question and the answer it would give before it makes anything.
+2. **Answer a question.** Scan a checker's code, or use the center's question on a device without a camera. The wallet shows the question and the answer it would give before it makes anything.
 3. **Answer with a code.** The proof takes about half a second. The code on screen is a real QR code. **See what they see** runs the checker's verification on the same bytes.
 
 Served this way no Login.gov service runs, so the page acts Login.gov's signature with a key it makes for the visit and never stores. Everything else is real: the seals, the proof and the check.
@@ -43,7 +43,7 @@ IDP_FRONTEND=http://127.0.0.1:4173/ node idp-mock/server.mjs
 ```
 
 - The person: `http://127.0.0.1:4173/?start=sealed&seal=http://127.0.0.1:4180`
-- The pool's desk: `http://127.0.0.1:4173/?start=checker&seal=http://127.0.0.1:4180`
+- The front desk: `http://127.0.0.1:4173/?start=checker&seal=http://127.0.0.1:4180`
 
 The desk shows a question as a code. The person scans it, answers, and shows a code back. The desk scans that and checks it on its own device against the public keys it fetched before anyone was asked anything. A browser gives a page the camera only on `localhost`, `127.0.0.1` or HTTPS.
 
@@ -53,19 +53,19 @@ A link can name a service on the same computer only. Any other host in `?seal=` 
 
 Every fact is a whole number. A yes-or-no fact is sealed as 1 and asked with a limit of 1, so one proof and one format serve all of them. Each fact has one listed question with a fixed limit, and each question says which side of the limit is yes.
 
-| Agency's app | Fact Login.gov signs | What is sealed for the sample person | Listed question | Invented checker | Start |
+| Agency's app | Fact Login.gov signs | What is sealed for the sample person | Listed question | Who asks | Start |
 | --- | --- | --- | --- | --- | --- |
-| IRS | `agi` | 2025 adjusted gross income | Under $55,000? | Juniper Pool, a fee waiver | `sealed`, `sealed-over` |
-| Social Security | `ssa_earnings` | 2025 earnings on the earnings record | Under $60,000? | Juniper Housing Authority, a rent review | `sealed-ssa` |
-| VA | `va_rating` | Combined disability rating, 40% | 30% or more? | Juniper County Assessor, property tax relief | `sealed-va` |
-| Medicare (CMS) | `medicare_b` | Enrolled in Part B | Enrolled? | Juniper Mutual, a Medigap application | `sealed-medicare` |
-| Utah Workforce Services | `medicaid_ut` | Covered by Medicaid | Covered? | Juniper Power, a bill discount | `sealed-utah` |
+| IRS | `agi` | 2025 adjusted gross income | $46,771 or less? | Ogden's Marshall White Center, its scholarship for a family of four | `sealed`, `sealed-over` |
+| Social Security | `ssa_earnings` | 2025 earnings on the earnings record | $52,400 or less? | An apartment manager, the HOME program's income review for two people in Fayetteville, NC | `sealed-ssa` |
+| VA | `va_rating` | Combined disability rating, 40% | 10% or more? | A Utah county, the veteran property tax exemption | `sealed-va` |
+| Medicare (CMS) | `medicare_b` | Enrolled in Part B | Enrolled? | An insurer, a Medigap application | `sealed-medicare` |
+| Utah Workforce Services | `medicaid_ut` | Covered by Medicaid | Covered? | A phone company, the Lifeline discount | `sealed-utah` |
 
 To show one agency its own case, open its start for the person's side and `?start=checker&ask=<fact>` for the checker's, both with `&seal=` as [below](#with-a-logingov-service-and-a-second-device). On the checker's page **Ask something else** lists all five.
 
 What holds for each of them:
 
-- The agency's page shows the figure it already holds and seals it on the phone. After that the figure is on no screen of the wallet, in no code and in no request. The VA proof says "30% or more" and not 40%. The Medicare proof carries no Medicare number, and the Medicaid proof no case.
+- The agency's page shows the figure it already holds and seals it on the phone. After that the figure is on no screen of the wallet, in no code and in no request. The VA proof says "10% or more" and not 40%. The Medicare proof carries no Medicare number, and the Medicaid proof no case.
 - Login.gov is sent the fact's name, a year, a status and eight seals. For the four new facts the status is `current`.
 - Each agency's app may ask for seals of its own fact only. A seal signed as one fact answers no question about another: the wallet refuses, and so does each checker, because the fact is inside what Login.gov signed.
 - Only `agi` has a card, shared with [`INCOME.md`](INCOME.md). The others are kept under **Sealed proofs** on Share.
@@ -91,7 +91,7 @@ Key order is fixed and nothing else may be present. `iat` is midnight UTC of the
 **Asking.** A checker shows `LGR1:` followed by base45 of this JSON, in this key order. The nonce is 16 random bytes. A question is good for five minutes.
 
 ```
-{"v":1,"verifier":"Juniper Pool","purpose":"Juniper Pool fee waiver","fact":"agi","year":2025,"limit":55000,"nonce":"<base64url>","iat":<seconds>}
+{"v":1,"verifier":"Marshall White Center","purpose":"Marshall White Center scholarship","fact":"agi","year":2025,"limit":46772,"nonce":"<base64url>","iat":<seconds>}
 ```
 
 The wallet answers only questions on its list (`PROGRAMS` in `src/zk/sealed.ts`). The list has one entry, so nobody can move the limit about and ask again to find the amount.

@@ -12,14 +12,14 @@ import { Intro, Note, Row, Sheet, Txt } from '../../src/components/ui';
 import { feel } from '../../src/feel';
 import { closeFlow } from '../../src/navigation';
 import { askIrsApp } from '../../src/proof/income-app';
-import { program, type IncomeProof, type Outcome } from '../../src/proof/income';
+import { limitText, program, type IncomeProof, type Outcome } from '../../src/proof/income';
 import { installedIssuer, openWebWallet, paired, switchForProof } from '../../src/proof/simulator';
 import { openIssuer, saveIncome, takeIncomeReply, useWallet } from '../../src/store';
 import { C, type } from '../../src/theme';
 
 const checks: Source[] = [
   { title: 'IRS signature', sub: 'Checked on this device', left: <Mark name="irs" size={40} />, result: 'Verified' },
-  { title: 'Your request', sub: 'Juniper Pool · 2025 · $55,000', icon: 'doc', result: 'Matches' },
+  { title: 'Your request', sub: 'Marshall White Center · 2025 · ' + limitText, icon: 'doc', result: 'Matches' },
 ];
 
 function Verified({ proof }: { proof: IncomeProof }) {
@@ -42,12 +42,12 @@ function Verified({ proof }: { proof: IncomeProof }) {
 }
 
 const outcomes = {
-  declined: ['Nothing shared', 'You declined the request. Juniper Pool received nothing.'],
+  declined: ['Nothing shared', 'You declined the request. The center received nothing.'],
   offline: ['IRS app unavailable', 'We couldn’t open the IRS app on this device. No proof was added.'],
   unavailable: ['No proof available', 'The IRS app didn’t send an answer or a reason.'],
   mismatch: ['Different request', 'The signature is valid, but the answer was for a different request. No proof was added.'],
   invalid: ['Proof not accepted', 'We couldn’t verify this answer for your request. No proof was added.'],
-  other: ['Another way', 'You can ask for the fee waiver without using an app.'],
+  other: ['Another way', 'You can ask for the scholarship without using an app.'],
 };
 
 export default function IncomeRequest() {
@@ -124,7 +124,7 @@ export default function IncomeRequest() {
       <Screen
         title={title}
         nav="close"
-        lead={income ? 'Your earlier proof is unchanged.' : 'Your wallet sent nothing to the pool.'}
+        lead={income ? 'Your earlier proof is unchanged.' : 'Your wallet sent nothing to the center.'}
         actions={
           <>
             <Button primary label="Done" onPress={closeFlow} sound="back" />
@@ -133,10 +133,10 @@ export default function IncomeRequest() {
         }>
         <Intro>{message}</Intro>
         <Sheet mt={16}>
-          <Row first title="At the pool desk" sub="Ask for the swim lesson fee waiver. Staff can review proof of income in person." />
-          <Row title="What to bring" sub="Ask which documents they accept, such as recent pay stubs or a benefits letter." />
+          <Row first title="At the front desk" sub="Bring the application to the Marshall White Center, 222 28th Street, Ogden, or email it." />
+          <Row title="What to bring" sub="One proof of income, such as a W-2, a pay statement or a tax return, and one that you live in Ogden." />
         </Sheet>
-        <Note>If your income has changed since 2025, ask the pool to consider what you earn now.</Note>
+        <Note>If you earn less now than in 2025, a recent pay statement is one of the papers they accept.</Note>
       </Screen>
     );
   }
@@ -144,12 +144,12 @@ export default function IncomeRequest() {
     <RequestScreen
       title="Proof of income"
       name={program.purpose}
-      ask="For swim lessons"
+      ask="For a youth program in Ogden"
       mark={<Mark name="irs" size={48} />}
       accessLabel="Card valid for"
       access="30 days"
       lead="The proof stays on this device."
-      note={<Note>{income ? 'A new proof will replace your current card only if you approve.' : 'You choose if and when to show the pool.'}</Note>}
+      note={<Note>{income ? 'A new proof will replace your current card only if you approve.' : 'The limit for a family of four. You choose if and when to show it.'}</Note>}
       actions={
         <>
           <Button primary label={busy ? 'Opening IRS app' : 'Open IRS app'} busy={busy} onPress={ask} />
@@ -159,7 +159,7 @@ export default function IncomeRequest() {
         </>
       }>
       <View style={{ borderTopWidth: 1, borderColor: C.hair, paddingVertical: 14, gap: 12 }}>
-        <Txt style={type(21, 26, 700)}>Was your 2025 adjusted gross income under $55,000?</Txt>
+        <Txt style={type(21, 26, 700)}>{`Was your 2025 adjusted gross income ${limitText}?`}</Txt>
         <Txt style={type(15, 21, 400)}>The IRS app shows you the answer first. If you agree, it sends your wallet a signed yes or no, the tax year, return status and dates.</Txt>
         <Txt style={type(15, 21, 600, C.ink2)}>No income amount, transcript or pay stubs.</Txt>
       </View>

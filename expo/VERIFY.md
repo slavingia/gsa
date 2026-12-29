@@ -1,6 +1,6 @@
 # Facts, proofs and codes in America
 
-**Unaudited demonstration code.** The people, programs’ offices, Cinder Mill grant and agency records are invented. No agency is involved, none has agreed to any of this, and none of the facts below was checked against an agency’s own documentation. The office that runs a program decides who qualifies.
+**Unaudited demonstration code.** The people, the offices’ counters and the agency records are invented. The programs are real, with their sources in [the ledger](../.github/pr/verify/SOURCES.md). No agency is involved, none has agreed to any of this, and none of the facts below was checked against an agency’s own documentation. The office that runs a program decides who qualifies.
 
 Two flows share one [catalog](src/verifier/facts.ts) and one [proof](src/verifier/proof.ts):
 
@@ -166,7 +166,7 @@ A [prepared proof](src/verifier/bundle.ts) is the same credentials and proofs wi
 There is no asker and so no asker nonce. What stands in for it:
 
 * **Minted at show time.** The code is made behind Face ID when it is shown, lasts five minutes with a visible countdown, and the checker refuses it after that.
-* **Named program and office.** Both are in the signed transcript. A desk refuses a code named for another office.
+* **Named program and office.** Both are in the signed transcript. A person is not asked who a code is for: it works at any office, unless a poster, a site or a desk’s own code asked for it. A desk refuses a code named for another office.
 * **A desk can ask first.** The desk’s page shows a small code. Scanning it puts the desk’s challenge in the proof, the desk then reports “Checked · Fresh”, and no other desk accepts it.
 * **Seen once.** The checker page remembers the nonces it has accepted and refuses a repeat.
 * **A link** lasts 24 hours. The proof rides in the URL fragment (`#p=`), which browsers do not send to a server, and the page removes it from the address once read. It is not encrypted to a recipient: anyone who gets the link can check it until it expires.

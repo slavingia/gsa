@@ -12,7 +12,7 @@ const { challenge, url } = startIncome(key, walletOrigin, now);
 const request = JSON.parse(Buffer.from(new URL(url).hash.slice(9), 'base64url'));
 const fields = {
   iss: demoIssuer, aud: walletOrigin, nonce: challenge.nonce,
-  purpose: 'Juniper Pool fee waiver', limit: 55000, year: 2025,
+  purpose: 'Marshall White Center scholarship', limit: 46772, year: 2025,
   agi_under: true, filing_status: 'single', iat: now, exp: now + 2592000,
 };
 const header = { alg: 'ES256', typ: 'income-proof+jwt', kid: 'irs-income-demo-v1' };
@@ -25,7 +25,7 @@ function issue(changes = {}, options = {}) {
 
 test('one program, fixed callback, fresh 256-bit nonce, no identifiers or request query', () => {
   assert.deepEqual(request, {
-    v: 1, requester: 'Login.gov app concept', purpose: fields.purpose, limit: 55000, year: 2025,
+    v: 1, requester: 'Login.gov app concept', purpose: fields.purpose, limit: 46772, year: 2025,
     nonce: challenge.nonce, origin: walletOrigin, returnTo: walletOrigin + '/?start=income', iat: now,
   });
   assert.equal(new URL(url).origin, demoIssuer);
@@ -67,7 +67,7 @@ test('reject changed answer, changed signature, substitute key, duplicate fields
 
 test('reject even signed answers outside the allowlist, with extra data or invalid dates', async () => {
   for (const changes of [
-    { purpose: 'Other fee waiver' }, { limit: 55001 }, { limit: '55000' }, { year: 2024 },
+    { purpose: 'Other fee waiver' }, { limit: 46773 }, { limit: '46772' }, { year: 2024 },
     { iss: 'irs' }, { aud: walletOrigin + '.example' }, { nonce: null }, { agi_under: 'yes' }, { agi_under: undefined },
     { agi: 48150 }, { name: 'Example' }, { filing_status: 'other' }, { iat: now + 1, exp: fields.exp + 1 },
     { iat: now - 1, exp: fields.exp - 1 }, { exp: fields.exp + 1 }, { exp: null },

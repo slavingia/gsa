@@ -14,7 +14,7 @@ import type { FormId } from './forms/forms';
 import { activeShare, mailShares, origin, recordRequests, type Address, type Delivery, type RecordRequestId } from './records/routes';
 import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
 import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
-import { incomeAnswer, program, returnStatus, type IncomeProof, type Outcome } from './proof/income';
+import { incomeAnswer, limitText, program, returnStatus, type IncomeProof, type Outcome } from './proof/income';
 import { askForIncome, receiveIncome } from './proof/income-link';
 import { featuresIn, type Feature } from './features';
 import { on } from './flags';
@@ -310,7 +310,10 @@ let landing = chosen.app !== thisApp() ? null : arrivedNeed && chosen.verified ?
 
 function begin(to: Scenario, keep?: State): State {
   chosen = to;
-  return { ...fresh(to.person, keep, to.verified ? 'preset' : null), scenario: to.id, surface: to.verified ? 'wallet' : opener(to.id) };
+  return {
+    ...fresh(to.person, keep, to.verified ? 'preset' : null), scenario: to.id, surface: to.verified ? 'wallet' : opener(to.id),
+    files: sampleFiles(PERSONAS[to.person], sampleFor(to.id) === 'between'),
+  };
 }
 
 export function chooseScenario(id: ScenarioId) {
@@ -363,7 +366,7 @@ export function saveIncome(income: IncomeProof | 'declined') {
   if (!state.proof) return;
   const entry: LogEntry = {
     id: 'income-' + ++sequence, title: 'IRS income proof', icon: 'doc',
-    what: income === 'declined' ? 'Nothing shared' : '2025 AGI under $55,000? ' + incomeAnswer(income.attribute) + ' · ' + returnStatus(income.attribute),
+    what: income === 'declined' ? 'Nothing shared' : `2025 AGI ${limitText}? ` + incomeAnswer(income.attribute) + ' · ' + returnStatus(income.attribute),
     meta: income === 'declined' ? 'Today' : program.purpose + ' · on this device',
     status: income === 'declined' ? 'Declined' : 'Verified',
   };

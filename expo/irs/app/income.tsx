@@ -27,7 +27,7 @@ export default function Income() {
     router.replace('/');
     openApp('america', 'income', params);
   };
-  const rows = [['Under $55,000 in 2025?', under ? 'Yes' : 'No'], ['Return type', joint ? 'Joint' : 'Single']];
+  const rows = [['$46,771 or less in 2025?', under ? 'Yes' : 'No'], ['Return type', joint ? 'Joint' : 'Single']];
   return (
     <Page title="Income question" header={<Header agency="irs" />}>
       {face ? <Approval onPassed={() => { setFace(false); back(signIncome(nonce!, under, joint ? 'joint' : 'single')); }} onCancel={() => setFace(false)} /> : null}

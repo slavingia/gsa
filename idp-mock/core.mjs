@@ -83,7 +83,7 @@ export const SEED = {
 
 export const CLIENTS = {
   'urn:example:agency:trail-permits': {
-    name: 'Office of Trail Permits',
+    name: 'Canyonlands National Park',
     redirectUris: ['http://127.0.0.1:4190/callback.html', 'http://localhost:4190/callback.html'],
     tier: 'entry_and_exit',
   },

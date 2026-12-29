@@ -226,7 +226,7 @@ test('reset a password: old sessions end and the old password stops working', ()
 test('an agency request leads to consent, a code, and tokens the agency can check', () => {
   const { idp, start, go, clock, fails, password } = world();
   const { id, verifier } = authorize(idp);
-  assert.equal(idp.authorization(id).service_provider.name, 'Office of Trail Permits');
+  assert.equal(idp.authorization(id).service_provider.name, 'Canyonlands National Park');
   const flow = start('sign_in', id);
   password(flow);
   const consent = go(flow, 'mfa_totp', { code: totp(SEED.jordan.totpSecret, clock.at) });
@@ -424,7 +424,7 @@ test('an app that is not on the list gets no seal signed, whoever signed in', ()
   const code = new URL(done.step.redirect_to).searchParams.get('code');
   const { access_token } = idp.exchange({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id: AGENCY, redirect_uri: RETURN });
   assert.ok(idp.userinfo(access_token).sub);
-  // A real token for a real sign-in, but the trail permits office is not an app that seals anything.
+  // A real token for a real sign-in, but the park is not an app that seals anything.
   fails(() => idp.seal(access_token, { fact: 'agi', year: 2025, status: 'single', seals: [aSeal()] }), 'fact_not_allowed');
 });
 

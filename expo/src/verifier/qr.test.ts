@@ -8,7 +8,7 @@ import { FACTS } from './facts';
 import { answer, ask, seal } from './proof';
 import { PROGRAMS, standing } from './programs';
 import { codeText, modules, readCode, renderCode, type Side } from './qr';
-import { ask as q, CAP, fits, grant, grantQuestions, held, type Question } from './questions';
+import { ask as q, CAP, fits, relief, reliefQuestions, held, type Question } from './questions';
 import { readRequest, requestBytes } from './request';
 import { sampleRecords } from './samples';
 
@@ -42,13 +42,13 @@ function scan(side: Side, bytes: Uint8Array, size: number) {
 
 test('two rendered QR scans suffice offline for Yes, No, a skip and decline with one symbol per phone', () => {
   for (const outcome of ['yes', 'no', 'skip', 'decline']) {
-    const asker = ask('casey', grantQuestions, grant);
+    const asker = ask('casey', reliefQuestions, relief);
     const request = requestBytes(asker.request);
-    assert.equal(request.length, 192);
+    assert.equal(request.length, 183);
     const read = readRequest(scan('request', request, 520));
     assert(read);
-    const records = sampleRecords('jordan', outcome === 'no');
-    const payload = outcome === 'decline' ? 'declined' : answer(read, records, [true, outcome !== 'skip', true]);
+    const records = sampleRecords('jordan', outcome === 'no' ? true : 'between');
+    const payload = outcome === 'decline' ? 'declined' : answer(read, records, [outcome !== 'skip', true, true]);
     const sealed = seal(read, payload);
     assert.equal(sealed.length, outcome === 'decline' ? 49 : outcome === 'skip' ? SKIP : FULL);
     const proof = scan('reply', sealed, 925);
@@ -56,7 +56,7 @@ test('two rendered QR scans suffice offline for Yes, No, a skip and decline with
     if (outcome === 'decline') assert.equal(result, 'declined');
     else {
       assert(Array.isArray(result));
-      assert.deepEqual(result.map((a) => a.result), [true, outcome === 'skip' ? null : outcome === 'yes', true]);
+      assert.deepEqual(result.map((a) => a.result), [outcome === 'skip' ? null : outcome === 'yes', true, true]);
     }
     assert.equal(asker.open(proof), null);
   }

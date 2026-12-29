@@ -109,8 +109,8 @@ export function recordRequests(files: Files, log: LogEntry[], address: Address):
     {
       id: 'rating', from: 'va', to: 'dmv', fields: ['Combined rating', 'Effective date'],
       summary: 'Disability rating from VA',
-      purpose: 'Check your eligibility for a state vehicle fee waiver.',
-      note: 'This sample program asks for your rating. No diagnosis or treatment details go with it.',
+      purpose: 'Check your eligibility for Utah’s disabled veteran license plate.',
+      note: 'Today the DMV takes a letter that certifies your status. No diagnosis or treatment details go with your rating.',
     },
     {
       id: 'coverage', from: 'medicare', to: 'va', fields: ['Part A · hospital', 'Part B · medical', 'Coverage'],

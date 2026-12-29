@@ -2,7 +2,13 @@ import { fromByteArray, toByteArray } from 'base64-js';
 
 export const walletOrigin = 'http://127.0.0.1:4173';
 export const demoIssuer = 'http://127.0.0.1:4174';
-export const program = { purpose: 'Juniper Pool fee waiver', limit: 55000, year: 2025 } as const;
+/**
+ * Ogden City’s fee reduction for the Marshall White Center’s programs. A family of four’s 2025 income “must not exceed” $46,771, and
+ * the question a proof answers is “under”, so the limit is the next whole dollar. The words on every screen are in `limitText`.
+ */
+export const program = { purpose: 'Marshall White Center scholarship', limit: 46772, year: 2025 } as const;
+export const limitText = '$46,771 or less';
+export const incomeSaid = (yes: boolean) => (yes ? 'Yes, ' + limitText : 'No, over $46,771');
 export const lifetime = 30 * 86400;
 const returnTo = walletOrigin + '/?start=income';
 const header = { alg: 'ES256', typ: 'income-proof+jwt', kid: 'irs-income-demo-v1' };

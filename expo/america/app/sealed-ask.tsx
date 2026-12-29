@@ -120,7 +120,7 @@ export default function SealedAsk() {
           {canScan && !scanning ? <Button primary label="Scan their code" onPress={() => { setProblem(null); setScanning(true); }} /> : null}
           {scanning
             ? <Button label="Stop scanning" onPress={() => setScanning(false)} sound="back" />
-            : <Button primary={!canScan} label={fact === 'agi' ? 'Use the pool’s question' : 'Use a listed question'} onPress={() => read(newAsk(sample).text)} />}
+            : <Button primary={!canScan} label={fact === 'agi' ? 'Use the center’s question' : 'Use a listed question'} onPress={() => read(newAsk(sample).text)} />}
         </>
       }>
       <Intro>A checker shows a code with one question. You see the question before your wallet answers.</Intro>

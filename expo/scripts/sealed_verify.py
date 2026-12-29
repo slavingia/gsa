@@ -30,11 +30,11 @@ ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:"
 # the fixed limit, and whether "yes" means under it. A yes-or-no fact is sealed as 1 or 0 and asked with a limit of 1.
 FACTS = {"agi": ("single", "joint"), "ssa_earnings": ("current",), "va_rating": ("current",), "medicare_b": ("current",), "medicaid_ut": ("current",)}
 PROGRAMS = [
-    ("Juniper Pool", "Juniper Pool fee waiver", "agi", 2025, 55000),
-    ("Juniper Housing Authority", "Juniper Housing rent review", "ssa_earnings", 2025, 60000),
-    ("Juniper County Assessor", "Veteran property tax relief", "va_rating", 2026, 30),
-    ("Juniper Mutual", "Medigap application", "medicare_b", 2026, 1),
-    ("Juniper Power", "Juniper Power bill discount", "medicaid_ut", 2026, 1),
+    ("Marshall White Center", "Marshall White Center scholarship", "agi", 2025, 46772),
+    ("Apartment manager", "HOME apartment income review", "ssa_earnings", 2025, 52401),
+    ("County office", "Veteran property tax exemption", "va_rating", 2026, 10),
+    ("Medigap insurer", "Medigap application", "medicare_b", 2026, 1),
+    ("Phone company", "Lifeline phone discount", "medicaid_ut", 2026, 1),
 ]
 YES_UNDER = {"agi": True, "ssa_earnings": True, "va_rating": False, "medicare_b": False, "medicaid_ut": False}
 ZERO = (0, 1, 0)

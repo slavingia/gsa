@@ -75,7 +75,7 @@
    "app": "america",
    "person": "jordan",
    "verified": true,
-   "title": "Answer a volunteer"
+   "title": "Answer a county office"
   },
   {
    "id": "answer-no",
@@ -110,7 +110,7 @@
    "app": "america",
    "person": "jordan",
    "verified": true,
-   "title": "Income proof for a fee waiver"
+   "title": "Income proof for a scholarship"
   },
   {
    "id": "refund",
@@ -278,7 +278,7 @@
    "app": "america",
    "person": "casey",
    "verified": true,
-   "title": "Check for a phone discount"
+   "title": "Check for the Lifeline discount"
   },
   {
    "id": "rosa",
@@ -332,9 +332,9 @@
   {
    "id": "sealed",
    "app": "america",
-   "person": "casey",
+   "person": "jordan",
    "verified": true,
-   "title": "Sealed income for a fee waiver"
+   "title": "Sealed income for a scholarship"
   },
   {
    "id": "sealed-ssa",
@@ -348,7 +348,7 @@
    "app": "america",
    "person": "casey",
    "verified": true,
-   "title": "At the pool’s desk"
+   "title": "At the front desk"
   },
   {
    "id": "medicaid",

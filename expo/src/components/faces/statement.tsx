@@ -3,7 +3,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { childCount, listNames } from '../../data';
 import { look, PRINT } from '../../look';
-import { returnStatus } from '../../proof/income';
+import { incomeSaid, returnStatus } from '../../proof/income';
 import { usePersona, useWallet } from '../../store';
 import { C, type } from '../../theme';
 import { Mark, PrintedMark, StateTile } from '../marks';
@@ -33,7 +33,7 @@ export function useRecord({ design, child, delegate, pocket: propsPocket }: Prin
       // A sealed amount prints no answer: there is none until someone asks, and the amount is never printed.
       if (sealed) return { subject: 'Sealed amount', detail: `${sealed.year} AGI · ${sealed.status === 'joint' ? 'Joint return' : 'Single'}`, tag: propsPocket ? `${sealed.year} AGI` : 'Sealed' };
       return {
-        subject: income?.attribute.agi_under ? 'Yes, under $55,000' : 'No, $55,000 or more',
+        subject: incomeSaid(!!income?.attribute.agi_under),
         detail: income ? '2025 AGI · ' + returnStatus(income.attribute) : '',
         tag: propsPocket ? '2025 AGI' : 'Signed',
       };

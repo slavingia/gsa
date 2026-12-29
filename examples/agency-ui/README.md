@@ -1,6 +1,6 @@
 # An agency's own pages around Login with America
 
-A second client of the mock API in `idp-mock/`, for an invented agency (the "Office of Trail Permits"). It is here to show where the line sits when an agency builds its own interface. It is a concept with sample data. Login with America is the concept's name for the sign-in service, and no agency, GSA or Login.gov has decided any of this.
+A second client of the mock API in `idp-mock/`, with a stand-in for one real program: [overnight backcountry permits at Canyonlands National Park](https://home.nps.gov/cany/planyourvisit/backcountrypermits.htm), which are reserved on Recreation.gov today. The page is drawn here and is not the National Park Service’s, which has not seen it or agreed to it. It is here to show where the line sits when an agency builds its own interface. It is a concept with sample data. Login with America is the concept's name for the sign-in service, and no agency, GSA or Login.gov has decided any of this.
 
 What the agency owns here:
 

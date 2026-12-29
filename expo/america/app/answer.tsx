@@ -17,10 +17,10 @@ import { Approval } from '../../src/verifier/optics';
 import { answer, seal } from '../../src/verifier/proof';
 import { current } from '../../src/verifier/request';
 import { fact } from '../../src/verifier/facts';
-import { grant } from '../../src/verifier/questions';
+import { relief } from '../../src/verifier/questions';
 import { agencyOf, changedLimit, held, matches, meaning, questionText, type Answer, type Request } from '../../src/verifier/questions';
 import { AnswerLine, Ended, outcome, QuestionLine } from '../../src/verifier/receipt';
-import { sampleRecords } from '../../src/verifier/samples';
+import { sampleFor, sampleRecords } from '../../src/verifier/samples';
 
 type Result = { bytes: Uint8Array; answerCount: number } | 'failed' | 'expired';
 
@@ -51,7 +51,7 @@ function Review({ request, finish }: { request: Request; finish: (result: Result
   const { incoming, log, scenario, personaId, facts } = useWallet();
   const records = useMemo(() => {
     try {
-      return sampleRecords(personaId, scenario === 'answer-no');
+      return sampleRecords(personaId, sampleFor(scenario));
     } catch {
       return null;
     }
@@ -116,7 +116,7 @@ function Review({ request, finish }: { request: Request; finish: (result: Result
       )}>
       {purpose ? (
         <View style={{ borderTopWidth: 1, borderColor: C.hair, paddingVertical: short ? 7 : 12 }}>
-          <Txt style={type(14, 19, 500)}>{purpose === grant ? `${first} says it’s for the ${purpose}. The organization isn’t verified.` : `${first} says it’s for “${purpose}.” That isn’t verified.`}</Txt>
+          <Txt style={type(14, 19, 500)}>{purpose === relief ? `${first} says it’s for ${purpose}. The office isn’t verified.` : `${first} says it’s for “${purpose}.” That isn’t verified.`}</Txt>
         </View>
       ) : null}
       {records ? preview.map((a, i) => (

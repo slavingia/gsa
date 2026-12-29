@@ -121,13 +121,13 @@ test('a number outside the range cannot be passed off with a proof for the numbe
 
 test('under, not under and the limit itself, for a plain, a joint and a negative amount', () => {
   const service = login();
-  for (const [amount, under] of [[45050, true], [54999, true], [55000, false], [72410, false], [-12000, true], [0, true]] as const) {
+  for (const [amount, under] of [[45050, true], [46771, true], [46772, false], [72410, false], [-12000, true], [0, true]] as const) {
     for (const status of ['single', 'joint'] as const) {
       const sealed = card(amount, status, service);
       const question = ask();
       const answer = present(sealed, question);
       assert.deepEqual(check(answer, question, service.trust, now), {
-        under, fact: 'agi', verifier: 'Juniper Pool', purpose: 'Juniper Pool fee waiver', limit: 55000, year: 2025, status, iat: day, exp: day + lifetime,
+        under, fact: 'agi', verifier: 'Marshall White Center', purpose: 'Marshall White Center scholarship', limit: 46772, year: 2025, status, iat: day, exp: day + lifetime,
       });
     }
   }
@@ -160,7 +160,7 @@ test('an answer is for one question: another nonce, limit, year or checker gets 
 
 test('the wallet answers only the listed question, and only while it is fresh', () => {
   const sealed = card(45050);
-  for (const changes of [{ limit: 54999 }, { limit: 60000 }, { year: 2024 }, { verifier: 'Other Pool' }, { purpose: 'Other waiver' }] as Partial<Ask>[]) {
+  for (const changes of [{ limit: 46771 }, { limit: 60000 }, { year: 2024 }, { verifier: 'Other Pool' }, { purpose: 'Other waiver' }] as Partial<Ask>[]) {
     assert.equal(parseAsk(ask(changes)), 'unknown');
     assert.throws(() => present(sealed, ask(changes)));
   }
@@ -255,13 +255,13 @@ test('the IRS app takes only what it asked Login.gov to sign', () => {
 });
 
 test('amounts too far from the limit to prove are refused, not wrapped', () => {
-  const far = card(55000 + 2 ** 32);
+  const far = card(46772 + 2 ** 32);
   const question = ask();
   assert.equal(canAnswer(far, parseAsk(question) as Ask, now), false);
   assert.throws(() => present(far, question));
-  assert.equal(canAnswer(card(55000 + 2 ** 32 - 1), parseAsk(question) as Ask, now), true);
-  assert.equal(canAnswer(card(54999 - (2 ** 32 - 1)), parseAsk(question) as Ask, now), true);
-  assert.equal(canAnswer(card(54999 - 2 ** 32), parseAsk(question) as Ask, now), false);
+  assert.equal(canAnswer(card(46772 + 2 ** 32 - 1), parseAsk(question) as Ask, now), true);
+  assert.equal(canAnswer(card(46771 - (2 ** 32 - 1)), parseAsk(question) as Ask, now), true);
+  assert.equal(canAnswer(card(46771 - 2 ** 32), parseAsk(question) as Ask, now), false);
   assert.throws(() => sealAmount(1.5));
 });
 
@@ -305,7 +305,7 @@ test('the seal hides the amount: the same amount sealed twice looks unrelated, a
 const HOLDINGS: Record<Fact, [yes: number, no: number]> = {
   agi: [45050, 61200],
   ssa_earnings: [38400, 72000],
-  va_rating: [40, 10],
+  va_rating: [40, 0],
   medicare_b: [1, 0],
   medicaid_ut: [1, 0],
 };
