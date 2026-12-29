@@ -6,10 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feel, SPRING, timeline } from '../feel';
 import { useFrame, useShort } from '../frame';
 import { greetingType, look } from '../look';
-import { greetingSize } from '../sun';
+import { GREETING, greetingSize, inks } from '../sun';
 import { type } from '../theme';
 import { AmericaTile, Flag } from './america/mark';
-import { Sky, useSky } from './america/sky';
+import { Sky, skyAt, useSky } from './america/sky';
 import { ASK, askFlag } from './ask-dock';
 import { Txt } from './ui';
 
@@ -28,7 +28,7 @@ const GLIDE = Easing.bezier(0.3, 0, 0.1, 1);
 const REVEAL = 220;
 const EARLY = 50;
 const READY = 50;
-/** The words under the tile go first, so the tile does not travel through them. */
+/** The line about holding goes first: the tab bar is about to stand where it is. */
 const HUSH = 110;
 const LEAVE = 240;
 const PRESS = 500;
@@ -37,6 +37,8 @@ const TILE = 84;
 type Props = {
   /** Home is behind this, and this is on Home's sky: the flag is set down in Home's line to ask on. Otherwise the opening screen is plain, and fades. */
   settles: boolean;
+  /** Home's greeting, when Home is behind this: its first line and who it is to. The words here travel to it and turn into it. */
+  greeting?: readonly [string, string];
   /** They are in place: what is behind may start to arrive. */
   onSettled: () => void;
   onDone: () => void;
@@ -44,13 +46,14 @@ type Props = {
 };
 
 /**
- * America's opening screen: the flag, on the sky for the hour, and “Hello, America” under it, set as Home sets its
- * greeting to the person, which is what it turns into: the serif, in one regular weight and, being one line, one ink
- * (Sahil, 2026-12-29). For someone signed in it is the sky Home
- * has from edge to edge, so the flag goes down to the line to ask on, between "Ask" and "anything", and Home is
- * simply there around it. It passes by itself. Holding it chooses a person.
+ * America's opening screen: “Hello, America” over the flag, on the sky for the hour. The words are set as Home sets
+ * its greeting to the person: the serif, in one regular weight, the hello a little softer than who it is to (Sahil,
+ * 2026-12-29). For someone signed in it is the sky Home has from edge to edge, and the two part: the flag goes down
+ * to the line to ask on, between "Ask" and "anything", and the words go up to the top left, where the one line
+ * becomes Home's two and America becomes the person's name. Home is simply there around them. It passes by itself.
+ * Holding it chooses a person.
  */
-export function Splash({ settles, onSettled, onDone, onChoose }: Props) {
+export function Splash({ settles, greeting, onSettled, onDone, onChoose }: Props) {
   const insets = useSafeAreaInsets();
   const { width, height } = useFrame();
   const short = useShort();
@@ -63,6 +66,8 @@ export function Splash({ settles, onSettled, onDone, onChoose }: Props) {
   const leave = useSharedValue(1);
   // How wide "Ask" is drawn on this phone, which is what puts the flag where it is in that line.
   const [word, setWord] = useState(30);
+  // How wide the greeting is drawn, and its last word: what centres the two words as one line, and how far each goes.
+  const [wide, setWide] = useState({ all: 0, last: 0 });
   const [held, setHeld] = useState(false);
   const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const calls = useRef({ settles, onSettled, onDone, onChoose });
@@ -110,6 +115,7 @@ export function Splash({ settles, onSettled, onDone, onChoose }: Props) {
     return () => window.removeEventListener('keydown', key);
   }, []);
   useEffect(() => () => clearTimeout(press.current), []);
+  const measure = (which: 'all' | 'last', to: number) => setWide((was) => (was[which] === to ? was : { ...was, [which]: to }));
   const pick = () => {
     feel('select', 'medium');
     calls.current.onChoose();
@@ -130,10 +136,19 @@ export function Splash({ settles, onSettled, onDone, onChoose }: Props) {
   const above = useAnimatedStyle(() => ({ opacity: Math.min(1, grown.value * 1.4) }));
   // Words on the sky are in the ink every colour of it takes: white at night, ink by day.
   const ink = settles && l.night ? '#FFFFFF' : l.title;
-  // The greeting, in the type Home's has. It is one line, so it is one ink (Sahil, 2026-12-29: “Same color if on
-  // same line”). Home's is two lines, and there the hello is a little softer than who it is to.
+  // The greeting, in the type and the two inks Home's has: the hello a little softer than who it is to. It stands over
+  // the tile, so when the two part, the words go up and the flag goes down and neither crosses the other.
   const size = greetingSize(width, short);
-  const hello = height / 2 + TILE / 2 + 18;
+  const line = size + 6;
+  const hello = height / 2 - TILE / 2 - 18 - line;
+  const soft = settles ? inks([skyAt(sky.sky, hello / height), skyAt(sky.sky, (hello + line) / height)], l.night).soft : l.text;
+  // Where each word starts, as one centred line, and where Home has its greeting: the first line, and the name a line under it.
+  const starts = (width - wide.all) / 2;
+  const names = starts + wide.all - wide.last;
+  const home = { x: GREETING.left, y: Math.max(insets.top, 10) + GREETING.top };
+  const softThere = settles ? inks([skyAt(sky.sky, home.y / height), skyAt(sky.sky, (home.y + line) / height)], l.night).soft : soft;
+  const theirs = settles ? greeting : undefined;
+  const travels = !!theirs;
   const to = askFlag(height, insets.bottom, word);
   // One thing makes the trip: the tile, which turns into the flag on the way. It comes down first and sweeps in
   // sideways at the end, so its path is a shallow curve and not a ruled line.
@@ -147,7 +162,30 @@ export function Splash({ settles, onSettled, onDone, onChoose }: Props) {
   }));
   const tile = useAnimatedStyle(() => ({ opacity: interpolate(settle.value, [0.2, 0.62], [1, 0], Extrapolation.CLAMP) }));
   const flag = useAnimatedStyle(() => ({ opacity: interpolate(settle.value, [0.2, 0.62], [0, 1], Extrapolation.CLAMP) }));
-  const words = useAnimatedStyle(() => ({ opacity: Math.min(1, arrive.value * 1.6) * said.value }));
+  const hint = useAnimatedStyle(() => ({ opacity: Math.min(1, arrive.value * 1.6) * said.value }));
+  const words = useAnimatedStyle(() => ({ opacity: Math.min(1, arrive.value * 1.6) }));
+  // The hello goes up first and sweeps in sideways at the end, as the flag does on its way down.
+  const first = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: travels ? (home.x - starts) * Math.pow(settle.value, 1.5) : 0 },
+      { translateY: travels ? (home.y - hello) * settle.value : 0 },
+    ],
+  }));
+  // Who it is to drops a line under the hello before it follows it to the left, so one line becomes two and neither
+  // word runs into the other.
+  const second = useAnimatedStyle(() => {
+    const under = interpolate(settle.value, [0, 0.3], [0, 1], Extrapolation.CLAMP);
+    const across = Math.pow(interpolate(settle.value, [0.1, 1], [0, 1], Extrapolation.CLAMP), 1.5);
+    return {
+      transform: [
+        { translateX: travels ? (home.x - names) * across : 0 },
+        { translateY: travels ? (home.y - hello) * settle.value + line * under * (2 - under) : 0 },
+      ],
+    };
+  });
+  // On the way, the words become Home's: the hello its greeting for the hour, and America the person's name.
+  const goes = useAnimatedStyle(() => ({ opacity: travels ? interpolate(settle.value, [0.4, 0.7], [1, 0], Extrapolation.CLAMP) : 1 }));
+  const comes = useAnimatedStyle(() => ({ opacity: travels ? interpolate(settle.value, [0.5, 0.85], [0, 1], Extrapolation.CLAMP) : 0 }));
   return (
     <Animated.View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 60 }, cover]}>
       <Pressable
@@ -178,13 +216,35 @@ export function Splash({ settles, onSettled, onDone, onChoose }: Props) {
         </Animated.View>
         {/* Never seen: it measures the word that stands before the flag in the line to ask on. */}
         <Txt aria-hidden onLayout={(e) => setWord(e.nativeEvent.layout.width)} style={[type(ASK.size, ASK.line, 400), styles.measure]}>Ask</Txt>
-        <Animated.View style={[styles.words, { top: hello }, words]}>
-          <Txt aria-hidden numberOfLines={1} style={greetingType(size, size + 6, ink)}>
-            Hello, America
-          </Txt>
-        </Animated.View>
+        {/* Never seen either: the greeting as one line, and its last word, which say where each word stands. */}
+        <Txt aria-hidden onLayout={(e) => measure('all', e.nativeEvent.layout.width)} style={[greetingType(size, line), styles.measure]}>Hello, America</Txt>
+        <Txt aria-hidden onLayout={(e) => measure('last', e.nativeEvent.layout.width)} style={[greetingType(size, line), styles.measure]}>America</Txt>
+        {wide.all && wide.last ? (
+          <Animated.View aria-hidden style={[StyleSheet.absoluteFill, styles.still, words]}>
+            <Animated.View style={[styles.word, { left: starts, top: hello }, first]}>
+              <Animated.View style={goes}>
+                <Txt numberOfLines={1} style={greetingType(size, line, soft)}>Hello,</Txt>
+              </Animated.View>
+              {theirs ? (
+                <Animated.View style={[styles.word, { left: 0, top: 0, width: width - 2 * GREETING.left }, comes]}>
+                  <Txt numberOfLines={1} style={greetingType(size, line, softThere)}>{theirs[0]}</Txt>
+                </Animated.View>
+              ) : null}
+            </Animated.View>
+            <Animated.View style={[styles.word, { left: names, top: hello }, second]}>
+              <Animated.View style={goes}>
+                <Txt numberOfLines={1} style={greetingType(size, line, ink)}>America</Txt>
+              </Animated.View>
+              {theirs ? (
+                <Animated.View style={[styles.word, { left: 0, top: 0, width: width - 2 * GREETING.left }, comes]}>
+                  <Txt numberOfLines={1} style={greetingType(size, line, ink)}>{theirs[1]}</Txt>
+                </Animated.View>
+              ) : null}
+            </Animated.View>
+          </Animated.View>
+        ) : null}
         <View style={{ flex: 1 }} />
-        <Animated.View style={[{ alignItems: 'center', paddingBottom: Math.max(insets.bottom, 14) + 8 }, words]}>
+        <Animated.View style={[{ alignItems: 'center', paddingBottom: Math.max(insets.bottom, 14) + 8 }, hint]}>
           <Txt style={type(13, 18, 500, settles ? ink : l.quiet)}>Hold to choose a person</Txt>
         </Animated.View>
       </Pressable>
@@ -196,5 +256,6 @@ const styles = StyleSheet.create({
   middle: { alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
   flag: { position: 'absolute', pointerEvents: 'none' },
   measure: { position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none' },
-  words: { position: 'absolute', left: 0, right: 0, alignItems: 'center', pointerEvents: 'none' },
+  still: { pointerEvents: 'none' },
+  word: { position: 'absolute' },
 });

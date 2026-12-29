@@ -15,7 +15,7 @@ import type { Sfx } from '../feel';
 import { useFrame, useShort } from '../frame';
 import { greetingType, headline, look, onPage } from '../look';
 import { useFeature, useWallet } from '../store';
-import { greetingSize, inks, type Hues } from '../sun';
+import { GREETING, greetingSize, inks, type Hues } from '../sun';
 import { C, type } from '../theme';
 import { Sky, skyAt, Veil } from './america/sky';
 import { FocusRegion } from './focus';
@@ -214,7 +214,7 @@ export function Screen({ title, nav, backSound, right, tabs, hero, replay = '', 
   const line = greetingSize(frame.width, short) + 6;
   // The first thing under the name follows it closely: they are read together.
   const gap = short ? 8 : 4;
-  const words = top + 26 + 6;
+  const words = top + GREETING.top;
   const greeting = sky ? inks([skyAt(sky, words / frame.height), skyAt(sky, (words + line) / frame.height)], l.night) : null;
   // Where the scrolling area is on the screen, for the strips of sky that content leaves behind.
   const [from, to] = [span[0] * frame.height, span[1] * frame.height];
@@ -281,8 +281,10 @@ export function Screen({ title, nav, backSound, right, tabs, hero, replay = '', 
             {hero ? (
               // The greeting, then who it is to: the first line a little softer than the name under it. It is the top
               // of the screen. There is no bar over it, and the button at the top right stands beside its first line.
-              <Rise key={replay} visible={followup}>
-                <View style={{ marginHorizontal: 20, marginTop: 6, marginBottom: gap }}>
+              // It does not come up with the rest: the opening's own words travel to this place and become these
+              // (splash.tsx), so they have to be standing here, still, when the opening clears from over them.
+              <View>
+                <View style={{ marginHorizontal: GREETING.left, marginTop: GREETING.top - 26, marginBottom: gap }}>
                   <Txt accessibilityRole="header" aria-level={1} style={styles.unseen}>{title}</Txt>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: line }}>
                     <Txt aria-hidden numberOfLines={1} style={[greetingType(line - 6, line), { flex: 1 }, greeting ? { color: greeting.soft } : null]}>{hero.lead}</Txt>
@@ -290,7 +292,7 @@ export function Screen({ title, nav, backSound, right, tabs, hero, replay = '', 
                   </View>
                   <Txt aria-hidden numberOfLines={1} style={[greetingType(line - 6, line), greeting ? { color: greeting.title } : null]}>{hero.name}</Txt>
                 </View>
-              </Rise>
+              </View>
             ) : inline || plain ? null : (
               <Rise visible={followup}>
                 <Txt accessibilityRole="header" aria-level={1} style={[narrow ? headline(30, 36, america) : headline(34, 40, america), { marginHorizontal: 20 }]}>

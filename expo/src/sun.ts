@@ -219,6 +219,13 @@ export function greeting(at: Date, first: string, met: Met): readonly [string, s
 const WIDEST = 8;
 
 /**
+ * Where Home's greeting starts: its left edge, and how far under the top of the screen's safe area its first line
+ * begins. Its second line is one line under that. The opening's words travel there (`splash.tsx`), so the screen
+ * and the opening both ask here.
+ */
+export const GREETING = { left: 20, top: 32 } as const;
+
+/**
  * The size of the greeting's type on a screen this wide. Its first line shares a row with the round button at the
  * top right, so the longest greeting has to end well short of that button, not just fit beside it: `clear` points
  * of open sky between the comma and the button. A shorter greeting leaves more. A short screen caps the size

@@ -134,6 +134,8 @@ function show(app, sender = null, focus = true) {
 /** Opens an app, with a link if there is one. The way back is offered to whoever opened it, until they are returned to. */
 function open(app, link, sender) {
   if (app === 'america' && link?.path === 'sign-in' && !installed) return offerClip(sender, () => { installed = true; open(app, link, sender); });
+  // America opened for any other reason is the app itself, so it is on this phone and nothing offers its clip after that.
+  if (app === 'america') installed = true;
   load(app, !!link);
   // The new app is placed off screen first, so it has somewhere to slide in from.
   void running[app].box.offsetWidth;

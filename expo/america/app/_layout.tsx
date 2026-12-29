@@ -8,6 +8,7 @@ import { onAppLink } from '../../src/apps/phone';
 import { FaceId } from '../../src/components/faceid';
 import { RefundTransfer } from '../../src/components/refund-transfer';
 import { Splash } from '../../src/components/splash';
+import { useGreeting } from '../../src/screens/greeting';
 import { Start } from '../../src/components/start';
 import { PERSONAS } from '../../src/data';
 import { Arrivals } from '../../src/notify/inbox';
@@ -44,8 +45,10 @@ function fronted(front: boolean) {
 /** What is over the app’s own screens: its splash, or a sign-in that another app asked for. */
 function Opening() {
   const { handoff, proof, surface } = useWallet();
+  const { lead, name } = useGreeting();
   const path = usePathname();
   const [opened, setOpened] = useState(resumingIncome || resumingErrand || opensOnLink);
+  const [met, setMet] = useState(!!proof);
   useEffect(() => onAppLink(openLink, fronted), []);
   useEffect(() => {
     const listener = AppState.addEventListener('change', (state) => fronted(state === 'active'));
@@ -77,10 +80,17 @@ function Opening() {
       </View>
     );
   }
+  // Someone who has just been verified is greeted when they reach Home: the opening plays once more, and this time
+  // its words become their name. Someone who opened the app already verified was greeted by the opening they saw.
+  if (!met && proof && surface === 'wallet' && path === '/') {
+    setMet(true);
+    if (opened) setOpened(false);
+  }
   if (opened) return null;
   return (
     <Splash
       settles={!!proof && surface === 'wallet' && path === '/'}
+      greeting={[lead, name]}
       onChoose={() => {
         setOpened(true);
         router.push('/personas');

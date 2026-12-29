@@ -11,7 +11,6 @@ import { Review } from '../../components/review';
 import { Vouch } from '../../components/vouch';
 import { answer } from '../../../src/ask/answers';
 import { useKnown } from '../../../src/ask/known';
-import { useSky } from '../../../src/components/america/sky';
 import { AskDock } from '../../../src/components/ask-dock';
 import { Notification } from '../../../src/components/banner';
 import { Screen } from '../../../src/components/screen';
@@ -24,13 +23,13 @@ import { openRecord } from '../../../src/records/directory';
 import { dateInReview } from '../../../src/records/routes';
 import { lockLine } from '../../../src/notify/inbox';
 import { interrupts, when } from '../../../src/notify/model';
-import { beginErrand, clearQuestions, dismissReturnAlert, dismissReviewAlert, RETURN_NOTICE, receiveQuestions, seeNotice, useFeature, usePersona, useReview, useWallet } from '../../../src/store';
+import { beginErrand, clearQuestions, dismissReturnAlert, dismissReviewAlert, RETURN_NOTICE, receiveQuestions, seeNotice, useFeature, useReview, useWallet } from '../../../src/store';
 import { look } from '../../../src/look';
-import { greeting } from '../../../src/sun';
 import { C, type } from '../../../src/theme';
 import { available, sampleMark, verificationStart } from '../../../src/verifier/channel';
 import { askFailure, readAsk, readPoster, Scanner, useExpiry } from '../../../src/verifier/code';
 import type { Request } from '../../../src/verifier/questions';
+import { useGreeting } from '../../../src/screens/greeting';
 import { usePlaying } from '../../../src/screens/playing';
 
 export default function America() {
@@ -89,10 +88,9 @@ function ReturnAlert() {
  * of every tab. Someone who has asked nothing yet has the greeting and the sky.
  */
 function Home() {
-  const { files, copies, log, scenario, incoming, returnFiled, order, approval, proof, back, chats } = useWallet();
+  const { files, copies, log, scenario, incoming, returnFiled, order, approval, chats } = useWallet();
   const known = useKnown();
   const [now] = useState(Date.now);
-  const person = usePersona();
   const mismatch = difference(files);
   const birthDate = copies.dmv?.fields['Date of birth'];
   const datesDiffer = birthDate && birthDate !== files.state?.fields['Date of birth'];
@@ -130,8 +128,7 @@ function Home() {
           : datesDiffer ? <Attention title="Dates differ" about="Your license and your passport show different birth dates." action="Fix" onPress={() => openRecord('dmv')} />
             : null;
   // The sky for the hour, and a greeting to go with it: Hello to someone new, Welcome back to someone returning.
-  const { at, sky } = useSky();
-  const [lead, name] = greeting(at, person.first, back ? 'back' : proof === 'preset' ? 'again' : 'first');
+  const { lead, name, sky } = useGreeting();
 
   if (!playing) return null;
   return (
@@ -142,7 +139,8 @@ function Home() {
       overlay={scanning ? <Scanner side="request" title="Scan a request" failure={askFailure} read={read} link={poster} cancel={() => setScanning(false)} /> : returnFiled?.alert ? <ReturnAlert key={playing} /> : <ReviewAlert key={playing} />}
       right={<ProfileButton onPress={() => router.push('/account')} />}
       hero={{ lead, name, sky }}
-      // The greeting and what is under it come up again when the opening sets its flag down.
+      // What is under the greeting comes up again when the opening sets its flag down. The greeting itself is the
+      // opening's own words, arrived.
       replay={playing}
       // Scanning a request is one round button beside the line to ask on, where the wallet has its +.
       dock={(
