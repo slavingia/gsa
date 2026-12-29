@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "VA stand-in",
+    "slug": "va-concept",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sahillavingia.vastandin",
+      "infoPlist": {
+        "CFBundleDisplayName": "VA stand-in"
+      }
+    },
+    "android": {
+      "package": "com.sahillavingia.vastandin",
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#003E73",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "va-concept",
+    "description": "A stand-in for the VA’s app, so the concept can show a veteran’s rating proved with consent. Not a VA product.",
+    "backgroundColor": "#1B2A4E",
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 96
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/gsa/prototype/va"
+    }
+  }
+}

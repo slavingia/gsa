@@ -29,6 +29,8 @@ export type Known = {
   asked: boolean;
   /** This phone can ask another person questions: the idea is on and two phones can reach each other here. */
   asks: boolean;
+  /** Property tax relief for someone between jobs is on: an idea behind a flag. */
+  betweenJobs?: boolean;
   /** The IRS app is on this phone to be asked. Where it is not, the wallet answers from the card it holds. */
   irsApp: boolean;
   /** What the IRS app said when it was last asked where the refund is, or that the person said no there. */
@@ -48,9 +50,11 @@ export type Step = {
   app?: 'irs';
   /** A question for another agency's app: this one opens it, the person agrees there, and the answer comes back here. */
   asks?: 'refund';
+  /** What an office asks for (src/verifier/need.ts). The checklist opens with it. */
+  need?: string;
 };
 
-export type Topic = 'request' | 'verify' | 'refund' | 'review' | 'benefits' | 'moved' | 'show' | 'messages' | 'forms' | 'records' | 'family' | 'delegate' | 'signin' | 'activity' | 'income' | 'cards';
+export type Topic = 'request' | 'jobs' | 'verify' | 'refund' | 'review' | 'benefits' | 'moved' | 'show' | 'messages' | 'forms' | 'records' | 'family' | 'delegate' | 'signin' | 'activity' | 'income' | 'cards';
 /** `from` is who an answer came from, when another agency's app gave it: its mark and a few words, shown over the answer. */
 export type Answer = { topic: Topic | null; text: string; steps: Step[]; from?: { mark: Emblem; text: string } };
 
@@ -75,6 +79,9 @@ const FORMS: Step = { title: 'Forms', sub: 'Filled in from your records. You sig
 const RECORDS: Step = { title: 'Your records', sub: 'See what agencies keep. Download your copy.', icon: 'folder', href: '/records' };
 const ACTIVITY: Step = { title: 'Activity', sub: 'What you shared and where you signed in.', icon: 'activity', tab: 'activity' };
 
+/** The question Utah's claim page hands over when someone asks what else may help. */
+export const BETWEEN_JOBS = 'What can help between jobs?';
+
 /** In the order they are suggested and, when two match a question equally, the order they win. */
 export const TOPICS: Entry[] = [
   {
@@ -85,6 +92,20 @@ export const TOPICS: Entry[] = [
     answer: (k) => k.asked
       ? { text: 'Someone is signing in on a computer and is waiting for this phone. A tap alone does nothing. You read the code off that screen first.', steps: [{ title: 'Answer the sign-in request', sub: 'It closes by itself in ten minutes.', icon: 'computer', href: '/approve' }] }
       : { text: 'Nothing is waiting for an answer. When a computer asks to sign in as you, the request shows up on Home.', steps: [ACTIVITY] },
+  },
+  {
+    topic: 'jobs',
+    ask: BETWEEN_JOBS,
+    words: ['between jobs', 'lost my job', 'laid off', 'unemploy*', 'out of work', 'property tax', 'mortgage', 'veteran* help'],
+    when: (k) => !!k.betweenJobs,
+    offer: (k) => !!k.betweenJobs,
+    answer: () => ({
+      text: 'If you own your home, your county may lower its property tax. Utah has relief for veterans with a VA rating of 10% or more, and for lower incomes with a disability or hardship. Your Utah ID says who you are. The VA and the IRS can answer the rest, and each asks you first.',
+      steps: [
+        { title: 'Property tax relief', sub: 'Your county decides. Two answers to collect.', icon: 'building', need: '1.8.1.d.24_10a10_3u44221' },
+        { title: 'Other benefits', sub: 'A few questions, every agency.', icon: 'folder', href: '/benefits' },
+      ],
+    }),
   },
   {
     topic: 'verify',

@@ -87,7 +87,7 @@ test('every askable fact proves Yes and No from the agency that signed it, and n
     }
   }
   const oneSided = FACTS.filter((f) => f.shape !== 'value' && seen.get(f.id)?.size !== 2).map((f) => f.id);
-  assert.deepEqual(oneSided, ['person', 'filed', 'ssdi', 'ssn-match', 'dependent', 'reserve', 'retired']);
+  assert.deepEqual(oneSided, ['person', 'filed', 'ssdi', 'ssn-match', 'dependent', 'reserve', 'retired', 'state-id']);
   assert.deepEqual(Object.keys(ana.attributes).map((k) => k.split('.')[0]).filter((a, i, list) => list.indexOf(a) === i), ['login', 'irs']);
   assert.equal(held(ana, veteran), undefined);
   assert.equal(held(rosa, q('active')), undefined);

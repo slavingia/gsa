@@ -182,7 +182,7 @@ export default function VerifySomeone() {
         ))}
         {full ? null : (
           <Row first={!count} minHeight={58} left={<View style={{ width: 32, alignItems: 'center' }}><Icon name="plus" size={20} color={C.blue} /></View>}
-            title={count ? 'Add another question' : 'Add a question'} sub={`${FACTS.length} facts from ${pickerOrder.length} agencies`} right={chevron} onPress={() => setView('add')} />
+            title={count ? 'Add another question' : 'Add a question'} sub={`${FACTS.filter((f) => pickerOrder.includes(f.agency)).length} facts from ${pickerOrder.length} agencies`} right={chevron} onPress={() => setView('add')} />
         )}
       </Sheet>
       <Note>{preset ? `${person.name} asks for “${preset.purpose}.” The purpose isn’t verified.` : `Asking as ${person.name}. Two lines and ${CAP} questions at most.`}</Note>

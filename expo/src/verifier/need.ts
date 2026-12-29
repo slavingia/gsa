@@ -13,6 +13,7 @@ const LETTER = { under: 'u', least: 'a', percent: 'p' } as const;
 function itemFor(need: Need): Item {
   const f = fact(need.fact);
   if (need.percent !== undefined) return { code: f.code, kind: 'percent', number: need.percent };
+  if (need.under !== undefined) return { code: f.code, kind: 'under', number: need.under };
   if (f.shape === 'threshold' && need.line !== undefined) {
     const line = f.lines[need.line];
     return { code: f.code, kind: line.under ? 'under' : 'least', number: line.limit };

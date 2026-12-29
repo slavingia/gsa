@@ -1,0 +1,46 @@
+// What the VA stand-in remembers while it is open: who America said this is. Its one record is the sample person's.
+import { useSyncExternalStore } from 'react';
+
+import { openApp, tellApp } from '../src/apps/phone';
+import { newAsking } from '../src/store';
+
+export type Session = { id: string; name: string; ended?: 'signout' | 'reported' | 'activity' };
+type State = { asking: string | null; session: Session | null };
+
+let state: State = { asking: null, session: null };
+const listeners = new Set<() => void>();
+const set = (next: Partial<State>) => {
+  state = { ...state, ...next };
+  listeners.forEach((l) => l());
+};
+const get = () => state;
+
+export const useVa = () => useSyncExternalStore((l) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}, get, get);
+
+export const signedInNow = () => !!state.session && !state.session.ended;
+
+/** Login with America: asks America who this is. The answer counts only if it carries the same state back. */
+export function loginWithAmerica() {
+  const asking = newAsking();
+  set({ asking });
+  openApp('america', 'sign-in', { from: 'va', state: asking });
+}
+
+export function signedIn(params: Record<string, string>) {
+  if (!state.asking || params.state !== state.asking) return;
+  set({ asking: null, ...(params.cancelled || !params.name ? {} : { session: { id: params.session, name: params.name } }) });
+}
+
+export function signOut() {
+  if (!state.session || state.session.ended) return;
+  set({ session: { ...state.session, ended: 'signout' } });
+  tellApp('america', 'signed-out', { session: state.session.id });
+}
+
+/** America ended this session: the person said it was not them, or ended it in Activity. */
+export function endedByAmerica(id: string, reason: string) {
+  if (state.session?.id === id && !state.session.ended) set({ session: { ...state.session, ended: reason === 'reported' ? 'reported' : 'activity' } });
+}

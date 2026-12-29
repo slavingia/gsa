@@ -49,4 +49,6 @@ export const ABOUT: Record<Flag, string> = {
   satellites: 'Now and then a line of satellites climbs across Home’s night sky, small, faint and slow. Off, the sky is only its colours',
   launch: 'At dusk a rocket goes up far away over Home’s line to ask on, a small light with a trail that fades. It has no name on it',
   shootingStars: 'Once in a while a shooting star falls across a corner of Home’s sky, in the dark of the night',
+  medicaidPassport: 'Prove who you are to a Medicaid application with a foreign passport’s chip. The state checks status and decides',
+  betweenJobs: 'An unemployment claim and help between jobs, answered with a Utah ID, a VA rating and an income limit for a county',
 };

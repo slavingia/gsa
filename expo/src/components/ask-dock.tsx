@@ -6,7 +6,7 @@
 // exactly where it is.
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { suggestions } from '../ask/answers';
 import { useKnown } from '../ask/known';
@@ -55,7 +55,7 @@ export function AskDock({ chips = true, trailing }: Props) {
   return (
     <View style={{ gap: 10 }}>
       {chips ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.pills} contentContainerStyle={styles.pillRow}>
           {suggestions(known).map(({ topic, ask: words }) => (
             <Tap key={topic} accessibilityRole="button" accessibilityLabel={words} onPress={() => ask(words)} sound="select" hap="select">
               <View style={[{ height: 38, paddingHorizontal: 15, borderRadius: 19, justifyContent: 'center' }, surface]}>
@@ -79,3 +79,10 @@ export function AskDock({ chips = true, trailing }: Props) {
     </View>
   );
 }
+
+// A row that scrolls cuts off whatever is drawn outside it, and the pills' shadow (LIFT) reaches 11 points above them
+// and 21 below. So the row is that much taller inside, and the same margin taken back keeps everything where it was.
+const styles = StyleSheet.create({
+  pills: { flexGrow: 0, marginTop: -11, marginBottom: -21 },
+  pillRow: { paddingHorizontal: 20, paddingTop: 11, paddingBottom: 21, gap: 8 },
+});

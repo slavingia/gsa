@@ -13,7 +13,7 @@ function valid(f: (typeof FACTS)[number]) {
 }
 
 export function factsTable() {
-  const rows = pickerOrder.flatMap((agency) => FACTS.filter((f) => f.agency === agency).map((f) => {
+  const rows = [...pickerOrder, 'utah' as const].flatMap((agency) => FACTS.filter((f) => f.agency === agency).map((f) => {
     const lines = f.shape === 'threshold' ? f.lines.map((line) => lineChip(f, line)).join(', ') : '—';
     const proof = f.shape === 'threshold' ? `${f.bits}-bit ${bits.threshold}` : bits[f.shape];
     return `| ${f.code} | ${AGENCIES[agency].name} | ${f.name} | ${shape[f.shape]} | ${lines} | ${proof} | ${valid(f)} | ${f.checks} |`;
@@ -24,7 +24,7 @@ export function factsTable() {
     '| ---: | --- | --- | --- | --- | --- | --- | --- |',
     ...rows,
     '',
-    `${FACTS.length} askable facts from ${pickerOrder.length} sample issuers. These can’t be asked yet, and the picker says why:`,
+    `${FACTS.length} facts from ${pickerOrder.length + 1} sample issuers. One person can ask another for all but Utah’s, which is shown only from the wallet. These can’t be asked yet, and the picker says why:`,
     '',
     '| Tier | Fact | Source | Why it waits, or who would check it |',
     '| --- | --- | --- | --- |',

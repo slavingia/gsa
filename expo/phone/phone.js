@@ -3,8 +3,10 @@
 // The apps' side of it is src/apps/phone.ts. One start puts a computer on the desk beside the phone: computer.js.
 import { Computer } from './computer.js';
 
-const NAMES = { america: 'America', irs: 'IRS' };
+const NAMES = { america: 'America', irs: 'IRS', va: 'VA', utah: 'Utah DWS' };
 const FLOWS = [
+  { title: 'File for unemployment in Utah', about: 'One look. Then VA and IRS answers.', apps: ['utah', 'america'], query: 'start=claim' },
+  { title: 'Apply for Medicaid', about: 'A passport and a look. No SSN needed.', apps: ['utah', 'america'], query: 'start=medicaid' },
   { title: 'Open America for the first time', about: 'A wallet ID or a passport, and you’re in.', apps: ['america'], query: 'start=america' },
   { title: 'Login with America at the IRS', about: 'The first time. America checks an ID.', apps: ['irs', 'america'], query: 'start=first' },
   { title: 'Sign in to the IRS again', about: 'Just a look at the phone.', apps: ['irs', 'america'], query: 'start=verified', front: 'irs' },
@@ -71,7 +73,7 @@ function desk(search) {
   }
   root.classList.remove('every');
   $('all').ariaPressed = 'false';
-  $('all').textContent = 'See both apps at once';
+  $('all').textContent = 'See every app at once';
   computer.begin(start.computer);
 }
 
@@ -208,14 +210,14 @@ addEventListener('message', ({ source, origin, data }) => {
 });
 
 function loadEvery() {
-  for (const app of ['america', 'irs']) load(app, false);
+  for (const app of Object.keys(NAMES)) load(app, false);
 }
 
 const flows = () => FLOWS.map(({ title, about, apps, query, front, link, home }) => make('button', { className: 'flow', type: 'button', onclick: () => begin(query, home ? null : front ?? named(new URLSearchParams(query).get('start')).app, link) },
   make('i', {}, ...apps.map(icon)), make('span', {}, make('b', { textContent: title }), make('small', { textContent: about }))));
 $('flows').append(...flows());
 $('widget').lastElementChild.append(...flows());
-for (const app of ['america', 'irs']) {
+for (const app of Object.keys(NAMES)) {
   const button = make('button', { type: 'button', onclick: () => open(app, null, null) }, icon(app), NAMES[app]);
   button.dataset.app = app;
   $('icons').append(button);
@@ -228,7 +230,7 @@ $('back').onclick = () => open(from, null, null);
 $('all').onclick = () => {
   const every = document.documentElement.classList.toggle('every');
   $('all').ariaPressed = String(every);
-  $('all').textContent = every ? 'Back to one phone' : 'See both apps at once';
+  $('all').textContent = every ? 'Back to one phone' : 'See every app at once';
   if (every) loadEvery();
   show(front ?? (every ? 'america' : null));
 };

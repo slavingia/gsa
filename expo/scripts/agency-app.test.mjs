@@ -53,7 +53,7 @@ test('America opens the IRS app by its scheme, and only an answer to that reques
   assert.equal(apps.agencyApp('ssa'), null);
   assert.equal(apps.ownAddress(), 'america-concept://checklist');
   store.chooseScenario('need');
-  assert.equal(store.useWallet().errand.need, '1.7.1.d.6_3p150_16');
+  assert.equal(store.useWallet().errand.need, '1.7.1.d.6_3p135_16');
 
   const ask = asking(apps);
   assert.equal(store.leaveForAgency(ask), true);

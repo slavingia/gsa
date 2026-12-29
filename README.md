@@ -1,10 +1,10 @@
 # America
 
-One app. **America** checks who you are, starting with an ID in your phone’s wallet or a passport, and signs you in to the IRS or any other government app with Face ID. That sign-in is called **Login with America**. The same app is where agencies reach you: messages, alerts, benefits, forms and records. A stand-in for the IRS’s app gives it someone to talk to.
+One app. **America** checks who you are, starting with an ID in your phone’s wallet or a passport, and signs you in to the IRS or any other government app with Face ID. That sign-in is called **Login with America**. The same app is where agencies reach you: messages, alerts, benefits, forms and records. Stand-ins for the IRS’s app, the VA’s app and Utah’s unemployment page give it someone to talk to.
 
-The prototype is a phone with both on it. Each is its own Expo app, they run at the same time, and they pass links to each other. See [Two apps](#two-apps).
+The prototype is a phone with all of them on it. Each is its own Expo app, they run at the same time, and they pass links to each other. See [Four apps](#four-apps).
 
-This is a personal concept by Sahil Lavingia. It is not an official Login.gov, IRS or GSA product, website or plan. All personal details, records and codes are samples. The codes in **Verify someone**, **Your proofs** and the sealed facts can be scanned. The rest cannot.
+This is a personal concept by Sahil Lavingia. It is not an official Login.gov, IRS, VA, State of Utah or GSA product, website or plan. All personal details, records and codes are samples. The codes in **Verify someone**, **Your proofs** and the sealed facts can be scanned. The rest cannot.
 
 - [Read the write-up](https://slavingia.github.io/gsa/)
 - [Open the prototype](https://slavingia.github.io/gsa/prototype/)
@@ -55,7 +55,7 @@ With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/wa
 ## What is here
 
 - `index.html` and `assets/` are the write-up. The [Public Sans license](assets/fonts/LICENSE.txt) and [Source Sans 3 license](expo/assets/fonts/OFL.txt) are included.
-- `expo/america/` and `expo/irs/` are the two apps: America, and a stand-in for the IRS’s app. `expo/src/` is what they share, and `expo/phone/` is the page that runs them on one phone.
+- `expo/america/` is America. `expo/irs/`, `expo/va/` and `expo/utah/` are stand-ins for the IRS’s app, the VA’s app and Utah’s unemployment page. `expo/src/` is what they share, and `expo/phone/` is the page that runs them on one phone.
 - `prototype/` is their web build, committed so GitHub Pages can serve it.
 - `notify/` is a notification service agencies could share, with [its design](docs/notifications/README.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
 - `delegate/` is one service for letting someone act for you at any agency, with each agency’s own form as a template: [its design](docs/delegation/README.md), [a representative’s side](examples/representative/), [an agency’s desk](examples/agency-record/) and [the agency’s own app with a banner on top](examples/agency-site/). [It runs in a browser with nothing behind it](https://slavingia.github.io/gsa/delegate/), and `node delegate/server.mjs` runs the same pages against a service.
@@ -66,21 +66,33 @@ With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/wa
 
 ## Running the prototype
 
-### Two apps
+### Four apps
 
 ```
 cd expo
 npm install
-npm run export:web                                        # builds both into prototype/
+npm run export:web                                        # builds all four into prototype/
 python3 -m http.server 8000 --directory ../prototype      # the phone, at http://127.0.0.1:8000/
 ```
 
-`npm run export:web america` rebuilds one app. To work on one by itself, run `npm run start:america` or `start:irs`.
+`npm run export:web america` rebuilds one app. To work on one by itself, run `npm run start:america`, `start:irs`, `start:va` or `start:utah`.
 
 | App | What it does | Folder |
 | --- | --- | --- |
 | America | Checks an ID, signs you in to other apps, holds your IDs and shows them to a person. Also messages, benefits, forms and requests, records, family, refunds and proofs | `expo/america/` |
 | IRS | A stand-in that signs in with Login with America, answers America and sends to it | `expo/irs/` |
+| VA | A stand-in that signs in with Login with America, shows a rating and answers America | `expo/va/` |
+| Utah DWS | A stand-in for Utah’s Workforce Services: an unemployment claim, and a Medicaid application | `expo/utah/` |
+
+#### An unemployment claim, then the VA and the IRS
+
+[`?start=claim`](https://slavingia.github.io/gsa/prototype/?start=claim) is one story across all four. Utah pays no new or reopened claim until the person’s identity is verified at Login.gov, [even if they already have an account there](https://jobs.utah.gov/ui/FAQ.html). Here Jordan already holds a Utah digital identity. One look shows it to the claim, and Utah’s page checks Utah’s own signature. It gets a name and that proof, and no photo, selfie or Social Security number. [`?start=claim-first`](https://slavingia.github.io/gsa/prototype/?start=claim-first) is the same claim for someone new to America.
+
+Then America is asked what can help between jobs. Utah property tax relief is [a real program that counties run](https://files.tax.utah.gov/tax/forms/pubs/pub-36.pdf), and it wants three things here: a Utah identity, a VA rating of 10% or more, and 2025 income under $44,221. The county also checks who owns and lives in the home and counts everyone’s income there, which this does not show. America opens the VA’s app and the IRS’s app, each asks before it answers, and one code proves all three about one person. The county sees three yeses, and neither the rating nor the income. The proofs are real and checked in the page. The cryptography is unaudited demonstration code, everything else is acted, and it has run only in a browser. Nobody at Utah, the VA or the IRS has reviewed or agreed to any of it. It is behind the `betweenJobs` flag.
+
+#### A Medicaid application with a passport
+
+[`?start=medicaid`](https://slavingia.github.io/gsa/prototype/?start=medicaid) is an application from someone with a foreign passport and no Social Security number. America reads the passport’s chip, matches a face, and asks before it shares a name, a birth date and the passport number. Utah asks USCIS about status and decides. America never holds a status. It does not change who qualifies. The chip in the browser is a sample, the USCIS check is acted, and nobody at Utah, USCIS or GSA has agreed to it. It is behind the `medicaidPassport` flag.
 
 America has four tabs: Home, Wallet, Benefits and Inbox. Home is a greeting, the one thing that needs you, your chats and a line to ask anything. Answers come from a short list on the phone (`expo/src/ask/answers.ts`), and no model is behind it. One answer is not America’s to give: asked where a refund is, it says it cannot see into an IRS account and offers to ask the IRS. The phone switches to the IRS stand-in, which names what America would get and asks you to allow it with a look, and the answer comes back to the chat. A no shares nothing. It is the shape of an OAuth consent between two apps on one phone, acted in a browser, and the IRS has not been asked about it. Forms and Records have no tab and open from an answer. Activity, notifications and settings are behind the person button on Home. Home’s sky follows the sun, worked out from the phone’s clock and time zone alone, and the app is dark from sunset to sunrise. Behind flags, a few faint things cross that sky once the sun is down. At dusk a rocket goes up far away, a small light with a trail that fades ([`?start=sky&hour=dusk`](https://slavingia.github.io/gsa/prototype/?start=sky&hour=dusk)). After dark a line of satellites climbs across now and then, and once in a while a shooting star falls ([`?start=sky&hour=22`](https://slavingia.github.io/gsa/prototype/?start=sky&hour=22)). Nothing in that sky carries a name or a mark. Pages that stand in for someone else’s (an agency’s app, Utah’s website, an office’s desk) keep their own daylight at night, as the IRS stand-in does. `?hour=22` in the address shows any hour.
 
@@ -111,10 +123,13 @@ cd expo/america && npx expo run:android
 
 ### Choose a person
 
-Opened plain, the prototype shows the phone’s home screen: two apps and six things to try. To choose a sample person and where they start, press the person button at the top of Home, then **Choose a person**, or hold the screen an app opens with. Each choice starts every app fresh and opens the right one. A link can open one directly with `?start=` and its id, on the directory ending in `/prototype/`. Refreshing an inner route on a static host may give a 404.
+Opened plain, the prototype shows the phone’s home screen: four apps and seven things to try. To choose a sample person and where they start, press the person button at the top of Home, then **Choose a person**, or hold the screen an app opens with. Each choice starts every app fresh and opens the right one. A link can open one directly with `?start=` and its id, on the directory ending in `/prototype/`. Refreshing an inner route on a static host may give a 404.
 
 | Person | Start | `?start=` | Lands on |
 | --- | --- | --- | --- |
+| Jordan Rivera | Unemployment claim | [`claim`](https://slavingia.github.io/gsa/prototype/?start=claim) | Utah’s My Unemployment, with a claim waiting on an identity check |
+| Jordan Rivera | Unemployment claim, new to America | [`claim-first`](https://slavingia.github.io/gsa/prototype/?start=claim-first) | The same page, not verified, with a Utah digital identity in the phone’s wallet |
+| Ana Lima | Medicaid application, passport only | [`medicaid`](https://slavingia.github.io/gsa/prototype/?start=medicaid) | Utah’s Medicaid application, not verified, with a Brazilian passport and no Social Security number |
 | Jordan Rivera | First IRS sign-in | [`first`](https://slavingia.github.io/gsa/prototype/?start=first) (the default; `utah` still works) | IRS sign-in, not verified, with a Utah digital identity in the phone’s wallet |
 | Jordan Rivera | Trump Account claimed | [`trump`](https://slavingia.github.io/gsa/prototype/?start=trump) | A stand-in for Treasury’s Trump Accounts app, not verified, with Mia’s account already claimed there. It sits in America. **Add to Login.gov** opens Login, which verifies Jordan on the ID check that app already ran. |
 | Jordan Rivera | Already verified | [`verified`](https://slavingia.github.io/gsa/prototype/?start=verified) | Login: Your IDs |
@@ -173,6 +188,8 @@ Some of these ideas are behind a flag, so the apps stay simple until you ask for
 | `verifySomeone` | Ask and answer yes-or-no questions | `ask`, `ask-senior`, `ask-property`, `ask-phone`, `answer`, `answer-no`, `rosa-verified` |
 | `yourProofs` | Collect proofs, and read an office’s poster | `ready`, `need`, `need-jordan`, `need-casey`, `desk`, `rosa-verified` |
 | `sealedFacts` | Prove a limit without sharing the figure | `sealed`, `sealed-over`, `sealed-va`, `sealed-medicare`, `sealed-utah`, `sealed-ssa`, `checker` |
+| `medicaidPassport` | Apply for Medicaid with a passport chip and no Social Security number | `medicaid` |
+| `betweenJobs` | Use a Utah identity for an unemployment claim, then prove a VA rating and an income limit to a county | `claim`, `claim-first` |
 | `returnAlert` | Say whether a tax return filed in your name is yours, before the IRS acts on it. The preparer’s request stops asking for an IP PIN | `return`, `return-stolen` |
 | `americaFont` | America’s titles and figures in a serif like America.gov’s. Off, America prints in the phone’s own font | `serif` |
 | `satellites` | Now and then a line of satellites climbs across Home’s night sky, small, faint and slow. Nothing moves with Reduce Motion on | `sky` |

@@ -147,7 +147,7 @@ Checked December 19, 2026, by reading the pages linked here. The catalog of fact
 
 **Invented or assumed**
 
-- Harlow County energy help is an invented program, so that one code needs two agencies.
+- The program is real. The [Medicare Savings Program](https://www.medicare.gov/basics/costs/help/medicare-savings-programs) is run by states, and its Qualifying Individual part pays the Part B premium. Its limit is [135% of the poverty guideline plus $20 a month](https://secure.ssa.gov/poms.NSF/LNX/0600815023), with resource limits some states have dropped. The prototype proves last year’s adjusted gross income under 135% and retirement benefits. It does not check Medicare enrollment, resources or this month’s income. The county office on the poster is a sample.
 - That the IRS, VA or SSA has an app that would answer another app, sign facts. The IRS, VA and SSA screens are stand-ins.
 - That an office would print such a code. The link is not signed because no registry of office keys exists.
 
@@ -225,6 +225,41 @@ Checked December 24, 2026 through search results only. irs.gov, taxpayeradvocate
 
 - **VA Form 10-10EZ**, [Application for Health Benefits](https://www.va.gov/find-forms/about-form-10-10ez/), is a real form. The prototype shows a few of its fields. Which office could fill in which field, and VA answering in America, are assumptions.
 - **Assumed.** An app called America does not exist here outside this concept, and nobody at GSA was asked. That the IRS would answer America, send it notices, or let a person choose a refund account there is a proposal. Login passing America a verified name, birth date and identifier follows what Login.gov can already share with an agency’s service.
+
+## An unemployment claim, then the VA and the IRS
+
+Read December 29, 2026.
+
+- Utah’s [unemployment FAQ](https://jobs.utah.gov/ui/FAQ.html) says identity is verified through Login.gov, from the To Do List in My Unemployment, for a new or reopened claim, even for someone who already has a Login.gov account, and that benefits cannot be paid until it is done. It does not say a weekly claim needs it. The page gives no counts or costs, and we looked for none to print.
+- [What filing needs](https://jobs.utah.gov/ui/home/initialclaims) and the [claimant guide](https://jobs.utah.gov/ui/jobseeker/ClaimantGuide.pdf) give the other two lines on the To Do list: register for work within 10 working days, and file each week.
+- [Utah Code 63A-20](https://le.utah.gov/xcode/Title63A/Chapter20/C63A-20_2026050620260506.pdf) sets up the State-Endorsed Digital Identity: it is voluntary, shows only what is needed, and the state may not track where it is presented. In this story the state is the one asking, so it does learn of that one use, and the screen says so.
+- [Utah Publication 36](https://files.tax.utah.gov/tax/forms/pubs/pub-36.pdf) and [Utah Code 59-2a](https://le.utah.gov/xcode/Title59/Chapter2A/C59-2a_2026010120250507.pdf) have the property tax relief: an exemption for a veteran with a disability rated 10% or more, and a low-income abatement for 2025 household income less than $44,221, for someone old enough or with a disability or extreme hardship. The county decides, generally on applications by September 1.
+- [Salt Lake County’s veteran exemption](https://www.saltlakecounty.gov/treasurer/tax-relief/veteran/) is a real county benefit that asks for a letter showing a VA rating. It is why a county asks for one here.
+- The VA stand-in’s flat blue icon and navy header follow [the VA app’s App Store page](https://apps.apple.com/us/app/va-health-and-benefits/id1559609596). The letters are set in Source Sans Bold and are not the VA’s lettering, and no screen of theirs is copied. The seal is the one listed below. Utah’s icon is the DWS site icon listed below.
+
+### What is invented or assumed
+
+- That Utah would take its own digital identity for a claim, or take it through America. No credential had been issued when this was written and no format is chosen. The proof here is this prototype’s own.
+- That a county would accept such a code, or take both kinds of relief from one. The income shown is one return’s adjusted gross income, not the household income Utah counts.
+- That the VA or the IRS would answer America, or sign facts this way. The rating and the income are the sample person’s.
+- Whether the state has revoked an identity is not checked.
+- Nobody at Utah, the VA, the IRS or GSA has reviewed or agreed to any of this.
+
+## A Medicaid application with a passport
+
+Read December 29, 2026.
+
+- [DHS’s SAVE notice, October 31, 2025](https://www.govinfo.gov/content/pkg/FR-2025-10-31/html/2025-19735.htm): a search takes a name, a birth date and one number, and an unexpired foreign passport number is one of them.
+- [NIST SP 800-63A-4](https://pages.nist.gov/800-63-4/sp800-63a/evidence) lists international e-passports as superior evidence.
+- Utah takes applications [online, at an office, by mail and by fax](https://medicaid.utah.gov/apply), and its [emergency Medicaid](https://medicaid.utah.gov/emergency-medicaid) needs neither citizenship nor a Social Security number.
+- [CMS on the limits from October 1, 2026](https://www.cms.gov/newsroom/press-releases/cms-issues-guidance-implement-new-limits-federal-medicaid-chip-funding-certain-noncitizens): federal funding covers fewer groups, and emergency care is unchanged.
+
+### What is invented or assumed
+
+- That Utah would take an identity this way, and the application page itself. The Workforce Services mark is the one listed below.
+- Ana, the passport and the I-94 number are samples. Her other sample records are in New York and New Jersey, and this start does not explain a move.
+- The USCIS check on the Utah page is acted and never finishes. No status is shown or stored.
+- Nobody at Utah, USCIS, CMS or GSA has reviewed or agreed to any of this.
 
 ## A sign-in on a computer, approved on the phone
 

@@ -41,9 +41,10 @@ export default function Checklist() {
   const agencies = agenciesOf(routes);
   const standing = stand(program, records, facts);
   const todo = standing.state === 'missing' ? agencies.filter((a) => standing.agencies.includes(a)) : [];
-  const asked = agencies.filter((a) => a !== 'login');
+  // What America or the phone's wallet already holds is not asked of an agency.
+  const asked = agencies.filter((a) => a !== 'login' && a !== 'utah');
   const done = asked.filter((a) => facts.includes(a)).length;
-  const next = todo[0];
+  const next = todo.find((a) => a !== 'utah');
   const empty = asked.find((a) => facts.includes(a) && !routes.flat().some((item) => itemFact(item).agency === a && records?.attributes[attributeKey(itemFact(item))]));
   const open = (agency: AgencyId) => {
     if (!records) return;
@@ -51,8 +52,8 @@ export default function Checklist() {
     if (agencyApp(agency) && leaveForAgency(newAsk(agency, records.subject, wanted, ownAddress()))) return;
     const ask = newAsk(agency, records.subject, wanted);
     askAgency(ask);
-    // The IRS has an app on this phone. It opens with the request, and its signed answer comes back the same way.
-    if (agency === 'irs' && inPhone) return openApp('irs', 'share', { ask: b64u(askBytes(ask)) });
+    // The IRS and the VA have apps on this phone. One opens with the request, and its signed answer comes back the same way.
+    if ((agency === 'irs' || agency === 'va') && inPhone) return openApp(agency, 'share', { ask: b64u(askBytes(ask)) });
     router.push('/agency');
   };
   const ready = standing.state === 'met';
@@ -67,7 +68,7 @@ export default function Checklist() {
     <Screen title={program.name} nav="close" mark={sampleMark} lead={lead} actions={action}>
       <Sheet mt={short ? 8 : 16} style={{ padding: 16, gap: 2 }}>
         <Txt style={type(16, 22, 600)}>{`${OFFICES[need.office]} asks for this`}</Txt>
-        <Txt style={type(13.5, 19, 500, C.ink2)}>{need.source === 'w' ? 'From a website link · Not signed' : 'From a printed code · Not signed'}</Txt>
+        <Txt style={type(13.5, 19, 500, C.ink2)}>{errand?.asked ? 'Found by America · The office decides' : need.source === 'w' ? 'From a website link · Not signed' : 'From a printed code · Not signed'}</Txt>
       </Sheet>
       <Heading>{asked.length ? `${done} of ${asked.length} agencies answered` : 'Nothing to collect'}</Heading>
       <Sheet>
@@ -77,10 +78,10 @@ export default function Checklist() {
           const held = facts.includes(agency);
           const found = held && records && items.some((item) => records.attributes[attributeKey(itemFact(item))]);
           const state = held ? (found ? 'Have it' : 'No record') : agency === next ? 'Open app' : 'Not needed yet';
-          const sub = items.map(itemLabel).join(' · ');
+          const sub = agency === 'utah' && held ? 'From your phone’s wallet' : items.map(itemLabel).join(' · ');
           return (
-            <Row key={agency} first={i === 0} minHeight={64} left={<AgencyMark agency={agency} size={36} />} title={a.full} sub={sub}
-              label={`${a.full}. ${sub}. ${state}`}
+            <Row key={agency} first={i === 0} minHeight={64} left={<AgencyMark agency={agency} size={36} />} title={agency === 'utah' ? a.title : a.full} sub={sub}
+              label={`${agency === 'utah' ? a.title : a.full}. ${sub}. ${state}`}
               right={held ? <Status color={found ? undefined : C.ink2}>{state}</Status> : agency === next ? <Status color={C.blue}>{state}</Status> : <Status color={C.ink2}>{ready ? 'Not needed' : 'Later'}</Status>}
               onPress={!held && agency === next ? () => open(agency) : undefined} />
           );

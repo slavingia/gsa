@@ -43,7 +43,8 @@ export function familyFields(children: Child[]): Record<string, string> {
   return children.length ? { 'Parent of': listNames(children.map((c) => c.name)) } : {};
 }
 
-export function sampleFiles(person: Persona): Files {
+/** `between` is the year Jordan lost a job part way through, in the unemployment starts. */
+export function sampleFiles(person: Persona, between = false): Files {
   const { name, identity, born, children } = person;
   const jordan = person.id === 'jordan';
   const rosa = person.id === 'rosa';
@@ -57,7 +58,7 @@ export function sampleFiles(person: Persona): Files {
       note: 'Your Social Security number stays off this copy.',
       csv: 'Earnings',
       updated: 'Dec 2, 2026',
-      fields: { Name: name, '2025 earnings': jordan ? '$74,820' : rosa ? '$9,460' : '$46,250', '2024 earnings': jordan ? '$69,560' : rosa ? '$11,020' : '$42,180', '2023 earnings': jordan ? '$61,300' : rosa ? '$18,750' : '$38,460', ...familyFields(children) },
+      fields: { Name: name, '2025 earnings': jordan ? (between ? '$41,310' : '$74,820') : rosa ? '$9,460' : '$46,250', '2024 earnings': jordan ? '$69,560' : rosa ? '$11,020' : '$42,180', '2023 earnings': jordan ? '$61,300' : rosa ? '$18,750' : '$38,460', ...familyFields(children) },
     },
     irs: {
       agency: 'Internal Revenue Service', short: 'IRS', title: 'Income and account',
@@ -67,7 +68,7 @@ export function sampleFiles(person: Persona): Files {
       highlight: 'Adjusted gross income',
       csv: 'Income',
       updated: 'Nov 24, 2026',
-      fields: { Name: prior, 'Mailing address': jordan ? idAddress : currentAddress, 'Tax year': '2025', 'W-2 wages': jordan ? '$74,820' : rosa ? '$9,460' : '$46,250', 'Adjusted gross income': jordan ? '$72,410' : rosa ? '$19,840' : '$45,050' },
+      fields: { Name: prior, 'Mailing address': jordan ? idAddress : currentAddress, 'Tax year': '2025', 'W-2 wages': jordan ? (between ? '$41,310' : '$74,820') : rosa ? '$9,460' : '$46,250', 'Adjusted gross income': jordan ? (between ? '$38,900' : '$72,410') : rosa ? '$19,840' : '$45,050' },
     },
     labor: {
       agency: 'Department of Labor', short: 'Labor', title: 'Work injury decision',

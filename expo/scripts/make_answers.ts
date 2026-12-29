@@ -7,7 +7,7 @@ import { attributeBits, attributeKey, FACTS, type AgencyId } from '../src/verifi
 import { F } from '../src/verifier/pedersen';
 import { keygen as transportKeys } from '../src/verifier/signature';
 
-const agencies: AgencyId[] = ['login', 'irs', 'va', 'ssa', 'dod'];
+const agencies: AgencyId[] = ['login', 'irs', 'va', 'ssa', 'dod', 'utah'];
 const keys = Object.fromEntries(agencies.map((agency) => [agency, { bbs: issuerKeys(), transport: transportKeys() }]));
 const write = (path: string, data: unknown) => writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
 
@@ -32,12 +32,14 @@ const jordan = (agi: number): Sheet => ({
   va: { veteran: 1, honorable: 1, rating: 30, 'post-911': 1, 'va-health': 1, survivor: 0 },
   ssa: { ...no, payee: 1 },
   dod: civilian,
+  utah: { 'state-id': 1 },
 });
 
 write('src/verifier/samples/agency-keys.json', Object.fromEntries(agencies.map((a) => [a, { bbs: b64u(F.toBytes(keys[a].bbs.secret)), transport: b64u(F.toBytes(keys[a].transport.secret)) }])));
 write('src/verifier/issuers.json', Object.fromEntries(agencies.map((a) => [a, { bbs: b64u(keys[a].bbs.publicKey), transport: b64u(keys[a].transport.publicKey) }])));
 sheet('jordan', jordan(72410));
 sheet('jordan-at-limit', jordan(80000));
+sheet('jordan-between', jordan(38900));
 sheet('casey', {
   login: { age: 30, person: 1 },
   irs: { agi: 45050, filed: 1, household: 2, 'no-balance': 1 },

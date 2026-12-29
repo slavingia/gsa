@@ -1,6 +1,20 @@
 {
  "starts": [
   {
+   "id": "claim",
+   "app": "utah",
+   "person": "jordan",
+   "verified": true,
+   "title": "Unemployment claim, already verified"
+  },
+  {
+   "id": "claim-first",
+   "app": "utah",
+   "person": "jordan",
+   "verified": false,
+   "title": "Unemployment claim, new to America"
+  },
+  {
    "id": "first",
    "app": "irs",
    "person": "jordan",
@@ -335,6 +349,13 @@
    "person": "casey",
    "verified": true,
    "title": "At the pool’s desk"
+  },
+  {
+   "id": "medicaid",
+   "app": "utah",
+   "person": "ana",
+   "verified": false,
+   "title": "Medicaid with a foreign passport"
   },
   {
    "id": "ana",

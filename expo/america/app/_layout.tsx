@@ -112,6 +112,7 @@ function Routes() {
   const returnAlert = useFeature('returnAlert');
   const federal = useFeature('federalCards');
   const elsewhere = useFeature('computerSignIn');
+  const applying = useFeature('medicaidPassport');
   useClearShowing();
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: look().page } }}>
@@ -202,6 +203,9 @@ function Routes() {
           <Stack.Screen name="renewal-declined" options={{ title: 'Nothing was shared', animation: result }} />
           <Stack.Screen name="medicaid" options={{ title: 'Utah Medicaid' }} />
           <Stack.Screen name="snap" options={{ title: 'SNAP review', animation: sheet }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!!(proof && applying)}>
+          <Stack.Screen name="medicaid-share" options={{ title: 'Share with Utah Medicaid', animation: sheet }} />
         </Stack.Protected>
         <Stack.Protected guard={!!(proof && asking)}>
           <Stack.Screen name="verify-someone" options={{ title: 'Verify someone', animation: sheet }} />

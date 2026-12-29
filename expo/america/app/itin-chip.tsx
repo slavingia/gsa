@@ -8,7 +8,8 @@ import { Button } from '../../src/components/glass';
 import { Screen } from '../../src/components/screen';
 import { Note } from '../../src/components/ui';
 import { feel } from '../../src/feel';
-import { usePersona } from '../../src/store';
+import { returnToApp } from '../../src/navigation';
+import { usePersona, useSender } from '../../src/store';
 
 /**
  * The step that needs an app. A passport's chip holds the photo page and a signature from the country that
@@ -21,6 +22,8 @@ import { usePersona } from '../../src/store';
  */
 export default function ItinChip() {
   const person = usePersona();
+  // A Medicaid application needs the passport and the face. The IRS has no part in it.
+  const medicaid = useSender() === 'medicaid';
   const country = person.itin?.country ?? 'Issuing country';
   const [read, setRead] = useState<SampleRead | 'failed' | null>(null);
   useEffect(() => {
@@ -52,7 +55,7 @@ export default function ItinChip() {
       title="Read your passport"
       nav="close"
       lead={done ? 'A signed chip cannot be edited or copied.' : 'A real phone reads the chip in the passport.'}
-      actions={<Button primary label={done && genuine ? 'Check with the IRS' : 'Reading the chip'} busy={!done || !genuine} onPress={() => router.replace('/itin-check')} sound="send" />}>
+      actions={<Button primary label={done && genuine ? (medicaid ? 'Continue' : 'Check with the IRS') : 'Reading the chip'} busy={!done || !genuine} onPress={() => (medicaid ? returnToApp('passport') : router.replace('/itin-check'))} sound="send" />}>
       <View style={{ marginTop: 18 }}>
         <Answers sources={sources} step={read === null ? 0 : step} />
       </View>
