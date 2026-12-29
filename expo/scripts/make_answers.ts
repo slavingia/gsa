@@ -38,7 +38,7 @@ const jordan = (agi: number): Sheet => ({
 write('src/verifier/samples/agency-keys.json', Object.fromEntries(agencies.map((a) => [a, { bbs: b64u(F.toBytes(keys[a].bbs.secret)), transport: b64u(F.toBytes(keys[a].transport.secret)) }])));
 write('src/verifier/issuers.json', Object.fromEntries(agencies.map((a) => [a, { bbs: b64u(keys[a].bbs.publicKey), transport: b64u(keys[a].transport.publicKey) }])));
 sheet('jordan', jordan(72410));
-sheet('jordan-at-limit', jordan(80000));
+sheet('jordan-at-limit', jordan(44221));
 sheet('jordan-between', jordan(38900));
 sheet('casey', {
   login: { age: 30, person: 1 },

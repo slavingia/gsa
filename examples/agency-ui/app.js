@@ -49,7 +49,7 @@ async function finish() {
     headline.textContent = title;
     summary.textContent = text;
   };
-  if (query.get('error') === 'access_denied') return stop('No permit reserved', 'You chose not to share your details, so nothing was sent to this office. You can start again whenever you like.');
+  if (query.get('error') === 'access_denied') return stop('No permit reserved', 'You chose not to share your details, so nothing was sent to the park. You can start again whenever you like.');
   if (query.get('error')) return stop('Sign-in did not finish', `Login with America answered: ${query.get('error')}.`);
   if (!pending || query.get('state') !== pending.state) return stop('Sign-in did not finish', 'This return does not match a sign-in started in this browser, so it was ignored.');
 
@@ -68,14 +68,14 @@ async function finish() {
   const signed = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, unb64url(signature), new TextEncoder().encode(`${header}.${payload}`));
   const claims = JSON.parse(new TextDecoder().decode(unb64url(payload)));
   const good = signed && claims.aud === CLIENT_ID && claims.nonce === pending.nonce && claims.exp * 1000 > Date.now();
-  if (!good) return stop('Sign-in did not finish', 'The answer from Login with America did not pass this office’s checks, so it was thrown away.');
+  if (!good) return stop('Sign-in did not finish', 'The answer from Login with America did not pass the park’s checks, so it was thrown away.');
 
   history.replaceState(null, '', 'callback.html');
   const name = claims.given_name ? `${claims.given_name} ${claims.family_name}` : null;
-  stop(name ? `Permit reserved for ${name}` : 'Permit reserved', 'Sample permit: Cedar Mesa loop, two nights. This is everything Login with America told this office:');
+  stop(name ? `Permit reserved for ${name}` : 'Permit reserved', 'Sample permit: The Needles, backpacking, two nights. This is everything Login with America told the park:');
   const list = document.getElementById('claims');
   list.hidden = false;
-  const rows = [['Email address', claims.email], ['Name', name], ['Date of birth', claims.birthdate], ['Identity', claims.acr === 'verified' ? 'Verified by Login with America' : 'Signed in, not verified'], ['Your ID at this office', claims.sub]];
+  const rows = [['Email address', claims.email], ['Name', name], ['Date of birth', claims.birthdate], ['Identity', claims.acr === 'verified' ? 'Verified by Login with America' : 'Signed in, not verified'], ['Your ID at this park', claims.sub]];
   for (const [label, value] of rows.filter(([, v]) => v)) {
     const item = document.createElement('li');
     item.textContent = value;
@@ -86,7 +86,7 @@ async function finish() {
   }
   const checks = document.getElementById('checks');
   checks.hidden = false;
-  checks.textContent = 'Checked here: the signature against Login with America’s published key, that the answer was meant for this office, and that it belongs to the sign-in this browser started.';
+  checks.textContent = 'Checked here: the signature against Login with America’s published key, that the answer was meant for this park, and that it belongs to the sign-in this browser started.';
 }
 
 if (document.getElementById('continue')) {

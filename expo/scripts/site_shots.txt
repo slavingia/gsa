@@ -57,8 +57,8 @@ start=renewal; America now Utah DWS; w2800; Decline; w1500; >review-declined
 start=renewal; America now Utah DWS; w2800; Renew another way; w1500; >review-ways
 
 # Proof of income: a signed answer, then a sealed one. The last line needs the sign-in service.
-start=casey-home; tab:Benefits; w900; Proof of income; w1500; >income-request; Open IRS app; w2500; >income-irs; Send with Face ID; w4500; >income-card; Show to Juniper Pool; w1500; See what they see; w1500; >income-reader
-start=sealed; >sealed-offer; Add to America; w5000; Answer a question; w900; Use the pool’s question; w900; Answer with a code; w1500; >sealed-code; See what they see; w1500; >sealed-desk-yes
+start=income; >income-request; Open IRS app; w2500; >income-irs; Send with Face ID; w4500; >income-card; Show to the center; w1500; See what they see; w1500; >income-reader
+start=sealed; >sealed-offer; Add to America; w5000; Answer a question; w900; Use the center’s question; w900; Answer with a code; w1500; >sealed-code; See what they see; w1500; >sealed-desk-yes
 start=sealed-va; >sealed-va-offer; Add to America; w5000; Answer a question; w900; Use a listed question; w900; Answer with a code; w1500; See what they see; w1500; >sealed-va-desk
 start=sealed-utah; Add to America; w5000; Answer a question; w900; Use a listed question; w900; >sealed-utah-question
 start=checker&seal=http://127.0.0.1:4180; Ask something else; w900; >sealed-desk-choose
@@ -98,8 +98,8 @@ start=home; Profile; w900; Read a license barcode; w1500; Read the sample barcod
 start=piv; w5000; >piv-read; Enter the card’s PIN; w1200; >piv-pin; Fill in the invented PIN; w500; Unlock the card; w4500; tab:Wallet; w900; Federal employee, Department; w1200; =Name; w600; Show a code; w1500; See what they see; w1500; >piv-check-name
 start=piv-revoked; >piv-withdrawn
 
-# The sign-in API, with the invented agency's own pages. Needs the sign-in service.
-http://127.0.0.1:4190/; Try to start a sign-in from this page; w1500; >idp-agency; Continue with Login with America; w4500; >idp-signin; Fill in Jordan Rivera; w600; Sign in; w2000; Use code; w800; Continue; w2500; >idp-consent; Agree and continue; w2500; Continue to Office of Trail Permits; w3500; >idp-return
+# The sign-in API, with a park's own pages, drawn here. Needs the sign-in service.
+http://127.0.0.1:4190/; Try to start a sign-in from this page; w1500; >idp-agency; Continue with Login with America; w4500; >idp-signin; Fill in Jordan Rivera; w600; Sign in; w2000; Use code; w800; Continue; w2500; >idp-consent; Agree and continue; w2500; Continue to Canyonlands National Park; w3500; >idp-return
 
 # Notifications, the people, and a card that finds you
 start=notices; >notify-banner; Dismiss notification; w600; Unread. IRS; w700; >notify-sealed; w2500; >notify-open

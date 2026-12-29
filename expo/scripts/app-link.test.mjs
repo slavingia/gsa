@@ -73,7 +73,7 @@ const proof = (changes = {}, key) => 'walletconcept://income#proof=' + signed('i
 
 test('one program, signed request and recheck at presentation', async () => {
   assert.deepEqual(fromWallet(url, 'irs://income#request=', 'income-request'), {
-    v: 1, requester: 'Login.gov app concept', purpose: 'Juniper Pool fee waiver', year: 2025, limit: 55000,
+    v: 1, requester: 'Login.gov app concept', purpose: 'Marshall White Center scholarship', year: 2025, limit: 46772,
     nonce: challenge.nonce, origin: 'walletconcept://', aud: 'irs://', returnTo: 'walletconcept://income', iat: now,
   });
   for (const change of [{}, { agi_under: false }, { filing_status: 'joint' }]) {
@@ -87,7 +87,7 @@ test('one program, signed request and recheck at presentation', async () => {
 
 test('reject an unpaired key, different request, modified answer, amount or origin', async () => {
   for (const change of [
-    { limit: 55001 }, { purpose: 'Other' }, { year: 2024 }, { iss: 'fake://' }, { aud: 'other://' },
+    { limit: 46773 }, { purpose: 'Other' }, { year: 2024 }, { iss: 'fake://' }, { aud: 'other://' },
     { agi: 1 }, { agi_under: 1 }, { filing_status: 'other' }, { exp: fields.exp + 1 },
   ]) assert.equal(await readProof(keys, proof(change), challenge, now), 'invalid');
   assert.equal(await readProof(keys, proof({ nonce: nonce() }), challenge, now), 'mismatch');

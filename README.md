@@ -45,8 +45,8 @@ The same facts can be asked for. Casey Morgan taps **Verify someone** above the 
 | --- | --- | --- |
 | A senior discount: 65 or older, from Login.gov | [`ask-senior`](https://slavingia.github.io/gsa/prototype/?start=ask-senior) | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) |
 | A property tax exemption: veteran, rated 10% or more, from VA | [`ask-property`](https://slavingia.github.io/gsa/prototype/?start=ask-property) | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer) |
-| A phone discount: receives SSI, from SSA | [`ask-phone`](https://slavingia.github.io/gsa/prototype/?start=ask-phone) | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) |
-| The Cinder Mill grant: under 55, adjusted gross income under $80,000 on one return, veteran | [`ask`](https://slavingia.github.io/gsa/prototype/?start=ask) | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer), or [`answer-no`](https://slavingia.github.io/gsa/prototype/?start=answer-no) right at the limit |
+| The Lifeline phone discount: receives SSI, from SSA | [`ask-phone`](https://slavingia.github.io/gsa/prototype/?start=ask-phone) | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) |
+| Utah property tax relief: 2025 adjusted gross income under $44,221, veteran, rated 10% or more | [`ask`](https://slavingia.github.io/gsa/prototype/?start=ask) | [`answer`](https://slavingia.github.io/gsa/prototype/?start=answer), or [`answer-no`](https://slavingia.github.io/gsa/prototype/?start=answer-no) right at the limit |
 
 Open one pair at a time in two tabs of the same browser. The browser acts Face ID and passes the QR image between tabs in place of a camera, and every such control is labelled **Browser harness**. The proofs are real and unaudited. This flow hasn’t run on a device. To try it locally, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory prototype` here and open `http://127.0.0.1:8000/?start=ready`.
 
@@ -60,7 +60,7 @@ With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/wa
 - `notify/` is a notification service agencies could share, with [its design](docs/notifications/README.md) and [an example sender](examples/agency-sender/). `node notify/server.mjs` runs it with the prototype connected.
 - `delegate/` is one service for letting someone act for you at any agency, with each agency’s own form as a template: [its design](docs/delegation/README.md), [a representative’s side](examples/representative/), [an agency’s desk](examples/agency-record/) and [the agency’s own app with a banner on top](examples/agency-site/). [It runs in a browser with nothing behind it](https://slavingia.github.io/gsa/delegate/), and `node delegate/server.mjs` runs the same pages against a service.
 - `docs/production/` and `expo/src/login/` are Login as it might ship, built from the same code: a plain app that signs in against a real identity-idp server, keeps a sign-in key on the phone and reads a passport chip. Everything else is flagged off in it. `attest/` checks the app attestation it sends. Start at [`docs/production/README.md`](docs/production/README.md). It has not run on a phone.
-- `docs/idp-api/`, `idp-mock/` and `examples/agency-ui/` are a sketch of the app as the identity provider's own front end: a design, an API contract, a mock of it, and an invented agency's pages around it.
+- `docs/idp-api/`, `idp-mock/` and `examples/agency-ui/` are a sketch of the app as the identity provider's own front end: a design, an API contract, a mock of it, and a stand-in for a national park's permit pages around it.
 - `docs/computer-sign-in/` is the design for approving a sign-in on a computer from the phone. `expo/phone/computer.js` and `service.js` play the computer and Login.gov’s side of it in the prototype.
 - `gateway/` puts Login.gov sign-in in front of a website without changing the website, with [its design](docs/gateway/README.md) and [an invented city's site](examples/town-site/) behind it. `node gateway/demo.mjs` runs all of it on one computer.
 
@@ -143,7 +143,7 @@ Opened plain, the prototype shows the phone’s home screen: four apps and seven
 | Jordan Rivera | Medicaid review due | [`renewal`](https://slavingia.github.io/gsa/prototype/?start=renewal) | America, with a notification from Utah |
 | Jordan Rivera | Review where records disagree | [`mismatch`](https://slavingia.github.io/gsa/prototype/?start=mismatch) | The same, where wage records list a second employer |
 | Jordan Rivera | At the tow yard | [`tow`](https://slavingia.github.io/gsa/prototype/?start=tow) | The yard’s request |
-| Jordan Rivera | Income proof for a fee waiver | [`income`](https://slavingia.github.io/gsa/prototype/?start=income) | The pool’s question. The [local demonstration and message format](expo/INCOME.md) cover the signed round trip. |
+| Jordan Rivera | Income proof for a scholarship | [`income`](https://slavingia.github.io/gsa/prototype/?start=income) | A question from Ogden’s Marshall White Center. The [local demonstration and message format](expo/INCOME.md) cover the signed round trip. |
 | Jordan Rivera | Sealed income over the limit | [`sealed-over`](https://slavingia.github.io/gsa/prototype/?start=sealed-over) | The same offer for an income over the limit. The proof says no. |
 | Jordan Rivera | Refund ready to claim | [`refund`](https://slavingia.github.io/gsa/prototype/?start=refund) | The refund card |
 | Jordan Rivera | A tax return to confirm | [`return`](https://slavingia.github.io/gsa/prototype/?start=return) | America, with an alert that a return was filed in Jordan’s name. This one is Jordan’s. |
@@ -170,12 +170,12 @@ Opened plain, the prototype shows the phone’s home screen: four apps and seven
 | Jordan Rivera | Scanned a poster, and the answer is no | [`need-jordan`](https://slavingia.github.io/gsa/prototype/?start=need-jordan) | What to bring; the checked facts don’t meet it |
 | Casey Morgan | Scanned a poster, and an agency has no record | [`need-casey`](https://slavingia.github.io/gsa/prototype/?start=need-casey) | What to bring |
 | Rosa Delgado | Proofs already collected | [`rosa-verified`](https://slavingia.github.io/gsa/prototype/?start=rosa-verified) | America: Home |
-| Jordan Rivera | A VA rating, sealed | [`sealed-va`](https://slavingia.github.io/gsa/prototype/?start=sealed-va) | A page in the VA’s style offers to seal a 40% rating. The wallet proves 30% or more to an invented county assessor without showing the rating. |
-| Jordan Rivera | Medicare Part B, sealed | [`sealed-medicare`](https://slavingia.github.io/gsa/prototype/?start=sealed-medicare) | Proves Part B enrollment to an invented insurer without the Medicare number. |
-| Jordan Rivera | Utah Medicaid, sealed | [`sealed-utah`](https://slavingia.github.io/gsa/prototype/?start=sealed-utah) | Proves Medicaid coverage to an invented utility without the case. |
-| Casey Morgan | Social Security earnings, sealed | [`sealed-ssa`](https://slavingia.github.io/gsa/prototype/?start=sealed-ssa) | Proves 2025 earnings under a limit to an invented housing authority without the amount. |
-| Casey Morgan | Sealed income for a fee waiver | [`sealed`](https://slavingia.github.io/gsa/prototype/?start=sealed) | The IRS app’s offer to seal an income amount. The wallet then proves a limit without showing the amount. [The design, the format and its limits](expo/SEALED.md). |
-| Casey Morgan | At the pool’s desk | [`checker`](https://slavingia.github.io/gsa/prototype/?start=checker) | The checker’s page. It needs the mock Login.gov service running on your computer, and says so when it is not. |
+| Jordan Rivera | A VA rating, sealed | [`sealed-va`](https://slavingia.github.io/gsa/prototype/?start=sealed-va) | A page in the VA’s style offers to seal a 40% rating. The wallet proves the 10% or more that Utah’s veteran property tax exemption asks for, without showing the rating. |
+| Jordan Rivera | Medicare Part B, sealed | [`sealed-medicare`](https://slavingia.github.io/gsa/prototype/?start=sealed-medicare) | Proves Part B enrollment for a Medigap application without the Medicare number. |
+| Jordan Rivera | Utah Medicaid, sealed | [`sealed-utah`](https://slavingia.github.io/gsa/prototype/?start=sealed-utah) | Proves Medicaid coverage for the Lifeline phone discount without the case. |
+| Casey Morgan | Social Security earnings, sealed | [`sealed-ssa`](https://slavingia.github.io/gsa/prototype/?start=sealed-ssa) | Proves 2025 earnings within a HOME apartment’s income limit without the amount. |
+| Jordan Rivera | Sealed income for a scholarship | [`sealed`](https://slavingia.github.io/gsa/prototype/?start=sealed) | The IRS app’s offer to seal an income amount. The wallet then proves a limit without showing the amount. [The design, the format and its limits](expo/SEALED.md). |
+| Casey Morgan | At the front desk | [`checker`](https://slavingia.github.io/gsa/prototype/?start=checker) | The checker’s page. It needs the mock Login.gov service running on your computer, and says so when it is not. |
 | Ana Lima | No Social Security number | [`ana`](https://slavingia.github.io/gsa/prototype/?start=ana) | IRS sign-in, not verified. Other ways to verify leads to a passport chip and the IRS’s record of a taxpayer ID. |
 | Ana Lima | Verified with a taxpayer ID | [`ana-verified`](https://slavingia.github.io/gsa/prototype/?start=ana-verified) | Login: Your IDs |
 
@@ -219,7 +219,7 @@ node idp-mock/server.mjs
 cd expo && npm run start:login
 ```
 
-The first line starts a mock of the API on `127.0.0.1:4180` and an invented agency's page on `127.0.0.1:4190`. It needs Node 22 and nothing else. Press `w`, open **Sign in against the API** on Account, or start from the agency page. Sign in, create an account, reset a password, add and remove sign-in methods, and go to the agency and back. The accounts are invented and the screens offer to fill them in. The mock shows the codes it would have sent.
+The first line starts a mock of the API on `127.0.0.1:4180` and a stand-in for a national park's permit page on `127.0.0.1:4190`. It needs Node 22 and nothing else. Press `w`, open **Sign in against the API** on Account, or start from the agency page. Sign in, create an account, reset a password, add and remove sign-in methods, and go to the agency and back. The accounts are invented and the screens offer to fill them in. The mock shows the codes it would have sent.
 
 These are the only screens that take a typed password or code. Never type a real one.
 
@@ -350,7 +350,7 @@ Open [`/prototype/`](https://slavingia.github.io/gsa/prototype/). Keep the same 
 1. **Sign in to the IRS with Login with America.** Pick **Login with America at the IRS**. Press **Login with America**. America opens. The app says **ID found in your wallet**. Press **Continue**. The phone’s wallet asks to share four fields; **See the data fields** lists them. Press **Share with America**. The browser checks a signature made with a test key, and you’re back at the IRS. **Verify another way** is there the whole time, and so is a button for each other way to verify.
 2. **Sign in again.** Press **Sign out**, then **Login with America**. This time it’s one look at the phone. Tap the alert from America, “Was this you?”, and choose **No, sign them out**. The IRS session ends.
 3. **Open America itself.** Press the bar at the bottom for the home screen and open **America**. It is the app that just checked your ID, so there is nothing more to prove. Tap **Where is my refund?** under the greeting. The answer comes with the screen that does it.
-4. **Let America ask the IRS.** On the home screen pick **America asks the IRS**. A pool wants to know if income was under $55,000. **Open IRS app** goes to the IRS, which shows the answer and asks before it sends it. America gets the no, and never the amount.
+4. **Let America ask the IRS.** On the home screen pick **America asks the IRS**. Ogden’s Marshall White Center scholarship needs to know if income was $46,771 or less. **Open IRS app** goes to the IRS, which shows the answer and asks before it sends it. America gets the no, and never the amount.
 5. **Let the IRS reach you in America.** Pick **The IRS reaches you in America**, sign in, and turn on IRS letters. A banner from America follows. Open it, press **Choose an account**, pick Wells Fargo and approve. The IRS app now says the refund was sent.
 6. **Sign a form.** On Home, tap **What do I need to sign?** and open **Forms**, then **Apply for VA health care**. Answer the two questions left and press **Sign with Face ID**. VA’s answer arrives as a message, with two buttons to reply.
 7. **Show an ID.** In **Wallet**, tap the Utah license. It glides up out of the stack. Compare **Age**, **Driving** and **Whole card**. On **Age** press **Show a code**, then **See what they see**.

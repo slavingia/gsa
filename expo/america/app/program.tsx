@@ -2,7 +2,6 @@ import { Redirect, router, useIsFocused, useLocalSearchParams } from 'expo-route
 import { useCallback, useMemo, useState } from 'react';
 import { Share, View } from 'react-native';
 
-import { Chip } from '../../src/components/controls';
 import { Button } from '../../src/components/glass';
 import { Screen } from '../../src/components/screen';
 import { Heading, Icon, Note, Row, Sheet, Status, Txt } from '../../src/components/ui';
@@ -18,7 +17,7 @@ import { codeSize, Expiry, Harness, Scanner, useExpiry, type Capture } from '../
 import { AGENCIES, fact, type AgencyId } from '../../src/verifier/facts';
 import { useRecords } from '../../src/verifier/mine';
 import { Approval, Display } from '../../src/verifier/optics';
-import { COUNTERS, needText, OFFICES, program as find, resolve, standing as stand, type Program } from '../../src/verifier/programs';
+import { needText, OFFICES, program as find, resolve, standing as stand, type Program } from '../../src/verifier/programs';
 import { modules } from '../../src/verifier/qr';
 import { agencyOf, held, matches, source, topic, type Answer, type Question } from '../../src/verifier/questions';
 import { AgencyMark } from '../../src/verifier/receipt';
@@ -65,7 +64,7 @@ function ShowCode({ program, made, again }: { program: Program; made: Made; agai
         <View style={{ alignSelf: 'stretch', paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1, gap: 1 }}>
             <Txt style={type(18, 23, 700)}>{program.name}</Txt>
-            <Txt style={type(14, 19, 500, C.ink2)}>{`${count} ${count === 1 ? 'answer' : 'answers'} · ${made.fresh ? 'For this desk only' : OFFICES[made.office]}`}</Txt>
+            <Txt style={type(14, 19, 500, C.ink2)}>{`${count} ${count === 1 ? 'answer' : 'answers'} · ${made.fresh ? 'For this desk only' : made.office ? OFFICES[made.office] : 'Works at any office'}`}</Txt>
           </View>
           <Expiry expires={made.expires} />
         </View>
@@ -118,7 +117,8 @@ export default function ProgramScreen() {
   const records = useRecords();
   const short = useShort();
   const program = find(id);
-  const [office, setOffice] = useState(() => (OFFICES[Number(at)] ? Number(at) : 0));
+  // A code works at any office. A poster or a site that asked names its own, so nobody is asked to choose.
+  const office = OFFICES[Number(at)] ? Number(at) : 0;
   const [desk, setDesk] = useState<Desk | null>(null);
   const [face, setFace] = useState<'code' | 'link' | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -220,17 +220,11 @@ export default function ProgramScreen() {
             right={<Icon name="check" size={20} color={C.green} sw={2.4} />} />
         ))}
       </Sheet>
-      <Heading>Made for</Heading>
-      {desk ? (
-        <Sheet><Row first minHeight={56} title={OFFICES[desk.office]} sub="You scanned this desk’s code. Only it can accept yours." right={<Status>Bound</Status>} /></Sheet>
-      ) : (
-        <Sheet style={{ paddingHorizontal: 12, paddingVertical: 6 }}>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Made for" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
-            {COUNTERS.map((name, i) => <Chip key={name} role="radio" label={name} selected={office === i} onPress={() => setOffice(i)} />)}
-          </View>
-          <Row first minHeight={50} title="Scan the desk’s code instead" sub="Ties your code to that desk, right now." right={<Icon name="qr" size={20} color={C.blue} />} onPress={() => setScanning(true)} />
-        </Sheet>
-      )}
+      <Sheet mt={12}>
+        {desk
+          ? <Row first minHeight={56} title={OFFICES[desk.office]} sub="You scanned this desk’s code. Only it can accept yours." right={<Status>Bound</Status>} />
+          : <Row first minHeight={50} title="Scan a desk’s code first" sub="Only if they ask. Your code then works at that desk alone." right={<Icon name="qr" size={20} color={C.blue} />} onPress={() => setScanning(true)} />}
+      </Sheet>
       <Note>{`${program.caveat} The office decides.`}</Note>
     </Screen>
   );

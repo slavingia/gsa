@@ -13,9 +13,9 @@ import { recordCheck, usePersona, useWallet } from '../../src/store';
 import { C, type } from '../../src/theme';
 import { available, sampleMark } from '../../src/verifier/channel';
 import { Code, useExpiry } from '../../src/verifier/code';
-import { AGENCIES, COMING, FACTS, fact, factsFrom, lineChip, pickerOrder, type AgencyId, type Fact } from '../../src/verifier/facts';
+import { AGENCIES, COMING, everyLine, FACTS, fact, factsFrom, lineChip, pickerOrder, type AgencyId, type Fact } from '../../src/verifier/facts';
 import { ask } from '../../src/verifier/proof';
-import { ask as line, CAP, heavy, LINES, grant, grantQuestions, PRESETS, sameQuestion, source, topic, topicKey, type Answer, type Preset, type Question } from '../../src/verifier/questions';
+import { ask as line, CAP, heavy, LINES, PRESETS, relief, reliefQuestions, sameQuestion, source, topic, topicKey, type Answer, type Preset, type Question } from '../../src/verifier/questions';
 import { AgencyMark, Ended, Receipt } from '../../src/verifier/receipt';
 import { requestBytes } from '../../src/verifier/request';
 
@@ -38,7 +38,7 @@ function ShowRequest({ attempt, finish }: { attempt: Attempt; finish: (result: R
   return <Code request={request} bytes={bytes} accept={accept} />;
 }
 
-const GRANT: Preset = { id: 'grant', title: 'Cinder Mill grant', sub: 'Veteran · Under 55 · Income under $80,000', purpose: grant, questions: grantQuestions };
+const RELIEF: Preset = { id: 'relief', title: relief, sub: 'Income under $44,221 · Veteran · Rating 10% or more', purpose: relief, questions: reliefQuestions };
 const same = (a: Question[], b: Question[]) => a.length === b.length && a.every((q, i) => sameQuestion(q, b[i]));
 const sorted = (questions: Question[]) => questions.slice().sort((a, b) => fact(a.fact).code - fact(b.fact).code);
 
@@ -63,9 +63,11 @@ function FactRow({ f, chosen, full, change, first }: { f: Fact; chosen: Question
     <View style={[box, { gap: 4 }]}>
       <Txt style={type(16, 21, 600)}>{f.name}</Txt>
       <View accessibilityRole="radiogroup" accessibilityLabel={f.name} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
-        {f.lines.map((l, i) => {
+        {everyLine(f).map((l, i) => {
           const option = line(f.id, i);
           const on = !!current && sameQuestion(current, option);
+          // A program’s own limit shows only while its check is the one chosen.
+          if (i >= f.lines.length && !on) return null;
           return <Chip key={i} role="checkbox" label={lineChip(f, l)} name={topic(option)} selected={on} disabled={blocked} onPress={() => change(on ? null : option, f)} />;
         })}
       </View>
@@ -77,7 +79,7 @@ export default function VerifySomeone() {
   const { scenario } = useWallet();
   const person = usePersona();
   const short = useShort();
-  const presets = scenario === 'ask' ? [GRANT, ...PRESETS] : PRESETS;
+  const presets = scenario === 'ask' ? [RELIEF, ...PRESETS] : PRESETS;
   const [chosen, setChosen] = useState<Question[]>(() => presets.find((p) => p.id === (scenario && scenarioRow(scenario).preset))?.questions ?? []);
   const [view, setView] = useState<Pane>('home');
   const [attempt, setAttempt] = useState<Attempt>();

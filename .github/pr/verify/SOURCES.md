@@ -109,18 +109,20 @@ Checked December 14, 2026. Utah, the Utah County Clerk and the towing industry h
 - Jordan and Alex Rivera, the 2014 wedding in Provo, the masked record number, Cinderwash Tow Yard, the 2019 Subaru Outback and plate F48 2RT are invented. Subaru is a real make used as a plausible car.
 - `expo/src/proof/marriage.json` holds a fictional record signed with a throwaway test key. `node scripts/sign-marriage.mjs` renews it. The private key is never written.
 
-## A swim lesson fee waiver
+## A scholarship at a city recreation center
 
-Checked December 14, 2026. The program, the name Juniper Pool, the year and limit together, and a card good for 30 days are Sahil Lavingia’s design choices. No agency has approved this concept. The artwork uses the existing statement shape and IRS mark.
+Checked December 29, 2026. A card good for 30 days, the tax year and asking only the family-of-four line are Sahil Lavingia’s design choices. Ogden City has not seen this or agreed to it. The artwork uses the existing statement shape and IRS mark. An earlier version used an invented pool.
 
-- Seattle Parks and Recreation publishes [household income bands](https://www.seattle.gov/documents/Departments/ParksAndRecreation/Programs/Scholarships/Income%20Guideline%202026%20_ADA.pdf) for scholarships. Its [2026–27 document guide](https://www.seattle.gov/documents/Departments/ParksAndRecreation/Programs/Scholarships/Parks%20Scholarship%20Income%20Documentation%202026-2027_ADA.pdf) accepts a 2025 Form 1040 covering the household and all income sources, with sensitive numbers obscured. Another route uses a month of pay stubs for adults, two for part-time work, plus proof of dependents and any other income. The guide excludes 1040 transcripts. A single AGI answer would miss household and current-income rules.
-- Lenders can request transcripts with permission through [IVES](https://www.irs.gov/individuals/income-verification-express-service). [Form 4506-C](https://www.irs.gov/pub/irs-pdf/f4506c.pdf) identifies the participant, the client, the transcript and the periods. The swim lesson example does not use that service.
+- Ogden City’s [2026 Fee Reduction and Scholarship Application](https://www.ogdencity.gov/DocumentCenter/View/39667) for the Marshall White Center: “your Annual Gross Income (AGI) must not exceed the value for your family size.” For a family of four that is $46,771 for 10% off, $40,670 for 25%, $36,973 for 30% and $32,150 for 50%. It runs July to June and is applied for again each July. The applicant must live within the city. One income document is needed, and the most recent tax return is one of those accepted. Help with program registration is for people under 18. Swim lessons use a different form.
+- What the answer does not cover: that the person lives in Ogden, how many people are in the family, and which discount applies. The form’s “annual gross income” is read here as the adjusted gross income on the return. The form does not say which line it means.
+- The [city’s page](https://www.ogdencity.gov/3225/Financial-Assistance) says where to send it.
+- Lenders can request transcripts with permission through [IVES](https://www.irs.gov/individuals/income-verification-express-service). [Form 4506-C](https://www.irs.gov/pub/irs-pdf/f4506c.pdf) identifies the participant, the client, the transcript and the periods. This example does not use that service.
 - [26 USC § 6103](https://www.law.cornell.edu/uscode/text/26/6103) addresses access by the taxpayer in subsection (e) and disclosure to a designee in (c). [The regulation](https://www.law.cornell.edu/cfr/text/26/301.6103%28c%29-1) describes a separate, reproducible authorization, its contents, signature and date. The general 120-day receipt deadline concerns that authorization. It does not set a card lifetime.
 - [Taxpayer First Act § 2202](https://www.irs.gov/newsroom/taxpayer-first-act-provisions) limits a designee’s use to the agreed purpose and restricts onward disclosure. The two decisions in the [demonstration](../../../expo/INCOME.md) illustrate an intent to respect those limits. Who receives the information, who signs, what constitutes permission, and whether to disclose joint status all need review.
 
 ## Programs checked from collected proofs
 
-Checked December 19, 2026, by reading the pages linked here. The catalog of facts follows [issue #62](https://github.com/slavingia/gsa/issues/62). None of those facts was checked against an agency’s own documentation, no agency has agreed to issue any of them, and no program office has agreed to accept a code. Rosa Delgado, the Harlow County benefits office, the Cinder Mill library and the Wexcombe phone shop are invented.
+Checked December 19, 2026, by reading the pages linked here. The catalog of facts follows [issue #62](https://github.com/slavingia/gsa/issues/62). None of those facts was checked against an agency’s own documentation, no agency has agreed to issue any of them, and no program office has agreed to accept a code. Rosa Delgado and the offices’ counters are invented. The programs are real.
 
 **Read on the page**
 
@@ -131,8 +133,8 @@ Checked December 19, 2026, by reading the pages linked here. The catalog of fact
 
 **Not confirmed. Treat as assumed.**
 
-- SNAP’s gross income test at 130% of the guideline. The [FNS eligibility page](https://www.fns.usda.gov/snap/recipient/eligibility) refused the request, so this figure is from memory. Households with an elderly or disabled member are generally exempt from the gross test, and Rosa is 67, so her SNAP example is a simplification.
-- The fee waiver’s 150% income line, and SSI as a qualifying means-tested benefit. The I-912 page read here states neither.
+- Rosa’s SNAP example. The [eligibility page](https://www.fna.usda.gov/snap/recipient/eligibility), read December 29, 2026, sets gross monthly income at 130% of poverty, and says a household with an elderly or disabled person only has to meet the net income limit. Rosa is 67, so the gross test shown is not one she has to pass, and the screen says so.
+- The fee waiver’s 150% income line, and SSI as a means-tested benefit. USCIS’s [tips for Form I-912](https://uscis.gov/forms/tips-filing-form-i-912-request-fee-waiver) state both, but the page is archived and marked out of date. The current policy manual page could not be opened.
 - An SSI or SSDI award as accepted proof for the Access Pass. The parks page read here does not list documents.
 - Utah’s veteran property tax exemption starting at a 10% rating. The [state tax page](https://propertytax.utah.gov/tax-relief/veterans-exemption/) refused the request.
 
@@ -162,7 +164,7 @@ Checked December 19, 2026, by reading the pages linked here. The catalog of fact
 
 ## A sealed income amount
 
-Checked December 18, 2026. The program is the same invented one as above. Eight seals at a time, a 30-day life, a list of one question and a 32-bit range are Sahil Lavingia’s design choices. No agency has approved this concept, and Login.gov has not agreed to sign anything. The IRS screen in the prototype is a drawing of what the IRS app could show. It is not the IRS app.
+Checked December 18, 2026. The program is the same scholarship as above. Eight seals at a time, a 30-day life, a list of one question and a 32-bit range are Sahil Lavingia’s design choices. No agency has approved this concept, and Login.gov has not agreed to sign anything. The IRS screen in the prototype is a drawing of what the IRS app could show. It is not the IRS app.
 
 - The proof is the range proof in [Bulletproofs: Short Proofs for Confidential Transactions and More](https://eprint.iacr.org/2017/1066) by Bünz, Bootle, Boneh, Poelstra, Wuille and Maxwell (IEEE S&P 2018). The current version of that paper corrects how challenges are derived. The transcript here hashes the commitment, the question and the signed seal before the first challenge for the same reason.
 - The code’s text uses [RFC 9285, The Base45 Data Encoding](https://www.rfc-editor.org/rfc/rfc9285) (August 2022), which exists so that bytes fit a QR code’s alphanumeric mode.
@@ -170,7 +172,14 @@ Checked December 18, 2026. The program is the same invented one as above. Eight 
 
 ### Facts from other agencies
 
-Added December 19, 2026. The same seal carries four more facts: Social Security earnings for a year, a VA combined disability rating, Medicare Part B enrollment and Utah Medicaid coverage. Juniper Housing Authority, Juniper County Assessor, Juniper Mutual and Juniper Power are invented, as are their programs and the limits of $60,000 and 30%. They are not taken from a real rent rule, property tax exemption, Medigap rule or utility discount, and none was looked up for this. SSA, the VA, CMS and Utah’s Department of Workforce Services have not been asked, and none has an app that does this. Which law governs each agency’s release of the fact, even to the person’s own phone, has not been checked by anyone.
+Added December 19, 2026. The same seal carries four more facts: Social Security earnings for a year, a VA combined disability rating, Medicare Part B enrollment and Utah Medicaid coverage. Since December 29, 2026 each question is a real program’s. None has been asked, and each checks more than the one answer:
+
+- **Earnings of $52,400 or less.** The [HOME program’s 2026 limits](https://www.nchfa.com/sites/default/files/2026-06/2026HOMEIncomeLimits.pdf) for the Fayetteville, NC area, effective June 1, 2026: the low-income (80%) limit for two people. An owner [re-examines each tenant’s income](https://www.law.cornell.edu/cfr/text/24/92.252), and a tenant over the low-income limit pays a different rent. The review counts [everyone’s income in the household, projected forward](https://www.law.cornell.edu/cfr/text/24/92.203). One person’s earnings for last year are only part of it, and a new tenant faces lower limits.
+- **A VA rating of 10% or more.** Utah’s property tax exemption for a veteran with a disability, [Publication 36](https://files.tax.utah.gov/tax/forms/pubs/pub-36.pdf). The county decides and asks for more.
+- **Enrolled in Part B.** Medicare: “[Generally, you must have Original Medicare — Part A and Part B — to buy a Medigap policy.](https://www.medicare.gov/health-drug-plans/medigap/basics/how-medigap-works)” Part A is not checked.
+- **Covered by Utah Medicaid.** Medicaid is one of the programs that [qualifies a household for Lifeline](https://www.usac.org/lifeline/consumer-eligibility/). One discount per household is not checked.
+
+SSA, the VA, CMS and Utah’s Department of Workforce Services have not been asked, and none has an app that does this. Which law governs each agency’s release of the fact, even to the person’s own phone, has not been checked by anyone.
 
 ### What is invented or assumed
 
@@ -367,3 +376,9 @@ Looked for and not used:
 - **gmrtd’s security object sample**, which its source describes as a “real-world AT sample”, and the document-signer certificates in [pymrtd](https://github.com/ZeroPass/pymrtd)’s tests. A security object from a real passport holds the hashes of one person’s data and was made from their document. Not copied, not run.
 - **JMRTD** (LGPL). Its test resources were not inspected; nothing was taken from it.
 
+## A park permit and a license plate
+
+Checked December 29, 2026.
+
+- `examples/agency-ui/` stands in for [overnight backcountry permits at Canyonlands National Park](https://home.nps.gov/cany/planyourvisit/backcountrypermits.htm), which are needed for any overnight trip there and are [reserved on Recreation.gov](https://www.recreation.gov/permits/4675315) with a named trip leader. Asking for a verified identity is this concept’s idea, not a rule of the park’s. The National Park Service has not seen this or agreed to it.
+- A record request from the Utah DMV asks about its [disabled veteran plate](https://dmv.utah.gov/plates/disabledveteran). Today the DMV takes a letter that certifies the status, from Utah’s veterans department or a military entity. That it would take a VA rating in its place is assumed.

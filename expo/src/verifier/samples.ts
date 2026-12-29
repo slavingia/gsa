@@ -29,8 +29,10 @@ export function issueSheet({ subject, values }: Sheet, today: number, attested =
 
 const made = new Map<string, Records>();
 
+const BETWEEN = new Set(['claim', 'claim-first', 'answer', 'income', 'sealed']);
+
 /** Which of Jordan’s sample years a start uses: `at-limit` answers a question no, and `between` lost a job part way through 2025. */
-export const sampleFor = (scenario: string | null) => scenario === 'answer-no' ? true : scenario === 'claim' || scenario === 'claim-first' ? 'between' : false;
+export const sampleFor = (scenario: string | null) => scenario === 'answer-no' ? true : BETWEEN.has(scenario ?? '') ? 'between' : false;
 
 export function sampleRecords(person: PersonaId, year: boolean | 'between', now = Date.now()) {
   const today = dayOf(now);

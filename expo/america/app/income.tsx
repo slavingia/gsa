@@ -7,7 +7,7 @@ import { Screen } from '../../src/components/screen';
 import { SealedIncome } from '../../src/components/sealed-income';
 import { Heading, Note, Row, Sheet, Status } from '../../src/components/ui';
 import { closeFlow } from '../../src/navigation';
-import { incomeAnswer, incomeDate, program, returnStatus } from '../../src/proof/income';
+import { incomeAnswer, incomeDate, limitText, program, returnStatus } from '../../src/proof/income';
 import { recheck } from '../../src/proof/income-keys';
 import { paired } from '../../src/proof/simulator';
 import { show, useWallet } from '../../src/store';
@@ -51,7 +51,7 @@ function SignedIncome({ added }: { added: boolean }) {
       recipient: program.purpose, validUntil: answer.exp * 1000,
       facts: [
         ['For', program.purpose],
-        ['2025 AGI under $55,000?', incomeAnswer(answer)],
+        [`2025 AGI ${limitText}?`, incomeAnswer(answer)],
         ['Return status', returnStatus(answer)],
         ['Issued', incomeDate(answer.iat)],
         ['Expires', incomeDate(answer.exp)],
@@ -70,7 +70,7 @@ function SignedIncome({ added }: { added: boolean }) {
       actions={
         <>
           {usable
-            ? <Button primary label="Show to Juniper Pool" onPress={present} busy={busy} />
+            ? <Button primary label="Show to the center" onPress={present} busy={busy} />
             : <Button primary label="Request a new proof" onPress={() => router.replace('/income-request')} />}
           <Button label="Done" sound="cardIn" onPress={closeFlow} />
         </>
@@ -78,9 +78,9 @@ function SignedIncome({ added }: { added: boolean }) {
       <Heading>{program.purpose}</Heading>
       <Sheet>
         <Row first title="IRS signature" sub={dates} right={<Status color={usable ? C.green : C.ink2}>{expired ? 'Expired' : failed ? 'Check failed' : 'Verified'}</Status>} />
-        <Row title="What the pool will see" sub={'2025 adjusted gross income under $55,000? ' + incomeAnswer(a) + '. Your status and dates go with it. The amount stays private.'} />
+        <Row title="What the center will see" sub={`2025 adjusted gross income ${limitText}? ` + incomeAnswer(a) + '. Your status and dates go with it. The amount stays private.'} />
       </Sheet>
-      <Note>{a.filing_status === 'joint' ? 'This covers both spouses. ' : ''}The pool decides whether to waive the fee.</Note>
+      <Note>{a.filing_status === 'joint' ? 'This covers both spouses. ' : ''}The center decides. It also checks that you live in Ogden and who is in your family.</Note>
     </Screen>
   );
 }

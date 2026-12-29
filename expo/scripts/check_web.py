@@ -4072,8 +4072,8 @@ def income(w: Wallet):
         assert len(nonce) == 43 and nonce not in nonces
         nonces.add(nonce)
         assert data == {
-            "v": 1, "requester": "Login.gov app concept", "purpose": "Juniper Pool fee waiver",
-            "limit": 55000, "year": 2025, "nonce": nonce, "origin": wallet, "returnTo": entry, "iat": data["iat"],
+            "v": 1, "requester": "Login.gov app concept", "purpose": "Marshall White Center scholarship",
+            "limit": 46772, "year": 2025, "nonce": nonce, "origin": wallet, "returnTo": entry, "iat": data["iat"],
         }
         if result in ("declined", "unavailable", "back"):
             reply = result + "=" + nonce
@@ -4112,10 +4112,10 @@ def income(w: Wallet):
             w.expect("the splash leaves the signature check visible", page.get_by_text("Hold to choose a person", exact=True).count(), 0)
             w.see("IRS signature")
             w.step(f"income check {height}", 500)
-            w.see("Show to Juniper Pool")
+            w.see("Show to the center")
             page.wait_for_timeout(800)
             w.in_view("Saved to wallet")
-            w.in_view("Show to Juniper Pool")
+            w.in_view("Show to the center")
             w.in_view("No server gets your proof")
             w.step(f"income saved {height}")
             w.tap("Done", wait=1700)
@@ -4125,13 +4125,13 @@ def income(w: Wallet):
             page.context.set_offline(True)
             presenting = True
             w.drag(CARDS["income"], 0, -360)
-            w.see("Show to Juniper Pool")
+            w.see("Show to the center")
             w.step(f"income open {height}", 1100)
-            w.tap("Show to Juniper Pool")
+            w.tap("Show to the center")
             w.step(f"income code {height}", 500)
             w.tap_label("QR code. Press for a new one.")
             w.tap("See what they see", wait=600)
-            for line in ("Signature confirmed", "Juniper Pool fee waiver", "2025 AGI under $55,000?", "Single", "Expires"):
+            for line in ("Signature confirmed", "Marshall White Center scholarship", "2025 AGI $46,771 or less?", "Single", "Expires"):
                 w.in_view(line)
             w.step(f"income reader {height}")
             w.tap("In a browser", wait=450)
@@ -4141,8 +4141,8 @@ def income(w: Wallet):
             w.tap("Done")
             w.tap("Activity", wait=600)
             w.see("IRS income proof")
-            w.see("2025 AGI under $55,000? Yes")
-            w.see("Juniper Pool fee waiver")
+            w.see("2025 AGI $46,771 or less? Yes")
+            w.see("Marshall White Center scholarship")
             w.step(f"income Activity {height}")
             presenting = False
             page.context.set_offline(False)
@@ -4174,7 +4174,7 @@ def income(w: Wallet):
             w.tap_label("Add a credential or relationship")
             w.tap("Proof of income")
             answer("joint" if height == 664 else "over")
-            w.see("both spouses" if height == 664 else "under $55,000? No")
+            w.see("both spouses" if height == 664 else "$46,771 or less? No")
             w.step(f"income replacement {height}", 1300)
             w.tap("Done", wait=1400)
             w.expect("replacement keeps order", w.order()[-3:], ["income", "parks", "medicaid"])
@@ -4203,7 +4203,7 @@ def income(w: Wallet):
         offline = True
         w.tap("Open IRS app")
         w.see("IRS app unavailable")
-        w.in_view("At the pool desk")
+        w.in_view("At the front desk")
         w.in_view("What to bring")
         w.step("income offline", 700)
         w.tap("Done")
@@ -4337,7 +4337,7 @@ PEOPLE = [
     ("renewal", "Medicaid review due", "", "Utah DWS: A review is due soon"),
     ("mismatch", "Review where records disagree", "", "Utah DWS: A review is due soon"),
     ("tow", "At the tow yard", "/tow", "Cinderwash Tow Yard"),
-    ("income", "Income proof for a fee waiver", "/income-request", "Juniper Pool fee waiver"),
+    ("income", "Income proof for a scholarship", "/income-request", "Marshall White Center scholarship"),
     ("refund", "Refund ready to claim", "/refund", "Where should it go?"),
     ("return", "A tax return to confirm", "", "IRS: A return was filed in your name. Was this you?"),
     ("return-stolen", "A tax return you didn’t file", "", "IRS: A return was filed in your name. Was this you?"),
@@ -4358,7 +4358,7 @@ PEOPLE = [
     ("answer-no", "One answer is No", "", "Jordan Rivera"),
     ("ask-senior", "Check a senior discount", "/verify-someone", "65 or older"),
     ("ask-property", "Check a veteran’s rating", "/verify-someone", "Disability rating 10% or more"),
-    ("ask-phone", "Check for a phone discount", "/verify-someone", "Receives SSI"),
+    ("ask-phone", "Check for the Lifeline discount", "/verify-someone", "Receives SSI"),
     ("ready", "Getting ready for a benefits appointment", "/proofs", "Open a program to show one code."),
     ("need", "Scanned an office’s poster", "/need", "Medicare Savings Program"),
     ("need-jordan", "Scanned a poster, and the answer is no", "/need", "Medicare Savings Program"),
@@ -4369,9 +4369,9 @@ PEOPLE = [
     ("sealed-va", "A VA rating, sealed", "/seal", "Add your rating to Login.gov, sealed"),
     ("sealed-medicare", "Medicare Part B, sealed", "/seal", "Add Part B to Login.gov, sealed"),
     ("sealed-utah", "Utah Medicaid, sealed", "/seal", "Add your coverage to Login.gov, sealed"),
-    ("sealed", "Sealed income for a fee waiver", "/seal", "Add your income to Login.gov, sealed"),
+    ("sealed", "Sealed income for a scholarship", "/seal", "Add your income to Login.gov, sealed"),
     ("sealed-ssa", "Social Security earnings, sealed", "/seal", "Add your earnings to Login.gov, sealed"),
-    ("checker", "At the pool’s desk", "/verifier", "Check an answer"),
+    ("checker", "At the front desk", "/verifier", "Check an answer"),
 ]
 
 
@@ -4974,8 +4974,8 @@ def scan_with(phone, action):
 
 def verify_people(w: Wallet):
     page = w.page
-    questions = ["Are you under 55?", "Was your 2025 adjusted gross income under $80,000?", "Are you a veteran?"]
-    topics = ["Under 55", "2025 adjusted gross income under $80,000", "Veteran"]
+    questions = ["Was your 2025 adjusted gross income under $44,221?", "Are you a veteran?", "Is your VA disability rating 10% or more?"]
+    topics = ["2025 adjusted gross income under $44,221", "Veteran", "Disability rating 10% or more"]
     sources = ["Login.gov", "IRS", "VA"]
     holder = other = None
     others = []
@@ -5010,8 +5010,8 @@ def verify_people(w: Wallet):
         expect(page.get_by_role("button", name="Choose what to ask")).to_be_disabled()
         w.see("Choose a check, or add a question.")
         expect(page.get_by_role("radio", checked=True)).to_have_count(0)
-        page.get_by_role("radio", name=re.compile("^Cinder Mill grant")).click()
-        expect(page.get_by_role("radio", name=re.compile("^Cinder Mill grant"), checked=True)).to_have_count(1)
+        page.get_by_role("radio", name=re.compile("^Utah property tax relief")).click()
+        expect(page.get_by_role("radio", name=re.compile("^Utah property tax relief"), checked=True)).to_have_count(1)
         for item in changes:
             change(*item)
         label = f"Ask {count} questions"
@@ -5065,11 +5065,11 @@ def verify_people(w: Wallet):
         for height, run in [(844, "yes"), (664, "no"), (664, "skip"), (844, "decline")]:
             start(height, "answer-no" if run == "no" else "answer")
             choose()
-            private_copy(other, ["Verified name", "Cinder Mill", "isn’t verified", *questions, *sources])
+            private_copy(other, ["Verified name", "Utah property tax relief", "isn’t verified", *questions, *sources])
             holder.see("Choose which answers go in your code.")
             expect(other.get_by_role("switch", checked=True)).to_have_count(2 if run == "no" else 3)
             if run == "no":
-                holder.see("at least $80,000")
+                holder.see("at least $44,221")
                 holder.see("Show 2 with Face ID")
                 holder.tap_label("Share “No”")
             if run == "skip":
@@ -5419,14 +5419,14 @@ def ready_cases(w: Wallet):
             press(w, "SNAP")
             for text in ["Help buying food", "Decided by: your state’s SNAP office", "The code proves · 1 agency", "Household size, shown as a number", "IRS · They see 2",
                          "2025 adjusted gross income at or under $28,132", "IRS · They see Yes", "You meet what can be checked here.",
-                         "This is the gross income test only, from last year’s return. The office looks at this month. The office decides."]:
+                         "This is the gross income test only, from last year’s return. The office looks at this month, and skips this test for a household with someone 60 or older or disabled. The office decides."]:
                 w.see(text)
             private_copy(page, [], PRIVATE)
-            expect(page.get_by_role("radio", name="Any office", checked=True)).to_have_count(1)
+            expect(page.get_by_role("radio")).to_have_count(0)
             w.step(f"program to show at {height}", 400, marked=True)
             go_quiet(w, desk)
             face()
-            private_copy(page, ["SNAP", "2 answers · Any office", "Anyone who copies it has five minutes. Show ID if asked."])
+            private_copy(page, ["SNAP", "2 answers · Works at any office", "Anyone who copies it has five minutes. Show ID if asked."])
             w.step(f"prepared code at {height}", 400, marked=True)
             desk.see("Check a proof")
             desk.see("This page checks it here and sends nothing anywhere.")
@@ -5467,11 +5467,10 @@ def ready_cases(w: Wallet):
             w.tap("Done")
             press(w, "Senior Pass")
             w.see("62 or older")
-            page.get_by_role("radio", name="Cinder Mill library").click()
             face()
-            w.see("1 answer · Cinder Mill library")
+            w.see("1 answer · Works at any office")
             scan_with(desk, "Scan their code")
-            desk.see("Made for a different desk")
+            desk.see("not for this desk alone")
             desk.tap("Check another")
             w.tap("Done")
 
@@ -5813,7 +5812,7 @@ def sealed(w: Wallet):
     node = shutil.which("node") or sys.exit("The sealed income check runs idp-mock, which needs node on the PATH.")
     service = "http://127.0.0.1:4180"
     origin = "{0.scheme}://{0.netloc}".format(urlsplit(w.url))
-    question = "Was your 2025 adjusted gross income under $55,000?"
+    question = "Was your 2025 adjusted gross income $46,771 or less?"
     outside = []
     page.on("request", lambda r: r.url.startswith("http") and not r.url.startswith(origin) and outside.append(r.url))
 
@@ -5854,9 +5853,9 @@ def sealed(w: Wallet):
 
         w.tap("Answer a question", 600)
         w.see("Questions this wallet answers")
-        w.see("2025 AGI under $55,000? Yes or no.")
+        w.see("2025 AGI $46,771 or less? Yes or no.")
         w.step(f"answer a question, {height}", 400)
-        w.tap("Use the pool’s question", 500)
+        w.tap("Use the center’s question", 500)
         w.see(question)
         w.see("Your wallet answers yes, with the tax year, your return type and proof it’s true.")
         w.see("1 of 8 answers")
@@ -5868,10 +5867,10 @@ def sealed(w: Wallet):
         w.expect("declining uses no seal", answers_left(w), "8")
 
         w.tap("Answer a question", 600)
-        w.tap("Use the pool’s question", 500)
+        w.tap("Use the center’s question", 500)
         w.tap("Answer with a code")
         w.see("Show this code")
-        w.see("Yes, under $55,000")
+        w.see("Yes, $46,771 or less")
         page.wait_for_timeout(700)
         w.in_view("See what they see")
         expect(w.visible(page.get_by_label("QR code with your answer and its proof", exact=True))).to_be_in_viewport(ratio=1)
@@ -5882,7 +5881,7 @@ def sealed(w: Wallet):
         w.tap("See what they see")
         w.in_view("Proof confirmed · signed by Login.gov", one_line=True)
         w.see("Checked without contacting the IRS or Login.gov.")
-        for value in ("Yes, under $55,000", "Juniper Pool fee waiver", "2025 AGI under $55,000?", "Joint return"):
+        for value in ("Yes, $46,771 or less", "Marshall White Center scholarship", "2025 AGI $46,771 or less?", "Joint return"):
             w.expect(f"they see {value}", w.visible(page.get_by_text(value, exact=True)).count(), 1)
         w.expect("they see no amount", page.get_by_text("45,050").locator("visible=true").count(), 0)
         w.step(f"what the checker sees, {height}", 500)
@@ -5892,7 +5891,7 @@ def sealed(w: Wallet):
 
         w.tap("Done", 700)
         w.tap("Activity", 500)
-        for text in ("2025 AGI under $55,000? Yes · Joint return", "Nothing shared", "2025 AGI · Joint return · amount not shared"):
+        for text in ("2025 AGI $46,771 or less? Yes · Joint return", "Nothing shared", "2025 AGI · Joint return · amount not shared"):
             w.see(text)
         w.expect("Activity keeps no amount", page.get_by_text("45,050").locator("visible=true").count(), 0)
         w.step(f"sealed income in Activity, {height}", 400)
@@ -5904,7 +5903,7 @@ def sealed(w: Wallet):
     for left in range(7, 0, -1):
         w.expect("answers left", answers_left(w), str(left))
         w.tap("Answer a question", 500)
-        w.tap("Use the pool’s question", 400)
+        w.tap("Use the center’s question", 400)
         w.tap("Answer with a code")
         w.see("Show this code")
         w.tap("Done", 600)
@@ -6012,13 +6011,13 @@ def sealed(w: Wallet):
         desk.page.goto(w.url + "?start=checker" + linked)
         desk.see("Ask about income")
         desk.page.get_by_text("Hold to choose a person").wait_for(state="detached")
-        desk.see("2025 AGI under $55,000? The answer is yes or no. You never see the amount.")
+        desk.see("2025 AGI $46,771 or less? The answer is yes or no. You never see the amount.")
         desk.page.wait_for_timeout(900)
         desk.step("the desk asks", 300)
         shot(desk, "the desk asks")
 
         def ask_and_answer(start, amount, word):
-            told = "Yes, under $55,000" if word == "yes" else "No, not under $55,000"
+            told = "Yes, $46,771 or less" if word == "yes" else "No, over $46,771"
             asked = qr_read.read(code_squares(desk, "QR code with your question"))
             desk.expect("the desk's code is a question", asked.startswith("LGR1:"), True)
             show_to_camera(code_squares(desk, "QR code with your question"), lens)
@@ -6042,7 +6041,7 @@ def sealed(w: Wallet):
             person.tap("Scan their code")
             person.visible(person.page.get_by_text(question, exact=True)).wait_for(timeout=20000)
             person.see(f"Your wallet answers {word}, with the tax year, your return type and proof it’s true.")
-            person.see("Asked by Juniper Pool")
+            person.see("Asked by Marshall White Center")
             person.page.wait_for_timeout(900)
             person.step(f"the scanned question, answering {word}")
             shot(person, f"the scanned question {word}")
@@ -6070,7 +6069,7 @@ def sealed(w: Wallet):
             second = sealed_verify.check(answer, asked, keys)
             day = second["iat"] if isinstance(second, dict) else None
             person.expect("an independent checker agrees", second, {
-                "under": word == "yes", "yes": word == "yes", "fact": "agi", "verifier": "Juniper Pool", "purpose": "Juniper Pool fee waiver", "limit": 55000,
+                "under": word == "yes", "yes": word == "yes", "fact": "agi", "verifier": "Marshall White Center", "purpose": "Marshall White Center scholarship", "limit": 46772,
                 "year": 2025, "status": "joint", "iat": day, "exp": day + 30 * 86400 if day is not None else None,
             })
             person.expect("the seal is dated by the day", day is not None and day % 86400 == 0 and 0 <= time.time() - day < 2 * 86400, True)
@@ -6160,9 +6159,9 @@ def sealed(w: Wallet):
         desk.page.wait_for_timeout(600)
         desk.step("the desk chooses a question")
         shot(desk, "the desk chooses a question")
-        desk.tap("VA rating 30% or more?", 600)
+        desk.tap("VA rating 10% or more?", 600)
         desk.see("Ask one question")
-        desk.see("VA rating 30% or more? The answer is yes or no. You never see the rating.")
+        desk.see("VA rating 10% or more? The answer is yes or no. You never see the rating.")
 
         # With the service stopped nothing is added, and the desk says it cannot check.
         mock.terminate()
@@ -6205,13 +6204,13 @@ def sealed(w: Wallet):
 
 AGENCIES = [
     ("sealed-va", "Add your rating to Login.gov, sealed", "40%", "Rating proof", "The rating never leaves this device.",
-     "Is your VA disability rating 30% or more?", "VA rating 30% or more?", "Yes, 30% or more", "VA", "VA rating 30% or more? Yes"),
+     "Is your VA disability rating 10% or more?", "VA rating 10% or more?", "Yes, 10% or more", "VA", "VA rating 10% or more? Yes"),
     ("sealed-medicare", "Add Part B to Login.gov, sealed", "Enrolled", "Medicare Part B proof", "Only a yes or no leaves this device.",
      "Are you enrolled in Medicare Part B?", "Enrolled in Medicare Part B?", "Yes, enrolled in Part B", "Medicare", "Enrolled in Medicare Part B? Yes"),
     ("sealed-utah", "Add your coverage to Login.gov, sealed", "Covered", "Utah Medicaid proof", "Only a yes or no leaves this device.",
      "Are you covered by Utah Medicaid?", "Covered by Utah Medicaid?", "Yes, covered by Medicaid", "Utah DWS", "Covered by Utah Medicaid? Yes"),
     ("sealed-ssa", "Add your earnings to Login.gov, sealed", "$46,250", "Earnings proof", "The amount never leaves this device.",
-     "Were your 2025 earnings on record at Social Security under $60,000?", "2025 earnings under $60,000?", "Yes, under $60,000", "SSA", "2025 earnings under $60,000? Yes"),
+     "Were your 2025 earnings on record at Social Security $52,400 or less?", "2025 earnings $52,400 or less?", "Yes, $52,400 or less", "SSA", "2025 earnings $52,400 or less? Yes"),
 ]
 FACT_OF = {"sealed-va": "va_rating", "sealed-medicare": "medicare_b", "sealed-utah": "medicaid_ut", "sealed-ssa": "ssa_earnings"}
 
@@ -6556,7 +6555,7 @@ def api(w: Wallet):
         page.wait_for_timeout(200)
 
     def arrive():
-        w.see("Office of Trail Permits is using Login.gov to sign you in.")
+        w.see("Canyonlands National Park is using Login.gov to sign you in.")
         page.get_by_text("Hold to choose a person").wait_for(state="detached")
         page.wait_for_timeout(600)
 
@@ -6609,20 +6608,20 @@ def api(w: Wallet):
         w.see("Enter your code"); w.tap("Use a backup code instead"); w.see("Each code works once."); step("backup code")
         fill("Backup code", "quiet-harbor-7730"); press("Continue")
         w.see("Nothing is sent until you agree."); w.see("j.rivera@example.org"); step("consent")
-        press("Agree and continue"); w.see("Next: back to Office of Trail Permits."); step("hand-off")
-        press("Continue to Office of Trail Permits"); w.see("Permit reserved"); w.see("Signed in, not verified"); step("back at the agency")
+        press("Agree and continue"); w.see("Next: back to Canyonlands National Park."); step("hand-off")
+        press("Continue to Canyonlands National Park"); w.see("Permit reserved"); w.see("Signed in, not verified"); step("back at the agency")
 
         w.tap("Back to the start"); w.tap("Reserve a named permit (verified identity)"); arrive()
         w.tap(casey); press("Sign in"); w.see("Text message to +1 919-555-0117"); step("text message code")
-        use_code(); press("Continue"); w.see("Office of Trail Permits needs a verified identity."); step("verify identity")
+        use_code(); press("Continue"); w.see("Canyonlands National Park needs a verified identity."); step("verify identity")
         w.tap("Read your passport’s chip"); w.see("A sample is read here."); step("verify, read a chip")
         w.tap_label("Read the sample chip", exact=True, wait=1500); w.see("Is this you?"); w.see("Ana Lima"); step("verify, review")
         press("Yes, continue"); w.see("Date of birth"); w.see("Nothing is sent until you agree."); step("consent with identity")
         press("Don’t share"); w.see("Nothing was shared"); step("declined")
-        press("Continue to Office of Trail Permits"); w.see("No permit reserved"); step("agency told no")
+        press("Continue to Canyonlands National Park"); w.see("No permit reserved"); step("agency told no")
         w.tap("Back to the start"); w.tap("Reserve a named permit (verified identity)"); arrive()
         w.tap(casey); press("Sign in"); w.see("Text message to +1 919-555-0117"); use_code(); press("Continue")
-        w.see("Nothing is sent until you agree."); press("Agree and continue"); press("Continue to Office of Trail Permits")
+        w.see("Nothing is sent until you agree."); press("Agree and continue"); press("Continue to Canyonlands National Park")
         w.see("Permit reserved for Ana Lima"); w.see("Verified by Login.gov"); step("agency gets a verified person")
 
         mock.terminate(); mock.wait(timeout=5)
@@ -6722,7 +6721,7 @@ def three_apps(w: Wallet):
         flow_start = "America asks the IRS"
         shell.get_by_role("button", name="Home screen", exact=True).click()
         flow(flow_start)
-        w.see("Was your 2025 adjusted gross income under $55,000?")
+        w.see("Was your 2025 adjusted gross income $46,771 or less?")
         w.tap("Open IRS app")
         page.opened("irs")
         w.see("Send this answer to America?")
@@ -6737,7 +6736,7 @@ def three_apps(w: Wallet):
         w.tap("Send with Face ID")
         page.opened("america")
         w.see("Saved to wallet")
-        w.see("No, $55,000 or more")
+        w.see("No, over $46,771")
         w.expect("the amount stays at the IRS", "83,400" in page.evaluate("document.body.innerText"), False)
         w.step(f"the IRS answer in America at {height}", 900)
 

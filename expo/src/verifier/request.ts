@@ -6,8 +6,8 @@ import { concatBytes, randomBytes } from '@noble/hashes/utils.js';
 import { PERSONAS, type PersonaId } from '../data';
 import { fromUtf8, utf8 } from '../online/b64';
 import { Reader, read32, uint32 } from './bytes';
-import { fact, factByCode } from './facts';
-import { CAP, fits, grant, PURPOSES, topicKey, type Question, type Request } from './questions';
+import { everyLine, fact, factByCode } from './facts';
+import { CAP, fits, relief, PURPOSES, topicKey, type Question, type Request } from './questions';
 
 export const lifetime = 5 * 60 * 1000;
 const domain = utf8('Login sample / signed request / v2');
@@ -20,7 +20,7 @@ function question(q: Question) {
     if (q.limit !== undefined || q.under !== undefined) throw new Error('Unknown question');
     return Uint8Array.of(f.code, 0);
   }
-  const line = f.lines.findIndex((l) => l.limit === q.limit && l.under === !!q.under);
+  const line = everyLine(f).findIndex((l) => l.limit === q.limit && l.under === !!q.under);
   if (line < 0) throw new Error('Unknown question');
   return Uint8Array.of(f.code, line + 1);
 }
@@ -33,7 +33,7 @@ function readQuestion(reader: Reader): Question {
     if (line) throw new Error('Unknown question');
     return { fact: f.id };
   }
-  const found = f.lines[line - 1];
+  const found = everyLine(f)[line - 1];
   if (!found) throw new Error('Unknown question');
   return { fact: f.id, limit: found.limit, under: found.under };
 }
@@ -44,7 +44,7 @@ function text(value: string) {
 }
 
 function body({ asker, purpose, issued, expires, nonce, key, questions }: Omit<Request, 'signature'>) {
-  if (!sampleKeys.has(asker) || !(purpose === null || (PURPOSES.includes(purpose) && (purpose !== grant || asker === 'casey'))) ||
+  if (!sampleKeys.has(asker) || !(purpose === null || (PURPOSES.includes(purpose) && (purpose !== relief || asker === 'casey'))) ||
       expires - issued !== lifetime || nonce.length !== 32 || key.length !== 33 || !p256.utils.isValidPublicKey(key) ||
       !questions.length || !fits(questions)) throw new Error('Invalid request');
   let previous = 0;

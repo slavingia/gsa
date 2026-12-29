@@ -31,7 +31,7 @@ export const PROGRAMS: Program[] = [
     caveat: 'Lifeline looks at current income. This shows last year’s return.',
     routes: [{ label: 'You receive SSI', needs: [{ fact: 'ssi' }] }, income(135)] },
   { id: 'snap', code: 2, name: 'SNAP', what: 'Help buying food', decides: 'Your state’s SNAP office',
-    caveat: 'This is the gross income test only, from last year’s return. The office looks at this month.',
+    caveat: 'This is the gross income test only, from last year’s return. The office looks at this month, and skips this test for a household with someone 60 or older or disabled.',
     routes: [income(130)] },
   { id: 'fee-waiver', code: 3, name: 'USCIS fee waiver', what: 'No filing fee on some immigration forms', decides: 'USCIS',
     caveat: 'USCIS decides each request and may ask for more.',
@@ -60,9 +60,8 @@ export const PROGRAMS: Program[] = [
     routes: [{ label: 'An identity Utah endorsed', needs: [{ fact: 'state-id' }] }] },
 ];
 
-export const OFFICES = ['Any office', 'County office', 'Cinder Mill library', 'Wexcombe phone shop', 'Utah Workforce Services'];
-/** The offices a person can make a code for by hand. A claim is answered only from the page that asked. */
-export const COUNTERS = OFFICES.slice(0, 4);
+/** A code works at any office. The others are named only when a poster, a desk or a site asked. */
+export const OFFICES = ['Any office', 'County office', 'Public library', 'Phone store', 'Utah Workforce Services'];
 export const CLAIMS = 4;
 
 export const program = (id: string) => PROGRAMS.find((p) => p.id === id);

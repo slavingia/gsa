@@ -26,7 +26,7 @@ type Common = {
 };
 
 export type StatusFact = Common & { shape: 'status'; asks: string; reads: string; label: string; no: string };
-export type ThresholdFact = Common & { shape: 'threshold'; bits: 8 | 16 | 24; lines: Line[]; unit: 'age' | 'dollars' | 'people' | 'percent' | 'monthly' };
+export type ThresholdFact = Common & { shape: 'threshold'; bits: 8 | 16 | 24; lines: Line[]; /** A real program’s own limits. A listed check asks them; the picker does not offer them. */ programs?: Line[]; unit: 'age' | 'dollars' | 'people' | 'percent' | 'monthly' };
 export type ValueFact = Common & { shape: 'value'; bits: 8; asks: string; reads: string; label: string };
 export type Fact = StatusFact | ThresholdFact | ValueFact;
 
@@ -37,6 +37,11 @@ function status(code: number, agency: AgencyId, id: string, name: string, asks: 
   return { shape: 'status', code, agency, id, attribute: id, name, asks, reads, label, no, field, checks };
 }
 
+/** Utah’s 2025 household income limit for a low-income property tax abatement. The rule says “less than”. */
+export const RELIEF = 44221;
+/** The Marshall White Center’s for a family of four: income “must not exceed” $46,771, so the line is the next whole dollar. */
+export const SCHOLARSHIP = 46772;
+
 export const FACTS: Fact[] = [
   { shape: 'threshold', code: 1, agency: 'login', id: 'age', attribute: 'age', name: 'Age', bits: 8, unit: 'age',
     lines: [...atLeast(18, 21, 62, 65), ...under(55)], field: 'age in years on 2026-12-13',
@@ -44,7 +49,7 @@ export const FACTS: Fact[] = [
   status(2, 'login', 'person', 'A verified person', 'Are they a verified person?', 'Are you a verified person?', 'Verified person', 'you aren’t verified',
     'identity verified by Login with America', 'Ticketing and anti-fraud checks that need one real person'),
   { shape: 'threshold', code: 3, agency: 'irs', id: 'agi', attribute: 'agi', name: '2025 adjusted gross income', bits: 24, unit: 'dollars',
-    lines: under(40000, 60000, 80000), field: '2025 adjusted gross income on one return in whole dollars',
+    lines: under(40000, 60000, 80000), programs: under(RELIEF, SCHOLARSHIP), field: '2025 adjusted gross income on one return in whole dollars',
     checks: 'SNAP, Medicaid, Lifeline, housing, fee waivers, student aid' },
   status(4, 'irs', 'filed', 'Filed a 2025 return', 'Did they file a 2025 tax return?', 'Did you file a 2025 tax return?', 'Filed a 2025 return', 'you didn’t file a 2025 return',
     '2025 return filed', 'Lenders, immigration sponsors, aid offices'),
@@ -149,6 +154,9 @@ export const attributeKey = (f: Fact) => `${f.agency}.${f.attribute}`;
 export const attributeBits = (f: Fact) => (f.shape === 'status' ? 1 : f.bits);
 
 export const dollars = (amount: number) => '$' + amount.toLocaleString('en-US');
+
+/** Every line a request may carry, the picker’s first. A request names one by its place here, so add to the end. */
+export const everyLine = (f: ThresholdFact) => [...f.lines, ...(f.programs ?? [])];
 
 export function lineLabel(f: ThresholdFact, { limit, under }: Line) {
   switch (f.unit) {

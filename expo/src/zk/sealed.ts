@@ -32,29 +32,33 @@ export type Program = {
   verifier: string; purpose: string; fact: Fact; year: number; limit: number; yes: 'under' | 'over';
   source: string; asked: string; question: string; words: readonly [yes: string, no: string];
 };
-/** One question for each fact, each with a fixed limit, so nobody can move a limit about to find a number. */
+/**
+ * One question for each fact, each with a fixed limit, so nobody can move a limit about to find a number. The programs and their rules
+ * are real (.github/pr/verify/SOURCES.md); the checkers are unnamed counters where a program has many. A proof says “under”, so a rule
+ * that says “not over” has the next whole dollar as its limit.
+ */
 export const PROGRAMS: readonly Program[] = [
   {
-    verifier: 'Juniper Pool', ...program, fact: 'agi', yes: 'under', source: 'IRS', asked: '2025 AGI under $55,000?',
-    question: 'Was your 2025 adjusted gross income under $55,000?', words: ['Yes, under $55,000', 'No, not under $55,000'],
+    verifier: 'Marshall White Center', ...program, fact: 'agi', yes: 'under', source: 'IRS', asked: '2025 AGI $46,771 or less?',
+    question: 'Was your 2025 adjusted gross income $46,771 or less?', words: ['Yes, $46,771 or less', 'No, over $46,771'],
   },
   {
-    verifier: 'Juniper Housing Authority', purpose: 'Juniper Housing rent review', fact: 'ssa_earnings', year: 2025, limit: 60000, yes: 'under', source: 'SSA',
-    asked: '2025 earnings under $60,000?', question: 'Were your 2025 earnings on record at Social Security under $60,000?',
-    words: ['Yes, under $60,000', 'No, not under $60,000'],
+    verifier: 'Apartment manager', purpose: 'HOME apartment income review', fact: 'ssa_earnings', year: 2025, limit: 52401, yes: 'under', source: 'SSA',
+    asked: '2025 earnings $52,400 or less?', question: 'Were your 2025 earnings on record at Social Security $52,400 or less?',
+    words: ['Yes, $52,400 or less', 'No, over $52,400'],
   },
   {
-    verifier: 'Juniper County Assessor', purpose: 'Veteran property tax relief', fact: 'va_rating', year: 2026, limit: 30, yes: 'over', source: 'VA',
-    asked: 'VA rating 30% or more?', question: 'Is your VA disability rating 30% or more?',
-    words: ['Yes, 30% or more', 'No, not 30% or more'],
+    verifier: 'County office', purpose: 'Veteran property tax exemption', fact: 'va_rating', year: 2026, limit: 10, yes: 'over', source: 'VA',
+    asked: 'VA rating 10% or more?', question: 'Is your VA disability rating 10% or more?',
+    words: ['Yes, 10% or more', 'No, not 10% or more'],
   },
   {
-    verifier: 'Juniper Mutual', purpose: 'Medigap application', fact: 'medicare_b', year: 2026, limit: 1, yes: 'over', source: 'Medicare',
+    verifier: 'Medigap insurer', purpose: 'Medigap application', fact: 'medicare_b', year: 2026, limit: 1, yes: 'over', source: 'Medicare',
     asked: 'Enrolled in Medicare Part B?', question: 'Are you enrolled in Medicare Part B?',
     words: ['Yes, enrolled in Part B', 'No, not enrolled in Part B'],
   },
   {
-    verifier: 'Juniper Power', purpose: 'Juniper Power bill discount', fact: 'medicaid_ut', year: 2026, limit: 1, yes: 'over', source: 'Utah DWS',
+    verifier: 'Phone company', purpose: 'Lifeline phone discount', fact: 'medicaid_ut', year: 2026, limit: 1, yes: 'over', source: 'Utah DWS',
     asked: 'Covered by Utah Medicaid?', question: 'Are you covered by Utah Medicaid?',
     words: ['Yes, covered by Medicaid', 'No, not covered by Medicaid'],
   },
