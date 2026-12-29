@@ -5,6 +5,8 @@
 start=home; >america-home; tab:Wallet; w900; >america-wallet; Veteran, Department; w1200; >america-card
 start=home; tab:Benefits; w900; >america-benefits; tab:Inbox; w900; >america-inbox
 start=home&hour=22; >america-night
+# The announcement film (announce/) shows the wallet and Home as the sun comes up
+[7:30] start=home; >america-morning; tab:Wallet; w900; >america-morning-wallet
 start=america; >america-welcome; Continue; w1200; >america-wallet-id; Share with America; w7500; >america-hello
 start=america; Passport; w7500; >america-scan-chip
 start=home; Where is my refund?; w2200; >america-ask; Ask the IRS; w2500; >ask-irs-consent; Allow with Face ID ~200; >ask-irs-face; w1600; >ask-irs-answer

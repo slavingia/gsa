@@ -9,7 +9,8 @@ Run it after the app's look changes, so no picture on the page is left showing a
     ... --try 'start=home; tab:Wallet; ?; >wallet'     one line, to work a new one out; "?" lists what can be pressed
 
 A line is steps separated by semicolons. The first is the phone page's query, and it may begin with a size such as
-[1280x800] for a picture of a computer. A whole address in its place opens that page instead of the phone. After that:
+[1280x800] for a picture of a computer, or with a time of day such as [7:30] for a picture at another hour than one
+in the afternoon. A whole address in its place opens that page instead of the phone. After that:
 
     Words            press the button, link or text with those words, in the app in front
     Words ~200       the same, and wait 200 milliseconds after it in place of the usual 900, for a screen that passes
@@ -103,6 +104,10 @@ def take(base, line, out, quiet=False):
     """Runs one line. Returns what went wrong, or nothing."""
     steps = [s.strip() for s in line.split(";") if s.strip()]
     query, steps = steps[0], steps[1:]
+    hour = re.match(r"\[(\d{1,2}):(\d\d)\]\s*(.*)", query)
+    query = hour[3] if hour else query
+    # The sample people live in Utah, seven hours behind Greenwich in December.
+    clock = NOON.replace(hour=(int(hour[1]) + 7) % 24, minute=int(hour[2])) if hour else NOON
     size = re.match(r"\[(\d+)x(\d+)(?:@(\d))?\]\s*(.*)", query)
     width, height, scale = (int(size[1]), int(size[2]), int(size[3] or 2)) if size else (390, 844, 2)
     query = size[4] if size else query
@@ -114,7 +119,7 @@ def take(base, line, out, quiet=False):
         # So its lines get the last one o'clock that has passed in place of the fixed afternoon.
         now = datetime.datetime.now(datetime.timezone.utc)
         last = now.replace(hour=NOON.hour, minute=0, second=0, microsecond=0)
-        context.clock.install(time=(last if last <= now else last - datetime.timedelta(days=1)) if query.startswith(AGENCY) else NOON)
+        context.clock.install(time=(last if last <= now else last - datetime.timedelta(days=1)) if query.startswith(AGENCY) else clock)
         # No wallet answers a browser that a script runs, so a page that would ask one asks its sample wallet instead,
         # as it does in a browser that has none.
         context.add_init_script("delete window.DigitalCredential")

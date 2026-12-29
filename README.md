@@ -8,6 +8,7 @@ This is a personal concept by Sahil Lavingia. It is not an official Login.gov, I
 
 - [Read the write-up](https://slavingia.github.io/gsa/)
 - [Open the prototype](https://slavingia.github.io/gsa/prototype/)
+- [Watch the twelve-second film](https://slavingia.github.io/gsa/announce/)
 
 Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-sample.pdf) or [earnings CSV](assets/samples/ssa-earnings-dec-2-2026-sample.csv). Both files came from the prototype.
 
