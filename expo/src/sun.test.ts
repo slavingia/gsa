@@ -70,19 +70,20 @@ test('the harness hour is an hour of today or nothing', () => {
 });
 
 test('the longest greeting ends well short of the button beside it, on a phone of any width', () => {
-  // "Good afternoon," measured in the browser's bold face: 292.9 points wide at 39.
-  const perPoint = 292.9 / 39;
+  // "Good afternoon," measured in the browser in the greeting's serif: 279.8 points wide at 39. The serif is set at
+  // 1.09 of the size, to the nearest point.
+  const perPoint = 279.8 / 39;
   for (let width = 320; width <= 440; width++) {
     for (const short of [false, true]) {
       const size = greetingSize(width, short);
       assert.ok(size <= (short ? 34 : 39), `${width} wide`);
       // From the end of the greeting to the button: the row, less the button, less the words.
-      const open = width - 40 - 44 - size * perPoint;
+      const open = width - 40 - 44 - Math.round(size * 1.09) * perPoint;
       assert.ok(open >= 28, `${Math.round(open)} points at ${width} wide`);
     }
   }
-  assert.equal(greetingSize(390, false), 36);
+  assert.equal(greetingSize(390, false), 34);
   assert.equal(greetingSize(390, true), 34);
   assert.equal(greetingSize(430, false), 39);
-  assert.equal(greetingSize(320, true), 27);
+  assert.equal(greetingSize(320, true), 26);
 });

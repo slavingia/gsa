@@ -13,7 +13,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { Sfx } from '../feel';
 import { useFrame, useShort } from '../frame';
-import { headline, look, onPage } from '../look';
+import { greetingType, headline, look, onPage } from '../look';
 import { useFeature, useWallet } from '../store';
 import { greetingSize, inks, type Hues } from '../sun';
 import { C, type } from '../theme';
@@ -285,10 +285,10 @@ export function Screen({ title, nav, backSound, right, tabs, hero, replay = '', 
                 <View style={{ marginHorizontal: 20, marginTop: 6, marginBottom: gap }}>
                   <Txt accessibilityRole="header" aria-level={1} style={styles.unseen}>{title}</Txt>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: line }}>
-                    <Txt aria-hidden numberOfLines={1} style={[headline(line - 6, line, america), { flex: 1, fontWeight: '600' }, greeting ? { color: greeting.soft } : null]}>{hero.lead}</Txt>
+                    <Txt aria-hidden numberOfLines={1} style={[greetingType(line - 6, line), { flex: 1 }, greeting ? { color: greeting.soft } : null]}>{hero.lead}</Txt>
                     {right ? <Animated.View style={around}>{right}</Animated.View> : null}
                   </View>
-                  <Txt aria-hidden numberOfLines={1} style={[headline(line - 6, line, america), greeting ? { color: greeting.title } : null]}>{hero.name}</Txt>
+                  <Txt aria-hidden numberOfLines={1} style={[greetingType(line - 6, line), greeting ? { color: greeting.title } : null]}>{hero.name}</Txt>
                 </View>
               </Rise>
             ) : inline || plain ? null : (

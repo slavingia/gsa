@@ -5,8 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { feel, SPRING, timeline } from '../feel';
 import { useFrame, useShort } from '../frame';
-import { headline, look } from '../look';
-import { useFeature } from '../store';
+import { greetingType, look } from '../look';
 import { greetingSize, inks } from '../sun';
 import { type } from '../theme';
 import { AmericaTile, Flag } from './america/mark';
@@ -46,7 +45,7 @@ type Props = {
 
 /**
  * America's opening screen: the flag, on the sky for the hour, and “Hello, America” under it, set as Home sets its
- * greeting to the person, which is what it turns into (Sahil, 2026-12-28). For someone signed in it is the sky Home
+ * greeting to the person, which is what it turns into: the serif, in one regular weight (Sahil, 2026-12-29). For someone signed in it is the sky Home
  * has from edge to edge, so the flag goes down to the line to ask on, between "Ask" and "anything", and Home is
  * simply there around it. It passes by itself. Holding it chooses a person.
  */
@@ -54,7 +53,6 @@ export function Splash({ settles, onSettled, onDone, onChoose }: Props) {
   const insets = useSafeAreaInsets();
   const { width, height } = useFrame();
   const short = useShort();
-  const america = useFeature('americaFont');
   const still = useReducedMotion();
   const sky = useSky();
   const arrive = useSharedValue(0);
@@ -180,8 +178,8 @@ export function Splash({ settles, onSettled, onDone, onChoose }: Props) {
         {/* Never seen: it measures the word that stands before the flag in the line to ask on. */}
         <Txt aria-hidden onLayout={(e) => setWord(e.nativeEvent.layout.width)} style={[type(ASK.size, ASK.line, 400), styles.measure]}>Ask</Txt>
         <Animated.View style={[styles.words, { top: hello }, words]}>
-          <Txt aria-hidden numberOfLines={1} style={[headline(size, size + 6, america), { color: ink }]}>
-            <Txt style={{ color: soft, fontWeight: '600' }}>Hello, </Txt>
+          <Txt aria-hidden numberOfLines={1} style={greetingType(size, size + 6, ink)}>
+            <Txt style={{ color: soft }}>Hello, </Txt>
             America
           </Txt>
         </Animated.View>
