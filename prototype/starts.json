@@ -1,6 +1,20 @@
 {
  "starts": [
   {
+   "id": "claim",
+   "app": "utah",
+   "person": "jordan",
+   "verified": true,
+   "title": "Unemployment claim, already verified"
+  },
+  {
+   "id": "claim-first",
+   "app": "utah",
+   "person": "jordan",
+   "verified": false,
+   "title": "Unemployment claim, new to America"
+  },
+  {
    "id": "first",
    "app": "irs",
    "person": "jordan",

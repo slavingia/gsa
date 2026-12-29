@@ -48,7 +48,7 @@ test('every flag says what it is in both profiles, and the concept keeps what it
     assert.ok(ABOUT[name as Flag].length > 10, name);
   }
   const offInConcept = Object.keys(FLAGS).filter((name) => !on(name as Flag, 'concept'));
-  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'americaFont', 'appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'computerSignIn', 'deviceAttestation', 'deviceKey', 'faceLiveness', 'federalCards', 'formsClient', 'launch', 'mrzCamera', 'passkey', 'returnAlert', 'satellites', 'sealedFacts', 'selfie', 'shootingStars', 'verifySomeone', 'walletId', 'yourProofs']);
+  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'americaFont', 'appHandoff', 'benefitFinder', 'betweenJobs', 'boundActiveAuthentication', 'computerSignIn', 'deviceAttestation', 'deviceKey', 'faceLiveness', 'federalCards', 'formsClient', 'launch', 'mrzCamera', 'passkey', 'returnAlert', 'satellites', 'sealedFacts', 'selfie', 'shootingStars', 'verifySomeone', 'walletId', 'yourProofs']);
   assert.deepEqual(
     Object.keys(FLAGS).filter((name) => on(name as Flag, 'production')).sort(),
     ['accountAlerts', 'appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'createAccount', 'deviceAttestation', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'selfie', 'signIn', 'walletId'],

@@ -18,10 +18,12 @@ import { codeSize, Expiry, Harness, Scanner, useExpiry, type Capture } from '../
 import { AGENCIES, fact, type AgencyId } from '../../src/verifier/facts';
 import { useRecords } from '../../src/verifier/mine';
 import { Approval, Display } from '../../src/verifier/optics';
-import { needText, OFFICES, program as find, resolve, standing as stand, type Program } from '../../src/verifier/programs';
+import { COUNTERS, needText, OFFICES, program as find, resolve, standing as stand, type Program } from '../../src/verifier/programs';
 import { modules } from '../../src/verifier/qr';
 import { agencyOf, held, matches, source, topic, type Answer, type Question } from '../../src/verifier/questions';
 import { AgencyMark } from '../../src/verifier/receipt';
+import { Page } from '../../src/components/portal/daylight';
+import { DESK, DeskHeader, Result, type Seen } from '../components/desk-result';
 
 type Made = { bytes: Uint8Array; expires: number; answers: Answer[]; office: number; fresh: boolean; link?: string };
 
@@ -36,10 +38,18 @@ function ShowCode({ program, made, again }: { program: Program; made: Made; agai
   const short = useShort();
   const focused = useIsFocused();
   const [over, setOver] = useState(false);
+  const demo = program.id === 'between-jobs';
   useExpiry(made.expires, useCallback(() => setOver(true), []));
   const matrix = useMemo(() => modules('proof', made.bytes), [made.bytes]);
   const size = codeSize(frame, short, matrix.length, 388);
   const count = made.answers.length;
+  // One phone is both sides here: the desk's page checks these same bytes, with nothing handed to it but the code.
+  const [seen, setSeen] = useState<Seen | null>(null);
+  if (seen) return (
+    <Page title="What the county sees" header={<DeskHeader />} enter={false}>
+      <Result {...seen} next="Back to America" again={() => { router.dismissAll(); router.navigate('/'); }} />
+    </Page>
+  );
   if (over) return (
     <Screen title="Code expired" followup nav="close" mark={sampleMark} lead="A code lasts five minutes." actions={<Button primary label={`Make a new code with ${UNLOCK}`} onPress={again} />}>
       <Sheet mt={16} style={{ padding: 18 }}>
@@ -49,7 +59,8 @@ function ShowCode({ program, made, again }: { program: Program; made: Made; agai
   );
   return (
     <Screen title="Show this code" followup nav="close" mark={sampleMark} lead="Made just now. Nothing else is in this code."
-      actions={<Button primary label="Done" onPress={() => closeFlow('/proofs')} sound="back" />}>
+      actions={demo ? <Button primary label="See what the county sees" onPress={() => setSeen({ result: checkProof(made.bytes, { office: DESK }), at: Date.now() })} />
+        : <Button primary label="Done" onPress={() => closeFlow('/proofs')} sound="back" />}>
       <Sheet mt={short ? 6 : 16} style={{ paddingTop: short ? 12 : 18, paddingBottom: short ? 8 : 12, gap: short ? 6 : 12, alignItems: 'center' }}>
         <View style={{ alignSelf: 'stretch', paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1, gap: 1 }}>
@@ -65,7 +76,7 @@ function ShowCode({ program, made, again }: { program: Program; made: Made; agai
       <Txt style={[onPage(15, 21, 500, 'text'), { textAlign: 'center', marginTop: short ? 8 : 16 }]}>
         {made.fresh ? 'Only the desk you scanned can accept it.' : 'Anyone who copies it has five minutes. Show ID if asked.'}
       </Txt>
-      <Harness label="Open the desk’s page" onPress={openDesk} />
+      {demo ? null : <Harness label="Open the desk’s page" onPress={openDesk} />}
     </Screen>
   );
 }
@@ -215,7 +226,7 @@ export default function ProgramScreen() {
       ) : (
         <Sheet style={{ paddingHorizontal: 12, paddingVertical: 6 }}>
           <View accessibilityRole="radiogroup" accessibilityLabel="Made for" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
-            {OFFICES.map((name, i) => <Chip key={name} role="radio" label={name} selected={office === i} onPress={() => setOffice(i)} />)}
+            {COUNTERS.map((name, i) => <Chip key={name} role="radio" label={name} selected={office === i} onPress={() => setOffice(i)} />)}
           </View>
           <Row first minHeight={50} title="Scan the desk’s code instead" sub="Ties your code to that desk, right now." right={<Icon name="qr" size={20} color={C.blue} />} onPress={() => setScanning(true)} />
         </Sheet>

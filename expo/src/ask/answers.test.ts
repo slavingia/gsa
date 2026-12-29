@@ -14,7 +14,7 @@ const jordan: Known = {
 };
 
 /** With every idea behind a flag turned on, so each topic is there to be asked. */
-const every = (known: Known): Known => ({ ...known, asks: true });
+const every = (known: Known): Known => ({ ...known, asks: true, betweenJobs: true });
 
 test('every suggestion is answered by its own topic', () => {
   for (const entry of TOPICS) assert.equal(answer(entry.ask, every(jordan)).topic, entry.topic, entry.ask);
@@ -25,7 +25,8 @@ test('a topic behind a flag is not there until the flag is on', () => {
   assert.notEqual(answer('how do I verify someone at my office', jordan).topic, 'verify');
   assert.ok(!suggestions(jordan).some((s) => s.topic === 'verify'));
   assert.equal(answer('how do I verify someone at my office', every(jordan)).topic, 'verify');
-  assert.equal(suggestions(every(jordan))[0].topic, 'verify');
+  assert.deepEqual(suggestions(every(jordan)).slice(0, 2).map((s) => s.topic), ['jobs', 'verify']);
+  assert.ok(!suggestions(jordan).some((s) => s.topic === 'jobs'));
   assert.equal(suggestions(every(jordan)).length, 6);
 });
 
@@ -98,7 +99,7 @@ test('every step leads somewhere', () => {
     for (const entry of TOPICS) {
       const { steps } = answer(entry.ask, known);
       assert.ok(steps.length > 0, entry.ask);
-      for (const step of steps) assert.ok(step.href || step.tab || step.app || step.asks, `${entry.ask}: ${step.title}`);
+      for (const step of steps) assert.ok(step.href || step.need || step.tab || step.app || step.asks, `${entry.ask}: ${step.title}`);
     }
   }
 });

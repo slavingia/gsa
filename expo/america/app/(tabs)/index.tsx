@@ -32,12 +32,13 @@ import { useGreeting } from '../../../src/screens/greeting';
 import { usePlaying } from '../../../src/screens/playing';
 
 export default function America() {
-  const { surface, sessions, sender } = useWallet();
+  const { surface, sessions, reviewing, sender } = useWallet();
   const { start } = useLocalSearchParams<{ start?: string }>();
   if (surface === 'accounts') return <Accounts />;
   // Nobody is verified yet: the welcome, or Treasury’s offer for someone who came from its app.
   if (surface === 'start') return sender === 'accounts' ? <Vouch /> : <Welcome />;
-  if (surface === 'review' && sessions[0] && !sessions[0].ended) return <Review session={sessions[0]} />;
+  const asked = surface === 'review' ? sessions.find((s) => s.id === reviewing && !s.ended) : undefined;
+  if (asked) return <Review session={asked} />;
   if (start === 'income') return <Redirect href="/income-request" />;
   return <Home />;
 }

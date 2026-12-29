@@ -2,7 +2,14 @@ import * as FaceID from 'expo-local-authentication';
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import { advanceHandoff, changeHandoff, finishHandoff, senderNow, type Handoff } from '../store';
+import { advanceHandoff, changeHandoff, finishHandoff, senderNow, type Handoff, type Sender } from '../store';
+
+const PROMPTS: Record<Sender, string> = {
+  accounts: 'Add your account to America',
+  irs: 'Sign in to the IRS with America',
+  va: 'Sign in to the VA with America',
+  utah: 'Show your Utah ID for your claim',
+};
 
 export function FaceId({ handoff }: { handoff: Handoff }) {
   useEffect(() => {
@@ -24,7 +31,7 @@ export function FaceId({ handoff }: { handoff: Handoff }) {
           return;
         }
         const result = await FaceID.authenticateAsync({
-          promptMessage: senderNow() === 'accounts' ? 'Add your account to America' : 'Sign in to the IRS with America',
+          promptMessage: PROMPTS[senderNow() ?? 'irs'],
           disableDeviceFallback: true, fallbackLabel: '', cancelLabel: 'Cancel',
           biometricsSecurityLevel: 'strong',
         });

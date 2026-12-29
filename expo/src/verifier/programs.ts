@@ -1,3 +1,4 @@
+import type { Feature } from '../features';
 import { dollars, type FactId } from './facts';
 import { agencyOf, ask, held, matches, type Question, type Records } from './questions';
 
@@ -15,6 +16,8 @@ export type Program = {
   decides: string;
   caveat: string;
   routes: Route[];
+  /** An idea behind a flag: the program is listed only with it on. */
+  feature?: Feature;
 };
 
 const income = (percent: number): Route => ({
@@ -45,9 +48,19 @@ export const PROGRAMS: Program[] = [
     caveat: 'This county program is invented, to show facts from two agencies in one code.',
     routes: [{ label: 'Income at or under 150% of the poverty guideline, and you receive retirement benefits',
       needs: [{ fact: 'household-size' }, { fact: 'agi', percent: 150 }, { fact: 'retirement' }] }] },
+  { id: 'between-jobs', code: 8, name: 'Between-jobs help for veterans', what: 'Help with rent or a mortgage while you look for work', decides: 'the county’s benefits office',
+    caveat: 'This county program is invented, to show answers from Utah, the VA and the IRS in one code.', feature: 'betweenJobs',
+    routes: [{ label: 'An identity Utah endorsed, a VA rating of 30% or more, and 2025 income under $80,000',
+      needs: [{ fact: 'state-id' }, { fact: 'rating', line: 1 }, { fact: 'agi', line: 2 }] }] },
+  { id: 'unemployment', code: 9, name: 'Unemployment claim', what: 'Who is filing this claim', decides: 'Utah Workforce Services',
+    caveat: 'Workforce Services still decides the claim.', feature: 'betweenJobs',
+    routes: [{ label: 'An identity Utah endorsed', needs: [{ fact: 'state-id' }] }] },
 ];
 
-export const OFFICES = ['Any office', 'Harlow County benefits office', 'Cinder Mill library', 'Wexcombe phone shop'];
+export const OFFICES = ['Any office', 'Harlow County benefits office', 'Cinder Mill library', 'Wexcombe phone shop', 'Utah Workforce Services'];
+/** The offices a person can make a code for by hand. A claim is answered only from the page that asked. */
+export const COUNTERS = OFFICES.slice(0, 4);
+export const CLAIMS = 4;
 
 export const program = (id: string) => PROGRAMS.find((p) => p.id === id);
 export const programByCode = (code: number) => PROGRAMS.find((p) => p.code === code);

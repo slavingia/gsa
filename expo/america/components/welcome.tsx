@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNfc } from '../../src/chip/use-nfc';
 import { useShort } from '../../src/frame';
 import { look, NAVY, PRINT, title } from '../../src/look';
+import { useSenderWords } from '../../src/components/portal/sender';
 import { cancelSignIn, useFeature, usePersona, useSender } from '../../src/store';
 import { type } from '../../src/theme';
 import { UNLOCK } from '../../src/unlock';
@@ -121,6 +122,9 @@ export function Welcome() {
   const america = useFeature('americaFont');
   const person = usePersona();
   const sender = useSender();
+  const { the, back } = useSenderWords();
+  // Another app sent the person here. Treasury's has a page of its own, so it never reaches this one.
+  const partner = sender === 'accounts' ? null : sender;
   // The phone is asked first, silently, whether its wallet holds an ID this app can request. An iPhone answers yes
   // or no and nothing more; here the sample person stands in for that answer. So the page has one button and nobody
   // has to know what a wallet ID is: with one, a look is enough, and without one the passport is scanned.
@@ -128,6 +132,7 @@ export function Welcome() {
   // A phone that can read a chip reads the real passport. Anywhere else the scan is acted.
   const nfc = useNfc();
   const scan = () => router.push(person.itin ? '/itin' : nfc ? '/alternative?method=passport' : '/scan');
+  const cancel = partner === 'irs' ? 'Cancel and return to IRS' : `Cancel and ${back.charAt(0).toLowerCase()}${back.slice(1)}`;
   const top = Math.max(insets.top, 10) + 30;
   return (
     <FocusRegion title="America">
@@ -138,9 +143,9 @@ export function Welcome() {
         <View style={{ position: 'absolute', zIndex: 1, top, left: 20, right: 20, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
             <AmericaMark size={21} ink={l.night ? l.title : PRINT.ink} />
-            {sender === 'irs' ? <>
+            {partner ? <>
               <View style={{ height: 24, width: 1, marginHorizontal: 4, backgroundColor: l.night ? l.line : 'rgba(13,20,36,0.18)' }} />
-              <PrintedMark name="irsBlue" width={58} height={22} tint={l.night ? '#FFFFFF' : undefined} />
+              {partner === 'irs' ? <PrintedMark name="irsBlue" width={58} height={22} tint={l.night ? '#FFFFFF' : undefined} /> : <Mark name={partner === 'va' ? 'va' : 'dws'} size={28} />}
             </> : null}
           </View>
           <Tap accessibilityRole="button" accessibilityLabel="Account and settings" onPress={() => router.push('/account')} hitSlop={8}
@@ -154,11 +159,11 @@ export function Welcome() {
             {held ? (
               <Txt accessibilityRole="header" aria-level={1} style={[title(short ? 34 : 40, short ? 40 : 47, america, l.title), { textAlign: 'center' }]}>{'ID found\nin your wallet'}</Txt>
             ) : (
-              <Txt accessibilityRole="header" aria-level={1} style={[title(short ? 40 : 47, short ? 47 : 56, america, l.title), { textAlign: 'center' }]}>{sender === 'irs' ? 'Sign in to the IRS' : 'Hello, America'}</Txt>
+              <Txt accessibilityRole="header" aria-level={1} style={[title(short ? 40 : 47, short ? 47 : 56, america, l.title), { textAlign: 'center' }]}>{!partner ? 'Hello, America' : partner === 'utah' ? 'Verify for your claim' : `Sign in to ${the}`}</Txt>
             )}
             <Txt style={[type(18, 26, 400, l.text), { textAlign: 'center' }]}>
-              {held ? (sender === 'irs' ? 'One look and you’re signed in to the IRS.' : 'One look and you’re in.\nNo selfie, no typing.')
-                : sender === 'irs' ? `Check your ID once. After that it’s just ${UNLOCK}.` : 'One app for every agency. Check your ID once and you’re in.'}
+              {held ? (partner === 'utah' ? 'One look proves it’s you.\nNo selfie, no typing.' : partner ? `One look and you’re signed in to ${the}.` : 'One look and you’re in.\nNo selfie, no typing.')
+                : partner ? `Check your ID once. After that it’s just ${UNLOCK}.` : 'One app for every agency. Check your ID once and you’re in.'}
             </Txt>
           </View>
           <View style={{ gap: short ? 10 : 14 }}>
@@ -177,9 +182,9 @@ export function Welcome() {
               ))}
             </View>
           </View>
-          {sender === 'irs' ? (
-            <Tap accessibilityRole="button" accessibilityLabel="Cancel and return to IRS" onPress={cancelSignIn} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, marginTop: short ? -14 : -18 }}>
-              <Txt style={type(15, 20, 500, l.quiet)}>Cancel and return to IRS</Txt>
+          {partner ? (
+            <Tap accessibilityRole="button" accessibilityLabel={cancel} onPress={cancelSignIn} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, marginTop: short ? -14 : -18 }}>
+              <Txt style={type(15, 20, 500, l.quiet)}>{cancel}</Txt>
             </Tap>
           ) : (
             <View accessible accessibilityRole="image" accessibilityLabel="Social Security, Veterans Affairs, the IRS and the State Department" style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}>

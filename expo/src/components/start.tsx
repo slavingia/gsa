@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AppState, View } from 'react-native';
 
 import { useShort } from '../frame';
-import { advanceHandoff, finishHandoff, usePersona, type Handoff } from '../store';
+import { advanceHandoff, finishHandoff, usePersona, useSender, type Handoff } from '../store';
 import { type } from '../theme';
 import { UNLOCK } from '../unlock';
 import { Action, blue, Body, box, edge, ink, Masthead, Page, Title } from './portal/page';
@@ -42,6 +42,7 @@ function SignInDecision({ handoff }: { handoff: Handoff }) {
   const { step } = handoff;
   const person = usePersona();
   const { the: back } = useSenderWords();
+  const sender = useSender();
   // Which button was pressed, so that one shows the work while the answer goes back to the IRS app.
   const [chose, setChose] = useState<'confirm' | 'cancel' | null>(null);
   const cancel = () => {
@@ -49,6 +50,8 @@ function SignInDecision({ handoff }: { handoff: Handoff }) {
     void finishHandoff(handoff);
   };
   if (step === 'face') {
+    // For Utah's claim page this look also shows Utah its own credential, so it says so.
+    if (sender === 'utah') return <Body>{`Use ${UNLOCK} to share your name and your Utah ID with your unemployment claim.`}</Body>;
     return <Body>Use {UNLOCK} to sign in with America.</Body>;
   }
   if (step === 'review' || step === 'sending') {

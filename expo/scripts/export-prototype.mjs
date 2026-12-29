@@ -1,7 +1,9 @@
-// Builds the prototype for the web: two separate Expo apps, and the page that runs them on one phone.
+// Builds the prototype for the web: four separate Expo apps, and the page that runs them on one phone.
 //   prototype/            the phone (phone/), and the computer that one start puts beside it
 //   prototype/america/    America
 //   prototype/irs/        the stand-in for the IRS's app
+//   prototype/va/         the stand-in for the VA's app
+//   prototype/utah/       the stand-in for Utah's unemployment page
 // `node scripts/export-prototype.mjs america` rebuilds one app and the phone.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -10,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const expo = new URL('../', import.meta.url);
 const out = new URL('../../prototype/', import.meta.url);
-const APPS = ['america', 'irs'];
+const APPS = ['america', 'irs', 'va', 'utah'];
 const wanted = process.argv.slice(2);
 const apps = wanted.length ? APPS.filter((app) => wanted.includes(app)) : APPS;
 

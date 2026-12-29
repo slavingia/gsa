@@ -6,7 +6,7 @@ import type { Feature } from './features';
 import type { AgencyId } from './verifier/facts';
 
 export type ScenarioId =
-  | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
+  | 'claim' | 'claim-first' | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
 
 export type Scenario = {
   id: ScenarioId;
@@ -33,6 +33,8 @@ export type Scenario = {
 };
 
 export const SCENARIOS: Scenario[] = [
+  { id: 'claim', app: 'utah', person: 'jordan', title: 'Unemployment claim, already verified', about: 'Utah asks who you are. One look answers it.', verified: true, without: 'employee', facts: ['login', 'utah'], features: ['yourProofs', 'betweenJobs'] },
+  { id: 'claim-first', app: 'utah', person: 'jordan', title: 'Unemployment claim, new to America', about: 'Not verified yet. Uses a Utah digital identity.', verified: false, without: 'employee', facts: ['login', 'utah'], features: ['yourProofs', 'betweenJobs'] },
   { id: 'first', app: 'irs', person: 'jordan', title: 'First IRS sign-in', about: 'Not verified yet. Uses a Utah digital identity.', verified: false },
   { id: 'trump', app: 'america', person: 'jordan', title: 'Trump Account claimed', about: 'Not verified yet. Treasury has checked an ID.', verified: false, opens: 'accounts' },
   { id: 'verified', app: 'america', person: 'jordan', title: 'Already verified', about: 'A passport, a license and other IDs, ready to use.', verified: true },

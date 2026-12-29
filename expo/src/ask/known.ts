@@ -19,6 +19,7 @@ export function useKnown(): Known {
   const { children, childAdded } = useFamily();
   const acting = useDelegates().length;
   const elsewhere = useFeature('computerSignIn');
+  const betweenJobs = useFeature('betweenJobs');
   const asks = useFeature('verifySomeone') && available;
   return useMemo(() => {
     const fresh = messages.filter((m) => !m.read);
@@ -39,12 +40,13 @@ export function useKnown(): Known {
       toAdd: order.includes('family') && !childAdded ? person.nextChild.first : null,
       acting,
       income: order.includes('income'),
-      irs: sessions.some((session) => !session.ended),
+      irs: sessions.some((session) => session.app === 'irs' && !session.ended),
       asked: elsewhere && approval?.state === 'open',
       asks,
+      betweenJobs,
       // Only the page that plays the phone has the IRS app beside this one. A native build has never run.
       irsApp: inPhone,
       irsSaid: refundAsk.said,
     };
-  }, [order, deposit, files, sent, sessions, approval, person, found, messages, requests, children, childAdded, acting, elsewhere, asks, refundAsk]);
+  }, [order, deposit, files, sent, sessions, approval, person, found, messages, requests, children, childAdded, acting, elsewhere, asks, betweenJobs, refundAsk]);
 }

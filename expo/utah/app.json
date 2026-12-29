@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "Utah jobs stand-in",
+    "slug": "utah-concept",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sahillavingia.utahstandin",
+      "infoPlist": {
+        "CFBundleDisplayName": "Utah jobs stand-in"
+      }
+    },
+    "android": {
+      "package": "com.sahillavingia.utahstandin",
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "utah-concept",
+    "description": "A stand-in for Utah’s unemployment page, so the concept has a claim to prove an identity to. Not a State of Utah product.",
+    "backgroundColor": "#1B2A4E",
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 96
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/gsa/prototype/utah"
+    }
+  }
+}

@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 
 import { notifyPhone, type AppLink, type From } from '../src/apps/phone';
 import { proofFrom } from '../src/proof/income-app';
+import { BETWEEN_JOBS } from '../src/ask/answers';
 import { unb64u } from '../src/online/b64';
+import { readDesk } from '../src/verifier/bundle';
 import { ARRIVING, interrupts } from '../src/notify/model';
 import { PERSONAS } from '../src/data';
 import {
@@ -26,14 +28,23 @@ export function openLink(link: AppLink, from: From) {
   if (from === 'service') return fromService(link);
   if (path === 'sign-in') {
     // Login with America: another app asks who this is. An app may ask only in its own name.
-    if (from !== 'irs' || params.from !== 'irs' || !params.state) return;
+    if ((from !== 'irs' && from !== 'va') || params.from !== from || !params.state) return;
     top();
-    askedToSignIn('irs', params.state);
+    askedToSignIn(from, params.state);
+  } else if (path === 'verify' && from === 'utah') {
+    // Utah's claim page asks who is filing, with a challenge for Utah's credential to be shown to.
+    if (!params.state) return;
+    top();
+    askedToSignIn('utah', params.state, params.desk ? readDesk(unb64u(params.desk)) : null);
+  } else if (path === 'help' && from === 'utah') {
+    if (!isSignedIn()) return;
+    top();
+    router.push({ pathname: '/ask', params: { q: BETWEEN_JOBS } });
   } else if (path === 'review') {
     top();
     reviewSession(Number(params.session));
-  } else if (path === 'signed-out' && from === 'irs') {
-    endSession(Number(params.session), 'signout');
+  } else if (path === 'signed-out' && (from === 'irs' || from === 'va')) {
+    endSession(Number(params.session), 'signout', from);
   } else if (path === 'approve' && from === null) {
     // The alert about a sign-in on a computer was tapped. It opens only the request the service told this app about.
     if (waitingElsewhere() !== params.request) return;
@@ -55,7 +66,7 @@ export function openLink(link: AppLink, from: From) {
     if (receiveNotice({ ...ARRIVING, id, acted, at: Date.now() }) && !link.params.read && interrupts(alertsNow(), ARRIVING, Date.now())) {
       notifyPhone(alertsNow().names ? `IRS: ${ARRIVING.title}` : 'You have a new message.', 'notification', { id });
     }
-  } else if (path === 'back' && from === 'irs') {
+  } else if (path === 'back' && (from === 'irs' || from === 'va')) {
     returnFromAgency(params.reply ? unb64u(params.reply) : null);
   } else if (path === 'income' && from === 'irs') {
     proofFrom(params);

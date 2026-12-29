@@ -17,7 +17,7 @@ import { chevron, Icon, IconTile, Row, Sheet, Txt } from '../../src/components/u
 import { feel, timeline } from '../../src/feel';
 import { useShort } from '../../src/frame';
 import { headline, look, title } from '../../src/look';
-import { askIrsForRefund, keepChat, useFeature, useWallet } from '../../src/store';
+import { askIrsForRefund, beginErrand, keepChat, useFeature, useWallet } from '../../src/store';
 import { C, type } from '../../src/theme';
 
 type Turn = { id: number; asked: string; said: Answer | null };
@@ -98,7 +98,10 @@ export default function Ask() {
   const go = (step: Step) => {
     // A question for the IRS app: the phone switches to it, and its answer comes back to this conversation.
     if (step.asks) askIrsForRefund();
-    else if (step.app) openApp(step.app, 'sign-in');
+    else if (step.need) {
+      beginErrand(step.need, true);
+      router.push('/checklist');
+    } else if (step.app) openApp(step.app, 'sign-in');
     else if (step.tab) {
       router.dismissAll();
       router.navigate(`/${step.tab}`);

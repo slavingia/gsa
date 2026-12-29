@@ -168,6 +168,11 @@ function kit(p: Palette) {
               <Mark name="accounts" size={28} />
               <Txt style={type(12, 14, 700, p.ink)}>{'Trump\nAccounts'}</Txt>
             </View>
+          ) : sender === 'va' || sender === 'utah' ? (
+            <View accessible accessibilityRole="image" accessibilityLabel={sender === 'va' ? 'VA' : 'Utah Workforce Services'} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <Mark name={sender === 'va' ? 'va' : 'dws'} size={28} />
+              <Txt style={type(12, 14, 700, p.ink)}>{sender === 'va' ? 'Veterans\nAffairs' : 'Workforce\nServices'}</Txt>
+            </View>
           ) : <View accessible accessibilityRole="image" accessibilityLabel="IRS"><PrintedMark name="irsBlue" width={64} height={24} tint={p.dark ? '#FFFFFF' : undefined} /></View>}
         </> : null}
         <View style={{ flex: 1 }} />

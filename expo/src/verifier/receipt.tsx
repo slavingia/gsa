@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { Stamp } from '../components/cards';
 import { Button } from '../components/glass';
-import { Mark } from '../components/marks';
+import { Mark, StateTile } from '../components/marks';
 import { RequestScreen } from '../components/request';
 import { Screen } from '../components/screen';
 import { IconTile, Note, Sheet, Txt } from '../components/ui';
@@ -20,6 +20,8 @@ export const outcome = (result: boolean | null, value?: number) => result === nu
 
 export function AgencyMark({ agency, size = 28 }: { agency: AgencyId; size?: number }) {
   if (agency === 'dod') return <IconTile name="id" size={size} />;
+  // Utah has not published a mark for the credential, so it is the plain tile, never an agency's seal.
+  if (agency === 'utah') return <StateTile size={size} />;
   return <Mark name={agency} size={size} />;
 }
 

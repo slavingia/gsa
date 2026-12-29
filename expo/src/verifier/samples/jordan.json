@@ -22,6 +22,7 @@
     "dod.active": 0,
     "dod.dependent": 0,
     "dod.reserve": 0,
-    "dod.retired": 0
+    "dod.retired": 0,
+    "utah.state-id": 1
   }
 }

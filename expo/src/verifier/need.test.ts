@@ -23,6 +23,7 @@ test('a need link names a program, an office and catalog facts, and nothing abou
   assert.deepEqual(texts, {
     lifeline: '1.1.1.d.14~6_3p135', snap: '1.2.1.d.6_3p130', 'fee-waiver': '1.3.1.d.14~6_3p150', 'senior-pass': '1.4.1.d.1a62',
     'access-pass': '1.5.1.d.14~15', 'property-tax': '1.6.1.d.8_10a10', energy: '1.7.1.d.6_3p150_16',
+    'between-jobs': '1.8.1.d.24_10a30_3u80000', unemployment: '1.9.1.d.24',
   });
   for (const p of PROGRAMS) {
     const need = needFor(p, 2, 'w');
@@ -31,7 +32,7 @@ test('a need link names a program, an office and catalog facts, and nothing abou
     assert.deepEqual(read.need, need);
     assert.equal(readNeedLink(needLink(base, need)), needText(need));
   }
-  assert.equal(Math.max(...PROGRAMS.map((p) => needLink(base, needFor(p, 1, 'd')).length)), 66);
+  assert.equal(Math.max(...PROGRAMS.map((p) => needLink(base, needFor(p, 1, 'd')).length)), 72);
 });
 
 test('the printed code is a plain link a phone camera reads, version 5 at most', () => {

@@ -6,7 +6,7 @@ import { feel, timeline } from '../../src/feel';
 import { useShort } from '../../src/frame';
 import { closeFlow } from '../../src/navigation';
 import { PRINT } from '../../src/look';
-import { usePersona } from '../../src/store';
+import { usePersona, useSender } from '../../src/store';
 import { type } from '../../src/theme';
 import { AmericaMark, flagRoom } from '../../src/components/america/mark';
 import { FaceCheck } from '../../src/components/face-check';
@@ -45,6 +45,8 @@ export function Consent({ onApproved }: { onApproved: () => void }) {
     if (shared) return timeline([[300, () => feel('tick', 'light')], [800, onApproved]]);
   }, [shared, onApproved]);
   const { purpose } = useSenderWords();
+  // Here the state is the one asking, so it does learn that the ID was used, for this claim.
+  const claim = useSender() === 'utah';
   return (
     <>
       <Page title="Your phone’s wallet" background={night}>
@@ -93,7 +95,7 @@ export function Consent({ onApproved }: { onApproved: () => void }) {
           </View>
           <View style={{ gap: 4 }}>
             <Txt style={[type(14, 20, 400, '#FFFFFF'), { textAlign: 'center' }]}>{utah ? 'Your photo, address and driving privileges stay here.' : 'Your photo stays here. No selfie is taken.'}</Txt>
-            <Txt style={[type(14, 20, 400, '#B9C4D6'), { textAlign: 'center' }]}>{utah ? 'Utah isn’t told where or when you use this.' : 'Your wallet matched your face to your passport when you made this ID.'}</Txt>
+            <Txt style={[type(14, 20, 400, '#B9C4D6'), { textAlign: 'center' }]}>{utah ? claim ? 'Your claim learns it’s you and nothing else here.' : 'Utah isn’t told where or when you use this.' : 'Your wallet matched your face to your passport when you made this ID.'}</Txt>
           </View>
           <View style={{ flex: 1, justifyContent: 'flex-end' }}>
             <Tap accessibilityRole="button" accessibilityLabel={shared ? 'Shared' : 'Share with America'} onPress={() => setChecking(true)} sound="send" disabled={shared || checking}

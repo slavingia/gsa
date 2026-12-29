@@ -31,7 +31,8 @@ function Check() {
   const [done, setDone] = useState(false);
   const short = useShort();
   const sender = useSenderWords();
-  const asked = useSender() !== null;
+  const from = useSender();
+  const asked = from !== null;
   // Utah signed Jordan’s. Rosa’s was made from a passport by the phone’s wallet, which signed it.
   const utah = usePersona().walletId === 'state';
   useEffect(() => {
@@ -92,7 +93,7 @@ function Check() {
         <Body center>{done ? sender.leaving : 'No selfie or photo of your ID is needed.'}</Body>
         <Body center small>
           {utah ? 'America checks the signature without contacting Utah.' : 'Your wallet read your passport’s chip and matched your face when you made this ID.'}
-          {asked ? ` Only your verified name and account identifier go to ${sender.the}.` : ''}
+          {asked ? ` Only your verified name and ${from === 'utah' ? 'Utah’s signed ID' : 'account identifier'} go to ${sender.the}.` : ''}
         </Body>
         {done ? null : <Action outline label="Verify another way" onPress={() => router.replace('/ways')} />}
       </View>

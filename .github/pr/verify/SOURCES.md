@@ -226,6 +226,24 @@ Checked December 24, 2026 through search results only. irs.gov, taxpayeradvocate
 - **VA Form 10-10EZ**, [Application for Health Benefits](https://www.va.gov/find-forms/about-form-10-10ez/), is a real form. The prototype shows a few of its fields. Which office could fill in which field, and VA answering in America, are assumptions.
 - **Assumed.** An app called America does not exist here outside this concept, and nobody at GSA was asked. That the IRS would answer America, send it notices, or let a person choose a refund account there is a proposal. Login passing America a verified name, birth date and identifier follows what Login.gov can already share with an agency’s service.
 
+## An unemployment claim, then the VA and the IRS
+
+Read December 29, 2026.
+
+- Utah’s [unemployment FAQ](https://jobs.utah.gov/ui/FAQ.html) says identity is verified through Login.gov, from the To Do List in My Unemployment, for a new or reopened claim, even for someone who already has a Login.gov account, and that benefits cannot be paid until it is done. It does not say a weekly claim needs it. The page gives no counts or costs, and we looked for none to print.
+- [What filing needs](https://jobs.utah.gov/ui/home/initialclaims) and the [claimant guide](https://jobs.utah.gov/ui/jobseeker/ClaimantGuide.pdf) give the other two lines on the To Do list: register for work within 10 working days, and file each week.
+- [Utah Code 63A-20](https://le.utah.gov/xcode/Title63A/Chapter20/C63A-20_2026050620260506.pdf) sets up the State-Endorsed Digital Identity: it is voluntary, shows only what is needed, and the state may not track where it is presented. In this story the state is the one asking, so it does learn of that one use, and the screen says so.
+- [Salt Lake County’s veteran exemption](https://www.saltlakecounty.gov/treasurer/tax-relief/veteran/) is a real county benefit that asks for a letter showing a VA rating. It is why a county asks for one here.
+- The VA stand-in’s flat blue icon and navy header follow [the VA app’s App Store page](https://apps.apple.com/us/app/va-health-and-benefits/id1559609596). The letters are set in Source Sans Bold and are not the VA’s lettering, and no screen of theirs is copied. The seal is the one listed below. Utah’s icon is the DWS site icon listed below.
+
+### What is invented or assumed
+
+- That Utah would take its own digital identity for a claim, or take it through America. No credential had been issued when this was written and no format is chosen. The proof here is this prototype’s own.
+- Harlow County’s program, its 30% and its $80,000, and that a county would accept such a code.
+- That the VA or the IRS would answer America, or sign facts this way. The rating and the income are the sample person’s.
+- Whether the state has revoked an identity is not checked.
+- Nobody at Utah, the VA, the IRS or GSA has reviewed or agreed to any of this.
+
 ## A sign-in on a computer, approved on the phone
 
 Read December 28, 2026. NIST’s pages were opened, and the sentences quoted here were copied from them. Login.gov’s help pages were read as text through a fetch tool. Login.gov, GSA, the IRS and NIST have not seen or agreed to any of this.

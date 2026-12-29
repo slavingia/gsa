@@ -1,4 +1,4 @@
-export type AgencyId = 'login' | 'irs' | 'va' | 'ssa' | 'dod';
+export type AgencyId = 'login' | 'irs' | 'va' | 'ssa' | 'dod' | 'utah';
 
 export const AGENCIES: Record<AgencyId, { name: string; full: string; title: string; holds: string; term: string; issued: string; expires: string; route?: string }> = {
   login: { name: 'Login with America', full: 'Login with America', title: 'Age and identity', holds: 'Your age, and that you’re a verified person', term: 'While you stay verified', issued: 'Dec 2, 2026', expires: 'Dec 2, 2027' },
@@ -6,9 +6,11 @@ export const AGENCIES: Record<AgencyId, { name: string; full: string; title: str
   va: { name: 'VA', full: 'Department of Veterans Affairs', title: 'Veteran status', holds: 'Service, discharge, disability rating', term: 'One year', issued: 'Dec 13, 2026', expires: 'Dec 13, 2027' },
   ssa: { name: 'SSA', full: 'Social Security Administration', title: 'Social Security benefits', holds: 'SSI, SSDI, retirement, monthly amount', term: 'Three months', issued: 'Dec 13, 2026', expires: 'Mar 13, 2027' },
   dod: { name: 'DoD', full: 'Department of Defense', title: 'Military service', holds: 'Active duty, Reserve, dependent, retired', term: 'One month', issued: 'Dec 13, 2026', expires: 'Jan 13, 2027' },
+  utah: { name: 'Utah', full: 'State of Utah', title: 'State-Endorsed Digital Identity', holds: 'That Utah endorsed your identity', term: 'Until the endorsement ends', issued: 'Dec 2, 2026', expires: 'Dec 2, 2027' },
 };
 
 export const agencyOrder: AgencyId[] = ['irs', 'ssa', 'va', 'dod', 'login'];
+/** The agencies whose facts one person can ask another for. Utah's credential is only shown from the wallet, so it is not among them. The order is part of the wire format. */
 export const pickerOrder: AgencyId[] = ['login', 'irs', 'va', 'ssa', 'dod'];
 
 export type Line = { limit: number; under: boolean };
@@ -89,6 +91,9 @@ export const FACTS: Fact[] = [
     'Reserve or National Guard member', 'Employers'),
   status(23, 'dod', 'retired', 'Retired from service', 'Are they retired from military service?', 'Are you retired from military service?', 'Retired from service', 'you aren’t retired from service',
     'retired from military service', 'Base access, discounts'),
+
+  status(24, 'utah', 'state-id', 'State-Endorsed Digital Identity', 'Did Utah endorse their identity?', 'Did Utah endorse your identity?', 'State-Endorsed Digital Identity', 'Utah hasn’t endorsed your identity',
+    'identity endorsed by the State of Utah', 'State agencies, counties, anyone who needs one real person'),
 ];
 
 export type FactId = string;
@@ -108,6 +113,7 @@ export type Freshness = { window?: number; until?: true; why: string };
 const FRESH: Record<string, Freshness> = {
   'login.age': { window: 31, why: 'Age in whole years changes on a birthday' },
   'login.person': { until: true, why: 'Verification lapses on a set date' },
+  'utah.state-id': { why: 'Stands until the state revokes it, which is not checked here' },
   'irs.agi': { why: 'A filed figure for a closed year' },
   'irs.filed': { why: 'A filed return stays filed' },
   'irs.household': { why: 'A filed figure for a closed year' },

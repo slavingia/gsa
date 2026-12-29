@@ -27,7 +27,7 @@ const SKIP = 1394;
 const FULL = 1890;
 const WIDEST = [[2178, 177], [2131, 173], [2130, 173], [1906, 165]];
 const SINGLE: Record<string, number> = {
-  age: 1202, person: 1154, agi: 1250, filed: 306, household: 1058, 'household-size': 307, 'no-balance': 994, veteran: 306, honorable: 306, rating: 1202, 'post-911': 306,
+  'state-id': 306, age: 1202, person: 1154, agi: 1250, filed: 306, household: 1058, 'household-size': 307, 'no-balance': 994, veteran: 306, honorable: 306, rating: 1202, 'post-911': 306,
   'va-health': 994, survivor: 994, ssi: 994, ssdi: 994, retirement: 994, benefit: 1298, 'ssn-match': 306, payee: 994, active: 994, dependent: 994, reserve: 994, retired: 306,
 };
 
@@ -104,7 +104,7 @@ test('every single question scans as one code, with only that agency’s proof i
 });
 
 test('every program a sample person meets scans as one prepared code, and a desk code is tiny', () => {
-  const everything = ['login', 'irs', 'va', 'ssa', 'dod'];
+  const everything = ['login', 'irs', 'va', 'ssa', 'dod', 'utah'];
   const sizes: Record<string, number> = {};
   for (const person of ['rosa', 'jordan'] as const) {
     const records = sampleRecords(person, false);
@@ -117,7 +117,7 @@ test('every program a sample person meets scans as one prepared code, and a desk
       sizes[`${person} ${p.id}`] = bytes.length;
     }
   }
-  assert.deepEqual(sizes, { 'rosa lifeline': 970, 'rosa snap': 1419, 'rosa fee-waiver': 970, 'rosa senior-pass': 1178, 'rosa access-pass': 970, 'rosa energy': 1659, 'jordan property-tax': 1370 });
+  assert.deepEqual(sizes, { 'rosa lifeline': 970, 'rosa snap': 1419, 'rosa fee-waiver': 970, 'rosa senior-pass': 1178, 'rosa access-pass': 970, 'rosa energy': 1659, 'jordan property-tax': 1370, 'jordan between-jobs': 1866, 'jordan unemployment': 282 });
   const desk = deskCode(2);
   assert.deepEqual(readDesk(scan('desk', deskBytes(desk), 400)!), desk);
   assert.equal(modules('desk', deskBytes(desk)).length, 33);

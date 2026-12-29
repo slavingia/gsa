@@ -35,7 +35,7 @@ export function own(f: Fact, value: number) {
 }
 
 export function useStandings() {
-  const { facts } = useWallet();
+  const { facts, features } = useWallet();
   const records = useRecords();
-  return useMemo(() => PROGRAMS.map((program) => ({ program, standing: standing(program, records, facts) })), [facts, records]);
+  return useMemo(() => PROGRAMS.filter((p) => !p.feature || (p.feature === 'betweenJobs' && p.id !== 'unemployment' && features.includes(p.feature))).map((program) => ({ program, standing: standing(program, records, facts) })), [facts, features, records]);
 }

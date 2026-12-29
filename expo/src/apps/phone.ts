@@ -16,7 +16,7 @@ type Message =
 /** Who a link came from: another app, America’s own service, which only America hears from, or the phone itself. */
 export type From = App | 'service' | null;
 
-export const SCHEMES: Record<App, string> = { america: 'america-concept', irs: 'irs-concept' };
+export const SCHEMES: Record<App, string> = { america: 'america-concept', irs: 'irs-concept', va: 'va-concept', utah: 'utah-concept' };
 
 const web = Platform.OS === 'web' && typeof window !== 'undefined';
 const query = web ? new URLSearchParams(window.location.search) : null;

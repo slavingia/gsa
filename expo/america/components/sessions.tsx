@@ -9,13 +9,18 @@ import { Tap } from '../../src/components/motion';
 import { Heading, Sheet, Txt } from '../../src/components/ui';
 import { linkTarget } from '../../src/components/portal/page';
 
-function description({ confirmation, ended }: Session) {
+const APPS = {
+  irs: { name: 'IRS', title: 'IRS online account' },
+  va: { name: 'VA', title: 'VA health and benefits' },
+};
+
+function description({ app, confirmation, ended }: Session) {
   if (ended) {
     const action = { reported: 'Reported and signed out', activity: 'Ended in Activity', signout: 'Signed out' };
     return `${action[ended.reason]} at ${sessionTime(ended.at)}`;
   }
   if (confirmation === 'confirmed') return 'You confirmed this sign-in';
-  if (confirmation === 'verified') return 'Verified name, IAL2 and IRS account link';
+  if (confirmation === 'verified') return `Verified name, IAL2 and ${APPS[app].name} account link`;
   return 'Waiting for your confirmation';
 }
 
@@ -24,10 +29,10 @@ function SessionRow({ session, first }: { session: Session; first: boolean }) {
   return (
     <View style={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: active ? 5 : 14, borderTopWidth: first ? 0 : 1, borderColor: C.hair }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Mark name="irs" size={37} />
+        <Mark name={session.app} size={37} />
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', gap: 7, justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <Txt style={[type(16, 21, 600), { flex: 1 }]}>IRS online account</Txt>
+            <Txt style={[type(16, 21, 600), { flex: 1 }]}>{APPS[session.app].title}</Txt>
             <Txt style={type(13, 21, 600, active ? C.green : C.ink2)}>{active ? 'Signed in' : 'Ended'}</Txt>
           </View>
           <Txt style={type(14, 19, 400, C.body)}>This device · {sessionTime(session.started)}</Txt>
@@ -39,7 +44,7 @@ function SessionRow({ session, first }: { session: Session; first: boolean }) {
                   <Txt style={type(14, 19, 600, C.blue)}>Review sign-in</Txt>
                 </Tap>
               ) : null}
-              <Tap accessibilityRole="button" accessibilityLabel="End session at IRS" sound="end" hap="warning" onPress={() => endSession(session.id, 'activity')} style={{ ...linkTarget, minHeight: 44, justifyContent: 'center' }}>
+              <Tap accessibilityRole="button" accessibilityLabel={`End session at ${APPS[session.app].name}`} sound="end" hap="warning" onPress={() => endSession(session.id, 'activity')} style={{ ...linkTarget, minHeight: 44, justifyContent: 'center' }}>
                 <Txt style={type(14, 19, 600, C.red)}>End session</Txt>
               </Tap>
             </View>
@@ -80,11 +85,13 @@ function ElsewhereRow({ session, first }: { session: Elsewhere; first: boolean }
 export function Sessions() {
   const { sessions, elsewhere } = useWallet();
   if (!sessions.length && !elsewhere.length) return null;
+  // The button opens the app that was signed in to last.
+  const latest = sessions[0]?.app ?? 'irs';
   return (
     <>
       <Heading mt={14} right={sessions.length ? (
-        <Tap accessibilityRole="button" accessibilityLabel="Open IRS" onPress={() => openApp('irs')} style={{ minHeight: 44, marginTop: -10, marginBottom: -5, paddingHorizontal: 8, justifyContent: 'center' }}>
-          <Txt style={[type(14, 20, 600, '#FFFFFF'), onDenim]}>Open IRS</Txt>
+        <Tap accessibilityRole="button" accessibilityLabel={`Open ${APPS[latest].name}`} onPress={() => openApp(latest)} style={{ minHeight: 44, marginTop: -10, marginBottom: -5, paddingHorizontal: 8, justifyContent: 'center' }}>
+          <Txt style={[type(14, 20, 600, '#FFFFFF'), onDenim]}>{`Open ${APPS[latest].name}`}</Txt>
         </Tap>
       ) : undefined}>Sign-ins</Heading>
       <Sheet>
