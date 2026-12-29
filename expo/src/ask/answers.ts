@@ -10,7 +10,8 @@ import type { Said } from './irs';
 
 /** What the app already knows when a question arrives. It is read from the wallet, never from what was typed. */
 export type Known = {
-  refund: { amount: string; state: 'ready' | 'sending' | 'deposited'; to: string | null } | null;
+  /** The refund the IRS has for this person. It is the IRS's to say, so an answer names it only after the IRS app has. */
+  refund: { amount: string } | null;
   review: { status: 'due' | 'declined' | 'renewed' | 'follow'; due: string; through: string; follow: string } | null;
   unread: number;
   newest: { from: string; title: string } | null;
@@ -31,7 +32,7 @@ export type Known = {
   asks: boolean;
   /** Property tax relief for someone between jobs is on: an idea behind a flag. */
   betweenJobs?: boolean;
-  /** The IRS app is on this phone to be asked. Where it is not, the wallet answers from the card it holds. */
+  /** The IRS app is on this phone to be asked. Where it is not, the answer says who has it and asks nothing. */
   irsApp: boolean;
   /** What the IRS app said when it was last asked where the refund is, or that the person said no there. */
   irsSaid: Said | null;
@@ -124,18 +125,18 @@ export const TOPICS: Entry[] = [
     words: ['refund*', 'tax refund', 'my taxes', 'irs owe*', 'deposit*', 'tax money'],
     offer: (k) => !!k.refund,
     answer: ({ refund, irsApp, irsSaid }) => {
-      if (!refund) return { text: 'The IRS has no refund waiting for you. When it has one, it arrives in your wallet as a card.', steps: [{ title: 'Wallet', sub: 'Your IDs and the cards agencies gave you.', icon: 'wallet', tab: 'wallet' }] };
-      const card: Step = { title: 'Tax refund', sub: refund.state === 'ready' ? `${refund.amount} · Choose where the IRS sends it.` : `${refund.amount} · See the receipt.`, mark: 'irs', href: '/refund' };
-      if (refund.state !== 'ready') {
-        return { text: refund.state === 'sending' ? `Your ${refund.amount} refund is on its way${refund.to ? ` to ${refund.to}` : ''}.` : `Your ${refund.amount} refund was deposited${refund.to ? ` to ${refund.to}` : ''} today.`, steps: [card] };
-      }
       // Where a refund is sits in the person's IRS account, which this app cannot see into. With the IRS app on the
-      // phone, America asks it, and the IRS app asks the person before it says anything (src/ask/irs.ts).
+      // phone, America asks it, and the IRS app asks the person before it says anything (src/ask/irs.ts). The IRS
+      // pays a refund itself. Nothing here claims one or chooses where it goes (Sahil, 2026-12-29: “Remove claim
+      // with America”, “Not realistic to absorb that so no need for that part of the concept”).
       const ask: Step = { title: 'Ask the IRS', sub: 'Opens the IRS app. You agree there and come back.', mark: 'irs', asks: 'refund' };
-      if (irsApp && !irsSaid) return { text: 'The IRS has that, and America can’t see into your IRS account. It can ask the IRS app, which checks with you first and then answers here.', steps: [ask] };
-      if (irsApp && irsSaid === 'declined') return { text: 'You said no in the IRS app, so the IRS told America nothing. You can ask again whenever you like.', steps: [ask] };
-      if (irsApp) return { from: { mark: 'irs', text: 'From the IRS app · shared once' }, text: `The IRS says your ${refund.amount} refund is ready and waiting for an account. Choose where it goes. Who you are is already checked.`, steps: [card] };
-      return { text: `The IRS has ${refund.amount} for you. Choose the account it goes to. Who you are is already checked.`, steps: [card] };
+      if (!irsApp) return { text: 'The IRS has that, and America can’t see into your IRS account. Your IRS account shows where a refund is. The IRS sends it to the bank account on your return.', steps: [RECORDS] };
+      if (!irsSaid) return { text: 'The IRS has that, and America can’t see into your IRS account. It can ask the IRS app, which checks with you first and then answers here.', steps: [ask] };
+      if (irsSaid === 'declined') return { text: 'You said no in the IRS app, so the IRS told America nothing. You can ask again whenever you like.', steps: [ask] };
+      const from = { mark: 'irs' as const, text: 'From the IRS app · shared once' };
+      const account: Step = { title: 'Your IRS account', sub: 'Opens the IRS app.', mark: 'irs', app: 'irs' };
+      if (irsSaid === 'none' || !refund) return { from, text: 'The IRS says it has no refund for you right now.', steps: [account] };
+      return { from, text: `The IRS says it is sending your ${refund.amount} refund to the bank account on your return.`, steps: [account] };
     },
   },
   {

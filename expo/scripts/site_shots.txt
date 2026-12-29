@@ -47,8 +47,7 @@ start=casey-home; Fix; w1200; >names
 start=forms; State DMV. Birth date from your passport; w1200; >correction
 start=forms; Internal Revenue Service. Mailing address from USPS; w1200; Ongoing; Approve updates; w3500; Done; w900; Veterans Affairs. Mailing address from USPS; w1200; Ongoing; Approve updates; w3500; Done; w900; tab:Home; w900; Profile; w900; Activity; w1200; >mailshares; @End sharing USPS to IRS; w1500; Back; w900; Jordan Rivera. Verified; w1200; Change your current address; w900; 31 Bluffpine Rd; w500; Send the letter; w1500; Confirm with the letter; w1500; USPS request; w1500; >mailnotice; Approve once; w3500; >mailreceipt
 
-# A refund, a return filed in your name, and a Medicaid review
-start=refund; >refund; Wells Fargo; w600; Approve $1,284; w6500; >deposited; Done; w1200; Profile; w900; Activity; w1200; >payment
+# A return filed in your name, and a Medicaid review
 start=return; >return-alert; =Answer; w2500; >return-mine
 start=return-stolen; =Answer; w2500; >return-stolen; No, this wasn’t me; w1200; Stop this return; w2500; >return-stopped
 start=renewal; >review-alert; America now Utah DWS; w2800; >review-request; Approve and renew; w1500; >review-check; See your coverage; w2500; >review-card

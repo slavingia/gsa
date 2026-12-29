@@ -1,6 +1,6 @@
 export const MESSAGES = {
   irs: {
-    'refund-update': { title: 'Your refund is ready to claim', text: 'We have a $1,284 refund for you. Tell us which account it should go to and we’ll send it.', action: { label: 'Choose an account', url: 'https://www.irs.gov/refunds' } },
+    'refund-update': { title: 'Your refund is approved', text: 'We approved your $1,284 refund. We send it to the bank account on your return.', action: { label: 'Check your refund', url: 'https://www.irs.gov/refunds' } },
     'letter-ready': { title: 'We updated your mailing address', text: 'A letter confirming your new address is in your online account. A paper copy is in the mail too.' },
     'payment-date': { title: 'Your next payment is due June 15', text: 'Your payment plan’s next $85 payment is due on June 15. Nothing changes if it is already scheduled.' },
   },

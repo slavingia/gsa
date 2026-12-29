@@ -47,7 +47,7 @@ export const ARRIVING: Omit<Notice, 'at'> = {
   template: 'refund-update',
   title: 'An update about your refund',
   receipt: false,
-  acted: { title: 'Your refund is ready to claim', text: 'We have a $1,284 refund for you. Tell us which account it should go to and we’ll send it.', action: { label: 'Choose an account', url: 'https://www.irs.gov/refunds' } },
+  acted: { title: 'Your refund is approved', text: 'We approved your $1,284 refund. We send it to the bank account on your return.', action: { label: 'Check your refund', url: 'https://www.irs.gov/refunds' } },
 };
 
 export function seedNotices(now: number): Notice[] {

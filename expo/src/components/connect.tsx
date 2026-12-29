@@ -11,24 +11,25 @@ import { Icon, type IconName } from './ui';
 /**
  * Whose icon stands at one end of a connection. An app is drawn as its icon on the phone's home screen. The rest
  * have no icon of their own here and are drawn as a plain tile: an ID in the phone's wallet, a state's digital
- * identity, an agency with no app in this prototype.
+ * identity, an agency with no app in this prototype. Something that is only a sample (a tax preparer's app, a car
+ * rental's) or an office with no mark here describes its own plain tile: one drawing, or its few letters.
  */
-export type End = 'america' | 'irs' | 'va' | 'ssa' | 'utah' | 'medicaid' | 'accounts' | 'utahId' | 'walletId';
+export type End = 'america' | 'irs' | 'va' | 'ssa' | 'utah' | 'medicare' | 'medicaid' | 'accounts' | 'utahId' | 'walletId' | { icon: IconName } | { letters: string };
 
 const VA_BLUE = '#003E73';
 const SLATE = '#1B2238';
 
 /** A plain tile with one drawing on it, for something that has no icon of its own. */
-function Plain({ size, icon }: { size: number; icon: IconName }) {
+function Plain({ size, icon, fill = SLATE }: { size: number; icon: IconName; fill?: string }) {
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', backgroundColor: SLATE }}>
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', backgroundColor: fill }}>
       <Icon name={icon} size={size * 0.5} sw={1.7} color="#FFFFFF" />
     </View>
   );
 }
 
 function Letters({ size, fill, children }: { size: number; fill: string; children: string }) {
-  const set = size * (children.length > 2 ? 0.32 : 0.42);
+  const set = size * (children.length > 3 ? 0.25 : children.length > 2 ? 0.32 : 0.42);
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', backgroundColor: fill }}>
       <Text style={[type(set, set * 1.2, 800, '#FFFFFF'), { letterSpacing: size * 0.012 }]}>{children}</Text>
@@ -37,6 +38,7 @@ function Letters({ size, fill, children }: { size: number; fill: string; childre
 }
 
 function face(end: End, size: number) {
+  if (typeof end === 'object') return 'icon' in end ? <Plain size={size} icon={end.icon} /> : <Letters size={size} fill={SLATE}>{end.letters}</Letters>;
   switch (end) {
     case 'america': return <AmericaTile size={size} />;
     case 'irs': return (
@@ -53,6 +55,8 @@ function face(end: End, size: number) {
         <PrintedMark name="dws" width={size * 0.8} />
       </View>
     );
+    // Medicare has no mark in this prototype, so it is a plain tile on the blue of its stand-in's page.
+    case 'medicare': return <Plain size={size} icon="health" fill="#0071BC" />;
     case 'medicaid': return (
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' }}>
         <PrintedMark name="medicaid" width={size * 0.82} />

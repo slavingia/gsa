@@ -12,7 +12,6 @@ import { useShort } from '../../src/frame';
 import { usePersona } from '../../src/store';
 import { Approval } from '../../src/verifier/optics';
 import { font, Header } from '../components/irs';
-import { useIrs } from '../store';
 
 const blue = '#00599C';
 const line = '#D6D7D9';
@@ -39,7 +38,6 @@ export default function RefundStatus() {
   const { state } = useLocalSearchParams<{ state?: string }>();
   const person = usePersona();
   const short = useShort();
-  const { refund } = useIrs();
   const [face, setFace] = useState(false);
   if (!state || !STATE.test(state)) return <Redirect href="/" />;
   const back = (answer: string) => {
@@ -48,7 +46,7 @@ export default function RefundStatus() {
   };
   return (
     <Page title="America asks about your refund" header={<Header />}>
-      {face ? <Approval onPassed={() => { setFace(false); back(refund); }} onCancel={() => setFace(false)} /> : null}
+      {face ? <Approval onPassed={() => { setFace(false); back(person.refund.amount === '$0' ? 'none' : 'approved'); }} onCancel={() => setFace(false)} /> : null}
       <View style={{ flex: 1, paddingTop: short ? 16 : 28, paddingHorizontal: 22, paddingBottom: short ? 18 : 22, gap: short ? 10 : 16 }}>
         <View style={{ marginTop: short ? 2 : 8, marginBottom: short ? 2 : 6 }}>
           <Connection from="america" to="irs" size={short ? 56 : 72} label="America is asking the IRS" />

@@ -12,9 +12,10 @@ import { isEarnings } from '../records/files';
 import { activeShare, origin, type Plan, type Delivery } from '../records/routes';
 import { DeliveryProgress } from '../records/transfer';
 import { answerRequest, approveDelivery, dismissRecordRequest, useAnswer, usePersona, useWallet } from '../store';
-import { C, type } from '../theme';
+import { C, look, type } from '../theme';
 import { Stamp } from './cards';
 import { useAnswers } from './checks';
+import { Connection, type End } from './connect';
 import { Segmented, StepMark, Toggle } from './controls';
 import { Button } from './glass';
 import { Screen } from './screen';
@@ -35,7 +36,8 @@ type RequestProps = {
   title: string;
   id: AskId;
   ask: string;
-  mark?: ReactNode;
+  /** The app that asks, when it has an icon of its own here. Without one it is a plain tile with the request's drawing. */
+  asker?: End;
   card?: ReactNode;
   confirmation?: string;
   items: RequestItem[];
@@ -61,7 +63,7 @@ function RecordChoice({ item, position, compact, step, onChange }: ChoiceProps) 
   const short = useShort();
   const selected = position >= 0;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: compact ? 45 : short ? 49 : 56, borderTopWidth: 1, borderColor: C.hair }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: compact ? 41 : short ? 49 : 56, borderTopWidth: 1, borderColor: C.hair }}>
       <View style={{ flex: 1, gap: 1 }}>
         <Txt style={type(16, 21, 600)}>{item.title}</Txt>
         <Txt style={type(13, 17, 400, C.ink2)}>{item.sub}</Txt>
@@ -97,24 +99,46 @@ type SheetProps = {
   accessLabel: string;
   term?: ReactNode;
   mark?: ReactNode;
+  /** An app or an agency is asking America: its icon, three dots and America's, big and in the middle. */
+  pair?: { from: End; label: string };
   compact?: boolean;
+  /** The sheet is full, so it is set one step closer: a tall screen takes a short screen's spacing, and a short one the closest. */
+  tight?: boolean;
   flush?: boolean;
   children: ReactNode;
 };
 
-function RequestSheet({ title, icon, ask, done, access, accessLabel, term, mark, compact, flush, children }: SheetProps) {
-  const short = useShort();
+function RequestSheet({ title, icon, ask, done, access, accessLabel, term, mark, pair, compact: closest, tight, flush, children }: SheetProps) {
+  const low = useShort();
+  const short = low || !!tight;
+  const compact = closest || (low && !!tight);
+  // The two icons take the place of the mark beside the title, and the title and its line stand under them, as on
+  // every page where one app asks another (connect.tsx). The green stamp takes the icons' place once it is done.
+  // The icons are smallest where a card stands over the sheet on a short screen, which leaves the least room.
+  const icons = compact ? (flush ? 32 : 40) : short ? 48 : 56;
   return (
-    <Sheet mt={short ? 6 : 16} style={{ paddingHorizontal: 18, paddingTop: compact ? 8 : short ? 12 : 18, paddingBottom: 4 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: compact ? 6 : short ? 10 : 16 }}>
-        <View style={{ width: 48, height: 48 }}>{done ? <Stamp size={48} fill={C.green} check="#FFFFFF" /> : mark ?? <IconTile name={icon} size={48} />}</View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{title}</Txt>
-          <Txt style={type(14, 19, 400, C.ink2)}>{ask}</Txt>
+    <Sheet mt={short ? 6 : 16} style={{ paddingHorizontal: 18, paddingTop: compact ? (pair ? 4 : 8) : short ? 12 : 18, paddingBottom: 4 }}>
+      {pair ? (
+        <View style={{ alignItems: 'center', gap: compact ? 3 : short ? 8 : 12, paddingTop: compact ? 0 : short ? 2 : 4, paddingBottom: compact ? 4 : short ? 10 : 16 }}>
+          <View style={{ height: icons, justifyContent: 'center' }}>
+            {done ? <Stamp size={icons} fill={C.green} check="#FFFFFF" /> : <Connection from={pair.from} to="america" size={icons} dark={look().night} label={pair.label} />}
+          </View>
+          <View style={{ alignItems: 'center', gap: 2 }}>
+            <Txt style={[type(20, 24, 700), { letterSpacing: -0.2, textAlign: 'center' }]}>{title}</Txt>
+            <Txt style={[type(14, 19, 400, C.ink2), { textAlign: 'center' }]}>{ask}</Txt>
+          </View>
         </View>
-      </View>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: compact ? 6 : short ? 10 : 16 }}>
+          <View style={{ width: 48, height: 48 }}>{done ? <Stamp size={48} fill={C.green} check="#FFFFFF" /> : mark ?? <IconTile name={icon} size={48} />}</View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt style={[type(20, 24, 700), { letterSpacing: -0.2 }]}>{title}</Txt>
+            <Txt style={type(14, 19, 400, C.ink2)}>{ask}</Txt>
+          </View>
+        </View>
+      )}
       {children}
-      <View style={{ flexDirection: 'row', alignItems: term ? 'center' : 'stretch', gap: term ? 14 : 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: compact ? 5 : short ? 8 : 14, marginTop: flush ? 0 : 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: term ? 'center' : 'stretch', gap: term ? 14 : 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#C3C9D4', paddingVertical: compact ? (pair ? 4 : 5) : short ? 8 : 14, marginTop: flush ? 0 : 4 }}>
         {term ? <View style={{ flex: 2.4 }}>{term}</View> : <AccessTerm label={accessLabel} value={access} />}
         {term ? <AccessTerm label="Requested" value="Updates" /> : <AccessTerm label="Logged in" value="Activity" />}
       </View>
@@ -122,7 +146,7 @@ function RequestSheet({ title, icon, ask, done, access, accessLabel, term, mark,
   );
 }
 
-function CardRequest({ id, title, ask, mark, card, confirmation, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
+function CardRequest({ id, title, ask, asker, card, confirmation, items, access, lead, leadMissing, approve, busyLabel, doneLead }: RequestProps) {
   const short = useShort();
   const request = usePersona().asks.find((a) => a.id === id);
   const answer = useAnswer(id);
@@ -145,7 +169,8 @@ function CardRequest({ id, title, ask, mark, card, confirmation, items, access, 
   }, [confirmation, done]));
   if (!request || (previous && previous !== 'Declined')) return <Redirect href="/forms" />;
 
-  const compact = short && !!card;
+  // A card over the sheet, or a fourth thing to choose, leaves a short screen no room: the sheet is set at its closest.
+  const compact = short && (!!card || items.length > 3);
   const label = typeof approve === 'function' ? approve(chosen.length) : approve;
   const decline = () => {
     answerRequest(id);
@@ -173,7 +198,8 @@ function CardRequest({ id, title, ask, mark, card, confirmation, items, access, 
           {started ? null : <Button label="Decline" onPress={decline} sound="back" />}
         </>
       }>
-      <RequestSheet title={done && confirmation ? confirmation : request.title} icon={request.icon} ask={done && confirmation ? request.title : ask} done={done} mark={mark} compact={compact} flush={!!card} access={access} accessLabel={id === 'tax' ? 'Access ends' : 'Access'}>
+      <RequestSheet title={done && confirmation ? confirmation : request.title} icon={request.icon} ask={done && confirmation ? request.title : ask} done={done}
+        pair={{ from: asker ?? { icon: request.icon }, label: `${request.title} is asking America` }} compact={compact} tight={!!card} flush={!!card} access={access} accessLabel={id === 'tax' ? 'Access ends' : 'Access'}>
         {items.map((item, i) => (
           <RecordChoice
             key={item.title}
@@ -188,6 +214,10 @@ function CardRequest({ id, title, ask, mark, card, confirmation, items, access, 
     </Screen>
   );
 }
+
+/** The offices that have an icon of their own here. Another is its letters when they are few, and a plain tile when not. */
+const OFFICES: Record<string, End> = { IRS: 'irs', VA: 'va', SSA: 'ssa', Medicare: 'medicare' };
+const office = (short: string): End => OFFICES[short] ?? (/^[A-Z]{2,4}$/.test(short) ? { letters: short } : { icon: 'building' });
 
 function AgencyReview({ plan }: { plan: Plan }) {
   const { files, log, sending, address } = useWallet();
@@ -206,6 +236,8 @@ function AgencyReview({ plan }: { plan: Plan }) {
   const file = origin(from, files, address.current);
   if (!file) return <Redirect href="/records" />;
   const chooseTerm = plan.ongoing && !active;
+  // A year to choose and a term to choose make the fullest sheet there is, so it is set one step closer.
+  const tight = years.length > 1 && !!chooseTerm;
   const ongoing = !!chooseTerm && term === 1;
   const missing = plan.fields.find((key) => !optional?.includes(key) && !selected.includes(key));
   const changeYear = (i: number) => {
@@ -241,12 +273,13 @@ function AgencyReview({ plan }: { plan: Plan }) {
       </View>
     }>
       <RequestSheet title={`From ${file.agency.length > 20 ? file.short : file.agency}`} icon="building" ask={purpose} access="Once" accessLabel="Access"
+        pair={{ from: office(receiver), label: `${files[to]!.agency} is asking America` }} tight={tight}
         term={chooseTerm ? <Segmented inset label="How long to allow access" options={['Once', 'Ongoing']} index={term} onChange={setTerm} /> : null}>
         {items.map((item) => {
           const { key } = item;
           return (
             <Fragment key={isEarnings(key) ? 'earnings' : key}>
-              <RecordChoice item={item} position={selected.indexOf(key)} step={null}
+              <RecordChoice item={item} position={selected.indexOf(key)} step={null} compact={short && tight}
                 onChange={(on) => setSelected(on ? [...selected, key] : selected.filter((f) => f !== key))} />
               {key === years[year] && years.length > 1 && selected.includes(key) ? (
                 <View style={{ marginBottom: 6 }}>

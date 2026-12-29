@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 
 import { inPhone } from '../apps/phone';
-import { accountLabel } from '../data';
 import { formsFor } from '../forms/forms';
 import { useMessages } from '../notify/inbox';
 import { difference } from '../records/compare';
@@ -11,7 +10,7 @@ import type { Known } from './answers';
 
 /** What the wallet holds that an answer can speak from. */
 export function useKnown(): Known {
-  const { order, deposit, files, sent, sessions, approval, refundAsk } = useWallet();
+  const { order, files, sent, sessions, approval, refundAsk } = useWallet();
   const person = usePersona();
   const found = useReview();
   const messages = useMessages();
@@ -25,11 +24,8 @@ export function useKnown(): Known {
     const fresh = messages.filter((m) => !m.read);
     const apart = difference(files);
     return {
-      refund: order.includes('refund') ? {
-        amount: person.refund.amount,
-        state: !deposit ? 'ready' : deposit.step === 'deposited' ? 'deposited' : 'sending',
-        to: deposit ? `${deposit.account.bank.name} ${accountLabel(deposit.account)}` : null,
-      } : null,
+      // The amount is the IRS's to say. An answer names it only after the IRS app has (src/ask/answers.ts).
+      refund: person.refund.amount === '$0' ? null : { amount: person.refund.amount },
       review: found ? { status: found.renewal.status, due: found.review.due, through: found.review.through, follow: found.review.followUp.due } : null,
       unread: fresh.length,
       newest: fresh[0] ? { from: fresh[0].from, title: fresh[0].title } : null,
@@ -48,5 +44,5 @@ export function useKnown(): Known {
       irsApp: inPhone,
       irsSaid: refundAsk.said,
     };
-  }, [order, deposit, files, sent, sessions, approval, person, found, messages, requests, children, childAdded, acting, elsewhere, asks, betweenJobs, refundAsk]);
+  }, [order, files, sent, sessions, approval, person, found, messages, requests, children, childAdded, acting, elsewhere, asks, betweenJobs, refundAsk]);
 }

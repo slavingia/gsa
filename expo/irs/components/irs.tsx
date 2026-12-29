@@ -113,8 +113,9 @@ function SignIn({ last }: { last?: Session }) {
 function AccountHome({ session }: { session: Session }) {
   const person = usePersona();
   const short = useShort();
-  const { refund, letters } = useIrs();
-  const status = { approved: 'Refund approved', sending: 'Sending refund', sent: 'Refund sent' }[refund];
+  const { letters } = useIrs();
+  // The IRS pays a refund itself, to the account on the return. This page says where it stands and asks for nothing.
+  const owed = person.refund.amount !== '$0';
   const gap = short ? 14 : 20;
   return (
     <Page title="IRS account home" header={<Header session={session} />} background="#F3F3F3">
@@ -131,15 +132,16 @@ function AccountHome({ session }: { session: Session }) {
           </View>
           <View style={{ height: 1, backgroundColor: line, marginVertical: 3 }} />
           <Txt accessibilityRole="header" aria-level={2} style={font(21, 26, true)}>2025 refund status</Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon name="check" color="#216E46" size={20} sw={2.4} />
-            <Txt style={[font(18, 24, true, '#216E46'), { flex: 1 }]}>{status}</Txt>
-            <Txt style={font(20, 26, true)}>{person.refund.amount}.00</Txt>
-          </View>
-          {refund === 'approved' ? (
-            // A refund is claimed in America, where the account it goes to is chosen. America's own button says so.
-            <LoginWithAmerica verb="Claim with" onPress={() => openApp('america', 'refund')} />
-          ) : null}
+          {owed ? (
+            <>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Icon name="check" color="#216E46" size={20} sw={2.4} />
+                <Txt style={[font(18, 24, true, '#216E46'), { flex: 1 }]}>Refund approved</Txt>
+                <Txt style={font(20, 26, true)}>{person.refund.amount}.00</Txt>
+              </View>
+              <Txt style={font(16, 21, false, '#454545')}>We send it to the bank account on your return.</Txt>
+            </>
+          ) : <Txt style={font(17, 23, false, '#454545')}>No refund on file.</Txt>}
         </View>
         <View style={{ backgroundColor: white, borderWidth: 1, borderColor: line, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <AmericaTile size={40} />

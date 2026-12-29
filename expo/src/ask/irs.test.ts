@@ -17,6 +17,6 @@ test('an answer counts only with the state that went out with the question', () 
 });
 
 test('an answer says only what the IRS app can say', () => {
-  for (const answer of ['approved', 'sending', 'sent', 'declined']) assert.equal(readReply(asking, { state: asking, answer }), answer);
-  for (const answer of ['', 'yes', 'Approved', '$1,284', 'approved '.trim() + ';', undefined]) assert.equal(readReply(asking, { state: asking, answer }), null, String(answer));
+  for (const answer of ['approved', 'none', 'declined']) assert.equal(readReply(asking, { state: asking, answer }), answer);
+  for (const answer of ['', 'yes', 'Approved', 'sending', 'sent', '$1,284', 'approved '.trim() + ';', undefined]) assert.equal(readReply(asking, { state: asking, answer }), null, String(answer));
 });

@@ -8,7 +8,7 @@ import { allowedLink, makeDeviceKey, makeSigningKey, open, seal } from './envelo
 import { ARRIVING, defaultAlerts, interrupts, quietNow, seedNotices, when } from './model';
 
 const context = { agency: 'irs', recipient: 'r1', category: 'status', template: 'refund-update', device: 'd1' };
-const body = { title: 'Your refund is ready to claim', text: 'Tell us which account it should go to.' };
+const body = { title: 'Your refund is approved', text: 'We send it to the bank account on your return.' };
 
 test('the app and the service list the same agencies, templates and domains', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(AGENCIES)), SERVICE_AGENCIES);
@@ -27,14 +27,16 @@ test('what an agency seals with the service’s code opens in the app, and the o
   await assert.rejects(open({ envelope: fromService, context: { ...context, template: 'letter-ready' }, privateKey: device.privateKey, agencyJwk: sender.jwk }), /signature/);
 });
 
-test('every acted notice names a registered template, keeps its link on the sender’s site and opens a screen', () => {
+test('every acted notice names a registered template and keeps its link on the sender’s site, and only a refund’s leaves the app', () => {
   for (const notice of [...seedNotices(0), { ...ARRIVING, at: 0 }]) {
     const agency = AGENCIES.find((a) => a.id === notice.agency);
     assert.ok(agency);
     assert.equal(agency.templates[notice.template]?.title.en, notice.title);
     assert.equal(agency.templates[notice.template].category, notice.category);
     const read = readBody(notice.acted);
-    assert.ok(read.action && allowedLink(read.action.url, agency.domains) && SCREENS[read.action.url]);
+    assert.ok(read.action && allowedLink(read.action.url, agency.domains));
+    // A refund is the IRS's to pay, so its notice opens the IRS's own page. The other samples open a screen of this app.
+    assert.equal(!!SCREENS[read.action.url], notice.template !== 'refund-update', notice.template);
   }
   assert.throws(() => readBody({ title: 'No text' }));
   assert.equal(readBody({ title: 't', text: 'x', action: { label: 5, url: 'https://irs.gov' } }).action, undefined);

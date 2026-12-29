@@ -8,9 +8,9 @@ const nothing: Known = {
 };
 const jordan: Known = {
   ...nothing,
-  refund: { amount: '$1,284', state: 'ready', to: null },
+  refund: { amount: '$1,284' },
   review: { status: 'due', due: 'December 31, 2026', through: 'December 31, 2027', follow: 'January 15, 2027' },
-  unread: 2, newest: { from: 'IRS', title: 'Your refund is ready' }, forms: 2, requests: 1, children: ['Sam'], toAdd: 'Mia',
+  unread: 2, newest: { from: 'IRS', title: 'An update about your refund' }, forms: 2, requests: 1, children: ['Sam'], toAdd: 'Mia',
 };
 
 /** With every idea behind a flag turned on, so each topic is there to be asked. */
@@ -67,14 +67,15 @@ test('a word inside another word does not count', () => {
 });
 
 test('answers come from what the wallet holds, not from the question', () => {
-  assert.match(answer('refund', jordan).text, /\$1,284 for you/);
-  assert.match(answer('refund', { ...jordan, refund: { amount: '$1,284', state: 'deposited', to: 'Chase •••• 0148' } }).text, /deposited to Chase •••• 0148 today/);
-  assert.match(answer('refund', nothing).text, /no refund waiting/);
+  // A refund is the IRS's to speak about. With no IRS app to ask, the answer names no amount, whoever asks.
+  assert.match(answer('refund', jordan).text, /can’t see into your IRS account/);
+  assert.doesNotMatch(answer('refund', jordan).text, /\$|1,284/);
+  assert.match(answer('refund', nothing).text, /can’t see into your IRS account/);
   assert.match(answer('medicaid', jordan).text, /due December 31, 2026/);
   assert.match(answer('medicaid', { ...jordan, review: { ...jordan.review!, status: 'follow' } }).text, /coverage continues/);
   assert.equal(answer('medicaid', nothing).steps[0].href, '/benefits');
   assert.match(answer('forms', jordan).text, /^2 forms are filled in .* 1 request is waiting/);
-  assert.match(answer('messages', jordan).text, /2 new messages.*IRS: “Your refund is ready”/);
+  assert.match(answer('messages', jordan).text, /2 new messages.*IRS: “An update about your refund”/);
   assert.match(answer('my kids', jordan).text, /^Sam is on your Family card\. You can add Mia/);
 });
 
@@ -116,15 +117,25 @@ test('where a refund is comes from the IRS app, and only once the person agrees 
   assert.match(no.text, /told America nothing/);
   assert.doesNotMatch(no.text, /\$|1,284/);
   assert.deepEqual(no.steps.map((step) => step.asks), ['refund']);
-  // A yes brings the answer back, marked as the IRS app's, with the card to act on.
+  // A yes brings the answer back, marked as the IRS app's. It says where the refund stands and that the IRS pays it.
   const yes = answer('Where is my refund?', { ...there, irsSaid: 'approved' });
-  assert.match(yes.text, /\$1,284 refund is ready/);
+  assert.match(yes.text, /The IRS says it is sending your \$1,284 refund to the bank account on your return/);
   assert.equal(yes.from?.mark, 'irs');
-  assert.deepEqual(yes.steps.map((step) => step.href), ['/refund']);
-  // Once an account is chosen here the wallet holds its own receipt, so nothing needs asking.
-  const sent = answer('refund', { ...there, refund: { amount: '$1,284', state: 'sending', to: 'Chase •••• 0148' } });
-  assert.match(sent.text, /on its way to Chase •••• 0148/);
-  assert.deepEqual(sent.steps.map((step) => step.asks), [undefined]);
-  // With no IRS app to ask, the wallet answers from the card it holds, as it always did.
-  assert.deepEqual(answer('refund', jordan).steps.map((step) => step.href), ['/refund']);
+  assert.deepEqual(yes.steps.map((step) => step.app), ['irs']);
+  // The IRS can say it has nothing, and then no amount is named.
+  const none = answer('Where is my refund?', { ...there, irsSaid: 'none' });
+  assert.match(none.text, /no refund for you/);
+  assert.doesNotMatch(none.text, /\$|1,284/);
+  // With no IRS app to ask, America names no amount and asks nothing.
+  const alone = answer('refund', jordan);
+  assert.deepEqual(alone.steps.map((step) => step.href), ['/records']);
+  assert.deepEqual(alone.steps.map((step) => step.asks), [undefined]);
+  // Nothing in any answer claims a refund or chooses where it goes: the IRS pays it.
+  for (const irsSaid of [null, 'approved', 'none', 'declined'] as const) {
+    for (const known of [jordan, { ...there, irsSaid }]) {
+      const said = answer('refund', known);
+      assert.doesNotMatch([said.text, ...said.steps.flatMap((step) => [step.title, step.sub])].join(' '), /claim|choose|deposit/i);
+      assert.ok(said.steps.every((step) => step.href !== '/refund'));
+    }
+  }
 });

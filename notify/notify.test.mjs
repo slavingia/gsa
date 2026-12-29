@@ -14,8 +14,8 @@ import { handler, loadKeys, pusher } from './server.mjs';
 import { inQuietHours, Refused, Service } from './service.mjs';
 import { decrypt, encrypt, makeVapid, pushHostAllowed, vapidHeader } from './webpush.mjs';
 
-const MARKER = 'Your refund of $1,284 is ready to claim';
-const BODY = { title: MARKER, text: 'Choose the account it should go to.', action: { label: 'Choose an account', url: 'https://www.irs.gov/refunds' } };
+const MARKER = 'Your refund of $1,284 is approved';
+const BODY = { title: MARKER, text: 'We send it to the bank account on your return.', action: { label: 'Check your refund', url: 'https://www.irs.gov/refunds' } };
 
 async function world(options = {}) {
   const signing = {};

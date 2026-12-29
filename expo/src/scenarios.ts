@@ -6,7 +6,7 @@ import type { Feature } from './features';
 import type { AgencyId } from './verifier/facts';
 
 export type ScenarioId =
-  | 'medicaid' | 'claim' | 'claim-first' | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
+  | 'medicaid' | 'claim' | 'claim-first' | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
 
 export type Scenario = {
   id: ScenarioId;
@@ -49,7 +49,6 @@ export const SCENARIOS: Scenario[] = [
   { id: 'mismatch', app: 'america', person: 'jordan', title: 'Review where records disagree', about: 'A wage report doesn’t match the review.', verified: true, alert: true, records: 'differ' },
   { id: 'tow', app: 'america', person: 'jordan', title: 'At the tow yard', about: 'Proves a marriage to collect a spouse’s car.', verified: true, lands: '/tow' },
   { id: 'income', app: 'america', person: 'jordan', title: 'Income proof for a scholarship', about: 'A city rec center asks one question about 2025 income.', verified: true, lands: '/income-request' },
-  { id: 'refund', app: 'america', person: 'jordan', title: 'Refund ready to claim', about: 'The IRS owes $1,284 and needs an account.', verified: true, lands: '/refund' },
   { id: 'return', app: 'america', person: 'jordan', title: 'A tax return to confirm', about: 'Your preparer filed. Your phone asks if it was you.', verified: true, filed: 'mine', features: ['returnAlert'] },
   { id: 'return-stolen', app: 'america', person: 'jordan', title: 'A tax return you didn’t file', about: 'Someone used your number. You stop it from your phone.', verified: true, filed: 'stolen', features: ['returnAlert'] },
   { id: 'records', app: 'america', person: 'jordan', title: 'Records to see and share', about: 'What each agency has on file.', verified: true, lands: '/records' },
@@ -66,7 +65,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'piv-revoked', app: 'america', person: 'jordan', title: 'A PIV card the agency revoked', about: 'The card in the wallet is withdrawn.', verified: true, card: 'revoked', lands: '/employee', features: ['federalCards'] },
   { id: 'casey', app: 'irs', person: 'casey', title: 'Passport first', about: 'Not verified yet. The state has no mobile ID.', verified: false },
   { id: 'casey-verified', app: 'america', person: 'casey', title: 'Name change and a military ID', about: 'A new name on the passport, an old one elsewhere.', verified: true },
-  { id: 'casey-home', app: 'america', person: 'casey', title: 'Signed in, on active duty', about: 'A refund, two requests and a name that changed.', verified: true },
+  { id: 'casey-home', app: 'america', person: 'casey', title: 'Signed in, on active duty', about: 'Two requests and a name that changed.', verified: true },
   { id: 'cac', app: 'america', person: 'casey', title: 'Add a Common Access Card', about: 'Reads the CAC, then puts it in the wallet.', verified: true, without: 'cac', lands: '/federal-read', features: ['federalCards'] },
   { id: 'ask', app: 'america', person: 'casey', title: 'Verify someone', about: 'A county office checks for property tax relief.', verified: true, features: ['verifySomeone'] },
   { id: 'ask-senior', app: 'america', person: 'casey', title: 'Check a senior discount', about: 'One question, answered from your verified ID alone.', verified: true, lands: '/verify-someone', preset: 'senior', features: ['verifySomeone'] },

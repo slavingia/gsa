@@ -13,7 +13,7 @@ import { startThreads, type Thread } from './notify/threads';
 import type { FormId } from './forms/forms';
 import { activeShare, mailShares, origin, recordRequests, type Address, type Delivery, type RecordRequestId } from './records/routes';
 import { familyFields, isEarnings, sampleFiles, TODAY, type AgencyFile, type Files, type RecordId } from './records/files';
-import { accountLabel, CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type BankAccount, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
+import { CARDS, childCount, PERSONAS, PHONE_WALLETS, type Ask, type AskId, type CardDef, type CardId, type Child, type Copyable, type Delegate, type IncomeChange, type LogEntry, type PersonaId, type PhoneWallet } from './data';
 import { incomeAnswer, limitText, program, returnStatus, type IncomeProof, type Outcome } from './proof/income';
 import { askForIncome, receiveIncome } from './proof/income-link';
 import { featuresIn, type Feature } from './features';
@@ -35,8 +35,6 @@ import type { Answer, Attribute, History, Request } from './verifier/questions';
 import { sampleFor, sampleRecords } from './verifier/samples';
 
 export type Ended = { text: string; undo: () => void };
-
-export type Deposit = { account: BankAccount; step: number | 'deposited' };
 
 /** What a code is showing: the claim, what goes with it, and what the person checking it reads. */
 export type Showing = {
@@ -164,7 +162,6 @@ type State = {
   copies: Files;
   sending: { delivery: Delivery; step: number } | null;
   log: LogEntry[];
-  deposit: Deposit | null;
   income: IncomeProof | null;
   incoming: { request: Request; choices?: boolean[] } | null;
   facts: AgencyId[];
@@ -208,7 +205,7 @@ export type Chat = { id: string; asked: string[]; at: number };
 const DAY = 86400000;
 /** Someone who has used the app before has a few conversations behind them. Someone new has none. */
 function pastChats(personaId: PersonaId, now: number): Chat[] {
-  const refund = PERSONAS[personaId].cards.includes('refund');
+  const refund = PERSONAS[personaId].refund.amount !== '$0';
   return [
     ...(refund ? [{ id: 'past-refund', asked: ['Where is my refund?'], at: now - DAY - 3 * 3600000 }] : []),
     { id: 'past-benefits', asked: ['What benefits can I get?'], at: now - 3 * DAY },
@@ -266,7 +263,6 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     threads: proof ? startThreads(personaId) : [],
     announcing: null,
     sent: {},
-    deposit: null,
     income: null,
     incoming: null,
     facts: proof ? (chosen.person === personaId ? chosen.facts : undefined) ?? ['login', 'irs', 'va', 'ssa', 'dod'] : [],
@@ -715,7 +711,7 @@ function askAbout({ id, app }: Session) {
   }, 1400);
 }
 
-/** Login with America: another app asks who this is. The first time that starts an ID check. After that it is one look at the phone. */
+/** Login with America: another app asks who this is. The first time that starts an ID check. After that it is Face ID alone. */
 export function askedToSignIn(sender: Sender, asking: string, desk: Desk | null = null) {
   if (state.handoff?.step === 'sending') return;
   // The Medicaid application's own page asks for the look, after the person has read what is shared.
@@ -724,14 +720,9 @@ export function askedToSignIn(sender: Sender, asking: string, desk: Desk | null 
 }
 
 export function useCard(id: CardId): CardDef {
-  const { children, personaId, deposit, renewal, sealed } = useWallet();
+  const { children, personaId, renewal, sealed } = useWallet();
   const card = CARDS[id];
   if (id === 'license') return { ...card, issuer: PERSONAS[personaId].license.issuer };
-  if (id === 'refund') {
-    const { amount } = PERSONAS[personaId].refund;
-    const status = !deposit ? 'Claim' : deposit.step === 'deposited' ? 'Deposited' : 'Sending';
-    return { ...card, issuer: `IRS · ${amount} · ${status}` };
-  }
   if (id === 'family') return { ...card, issuer: childCount(children.length) };
   if (id === 'income') return { ...card, issuer: sealed ? `IRS · ${sealed.year} AGI, sealed` : 'IRS · 2025 AGI' };
   if (id === 'medicaid') return { ...card, issuer: renewal?.status === 'renewed' ? 'DWS · Renewed' : 'DWS · In review' };
@@ -1087,36 +1078,6 @@ export function advanceDelivery(delivery: Delivery, step: number) {
     };
   });
   set({ ...state, files, sending: null, log: [...entries, ...state.log] });
-}
-
-export function approveRefund(account: BankAccount) {
-  if (state.deposit || !account.bank.instant || !PERSONAS[state.personaId].refund.accounts.includes(account)) return;
-  set({ ...state, deposit: { account, step: 0 } });
-  tellApp('irs', 'refund', { status: 'sending' });
-}
-
-export function recordDeposit(account: BankAccount, step: Deposit['step']) {
-  const pending = state.deposit;
-  if (pending?.account !== account || pending.step === 'deposited') return;
-  const deposit = { account, step };
-  if (step !== 'deposited') {
-    if (step > pending.step) set({ ...state, deposit });
-    return;
-  }
-  const { refund } = PERSONAS[state.personaId];
-  tellApp('irs', 'refund', { status: 'sent' });
-  set({
-    ...state,
-    deposit,
-    log: [{
-      id: 'refund',
-      icon: 'bank',
-      title: 'IRS tax refund',
-      what: `${refund.amount} to ${account.bank.name} · ${accountLabel(account)}`,
-      meta: 'Treasury · FedNow · today',
-      status: 'Deposited',
-    }, ...state.log],
-  });
 }
 
 export function useReview() {

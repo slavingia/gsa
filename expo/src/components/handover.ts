@@ -20,9 +20,8 @@ export function amount(design: Design, at: number, all?: boolean): Details {
 /** The cards in the wallet whose screens offer that choice. */
 const CHOOSES: readonly Design[] = ['license', 'passport', 'parks', 'itin'];
 
-/** How a card from the wallet is printed when its screen opens. The refund's screen is about who it is paid to. */
+/** How a card from the wallet is printed when its screen opens. */
 export function opens(design: Design): Printing {
-  if (design === 'refund') return { design: 'payee' };
   return { design, details: CHOOSES.includes(design) ? amount(design, 0) : undefined };
 }
 

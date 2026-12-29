@@ -61,7 +61,6 @@ export const agency = (id: string) => AGENCIES.find((a) => a.id === id);
 
 /** Pages on an agency’s own site that this app can open as a screen of its own. */
 export const SCREENS: Record<string, Href> = {
-  'https://www.irs.gov/refunds': '/refund',
   'https://jobs.utah.gov/mycase/review': '/renewal',
   'https://travel.state.gov/passport': '/passport',
 };

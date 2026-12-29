@@ -9,11 +9,10 @@ export type Session = { id: string; name: string; ended?: 'signout' | 'reported'
 type State = {
   asking: string | null;
   session: Session | null;
-  refund: 'approved' | 'sending' | 'sent';
   letters: boolean;
 };
 
-let state: State = { asking: null, session: null, refund: 'approved', letters: false };
+let state: State = { asking: null, session: null, letters: false };
 const listeners = new Set<() => void>();
 const set = (next: Partial<State>) => {
   state = { ...state, ...next };
@@ -51,11 +50,7 @@ export function endedByAmerica(id: string, reason: string) {
   if (state.session?.id === id && !state.session.ended) set({ session: { ...state.session, ended: reason === 'reported' ? 'reported' : 'activity' } });
 }
 
-export function refundIs(status: string) {
-  if (status === 'sending' || status === 'sent') set({ refund: status });
-}
-
-/** The person chose to hear from the IRS in America too. The first letter is about the refund that is waiting. */
+/** The person chose to hear from the IRS in America too. The first letter is about the refund the IRS approved. */
 export function sendLetters() {
   set({ letters: true });
   tellApp('america', 'notice', { id: 'refund' });

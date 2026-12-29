@@ -41,7 +41,6 @@ export default function Benefits() {
   const { order, sealedFacts, returnFiled } = useWallet();
   const sealed = Object.values(sealedFacts);
   const proofs = useFeature('yourProofs');
-  const refund = order.includes('refund');
   const review = !!useReview();
   return (
     <Screen title="Benefits" tabs="Benefits" scrollLabel="Benefits" dock={<AskDock />}>
@@ -65,15 +64,12 @@ export default function Benefits() {
           );
         })}
       </Sheet>
-      {returnFiled || refund ? (
+      {returnFiled ? (
         <>
           <Heading>Taxes</Heading>
           <Sheet>
-            {returnFiled ? (
-              <Row first minHeight={68} left={<Mark name="irs" />} title={returnFiled.answer ? '2026 federal tax return' : 'A tax return in your name'} right={chevron} onPress={() => router.push('/return-filed')}
+            <Row first minHeight={68} left={<Mark name="irs" />} title={returnFiled.answer ? '2026 federal tax return' : 'A tax return in your name'} right={chevron} onPress={() => router.push('/return-filed')}
                 sub={returnFiled.answer === 'yes' ? 'You said you filed it. The IRS is processing it.' : returnFiled.answer === 'no' ? 'You said it wasn’t you. Stopped.' : 'Filed today. The IRS is waiting for your answer.'} />
-            ) : null}
-            {refund ? <Row first={!returnFiled} minHeight={68} left={<Mark name="irs" />} title="Tax refund" sub="Choose where the IRS sends it." right={chevron} onPress={() => router.push('/refund')} /> : null}
           </Sheet>
         </>
       ) : null}

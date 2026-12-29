@@ -6,7 +6,6 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { AppFrame } from '../../src/apps/frame';
 import { onAppLink } from '../../src/apps/phone';
 import { FaceId } from '../../src/components/faceid';
-import { RefundTransfer } from '../../src/components/refund-transfer';
 import { Splash } from '../../src/components/splash';
 import { useGreeting } from '../../src/screens/greeting';
 import { Start } from '../../src/components/start';
@@ -26,7 +25,6 @@ export default function Layout() {
       <Routes />
       <Arrivals />
       <Opening />
-      <RefundTransfer />
       <RecordTransfer />
     </AppFrame>
   );
@@ -172,7 +170,6 @@ function Routes() {
         <Stack.Screen name="income" options={{ title: 'Income proof' }} />
         <Stack.Screen name="family" options={{ title: 'Family' }} />
         <Stack.Screen name="family-record" options={{ title: 'Child’s card' }} />
-        <Stack.Screen name="refund" options={{ title: 'Tax refund' }} />
         <Stack.Screen name="parks" options={{ title: 'National parks pass' }} />
         <Stack.Screen name="present" options={{ title: 'Show this code' }} />
         <Stack.Screen name="check" options={{ title: 'What they see' }} />
