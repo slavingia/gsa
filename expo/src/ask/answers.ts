@@ -29,7 +29,7 @@ export type Known = {
   asked: boolean;
   /** This phone can ask another person questions: the idea is on and two phones can reach each other here. */
   asks: boolean;
-  /** The county program for someone between jobs is on: an idea behind a flag. */
+  /** Property tax relief for someone between jobs is on: an idea behind a flag. */
   betweenJobs?: boolean;
   /** The IRS app is on this phone to be asked. Where it is not, the wallet answers from the card it holds. */
   irsApp: boolean;
@@ -96,13 +96,13 @@ export const TOPICS: Entry[] = [
   {
     topic: 'jobs',
     ask: BETWEEN_JOBS,
-    words: ['between jobs', 'lost my job', 'laid off', 'unemploy*', 'out of work', 'rent', 'mortgage', 'veteran* help'],
+    words: ['between jobs', 'lost my job', 'laid off', 'unemploy*', 'out of work', 'property tax', 'mortgage', 'veteran* help'],
     when: (k) => !!k.betweenJobs,
     offer: (k) => !!k.betweenJobs,
     answer: () => ({
-      text: 'Harlow County helps veterans with rent or a mortgage between jobs. It asks three things. Your Utah ID answers the first. The VA and the IRS can answer the other two, and each one asks you before it does.',
+      text: 'If you own your home, your county may lower its property tax. Utah has relief for veterans with a VA rating of 10% or more, and for lower incomes with a disability or hardship. Your Utah ID says who you are. The VA and the IRS can answer the rest, and each asks you first.',
       steps: [
-        { title: 'Between-jobs help', sub: 'Harlow County. Two answers to collect.', icon: 'heart', need: '1.8.1.d.24_10a30_3u80000' },
+        { title: 'Property tax relief', sub: 'Your county decides. Two answers to collect.', icon: 'building', need: '1.8.1.d.24_10a10_3u44221' },
         { title: 'Other benefits', sub: 'A few questions, every agency.', icon: 'folder', href: '/benefits' },
       ],
     }),

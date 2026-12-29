@@ -60,9 +60,21 @@
       "opens": "va"
     },
     {
-      "program": "energy",
-      "text": "1.7.1.d.6_3p150_16",
-      "link": "https://slavingia.github.io/gsa/prototype/?need=1.7.1.d.6_3p150_16",
+      "program": "medicare-savings",
+      "text": "1.7.1.d.6_3p135_16",
+      "link": "https://slavingia.github.io/gsa/prototype/?need=1.7.1.d.6_3p135_16",
+      "opens": "login"
+    },
+    {
+      "program": "tax-relief",
+      "text": "1.8.1.d.24_10a10_3u44221",
+      "link": "https://slavingia.github.io/gsa/prototype/?need=1.8.1.d.24_10a10_3u44221",
+      "opens": "login"
+    },
+    {
+      "program": "unemployment",
+      "text": "1.9.1.d.24",
+      "link": "https://slavingia.github.io/gsa/prototype/?need=1.9.1.d.24",
       "opens": "login"
     }
   ],

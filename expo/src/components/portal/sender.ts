@@ -23,6 +23,13 @@ const SENDERS = {
     leaving: 'Returning you to your claim…',
     then: 'Once verified, you’ll share your name and Utah’s signed ID with your claim.',
   },
+  medicaid: {
+    name: 'Utah Medicaid', the: 'Utah Medicaid', back: 'Return to your application',
+    before: 'Before Utah can work on your application, it needs to know it’s you.',
+    purpose: 'For your Utah Medicaid application',
+    leaving: 'Next, choose what to share…',
+    then: 'Once verified, you’ll see what goes to Utah and agree to it.',
+  },
   accounts: {
     name: 'Trump Accounts', the: 'Trump Accounts', back: 'Open America',
     before: 'Before we can add your account, we need to make sure it’s you.',

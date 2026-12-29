@@ -7,6 +7,7 @@ import ana from './samples/ana.json';
 import secrets from './samples/agency-keys.json';
 import casey from './samples/casey.json';
 import boundary from './samples/jordan-at-limit.json';
+import between from './samples/jordan-between.json';
 import jordan from './samples/jordan.json';
 import rosa from './samples/rosa.json';
 
@@ -28,10 +29,13 @@ export function issueSheet({ subject, values }: Sheet, today: number, attested =
 
 const made = new Map<string, Records>();
 
-export function sampleRecords(person: PersonaId, atLimit: boolean, now = Date.now()) {
+/** Which of Jordan’s sample years a start uses: `at-limit` answers a question no, and `between` lost a job part way through 2025. */
+export const sampleFor = (scenario: string | null) => scenario === 'answer-no' ? true : scenario === 'claim' || scenario === 'claim-first' ? 'between' : false;
+
+export function sampleRecords(person: PersonaId, year: boolean | 'between', now = Date.now()) {
   const today = dayOf(now);
-  const name = `${person}/${atLimit}/${today}`;
-  const sheet: Sheet = { ana, casey, rosa, jordan: atLimit ? boundary : jordan }[person];
+  const name = `${person}/${year}/${today}`;
+  const sheet: Sheet = { ana, casey, rosa, jordan: year === 'between' ? between : year ? boundary : jordan }[person];
   if (!made.has(name)) made.set(name, issueSheet(sheet, today));
   return made.get(name)!;
 }

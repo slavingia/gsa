@@ -41,7 +41,7 @@ function run(bytes: Uint8Array, desk: Desk | null): Seen {
   return { result, at: Date.now() };
 }
 
-const POSTERS = ['energy', 'lifeline', 'snap', 'property-tax'].map((id) => PROGRAMS.find((p) => p.id === id)!);
+const POSTERS = ['medicare-savings', 'lifeline', 'snap', 'property-tax'].map((id) => PROGRAMS.find((p) => p.id === id)!);
 
 function Poster({ close }: { close: () => void }) {
   const focused = useIsFocused();

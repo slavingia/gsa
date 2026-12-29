@@ -131,7 +131,7 @@ export function Welcome() {
   const held = !!person.walletId;
   // A phone that can read a chip reads the real passport. Anywhere else the scan is acted.
   const nfc = useNfc();
-  const scan = () => router.push(person.itin ? '/itin' : nfc ? '/alternative?method=passport' : '/scan');
+  const scan = () => router.push(sender === 'medicaid' && person.itin ? '/itin-chip' : person.itin ? '/itin' : nfc ? '/alternative?method=passport' : '/scan');
   const cancel = partner === 'irs' ? 'Cancel and return to IRS' : `Cancel and ${back.charAt(0).toLowerCase()}${back.slice(1)}`;
   const top = Math.max(insets.top, 10) + 30;
   return (
@@ -159,11 +159,11 @@ export function Welcome() {
             {held ? (
               <Txt accessibilityRole="header" aria-level={1} style={[title(short ? 34 : 40, short ? 40 : 47, america, l.title), { textAlign: 'center' }]}>{'ID found\nin your wallet'}</Txt>
             ) : (
-              <Txt accessibilityRole="header" aria-level={1} style={[title(short ? 40 : 47, short ? 47 : 56, america, l.title), { textAlign: 'center' }]}>{!partner ? 'Hello, America' : partner === 'utah' ? 'Verify for your claim' : `Sign in to ${the}`}</Txt>
+              <Txt accessibilityRole="header" aria-level={1} style={[title(short ? 40 : 47, short ? 47 : 56, america, l.title), { textAlign: 'center' }]}>{!partner ? 'Hello, America' : partner === 'utah' ? 'Verify for your claim' : partner === 'medicaid' ? 'Show it’s you' : `Sign in to ${the}`}</Txt>
             )}
             <Txt style={[type(18, 26, 400, l.text), { textAlign: 'center' }]}>
               {held ? (partner === 'utah' ? 'One look proves it’s you.\nNo selfie, no typing.' : partner ? `One look and you’re signed in to ${the}.` : 'One look and you’re in.\nNo selfie, no typing.')
-                : partner ? `Check your ID once. After that it’s just ${UNLOCK}.` : 'One app for every agency. Check your ID once and you’re in.'}
+                : partner === 'medicaid' ? 'Your passport and a look.\nNo Social Security number.' : partner ? `Check your ID once. After that it’s just ${UNLOCK}.` : 'One app for every agency. Check your ID once and you’re in.'}
             </Txt>
           </View>
           <View style={{ gap: short ? 10 : 14 }}>
@@ -176,7 +176,7 @@ export function Welcome() {
               <View style={{ flex: 1, height: 1, backgroundColor: l.line }} />
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              {OTHERS.filter(({ method }) => held || method !== 'passport').map(({ method, label, icon, say }) => (
+              {OTHERS.filter(({ method }) => (held || method !== 'passport') && !(partner === 'medicaid' && method === 'agency')).map(({ method, label, icon, say }) => (
                 <Other key={method} label={label} icon={icon} say={say}
                   onPress={() => (method === 'passport' ? scan() : person.itin && method === 'agency' ? router.push('/itin') : router.push({ pathname: '/alternative', params: { method } }))} />
               ))}

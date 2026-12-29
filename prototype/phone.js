@@ -3,9 +3,10 @@
 // The apps' side of it is src/apps/phone.ts. One start puts a computer on the desk beside the phone: computer.js.
 import { Computer } from './computer.js';
 
-const NAMES = { america: 'America', irs: 'IRS', va: 'VA', utah: 'Utah jobs' };
+const NAMES = { america: 'America', irs: 'IRS', va: 'VA', utah: 'Utah DWS' };
 const FLOWS = [
   { title: 'File for unemployment in Utah', about: 'One look. Then VA and IRS answers.', apps: ['utah', 'america'], query: 'start=claim' },
+  { title: 'Apply for Medicaid', about: 'A passport and a look. No SSN needed.', apps: ['utah', 'america'], query: 'start=medicaid' },
   { title: 'Open America for the first time', about: 'A wallet ID or a passport, and you’re in.', apps: ['america'], query: 'start=america' },
   { title: 'Login with America at the IRS', about: 'The first time. America checks an ID.', apps: ['irs', 'america'], query: 'start=first' },
   { title: 'Sign in to the IRS again', about: 'Just a look at the phone.', apps: ['irs', 'america'], query: 'start=verified', front: 'irs' },

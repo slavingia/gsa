@@ -30,7 +30,7 @@ import { agencyApp } from './verifier/apps';
 import { b64u, unb64u } from './online/b64';
 import { program as programNamed } from './verifier/programs';
 import type { Answer, Attribute, History, Request } from './verifier/questions';
-import { sampleRecords } from './verifier/samples';
+import { sampleFor, sampleRecords } from './verifier/samples';
 
 export type Ended = { text: string; undo: () => void };
 
@@ -121,7 +121,8 @@ export type Handoff = {
 };
 
 /** Who can ask America who a person is. The Trump Accounts app is Treasury’s, and its stand-in is drawn inside America. */
-export type Sender = SignInApp | 'utah' | 'accounts';
+/** `utah` is the unemployment claim and `medicaid` the Medicaid application. Both are pages of the one Utah app. */
+export type Sender = SignInApp | 'utah' | 'medicaid' | 'accounts';
 
 type State = {
   /** What the start or the link turned on. See features.ts. */
@@ -256,7 +257,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     fresh: null,
     showing: null,
     address: { current: PERSONAS[personaId].identity.currentAddress, pending: null, version: 0 },
-    files: sampleFiles(PERSONAS[personaId]),
+    files: sampleFiles(PERSONAS[personaId], sampleFor(kept) === 'between'),
     copies: {},
     sending: null,
     log: !proof ? [] : [...(filed === 'mine' ? [PREPARER] : []), ...PERSONAS[personaId].log, ...(proof === 'preset' ? signedInTo(personaId) : [])],
@@ -292,7 +293,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
 const query = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
 export const arrivedProof = typeof location === 'undefined' ? null : readFragment(location.hash);
 export const arrivedNeed = query?.get('need') ?? null;
-const DEFAULT_NEED = '1.7.1.d.6_3p150_16';
+const DEFAULT_NEED = '1.7.1.d.6_3p135_16';
 const start = query?.get('authorization') ? 'api' : query?.get('start') ?? (arrivedProof ? 'desk' : arrivedNeed ? 'need' : null);
 export const namedStart = start !== null || Boolean(process.env.EXPO_PUBLIC_START_AT);
 const linked = featuresIn(query?.get('flags') ?? process.env.EXPO_PUBLIC_FLAGS);
@@ -598,6 +599,8 @@ export function finishVerification(proof: Proof) {
   }] : [];
   set({
     ...wallet, sender, asking, desk,
+    // A passport shown for a Medicaid application says nothing about a taxpayer ID, so that card is not added with it.
+    ...(sender === 'medicaid' && proof === 'passport' ? { order: wallet.order.filter((id) => id !== 'itin') } : {}),
     log: [...account, {
       id: 'proof', icon: 'id', title: 'Identity verified', status: 'Verified',
       what: proof === 'utah' || proof === 'wallet' || proof === 'itin' || proof === 'treasury' ? PROVED[proof] : options[proof].title, meta: 'America · IAL2 · today',
@@ -613,6 +616,7 @@ const PARTNERS: Record<Sender | Site, { app: SignInApp | 'utah' | null; title: s
   irs: { app: 'irs', title: 'IRS online account' },
   va: { app: 'va', title: 'VA health and benefits' },
   utah: { app: 'utah', title: 'Utah Workforce Services' },
+  medicaid: { app: 'utah', title: 'Utah Medicaid application' },
   accounts: { app: null, title: 'Trump Accounts' },
 };
 
@@ -623,6 +627,8 @@ export function handBack() {
   const partner = PARTNERS[sender];
   if (!partner.app) return set({ ...state, surface: 'wallet', sender: null, asking: null, handoff: null });
   if (sender === 'utah') return answerUtah(asking);
+  // An application gets more than a name, so the person sees the list and agrees to it first (medicaid-share.tsx).
+  if (sender === 'medicaid') return;
   const session = newSession(sender as SignInApp, state.handoff ? 'pending' : 'verified');
   const entry: LogEntry = {
     id: 'sign-in-' + ++sequence, icon: 'id', title: partner.title, status: 'Shared',
@@ -648,7 +654,7 @@ function answerUtah(asking: string) {
   let proof = '';
   if (desk && facts.includes('utah')) {
     try {
-      proof = b64u(prepare(sampleRecords(personaId, false), { program: programNamed('unemployment')!, route: 0, office: desk.office, link: false, desk }));
+      proof = b64u(prepare(sampleRecords(personaId, sampleFor(state.scenario)), { program: programNamed('unemployment')!, route: 0, office: desk.office, link: false, desk }));
     } catch {}
   }
   const entry: LogEntry = {
@@ -658,6 +664,32 @@ function answerUtah(asking: string) {
   set({ ...state, surface: 'wallet', sender: null, asking: null, desk: null, handoff: null, log: [entry, ...state.log] });
   openApp('utah', 'verified', { state: asking, name: PERSONAS[personaId].name, ...(proof ? { proof } : {}) });
 }
+
+/** What a Medicaid application can be given: the verified details, and one number more if the person adds it. */
+export type Applied = 'name' | 'born' | 'passport' | 'i94';
+
+/**
+ * The person agreed to share with their Medicaid application. The link carries which details were shared and the name,
+ * never the rest of the record. Immigration status is not among them: this app does not ask for it, check it or keep it.
+ */
+export function answerMedicaid(i94: boolean) {
+  const { sender, asking, proof, personaId } = state;
+  if (sender !== 'medicaid' || !asking || !proof) return;
+  const got: Applied[] = ['name', 'born', ...(readPassport(proof) ? ['passport' as const, ...(i94 ? ['i94' as const] : [])] : [])];
+  const entry: LogEntry = {
+    id: 'medicaid-' + ++sequence, icon: 'id', title: PARTNERS.medicaid.title, status: 'Shared',
+    what: got.includes('passport') ? `Name, birth date, passport number${i94 ? ', I-94 number' : ''}` : 'Name and birth date',
+    meta: `Utah Workforce Services · one time · checked with ${UNLOCK} · today`,
+  };
+  set({ ...state, surface: 'wallet', sender: null, asking: null, desk: null, handoff: null, log: [entry, ...state.log] });
+  openApp('utah', 'applied', { state: asking, name: PERSONAS[personaId].name, got: got.join() });
+}
+
+/** Whether this person was verified from a passport’s chip, so there is a verified passport number to share. */
+export const readPassport = (proof: State['proof']) => proof === 'passport' || proof === 'itin';
+
+/** Whether America is waiting for a yes to share with a Medicaid application. */
+export const sharesWithMedicaid = () => state.sender === 'medicaid' && !!state.proof;
 
 /** A moment after a sign-in that nobody looked at closely, the phone asks whether it was them. */
 function askAbout({ id, app }: Session) {
@@ -669,7 +701,8 @@ function askAbout({ id, app }: Session) {
 /** Login with America: another app asks who this is. The first time that starts an ID check. After that it is one look at the phone. */
 export function askedToSignIn(sender: Sender, asking: string, desk: Desk | null = null) {
   if (state.handoff?.step === 'sending') return;
-  if (state.proof) set({ ...state, surface: 'wallet', sender, asking, desk, handoff: { step: 'face' } });
+  // The Medicaid application's own page asks for the look, after the person has read what is shared.
+  if (state.proof) set({ ...state, surface: 'wallet', sender, asking, desk, handoff: sender === 'medicaid' ? null : { step: 'face' } });
   else set({ ...state, surface: 'start', sender, asking, desk, handoff: null });
 }
 
@@ -819,7 +852,7 @@ export function cancelSignIn() {
   if (!sender || !asking) return;
   const { app } = PARTNERS[sender];
   set({ ...state, sender: null, asking: null, desk: null, handoff: null, surface: state.proof ? 'wallet' : app ? 'start' : 'accounts' });
-  if (app) openApp(app, app === 'utah' ? 'verified' : 'signed-in', { state: asking, cancelled: '1' });
+  if (app) openApp(app, sender === 'medicaid' ? 'applied' : app === 'utah' ? 'verified' : 'signed-in', { state: asking, cancelled: '1' });
 }
 
 /** Which app asked, for the words and the partner mark on the sign-in pages. */

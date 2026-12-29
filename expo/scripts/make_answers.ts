@@ -39,6 +39,7 @@ write('src/verifier/samples/agency-keys.json', Object.fromEntries(agencies.map((
 write('src/verifier/issuers.json', Object.fromEntries(agencies.map((a) => [a, { bbs: b64u(keys[a].bbs.publicKey), transport: b64u(keys[a].transport.publicKey) }])));
 sheet('jordan', jordan(72410));
 sheet('jordan-at-limit', jordan(80000));
+sheet('jordan-between', jordan(38900));
 sheet('casey', {
   login: { age: 30, person: 1 },
   irs: { agi: 45050, filed: 1, household: 2, 'no-balance': 1 },

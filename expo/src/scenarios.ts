@@ -6,7 +6,7 @@ import type { Feature } from './features';
 import type { AgencyId } from './verifier/facts';
 
 export type ScenarioId =
-  | 'claim' | 'claim-first' | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
+  | 'medicaid' | 'claim' | 'claim-first' | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'refund' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
 
 export type Scenario = {
   id: ScenarioId;
@@ -82,6 +82,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'sealed', app: 'america', person: 'casey', title: 'Sealed income for a fee waiver', about: 'Proves a limit. The amount never leaves the phone.', verified: true, lands: '/seal', features: ['sealedFacts'] },
   { id: 'sealed-ssa', app: 'america', person: 'casey', title: 'Social Security earnings, sealed', about: 'Proves a limit from the earnings record.', verified: true, lands: '/seal?fact=ssa_earnings', features: ['sealedFacts'] },
   { id: 'checker', app: 'america', person: 'casey', title: 'At the pool’s desk', about: 'The checker’s side: ask, scan, see yes or no.', verified: true, lands: '/verifier', features: ['sealedFacts'] },
+  { id: 'medicaid', app: 'utah', person: 'ana', title: 'Medicaid with a foreign passport', about: 'Not verified yet. No Social Security number needed.', verified: false, features: ['medicaidPassport'] },
   { id: 'ana', app: 'irs', person: 'ana', title: 'No Social Security number', about: 'Not verified yet. Has a taxpayer ID.', verified: false },
   { id: 'ana-verified', app: 'america', person: 'ana', title: 'Verified with a taxpayer ID', about: 'A wallet with one card from the IRS.', verified: true },
 ];

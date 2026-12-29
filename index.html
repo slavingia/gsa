@@ -206,7 +206,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <h1><svg class="fl" viewBox="0 0 30 20" aria-hidden="true"><use href="#flag"/></svg><span>America</span></h1>
       <p class="lede">One app for every agency. It checks your ID once, signs you in to the IRS and other government apps with a look, and is where agencies reach you.</p>
       <p><a class="try" href="prototype/">Open the prototype</a></p>
-      <p class="hint">It opens as a phone with America on it and a stand-in for the IRS’s app. Both run at the same time. Start with <a href="prototype/?start=america">your first time in America</a>, <a href="prototype/?start=first"><span class="lwa">Login with <svg class="fl" viewBox="0 0 30 20" aria-hidden="true"><use href="#flag"/></svg> America</span> at the IRS</a>, or <a href="prototype/?start=computer">sign in to IRS.gov on a computer</a> and let the phone answer. Or <a href="#people">choose another person</a>.</p>
+      <p class="hint">It opens as a phone with America on it and stand-ins for the IRS’s app, the VA’s app and Utah’s Workforce Services. They run at the same time. Start with <a href="prototype/?start=america">your first time in America</a>, <a href="prototype/?start=first"><span class="lwa">Login with <svg class="fl" viewBox="0 0 30 20" aria-hidden="true"><use href="#flag"/></svg> America</span> at the IRS</a>, or <a href="prototype/?start=computer">sign in to IRS.gov on a computer</a> and let the phone answer. Or <a href="#people">choose another person</a>.</p>
       <p class="note">A design concept by Sahil Lavingia. It is not an official Login.gov, IRS or GSA product, website or plan. All personal details, records and codes are samples.</p>
     </div>
     <figure class="hero-phone hero-pair"><img src="assets/screens/america-wallet.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="The Wallet: a tax refund, Sam’s and Mia’s Trump Accounts, a Treasury work badge, a veteran ID and a Utah license tucked behind Jordan Rivera’s passport."><img src="assets/screens/america-home.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="America’s home in the afternoon. Good afternoon, Jordan, over a pale blue sky. An alert says Addresses differ, with a Fix button. Below are three earlier chats, a line that reads Ask anything with a flag in it, and four tabs: Home, Wallet, Benefits and Inbox."></figure>
@@ -333,7 +333,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
     </div>
     <div class="split proof">
       <div>
-        <p class="lead"><a href="https://www.login.gov/help/verify-your-identity/accepted-id-type/">Login.gov already accepts some mobile IDs</a>. Accepting a state-endorsed identity this way is my proposal. Utah, the IRS and GSA haven’t seen it or agreed to it. Your browser checks a test signature covering all five fields. No agency gets a request.</p>
+        <p class="lead"><a href="https://www.login.gov/help/verify-your-identity/accepted-id-type/">Login.gov already accepts some mobile IDs</a>. Accepting a state-endorsed identity this way is my proposal. Utah, the IRS and GSA haven’t agreed to it. Your browser checks a test signature covering all five fields. No agency gets a request.</p>
         <p class="lead">For a state to trust this, I think three things would have to hold. Utah isn’t told where or when the identity is used. The sign-in asks only for what the agency’s level requires. And replacing or revoking the credential stays Utah’s job. The app never makes its own copy.</p>
         <p class="lead">A digital identity should never be the only way in. A passport, a state ID card and a Post Office visit stay on every step.</p>
       </div>
@@ -347,6 +347,57 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
         </details>
       </div>
     </div>
+  </div>
+</section>
+
+<section class="sec" id="utah-claim">
+  <div class="wrap">
+    <h2>One look, and your unemployment claim moves</h2>
+    <p class="status"><span class="in">In the prototype</span><a href="https://github.com/slavingia/gsa/pull/83">Pull request 83</a>. Off until you open it. <a href="prototype/?start=claim">Try the claim</a>.</p>
+    <p class="lead">Utah can’t pay a new or reopened unemployment claim until the person’s identity is verified, <a href="https://jobs.utah.gov/ui/FAQ.html">even if they already have a Login.gov account</a>. Jordan already holds an identity Utah endorsed. What if Jordan showed that instead?</p>
+    <div class="shots four" role="group" aria-label="An unemployment claim, then property tax relief proved to a county">
+      <figure class="shot light"><img src="assets/screens/claim-start.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A stand-in for Utah’s My Unemployment says We have your claim. We can’t pay it until you show us it’s you. The button reads Verify with America. The list under it says your name, proof that Utah endorsed your identity, and no photo, selfie or Social Security number."><figcaption><b><span class="n">1</span><span>The claim asks who you are</span></b>Utah gets Jordan’s name and proof that Utah endorsed it. No photo, selfie or Social Security number.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/claim-done.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The same page says Thanks, Jordan. We know it’s you. Identity verified, State-Endorsed Digital Identity, Utah’s signature checked. Register for work and File your weekly claim are still to do."><figcaption><b><span class="n">2</span><span>Utah checks its own signature</span></b>The first item is done. Workforce Services still decides the claim.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/claim-relief.webp" width="780" height="1688" loading="lazy" decoding="async" alt="America shows Utah property tax relief. The state-endorsed identity is marked Have it. The VA is asked for a disability rating of 10% or more and the IRS for 2025 adjusted gross income under $44,221. The button reads Open the VA app."><figcaption><b><span class="n">3</span><span>Ask what else can help</span></b>Between jobs, Jordan may get relief on the property tax. The VA and the IRS each answer in their own app.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/claim-county.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A checker page for a county office says Checked, Utah property tax relief. State-Endorsed Digital Identity, disability rating 10% or more, and 2025 adjusted gross income under $44,221 each say Yes. Nothing else was shared."><figcaption><b><span class="n">4</span><span>The county sees three yeses</span></b>The rating and the income stay with Jordan. The county decides.</figcaption></figure>
+    </div>
+    <p class="lead">Property tax relief is real, and <a href="https://files.tax.utah.gov/tax/forms/pubs/pub-36.pdf">Utah’s Publication 36</a> has the rules. A veteran with a disability rating of 10% or more can get an exemption. A household with 2025 income under $44,221 can get an abatement, if the person is old enough or has a disability or hardship. A county also checks who owns the home, who lives there and everyone’s income, and one tax return doesn’t answer that.</p>
+    <p class="after">Utah, the VA, the IRS and the counties haven’t agreed to any of this. Their apps here are stand-ins, the people are made up, and none of it has run on a phone.</p>
+  </div>
+</section>
+
+<section class="sec" id="utah-medicaid">
+  <div class="wrap">
+    <h2>Apply for Medicaid with a passport</h2>
+    <p class="status"><span class="in">In the prototype</span><a href="https://github.com/slavingia/gsa/pull/83">Pull request 83</a>. Off until you open it. <a href="prototype/?start=medicaid">Try the application</a>.</p>
+    <p class="lead">Ana Lima has a Brazilian passport and no Social Security number. The passport’s chip is signed by the country that issued it, and it holds a photo to compare with a face. That can prove who Ana is, and it gives Utah a number to look up.</p>
+    <div class="shots four" role="group" aria-label="A Medicaid application answered with a passport chip and a look">
+      <figure class="shot light"><img src="assets/screens/medicaid-start.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A stand-in for Utah’s Medicaid application asks First, who’s applying? You don’t need a Social Security number or a U.S. license. The button reads Verify with America. A note says proving who you are doesn’t decide what you get."><figcaption><b><span class="n">1</span><span>Start the application</span></b>No Social Security number or U.S. license. An office, mail and fax stay open.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/medicaid-chip.webp" width="780" height="1688" loading="lazy" decoding="async" alt="America says Read your passport. Passport chip, Read. Brazil, its signature on the chip, Genuine. Your face, against the photo on the chip, Match."><figcaption><b><span class="n">2</span><span>Read the chip</span></b>The phone checks the country’s signature, then Ana’s face against the photo on the chip.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/medicaid-share.webp" width="780" height="1688" loading="lazy" decoding="async" alt="America asks Share with your Medicaid application? It lists Ana Lima, the birth date and the passport number, with Add your I-94 number switched off. Buttons read Share with Face ID and Don’t share."><figcaption><b><span class="n">3</span><span>Choose what to share</span></b>Name, birth date and passport number. An I-94 number is optional and starts off.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/medicaid-next.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The application says Thanks, Ana. We know it’s you. Identity is done, Immigration status says Utah is asking USCIS, and Decision says Utah applies its rules and writes to you."><figcaption><b><span class="n">4</span><span>Utah takes it from there</span></b>Utah asks USCIS about status and applies its own rules.</figcaption></figure>
+    </div>
+    <p class="lead">States check status through SAVE, a USCIS service that <a href="https://www.govinfo.gov/content/pkg/FR-2025-10-31/html/2025-19735.htm">can search by an unexpired foreign passport number</a>. America wouldn’t run that check, see its answer or keep it. This helps with who someone is. It doesn’t change who qualifies: <a href="https://www.cms.gov/newsroom/press-releases/cms-issues-guidance-implement-new-limits-federal-medicaid-chip-funding-certain-noncitizens">federal funding covers fewer groups since October 1, 2026</a>, and Utah’s <a href="https://medicaid.utah.gov/emergency-medicaid">emergency Medicaid</a> asks for neither citizenship nor a Social Security number.</p>
+    <p class="after">Utah, USCIS and GSA haven’t agreed to any of this. The chip in the browser is a sample, and the check with USCIS is acted.</p>
+  </div>
+</section>
+
+<section class="sec" id="sedi-paper">
+  <div class="wrap">
+    <h2>What would it take for a state’s word to count?</h2>
+    <p class="status"><span>Whitepaper</span>A working draft, December 29, 2026. <a href="sedi/">Read the whole paper</a>.</p>
+    <p class="lead">The screens are the easy part. I wrote a technical paper on how Login.gov could accept Utah’s State-Endorsed Digital Identity with no photos of documents and no selfie, and what each side would have to settle first.</p>
+    <div class="open">
+      <ul class="rules">
+        <li><b>It’s close.</b><span>As drafted, the credential meets four of NIST’s ten tests for superior evidence. Four more wait on rules Utah hasn’t finished, and two are gaps in the draft credentials.</span></li>
+        <li><b>Seven decisions for Utah.</b><span>Six would close those tests. The seventh is a format that browsers and phone wallets can already carry.</span></li>
+      </ul>
+      <ul class="rules">
+        <li><b>Utah never learns where it’s used.</b><span>Login.gov would check against its own copy of Utah’s public records, never by asking Utah during a sign-in.</span></li>
+        <li><b>Some problems are still open.</b><span>The paper lists the threats, what remains after each control, and the questions for Utah, Login.gov and counsel.</span></li>
+      </ul>
+    </div>
+    <p class="after"><a href="sedi/">Read the whitepaper</a>. GSA, the IRS and the State of Utah haven’t reviewed or adopted it.</p>
   </div>
 </section>
 
@@ -862,18 +913,19 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
     <p class="status"><span class="in">In the prototype</span><a href="https://github.com/slavingia/gsa/pull/63">Pull request 63</a>. Off until you open it. <a href="prototype/?start=need">Try it</a>.</p>
     <p class="lead">An office prints one small code per program. It’s a plain link: it names the facts the program checks and holds nothing about anyone.</p>
     <div class="poster" role="group" aria-label="A printed poster with a QR code">
-      <small>HARLOW COUNTY BENEFITS OFFICE</small>
-      <b>Applying for energy help?</b>
+      <small>COUNTY OFFICE</small>
+      <b>Need help with your Medicare premium?</b>
       <span>Point your phone’s camera here to see what to bring. You can prove it from your phone.</span>
       <img src="assets/screens/need-poster-code.svg" width="180" height="180" loading="lazy" decoding="async" alt="A small QR code holding a 66-character link.">
-      <small>Paper records are welcome too. Invented program, sample office.</small>
+      <small>Paper records are welcome too. A real program on a sample poster.</small>
     </div>
     <div class="shots four" role="group" aria-label="Scan the poster, follow the checklist, show one code">
-      <figure class="shot light"><img src="assets/screens/need-bring.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A web page from the Harlow County benefits office lists three facts for Harlow County energy help: two from the IRS and one from Social Security. The button reads Open America, with the flag before the name."><figcaption><b><span class="n">1</span><span>The camera opens it</span></b>No app needed to read what’s asked.</figcaption></figure>
-      <figure class="shot light"><img src="assets/screens/need-checklist.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A checklist for Harlow County energy help, from a printed code that isn’t signed. The IRS and Social Security are listed, none answered yet. A row says Don’t have the IRS app? Ask through Login with America instead. The button reads Open the IRS app."><figcaption><b><span class="n">2</span><span>A checklist</span></b>Facts from two agencies, so America keeps the list.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/need-bring.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A web page from a county office lists three facts for the Medicare Savings Program: two from the IRS and one from Social Security. The button reads Open America, with the flag before the name."><figcaption><b><span class="n">1</span><span>The camera opens it</span></b>No app needed to read what’s asked.</figcaption></figure>
+      <figure class="shot light"><img src="assets/screens/need-checklist.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A checklist for the Medicare Savings Program, from a printed code that isn’t signed. The IRS and Social Security are listed, none answered yet. A row says Don’t have the IRS app? Ask through Login with America instead. The button reads Open the IRS app."><figcaption><b><span class="n">2</span><span>A checklist</span></b>Facts from two agencies, so America keeps the list.</figcaption></figure>
       <figure class="shot light"><img src="assets/screens/need-app-irs.webp" width="780" height="1688" loading="lazy" decoding="async" alt="A stand-in for the IRS app asks, Send these to your America app? It shows a household of 2 people and a 2025 adjusted gross income of $19,840, signed by IRS. The buttons read Send with Face ID and Cancel."><figcaption><b><span class="n">3</span><span>Each agency answers</span></b>Its own app shows what it will send. One approval.</figcaption></figure>
       <figure class="shot light"><img src="assets/screens/need-after-ssa.webp" width="780" height="1688" loading="lazy" decoding="async" alt="The checklist shows 2 of 2 agencies answered, the IRS and Social Security each marked Have it. Ready. You meet what can be checked here. The button reads Get your code."><figcaption><b><span class="n">4</span><span>Ready</span></b>One code or link, checked by the same web page.</figcaption></figure>
     </div>
+    <p class="lead">The <a href="https://www.medicare.gov/basics/costs/help/medicare-savings-programs">Medicare Savings Program</a> is real. States run it, and one part of it pays the Part B premium up to about 135% of the poverty guideline. A state also looks at Medicare enrollment, this month’s income and often savings, which this code doesn’t show.</p>
     <p class="after">The agency apps here are stand-ins: no agency built or agreed to this. None of it has run on a phone. The poster’s link isn’t signed. See <a href="https://github.com/slavingia/gsa/blob/e16b0684f18d3ba7981dbf94cccdd068fdbadb64/expo/VERIFY.md#for-an-agency-app">the format an agency’s app would implement</a>.</p>
   </div>
 </section>
@@ -1242,6 +1294,9 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
         <tr class="group"><th colspan="3" scope="colgroup">Signing in</th></tr>
         <tr><th scope="row"><a href="#computer">Could IRS.gov ask my phone, the way my bank does?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/75">75</a></td></tr>
         <tr><th scope="row"><a href="#verify">Sign in with an identity your state endorsed</a></th><td><span class="tag in">In the prototype</span></td><td>Pull requests <a href="https://github.com/slavingia/gsa/pull/5">5</a> and <a href="https://github.com/slavingia/gsa/pull/7">7</a></td></tr>
+        <tr><th scope="row"><a href="#utah-claim">One look, and your unemployment claim moves</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/83">83</a></td></tr>
+        <tr><th scope="row"><a href="#utah-medicaid">Apply for Medicaid with a passport</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/83">83</a></td></tr>
+        <tr><th scope="row"><a href="#sedi-paper">What would it take for a state’s word to count?</a></th><td><span class="tag">Whitepaper</span></td><td><a href="sedi/">The paper</a></td></tr>
         <tr><th scope="row"><a href="#sign-in">Was that you?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/5">5</a></td></tr>
         <tr><th scope="row"><a href="#other-ids">What if my state doesn’t offer one?</a></th><td><span class="tag in">In the prototype</span></td><td>Pull requests <a href="https://github.com/slavingia/gsa/pull/5">5</a> and <a href="https://github.com/slavingia/gsa/pull/7">7</a></td></tr>
         <tr><th scope="row"><a href="#no-ssn">Verified without a Social Security number</a></th><td><span class="tag in">In the prototype</span></td><td>Pull request <a href="https://github.com/slavingia/gsa/pull/1">1</a></td></tr>

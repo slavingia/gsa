@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Utah jobs stand-in",
+    "name": "Utah DWS stand-in",
     "slug": "utah-concept",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,7 +10,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.sahillavingia.utahstandin",
       "infoPlist": {
-        "CFBundleDisplayName": "Utah jobs stand-in"
+        "CFBundleDisplayName": "Utah DWS stand-in"
       }
     },
     "android": {
@@ -27,7 +27,7 @@
       "output": "single"
     },
     "scheme": "utah-concept",
-    "description": "A stand-in for Utah’s unemployment page, so the concept has a claim to prove an identity to. Not a State of Utah product.",
+    "description": "A stand-in for Utah’s unemployment page, so the concept has a claim and an application to prove an identity to. Not a State of Utah product.",
     "backgroundColor": "#1B2A4E",
     "plugins": [
       [

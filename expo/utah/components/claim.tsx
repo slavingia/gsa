@@ -1,44 +1,16 @@
-import type { ReactNode } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { openApp } from '../../src/apps/phone';
 import { LoginWithAmerica } from '../../src/components/america/login-with';
 import { AmericaTile } from '../../src/components/america/mark';
-import { PrintedMark, StateTile } from '../../src/components/marks';
+import { StateTile } from '../../src/components/marks';
 import { Tap } from '../../src/components/motion';
 import { Page } from '../../src/components/portal/daylight';
 import { chevron, Icon, Txt } from '../../src/components/ui';
 import { useShort } from '../../src/frame';
 import { usePersona } from '../../src/store';
-import { type } from '../../src/theme';
 import { useClaim, verifyWithAmerica } from '../store';
-
-// The page's look is the one the Medicaid review's pages for the same department already have (portal/dws.tsx).
-const navy = '#071D49';
-const ink = '#131F48';
-const body = '#333333';
-const line = '#D9DEE7';
-const green = '#216E46';
-const web = Platform.OS === 'web';
-const sans = (size: number, height: number, bold = false, color = body) => ({ ...type(size, height, bold ? 700 : 400, color), ...(web ? { fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif', fontWeight: bold ? '700' as const : '400' as const } : {}) });
-
-function Header() {
-  const short = useShort();
-  return (
-    <View>
-      <View accessible accessibilityRole="image" accessibilityLabel="Utah Department of Workforce Services" style={{ minHeight: short ? 58 : 70, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: '#FFFFFF' }}>
-        <PrintedMark name="dwsWordmark" width={176} height={56} />
-      </View>
-      <View style={{ backgroundColor: navy, paddingHorizontal: 18, paddingVertical: short ? 9 : 12 }}>
-        <Txt style={sans(16, 21, true, '#FFFFFF')}>My Unemployment</Txt>
-      </View>
-    </View>
-  );
-}
-
-function Card({ children }: { children: ReactNode }) {
-  return <View style={{ borderWidth: 1, borderColor: line, borderRadius: 10, backgroundColor: '#FFFFFF', padding: 16, gap: 12 }}>{children}</View>;
-}
+import { Card, Gets, green, Header, ink, line, sans } from './dws';
 
 /** Something still to do for the claim that this concept does not draw, so it is a line and not a button. */
 function Later({ title, sub }: { title: string; sub: string }) {
@@ -49,15 +21,6 @@ function Later({ title, sub }: { title: string; sub: string }) {
         <Txt style={sans(16.5, 22, true, ink)}>{title}</Txt>
         <Txt style={sans(15, 21)}>{sub}</Txt>
       </View>
-    </View>
-  );
-}
-
-function Gets({ kept, children }: { kept?: boolean; children: string }) {
-  return (
-    <View accessibilityRole="listitem" style={{ flexDirection: 'row', gap: 9 }}>
-      <Icon name={kept ? 'close' : 'check'} size={19} sw={2.4} color={kept ? '#5B6474' : green} />
-      <Txt style={[sans(15.5, 21), { flex: 1 }]}>{children}</Txt>
     </View>
   );
 }
@@ -73,7 +36,7 @@ export function Claim() {
   const short = useShort();
   const state = checked?.by === 'state';
   return (
-    <Page title="My Unemployment" header={<Header />} enter={false} background="#F4F6FA">
+    <Page title="My Unemployment" header={<Header section="My Unemployment" />} enter={false} background="#F4F6FA">
       <View style={{ padding: 18, gap: short ? 12 : 16 }}>
         <View style={{ gap: 4 }}>
           <Txt accessibilityRole="header" aria-level={1} style={sans(short ? 25 : 28, short ? 31 : 34, true, ink)}>{checked ? `Thanks, ${first}. We know it’s you.` : 'We have your claim'}</Txt>

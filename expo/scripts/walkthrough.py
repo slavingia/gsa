@@ -177,13 +177,13 @@ class Phones:
 
 def need(browser, url, height, film):
     chapter = "01 / 03 &nbsp; · &nbsp; A poster says what to bring"
-    office = ("Harlow County benefits office", "WEB PAGE, NO APP")
+    office = ("County office", "WEB PAGE, NO APP")
     p = Phones(browser, url, height, film, ["ready", "desk"], [("Rosa Delgado", "APPLICANT"), office])
     p.say(chapter, "The office prints one small code per program. It is a plain link with nothing about anyone.")
     p.tap(1, "Show what you need", after=0.6)
     p.shot(1, "need-poster")
     p.hold(3.4)
-    p.pages[0].goto(url + "?start=need&need=1.7.1.d.6_3p150_16")
+    p.pages[0].goto(url + "?start=need&need=1.7.1.d.6_3p135_16")
     p.wait(0, "What to bring · Concept, sample data")
     p.pages[0].get_by_text("Hold to choose a person").wait_for(state="detached")
     p.roll(0.8)
@@ -267,7 +267,7 @@ def need(browser, url, height, film):
 
 def ready(browser, url, height, film):
     chapter = "02 / 03 &nbsp; · &nbsp; Get ready for an appointment"
-    p = Phones(browser, url, height, film, ["ready", "desk"], [("Rosa Delgado", "APPLICANT"), ("Harlow County benefits office", "WEB PAGE, NO APP")])
+    p = Phones(browser, url, height, film, ["ready", "desk"], [("Rosa Delgado", "APPLICANT"), ("County office", "WEB PAGE, NO APP")])
     face = re.compile("^Show code with")
 
     def add(title, name, words, found="Saved"):
@@ -334,7 +334,7 @@ def ready(browser, url, height, film):
     p.shot(0, "program-lifeline")
     p.hold(2.2)
     p.tap(0, re.compile("^Scan the desk’s code instead"), after=0.5)
-    p.wait(0, "Bound to Harlow County benefits office.")
+    p.wait(0, "Bound to County office.")
     p.roll(0.6)
     p.shot(0, "program-bound")
     p.hold(1.2)

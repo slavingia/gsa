@@ -4360,9 +4360,9 @@ PEOPLE = [
     ("ask-property", "Check a veteran’s rating", "/verify-someone", "Disability rating 10% or more"),
     ("ask-phone", "Check for a phone discount", "/verify-someone", "Receives SSI"),
     ("ready", "Getting ready for a benefits appointment", "/proofs", "Open a program to show one code."),
-    ("need", "Scanned an office’s poster", "/need", "Harlow County energy help"),
-    ("need-jordan", "Scanned a poster, and the answer is no", "/need", "Harlow County energy help"),
-    ("need-casey", "Scanned a poster, and an agency has no record", "/need", "Harlow County energy help"),
+    ("need", "Scanned an office’s poster", "/need", "Medicare Savings Program"),
+    ("need-jordan", "Scanned a poster, and the answer is no", "/need", "Medicare Savings Program"),
+    ("need-casey", "Scanned a poster, and an agency has no record", "/need", "Medicare Savings Program"),
     ("rosa-verified", "Proofs already collected", "", "Rosa Delgado"),
     ("desk", "A caseworker’s web page", "/desk", "Check a proof"),
     ("sealed-over", "Sealed income over the limit", "/seal", "Add your income to Login.gov, sealed"),
@@ -5451,7 +5451,7 @@ def ready_cases(w: Wallet):
             w.see("Receives SSI")
             w.see("SSA · They see Yes")
             press(w, "Scan the desk’s code instead")
-            w.see("Bound to Harlow County benefits office.")
+            w.see("Bound to County office.")
             expect(page.get_by_role("button", name="Send as a link")).to_have_count(0)
             w.step("bound to a desk", 300, marked=True)
             face()
@@ -5543,7 +5543,7 @@ def ready_cases(w: Wallet):
 def need_cases(w: Wallet):
     page = w.page
     others = []
-    ENERGY = "1.7.1.d.6_3p150_16"
+    ENERGY = "1.7.1.d.6_3p135_16"
 
     def press(name, phone=None):
         phone = phone or w
@@ -5572,12 +5572,12 @@ def need_cases(w: Wallet):
             press("Send with")
         else:
             press("Cancel")
-        w.see("Harlow County benefits office asks for this")
+        w.see("County office asks for this")
 
     try:
         for height in (844, 664):
             arrive(ENERGY, height=height)
-            for text in ["Harlow County benefits office", "What to bring · Concept, sample data", "Harlow County energy help", "Household size",
+            for text in ["County office", "What to bring · Concept, sample data", "Medicare Savings Program", "Household size",
                          "2025 adjusted gross income at or under 150% of the poverty guideline", "Receives retirement benefits", "From IRS", "From SSA",
                          "These facts come from more than one agency. The America app walks you through each one.",
                          "Anyone can print a code like this, and it isn’t signed. It only says what is asked. Nothing leaves your phone until you show a code. Paper records work too."]:
@@ -5606,19 +5606,19 @@ def need_cases(w: Wallet):
             w.landed()
             page.get_by_role("tab", name="Benefits").click()
             press("Your proofs")
-            press("Continue: Harlow County energy help")
+            press("Continue: Medicare Savings Program")
             w.see("1 of 2 agencies answered")
             hand("SSA", ["Yes"])
             w.see("2 of 2 agencies answered")
             w.see("Ready. You meet what can be checked here.")
             w.step(f"ready at {height}", 400, marked=True)
             press("Get your code")
-            w.see("Harlow County energy help")
+            w.see("Medicare Savings Program")
             page.get_by_role("button", name=re.compile("^Show code with")).click()
             shown_code(w, "Show this code")
             w.step(f"the one code at {height}", 400, marked=True)
 
-        arrive("1.7.1.w.6_3p150_16", start="rosa-verified")
+        arrive("1.7.1.w.6_3p135_16", start="rosa-verified")
         press("Open the America app")
         w.see("From a website link · Not signed")
         w.see("Ready. You meet what can be checked here.")
@@ -5712,7 +5712,7 @@ def need_cases(w: Wallet):
         others = pair(w, ["ready", "desk"], 844)
         d = others[0].page
         press("Show what you need", others[0])
-        others[0].see("Applying for Harlow County energy help?")
+        others[0].see("Applying for Medicare Savings Program?")
         others[0].see("Point your phone’s camera here to see what to bring. You can prove it from your phone.")
         others[0].step("the office poster", 400, marked=True)
         w.tap_label("Back", exact=True)
@@ -5722,7 +5722,7 @@ def need_cases(w: Wallet):
         with d.context.expect_page() as opened:
             others[0].tap("Browser harness: open it as a phone’s camera would")
         camera = opened.value
-        expect(camera.get_by_text("Harlow County energy help")).to_be_visible()
+        expect(camera.get_by_text("Medicare Savings Program")).to_be_visible()
         expect(camera.get_by_text("Receives retirement benefits")).to_be_visible()
         camera.close()
 
@@ -5745,7 +5745,7 @@ def need_cases(w: Wallet):
 
         def back(reply):
             page.goto(alone + "#back=" + base64.urlsafe_b64encode(reply).decode().rstrip("="))
-            w.see("Harlow County benefits office asks for this")
+            w.see("County office asks for this")
             w.expect("the return is taken out of the address", "#" in page.url, False)
 
         try:

@@ -115,3 +115,9 @@ start=home; tab:Wallet; Driver’s license, Utah; w1200; @Add to your phone’s 
 start=home; tab:Wallet; Veteran, Department; w1200; Let someone act for you at VA; w1200; Let someone act for you; w1200; >delegatenew; Ask Alex to accept; w3500; >delegatedone; Done; w1500; >delegates
 start=home; tab:Wallet; Driver’s license, Utah; w1200; Whole card; w900; >wholelicense
 start=home; tab:Wallet; U.S. Passport, Department; w1200; Whole page; w900; >passportwhole
+
+# An unemployment claim answered with a Utah identity, then property tax relief
+start=claim; >claim-start; Verify with America; w4200; >claim-done; See what else; w4200; Property tax relief; w2200; >claim-relief; Open the VA app; w2500; Send with Face ID; w4500; Open the IRS app; w2500; Send with Face ID; w4500; Get your code; w2500; Show code with Face ID; w4500; See what the county sees; w3500; >claim-county
+
+# A Medicaid application with a passport and no Social Security number
+start=medicaid; >medicaid-start; Verify with America; w3000; Scan your passport; w7000; >medicaid-chip; Continue; w2500; >medicaid-share; Share with Face ID; w3500; >medicaid-next

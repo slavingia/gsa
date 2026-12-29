@@ -3,13 +3,13 @@ import { useMemo } from 'react';
 import { useWallet } from '../store';
 import { attributeKey, dollars, factsFrom, type AgencyId, type Fact } from './facts';
 import { PROGRAMS, standing } from './programs';
-import { sampleRecords } from './samples';
+import { sampleFor, sampleRecords } from './samples';
 
 export function useRecords() {
   const { personaId, scenario, received, absent } = useWallet();
   return useMemo(() => {
     try {
-      const records = sampleRecords(personaId, scenario === 'answer-no');
+      const records = sampleRecords(personaId, sampleFor(scenario));
       const kept = Object.entries(records.attributes).filter(([key]) => !absent.some((agency) => key.startsWith(agency + '.')));
       return { ...records, attributes: { ...Object.fromEntries(kept), ...received } };
     } catch {

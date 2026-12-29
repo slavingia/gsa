@@ -21,8 +21,8 @@ main { height: 100%; }
 #home > p { margin-top: auto; text-align: center; font-size: 13px; opacity: .8; }
 
 .flow { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 56px; padding: 8px 0; text-align: left; border-top: 1px solid #14213f22; }
-/* Seven of them fit on the page of a phone's browser. */
-@media (max-height: 700px) { .flow { min-height: 50px; padding: 5px 0; } }
+/* All of them fit on the page of a phone's browser. */
+@media (max-height: 700px) { .flow { min-height: 50px; padding: 5px 0; } #home { padding: 58px 24px 26px; } #widget { margin-top: 18px; padding-top: 12px; } }
 .flow:first-child { border-top: 0; }
 .flow b { display: block; font-size: 15.500px; line-height: 20px; font-weight: 600; }
 .flow small { display: block; font-size: 13px; line-height: 18px; opacity: .74; }

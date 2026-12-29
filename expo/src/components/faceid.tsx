@@ -9,6 +9,7 @@ const PROMPTS: Record<Sender, string> = {
   irs: 'Sign in to the IRS with America',
   va: 'Sign in to the VA with America',
   utah: 'Show your Utah ID for your claim',
+  medicaid: 'Share with your application',
 };
 
 export function FaceId({ handoff }: { handoff: Handoff }) {

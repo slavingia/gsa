@@ -38,7 +38,7 @@ function ShowCode({ program, made, again }: { program: Program; made: Made; agai
   const short = useShort();
   const focused = useIsFocused();
   const [over, setOver] = useState(false);
-  const demo = program.id === 'between-jobs';
+  const demo = program.id === 'tax-relief';
   useExpiry(made.expires, useCallback(() => setOver(true), []));
   const matrix = useMemo(() => modules('proof', made.bytes), [made.bytes]);
   const size = codeSize(frame, short, matrix.length, 388);

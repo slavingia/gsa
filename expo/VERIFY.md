@@ -201,7 +201,7 @@ An item is a fact’s code from the table above, then nothing (a status or a sho
 | senior-pass | `https://slavingia.github.io/gsa/prototype/?need=1.4.1.d.1a62` | America |
 | access-pass | `https://slavingia.github.io/gsa/prototype/?need=1.5.1.d.14~15` | SSA app |
 | property-tax | `https://slavingia.github.io/gsa/prototype/?need=1.6.1.d.8_10a10` | VA app |
-| energy | `https://slavingia.github.io/gsa/prototype/?need=1.7.1.d.6_3p150_16` | America |
+| medicare-savings | `https://slavingia.github.io/gsa/prototype/?need=1.7.1.d.6_3p135_16` | America |
 
 The longest sample link is 66 characters and draws as a version 5 QR code (37 modules) at error correction M. A prepared proof for the same program is version 20 or more.
 

@@ -1,7 +1,10 @@
 import type { AppLink, From } from '../src/apps/phone';
+import { applied } from './medicaid';
 import { verified } from './store';
 
-/** The one thing another app can tell this page: America's answer to who is filing. */
+/** What another app can tell these pages: America's answer to who is filing a claim, and to who is applying for Medicaid. */
 export function openLink({ path, params }: AppLink, from: From) {
-  if (path === 'verified' && from === 'america') verified(params);
+  if (from !== 'america') return;
+  if (path === 'verified') verified(params);
+  else if (path === 'applied') applied(params);
 }

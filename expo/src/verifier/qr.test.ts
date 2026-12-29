@@ -107,7 +107,7 @@ test('every program a sample person meets scans as one prepared code, and a desk
   const everything = ['login', 'irs', 'va', 'ssa', 'dod', 'utah'];
   const sizes: Record<string, number> = {};
   for (const person of ['rosa', 'jordan'] as const) {
-    const records = sampleRecords(person, false);
+    const records = sampleRecords(person, person === 'jordan' ? 'between' : false);
     for (const p of PROGRAMS) {
       const found = standing(p, records, everything);
       if (found.state !== 'met') continue;
@@ -117,7 +117,7 @@ test('every program a sample person meets scans as one prepared code, and a desk
       sizes[`${person} ${p.id}`] = bytes.length;
     }
   }
-  assert.deepEqual(sizes, { 'rosa lifeline': 970, 'rosa snap': 1419, 'rosa fee-waiver': 970, 'rosa senior-pass': 1178, 'rosa access-pass': 970, 'rosa energy': 1659, 'jordan property-tax': 1370, 'jordan between-jobs': 1866, 'jordan unemployment': 282 });
+  assert.deepEqual(sizes, { 'rosa lifeline': 970, 'rosa snap': 1419, 'rosa fee-waiver': 970, 'rosa senior-pass': 1178, 'rosa access-pass': 970, 'rosa medicare-savings': 1659, 'jordan lifeline': 1419, 'jordan snap': 1419, 'jordan fee-waiver': 1419, 'jordan property-tax': 1370, 'jordan tax-relief': 1866, 'jordan unemployment': 282 });
   const desk = deskCode(2);
   assert.deepEqual(readDesk(scan('desk', deskBytes(desk), 400)!), desk);
   assert.equal(modules('desk', deskBytes(desk)).length, 33);

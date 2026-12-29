@@ -6,7 +6,8 @@ export const GUIDELINE = { year: 2026, one: 15960, each: 5680 };
 export const guideline = (people: number) => GUIDELINE.one + GUIDELINE.each * (people - 1);
 export const ceiling = (percent: number, people: number) => Math.floor(guideline(people) * percent / 100);
 
-export type Need = { fact: FactId; line?: number; percent?: number };
+/** `under` is a figure a rule names for itself, where the catalog has no line for it. */
+export type Need = { fact: FactId; line?: number; percent?: number; under?: number };
 export type Route = { label: string; needs: Need[] };
 export type Program = {
   id: string;
@@ -44,20 +45,22 @@ export const PROGRAMS: Program[] = [
   { id: 'property-tax', code: 6, name: 'Veteran property tax exemption', what: 'A lower property tax bill in Utah', decides: 'Your county',
     caveat: 'Utah’s rule is used as the example. Counties ask for more than this.',
     routes: [{ label: 'A veteran rated 10% or more', needs: [{ fact: 'veteran' }, { fact: 'rating', line: 0 }] }] },
-  { id: 'energy', code: 7, name: 'Harlow County energy help', what: 'Help with a winter heating bill', decides: 'the county’s energy office',
-    caveat: 'This county program is invented, to show facts from two agencies in one code.',
-    routes: [{ label: 'Income at or under 150% of the poverty guideline, and you receive retirement benefits',
-      needs: [{ fact: 'household-size' }, { fact: 'agi', percent: 150 }, { fact: 'retirement' }] }] },
-  { id: 'between-jobs', code: 8, name: 'Between-jobs help for veterans', what: 'Help with rent or a mortgage while you look for work', decides: 'the county’s benefits office',
-    caveat: 'This county program is invented, to show answers from Utah, the VA and the IRS in one code.', feature: 'betweenJobs',
-    routes: [{ label: 'An identity Utah endorsed, a VA rating of 30% or more, and 2025 income under $80,000',
-      needs: [{ fact: 'state-id' }, { fact: 'rating', line: 1 }, { fact: 'agi', line: 2 }] }] },
+  { id: 'medicare-savings', code: 7, name: 'Medicare Savings Program', what: 'Help paying the Medicare Part B premium', decides: 'Your state’s Medicaid office',
+    caveat: 'This help is for people with Medicare. Some states also look at savings. Neither is checked here.',
+    routes: [{ label: 'Income at or under 135% of the poverty guideline, and you receive retirement benefits',
+      needs: [{ fact: 'household-size' }, { fact: 'agi', percent: 135 }, { fact: 'retirement' }] }] },
+  // Two reliefs that one county office takes applications for: the exemption for a veteran with a disability, and the
+  // low-income abatement. Utah State Tax Commission Publication 36 has both rules and the income figure for 2025.
+  { id: 'tax-relief', code: 8, name: 'Utah property tax relief', what: 'A lower property tax bill on the home you own and live in', decides: 'Your county',
+    caveat: 'The county also checks that you own the home and live in it, and counts everyone’s income there.', feature: 'betweenJobs',
+    routes: [{ label: 'An identity Utah endorsed, a VA rating of 10% or more, and 2025 income under $44,221',
+      needs: [{ fact: 'state-id' }, { fact: 'rating', line: 0 }, { fact: 'agi', under: 44221 }] }] },
   { id: 'unemployment', code: 9, name: 'Unemployment claim', what: 'Who is filing this claim', decides: 'Utah Workforce Services',
     caveat: 'Workforce Services still decides the claim.', feature: 'betweenJobs',
     routes: [{ label: 'An identity Utah endorsed', needs: [{ fact: 'state-id' }] }] },
 ];
 
-export const OFFICES = ['Any office', 'Harlow County benefits office', 'Cinder Mill library', 'Wexcombe phone shop', 'Utah Workforce Services'];
+export const OFFICES = ['Any office', 'County office', 'Cinder Mill library', 'Wexcombe phone shop', 'Utah Workforce Services'];
 /** The offices a person can make a code for by hand. A claim is answered only from the page that asked. */
 export const COUNTERS = OFFICES.slice(0, 4);
 export const CLAIMS = 4;
@@ -68,7 +71,8 @@ export const programByCode = (code: number) => PROGRAMS.find((p) => p.code === c
 export function resolve(route: Route, people: number | undefined): Question[] | null {
   const questions: Question[] = [];
   for (const need of route.needs) {
-    if (need.percent === undefined) questions.push(ask(need.fact, need.line));
+    if (need.under !== undefined) questions.push({ fact: need.fact, limit: need.under, under: true });
+    else if (need.percent === undefined) questions.push(ask(need.fact, need.line));
     else if (!people) return null;
     else questions.push({ fact: need.fact, limit: ceiling(need.percent, people) + 1, under: true });
   }

@@ -6,6 +6,9 @@ export { dollars } from './facts';
 
 export type Question = { fact: FactId; limit?: number; under?: boolean };
 
+/** Utah’s 2025 household income limit for a low-income property tax abatement. The rule says “less than”. */
+const RELIEF = 44221;
+
 export const CAP = 4;
 export const LINES = 2;
 export const heavy = (q: Question) => fact(q.fact).shape === 'threshold' || !!freshness(fact(q.fact)).until;
@@ -52,7 +55,7 @@ export function topic(q: Question) {
   if (f.shape !== 'threshold') return f.label;
   const line = lineOf(q);
   switch (f.id) {
-    case 'agi': return f.lines.some((l) => l.limit === line.limit) ? `2025 adjusted gross income under ${dollars(line.limit)}` : `2025 adjusted gross income at or under ${dollars(line.limit - 1)}`;
+    case 'agi': return f.lines.some((l) => l.limit === line.limit) || line.limit === RELIEF ? `2025 adjusted gross income under ${dollars(line.limit)}` : `2025 adjusted gross income at or under ${dollars(line.limit - 1)}`;
     case 'household': return `${line.limit} or more on the 2025 return`;
     case 'rating': return `Disability rating ${line.limit}% or more`;
     case 'benefit': return `Monthly benefit under ${dollars(line.limit)}`;

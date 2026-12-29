@@ -8,7 +8,7 @@ import { readDesk } from '../src/verifier/bundle';
 import { ARRIVING, interrupts } from '../src/notify/model';
 import { PERSONAS } from '../src/data';
 import {
-  alertsNow, askedElsewhere, askedToSignIn, endElsewhere, endSession, irsReplied, isSignedIn, personaNow, receiveNotice, returnFromAgency, reviewSession,
+  alertsNow, askedElsewhere, askedToSignIn, endElsewhere, endSession, irsReplied, isSignedIn, personaNow, receiveNotice, returnFromAgency, reviewSession, sharesWithMedicaid,
   settleElsewhere, signedInElsewhere, waitingElsewhere, type Site,
 } from '../src/store';
 
@@ -36,6 +36,12 @@ export function openLink(link: AppLink, from: From) {
     if (!params.state) return;
     top();
     askedToSignIn('utah', params.state, params.desk ? readDesk(unb64u(params.desk)) : null);
+  } else if (path === 'apply' && from === 'utah') {
+    // Utah's Medicaid application asks who is applying. What it gets is on a page of its own, for the person to agree to.
+    if (!params.state) return;
+    top();
+    askedToSignIn('medicaid', params.state);
+    if (sharesWithMedicaid()) router.push('/medicaid-share');
   } else if (path === 'help' && from === 'utah') {
     if (!isSignedIn()) return;
     top();

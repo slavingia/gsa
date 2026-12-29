@@ -45,6 +45,7 @@ export const FLAGS = {
   launch: { concept: false, production: false },
   shootingStars: { concept: false, production: false },
   betweenJobs: { concept: false, production: false },
+  medicaidPassport: { concept: false, production: false },
 };
 
 export type Flag = keyof typeof FLAGS;
