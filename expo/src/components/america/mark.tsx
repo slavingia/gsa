@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 
@@ -93,6 +94,29 @@ export function AmericaMark({ size = 20, light, ink, after }: { size?: number; l
     <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: after ? flagRoom(size) - 1 : Math.round(size * 0.4) }}>
       <Flag width={Math.round(size * 1.45)} light={light} />
       <AmericaName size={size} color={light ? '#FFFFFF' : ink} />
+    </View>
+  );
+}
+
+/**
+ * The words of a button that ends in the app's name, without the name: “Open” for “Open America”. Nothing for any
+ * other button. Such a button draws the name as the mark, the flag and then America in the serif (Sahil,
+ * 2026-12-29: it “should always use 🇺🇸 and serif America”), so no button spells the name out in its own type.
+ */
+export function beforeAmerica(label: string) {
+  return label.endsWith(' America') ? label.slice(0, -' America'.length) : null;
+}
+
+/**
+ * A button's words where they end in the app's name: the words in the button's own type, then the mark. `ink` is
+ * the colour of those words, so the name matches them, and a white one says the button is dark.
+ */
+export function ThenAmerica({ words, size, ink }: { words: ReactNode; size: number; ink: string }) {
+  const white = /^#f{3}(f{3})?$/i.test(ink);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: flagRoom(size) }}>
+      {words}
+      <AmericaMark size={size} light={white} ink={white ? undefined : ink} after />
     </View>
   );
 }

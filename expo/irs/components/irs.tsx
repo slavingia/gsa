@@ -137,10 +137,8 @@ function AccountHome({ session }: { session: Session }) {
             <Txt style={font(20, 26, true)}>{person.refund.amount}.00</Txt>
           </View>
           {refund === 'approved' ? (
-            <Tap accessibilityRole="button" accessibilityLabel="Choose an account in America" onPress={() => openApp('america', 'refund')} scale={0.99} highlight="#00000022"
-              style={{ minHeight: 48, borderRadius: 4, backgroundColor: '#205493', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              <Txt style={font(17, 23, true, white)}>Choose an account in America</Txt>
-            </Tap>
+            // A refund is claimed in America, where the account it goes to is chosen. America's own button says so.
+            <LoginWithAmerica verb="Claim with" onPress={() => openApp('america', 'refund')} />
           ) : null}
         </View>
         <View style={{ backgroundColor: white, borderWidth: 1, borderColor: line, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>

@@ -10,6 +10,7 @@ import type { Haptic, Sfx } from '../feel';
 import { closeFlow } from '../navigation';
 import { look } from '../look';
 import { onDenim, type } from '../theme';
+import { beforeAmerica, ThenAmerica } from './america/mark';
 import { Waiting } from './controls';
 import { LinearGradient } from './gradient';
 import { Tap } from './motion';
@@ -78,6 +79,9 @@ type ButtonProps = {
 export function Button({ label, accessibilityLabel = label, onPress, onPressIn, onPressOut, primary, icon, disabled, onDisabledPress, busy, dark, sound = 'tap', hap = primary && sound !== 'back' && sound !== 'cardIn' ? 'medium' : 'light' }: ButtonProps) {
   const flat = look().paper && !dark;
   const ink = !flat ? '#FFFFFF' : primary && !disabled ? look().onFill : disabled ? look().quiet : look().control;
+  // A button that ends in the app's name shows the name as its mark.
+  const verb = beforeAmerica(label);
+  const words = <Txt aria-hidden={verb !== null} style={[type(primary ? 17 : 16, 22, 600, ink), flat ? null : onDenim]}>{verb ?? label}</Txt>;
   return (
     <Tap
       accessibilityRole="button"
@@ -92,7 +96,7 @@ export function Button({ label, accessibilityLabel = label, onPress, onPressIn, 
       hap={busy ? null : hap}>
       <Glass radius={primary ? 27 : 25} tint={primary && !disabled} dim={disabled} dark={dark} style={{ height: primary ? 54 : 50, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
         {busy ? <Waiting color={ink} /> : disabled ? <Icon name="lock" size={18} color={ink} /> : icon ? <Icon name={icon} size={18} sw={2.4} color={ink} /> : null}
-        <Txt style={[type(primary ? 17 : 16, 22, 600, ink), flat ? null : onDenim]}>{label}</Txt>
+        {verb === null ? words : <ThenAmerica words={words} size={primary ? 19 : 18} ink={ink} />}
       </Glass>
     </Tap>
   );

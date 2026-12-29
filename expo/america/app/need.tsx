@@ -78,7 +78,7 @@ export default function NeedPage() {
         {direct ? <Action label={installed ? `Open the ${appName(direct)}` : clipLabel(direct)} onPress={() => (own ? location.assign(`${own}?need=${errand!.need}`) : router.replace({ pathname: '/agency', params: { agency: direct, direct: '1' } }))} /> : null}
         {direct ? <Body small>{installed ? `Everything here comes from ${AGENCIES[direct].name}, so its own app can make the proof.${own ? '' : ` In this concept the ${appName(direct)} is a stand-in.`}`
           : `Everything here comes from ${AGENCIES[direct].name}. Its app isn’t on this phone, so a small part of it opens instead. Nothing to install.`}</Body> : null}
-        {program ? <Action outline={!!direct} label={direct ? 'Use America instead' : login ? 'Open the America app' : 'Open America'} onPress={() => (login ? router.replace('/checklist') : setCard(true))} /> : <Action label="Open Your proofs" onPress={proofs} />}
+        {program ? <Action outline={!!direct} label={direct ? 'Use America instead' : 'Open America'} onPress={() => (login ? router.replace('/checklist') : setCard(true))} /> : <Action label="Open Your proofs" onPress={proofs} />}
         {program && !login ? <Body small>The America app isn’t on this phone, so a small part of it opens instead. Nothing to install.</Body> : null}
         {several ? <Body small>These facts come from more than one agency. The America app walks you through each one.</Body> : null}
         <Body small>Anyone can print a code like this, and it isn’t signed. It only says what is asked. Nothing leaves your phone until you show a code. Paper records work too.</Body>

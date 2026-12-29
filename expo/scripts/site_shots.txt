@@ -58,15 +58,15 @@ start=renewal; America now Utah DWS; w2800; Renew another way; w1500; >review-wa
 
 # Proof of income: a signed answer, then a sealed one. The last line needs the sign-in service.
 start=casey-home; tab:Benefits; w900; Proof of income; w1500; >income-request; Open IRS app; w2500; >income-irs; Send with Face ID; w4500; >income-card; Show to Juniper Pool; w1500; See what they see; w1500; >income-reader
-start=sealed; >sealed-offer; Seal and add to America; w5000; Answer a question; w900; Use the pool’s question; w900; Answer with a code; w1500; >sealed-code; See what they see; w1500; >sealed-desk-yes
-start=sealed-va; >sealed-va-offer; Seal and add to America; w5000; Answer a question; w900; Use a listed question; w900; Answer with a code; w1500; See what they see; w1500; >sealed-va-desk
-start=sealed-utah; Seal and add to America; w5000; Answer a question; w900; Use a listed question; w900; >sealed-utah-question
+start=sealed; >sealed-offer; Add to America; w5000; Answer a question; w900; Use the pool’s question; w900; Answer with a code; w1500; >sealed-code; See what they see; w1500; >sealed-desk-yes
+start=sealed-va; >sealed-va-offer; Add to America; w5000; Answer a question; w900; Use a listed question; w900; Answer with a code; w1500; See what they see; w1500; >sealed-va-desk
+start=sealed-utah; Add to America; w5000; Answer a question; w900; Use a listed question; w900; >sealed-utah-question
 start=checker&seal=http://127.0.0.1:4180; Ask something else; w900; >sealed-desk-choose
 
 # Verifying someone, your proofs and what to bring. Two of these use a second phone.
 start=ask-property; >verify-ask; Ask 2 questions; w1500; other:start=answer; @Scan a code; w900; Allow; w2500; >verify-review; Show 2 with Face ID; w3000; >verify-proof; first; Scan their reply; w900; Allow; w3000; >verify-answers
 start=rosa-verified; tab:Benefits; w900; Your proofs; w1200; >proofs-collected; SNAP; w1200; >program-snap; Show code with Face ID; w2500; >program-code; other:start=desk; Scan their code; w900; Allow; w3000; >desk-checked
-start=need; >need-bring; Open the America app; w1500; >need-checklist; Open the IRS app; w2500; >need-app-irs; Send with Face ID; w3500; Open the SSA app; w2500; Send with Face ID; w3500; >need-after-ssa
+start=need; >need-bring; Open America; w1500; >need-checklist; Open the IRS app; w2500; >need-app-irs; Send with Face ID; w3500; Open the SSA app; w2500; Send with Face ID; w3500; >need-after-ssa
 
 # Showing an ID, a marriage, and details that are out of date
 start=home; tab:Wallet; Driver’s license, Utah; w1200; >license; Show a code; w1500; >licensecode; See what they see; w1500; >licensecheck

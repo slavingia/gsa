@@ -7,7 +7,7 @@ import { useShort } from '../../frame';
 import { daylight, look, NAVY, title as titled } from '../../look';
 import { useFeature, useSender } from '../../store';
 import { type } from '../../theme';
-import { AmericaMark } from '../america/mark';
+import { AmericaMark, beforeAmerica, ThenAmerica } from '../america/mark';
 import { FocusRegion } from '../focus';
 import { Waiting } from '../controls';
 import { Mark, PrintedMark } from '../marks';
@@ -203,12 +203,15 @@ function kit(p: Palette) {
     const shape = paper
       ? { minHeight: 54, borderRadius: 27, borderWidth: outline ? 1 : 0, borderColor: danger ? p.dangerEdge : p.secondEdge, paddingHorizontal: 18 }
       : { minHeight: 50, borderRadius: 5, borderWidth: 2, borderColor: fill, paddingHorizontal: 12 };
+    // A button that ends in the app's name shows the name as its mark.
+    const verb = beforeAmerica(label);
+    const words = <Txt aria-hidden={verb !== null} style={[type(17, 22, paper ? 600 : 700, text), { textAlign: 'center', flexShrink: 1 }]}>{verb ?? label}</Txt>;
     // A busy button keeps its place and its colour, shows that work is under way and ignores presses.
     return (
       <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={busy ? { busy: true } : undefined} onPress={onPress} disabled={disabled} scale={busy ? 1 : 0.986} highlight={p.down}
         style={{ backgroundColor: outline ? p.second : fill, paddingVertical: 10, flexDirection: 'row', gap: 10, justifyContent: 'center', alignItems: 'center', overflow: 'hidden', ...shape }}>
         {busy ? <Waiting color={text} /> : null}
-        <Txt style={[type(17, 22, paper ? 600 : 700, text), { textAlign: 'center', flexShrink: 1 }]}>{label}</Txt>
+        {verb === null ? words : <ThenAmerica words={words} size={19} ink={text} />}
       </Tap>
     );
   }

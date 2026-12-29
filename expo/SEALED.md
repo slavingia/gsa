@@ -28,7 +28,7 @@ python3 expo/scripts/serve_wallet.py
 
 Open [the IRS app's offer](http://127.0.0.1:4173/?start=sealed), or hold the opening screen and choose **Sealed income for a fee waiver**. Casey's sample income is under the limit. **Sealed income over the limit** is Jordan's, and answers no.
 
-1. **Seal and add to Login.gov.** The page seals the amount, has the seals signed and checks the signatures. The card says Sealed amount and prints no figure.
+1. **Add to America.** The page seals the amount, has the seals signed and checks the signatures. The card says Sealed amount and prints no figure.
 2. **Answer a question.** Scan a checker's code, or use the pool's question on a device without a camera. The wallet shows the question and the answer it would give before it makes anything.
 3. **Answer with a code.** The proof takes about half a second. The code on screen is a real QR code. **See what they see** runs the checker's verification on the same bytes.
 

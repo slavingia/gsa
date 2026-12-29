@@ -2,10 +2,11 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { LoginWithAmerica } from '../../src/components/america/login-with';
 import { Answers, useAnswers, type Source } from '../../src/components/checks';
 import { Mark } from '../../src/components/marks';
 import { font, Header } from '../../irs/components/irs';
-import { Action, green, ink, Link, Page } from '../../src/components/portal/daylight';
+import { green, ink, Link, Page } from '../../src/components/portal/daylight';
 import { Screen } from '../../src/components/screen';
 import { Icon, Intro, Txt, type IconName } from '../../src/components/ui';
 import { offer, SOURCES } from '../../src/sealing';
@@ -136,7 +137,8 @@ export default function Seal() {
           </View>
         ) : null}
         <View style={{ gap: 4, marginTop: short ? 0 : 4 }}>
-          <Action label={busy ? 'Sealing' : 'Seal and add to America'} busy={busy} onPress={seal} />
+          {/* America's own button, the same one every agency's page shows for it. */}
+          <LoginWithAmerica verb="Add to" busy={busy} onPress={seal} />
           <Link label="Not now" center onPress={leave} />
         </View>
       </View>
