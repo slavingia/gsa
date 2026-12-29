@@ -211,6 +211,21 @@ export function greeting(at: Date, first: string, met: Met): readonly [string, s
   return ['Good night,', first];
 }
 
+/** How wide the longest greeting, "Good afternoon,", sets in a bold system face: points of width for each point of type. */
+const WIDEST = 7.7;
+
+/**
+ * The size of the greeting's type on a screen this wide. Its first line shares a row with the round button at the
+ * top right, so the longest greeting has to end well short of that button, not just fit beside it: `clear` points
+ * of open sky between the comma and the button. A shorter greeting leaves more. A short screen caps the size
+ * lower, and a narrow one brings it down so that no greeting is ever cut off.
+ */
+export function greetingSize(width: number, short: boolean, clear = 28) {
+  // The page's margins, 20 a side, and the 44 point button.
+  const row = width - 40 - 44;
+  return Math.max(24, Math.min(short ? 34 : 39, Math.floor((row - clear) / WIDEST)));
+}
+
 /**
  * Browser harness: `?hour=18.5` shows the app at that hour of today, so each sky and greeting can be looked at
  * without waiting for it. Anything that is not an hour is ignored.
