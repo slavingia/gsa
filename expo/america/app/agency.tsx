@@ -7,7 +7,6 @@ import { Action, Body, Page, Title } from '../../src/components/portal/daylight'
 import { useFrame } from '../../src/frame';
 import { recordPrepared, returnFromAgency, useWallet } from '../../src/store';
 import { checkProof, prepare } from '../../src/verifier/bundle';
-import { ClipCard } from '../../src/verifier/clip';
 import { Expiry } from '../../src/verifier/code';
 import { AGENCIES, fact, type AgencyId } from '../../src/verifier/facts';
 import { useRecords } from '../../src/verifier/mine';
@@ -18,9 +17,7 @@ import { modules } from '../../src/verifier/qr';
 import { held, topic } from '../../src/verifier/questions';
 
 function Direct({ agency }: { agency: AgencyId }) {
-  const { errand, apps } = useWallet();
-  const clip = !apps.includes(agency);
-  const [card, setCard] = useState(clip);
+  const { errand } = useWallet();
   const records = useRecords();
   const focused = useIsFocused();
   const frame = useFrame();
@@ -42,15 +39,8 @@ function Direct({ agency }: { agency: AgencyId }) {
     setMade({ bytes, expires: result.expires });
   };
   const size = Math.min(frame.width - 40, 320);
-  if (card) {
-    return (
-      <Page title={`${AGENCIES[agency].name} App Clip`} background="#5B6472">
-        <ClipCard agency={agency} does={`Make a code for ${program.name}`} open={() => setCard(false)} cancel={leave} />
-      </Page>
-    );
-  }
   return (
-    <Page title={`${AGENCIES[agency].name} app`} header={<Header agency={agency} clip={clip} />}>
+    <Page title={`${AGENCIES[agency].name} app`} header={<Header agency={agency} />}>
       {face ? <Approval onPassed={make} onCancel={() => setFace(false)} /> : null}
       <View style={{ padding: 20, gap: 14 }}>
         {made && matrix ? (
@@ -88,10 +78,10 @@ function Direct({ agency }: { agency: AgencyId }) {
 
 /** An agency with no app of its own in this prototype is drawn here. The IRS has one, so its requests go there. */
 function Ask() {
-  const { errand, apps } = useWallet();
+  const { errand } = useWallet();
   const ask = errand?.ask;
   if (!ask || !LOOK[ask.agency]) return <Redirect href="/checklist" />;
-  return <Hand ask={ask} clip={!apps.includes(ask.agency)} reply={(bytes) => { returnFromAgency(bytes); router.back(); }} />;
+  return <Hand ask={ask} reply={(bytes) => { returnFromAgency(bytes); router.back(); }} />;
 }
 
 export default function AgencyApp() {
