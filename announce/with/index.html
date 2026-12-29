@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>America · With America</title>
+<meta name="description" content="A short film for a design concept. One button for every government app: Login with, Verify with, Claim with, Pay with, Travel with, Drive with and Fly with America. Not an official product.">
+<meta name="theme-color" content="#0A1130">
+<meta property="og:type" content="website">
+<meta property="og:title" content="America · With America">
+<meta property="og:description" content="One button for every government app: Login with, Verify with, Claim with, Pay with, Travel with, Drive with and Fly with America. A film for an independent design concept.">
+<meta property="og:url" content="https://slavingia.github.io/gsa/announce/with/">
+<meta property="og:image" content="https://slavingia.github.io/gsa/assets/og-america.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="America, a design concept by Sahil Lavingia: the flag and the name, a Login with America button, and the app’s home and wallet. Not an official Login.gov or GSA product.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="America · With America">
+<meta name="twitter:description" content="One button for every government app: Login with, Verify with, Claim with, Pay with, Travel with, Drive with and Fly with America. A film for an independent design concept.">
+<meta name="twitter:image" content="https://slavingia.github.io/gsa/assets/og-america.jpg">
+<meta name="twitter:image:alt" content="America, a design concept by Sahil Lavingia: the flag and the name, a Login with America button, and the app’s home and wallet. Not an official Login.gov or GSA product.">
+<link rel="icon" href="../../prototype/america.png">
+<link rel="apple-touch-icon" href="../../prototype/america.png">
+<link rel="preload" href="../../assets/fonts/newsreader-display.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Newsreader Display";font-weight:400;font-display:block;src:url(../../assets/fonts/newsreader-display.woff2) format("woff2")}
+@font-face{font-family:"Public Sans";font-weight:500;font-display:block;src:url(../../assets/fonts/public-sans-500.woff2) format("woff2")}
+@font-face{font-family:"Public Sans";font-weight:600;font-display:block;src:url(../../assets/fonts/public-sans-600.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0A1130}
+body{font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%}
+#film{position:fixed;inset:0;overflow:hidden}
+.fill{position:absolute;inset:0;pointer-events:none}
+#night,#set{opacity:0}
+#stage{position:absolute;left:50%;top:50%;transform-origin:0 0}
+.a{position:absolute;left:0;top:0;transform-origin:0 0}
+.serif{font-family:"Newsreader Display","Iowan Old Style",Georgia,"Times New Roman",serif;font-weight:400;line-height:1;white-space:pre;letter-spacing:-.016em}
+/* The button another government app shows to send a person to America: the words, the flag, the name in the serif. */
+#go{border-radius:999px;background:#002664;color:#FFFFFF;font-weight:500;line-height:1;box-shadow:0 calc(1px*var(--k)) calc(2px*var(--k)) rgba(0,38,100,.2),0 calc(8px*var(--k)) calc(20px*var(--k)) rgba(0,38,100,.18)}
+#go>*{position:absolute;left:0;top:0}
+#verbs{overflow:hidden}
+.verb{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;white-space:pre}
+#with,#goname{display:flex;align-items:center;white-space:pre}
+#goname .serif{position:relative;top:.128em}
+#goflag{display:block}
+/* The night's words. */
+#work,#am,#home{color:#FFFFFF}
+#am,#work{opacity:0}
+#tflag{display:block;opacity:0}
+#home{white-space:nowrap}
+#hname{visibility:hidden}
+#gov,#jobs{display:inline-block;opacity:0}
+#jobs{color:rgba(255,255,255,.62)}
+#label{font-weight:500;white-space:nowrap;text-align:center;line-height:1.45}
+.phone{display:block;height:auto;border-radius:calc(40px*var(--p));box-shadow:0 0 0 1px rgba(13,20,36,.10),0 calc(30px*var(--p)) calc(60px*var(--p)) rgba(13,20,36,.24);opacity:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#again{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));height:44px;padding:0 20px;border:0;border-radius:22px;font:600 15px/1 "Public Sans",system-ui,sans-serif;color:#002664;background:rgba(255,255,255,.78);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),0 0 0 1px rgba(13,20,36,.08),0 8px 24px rgba(13,20,36,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:pointer;opacity:0;transition:opacity .4s}
+#again.on{opacity:1}
+#again:focus-visible{outline:2px solid #002664;outline-offset:3px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="flag" viewBox="0 0 30 20"><clipPath id="flag-edge"><rect width="30" height="20" rx="1.8"/></clipPath><g clip-path="url(#flag-edge)"><rect width="30" height="20" fill="#fff"/><path d="M0 0.000H30v1.538H0ZM0 3.077H30v1.538H0ZM0 6.154H30v1.538H0ZM0 9.231H30v1.538H0ZM0 12.308H30v1.538H0ZM0 15.385H30v1.538H0ZM0 18.462H30v1.538H0Z" fill="#B31942"/><rect width="12.000" height="10.769" fill="#0A3161"/><path d="M1.00 0.41L1.15 0.87L1.63 0.87L1.24 1.16L1.39 1.61L1.00 1.33L0.61 1.61L0.76 1.16L0.37 0.87L0.85 0.87ZM3.00 0.41L3.15 0.87L3.63 0.87L3.24 1.16L3.39 1.61L3.00 1.33L2.61 1.61L2.76 1.16L2.37 0.87L2.85 0.87ZM5.00 0.41L5.15 0.87L5.63 0.87L5.24 1.16L5.39 1.61L5.00 1.33L4.61 1.61L4.76 1.16L4.37 0.87L4.85 0.87ZM7.00 0.41L7.15 0.87L7.63 0.87L7.24 1.16L7.39 1.61L7.00 1.33L6.61 1.61L6.76 1.16L6.37 0.87L6.85 0.87ZM9.00 0.41L9.15 0.87L9.63 0.87L9.24 1.16L9.39 1.61L9.00 1.33L8.61 1.61L8.76 1.16L8.37 0.87L8.85 0.87ZM11.00 0.41L11.15 0.87L11.63 0.87L11.24 1.16L11.39 1.61L11.00 1.33L10.61 1.61L10.76 1.16L10.37 0.87L10.85 0.87ZM2.00 1.49L2.15 1.95L2.63 1.95L2.24 2.23L2.39 2.69L2.00 2.41L1.61 2.69L1.76 2.23L1.37 1.95L1.85 1.95ZM4.00 1.49L4.15 1.95L4.63 1.95L4.24 2.23L4.39 2.69L4.00 2.41L3.61 2.69L3.76 2.23L3.37 1.95L3.85 1.95ZM6.00 1.49L6.15 1.95L6.63 1.95L6.24 2.23L6.39 2.69L6.00 2.41L5.61 2.69L5.76 2.23L5.37 1.95L5.85 1.95ZM8.00 1.49L8.15 1.95L8.63 1.95L8.24 2.23L8.39 2.69L8.00 2.41L7.61 2.69L7.76 2.23L7.37 1.95L7.85 1.95ZM10.00 1.49L10.15 1.95L10.63 1.95L10.24 2.23L10.39 2.69L10.00 2.41L9.61 2.69L9.76 2.23L9.37 1.95L9.85 1.95ZM1.00 2.57L1.15 3.03L1.63 3.03L1.24 3.31L1.39 3.77L1.00 3.48L0.61 3.77L0.76 3.31L0.37 3.03L0.85 3.03ZM3.00 2.57L3.15 3.03L3.63 3.03L3.24 3.31L3.39 3.77L3.00 3.48L2.61 3.77L2.76 3.31L2.37 3.03L2.85 3.03ZM5.00 2.57L5.15 3.03L5.63 3.03L5.24 3.31L5.39 3.77L5.00 3.48L4.61 3.77L4.76 3.31L4.37 3.03L4.85 3.03ZM7.00 2.57L7.15 3.03L7.63 3.03L7.24 3.31L7.39 3.77L7.00 3.48L6.61 3.77L6.76 3.31L6.37 3.03L6.85 3.03ZM9.00 2.57L9.15 3.03L9.63 3.03L9.24 3.31L9.39 3.77L9.00 3.48L8.61 3.77L8.76 3.31L8.37 3.03L8.85 3.03ZM11.00 2.57L11.15 3.03L11.63 3.03L11.24 3.31L11.39 3.77L11.00 3.48L10.61 3.77L10.76 3.31L10.37 3.03L10.85 3.03ZM2.00 3.64L2.15 4.10L2.63 4.10L2.24 4.39L2.39 4.84L2.00 4.56L1.61 4.84L1.76 4.39L1.37 4.10L1.85 4.10ZM4.00 3.64L4.15 4.10L4.63 4.10L4.24 4.39L4.39 4.84L4.00 4.56L3.61 4.84L3.76 4.39L3.37 4.10L3.85 4.10ZM6.00 3.64L6.15 4.10L6.63 4.10L6.24 4.39L6.39 4.84L6.00 4.56L5.61 4.84L5.76 4.39L5.37 4.10L5.85 4.10ZM8.00 3.64L8.15 4.10L8.63 4.10L8.24 4.39L8.39 4.84L8.00 4.56L7.61 4.84L7.76 4.39L7.37 4.10L7.85 4.10ZM10.00 3.64L10.15 4.10L10.63 4.10L10.24 4.39L10.39 4.84L10.00 4.56L9.61 4.84L9.76 4.39L9.37 4.10L9.85 4.10ZM1.00 4.72L1.15 5.18L1.63 5.18L1.24 5.46L1.39 5.92L1.00 5.64L0.61 5.92L0.76 5.46L0.37 5.18L0.85 5.18ZM3.00 4.72L3.15 5.18L3.63 5.18L3.24 5.46L3.39 5.92L3.00 5.64L2.61 5.92L2.76 5.46L2.37 5.18L2.85 5.18ZM5.00 4.72L5.15 5.18L5.63 5.18L5.24 5.46L5.39 5.92L5.00 5.64L4.61 5.92L4.76 5.46L4.37 5.18L4.85 5.18ZM7.00 4.72L7.15 5.18L7.63 5.18L7.24 5.46L7.39 5.92L7.00 5.64L6.61 5.92L6.76 5.46L6.37 5.18L6.85 5.18ZM9.00 4.72L9.15 5.18L9.63 5.18L9.24 5.46L9.39 5.92L9.00 5.64L8.61 5.92L8.76 5.46L8.37 5.18L8.85 5.18ZM11.00 4.72L11.15 5.18L11.63 5.18L11.24 5.46L11.39 5.92L11.00 5.64L10.61 5.92L10.76 5.46L10.37 5.18L10.85 5.18ZM2.00 5.80L2.15 6.26L2.63 6.26L2.24 6.54L2.39 7.00L2.00 6.71L1.61 7.00L1.76 6.54L1.37 6.26L1.85 6.26ZM4.00 5.80L4.15 6.26L4.63 6.26L4.24 6.54L4.39 7.00L4.00 6.71L3.61 7.00L3.76 6.54L3.37 6.26L3.85 6.26ZM6.00 5.80L6.15 6.26L6.63 6.26L6.24 6.54L6.39 7.00L6.00 6.71L5.61 7.00L5.76 6.54L5.37 6.26L5.85 6.26ZM8.00 5.80L8.15 6.26L8.63 6.26L8.24 6.54L8.39 7.00L8.00 6.71L7.61 7.00L7.76 6.54L7.37 6.26L7.85 6.26ZM10.00 5.80L10.15 6.26L10.63 6.26L10.24 6.54L10.39 7.00L10.00 6.71L9.61 7.00L9.76 6.54L9.37 6.26L9.85 6.26ZM1.00 6.88L1.15 7.33L1.63 7.33L1.24 7.62L1.39 8.08L1.00 7.79L0.61 8.08L0.76 7.62L0.37 7.33L0.85 7.33ZM3.00 6.88L3.15 7.33L3.63 7.33L3.24 7.62L3.39 8.08L3.00 7.79L2.61 8.08L2.76 7.62L2.37 7.33L2.85 7.33ZM5.00 6.88L5.15 7.33L5.63 7.33L5.24 7.62L5.39 8.08L5.00 7.79L4.61 8.08L4.76 7.62L4.37 7.33L4.85 7.33ZM7.00 6.88L7.15 7.33L7.63 7.33L7.24 7.62L7.39 8.08L7.00 7.79L6.61 8.08L6.76 7.62L6.37 7.33L6.85 7.33ZM9.00 6.88L9.15 7.33L9.63 7.33L9.24 7.62L9.39 8.08L9.00 7.79L8.61 8.08L8.76 7.62L8.37 7.33L8.85 7.33ZM11.00 6.88L11.15 7.33L11.63 7.33L11.24 7.62L11.39 8.08L11.00 7.79L10.61 8.08L10.76 7.62L10.37 7.33L10.85 7.33ZM2.00 7.95L2.15 8.41L2.63 8.41L2.24 8.69L2.39 9.15L2.00 8.87L1.61 9.15L1.76 8.69L1.37 8.41L1.85 8.41ZM4.00 7.95L4.15 8.41L4.63 8.41L4.24 8.69L4.39 9.15L4.00 8.87L3.61 9.15L3.76 8.69L3.37 8.41L3.85 8.41ZM6.00 7.95L6.15 8.41L6.63 8.41L6.24 8.69L6.39 9.15L6.00 8.87L5.61 9.15L5.76 8.69L5.37 8.41L5.85 8.41ZM8.00 7.95L8.15 8.41L8.63 8.41L8.24 8.69L8.39 9.15L8.00 8.87L7.61 9.15L7.76 8.69L7.37 8.41L7.85 8.41ZM10.00 7.95L10.15 8.41L10.63 8.41L10.24 8.69L10.39 9.15L10.00 8.87L9.61 9.15L9.76 8.69L9.37 8.41L9.85 8.41ZM1.00 9.03L1.15 9.49L1.63 9.49L1.24 9.77L1.39 10.23L1.00 9.95L0.61 10.23L0.76 9.77L0.37 9.49L0.85 9.49ZM3.00 9.03L3.15 9.49L3.63 9.49L3.24 9.77L3.39 10.23L3.00 9.95L2.61 10.23L2.76 9.77L2.37 9.49L2.85 9.49ZM5.00 9.03L5.15 9.49L5.63 9.49L5.24 9.77L5.39 10.23L5.00 9.95L4.61 10.23L4.76 9.77L4.37 9.49L4.85 9.49ZM7.00 9.03L7.15 9.49L7.63 9.49L7.24 9.77L7.39 10.23L7.00 9.95L6.61 10.23L6.76 9.77L6.37 9.49L6.85 9.49ZM9.00 9.03L9.15 9.49L9.63 9.49L9.24 9.77L9.39 10.23L9.00 9.95L8.61 10.23L8.76 9.77L8.37 9.49L8.85 9.49ZM11.00 9.03L11.15 9.49L11.63 9.49L11.24 9.77L11.39 10.23L11.00 9.95L10.61 10.23L10.76 9.77L10.37 9.49L10.85 9.49Z" fill="#fff"/></g></symbol>
+</svg>
+<main id="film">
+  <p class="sr">A sixteen-second film. A navy button reads Login with America, with the flag before the name, under a morning sky. Its first word turns over: Verify with America, Claim with America, Pay with America. The day goes on and the button steps aside for the app. Travel with America, beside a passport. Drive with America, beside a driver’s license. Fly with America, beside an ID shown at an airport checkpoint. The sun goes down. In the night sky: Work for America. Then the name goes back to where the first film found it, and its .gov swings back up onto it: America.gov/jobs. A design concept by Sahil Lavingia. Not an official U.S. government product. America.gov is the government’s own website and had no part in this: nobody there or at any agency has seen it or agreed to it, and that address did not open on the day this was made. The prototype has no screen that pays anything.</p>
+  <div id="day" class="fill"></div>
+  <div id="night" class="fill"></div>
+  <div id="set" class="fill"></div>
+  <div id="grain" class="fill"></div>
+  <div id="stage" aria-hidden="true">
+    <img id="ph0" class="a phone" src="../../assets/screens/passport.webp" alt="">
+    <img id="ph1" class="a phone" src="../../assets/screens/wholelicense.webp" alt="">
+    <img id="ph2" class="a phone" src="../../assets/screens/tsa-tap-show.webp" alt="">
+    <div id="go" class="a">
+      <span id="verbs"><span id="v0" class="verb"></span><span id="v1" class="verb"></span></span>
+      <span id="with"> with</span>
+      <svg id="goflag" viewBox="0 0 30 20"><use href="#flag"/></svg>
+      <span id="goname"><span class="serif">America</span></span>
+    </div>
+    <div id="work" class="a serif">Work for</div>
+    <svg id="tflag" class="a" viewBox="0 0 30 20"><use href="#flag"/></svg>
+    <div id="am" class="a serif">America</div>
+    <div id="home" class="a serif"><span id="hname">America</span><span id="gov">.gov</span><span id="jobs">/jobs</span></div>
+    <p id="label" class="a"><span>A design concept by Sahil Lavingia</span><span class="dot"> · </span><span>Not an official U.S. government product</span></p>
+  </div>
+</main>
+<button id="again" type="button" hidden>Play again</button>
+<script>
+// The film. Everything on the screen is worked out from one number, the seconds since it began, so a browser can play
+// it and expo/scripts/make_film.py can step through it a frame at a time: `?film` waits for `film.seek(seconds)`.
+// `?shape=wide` or `?shape=tall` chooses the layout whatever the window is; without it a wide window gets the wide one.
+(() => {
+'use strict';
+const query = new URLSearchParams(location.search);
+const FILMED = query.has('film');
+
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (x) => x * x * (3 - 2 * x);
+const out3 = (x) => 1 - (1 - x) ** 3;
+const io3 = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
+const outExpo = (x) => (x >= 1 ? 1 : 1 - 2 ** (-10 * x));
+/** Where a spring let go at nought has got to on its way to one: `hz` is how fast it is, `zeta` how soon it stops. */
+const spring = (t, hz, zeta) => {
+  if (t <= 0) return 0;
+  const w = 2 * Math.PI * hz;
+  if (zeta >= 1) return 1 - Math.exp(-w * t) * (1 + w * t);
+  const wd = w * Math.sqrt(1 - zeta * zeta);
+  return 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + ((zeta * w) / wd) * Math.sin(wd * t));
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// The sky is the app's own (expo/src/sun.ts): its morning, its evening and its night, by the sun's height.
+const HORIZON = -0.833;
+const SUNRISE = [
+  [HORIZON, ['#8AA3DA', '#BDB7DE', '#EFCBD3', '#FDD7BA']],
+  [2, ['#9DB6E6', '#CBCBEA', '#F4D9D6', '#FDE1C2']],
+  [8, ['#CFDEF3', '#E1E9F4', '#F5ECDF', '#FAEBD5']],
+  [22, ['#BCD6F5', '#D3E3F6', '#EAEFF3', '#FAEFDC']],
+];
+const SUNSET = [
+  [HORIZON, ['#7C93D0', '#B5ABD8', '#EFC2C4', '#FBCD9F']],
+  [2, ['#8FA8DE', '#C4C0E2', '#F3D2CC', '#FCD9AE']],
+  [8, ['#B7CCEE', '#D5DDF0', '#F3E6DA', '#FBE6C0']],
+  [22, ['#BCD6F5', '#D3E3F6', '#EAEFF3', '#FAEFDC']],
+];
+const DUSK = [
+  [-18, ['#0A1130', '#111A44', '#1B285C', '#3F4F8C']],
+  [-12, ['#0F1840', '#182152', '#2A2F6C', '#5F5590']],
+  [-6, ['#18245A', '#2B2F72', '#4B3B80', '#8A4E6E']],
+  [HORIZON, ['#27367A', '#4B4490', '#7D4F8C', '#B25C50']],
+];
+const PLACES = [0, 0.3, 0.62, 1];
+const WHITE = [255, 255, 255];
+const INK = [13, 20, 36];
+
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * clamp(t));
+const css = (c, alpha = 1) => `rgba(${c.map((v) => Math.round(v * 10) / 10).join(',')},${Math.round(alpha * 1000) / 1000})`;
+
+function hues(keys, height) {
+  if (height <= keys[0][0]) return keys[0][1].map(rgb);
+  for (let i = 1; i < keys.length; i++) {
+    if (height > keys[i][0]) continue;
+    const t = (height - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]);
+    return keys[i][1].map((hex, k) => mix(rgb(keys[i - 1][1][k]), rgb(hex), t));
+  }
+  return keys[keys.length - 1][1].map(rgb);
+}
+
+/** A sky's colour part of the way down, with no corners in it: `shade` in sun.ts. */
+function shade(sky, p, reach = 0.05) {
+  const at = (q) => {
+    const c = clamp(q);
+    for (let i = 1; i < PLACES.length; i++) {
+      if (c > PLACES[i]) continue;
+      const t = (c - PLACES[i - 1]) / (PLACES[i] - PLACES[i - 1]);
+      return mix(sky[i - 1], sky[i], i === PLACES.length - 1 ? 1 - (1 - t) * (1 - t) : t);
+    }
+    return sky[sky.length - 1];
+  };
+  const r = Math.min(reach, p, 1 - p);
+  const near = [-1, -0.5, 0, 0.5, 1].map((d) => at(p + d * r));
+  return [0, 1, 2].map((k) => near.reduce((sum, c) => sum + c[k], 0) / near.length);
+}
+
+const gradient = (sky) => `linear-gradient(180deg,${Array.from({ length: 25 }, (_, i) => `${css(shade(sky, i / 24))} ${((i / 24) * 100).toFixed(2)}%`).join(',')})`;
+
+/** Writes a style only when it has changed, so a still frame costs nothing. */
+const set = (node, key, value) => {
+  const kept = node.__kept || (node.__kept = {});
+  if (kept[key] === value) return;
+  kept[key] = value;
+  if (key === 'mask') {
+    node.style.webkitMaskImage = value;
+    node.style.maskImage = value;
+  } else if (key === 'text') node.textContent = value;
+  else node.style[key] = value;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// The button's first word, in the order it turns over. The first four stand alone: they are what another app's button
+// would say, and the prototype has no screen that pays anything, so none is shown for any of them. The last three
+// each have the prototype's own screen beside them (assets/screens/, taken by expo/scripts/site_shots.py): the
+// passport, the driver's license, and an ID shown at an airport checkpoint.
+const VERBS = ['Login', 'Verify', 'Claim', 'Pay', 'Travel', 'Drive', 'Fly'];
+const SCREENS = 3; // how many of the last verbs have a screen
+
+// When things happen, in seconds. The first frame is the whole of the button, because the first frame is what a video
+// shows before it is played.
+const ROLL = 0.46; // how long the word takes to turn over
+const WIPE = 1.05; // how long the night takes to come down the screen
+const FEATHER = 0.42; // how much of the screen its edge is spread over
+const T = {
+  rolls: [1.0, 1.8, 2.6, 3.4, 5.5, 7.6], // when each next word comes
+  side: 3.4, // the button steps aside for the app
+  dusk: 9.7, // the app goes down, and the button with it
+  wipe: 9.85, // night comes down the sky
+  work: 10.65, // “Work for America”
+  home: 12.5, // the name goes back to where the first film found it
+};
+T.shown = [0, 1, 2].map((i) => T.rolls[VERBS.length - 1 - SCREENS + i] + 0.34); // each screen starts up
+T.gov = T.home + 0.8; // “.gov” is back, hanging from its dot
+T.set = T.gov + 0.42; // and has swung up into its place
+T.jobs = T.home + 1.8; // and the rest of the address
+const END = T.home + 3.9;
+
+// Where things are, in the film's own units: 1920 by 1080 wide, 1080 by 1920 tall. The window shows all of it.
+const SHAPES = {
+  wide: {
+    w: 1920, h: 1080, u: 1.6, centre: false,
+    k: 3.5, // the button: how many of the film's units to a point of the app's own button
+    hero: { y: 491 }, // its middle while it stands alone
+    side: { x: 140, y: 470, s: 1 }, // and beside the app
+    one: { x: 1262, y: 100, w: 500 }, // the app's screen
+    word: 0.62, addr: 0.62, at: 0.455, // how much of the width the night's two lines take, and how far down they are
+    label: { size: 26, y: 1004 },
+  },
+  tall: {
+    w: 1080, h: 1920, u: 1.55, centre: true,
+    k: 3.2,
+    hero: { y: 768 },
+    side: { x: 0, y: 484, s: 1 },
+    one: { x: 230, y: 664, w: 620 },
+    word: 0.86, addr: 0.86, at: 0.4,
+    label: { size: 30, y: 236 }, // at the top, clear of what a phone's video player draws over the foot of a video
+  },
+};
+
+const el = Object.fromEntries(['film', 'day', 'night', 'set', 'grain', 'stage', 'go', 'verbs', 'v0', 'v1', 'with', 'goflag', 'goname', 'work', 'tflag', 'am', 'home', 'hname', 'gov', 'jobs', 'label', 'again'].map((id) => [id, $(id)]));
+const screens = [0, 1, 2].map((k) => $(`ph${k}`));
+let G = null; // the geometry of this window, from build()
+const film = { duration: END, ready: false, cues: null, seek: (t) => draw(clamp(t, 0, END)) };
+window.film = film;
+
+function build() {
+  const kind = query.get('shape') === 'tall' || query.get('shape') === 'wide' ? query.get('shape') : innerWidth >= innerHeight ? 'wide' : 'tall';
+  const S = SHAPES[kind];
+  const scale = Math.min(innerWidth / S.w, innerHeight / S.h);
+  // What the window shows, in the film's units: the film itself, and whatever sky is left over round it.
+  const view = { x0: -(innerWidth / scale - S.w) / 2, y0: -(innerHeight / scale - S.h) / 2 };
+  view.x1 = S.w - view.x0;
+  view.y1 = S.h - view.y0;
+  view.w = view.x1 - view.x0;
+  view.h = view.y1 - view.y0;
+  el.stage.style.width = `${S.w}px`;
+  el.stage.style.height = `${S.h}px`;
+  el.stage.style.transform = `translate(${(-S.w * scale) / 2}px,${(-S.h * scale) / 2}px) scale(${scale})`;
+  el.stage.style.setProperty('--u', S.u);
+
+  // The button, with the app's own proportions (LoginWithAmerica in expo/src/components/america/login-with.tsx): 56
+  // high, words at 18, the flag 29 wide with 14 before it and 13 after, the name at 23. It is as wide as what it says.
+  const K = S.k;
+  const H = 56 * K;
+  const pad = 25 * K;
+  const type = 18 * K;
+  const flagW = 29 * K;
+  const flagH = (flagW * 2) / 3;
+  const pen = document.createElement('canvas').getContext('2d');
+  pen.font = `500 ${type}px "Public Sans"`;
+  const widths = VERBS.map((verb) => pen.measureText(verb).width);
+  const withW = pen.measureText(' with').width;
+  el.go.style.height = `${H}px`;
+  el.go.style.fontSize = `${type}px`;
+  el.go.style.setProperty('--k', K);
+  for (const node of [el.verbs, el.with, el.goname]) node.style.height = `${H}px`;
+  el.verbs.style.left = `${pad}px`;
+  el.verbs.style.width = `${Math.max(...widths) + type}px`;
+  el.goflag.style.width = `${flagW}px`;
+  el.goflag.style.height = `${flagH}px`;
+  el.goflag.style.top = `${(H - flagH) / 2}px`;
+  el.goname.firstElementChild.style.fontSize = `${23 * K}px`;
+  const nameW = el.goname.offsetWidth;
+  const go = { H, pad, widths, withW, flagAt: withW + 14 * K, nameAt: withW + 14 * K + flagW + 13 * K };
+  go.rest = go.nameAt + nameW + pad; // what the button is wide, over its pad and its first word
+
+  // The night's first line: “Work for”, the flag, “America”, in the serif, as the app's title has them.
+  const sized = (node, size) => {
+    node.style.fontSize = `${size}px`;
+    return node.offsetWidth;
+  };
+  const work100 = sized(el.work, 100);
+  const am100 = sized(el.am, 100);
+  const F1 = (S.word * S.w * 100) / (work100 + am100 + 144);
+  // Its second: the address, as wide as the first film's name was.
+  const F2 = (S.addr * S.w * 100) / sized(el.home, 100);
+  el.work.style.fontSize = `${F1}px`;
+  el.am.style.fontSize = `${F2}px`; // drawn at the size it ends at
+  el.home.style.fontSize = `${F2}px`;
+  const middle = S.at * S.h;
+  const workW = el.work.offsetWidth;
+  const x0 = (S.w - (workW + (am100 * F1) / 100 + 1.44 * F1)) / 2;
+  // The serif sits high on its line: `wordmark` in expo/src/look.ts.
+  const title = { F: F1, y: middle - F1 / 2 + 0.128 * F1, x: x0, flagX: x0 + workW + 0.27 * F1, flagY: middle - 0.3 * F1, amX: x0 + workW + 1.44 * F1 };
+  el.tflag.style.width = `${0.9 * F1}px`;
+  el.tflag.style.height = `${0.6 * F1}px`;
+  el.tflag.style.transformOrigin = '50% 50%';
+  const home = { F: F2, x: (S.w - el.home.offsetWidth) / 2, y: middle - F2 / 2 + 0.128 * F2 };
+  el.home.style.transform = `translate(${home.x.toFixed(2)}px,${home.y.toFixed(2)}px)`;
+  // “.gov” turns about its dot, as it did when it left.
+  pen.font = `400 ${F2}px "Newsreader Display"`;
+  const m = pen.measureText('America');
+  const base = (F2 - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+  const dot = pen.measureText('.');
+  el.gov.style.transformOrigin = `${((dot.actualBoundingBoxRight - dot.actualBoundingBoxLeft) / 2).toFixed(2)}px ${(base - (dot.actualBoundingBoxAscent - dot.actualBoundingBoxDescent) / 2).toFixed(2)}px`;
+  for (const node of [el.work, el.am, el.gov]) node.style.textShadow = `0 0 ${(0.16 * F2).toFixed(1)}px rgba(170,190,255,.3)`;
+
+  // Whose concept it is. In the wide shape it is in the middle of the foot, and steps to the left while the app's
+  // screen stands on the right. In the tall shape it is at the top throughout.
+  el.label.style.fontSize = `${S.label.size}px`;
+  el.label.querySelector('.dot').style.display = S.centre ? 'none' : 'inline';
+  el.label.querySelectorAll('span:not(.dot)').forEach((s) => (s.style.display = S.centre ? 'block' : 'inline'));
+  const label = { x: (S.w - el.label.offsetWidth) / 2, y: S.label.y, h: el.label.offsetHeight };
+
+  for (const node of screens) {
+    node.style.width = `${S.one.w}px`;
+    node.style.setProperty('--p', S.one.w / 300);
+  }
+
+  G = { S, view, go, title, home, label };
+  film.cues = { rolls: T.rolls, shown: T.shown, side: T.side, dusk: T.dusk, wipe: T.wipe, work: T.work, home: T.home, gov: T.gov, set: T.set, jobs: T.jobs, end: END };
+}
+
+function grain() {
+  // A fine, still grain over the sky. A smooth gradient in eight bits shows steps, most of all in the dark, and a
+  // little noise hides them, on the page and in the video.
+  const size = 192;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d');
+  const data = c.createImageData(size, size);
+  let seed = 20261229;
+  const next = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < size * size; i++) {
+    const v = next() < 0.5 ? 0 : 255;
+    data.data.set([v, v, v, 1 + Math.floor(next() * 3)], i * 4);
+  }
+  c.putImageData(data, 0, 0);
+  el.grain.style.backgroundImage = `url(${canvas.toDataURL()})`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+function draw(t) {
+  const { S, view, go, title, home, label } = G;
+  // ----- The sky. A morning, then the afternoon going gold, and then night comes down it from the top.
+  const sun = t < T.side ? lerp(4.5, 22, out3(prog(t, 0, T.side))) : lerp(22, HORIZON, prog(t, T.side, T.wipe + 0.4) ** 0.7);
+  set(el.day, 'background', gradient(hues(t < T.side ? SUNRISE : SUNSET, sun)));
+  const w = io3(prog(t, T.wipe, T.wipe + WIPE));
+  const edge = w * (1 + FEATHER); // how far down the screen the night has got, as a share of it
+  set(el.night, 'opacity', w > 0 ? '1' : '0');
+  if (w > 0) {
+    set(el.night, 'background', gradient(hues(DUSK, lerp(HORIZON, -18, smooth(prog(t, T.wipe + 0.2, T.home + 1.2))))));
+    const stops = [0, 0.25, 0.5, 0.75, 1].map((q) => `rgba(0,0,0,${(1 - smooth(q)).toFixed(3)}) ${((edge - FEATHER + q * FEATHER) * 100).toFixed(2)}%`);
+    set(el.night, 'mask', w >= 1 ? 'none' : `linear-gradient(to bottom,#000 0%,${stops.join(',')})`);
+    const glare = 0.42 * Math.sin(Math.PI * w) ** 1.5;
+    set(el.set, 'opacity', glare > 0.004 ? '1' : '0');
+    set(el.set, 'background', `linear-gradient(to bottom,rgba(255,196,160,0) ${((edge - FEATHER - 0.3) * 100).toFixed(2)}%,rgba(255,196,160,${glare.toFixed(3)}) ${((edge - FEATHER * 0.55) * 100).toFixed(2)}%,rgba(255,196,160,0) ${((edge + 0.1) * 100).toFixed(2)}%)`);
+  } else set(el.set, 'opacity', '0');
+  /** How far something at a height on the film has gone from the day's ink to the night's. */
+  const dark = (y) => smooth(clamp(((edge - (y - view.y0) / view.h) / FEATHER - 0.1) / 0.42));
+
+  // ----- The button's first word turns over: the old one goes up and out, the new one comes up from under it, and
+  // the button is as wide as what it says.
+  let r = 0;
+  while (r < T.rolls.length && t >= T.rolls[r]) r++;
+  const p = r ? prog(t, T.rolls[r - 1], T.rolls[r - 1] + ROLL) : 1;
+  const e = io3(p);
+  const first = r ? lerp(go.widths[r - 1], go.widths[r], io3(prog(p, 0.12, 1))) : go.widths[0];
+  set(el.v1, 'text', VERBS[r]);
+  set(el.v1, 'transform', `translateY(${((1 - e) * 0.72 * go.H).toFixed(2)}px)`);
+  set(el.v1, 'opacity', String(smooth(clamp((e - 0.25) / 0.75))));
+  set(el.v0, 'text', r ? VERBS[r - 1] : '');
+  set(el.v0, 'transform', `translateY(${(-e * 0.72 * go.H).toFixed(2)}px)`);
+  set(el.v0, 'opacity', r && p < 1 ? String(1 - smooth(clamp(e / 0.75))) : '0');
+  const from = go.pad + first;
+  set(el.with, 'transform', `translateX(${from.toFixed(2)}px)`);
+  set(el.goflag, 'transform', `translateX(${(from + go.flagAt).toFixed(2)}px)`);
+  set(el.goname, 'transform', `translateX(${(from + go.nameAt).toFixed(2)}px)`);
+  const W = from + go.rest;
+  set(el.go, 'width', `${W.toFixed(2)}px`);
+  // It stands alone in the middle, gives a little each time its word turns, and steps aside for the app.
+  const aside = io3(prog(t, T.side, T.side + 0.85));
+  const give = r && p < 1 ? 1 - 0.02 * Math.sin(Math.PI * clamp(p / 0.6)) : 1;
+  const gone = smooth(prog(t, T.dusk + 0.05, T.dusk + 0.5));
+  const s = lerp(1, S.side.s, aside) * give * (1 - 0.04 * gone);
+  const inMiddle = (S.w - W * s) / 2;
+  const gx = S.centre ? inMiddle : lerp(inMiddle, S.side.x, aside);
+  const gy = lerp(S.hero.y, S.side.y, aside) - (go.H * s) / 2;
+  set(el.go, 'transform', `translate(${gx.toFixed(2)}px,${gy.toFixed(2)}px) scale(${s.toFixed(5)})`);
+  set(el.go, 'opacity', String(1 - gone));
+
+  // ----- The app's screens: each comes up over the last, which steps back to let it, and the last goes down at dusk.
+  const sink = prog(t, T.dusk, T.dusk + 0.72) ** 2.4 * (view.y1 + 90 - S.one.y);
+  screens.forEach((node, i) => {
+    const at = T.shown[i];
+    const last = i === screens.length - 1;
+    const over = last ? Infinity : T.shown[i + 1];
+    const hidden = t <= at || (!last && t > over + 0.85) || t > T.dusk + 0.75;
+    // Once the next one has landed on it, what still shows of it over the top goes.
+    set(node, 'opacity', hidden ? '0' : last ? '1' : String(1 - smooth(prog(t, over + 0.45, over + 0.85))));
+    if (hidden) return;
+    const rest = lerp(view.y1 + 60, S.one.y, spring(t - at, 1.25, 0.9)) - prog(t, at + 0.9, at + 4) * 8 + sink;
+    const back = last ? 0 : io3(prog(t, over, over + 0.6));
+    const kk = 1 - 0.05 * back;
+    set(node, 'transform', `translate(${(S.one.x + (S.one.w * (1 - kk)) / 2).toFixed(3)}px,${(rest - 18 * back).toFixed(3)}px) scale(${kk.toFixed(5)})`);
+  });
+
+  // ----- Night. “Work for”, the flag, “America”.
+  const back = io3(prog(t, T.home, T.home + 0.9)); // the name going back to where the first film found it
+  const came = (late) => prog(t, T.work + late, T.work + late + 0.75);
+  const lift = (late) => (1 - outExpo(prog(t, T.work + late, T.work + late + 0.95))) * 0.16 * title.F;
+  const left = smooth(prog(t, T.home, T.home + 0.42));
+  set(el.work, 'opacity', String(out3(came(0)) * (1 - left)));
+  set(el.work, 'transform', `translate(${(title.x - left * 0.2 * title.F).toFixed(2)}px,${(title.y + lift(0)).toFixed(2)}px)`);
+  const tucked = smooth(prog(t, T.home + 0.04, T.home + 0.5));
+  set(el.tflag, 'opacity', String(out3(came(0.07)) * (1 - tucked)));
+  set(el.tflag, 'transform', `translate(${(title.flagX + tucked * 0.3 * title.F).toFixed(2)}px,${(title.flagY + lift(0.07)).toFixed(2)}px) scale(${(1 - 0.3 * tucked).toFixed(4)})`);
+  set(el.am, 'opacity', String(out3(came(0.14))));
+  set(el.am, 'transform', `translate(${lerp(title.amX, home.x, back).toFixed(2)}px,${(lerp(title.y, home.y, back) + lift(0.14)).toFixed(2)}px) scale(${lerp(title.F / home.F, 1, back).toFixed(5)})`);
+
+  // ----- And the “.gov” that the first film dropped is back. It hangs from its dot and swings up into its place,
+  // and the rest of the address comes after it.
+  set(el.gov, 'opacity', String(smooth(prog(t, T.gov - 0.1, T.gov + 0.16))));
+  set(el.gov, 'transform', `rotate(${(88 * (1 - spring(t - T.gov - 0.08, 1.5, 0.6))).toFixed(3)}deg)`);
+  const more = prog(t, T.jobs, T.jobs + 0.6);
+  set(el.jobs, 'opacity', String(out3(more)));
+  set(el.jobs, 'transform', `translateX(${((1 - outExpo(more)) * 0.16 * home.F).toFixed(2)}px)`);
+
+  // ----- Whose concept this is, and that nobody official made it. It is on every frame.
+  const stepped = S.centre ? 0 : io3(prog(t, T.side - 0.1, T.side + 0.55)) * (1 - io3(prog(t, T.dusk + 0.45, T.dusk + 1.1)));
+  const night = dark(label.y + label.h / 2);
+  set(el.label, 'transform', `translate(${lerp(label.x, S.side.x + 2, stepped).toFixed(2)}px,${label.y}px)`);
+  set(el.label, 'color', css(mix(INK, WHITE, night), lerp(0.76, 0.86, night)));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+let at = 0;
+let before = 0;
+let playing = false;
+
+function tick(now) {
+  if (!playing) return;
+  // A tab that was in the background comes back to where it left off, not to where the clock has got to.
+  at += Math.min((now - before) / 1000, 0.1);
+  before = now;
+  if (at >= END) {
+    at = END;
+    playing = false;
+    el.again.hidden = false;
+    requestAnimationFrame(() => el.again.classList.add('on'));
+  }
+  draw(at);
+  if (playing) requestAnimationFrame(tick);
+}
+
+function play() {
+  el.again.classList.remove('on');
+  el.again.hidden = true;
+  at = 0;
+  playing = true;
+  before = performance.now();
+  requestAnimationFrame(tick);
+}
+
+async function start() {
+  await Promise.all(['400 100px "Newsreader Display"', '500 30px "Public Sans"', '600 30px "Public Sans"'].map((f) => document.fonts.load(f)));
+  await document.fonts.ready;
+  await Promise.all(screens.map((img) => img.decode().catch(() => {})));
+  grain();
+  build();
+  draw(0);
+  film.ready = true;
+  addEventListener('resize', () => {
+    build();
+    draw(at);
+  });
+  el.again.addEventListener('click', play);
+  if (FILMED) return;
+  // Someone who has asked for less motion gets the last frame, and the button plays it if they want it.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    at = END;
+    draw(END);
+    el.again.textContent = 'Play the film';
+    el.again.hidden = false;
+    el.again.classList.add('on');
+    return;
+  }
+  setTimeout(play, 350);
+}
+start();
+})();
+</script>
+</body>
+</html>
