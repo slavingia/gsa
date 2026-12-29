@@ -1,5 +1,6 @@
 // A tiny in-memory store so the prototype remembers what you do while it is open.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Linking } from 'react-native';
 
 import { provideSettings } from './feel/settings';
 import type { Format } from './records/export';
@@ -26,7 +27,8 @@ import { UNLOCK } from './unlock';
 import { prepare, readFragment, type Desk } from './verifier/bundle';
 import { AGENCIES, type AgencyId } from './verifier/facts';
 import { askBytes, askLink, readAsk, readBack, readReturn, type Ask as AgencyAsk } from './verifier/handoff';
-import { agencyApp } from './verifier/apps';
+import { agencyApp, NATIVE_ADDRESS } from './verifier/apps';
+import { keepErrand, takeErrand } from './verifier/errand';
 import { b64u, unb64u } from './online/b64';
 import { program as programNamed } from './verifier/programs';
 import type { Answer, Attribute, History, Request } from './verifier/questions';
@@ -519,8 +521,20 @@ export function askAgency(ask: AgencyAsk) {
 export function leaveForAgency(ask: AgencyAsk) {
   const app = agencyApp(ask.agency);
   if (!app || !state.errand) return false;
+  const record = JSON.stringify({ wallet: { ...state, errand: { ...state.errand, ask: null } }, sequence, ask: b64u(askBytes(ask)) });
+  if (typeof document === 'undefined') {
+    // A native build opens the agency's own app. The errand waits here and in a file, so the answer lands even if America was closed.
+    askAgency(ask);
+    keepErrand(record).then(() => Linking.openURL(askLink(app, ask))).catch(() => {
+      takeErrand();
+      if (state.errand?.ask === ask) {
+        set({ ...state, errand: { ...state.errand, ask: null, refused: `The ${AGENCIES[ask.agency].name} app didn’t open. Nothing was sent.` } });
+      }
+    });
+    return true;
+  }
   try {
-    sessionStorage.setItem(ERRAND, JSON.stringify({ wallet: { ...state, errand: { ...state.errand, ask: null } }, sequence, ask: b64u(askBytes(ask)) }));
+    sessionStorage.setItem(ERRAND, record);
     location.assign(askLink(app, ask));
     return true;
   } catch {
@@ -1496,6 +1510,19 @@ export function setAlerts(change: (alerts: Alerts) => Alerts) {
 
 export const alertsNow = () => state.alerts;
 
+/** Puts back the errand America kept when it left for an agency's app. */
+function restoreErrand(record: string) {
+  const saved: { wallet: State; sequence: number; ask: string } = JSON.parse(record);
+  const ask = readAsk(unb64u(saved.ask));
+  const wallet = saved.wallet;
+  if (!ask || !Number.isSafeInteger(saved.sequence) || wallet?.surface !== 'wallet' || !wallet.proof || !wallet.errand ||
+      !Object.hasOwn(PERSONAS, wallet.personaId) || !Array.isArray(wallet.facts) || !Array.isArray(wallet.log)) return false;
+  chosen = scenarioFor(wallet.scenario);
+  state = { ...wallet, errand: { ...wallet.errand, ask, refused: null } };
+  sequence = saved.sequence;
+  return true;
+}
+
 function resumeErrand() {
   if (typeof location !== 'undefined' && typeof sessionStorage !== 'undefined') {
     try {
@@ -1504,14 +1531,7 @@ function resumeErrand() {
       if (record && back) {
         sessionStorage.removeItem(ERRAND);
         history.replaceState(history.state, '', location.pathname + location.search);
-        const saved: { wallet: State; sequence: number; ask: string } = JSON.parse(record);
-        const ask = readAsk(unb64u(saved.ask));
-        const wallet = saved.wallet;
-        if (ask && Number.isSafeInteger(saved.sequence) && wallet?.surface === 'wallet' && wallet.proof && wallet.errand &&
-            Object.hasOwn(PERSONAS, wallet.personaId) && Array.isArray(wallet.facts) && Array.isArray(wallet.log)) {
-          chosen = scenarioFor(wallet.scenario);
-          state = { ...wallet, errand: { ...wallet.errand, ask, refused: null } };
-          sequence = saved.sequence;
+        if (restoreErrand(record)) {
           returnFromAgency(back);
           landing = '/checklist';
           return true;
@@ -1523,3 +1543,29 @@ function resumeErrand() {
 }
 
 export const resumingErrand = resumeErrand();
+
+/**
+ * A link to America's native address (`NATIVE_ADDRESS`): an agency app's answer in `#back=`, or a code
+ * another app passed on in `?need=`. Returns where to go, or undefined for a link that is not one of these.
+ */
+export function arriveAtChecklist(path: string, initial: boolean): string | null | undefined {
+  if (!path.startsWith(NATIVE_ADDRESS)) return undefined;
+  const rest = path.slice(NATIVE_ADDRESS.length);
+  if (rest.startsWith('#')) {
+    const kept = takeErrand();
+    try {
+      if (!state.errand?.ask && kept) restoreErrand(kept);
+    } catch {}
+    returnFromAgency(readBack(rest));
+    if (!initial) return null;
+    landing = state.errand ? '/checklist' : null;
+    return '/';
+  }
+  const need = /^\?need=([0-9A-Za-z._-]{1,300})$/.exec(rest)?.[1];
+  if (need && state.proof) {
+    beginErrand(need);
+    if (!initial) return '/need';
+    landing = '/need';
+  }
+  return initial ? '/' : null;
+}
