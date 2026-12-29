@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { Action, Body, gray, ink, Page, Title } from '../../src/components/portal/daylight';
 import { Txt } from '../../src/components/ui';
@@ -19,6 +19,9 @@ function Header({ office }: { office: string }) {
     </View>
   );
 }
+
+// The agency's own app opens with the same code: by the page's address in a browser, or by its scheme on a phone.
+const openApp = (link: string) => (typeof document === 'undefined' ? void Linking.openURL(link).catch(() => {}) : location.assign(link));
 
 export default function NeedPage() {
   const { errand } = useWallet();
@@ -63,7 +66,7 @@ export default function NeedPage() {
           </View>
         ))}
         {program && !listed ? <Body small>{`This code lists something different from the usual ${program.name} requirements. The usual list is shown.`}</Body> : null}
-        {direct ? <Action label={`Open the ${appName(direct)}`} onPress={() => (own ? location.assign(`${own}?need=${errand!.need}`) : router.replace({ pathname: '/agency', params: { agency: direct, direct: '1' } }))} /> : null}
+        {direct ? <Action label={`Open the ${appName(direct)}`} onPress={() => (own ? openApp(`${own}?need=${errand!.need}`) : router.replace({ pathname: '/agency', params: { agency: direct, direct: '1' } }))} /> : null}
         {direct ? <Body small>{`Everything here comes from ${AGENCIES[direct].name}, so its own app can make the proof.${own ? '' : ` In this concept the ${appName(direct)} is a stand-in.`}`}</Body> : null}
         {program ? <Action outline={!!direct} label={direct ? 'Use America instead' : 'Open America'} onPress={() => router.replace('/checklist')} /> : <Action label="Open Your proofs" onPress={proofs} />}
         {several ? <Body small>These facts come from more than one agency. The America app walks you through each one.</Body> : null}
