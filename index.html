@@ -60,9 +60,11 @@ p,li,figcaption{text-wrap:pretty}
 .note{margin-top:22px;max-width:31em;padding:14px 18px;border-radius:16px;font-size:14.5px;line-height:1.5;color:#2B3650;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.62),0 0 0 1px rgba(13,20,36,.06),0 8px 22px rgba(13,20,36,.07)}
 .hero-phone{margin-bottom:0}
 .hero-pair{position:relative;width:440px;height:610px;margin-left:-60px}
-.hero-pair img{position:absolute;bottom:0;right:0}
-.hero-pair img:first-child{right:auto;left:0;bottom:44px}
-.hero-phone img{width:282px;border-radius:38px;box-shadow:0 0 0 1px rgba(13,20,36,.10),0 30px 60px rgba(13,20,36,.22)}
+.hero-pair .ph{position:absolute;bottom:0;right:0}
+.hero-pair .ph:first-child{right:auto;left:0;bottom:44px}
+.ph{--w:282px;display:block;width:var(--w);padding:calc(var(--w)*.026);border-radius:calc(var(--w)*.158);background:#0B0D12;box-shadow:inset 0 0 0 1.5px #5B606B,0 0 0 1px rgba(13,20,36,.35),0 30px 60px rgba(13,20,36,.26)}
+.ph::after{content:"";position:absolute;top:calc(var(--w)*.045);left:50%;width:calc(var(--w)*.044);height:calc(var(--w)*.044);transform:translateX(-50%);border-radius:99px;background:#0B0D12}
+.ph img{width:100%;border-radius:calc(var(--w)*.132)}
 
 .sec{padding-top:104px}
 .sec:last-of-type{padding-bottom:112px}
@@ -170,7 +172,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
   .hero-copy{padding-bottom:44px}
   .hero-phone{justify-self:center}
   .hero-pair{width:min(86vw,400px);height:min(136vw,632px);margin-left:0}
-  .hero-phone img{width:min(58vw,270px)}
+  .ph{--w:min(58vw,270px)}
   .sec{padding-top:72px}
   .sec:last-of-type{padding-bottom:80px}
   .split{grid-template-columns:minmax(0,1fr);row-gap:28px}
@@ -209,7 +211,7 @@ h2{font-size:clamp(28px,3.7vw,42px);line-height:1.1;letter-spacing:-.022em;font-
       <p class="hint">It opens as a phone with America on it and stand-ins for the IRS’s app, the VA’s app and Utah’s Workforce Services. They run at the same time. Start with <a href="prototype/?start=america">your first time in America</a>, <a href="prototype/?start=first"><span class="lwa">Login with <svg class="fl" viewBox="0 0 30 20" aria-hidden="true"><use href="#flag"/></svg> America</span> at the IRS</a>, or <a href="prototype/?start=computer">sign in to IRS.gov on a computer</a> and let the phone answer. Or <a href="#people">choose another person</a>.</p>
       <p class="note">A design concept by Sahil Lavingia. It is not an official Login.gov, IRS or GSA product, website or plan. All personal details, records and codes are samples.</p>
     </div>
-    <figure class="hero-phone hero-pair"><img src="assets/screens/america-wallet.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="The Wallet: a tax refund, Sam’s and Mia’s Trump Accounts, a Treasury work badge, a veteran ID and a Utah license tucked behind Jordan Rivera’s passport."><img src="assets/screens/america-home.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="America’s home in the afternoon. Good afternoon, Jordan, over a pale blue sky. An alert says Addresses differ, with a Fix button. Below are three earlier chats, a line that reads Ask anything with a flag in it, and four tabs: Home, Wallet, Benefits and Inbox."></figure>
+    <figure class="hero-phone hero-pair"><span class="ph"><img src="assets/screens/america-wallet.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="The Wallet: a tax refund, Sam’s and Mia’s Trump Accounts, a Treasury work badge, a veteran ID and a Utah license tucked behind Jordan Rivera’s passport."></span><span class="ph"><img src="assets/screens/america-home.webp" width="780" height="1688" fetchpriority="high" decoding="async" alt="America’s home in the afternoon. Good afternoon, Jordan, over a pale blue sky. An alert says Addresses differ, with a Fix button. Below are three earlier chats, a line that reads Ask anything with a flag in it, and four tabs: Home, Wallet, Benefits and Inbox."></span></figure>
   </div>
 </header>
 
