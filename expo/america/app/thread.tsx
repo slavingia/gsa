@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { FaceCheck } from '../../src/components/face-check';
+import { useFaceGate } from '../../src/components/face-gate';
 import { Button } from '../../src/components/glass';
 import { Screen } from '../../src/components/screen';
 import { Note, Sheet, Txt } from '../../src/components/ui';
@@ -10,15 +11,18 @@ import { THREAD_AGENCY } from '../../src/notify/threads';
 import { readThread, replyTo, useWallet } from '../../src/store';
 import { look, onPage } from '../../src/look';
 import { C, type } from '../../src/theme';
+import { UNLOCK } from '../../src/unlock';
 
 /** A conversation with an agency. It opens after the face check, and a reply is picked, never typed. */
 export default function ThreadScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const thread = useWallet().threads.find((t) => t.id === id);
   const [open, setOpen] = useState(false);
+  const face = useFaceGate(true);
   if (!thread) return <Redirect href="/inbox" />;
   const name = THREAD_AGENCY[thread.agency];
   const unlock = () => {
+    face.passed();
     setOpen(true);
     readThread(thread.id);
   };
@@ -26,11 +30,11 @@ export default function ThreadScreen() {
     <Screen
       title={name}
       nav="back"
-      lead={!open ? 'Look at your phone to read it.' : thread.choices ? 'Pick a reply. There is nothing to type.' : `${name} has your answer.`}
+      lead={!open ? face.note ?? 'Look at your phone to read it.' : thread.choices ? 'Pick a reply. There is nothing to type.' : `${name} has your answer.`}
       scrollLabel="Conversation"
       reveal={thread.messages.length - 1}
-      overlay={open ? null : <FaceCheck onPassed={unlock} />}
-      actions={open && thread.choices ? thread.choices.map((choice, i) => <Button key={choice.label} label={choice.label} onPress={() => replyTo(thread.id, i)} sound="send" />) : null}>
+      overlay={!open && face.asking ? <FaceCheck onPassed={unlock} onCancel={face.cancel} /> : null}
+      actions={!open ? (face.stopped ? <Button primary label={`Open with ${UNLOCK}`} onPress={face.ask} /> : null) : thread.choices ? thread.choices.map((choice, i) => <Button key={choice.label} label={choice.label} onPress={() => replyTo(thread.id, i)} sound="send" />) : null}>
       {open ? (
         <View accessibilityLiveRegion="polite" style={{ marginHorizontal: 20, marginTop: 12, gap: 10 }}>
           {thread.messages.map((m, i) => {

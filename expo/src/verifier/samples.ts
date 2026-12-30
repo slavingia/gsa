@@ -9,6 +9,7 @@ import casey from './samples/casey.json';
 import boundary from './samples/jordan-at-limit.json';
 import between from './samples/jordan-between.json';
 import jordan from './samples/jordan.json';
+import maya from './samples/maya.json';
 import rosa from './samples/rosa.json';
 
 export type Sheet = { subject: string; values: Record<string, number> };
@@ -37,7 +38,7 @@ export const sampleFor = (scenario: string | null) => scenario === 'answer-no' ?
 export function sampleRecords(person: PersonaId, year: boolean | 'between', now = Date.now()) {
   const today = dayOf(now);
   const name = `${person}/${year}/${today}`;
-  const sheet: Sheet = { ana, casey, rosa, jordan: year === 'between' ? between : year ? boundary : jordan }[person];
+  const sheet: Sheet = { ana, casey, maya, rosa, jordan: year === 'between' ? between : year ? boundary : jordan }[person];
   if (!made.has(name)) made.set(name, issueSheet(sheet, today));
   return made.get(name)!;
 }

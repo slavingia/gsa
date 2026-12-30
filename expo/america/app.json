@@ -46,7 +46,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Use Face ID to confirm it’s you when you sign in or show answers to someone."
+          "faceIDPermission": "Use Face ID to confirm it’s you before you sign in, share an ID, sign a form, show answers or open a message."
         }
       ],
       [

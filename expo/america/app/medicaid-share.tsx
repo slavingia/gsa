@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { Connection } from '../../src/components/connect';
 import { Toggle } from '../../src/components/controls';
 import { FaceCheck } from '../../src/components/face-check';
+import { useFaceGate } from '../../src/components/face-gate';
 import { Action, Body, box, Close, edge, gray, ink, Masthead, Page, Title } from '../../src/components/portal/page';
 import { Txt } from '../../src/components/ui';
 import { useShort } from '../../src/frame';
@@ -24,7 +25,7 @@ export default function MedicaidShare() {
   const person = usePersona();
   const short = useShort();
   const [i94, setI94] = useState(false);
-  const [face, setFace] = useState(false);
+  const face = useFaceGate();
   if (sender !== 'medicaid') return <Redirect href="/" />;
   const passport = readPassport(proof);
   const rows = [
@@ -59,13 +60,14 @@ export default function MedicaidShare() {
             ) : null}
           </View>
           <Body small>America doesn’t ask for your immigration status, check it or keep it. Utah checks it with USCIS and decides.</Body>
+          {face.note ? <Body small>{face.note}</Body> : null}
           <View style={{ gap: 10 }}>
-            <Action label={`Share with ${UNLOCK}`} busy={face} onPress={() => { if (!face) setFace(true); }} />
+            <Action label={`Share with ${UNLOCK}`} busy={face.asking} onPress={() => { if (!face.asking) face.ask(); }} />
             <Action outline label="Don’t share" onPress={cancelSignIn} />
           </View>
         </View>
       </Page>
-      {face ? <FaceCheck caption="Share with your application" onPassed={() => answerMedicaid(i94)} /> : null}
+      {face.asking ? <FaceCheck caption="Share with your application" onPassed={() => { face.passed(); answerMedicaid(i94); }} onCancel={face.cancel} /> : null}
     </>
   );
 }

@@ -45,6 +45,19 @@ function CarolinaStock({ drop }: { drop: number }) {
   );
 }
 
+// Our own drawing: the coast and its hills in dry-season gold. The DMV’s card, its bear and its seal are not copied.
+function CaliforniaStock({ drop }: { drop: number }) {
+  return (
+    <Surface colors={['#F6FAFD', '#DCEAF4', '#F7EBCB']} line="#8FA9BE">
+      <Svg aria-hidden width="100%" height="100%" viewBox="0 0 350 221" preserveAspectRatio="none" style={[StyleSheet.absoluteFill, { transform: [{ translateY: drop }] }]}>
+        <Path d="M-4 128Q40 96 84 112T170 100T262 92T354 74V221H-4Z" fill="#6E93B4" opacity={0.16} />
+        <Path d="M-4 158Q58 122 118 142T236 128T354 112V221H-4Z" fill="#D9A93C" opacity={0.2} />
+        <Path d="M-4 184Q70 156 150 172T354 150V221H-4Z" fill="#C98A2B" opacity={0.18} />
+      </Svg>
+    </Surface>
+  );
+}
+
 const blue = '#0D375E';
 const navy = '#122C4C';
 
@@ -52,6 +65,7 @@ export function LicenseFace({ frame: { unit }, details = 'full', pocket }: Print
   const person = usePersona();
   const { number, expires, agency, category } = person.license;
   const utah = person.id === 'jordan';
+  const california = person.license.state === 'California';
   const small = unit < 290;
   const scale = unit / 350;
   const photo = Math.round(91 * scale);
@@ -61,10 +75,10 @@ export function LicenseFace({ frame: { unit }, details = 'full', pocket }: Print
   const value = type(small ? 12 : 14, small ? 16 : 18, 600, navy);
   return (
     <View style={{ flex: 1, overflow: 'hidden' }}>
-      {utah ? <UtahStock drop={drop} /> : <CarolinaStock drop={drop} />}
+      {utah ? <UtahStock drop={drop} /> : california ? <CaliforniaStock drop={drop} /> : <CarolinaStock drop={drop} />}
       <View style={{ height: header, gap: 8, flexDirection: 'row', alignItems: 'center', paddingHorizontal: pocket ? 16 : unit * 0.04 }}>
-        <Mark name={utah ? 'utah' : 'nc'} size={Math.min(34, header - 7)} />
-        <Txt style={[type(small ? 15 : utah ? 18 : 15, 22, 800, '#181E4A'), { letterSpacing: utah ? 1.3 : 0.3 }]}>{utah ? 'UTAH' : small ? 'NC' : 'NORTH CAROLINA'}</Txt>
+        {california ? null : <Mark name={utah ? 'utah' : 'nc'} size={Math.min(34, header - 7)} />}
+        <Txt style={[type(small ? 15 : utah || california ? 18 : 15, 22, 800, '#181E4A'), { letterSpacing: utah || california ? 1.3 : 0.3 }]}>{utah ? 'UTAH' : california ? 'CALIFORNIA' : small ? 'NC' : 'NORTH CAROLINA'}</Txt>
         <Txt style={[type(small || !utah ? 13 : 15, 19, 600, navy), { flex: 1, textAlign: 'right' }]}>{utah ? 'Driver’s license' : 'Driver license'}</Txt>
       </View>
       <View style={{ position: 'absolute', right: unit * 0.035, bottom: unit * 0.095 }}>
@@ -98,8 +112,8 @@ export function LicenseFace({ frame: { unit }, details = 'full', pocket }: Print
           </View>
         ) : null}
       </View>
-      <LinearGradient colors={utah ? ['#13254F', '#0062A1'] : ['#082943', '#145254']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ height: small ? 19 : 27, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: unit * 0.045 }}>
-        <Txt style={[type(small ? 11 : 12.5, 16, 600, '#FFFFFF'), { letterSpacing: 0.22 }]}>{utah || !small ? agency : 'N.C. Division of Motor Vehicles'}</Txt>
+      <LinearGradient colors={utah ? ['#13254F', '#0062A1'] : california ? ['#12305C', '#1F5C93'] : ['#082943', '#145254']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ height: small ? 19 : 27, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: unit * 0.045 }}>
+        <Txt style={[type(small ? 11 : 12.5, 16, 600, '#FFFFFF'), { letterSpacing: 0.22 }]}>{utah || !small ? agency : california ? 'California DMV' : 'N.C. Division of Motor Vehicles'}</Txt>
         {small && details === 'full' ? <Txt style={type(11, 13, 700, '#FFFFFF')}>Class {category}</Txt> : null}
       </LinearGradient>
     </View>

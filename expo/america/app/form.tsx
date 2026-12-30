@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { Chip } from '../../src/components/controls';
 import { FaceCheck } from '../../src/components/face-check';
+import { useFaceGate } from '../../src/components/face-gate';
 import { Button } from '../../src/components/glass';
 import { Mark } from '../../src/components/marks';
 import { Screen } from '../../src/components/screen';
@@ -28,12 +29,12 @@ function Fill({ form }: { form: Form }) {
   const person = usePersona();
   const { files, address } = useWallet();
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [signing, setSigning] = useState(false);
+  const signing = useFaceGate();
   const [nudge, setNudge] = useState(0);
   const rows = fill(form, person, files, address.current);
   const left = form.questions.filter((q) => !answers[q.id]).length;
   const sign = () => {
-    setSigning(false);
+    signing.passed();
     feel('success', 'success');
     sendForm(form, [...rows.map((r) => r.title), ...form.questions.map((q) => q.title)].map((t) => t.toLowerCase()), {
       id: `form-${form.id}`, agency: form.from, title: form.reply.title, at: Date.now(), read: false,
@@ -45,9 +46,9 @@ function Fill({ form }: { form: Form }) {
       title={form.name}
       nav="close"
       nudge={nudge}
-      lead={left ? `${left === 1 ? 'One question is' : `${left} questions are`} left for you.` : 'Nothing is sent until you sign.'}
-      overlay={signing ? <FaceCheck caption={`Sign with ${UNLOCK}`} onPassed={sign} /> : null}
-      actions={<Button primary label={`Sign with ${UNLOCK}`} disabled={left > 0} onDisabledPress={() => setNudge((n) => n + 1)} onPress={() => setSigning(true)} sound="send" />}>
+      lead={left ? `${left === 1 ? 'One question is' : `${left} questions are`} left for you.` : signing.note ?? 'Nothing is sent until you sign.'}
+      overlay={signing.asking ? <FaceCheck caption={`Sign with ${UNLOCK}`} reason={`Sign ${form.number}`} onPassed={sign} onCancel={signing.cancel} /> : null}
+      actions={<Button primary label={`Sign with ${UNLOCK}`} disabled={left > 0} busy={signing.asking} onDisabledPress={() => setNudge((n) => n + 1)} onPress={signing.ask} sound="send" />}>
       <Intro>{`${form.number}. Offices that know the answer filled it in.`}</Intro>
       {form.questions.map((q) => (
         <View key={q.id}>

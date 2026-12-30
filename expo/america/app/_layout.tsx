@@ -124,8 +124,10 @@ function Routes() {
         <Stack.Protected guard={!!PERSONAS[personaId].walletId}>
           <Stack.Screen name="verify" options={{ title: 'Wallet', animation: 'none' }} />
         </Stack.Protected>
-        <Stack.Protected guard={personaId === 'jordan'}>
+        <Stack.Protected guard={PERSONAS[personaId].walletId === 'state' || PERSONAS[personaId].walletId === 'license'}>
           <Stack.Screen name="fields" options={{ title: 'Data fields' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={personaId === 'jordan'}>
           <Stack.Screen name="vouch-check" options={{ title: 'Treasury’s identity check' }} />
         </Stack.Protected>
         <Stack.Screen name="ways" options={{ title: 'Other ways to verify' }} />
