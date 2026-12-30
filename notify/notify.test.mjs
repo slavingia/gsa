@@ -6,10 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { agencyClient, assertion } from './client.mjs';
+import { agencyClient, assertion, checkSigned } from './client.mjs';
 import { AGENCIES } from './directory.mjs';
-import { allowedLink, makeDeviceKey, makeSigningKey, open, seal } from './envelope.mjs';
-import { apnsPayload, fcmRequest } from './native.mjs';
+import { allowedLink, b64u, makeDeviceKey, makeDeviceSigner, makeReplyKey, makeSigningKey, open, seal, statementOf } from './envelope.mjs';
+import { apnsFromEnv, apnsPayload, fcmRequest, sendApns } from './native.mjs';
 import { handler, loadKeys, pusher } from './server.mjs';
 import { inQuietHours, Refused, Service } from './service.mjs';
 import { decrypt, encrypt, makeVapid, pushHostAllowed, vapidHeader } from './webpush.mjs';
@@ -288,6 +288,123 @@ test('what would go to Apple and Google is the lock-screen line and nothing else
   assert.deepEqual(fcm.body.message.data, { id: 'ntf_1', category: 'status' });
 });
 
+test('a reply goes back sealed to the agency, signed by the phone, and nobody between can read it', async () => {
+  const reply = {};
+  for (const a of AGENCIES) reply[a.id] = await makeReplyKey();
+  const w = await world({ replyKeys: Object.fromEntries(Object.entries(reply).map(([id, k]) => [id, k.jwk])) });
+  const signer = await makeDeviceSigner();
+  const key = await makeDeviceKey();
+  const phone = w.service.enrol({ account: 'jordan', key: key.jwk, sign_key: signer.jwk });
+  const device = w.service.devices.get(phone.device_id);
+  const irs = w.agency('irs');
+  const recipient = w.service.sub('irs', 'jordan');
+  const sent = w.service.send(irs, 'reply-test-1', await w.sealed('irs', 'letter-ready', BODY, phone.device_id, key.jwk));
+  await w.service.tick();
+  const words = { text: 'Please mail me a paper copy' };
+  const context = { agency: 'irs', recipient, reply: sent.id, device: phone.device_id };
+  const envelope = await seal({ body: words, context, deviceJwk: w.service.directory().find((a) => a.id === 'irs').reply_key, signingKey: signer.privateKey });
+  const { id } = w.service.reply(device, sent.id, envelope);
+  assert.match(id, /^rpl_/);
+  assert.ok(!JSON.stringify(w.service.replies).includes('paper'));
+  assert.ok(!JSON.stringify(w.audit).includes('paper'));
+  const [stored] = w.service.repliesFor(irs, sent.id).replies;
+  const listed = w.service.recipientKeys(irs, recipient).devices.find((d) => d.id === phone.device_id);
+  assert.deepEqual(await open({ envelope: stored.envelope, context, privateJwk: reply.irs.privateJwk, agencyJwk: listed.sign_key }), words);
+  // As a notice it does not open, from another phone's key it does not verify, and only the agency's key opens it.
+  await assert.rejects(open({ envelope: stored.envelope, context: { agency: 'irs', recipient, category: 'status', template: 'letter-ready', device: phone.device_id }, privateJwk: reply.irs.privateJwk, agencyJwk: listed.sign_key }));
+  await assert.rejects(open({ envelope: stored.envelope, context, privateJwk: reply.irs.privateJwk, agencyJwk: (await makeDeviceSigner()).jwk }));
+  await assert.rejects(open({ envelope: stored.envelope, context, privateJwk: reply.state.privateJwk, agencyJwk: listed.sign_key }));
+  assert.throws(() => w.service.repliesFor(w.agency('state'), sent.id), refused('not_found'));
+  // A template that takes no replies, a phone with no signing key, and a fourth reply are refused.
+  const other = w.service.send(irs, 'reply-test-2', await w.sealed('irs', 'refund-update', BODY, phone.device_id, key.jwk));
+  await w.service.tick();
+  assert.throws(() => w.service.reply(device, other.id, envelope), refused('no_replies'));
+  const unsigned = w.service.send(irs, 'reply-test-3', await w.sealed('irs', 'letter-ready'));
+  await w.service.tick();
+  assert.throws(() => w.service.reply(w.device, unsigned.id, envelope), refused('no_sign_key'));
+  w.service.reply(device, sent.id, envelope);
+  w.service.reply(device, sent.id, envelope);
+  assert.throws(() => w.service.reply(device, sent.id, envelope), refused('reply_quota'));
+});
+
+test('documents and a signature go back in one sealed answer, and a changed document or statement fails the check', async () => {
+  const reply = {};
+  for (const a of AGENCIES) reply[a.id] = await makeReplyKey();
+  const w = await world({ replyKeys: Object.fromEntries(Object.entries(reply).map(([id, k]) => [id, k.jwk])) });
+  const signer = await makeDeviceSigner();
+  const key = await makeDeviceKey();
+  const phone = w.service.enrol({ account: 'jordan', key: key.jwk, sign_key: signer.jwk });
+  const device = w.service.devices.get(phone.device_id);
+  const irs = w.agency('irs');
+  const recipient = w.service.sub('irs', 'jordan');
+  const sent = w.service.send(irs, 'documents-test-1', await w.sealed('irs', 'documents-needed', BODY, phone.device_id, key.jwk));
+  await w.service.tick();
+  const doc = randomBytes(200_000);
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', doc)), (b) => b.toString(16).padStart(2, '0')).join('');
+  const statement = 'I declare that the documents I am sending are true copies.';
+  const signedAt = '2026-06-03T18:05:00.000Z';
+  const about = statementOf({ agency: 'irs', recipient, notice: sent.id, statement, documents: [hash], signedAt });
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signer.privateKey, new TextEncoder().encode(about)));
+  const body = { text: 'Sent 1 document and signed', documents: [{ for: 'wages', name: 'w2.pdf', type: 'application/pdf', sha256: hash, data: b64u(doc) }], signature: { statement, signed_at: signedAt, key: phone.device_id, sig: b64u(sig) } };
+  const context = { agency: 'irs', recipient, reply: sent.id, device: phone.device_id };
+  const envelope = await seal({ body, context, deviceJwk: w.service.directory().find((a) => a.id === 'irs').reply_key, signingKey: signer.privateKey });
+  assert.ok(envelope.ct.length > 6000);
+  w.service.reply(device, sent.id, envelope);
+  const [stored] = w.service.repliesFor(irs, sent.id).replies;
+  const opened = await open({ envelope: stored.envelope, context, privateJwk: reply.irs.privateJwk, agencyJwk: signer.jwk });
+  const ok = await checkSigned({ body: opened, agency: 'irs', recipient, notice: sent.id, signer: signer.jwk });
+  assert.deepEqual(ok.documents, [hash]);
+  // A changed byte, a reworded statement or a signature for another notice is refused.
+  const bent = structuredClone(opened);
+  bent.documents[0].data = b64u(randomBytes(10));
+  await assert.rejects(checkSigned({ body: bent, agency: 'irs', recipient, notice: sent.id, signer: signer.jwk }), /does not match its hash/);
+  const reworded = structuredClone(opened);
+  reworded.signature.statement = 'I declare nothing.';
+  await assert.rejects(checkSigned({ body: reworded, agency: 'irs', recipient, notice: sent.id, signer: signer.jwk }), /signature does not match/);
+  await assert.rejects(checkSigned({ body: opened, agency: 'irs', recipient, notice: 'ntf_other', signer: signer.jwk }), /signature does not match/);
+  // A big answer is taken only for a template that asks for documents.
+  const letter = w.service.send(irs, 'documents-test-2', await w.sealed('irs', 'letter-ready', BODY, phone.device_id, key.jwk));
+  await w.service.tick();
+  assert.throws(() => w.service.reply(device, letter.id, { ...envelope }), refused('bad_envelope'));
+  assert.ok(!JSON.stringify(w.audit).includes(hash));
+});
+
+test('an APNs push goes over HTTP/2, signed, with the lock-screen line, and a dead token is gone', async (t) => {
+  const { generateKeyPairSync, verify } = await import('node:crypto');
+  const http2 = await import('node:http2');
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const seen = [];
+  const server = http2.createServer((req, res) => {
+    let body = '';
+    req.on('data', (d) => (body += d));
+    req.on('end', () => {
+      seen.push({ path: req.headers[':path'], headers: req.headers, body: JSON.parse(body) });
+      const dead = req.headers[':path'].endsWith('/dead');
+      res.writeHead(dead ? 410 : 200, { 'content-type': 'application/json' });
+      res.end(dead ? JSON.stringify({ reason: 'Unregistered' }) : '');
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const connect = () => http2.connect(`http://127.0.0.1:${server.address().port}`);
+  const config = { key: privateKey.export({ type: 'pkcs8', format: 'pem' }), keyId: 'KEY1234567', teamId: 'TEAM123456', topic: 'gov.example.app', sandbox: true };
+  const lock = { id: 'ntf_1', from: 'IRS', text: 'An update about your refund', category: 'status' };
+  const sent = await sendApns({ token: 'abc', lock, expiresAt: Date.now() + 60000, config, connect });
+  assert.equal(sent.ok, true);
+  const [first] = seen;
+  assert.equal(first.path, '/3/device/abc');
+  assert.equal(first.headers['apns-topic'], 'gov.example.app');
+  assert.deepEqual(first.body, apnsPayload(lock));
+  const [head, claims, signature] = first.headers.authorization.replace('bearer ', '').split('.');
+  assert.deepEqual(JSON.parse(Buffer.from(claims, 'base64url')), { iss: 'TEAM123456', iat: JSON.parse(Buffer.from(claims, 'base64url')).iat });
+  assert.equal(verify('sha256', Buffer.from(`${head}.${claims}`), { key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64url')), true);
+  assert.deepEqual(await sendApns({ token: 'dead', lock, expiresAt: Date.now() + 60000, config, connect }).then((r) => [r.ok, r.gone]), [false, true]);
+  assert.equal(apnsFromEnv({}, () => ''), null);
+  assert.equal(apnsFromEnv({ APNS_KEY_FILE: 'f', APNS_KEY_ID: 'k', APNS_TEAM_ID: 't', APNS_TOPIC: 'p', APNS_SANDBOX: '1' }, () => 'PEM').sandbox, true);
+  const off = pusher({ vapid: makeVapid(), subject: 's' });
+  assert.deepEqual(await off({ push: { kind: 'apns', token: 'abc' } }, lock, { expiresAt: Date.now() + 1000 }), { ok: false });
+});
+
 test('over HTTP: an agency sends, a real push request leaves, the phone reads', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'notify-'));
   const keys = await loadKeys(dir);
@@ -361,4 +478,11 @@ test('over HTTP: an agency sends, a real push request leaves, the phone reads', 
   await new Promise((r) => closed.once('listening', r));
   t.after(() => closed.close());
   assert.equal((await fetch(`http://127.0.0.1:${closed.address().port}/demo/agencies`)).status, 404);
+});
+
+test('with simulator mode on, a real phone token still goes to APNs and only the stand-in token goes to the simulator', async () => {
+  const sent = [];
+  const push = pusher({ vapid: null, apns: { topic: 'com.gsa.america' }, apnsSend: async (a) => (sent.push(a.token), { ok: true }), simulator: { simulator: 'none', topic: 'com.gsa.america', run: () => {} } });
+  await push({ push: { kind: 'apns', token: 'a'.repeat(64) } }, { id: 'ntf_1', from: 'IRS', text: 'x', category: 'status' }, { expiresAt: Date.now() + 60000 });
+  assert.deepEqual(sent, ['a'.repeat(64)]);
 });

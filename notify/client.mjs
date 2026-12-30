@@ -1,4 +1,4 @@
-import { b64u, seal } from './envelope.mjs';
+import { b64u, open, seal, statementOf, unb64u } from './envelope.mjs';
 
 const text = new TextEncoder();
 
@@ -36,6 +36,40 @@ export function agencyClient({ base, agency, privateJwk, audience, fetcher = fet
     list: (query = '') => call('GET', `/v1/notifications${query}`),
     webhook: (url) => call('PUT', '/v1/webhook', { url }),
     reports: () => call('GET', '/v1/reports'),
+    /**
+     * The replies to one notice, opened with the agency's reply key. Each is checked against the signing key of
+     * the phone it came from, which the service lists with the recipient's keys.
+     */
+    async replies(id, { replyPrivateJwk, recipient }) {
+      const [{ replies }, { devices }] = await Promise.all([call('GET', `/v1/notifications/${id}/replies`), call('GET', `/v1/recipients/${recipient}/keys`)]);
+      const signers = Object.fromEntries(devices.map((d) => [d.id, d.sign_key]));
+      const out = [];
+      for (const r of replies) {
+        if (!signers[r.device]) continue;
+        const body = await open({ envelope: r.envelope, context: { agency, recipient: r.recipient, reply: id, device: r.device }, privateJwk: replyPrivateJwk, agencyJwk: signers[r.device] });
+        out.push({ id: r.id, sent_at: r.sent_at, device: r.device, body, ...(body.signature ? { signed: await checkSigned({ body, agency, recipient: r.recipient, notice: id, signer: signers[r.device] }) } : {}) });
+      }
+      return out;
+    },
     audit: () => call('GET', '/v1/audit'),
   };
+}
+
+/**
+ * Checks an answer that carries documents and a signature: each document's SHA-256 matches its bytes, and the phone's
+ * key signed the statement over exactly those hashes. Returns what an agency would keep as the record of signing.
+ */
+export async function checkSigned({ body, agency, recipient, notice, signer }) {
+  const hashes = [];
+  for (const d of body.documents ?? []) {
+    const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', unb64u(d.data)));
+    const hex = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+    if (hex !== d.sha256) throw new Error(`Document ${d.name} does not match its hash`);
+    hashes.push(hex);
+  }
+  const about = statementOf({ agency, recipient, notice, statement: body.signature.statement, documents: hashes, signedAt: body.signature.signed_at });
+  const key = await globalThis.crypto.subtle.importKey('jwk', signer, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  const good = await globalThis.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, unb64u(body.signature.sig), text.encode(about));
+  if (!good) throw new Error('The signature does not match the statement and documents');
+  return { ok: true, statement: body.signature.statement, signed_at: body.signature.signed_at, documents: hashes, device: body.signature.key };
 }
