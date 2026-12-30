@@ -59,7 +59,6 @@
     "autolinking": {
       "nativeModulesDir": "../modules",
       "exclude": [
-        "id-verifier",
         "login-device"
       ]
     }

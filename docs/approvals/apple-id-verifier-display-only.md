@@ -3,8 +3,11 @@
 No request to Apple is needed for this one. The capability is "ID Verifier - Display Only", entitlement
 `com.apple.developer.proximity-reader.identity.display` (Boolean).
 
-The code is in the repository and **has never been compiled or run**: this Mac had no room for a native build.
-It was written against Apple's ProximityReader documentation as read on 2026-12-14.
+The code was written against Apple's ProximityReader documentation as read on 2026-12-14. On 2026-12-29 it was
+compiled into America with Xcode 27.2, signed with the entitlement and installed on an iPhone 16 Pro, where the app
+started. On 2026-12-30 a UI test on that phone tapped **Check an age in person** → **Check for 21 or over**: Apple's
+ID Verifier sheet opened, showed its terms, registered with the Apple Account and reached "Hold Here to Present".
+**No ID has been read yet**, so the outcome words in `outcome.ts` are still unchecked.
 
 | Piece | Where |
 | --- | --- |
