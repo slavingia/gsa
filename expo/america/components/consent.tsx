@@ -11,6 +11,7 @@ import { type } from '../../src/theme';
 import { AmericaMark, flagRoom } from '../../src/components/america/mark';
 import { Connection } from '../../src/components/connect';
 import { FaceCheck } from '../../src/components/face-check';
+import { useFaceGate } from '../../src/components/face-gate';
 import { useWalletId } from './wallet-id';
 import { Tap } from '../../src/components/motion';
 import { Icon, Txt } from '../../src/components/ui';
@@ -43,7 +44,7 @@ export function Consent({ onApproved }: { onApproved: () => void }) {
   const id = useWalletId();
   const state = id.kind !== 'passport';
   const short = useShort();
-  const [checking, setChecking] = useState(false);
+  const checking = useFaceGate();
   const [shared, setShared] = useState(false);
   useEffect(() => {
     if (shared) return timeline([[300, () => feel('tick', 'light')], [800, onApproved]]);
@@ -93,12 +94,13 @@ export function Consent({ onApproved }: { onApproved: () => void }) {
             <Txt style={[type(14, 20, 400, '#B9C4D6'), { textAlign: 'center' }]}>{id.kind === 'license' ? `${license.state} isn’t told where or when you use this.` : state ? claim ? 'Your claim learns it’s you and nothing else here.' : 'Utah isn’t told where or when you use this.' : 'Your wallet matched your face to your passport when you made this ID.'}</Txt>
           </View>
           <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-            <Tap accessibilityRole="button" accessibilityLabel={shared ? 'Shared' : 'Share with America'} onPress={() => setChecking(true)} sound="send" disabled={shared || checking}
+            <Tap accessibilityRole="button" accessibilityLabel={shared ? 'Shared' : 'Share with America'} onPress={checking.ask} sound="send" disabled={shared || checking.asking}
               style={{ borderRadius: 27, paddingVertical: 13, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: shared ? 10 : flagRoom(19), backgroundColor: '#FFFFFF' }}>
               {shared ? <Icon name="check" size={20} color="#176A38" sw={3} /> : null}
               <Txt style={type(17, 22, 700, '#002664')}>{shared ? 'Shared' : 'Share with'}</Txt>
               {shared ? null : <AmericaMark size={19} ink={PRINT.ink} after />}
             </Tap>
+            {checking.note && !shared ? <Txt accessibilityLiveRegion="polite" style={[type(14, 20, 500, '#FFFFFF'), { textAlign: 'center', marginTop: 10 }]}>{checking.note}</Txt> : null}
             {shared ? <View style={{ height: 58 }} /> : (
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
                 <Quiet label="Don’t share" onPress={closeFlow} />
@@ -108,13 +110,15 @@ export function Consent({ onApproved }: { onApproved: () => void }) {
           </View>
         </View>
       </Page>
-      {checking ? (
+      {checking.asking ? (
         <FaceCheck
           caption="Share with America"
+          reason={`Share your ${id.name} with America`}
           onPassed={() => {
-            setChecking(false);
+            checking.passed();
             setShared(true);
           }}
+          onCancel={checking.cancel}
         />
       ) : null}
     </>

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { FaceCheck } from '../../src/components/face-check';
+import { useFaceGate } from '../../src/components/face-gate';
 import { Fact } from '../../src/components/fact';
 import { Button } from '../../src/components/glass';
 import { Mark } from '../../src/components/marks';
@@ -19,6 +20,7 @@ import { useShort } from '../../src/frame';
 import { closeFlow } from '../../src/navigation';
 import { confirmReturn, RETURN_NOTICE, sealReturn, usePersona, useReturn, type ArrivedReturn } from '../../src/store';
 import { C, type } from '../../src/theme';
+import { UNLOCK } from '../../src/unlock';
 
 const COUNT = ['Nothing here disagrees with', 'One thing here doesn’t match', 'Two things here don’t match'];
 const AGAIN = ['', 'One thing doesn’t match.', 'Two things don’t match.'];
@@ -38,8 +40,14 @@ function Head({ title, sub }: { title: string; sub: string }) {
 }
 
 function Locked({ unlock }: { unlock: () => void }) {
+  const face = useFaceGate(true);
   return (
-    <Screen title="Did you file this?" nav="close" lead="Sealed until this phone unlocks it." overlay={<FaceCheck onPassed={unlock} />}>
+    <Screen
+      title="Did you file this?"
+      nav="close"
+      lead={face.note ?? 'Sealed until this phone unlocks it.'}
+      overlay={face.asking ? <FaceCheck onPassed={() => { face.passed(); unlock(); }} onCancel={face.cancel} /> : null}
+      actions={face.stopped ? <Button primary label={`Open with ${UNLOCK}`} onPress={face.ask} /> : null}>
       <Sheet mt={10} style={{ padding: 18, gap: 14 }}>
         <Head title="IRS" sub="Security alerts · Now" />
         <View style={{ gap: 8 }}>

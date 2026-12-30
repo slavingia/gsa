@@ -7,6 +7,7 @@ import { Platform, View } from 'react-native';
 import { SCHEMES } from '../../src/apps/phone';
 import { FaceCheck } from '../../src/components/face-check';
 import { AppIcon, Connection } from '../../src/components/connect';
+import { useFaceGate } from '../../src/components/face-gate';
 import { Action, Body, box, Close, gray, green, ink, Link, Masthead, Page, Title } from '../../src/components/portal/page';
 import { Icon, Txt, type IconName } from '../../src/components/ui';
 import { feel } from '../../src/feel';
@@ -15,6 +16,7 @@ import { look } from '../../src/look';
 import { closeFlow } from '../../src/navigation';
 import { answerElsewhere, doneElsewhere, expireElsewhere, sessionTime, useWallet, type Approval } from '../../src/store';
 import { type } from '../../src/theme';
+import { UNLOCK } from '../../src/unlock';
 import { DeskCamera } from '../components/desk-camera';
 
 /** How the code on the computer’s screen starts. Anything else the camera sees is not for this app. */
@@ -56,10 +58,12 @@ export default function Approve() {
   const [shown, setShown] = useState(approval?.id);
   const [looks, setLooks] = useState(0);
   const [found, setFound] = useState(true);
+  const face = useFaceGate(true);
   if (approval?.id !== shown) {
     setShown(approval?.id);
     setStep('face');
     setFound(true);
+    face.ask();
   }
   const id = approval?.id;
   const open = approval?.state === 'open';
@@ -145,12 +149,13 @@ export default function Approve() {
             <View style={top}>
               {pair}
               <Title center>Sign-in request</Title>
-              <Body center>Look at your phone to open it.</Body>
+              <Body center>{face.note ?? 'Look at your phone to open it.'}</Body>
+              {face.stopped ? <View style={{ alignSelf: 'stretch', marginTop: 8 }}><Action label={`Open with ${UNLOCK}`} onPress={face.ask} /></View> : null}
             </View>
           )}
         </View>
       </Page>
-      {waiting && step === 'face' ? <FaceCheck onPassed={() => setStep('ask')} /> : null}
+      {waiting && step === 'face' && face.asking ? <FaceCheck onPassed={() => { face.passed(); setStep('ask'); }} onCancel={face.cancel} /> : null}
     </View>
   );
 }
