@@ -41,6 +41,6 @@ export function Camera({ size, read }: { size: number; read: (data: string | nul
   return frame ? <Picture frame={frame} size={size} /> : null;
 }
 
-export function Approval({ onPassed }: { onPassed: () => void; onCancel: () => void }) {
-  return <FaceCheck onPassed={onPassed} />;
+export function Approval({ onPassed, onCancel }: { onPassed: () => void; onCancel: () => void }) {
+  return <FaceCheck onPassed={onPassed} onCancel={onCancel} />;
 }
