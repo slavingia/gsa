@@ -112,6 +112,7 @@ function Routes() {
   const federal = useFeature('federalCards');
   const elsewhere = useFeature('computerSignIn');
   const applying = useFeature('medicaidPassport');
+  const claiming = useFeature('accountClaim');
   useClearShowing();
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: look().page } }}>
@@ -175,7 +176,9 @@ function Routes() {
         <Stack.Screen name="check" options={{ title: 'What they see' }} />
         <Stack.Screen name="phone-wallet" options={{ title: 'Your phone’s wallet' }} />
         <Stack.Screen name="delegates" options={{ title: 'Delegates' }} />
-        <Stack.Screen name="claim" options={{ title: 'Claim a Trump Account', animation: sheet }} />
+        <Stack.Protected guard={claiming}>
+          <Stack.Screen name="claim" options={{ title: 'Claim a Trump Account', animation: sheet }} />
+        </Stack.Protected>
         <Stack.Screen name="tax" options={{ title: 'Share request', animation: sheet }} />
         <Stack.Screen name="add" options={{ title: 'Add to your wallet', animation: sheet }} />
         <Stack.Screen name="sweep" options={{ title: 'Check for cards' }} />

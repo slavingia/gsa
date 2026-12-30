@@ -50,5 +50,6 @@ export const ABOUT: Record<Flag, string> = {
   launch: 'At dusk a rocket goes up far away over Home’s line to ask on, a small light with a trail that fades. It has no name on it',
   shootingStars: 'Once in a while a shooting star falls across a corner of Home’s sky, in the dark of the night',
   medicaidPassport: 'Prove who you are to a Medicaid application with a foreign passport’s chip. The state checks status and decides',
+  accountClaim: 'Claim a child’s Trump Account from a request in the wallet, by answering Treasury’s question about who the parent is',
   betweenJobs: 'An unemployment claim and help between jobs, answered with a Utah ID, a VA rating and an income limit for a county',
 };

@@ -1,6 +1,7 @@
 // A tax return arrived in this person's name. The IRS holds it and the phone asks, the way a card company asks about a
 // charge. The details stay sealed until the face check, a yes to a return that doesn't match the wallet takes a second
-// tap, and a no goes through return-stop.tsx. Once answered, the same address shows what happened.
+// tap, and a no goes through return-stop.tsx. Once answered, the same address shows what happened. Neither yes says
+// “pay” or names an amount: the IRS pays what a return is owed, and the facts above the button say what doesn't match.
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -76,7 +77,7 @@ function Question({ filed, differs, ended, spouse }: ArrivedReturn) {
       lead={armed ? `${AGAIN[count]} Tap again if it’s yours.` : 'Not sure? Close this. The return waits.'}
       actions={
         <>
-          <Button primary label={armed ? `Yes, pay ${filed.refund} to ${filed.mask}` : 'Yes, I filed this'} onPress={yes} onPressIn={() => { down.current = true; }} onPressOut={() => { down.current = false; spent.current = false; }} sound={count && !armed ? 'tick' : 'send'} />
+          <Button primary label={armed ? 'Yes, this return is mine' : 'Yes, I filed this'} onPress={yes} onPressIn={() => { down.current = true; }} onPressOut={() => { down.current = false; spent.current = false; }} sound={count && !armed ? 'tick' : 'send'} />
           <Button label="No, this wasn’t me" onPress={() => router.push('/return-stop')} sound="back" />
         </>
       }>

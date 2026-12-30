@@ -79,7 +79,7 @@ start=casey-home; Profile; w900; Casey Morgan. Verified; w1200; >personname
 # Children
 start=home; tab:Wallet; Add a credential or relationship; w900; >addrelationship; A child. Records; w1200; >childdetails; Agree and check records; w6500; >checking; Add Leo to Family; w2500; >issued
 start=home; @Ask America anything; w900; type:my family; key:Enter; w2200; =Family; w1200; >family; Sam Rivera, Social Security card; w1200; >childcard
-start=forms; Trump Accounts. Asks who can manage; w1200; >trumpclaim
+start=home; @Ask America anything; w900; type:my family; key:Enter; w2200; =Family; w1200; Sam Rivera, Trump Account; w1200; >childaccount
 
 # Status, a federal ID, a checkpoint, coming home and a Common Access Card
 start=home; tab:Wallet; Veteran, Department; w1200; >veteran; Show a code; w1500; >present; See what they see; w1500; >verifierapp; In a browser; w900; >verifier
