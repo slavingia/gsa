@@ -1,0 +1,28 @@
+// Signs the release build with GSA's upload key. `scripts/release-android.sh` passes this to Gradle with -I, so the
+// generated android/ project is never edited. The key comes from the environment and is never written anywhere.
+//   ANDROID_UPLOAD_KEYSTORE, ANDROID_UPLOAD_KEYSTORE_PASSWORD, ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD
+allprojects {
+  afterEvaluate { project ->
+    if (!project.plugins.hasPlugin('com.android.application')) return
+    def need = { name ->
+      def value = System.getenv(name)
+      if (!value) throw new GradleException("Set ${name} to sign the release build.")
+      return value
+    }
+    project.android {
+      signingConfigs {
+        upload {
+          storeFile project.file(need('ANDROID_UPLOAD_KEYSTORE'))
+          storePassword need('ANDROID_UPLOAD_KEYSTORE_PASSWORD')
+          keyAlias need('ANDROID_UPLOAD_KEY_ALIAS')
+          keyPassword need('ANDROID_UPLOAD_KEY_PASSWORD')
+        }
+      }
+      buildTypes {
+        release {
+          signingConfig signingConfigs.upload
+        }
+      }
+    }
+  }
+}

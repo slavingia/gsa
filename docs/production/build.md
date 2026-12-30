@@ -1,6 +1,6 @@
 # Building America for a phone
 
-The production app is called America since 2026-12-30. The store profile is `america-production` in `expo/eas.json`; it refuses to build without `EXPO_PUBLIC_LOGIN_SERVER`, `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID` and `LOGIN_ANDROID_PACKAGE` set in the EAS `production` environment, or with the placeholder identifier. It has not been run.
+The production app is called America since 2026-12-30. The store build is made by two scripts in `expo/scripts/`, straight from this repository and straight to Apple and Google, with no build service in between (Sahil, 2026-12-30: “no EAS just deploy straight to apple and google”). They refuse to build without `EXPO_PUBLIC_LOGIN_SERVER` (an `https` address), `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID` and `LOGIN_ANDROID_PACKAGE`, with the placeholder identifier, with a `LOGIN_BUILD` that is not a positive whole number, or with a local, trial or liveness-test switch. Neither script has ever signed or uploaded anything.
 
 What has been built: a Release build for the iPhone simulator, unsigned, on 2026-12-15. What has not: any build for a physical phone, any signed build, any Android build. No store account, certificate or profile was touched.
 
@@ -33,9 +33,31 @@ LOGIN_BUNDLE_ID=<bundle id> EXPO_PUBLIC_LOGIN_MERCHANT_ID=<merchant id> \
 npx expo run:ios --device --configuration Release
 ```
 
-It regenerates `expo/ios` from the config, installs pods, builds and installs. For a store build, `eas build --profile login-production --platform ios` with the same variables set as EAS secrets or environment (`expo/eas.json`); that profile has never been run.
+It regenerates `expo/ios` from the config, installs pods, builds and installs. That is a developer’s own build. A store build is the next section.
 
 **This was not run against a physical phone here.** It needs the capabilities below on the App ID, which only the account holder can add.
+
+## Building for the stores
+
+Two scripts, each of which prints what it will do before it does it. Both set `APP_PROFILE=production`, `EXPO_PUBLIC_APP_PROFILE=production`, `LOGIN_APP_ATTEST_ENVIRONMENT=production` and `LOGIN_RELEASE=1`, which makes `app.config.ts` run the guards in `src/release.ts`. Credentials come from the environment or the keychain and are never committed (`*.p8`, `*.jks`, `*.p12`, `*.mobileprovision` and `*.key` are git-ignored).
+
+| Variable | Needed by | What it is |
+| --- | --- | --- |
+| `EXPO_PUBLIC_LOGIN_SERVER`, `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID`, `LOGIN_ANDROID_PACKAGE` | both | See the table above. The scripts stop without them |
+| `LOGIN_VERSION`, `LOGIN_BUILD` | both | Default `1.0.0` and `1`. `LOGIN_BUILD` is the iOS build number and the Android version code: a positive whole number, higher for every upload |
+| `EXPO_PUBLIC_LOGIN_MERCHANT_ID`, `LOGIN_PINNED_CA_SPKI`, `LOGIN_PUSH`, `EXPO_PUBLIC_LOGIN_PUSH`, `LOGIN_GOOGLE_SERVICES` | both, optional | See the table above |
+| `APPLE_TEAM_ID` | iOS, signed | GSA’s team ID |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH` | iOS, signed | An App Store Connect API key: its key ID, the issuer ID, and the path of its `.p8` file |
+| `ANDROID_UPLOAD_KEYSTORE`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD` | Android, signed | GSA’s upload key. Play App Signing holds the signing key |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Android, signed | The path of a service account’s JSON key that may release the app |
+| `PLAY_TRACK`, `PLAY_STATUS` | Android, optional | Default `internal` and `draft`. Play takes only a draft release of an app that has never been published |
+| `IOS_DESTINATION` | iOS, optional | The `xcodebuild` destination, default `generic/platform=iOS` |
+
+**iOS** (`scripts/release-ios.sh`): `expo prebuild --platform ios`; `xcodebuild archive` with automatic signing for `APPLE_TEAM_ID`, authenticated with the API key (`-allowProvisioningUpdates -authenticationKeyPath -authenticationKeyID -authenticationKeyIssuerID`, so Xcode needs no signed-in account); `xcodebuild -exportArchive` with a generated `ExportOptions.plist` (method `app-store-connect`); then `xcrun altool --upload-app` with the same key. `--unsigned` stops after an archive with code signing off, which needs no account and cannot be uploaded; `--dry-run` is `--unsigned` and says so.
+
+**Android** (`scripts/release-android.sh`): `expo prebuild --platform android`; `./gradlew bundleRelease` with `scripts/release-signing.init.gradle`, which reads the upload key from the environment so the generated `expo/android` is never edited; then `scripts/play-upload.mjs`, which has no dependencies. It signs a short-lived token with the service account key and, through the [Google Play Developer API](https://developers.google.com/android-publisher/api-ref/rest/v3/edits), opens an edit, uploads the bundle, puts it on the track and commits. `--dry-run` signs with the debug key and never uploads, so that bundle must never be uploaded.
+
+What has run: the guards in tests, `play-upload.mjs` against a fake Play server in tests, and the dry runs listed in the pull request that added the scripts. What has not: a signed archive, an export, an upload to App Store Connect, an upload to Google Play, and anything with GSA’s accounts or keys.
 
 ## What the generated iPhone project contains
 

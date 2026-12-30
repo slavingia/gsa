@@ -63,3 +63,6 @@ src/mdoc/vical.local.ts
 
 # State issuer roots missing from AAMVA's list, loaded with npm run iaca. Their terms do not say they may be republished.
 src/mdoc/iaca.local.ts
+
+# Release scripts write here
+/build
