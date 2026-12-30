@@ -1,7 +1,8 @@
 // What America says when a person asks for something in their own words. There is no model here. The words are
 // matched on the phone against the short list below, and every answer points at a screen the app already has. What
-// is typed is never sent or logged. It is kept on the phone as one of Home's chats. Asking is not a share, so nothing
-// reaches Activity.
+// is typed is never logged, and never sent, with one exception: with the `askUsai` flag on and a proxy configured
+// (usai.ts), a question that matches nothing here is sent alone to USAi, GSA's AI platform, and its reply is shown
+// labelled as USAi's. It is kept on the phone as one of Home's chats. Asking is not a share, so nothing reaches Activity.
 import type { Href } from 'expo-router';
 
 import type { Emblem } from '../components/marks';
@@ -57,7 +58,7 @@ export type Step = {
 
 export type Topic = 'request' | 'jobs' | 'verify' | 'refund' | 'review' | 'benefits' | 'moved' | 'show' | 'messages' | 'forms' | 'records' | 'family' | 'delegate' | 'signin' | 'activity' | 'income' | 'cards';
 /** `from` is who an answer came from, when another agency's app gave it: its mark and a few words, shown over the answer. */
-export type Answer = { topic: Topic | null; text: string; steps: Step[]; from?: { mark: Emblem; text: string } };
+export type Answer = { topic: Topic | null; text: string; steps: Step[]; from?: { mark: Emblem; text: string }; /** The words came from USAi, not from this list. */ via?: 'usai' };
 
 type Entry = {
   topic: Topic;

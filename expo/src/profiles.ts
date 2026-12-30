@@ -50,5 +50,6 @@ export const ABOUT: Record<Flag, string> = {
   shootingStars: 'Once in a while a shooting star falls across a corner of Home’s sky, in the dark of the night',
   medicaidPassport: 'Prove who you are to a Medicaid application with a foreign passport’s chip. The state checks status and decides',
   accountClaim: 'Claim a child’s Trump Account from a request in the wallet, by answering Treasury’s question about who the parent is',
+  askUsai: 'When Ask finds no answer on the phone, send the question alone to USAi, GSA’s AI platform, through a proxy that holds the key, and show its reply labelled. Needs EXPO_PUBLIC_USAI_PROXY_URL',
   betweenJobs: 'An unemployment claim and help between jobs, answered with a Utah ID, a VA rating and an income limit for a county',
 };

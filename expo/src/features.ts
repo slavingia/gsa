@@ -3,7 +3,7 @@
 // ?flags=yourProofs,sealedFacts or ?flags=all. EXPO_PUBLIC_FLAGS does the same for a build on a phone.
 import { type Flag } from './flags';
 
-export const FEATURES = ['federalCards', 'verifySomeone', 'yourProofs', 'sealedFacts', 'returnAlert', 'americaFont', 'computerSignIn', 'satellites', 'launch', 'shootingStars', 'betweenJobs', 'medicaidPassport', 'accountClaim'] as const satisfies readonly Flag[];
+export const FEATURES = ['federalCards', 'verifySomeone', 'yourProofs', 'sealedFacts', 'returnAlert', 'americaFont', 'computerSignIn', 'satellites', 'launch', 'shootingStars', 'betweenJobs', 'medicaidPassport', 'accountClaim', 'askUsai'] as const satisfies readonly Flag[];
 
 export type Feature = (typeof FEATURES)[number];
 
@@ -11,8 +11,9 @@ export type Feature = (typeof FEATURES)[number];
  * Features that are off on purpose and that no start turns on. Only a link that names one shows it:
  * ?flags=accountClaim. “all” leaves them out. Claiming a child's account from the wallet is here because America
  * claims nothing by default (Sahil, 2026-12-29: “Remove all those Pays and Claims too. Simplifies MVP. can flag off”).
+ * `askUsai` is here because it is the one flag that sends what a person types off the phone, so “all” never turns it on.
  */
-export const SHELVED: readonly Feature[] = ['accountClaim'];
+export const SHELVED: readonly Feature[] = ['accountClaim', 'askUsai'];
 
 /**
  * The features a link names. “all” is every idea that has a start: a shelved one has to be named itself. A name that
