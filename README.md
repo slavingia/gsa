@@ -194,6 +194,7 @@ Some of these ideas are behind a flag, so the apps stay simple until you ask for
 | `satellites` | Now and then a line of satellites climbs across Home’s night sky, small, faint and slow. Nothing moves with Reduce Motion on | `sky` |
 | `launch` | At dusk a rocket goes up far away over Home’s line to ask on: a small light and a trail that fades. It carries no name. Nothing moves with Reduce Motion on | `sky` |
 | `shootingStars` | Once in a while a shooting star falls across a corner of Home’s sky, in the dark of the night. Nothing moves with Reduce Motion on | `sky` |
+| `accountClaim` | Claim a child’s Trump Account from a request in the wallet. Shelved: America claims nothing, so no start turns this on and `?flags=all` leaves it out | None. Only its own name in a link: [`?flags=accountClaim`](https://slavingia.github.io/gsa/prototype/?start=forms&flags=accountClaim) |
 
 Two of them answer the same question in different ways. `sealedFacts` uses a curve federal standards approve, and each seal answers once. `yourProofs` uses BBS signatures, which can be shown any number of times and which those standards don’t approve.
 
@@ -422,4 +423,4 @@ These steps were written when Login and America were two apps, and have not been
 
 Nothing in the prototype asks you to type. Where a real version would ask for a child’s details or an address, it shows samples. No money moves.
 
-A sample return names the bank it would pay: Chase and Wells Fargo are real names, used in words only so a reader recognizes them, and that does not imply endorsement. Larkspur Row Bank is invented.
+A sample return names the bank it would pay: Chase is a real name, used in words only so a reader recognizes it, and that does not imply endorsement. Larkspur Row Bank is invented.

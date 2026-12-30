@@ -1103,10 +1103,13 @@ export function dismissReviewAlert() {
 
 export const RETURN_NOTICE = { agency: 'irs', category: 'security', title: 'A return was filed in your name. Was this you?' } as const;
 
-/** The return being held, and which of its facts disagree with what this wallet already has. */
+/**
+ * The return being held, and which of its facts disagree with what this wallet already has: who it shares records
+ * with and who its marriage record names. It holds no bank account, so the account on a return is not compared.
+ */
 export function useReturn() {
   const { returnFiled, personaId, log } = useWallet();
-  const { returns, refund, marriage } = PERSONAS[personaId];
+  const { returns, marriage } = PERSONAS[personaId];
   if (!returnFiled || !returns) return null;
   const filed = returns[returnFiled.kind];
   const shares = log.filter((e) => e.title === filed.through);
@@ -1119,7 +1122,6 @@ export function useReturn() {
     ended: shares.some((e) => e.status === 'Ended') && !shares.some((e) => e.status === 'Active'),
     differs: {
       through: !shares.some((e) => e.status === 'Active'),
-      account: !refund.accounts.some((a) => a.bank.name === filed.to && a.mask === filed.mask),
       status: !!marriage && filed.jointly !== marriage.spouse,
     },
   };

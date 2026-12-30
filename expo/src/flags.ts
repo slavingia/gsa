@@ -19,7 +19,6 @@ export const FLAGS = {
   deviceKey: { concept: false, production: false },
   wallet: { concept: true, production: false },
   credentials: { concept: true, production: false },
-  payments: { concept: true, production: false },
   records: { concept: true, production: false },
   sharing: { concept: true, production: false },
   family: { concept: true, production: false },

@@ -29,7 +29,7 @@ The app says what it does in one line on the cold welcome: passport chip, Digita
 
 ## Why the passport chip
 
-Reading a passport chip is the one thing a browser cannot do, and it works for a person in any state, whether or not that state issues a mobile driver’s license. A person has a reason to install the app before it holds anything else. Its sign-in is Login.gov’s own pages, described as data and drawn natively, so there is still one place where sign-in is defined and nothing to keep in step. The wallet, credentials and payments stay in the concept profile for later.
+Reading a passport chip is the one thing a browser cannot do, and it works for a person in any state, whether or not that state issues a mobile driver’s license. A person has a reason to install the app before it holds anything else. Its sign-in is Login.gov’s own pages, described as data and drawn natively, so there is still one place where sign-in is defined and nothing to keep in step. The wallet and credentials stay in the concept profile for later.
 
 ## What a person sees
 
@@ -121,7 +121,7 @@ A phone build has nothing acted in it. The browser build is a test harness: a br
 | `accountAlerts` | on | off | Alerts when the account is signed in to or changed, with nothing about the person in the alert ([alerts.md](alerts.md)). Shown only in a build made with `LOGIN_PUSH=1` and `EXPO_PUBLIC_LOGIN_PUSH=1` |
 | `accountManagement` | off | on | Changing email, password and sign-in methods. The app draws only **Sign out**; the rest is on the website |
 | `deviceKey` | off | off | A sign-in key that cannot leave the phone (`expo/src/login/credential.ts`). Next step |
-| `wallet`, `credentials`, `payments`, `records`, `sharing`, `family`, `benefitReview`, `incomeProof`, `notifications`, `readers` | off | on | The wallet concept |
+| `wallet`, `credentials`, `records`, `sharing`, `family`, `benefitReview`, `incomeProof`, `notifications`, `readers` | off | on | The wallet concept |
 | `personaChooser`, `scenarios`, `handoffDemo`, `sampleAccounts`, `sampleChip`, `deepLinks` | off | on | Sample people, acted flows and the concept’s links |
 
 Sign-in inside the app brings back two problems the hand-off avoids: the reCAPTCHA check on account creation, which an app cannot pass, and the edge rules in front of the application, which are not in the repository. [login-gov-changes.md](login-gov-changes.md#the-list) says what Login.gov would have to change.
