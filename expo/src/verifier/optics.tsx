@@ -1,10 +1,10 @@
 import * as Brightness from 'expo-brightness';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import * as Authentication from 'expo-local-authentication';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { FaceCheck } from '../components/face-check';
 import { Button } from '../components/glass';
 
 function useBrightness() {
@@ -85,20 +85,5 @@ export function Camera({ size, read }: { size: number; read: (data: string | nul
 }
 
 export function Approval({ onPassed, onCancel }: { onPassed: () => void; onCancel: () => void }) {
-  const [decision] = useState(() => ({ onPassed, onCancel }));
-  useEffect(() => {
-    let live = true;
-    Authentication.authenticateAsync({
-      promptMessage: 'Show your answers',
-      disableDeviceFallback: true,
-      fallbackLabel: '',
-      biometricsSecurityLevel: 'strong',
-    }).then((result) => {
-      if (live) (result.success ? decision.onPassed : decision.onCancel)();
-    }, () => {
-      if (live) decision.onCancel();
-    });
-    return () => { live = false; };
-  }, [decision]);
-  return null;
+  return <FaceCheck reason="Show your answers" onPassed={onPassed} onCancel={onCancel} />;
 }
