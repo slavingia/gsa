@@ -21,10 +21,12 @@ const usDate = (mdy: string) => {
 };
 
 /** Which state's sample issuer each sample person's license comes from, and what is printed on it. */
-const LICENSES: Partial<Record<PersonaId, { state: 'OH' | 'TX'; family: string; given: string; address: string; city: string; veteran?: boolean }>> = {
+const LICENSES: Partial<Record<PersonaId, { state: 'OH' | 'TX' | 'CA'; family: string; given: string; address: string; city: string; zip?: string; veteran?: boolean; category?: string; number?: string; issued?: string; expires?: string }>> = {
   jordan: { state: 'OH', family: 'Rivera', given: 'Jordan', address: '12 Sample St', city: 'Columbus', veteran: true },
   // Casey's license still carries the name from before the change in data.ts (identity.oldName).
   casey: { state: 'TX', family: 'Whitfield', given: 'Casey', address: '56 Sample Rd', city: 'Killeen' },
+  // Maya's says what the card in data.ts says, because the app verifies a person from this one.
+  maya: { state: 'CA', family: 'Tran', given: 'Maya', address: '41 Larkmere Way', city: 'Fresno', zip: '93721', category: PERSONAS.maya.license.category, number: PERSONAS.maya.license.number, issued: '2025-03-01', expires: usDate(PERSONAS.maya.license.expires) },
 };
 
 /** The people who hold a sample license. Ana Lima has none: a request for hers gets no document back. */
@@ -36,8 +38,7 @@ export function sampleElements(person: PersonaId): Record<string, Record<string,
   if (!l) return undefined;
   const p = PERSONAS[person];
   const birth = usDate(p.born);
-  const issued = '2022-06-30';
-  const expires = '2030-06-30';
+  const { issued = '2022-06-30', expires = '2030-06-30' } = l;
   return {
     [MDL_NAMESPACE]: {
       family_name: l.family,
@@ -48,12 +49,13 @@ export function sampleElements(person: PersonaId): Record<string, Record<string,
       issuing_country: 'US',
       issuing_authority: SAMPLE_ISSUERS[l.state].name,
       issuing_jurisdiction: `US-${l.state}`,
-      document_number: '000000000',
-      driving_privileges: [new Map<string, unknown>([['vehicle_category_code', 'D'], ['issue_date', fullDate(issued)], ['expiry_date', fullDate(expires)]])],
+      document_number: l.number ?? '000000000',
+      driving_privileges: [new Map<string, unknown>([['vehicle_category_code', l.category ?? 'D'], ['issue_date', fullDate(issued)], ['expiry_date', fullDate(expires)]])],
       un_distinguishing_sign: 'USA',
       resident_address: l.address,
       resident_city: l.city,
       resident_state: l.state,
+      ...(l.zip ? { resident_postal_code: l.zip } : {}),
       resident_country: 'US',
       age_birth_year: Number(birth.slice(0, 4)),
       age_over_18: true,

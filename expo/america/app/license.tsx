@@ -56,6 +56,6 @@ const MODES: Mode[] = [
 export default function License() {
   const person = usePersona();
   const { state } = person.license;
-  const note = `${state} issued this license. Only ${state} can replace or revoke it.${person.id === 'jordan' ? ' Your Utah digital identity stays in your phone’s wallet.' : ''}`;
+  const note = `${state} issued this license. Only ${state} can replace or revoke it.${person.id === 'jordan' ? ' Your Utah digital identity stays in your phone’s wallet.' : person.walletId === 'license' ? ' The mobile license stays in your phone’s wallet too.' : ''}`;
   return <DiscloseScreen id="license" title="Driver’s license" by={person.license.agency} modes={MODES} ask="rental" after={<Note>{note}</Note>} />;
 }

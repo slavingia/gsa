@@ -6,7 +6,7 @@ import type { Feature } from './features';
 import type { AgencyId } from './verifier/facts';
 
 export type ScenarioId =
-  | 'medicaid' | 'claim' | 'claim-first' | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
+  | 'california' | 'california-verified' | 'medicaid' | 'claim' | 'claim-first' | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
 
 export type Scenario = {
   id: ScenarioId;
@@ -72,6 +72,8 @@ export const SCENARIOS: Scenario[] = [
   { id: 'ask-property', app: 'america', person: 'casey', title: 'Check a veteran’s rating', about: 'Two questions for a property tax exemption.', verified: true, lands: '/verify-someone', preset: 'property', features: ['verifySomeone'] },
   { id: 'ask-phone', app: 'america', person: 'casey', title: 'Check for the Lifeline discount', about: 'One question about SSI, answered from Social Security.', verified: true, lands: '/verify-someone', preset: 'phone', features: ['verifySomeone'] },
   { id: 'rosa', app: 'america', person: 'rosa', title: 'A passport ID in the wallet', about: 'Not verified yet. The phone’s wallet holds an ID made from a passport.', verified: false },
+  { id: 'california', app: 'america', person: 'maya', title: 'A California license in the wallet', about: 'Not verified yet. The DMV signed the license on this phone.', verified: false },
+  { id: 'california-verified', app: 'america', person: 'maya', title: 'Verified with a California license', about: 'The license is in America, ready to show.', verified: true },
   { id: 'ready', app: 'america', person: 'rosa', title: 'Getting ready for a benefits appointment', about: 'Collects proofs from three agencies and shows one code.', verified: true, lands: '/proofs', facts: ['login'], features: ['yourProofs'] },
   { id: 'need', app: 'america', person: 'rosa', title: 'Scanned an office’s poster', about: 'A code says what a program needs. Two agency apps answer.', verified: true, lands: '/need', facts: ['login'], features: ['yourProofs'] },
   { id: 'need-jordan', app: 'america', person: 'jordan', title: 'Scanned a poster, and the answer is no', about: 'The checked facts don’t meet it. The office still decides.', verified: true, lands: '/need', facts: ['login'], features: ['yourProofs'] },

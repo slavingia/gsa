@@ -66,7 +66,7 @@ export type Showing = {
 
 export const CODE_SECONDS = 60;
 
-export type Proof = 'utah' | 'wallet' | 'itin' | 'treasury' | Method;
+export type Proof = 'utah' | 'license' | 'wallet' | 'itin' | 'treasury' | Method;
 
 /** The other government apps on this phone that a person signs in to with America. */
 export type SignInApp = 'irs' | 'va';
@@ -222,6 +222,7 @@ const SIGN_INS: Record<PersonaId, [title: string, on: string][]> = {
   casey: [['Defense Travel System', 'Dec 8'], ['StudentAid.gov', 'Nov 20']],
   ana: [['IRS online account', 'Dec 7']],
   rosa: [['my Social Security', 'Dec 1']],
+  maya: [['StudentAid.gov', 'Dec 4']],
 };
 const signedInTo = (id: PersonaId): LogEntry[] => SIGN_INS[id].map(([title, on], i) => ({
   id: `signed-in-${i}`, icon: 'id', title, what: 'Verified name and account identifier', meta: `${UNLOCK} · ${on}`, status: 'Shared',
@@ -601,6 +602,8 @@ export function startUnverified() {
 
 const PROVED: Record<Exclude<Proof, Method>, string> = {
   utah: 'Utah digital identity · signature checked',
+  // A mobile driver’s license a state’s DMV signed, shared from the phone’s wallet.
+  license: 'Mobile driver’s license · DMV’s signature checked',
   // An ID the phone’s wallet made from a passport. The wallet read the chip and matched a face when it was made.
   wallet: 'Passport ID in your phone’s wallet · signature checked',
   itin: 'Passport chip, face, taxpayer ID on record',
@@ -610,6 +613,7 @@ const PROVED: Record<Exclude<Proof, Method>, string> = {
 /** This person’s identity is checked, and a passkey is saved for next time. The wallet opens with what agencies hold for them. */
 export function finishVerification(proof: Proof) {
   if (state.proof || (proof === 'utah' && state.personaId !== 'jordan')) return;
+  if (proof === 'license' && PERSONAS[state.personaId].walletId !== 'license') return;
   const { sender, asking, desk } = state;
   if (proof === 'treasury' && sender !== 'accounts') return;
   const wallet = fresh(state.personaId, state, proof);
@@ -627,7 +631,7 @@ export function finishVerification(proof: Proof) {
     ...(sender === 'medicaid' && proof === 'passport' ? { order: wallet.order.filter((id) => id !== 'itin') } : {}),
     log: [...account, {
       id: 'proof', icon: 'id', title: 'Identity verified', status: 'Verified',
-      what: proof === 'utah' || proof === 'wallet' || proof === 'itin' || proof === 'treasury' ? PROVED[proof] : options[proof].title, meta: 'America · IAL2 · today',
+      what: proof === 'utah' || proof === 'license' || proof === 'wallet' || proof === 'itin' || proof === 'treasury' ? PROVED[proof] : options[proof].title, meta: 'America · IAL2 · today',
     }, {
       id: 'passkey', icon: 'id', title: 'Passkey saved', status: 'Confirmed',
       what: `Next time, sign in with ${UNLOCK}`, meta: 'This phone · today',

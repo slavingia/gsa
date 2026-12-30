@@ -48,6 +48,7 @@ export function sampleFiles(person: Persona, between = false): Files {
   const { name, identity, born, children } = person;
   const jordan = person.id === 'jordan';
   const rosa = person.id === 'rosa';
+  const maya = person.id === 'maya';
   const { currentAddress, idAddress, oldName } = identity;
   const prior = oldName?.name ?? name;
   const files: Record<RecordId, AgencyFile> = {
@@ -179,7 +180,7 @@ export function sampleFiles(person: Persona, between = false): Files {
       note: 'Your driving record shows the details on your license. Only the DMV can correct its file.',
       highlight: 'License',
       updated: 'Oct 16, 2026',
-      fields: { 'Name on license': cardholder('license', person), 'Date of birth': jordan ? '04/21/1988' : '09/13/1996', 'Printed address': idAddress, License: 'Class D · Valid' },
+      fields: { 'Name on license': cardholder('license', person), 'Date of birth': jordan ? '04/21/1988' : maya ? born : '09/13/1996', 'Printed address': idAddress, License: `Class ${maya ? 'C' : 'D'} · Valid` },
     },
     state: {
       agency: 'State Department', short: 'State Dept.', title: 'Passport record',
@@ -310,6 +311,6 @@ export function sampleFiles(person: Persona, between = false): Files {
     },
   };
   if (jordan) return files;
-  const ids: RecordId[] = ['ssa', 'irs', 'education', 'fiscal', 'usps', 'census', 'marriage', 'dmv', 'state', 'cbp', 'uscis', 'defense', 'selective'];
+  const ids: RecordId[] = maya ? ['ssa', 'irs', 'dmv'] : ['ssa', 'irs', 'education', 'fiscal', 'usps', 'census', 'marriage', 'dmv', 'state', 'cbp', 'uscis', 'defense', 'selective'];
   return Object.fromEntries(ids.map((id) => [id, files[id]]));
 }

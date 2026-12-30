@@ -23,6 +23,9 @@ export const IACA_SOURCES: IacaSource[] = [
     id: 'CA',
     state: 'US-CA',
     name: 'California DMV',
+    // The DMV also links its root from www.dmv.ca.gov/portal/ca-dmv-wallet/mdl-for-technology-developers/, next to a
+    // root for test credentials ("California DMV Root CA UAT"). The test one is not listed here: only invited testers
+    // hold an ID signed under it.
     url: 'https://trust.dmv.ca.gov/certificates/ca-dmv-iaca-root-ca-crt.cer',
     linkedFrom: 'https://developers.google.com/wallet/identity/verify/supported-issuers-iaca-certs',
     seen: '2026-12-14',
