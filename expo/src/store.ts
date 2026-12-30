@@ -1476,7 +1476,8 @@ function changeNotice(id: string, change: Partial<Notice>) {
 }
 
 export function unlockNotice(id: string, body: Body, removed?: string) {
-  changeNotice(id, { body, removed, acted: undefined, sealed: undefined });
+  const sealed = state.notices.find((n) => n.id === id)?.sealed;
+  changeNotice(id, { body, removed, acted: undefined, sealed: undefined, answerAs: sealed ? { recipient: sealed.recipient, device: sealed.device } : undefined });
 }
 
 export function failNotice(id: string) {
@@ -1492,6 +1493,7 @@ export function setAlerts(change: (alerts: Alerts) => Alerts) {
 }
 
 export const alertsNow = () => state.alerts;
+export const noticesNow = () => state.notices;
 
 /** Puts back the errand America kept when it left for an agency's app. */
 function restoreErrand(record: string) {

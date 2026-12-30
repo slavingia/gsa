@@ -34,18 +34,22 @@ export function inQuietHours(quiet, at) {
   return start <= end ? now >= start && now < end : now >= start || now < end;
 }
 
-function checkEnvelope(e) {
+/** A notice's words fit in 4 KB. An answer that carries documents may be up to 1.5 MB of ciphertext. */
+export const DOCUMENTS_LIMIT = 2_000_000;
+
+function checkEnvelope(e, max = 6000) {
   const sized = (s, n) => typeof s === 'string' && unb64u(s).length === n;
-  if (!e || e.v !== 1 || !sized(e.epk, 65) || !sized(e.salt, 16) || !sized(e.iv, 12) || !sized(e.sig, 64) || typeof e.ct !== 'string' || e.ct.length < 24 || e.ct.length > 6000) {
-    throw new Refused(400, 'bad_envelope', 'Each envelope needs v, epk, salt, iv, ct and sig as the envelope format describes, with at most 4 KB of ciphertext');
+  if (!e || e.v !== 1 || !sized(e.epk, 65) || !sized(e.salt, 16) || !sized(e.iv, 12) || !sized(e.sig, 64) || typeof e.ct !== 'string' || e.ct.length < 24 || e.ct.length > max) {
+    throw new Refused(400, 'bad_envelope', max > 6000 ? 'An answer with documents needs v, epk, salt, iv, ct and sig, with at most 1.5 MB of ciphertext' : 'Each envelope needs v, epk, salt, iv, ct and sig as the envelope format describes, with at most 4 KB of ciphertext');
   }
   return { v: 1, epk: e.epk, salt: e.salt, iv: e.iv, ct: e.ct, sig: e.sig };
 }
 
 export class Service {
-  constructor({ keys, secret, now = Date.now, push = async () => ({ ok: false }), webhook = async () => {}, audit = () => {}, audience = 'login-notify', quotas = QUOTAS, perMinute = 120 }) {
+  constructor({ keys, replyKeys = {}, secret, now = Date.now, push = async () => ({ ok: false }), webhook = async () => {}, audit = () => {}, audience = 'login-notify', quotas = QUOTAS, perMinute = 120 }) {
     Object.assign(this, { secret, now, push, webhook, sink: audit, audience, quotas, perMinute });
-    this.agencies = new Map(AGENCIES.map((a) => [a.id, { ...a, key: keys[a.id] ? publicJwk(keys[a.id]) : null, webhook: null }]));
+    this.agencies = new Map(AGENCIES.map((a) => [a.id, { ...a, key: keys[a.id] ? publicJwk(keys[a.id]) : null, replyKey: replyKeys[a.id] ? publicJwk(replyKeys[a.id]) : null, webhook: null }]));
+    this.replies = [];
     this.accounts = new Map(ACCOUNTS.map((a) => [a.id, a]));
     this.subs = new Map();
     for (const a of AGENCIES) for (const p of ACCOUNTS) this.subs.set(`${a.id}\n${this.sub(a.id, p.id)}`, p.id);
@@ -79,7 +83,7 @@ export class Service {
   }
 
   directory() {
-    return [...this.agencies.values()].map(({ id, name, domains, templates, key }) => ({ id, name, domains, templates, key }));
+    return [...this.agencies.values()].map(({ id, name, domains, templates, key, replyKey }) => ({ id, name, domains, templates, key, reply_key: replyKey }));
   }
 
   authenticate(header) {
@@ -126,7 +130,7 @@ export class Service {
 
   recipientKeys(agency, recipient) {
     const account = this.accountFor(agency, recipient);
-    return { recipient, devices: this.reachable(agency, account).map((d) => ({ id: d.id, key: d.key })) };
+    return { recipient, devices: this.reachable(agency, account).map((d) => ({ id: d.id, key: d.key, ...(d.signKey ? { sign_key: d.signKey } : {}) })) };
   }
 
   send(agency, idempotencyKey, request) {
@@ -294,12 +298,12 @@ export class Service {
     }
   }
 
-  enrol({ account, key, language = 'en', push }) {
+  enrol({ account, key, sign_key: signKey, language = 'en', push }) {
     if (!this.accounts.has(account)) throw new Refused(404, 'unknown_account', 'No such account');
     const mine = [...this.devices.values()].filter((d) => d.account === account).sort((a, b) => a.enrolled - b.enrolled);
     while (mine.length >= 5) this.devices.delete(mine.shift().id);
     const token = randomBytes(32).toString('base64url');
-    const device = { id: `dev_${randomBytes(9).toString('base64url')}`, account, token: sha(token), key: publicJwk(key), language: language === 'es' ? 'es' : 'en', push: null, enrolled: this.now() };
+    const device = { id: `dev_${randomBytes(9).toString('base64url')}`, account, token: sha(token), key: publicJwk(key), signKey: signKey ? publicJwk(signKey) : null, language: language === 'es' ? 'es' : 'en', push: null, enrolled: this.now() };
     this.devices.set(device.id, device);
     if (push) this.setPush(device, push);
     this.record(`device:${device.id}`, 'enrolled', {});
@@ -351,6 +355,36 @@ export class Service {
     const order = ['sent', 'delivered', 'opened'];
     if (order.indexOf(notice.state) >= 0 && order.indexOf(state) > order.indexOf(notice.state)) this.move(notice, state, `device:${device.id}`);
     return { ok: true };
+  }
+
+  /**
+   * A reply from the phone to the agency that sent a notice, sealed to the agency's reply key and signed by the
+   * phone's key. Only for a template that takes replies, a few per notice, and nothing about it is readable here.
+   */
+  reply(device, id, envelope) {
+    const notice = this.mine(device, id);
+    const agency = this.agencies.get(notice.agency);
+    if (!agency.templates[notice.template].replies || !agency.replyKey) throw new Refused(409, 'no_replies', 'This notice does not take replies');
+    if (!device.signKey) throw new Refused(409, 'no_sign_key', 'This phone enrolled without a key to sign replies');
+    if (!['sent', 'delivered', 'opened'].includes(notice.state) || this.now() >= notice.expiresAt) throw new Refused(409, 'closed', 'This notice no longer takes replies');
+    if (this.replies.filter((r) => r.notification === id).length >= 3) throw new Refused(429, 'reply_quota', 'A notice takes at most three replies');
+    const documents = agency.templates[notice.template].documents === true;
+    const reply = { id: `rpl_${randomUUID().replaceAll('-', '')}`, notification: id, agency: notice.agency, recipient: notice.recipient, device: device.id, envelope: checkEnvelope(envelope, documents ? 1_500_000 : 6000), at: this.now() };
+    this.replies.push(reply);
+    this.record(`device:${device.id}`, 'replied', { notification: id, agency: notice.agency, bytes: reply.envelope.ct.length });
+    if (agency.webhook) {
+      const body = JSON.stringify({ type: 'notification.reply', notification: id, reply: reply.id });
+      const at = Math.floor(this.now() / 1000);
+      const signature = createHmac('sha256', agency.webhookSecret).update(`${at}.${body}`).digest('hex');
+      Promise.resolve(this.webhook(agency.webhook, body, `t=${at},v1=${signature}`)).catch(() => {});
+    }
+    return { id: reply.id };
+  }
+
+  repliesFor(agency, id) {
+    const notice = this.notices.get(id);
+    if (!notice || notice.agency !== agency.id) throw new Refused(404, 'not_found', 'No such notification');
+    return { replies: this.replies.filter((r) => r.notification === id).map((r) => ({ id: r.id, recipient: r.recipient, device: r.device, sent_at: iso(r.at), envelope: r.envelope })) };
   }
 
   report(device, id, reason) {

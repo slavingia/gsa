@@ -4,16 +4,24 @@ import { Screen } from '../../src/components/screen';
 import { Heading, IconTile, Note, Row, Sheet, Status } from '../../src/components/ui';
 import { enablePush, saveAlerts, useLink } from '../../src/notify/device';
 import { AGENCIES, KINDS, MARKS, QUIET } from '../../src/notify/directory';
+import { NATIVE_PUSH } from '../../src/notify/native';
 import type { Alerts } from '../../src/notify/model';
 import { alertsNow, setAlerts, useWallet } from '../../src/store';
 import { C } from '../../src/theme';
 
-const PUSH = {
-  on: ['Alerts reach this browser', 'Even when this page is closed'],
-  off: ['Turn on alerts for this browser', 'Your browser will ask first'],
-  blocked: ['Alerts are blocked in this browser', 'Allow notifications for this site to change that'],
-  unavailable: ['This browser can’t take alerts', 'New notices still arrive while this is open'],
-} as const;
+const PUSH = NATIVE_PUSH
+  ? ({
+      on: ['Alerts reach this phone', 'Even when America is closed'],
+      off: ['Turn on alerts', 'Your phone will ask first'],
+      blocked: ['Alerts are off for America', 'Turn on notifications for America in Settings'],
+      unavailable: ['Alerts can’t be turned on now', 'New notices still arrive while America is open'],
+    } as const)
+  : ({
+      on: ['Alerts reach this browser', 'Even when this page is closed'],
+      off: ['Turn on alerts for this browser', 'Your browser will ask first'],
+      blocked: ['Alerts are blocked in this browser', 'Allow notifications for this site to change that'],
+      unavailable: ['This browser can’t take alerts', 'New notices still arrive while this is open'],
+    } as const);
 
 /** What may interrupt, who may send, and when. The switches are kept by America; agencies are not told about them. */
 export default function NotificationSettings() {

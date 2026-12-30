@@ -48,6 +48,7 @@ paths:
                       properties:
                         id: { type: string, examples: [dev_39Ox3FDec9Jd] }
                         key: { $ref: '#/components/schemas/PublicKey' }
+                        sign_key: { $ref: '#/components/schemas/PublicKey', description: 'The phone''s key for signing its replies, when it has one. An agency checks a reply against it.' }
         '401': { $ref: '#/components/responses/Refused' }
         '404': { $ref: '#/components/responses/Refused' }
         '429': { $ref: '#/components/responses/Limited' }
@@ -136,6 +137,36 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Notification' }
         '409': { $ref: '#/components/responses/Refused' }
+  /v1/notifications/{id}/replies:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, pattern: '^ntf_[0-9a-f]{32}$' } }
+    get:
+      tags: [Agency]
+      summary: The answers a person sent back to one notification
+      description: |
+        Each is sealed to the agency's reply key and signed by the phone that sent it, with the context
+        `login-notify/reply/1`, agency, recipient, notification and device. The service cannot read one. Check the
+        signature against that phone's `sign_key` from the recipient's keys, then open it with the reply key.
+      security: [{ agencyAssertion: [] }]
+      responses:
+        '200':
+          description: The replies, oldest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  replies:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, examples: [rpl_d754c79dd06f467c9b0d7042c452ff36] }
+                        recipient: { type: string }
+                        device: { type: string }
+                        sent_at: { type: string, format: date-time }
+                        envelope: { $ref: '#/components/schemas/Envelope' }
+        '404': { $ref: '#/components/responses/Refused' }
   /v1/webhook:
     put:
       tags: [Agency]
@@ -256,6 +287,7 @@ paths:
               properties:
                 account: { type: string, examples: [jordan] }
                 key: { $ref: '#/components/schemas/PublicKey' }
+                sign_key: { $ref: '#/components/schemas/PublicKey', description: 'An ECDSA P-256 key for signing replies. Without one the phone cannot answer.' }
                 language: { type: string, enum: [en, es], default: en }
                 push: { $ref: '#/components/schemas/Push' }
       responses:
@@ -359,6 +391,36 @@ paths:
                 reason: { type: string, enum: [not_expected, asks_for_secrets, not_useful] }
       responses:
         '200': { description: Recorded. }
+  /v1/device/notifications/{id}/reply:
+    post:
+      tags: [Phone]
+      summary: Answer a notification, sealed to the agency
+      description: |
+        Only for a template that lists `replies`, at most three times a notice and only while it has not expired.
+        For a template marked `documents` the envelope may hold up to 1.5 MB of ciphertext and the request up to
+        2 MB: the person's documents and a signature over `statementOf`, which the agency checks with `checkSigned`.
+        The app offers the template's set answers and nothing typed. The envelope is sealed to the agency's
+        `reply_key` from the directory and signed with the phone's `sign_key`.
+      security: [{ deviceToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [envelope]
+              properties:
+                envelope: { $ref: '#/components/schemas/Envelope' }
+      responses:
+        '201':
+          description: Taken. The agency's webhook, if it has one, gets `notification.reply`.
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: string } } }
+        '409': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/Refused' }
   /v1/device/preferences:
     get:
       tags: [Phone]
@@ -501,6 +563,7 @@ components:
         name: { type: string }
         domains: { type: array, items: { type: string } }
         key: { $ref: '#/components/schemas/PublicKey' }
+        reply_key: { $ref: '#/components/schemas/PublicKey', description: 'The ECDH P-256 key a phone seals its answers to. Only the agency holds the private half.' }
         templates:
           type: object
           additionalProperties:
@@ -508,6 +571,8 @@ components:
             properties:
               category: { $ref: '#/components/schemas/Category' }
               receipt: { type: boolean, description: The agency is told when a notification from this template is opened, and the app says so. }
+              replies: { type: array, items: { type: string }, description: 'The set answers a person may send back. Absent: no answers.' }
+              documents: { type: boolean, description: 'The agency may ask in the sealed words for documents and a signed statement, which come back as one larger answer.' }
               title:
                 type: object
                 description: The lock-screen line, by language.

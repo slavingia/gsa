@@ -14,8 +14,10 @@ export const AGENCIES = [
     templates: {
       'return-filed': { category: 'security', title: { en: 'A return was filed in your name. Was this you?', es: 'Se presentó una declaración a su nombre. ¿Fue usted?' } },
       'refund-update': { category: 'status', title: { en: 'An update about your refund', es: 'Una novedad sobre su reembolso' } },
-      'letter-ready': { category: 'status', title: { en: 'A letter is ready to read', es: 'Hay una carta lista para leer' } },
+      'letter-ready': { category: 'status', replies: ['Please mail me a paper copy', 'Please call me about it'], title: { en: 'A letter is ready to read', es: 'Hay una carta lista para leer' } },
       'payment-date': { category: 'action_required', receipt: true, title: { en: 'A date is coming up', es: 'Se acerca una fecha' } },
+      'documents-needed': { category: 'action_required', receipt: true, documents: true, replies: ['I will send it this week', 'Please mail me the form'], title: { en: 'The IRS needs something from you', es: 'El IRS necesita algo de usted' } },
+      'documents-received': { category: 'status', title: { en: 'An update on what you sent', es: 'Una novedad sobre lo que envió' } },
     },
   },
   {
@@ -23,7 +25,7 @@ export const AGENCIES = [
     name: 'Utah DWS',
     domains: ['jobs.utah.gov', 'medicaid.utah.gov'],
     templates: {
-      'review-due': { category: 'action_required', receipt: true, title: { en: 'A review is due soon', es: 'Pronto vence una revisión' } },
+      'review-due': { category: 'action_required', receipt: true, replies: ['I will finish it this week', 'Please mail me the form', 'Please call me about it'], title: { en: 'A review is due soon', es: 'Pronto vence una revisión' } },
       'decision-ready': { category: 'status', title: { en: 'A decision is ready to read', es: 'Hay una decisión lista para leer' } },
     },
   },

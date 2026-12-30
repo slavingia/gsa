@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Notification } from '../components/banner';
 import { feel, timeline } from '../feel';
-import { alertsNow, announce, dismissReturnAlert, dismissReviewAlert, RETURN_NOTICE, receiveNotice, seeNotice, useReview, useWallet } from '../store';
+import { alertsNow, announce, dismissReturnAlert, dismissReviewAlert, noticesNow, RETURN_NOTICE, receiveNotice, seeNotice, useReview, useWallet } from '../store';
 import { collect, connect, onPush, useLink } from './device';
 import { agency, kind, MARKS } from './directory';
 import { ARRIVING, interrupts, type Notice } from './model';
@@ -104,7 +104,18 @@ export function Arrivals() {
     };
     look();
     const timer = setInterval(look, 2500);
-    const stop = onPush(look);
+    // A tap on the lock screen names a notice that may not be fetched yet: fetch, then open it.
+    const stop = onPush(look, async (id) => {
+      for (let i = 0; i < 8; i++) {
+        const notice = noticesNow().find((n) => n.id === id);
+        if (notice) return openNotice(notice);
+        if (!busy) {
+          busy = true;
+          arrive(await collect());
+          busy = false;
+        } else await new Promise((r) => setTimeout(r, 500));
+      }
+    });
     return () => {
       clearInterval(timer);
       stop();
