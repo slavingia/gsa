@@ -25,6 +25,7 @@ export default function Person() {
   const { address: { current: home, pending }, proof } = useWallet();
   const { oldName, idAddress, idSource = 'On your driver’s license', nameSource = 'Social Security' } = person.identity;
   const byState = person.id === 'jordan' && (proof === 'utah' || proof === 'preset');
+  const byLicense = person.walletId === 'license' && (proof === 'license' || proof === 'preset');
   const byTreasury = proof === 'treasury';
   const short = useShort();
   const offer = useRecordRequests().find((entry) => entry.from === 'verified');
@@ -76,12 +77,13 @@ export default function Person() {
         ) : null}
         <Row minHeight={58} title={idAddress} sub={idSource} right={<Status color={C.ink2}>{person.itin ? 'On file' : 'On ID'}</Status>} />
       </Sheet>
-      {byState || byTreasury ? (
+      {byState || byLicense || byTreasury ? (
         <>
           <Heading mt={14}>How you verified</Heading>
           <Sheet>
             {byTreasury
               ? <Row first minHeight={58} title="Trump Accounts ID check" sub="Signed by Treasury · no second ID check" right={<Status>Verified</Status>} />
+              : byLicense ? <Row first minHeight={58} title={`${person.license.state} mobile license`} sub="The DMV’s signature checked · no selfie" right={<Status>Verified</Status>} />
               : <Row first minHeight={58} title="Utah digital identity" sub="Utah’s signature checked · no selfie" right={<Status>Verified</Status>} />}
           </Sheet>
         </>

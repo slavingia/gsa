@@ -72,6 +72,23 @@ Checked December 30, 2026, by fetching each page, for the coverage table in the 
 - [Login.gov’s buttons](https://developers.login.gov/user-experience/sign-in-sign-out/) recommend “Sign in” or “Sign in with Login.gov” for existing users. The owner chose “Continue with Login.gov” for this concept. The [agency logo guide](https://developers.login.gov/user-experience/agency-logo/) places the partner to the right. The [public site](https://www.login.gov/) uses Public Sans. The choice, consent and return screens are our design. An authenticated device, a validated contact and a prior IRS account link are assumptions. Signing out of one site in this model leaves the device signed in to Login.gov.
 - [Google’s unfamiliar activity guide](https://support.google.com/accounts/answer/7305876?hl=en) informed the questions and the invitation to review other activity. The confirmation arrives *after* access in this design. It is a local banner. No notification service, device detection, location lookup, shared cookie or real IRS session is involved. The account state changes immediately in memory and resets on reload. A real service would need a trusted session, risk assessment, recovery and a way for the agency to revoke access promptly.
 
+## A California license in the wallet
+
+Checked December 30, 2026. Maya’s license is a sample. The path is the one a website uses to ask a phone’s wallet for a mobile license, and the sample wallet answers it.
+
+- **Where a California license is held.** The DMV’s [questions and answers](https://www.dmv.ca.gov/portal/ca-dmv-wallet/mdl-faqs/) name the CA DMV Wallet app, Apple Wallet, Google Wallet and Samsung Wallet (a stored copy from November 21, 2026 was read). TSA’s list, used for the wallet counts above, does not show Samsung for California, so those counts were left alone.
+- **How many can hold one.** The DMV’s [wallet page](https://www.dmv.ca.gov/portal/ca-dmv-wallet/) calls it a pilot limited to 60% of the state’s licensed drivers. No enrollment figure was found on a page that could be read, so none is used.
+- **It does not replace the card.** The same questions and answers say to carry the physical license.
+- **What the state learns.** They say neither California nor Apple can see when or where an ID in Apple Wallet is presented. That a check of the signature needs no call to the DMV is how ISO/IEC 18013-5 works: the reader holds the state’s root certificate. “California isn’t told where or when you use this” rests on both.
+- **The root certificate.** The DMV links its ISO 18013-5 root from [its page for technology developers](https://www.dmv.ca.gov/portal/ca-dmv-wallet/mdl-for-technology-developers/), with a separate root for test credentials. `expo/src/mdoc/iaca.ts` records the production root’s address and fingerprint as read on December 14, 2026. It was not downloaded again for this change.
+- **Reading one for real.** [OpenCred](https://github.com/stateofca/opencred), the state’s open-source verifier, checks `mso_mdoc` licenses against configured root certificates, which is the check made here.
+
+### What is invented or assumed
+
+- Maya, the address, the license number and the signing keys. The license face is our own drawing: gold hills and the state’s name. The DMV’s design, bear and seal are not copied.
+- That the DMV’s mobile license would be enough evidence for Login with America. The California DMV, GSA and Login.gov have not reviewed or agreed to this.
+- No real California license has been read by this app. Apple Wallet and Google Wallet answer only requests signed with a certificate they issued, and this project has none.
+
 ## At the airport
 
 - [TSA’s Digital ID overview](https://www.tsa.gov/digital-id) and [participating states and eligible wallets](https://www.tsa.gov/digital-id/participating-states) distinguish acceptance at select checkpoints from issuance. The list includes Utah’s GET app through December 31, 2026 and notes a May 4, 2027 end date for West Virginia. The [REAL ID waiver list](https://www.tsa.gov/realid/realid-mobile-drivers-license-mdls) answers a different question. Carry acceptable physical ID. TSA would need to accept a Login.gov attestation. The three fields, one-minute lifetime and no-retention reader are choices for the proposed demonstration, not a TSA data policy. QR and tap both run locally, with no scanning or NFC.

@@ -281,6 +281,20 @@
    "title": "A passport ID in the wallet"
   },
   {
+   "id": "california",
+   "app": "america",
+   "person": "maya",
+   "verified": false,
+   "title": "A California license in the wallet"
+  },
+  {
+   "id": "california-verified",
+   "app": "america",
+   "person": "maya",
+   "verified": true,
+   "title": "Verified with a California license"
+  },
+  {
    "id": "ready",
    "app": "america",
    "person": "rosa",
