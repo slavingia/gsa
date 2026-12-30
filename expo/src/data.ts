@@ -148,19 +148,6 @@ export const INCOME_CHANGES: Record<IncomeChange, { title: string; said: string;
   lost: { title: 'I lost my job', said: 'You lost your job', ask: 'The date your job ended' },
 };
 
-export type Bank = { name: string };
-
-const chase: Bank = { name: 'Chase' };
-const wellsFargo: Bank = { name: 'Wells Fargo' };
-const larkspur: Bank = { name: 'Larkspur Row Bank' };
-
-/** An account a sample person's returns have named before. A return that names another one stands out. */
-export type BankAccount = {
-  bank: Bank;
-  kind: 'Checking' | 'Savings';
-  mask: `•••• ${string}`;
-};
-
 export const displayDate = (iso: string) => [iso.slice(5, 7), iso.slice(8, 10), iso.slice(0, 4)].join('/');
 
 /** A tax return the IRS has received in someone’s name and is holding until they say whether they sent it. */
@@ -169,7 +156,7 @@ export type FiledReturn = {
   /** The spouse named on a joint return, who has already said yes on their own phone. */
   jointly?: string;
   refund: `$${string}`;
-  /** Where the refund is headed: a bank, or a kind of card. */
+  /** The bank the return names for its refund. The wallet holds no bank account, so it has nothing to check this against. */
   to: string;
   kind: string;
   mask: `•••• ${string}`;
@@ -194,8 +181,8 @@ export type Persona = {
   born: string;
   /** Cards tucked in the pocket, back to front. */
   cards: CardId[];
-  /** The refund the IRS shows in its own app, and the accounts this person's returns have named. The IRS pays it. Nothing here claims it. */
-  refund: { amount: `$${string}`; accounts: BankAccount[] };
+  /** The refund the IRS shows in its own app. The IRS pays it. Nothing here claims it, and the wallet holds no bank account. */
+  refund: { amount: `$${string}` };
   /** Two returns that could arrive in this person’s name, and the case a stopped one opens. */
   returns?: { mine: FiledReturn; stolen: FiledReturn; caseNumber: `•••• ${string}` };
   /** Children already on the Family card, and the sample child that "Add a child" adds. */
@@ -262,17 +249,10 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     about: 'Parent, veteran, IRS employee',
     born: displayDate(sample.fields.birth_date),
     cards: ['family', 'employee', 'veteran', 'license', 'passport'],
-    refund: {
-      amount: '$1,284',
-      accounts: [
-        { bank: chase, kind: 'Checking', mask: '•••• 0148' },
-        { bank: wellsFargo, kind: 'Savings', mask: '•••• 0726' },
-        { bank: larkspur, kind: 'Checking', mask: '•••• 0392' },
-      ],
-    },
+    refund: { amount: '$1,284' },
     returns: {
       mine: { through: 'Tax preparer app', jointly: `${wed.fields.spouse_given_name} ${wed.fields.spouse_family_name}`, refund: '$1,406', to: 'Chase', kind: 'Checking', mask: '•••• 0148' },
-      stolen: { through: 'Quillfen Tax Online', refund: '$9,870', to: 'a new account', kind: 'Prepaid card', mask: '•••• 5531' },
+      stolen: { through: 'Quillfen Tax Online', refund: '$9,870', to: 'Larkspur Row Bank', kind: 'Prepaid card', mask: '•••• 5531' },
       caseNumber: '•••• 2291',
     },
     children: [
@@ -335,14 +315,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     about: 'Army sergeant who flies with a CAC',
     born: '09/03/1996',
     cards: ['cac', 'license', 'passport'],
-    refund: {
-      amount: '$640',
-      accounts: [
-        { bank: wellsFargo, kind: 'Checking', mask: '•••• 0613' },
-        { bank: chase, kind: 'Savings', mask: '•••• 0284' },
-        { bank: larkspur, kind: 'Savings', mask: '•••• 0951' },
-      ],
-    },
+    refund: { amount: '$640' },
     children: [],
     nextChild: { name: 'Avery Morgan', first: 'Avery', age: 3, born: '07/21/2023' },
     asks: [
@@ -382,7 +355,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     about: 'Has an ITIN and no Social Security number',
     born: '02/17/1991',
     cards: ['itin'],
-    refund: { amount: '$0', accounts: [] },
+    refund: { amount: '$0' },
     children: [],
     nextChild: { name: 'Luca Lima', first: 'Luca', age: 2, born: '06/04/2024' },
     asks: [],
@@ -417,7 +390,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     about: 'Retired, on a fixed income, raising a grandson',
     born: '08/11/1959',
     cards: [],
-    refund: { amount: '$212', accounts: [{ bank: larkspur, kind: 'Checking', mask: '•••• 0577' }, { bank: chase, kind: 'Savings', mask: '•••• 0340' }] },
+    refund: { amount: '$212' },
     children: [],
     nextChild: { name: 'Mateo Delgado', first: 'Mateo', age: 8, born: '10/02/2018' },
     asks: [],

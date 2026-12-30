@@ -46,7 +46,7 @@ export function openApp(to: App, path = '', params: Record<string, string> = {})
 }
 
 /**
- * Tells another app something without opening it: a sign-out, a deposit. The browser’s phone delivers it. A real
+ * Tells another app something without opening it: a sign-out, a letter. The browser’s phone delivers it. A real
  * app would hear it from its own service, so a native build sends nothing.
  */
 export function tellApp(to: App, path: string, params: Record<string, string> = {}) {

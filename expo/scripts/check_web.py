@@ -6255,7 +6255,7 @@ def return_filed(w: Wallet):
         return [w.visible(page.get_by_text(text, exact=True)).count() for text in ("You said you filed it", "You said it wasn’t you")]
 
     for height in (844, 664):
-        for start, line in (("return", "Everything here matches your wallet."), ("return-stolen", "Three things here don’t match your wallet.")):
+        for start, line in (("return", "Nothing here disagrees with your wallet."), ("return-stolen", "Two things here don’t match your wallet.")):
             question(start, height)
             w.in_view(line)
             for name in ("Yes, I filed this", "No, this wasn’t me"):
@@ -6297,11 +6297,11 @@ def return_filed(w: Wallet):
 
     # A return that doesn’t match: one habitual tap, or a double tap, confirms nothing.
     question("return-stolen")
-    for text in ("Quillfen Tax Online", "Not an app you’ve shared anything with", "$9,870 to a new account", "Prepaid card •••• 5531", "Not one of the accounts in your wallet", "Your marriage record names Alex Rivera"):
+    for text in ("Quillfen Tax Online", "Not an app you’ve shared anything with", "$9,870 to Larkspur Row Bank", "Prepaid card •••• 5531", "Your marriage record names Alex Rivera"):
         w.see(text)
     button("Yes, I filed this").dblclick()
     page.wait_for_timeout(500)
-    w.in_view("Three things don’t match. Tap again if it’s yours.", one_line=True)
+    w.in_view("Two things don’t match. Tap again if it’s yours.", one_line=True)
     w.expect("a double tap confirms nothing", w.visible(page.get_by_text("Return confirmed")).count(), 0)
     w.step("a second tap is asked for", 800)
     w.tap("No, this wasn’t me", wait=600)
@@ -6311,7 +6311,7 @@ def return_filed(w: Wallet):
     w.tap_label("Back", 600)
     w.expect("leaving disarms the yes", button("Yes, I filed this").count(), 1)
     w.tap("Yes, I filed this", wait=900)
-    w.tap("Yes, pay $9,870 to •••• 5531", wait=600)
+    w.tap("Yes, this return is mine", wait=600)
     w.see("Return confirmed")
     w.tap("This wasn’t me after all", wait=600)
     w.tap("Stop this return", wait=800)
@@ -6368,7 +6368,7 @@ def return_filed(w: Wallet):
         page.keyboard.down("Enter")
         page.wait_for_timeout(900)
     page.keyboard.up("Enter")
-    w.see("Three things don’t match.")
+    w.see("Two things don’t match.")
     w.expect("a held key confirms nothing", w.visible(page.get_by_text("Return confirmed")).count(), 0)
     page.wait_for_timeout(900)
     page.keyboard.press("Enter")
@@ -6378,7 +6378,7 @@ def return_filed(w: Wallet):
     question("return-stolen")
     button("Yes, I filed this").evaluate("el => el.click()")
     page.wait_for_timeout(900)
-    button("Yes, pay $9,870 to •••• 5531").evaluate("el => el.click()")
+    button("Yes, this return is mine").evaluate("el => el.click()")
     w.see("Return confirmed")
 
     # Ending the preparer’s access doesn’t rewrite what it had.

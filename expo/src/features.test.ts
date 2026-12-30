@@ -14,7 +14,10 @@ test('a link names the features it wants, and nothing else', () => {
   assert.deepEqual(featuresIn(''), []);
   assert.deepEqual(featuresIn('sealedFacts, yourProofs'), ['yourProofs', 'sealedFacts']);
   assert.deepEqual(featuresIn('wallet,constructor,passkey'), []);
-  assert.deepEqual(featuresIn('all'), [...FEATURES]);
+  assert.deepEqual(featuresIn('all'), FEATURES.filter((feature) => !SHELVED.includes(feature)));
+  assert.ok(!featuresIn('all').includes('accountClaim'), 'all leaves a shelved feature out');
+  assert.deepEqual(featuresIn('accountClaim'), ['accountClaim']);
+  assert.deepEqual(featuresIn('all,accountClaim'), [...FEATURES]);
 });
 
 test('every feature has a start that shows it unless it is shelved, and the starts that came before use none', () => {

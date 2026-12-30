@@ -24,7 +24,6 @@ export const ABOUT: Record<Flag, string> = {
   deviceKey: 'A sign-in key that cannot leave this phone',
   wallet: 'The pocket, its tabs and the cards in it',
   credentials: 'Licenses, passes, federal IDs and the phone’s own wallet',
-  payments: 'Payments from agencies and payee accounts',
   records: 'Agency records, comparisons and exports',
   sharing: 'Requests from agencies and apps, delegates and Activity',
   family: 'Children, marriage and their cards',

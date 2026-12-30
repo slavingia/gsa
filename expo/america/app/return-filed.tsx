@@ -2,6 +2,8 @@
 // charge. The details stay sealed until the face check, a yes to a return that doesn't match the wallet takes a second
 // tap, and a no goes through return-stop.tsx. Once answered, the same address shows what happened. Neither yes says
 // “pay” or names an amount: the IRS pays what a return is owed, and the facts above the button say what doesn't match.
+// The wallet checks who sent the return and who it was filed with. It holds no bank account, so the account is shown
+// as the return's own word and is never called a match.
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -18,8 +20,8 @@ import { closeFlow } from '../../src/navigation';
 import { confirmReturn, RETURN_NOTICE, sealReturn, usePersona, useReturn, type ArrivedReturn } from '../../src/store';
 import { C, type } from '../../src/theme';
 
-const COUNT = ['Everything here matches', 'One thing here doesn’t match', 'Two things here don’t match', 'Three things here don’t match'];
-const AGAIN = ['', 'One thing doesn’t match.', 'Two things don’t match.', 'Three things don’t match.'];
+const COUNT = ['Nothing here disagrees with', 'One thing here doesn’t match', 'Two things here don’t match'];
+const AGAIN = ['', 'One thing doesn’t match.', 'Two things don’t match.'];
 /** A double tap is one habit, so the second tap only counts after this long with no other, time to read what changed. */
 const READ_MS = 700;
 
@@ -57,7 +59,7 @@ function Question({ filed, differs, ended, spouse }: ArrivedReturn) {
   // A held key presses again and again without a release. The press that armed the button can’t also confirm.
   const down = useRef(false);
   const spent = useRef(false);
-  const count = [differs.through, differs.account, differs.status].filter(Boolean).length;
+  const count = [differs.through, differs.status].filter(Boolean).length;
   useFocusEffect(useCallback(() => () => setArmed(false), []));
   const yes = () => {
     if (!count) return confirmReturn();
@@ -95,8 +97,7 @@ function Question({ filed, differs, ended, spouse }: ArrivedReturn) {
           label="Refund"
           value={`${filed.refund} to ${filed.to}`}
           detail={`${filed.kind} ${filed.mask}`}
-          flag={differs.account ? 'Not one of the accounts in your wallet' : undefined}
-          source={differs.account ? 'From the return' : 'One of the accounts in your wallet'}
+          source="From the return"
         />
         <Fact
           label="Filing status"

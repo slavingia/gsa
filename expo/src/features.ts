@@ -8,14 +8,18 @@ export const FEATURES = ['federalCards', 'verifySomeone', 'yourProofs', 'sealedF
 export type Feature = (typeof FEATURES)[number];
 
 /**
- * Features that are off on purpose and that no start turns on. Only a link shows one: ?flags=accountClaim. Claiming a
- * child's account from the wallet is here because America claims nothing by default (Sahil, 2026-12-29: “Remove all
- * those Pays and Claims too. Simplifies MVP. can flag off”).
+ * Features that are off on purpose and that no start turns on. Only a link that names one shows it:
+ * ?flags=accountClaim. “all” leaves them out. Claiming a child's account from the wallet is here because America
+ * claims nothing by default (Sahil, 2026-12-29: “Remove all those Pays and Claims too. Simplifies MVP. can flag off”).
  */
 export const SHELVED: readonly Feature[] = ['accountClaim'];
 
-/** The features a link names. A name that is not a feature is ignored, so an old link still opens the wallet. */
+/**
+ * The features a link names. “all” is every idea that has a start: a shelved one has to be named itself. A name that
+ * is not a feature is ignored, so an old link still opens the wallet.
+ */
 export function featuresIn(text: string | null | undefined): Feature[] {
   const names = (text ?? '').split(',').map((name) => name.trim());
-  return names.includes('all') ? [...FEATURES] : FEATURES.filter((feature) => names.includes(feature));
+  const all = names.includes('all');
+  return FEATURES.filter((feature) => names.includes(feature) || (all && !SHELVED.includes(feature)));
 }
