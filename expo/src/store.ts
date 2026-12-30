@@ -230,11 +230,20 @@ const signedInTo = (id: PersonaId): LogEntry[] => SIGN_INS[id].map(([title, on],
 /** The share that let a preparer file. It is there from the start when the return that arrives is the person’s own. */
 const PREPARER: LogEntry = { id: 'request-tax', request: 'tax', icon: 'calc', title: 'Tax preparer app', what: 'AGI, dependents', meta: 'IRS · ends Apr 15, 2027', status: 'Active' };
 
+/**
+ * America claims nothing by default (Sahil, 2026-12-29: “Remove all those Pays and Claims too. Simplifies MVP. can flag
+ * off”). A child’s account that is still to be claimed is in the wallet only with `accountClaim` on. With it off the
+ * child is in Family with no account, until Treasury’s own app adds one (finishVerification).
+ */
+const offered = (children: Child[], features: Feature[]) =>
+  features.includes('accountClaim') || on('accountClaim') ? children : children.map(({ trump, ...child }) => (trump === 'claim' ? child : { ...child, trump }));
+
 function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'preset'): State {
   const kept = keep && keep.personaId === personaId ? keep.scenario : null;
   const filed = proof === 'preset' && chosen.person === personaId && PERSONAS[personaId].returns ? chosen.filed : undefined;
+  const features: Feature[] = [...new Set([...linked, ...(chosen.features ?? []), ...(arrivedNeed ? ['yourProofs' as const] : [])])];
   return {
-    features: [...new Set([...linked, ...(chosen.features ?? []), ...(arrivedNeed ? ['yourProofs' as const] : [])])],
+    features,
     surface: proof ? 'wallet' : opener(kept),
     sender: null,
     asking: null,
@@ -251,7 +260,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     federal: proof && !chosen.without && PERSONAS[personaId].cards.some((id) => id === 'employee' || id === 'cac')
       ? { level: 2, on: 'December 10', withdrawn: chosen.card === 'revoked' }
       : null,
-    children: proof ? PERSONAS[personaId].children : [],
+    children: proof ? offered(PERSONAS[personaId].children, features) : [],
     childNew: false,
     fresh: null,
     showing: null,
@@ -605,13 +614,15 @@ export function finishVerification(proof: Proof) {
   if (proof === 'treasury' && sender !== 'accounts') return;
   const wallet = fresh(state.personaId, state, proof);
   // Someone who came from the Trump Accounts app was adding an account there, so it comes with them however they verified.
-  const child = sender === 'accounts' ? wallet.children.find((c) => c.trump === 'claim') : undefined;
+  // That account was claimed in Treasury’s app, so it is here whether or not claiming from the wallet is turned on.
+  const pushed = sender === 'accounts' ? PERSONAS[state.personaId].children : null;
+  const child = pushed?.find((c) => c.trump === 'claim');
   const account: LogEntry[] = child ? [{
     id: 'pushed', request: 'claim', icon: 'bank', title: 'Trump Accounts', status: 'Shared',
     what: `${child.first}’s account, claimed there and added here`, meta: 'Treasury to America · today',
   }] : [];
   set({
-    ...wallet, sender, asking, desk,
+    ...wallet, ...(child && pushed ? { children: pushed } : {}), sender, asking, desk,
     // A passport shown for a Medicaid application says nothing about a taxpayer ID, so that card is not added with it.
     ...(sender === 'medicaid' && proof === 'passport' ? { order: wallet.order.filter((id) => id !== 'itin') } : {}),
     log: [...account, {
@@ -1251,8 +1262,10 @@ export function useCopies(card: Copyable): PhoneWallet[] {
 
 /** The requests still waiting for an answer. */
 export function useAsks(): Ask[] {
-  const { log, personaId } = useWallet();
-  return PERSONAS[personaId].asks.filter((ask) => !log.some((e) => e.request === ask.id));
+  const { log, personaId, features } = useWallet();
+  // Treasury’s question about a child’s account is part of claiming one from the wallet, which is off unless turned on.
+  const claiming = features.includes('accountClaim') || on('accountClaim');
+  return PERSONAS[personaId].asks.filter((ask) => (ask.id !== 'claim' || claiming) && !log.some((e) => e.request === ask.id));
 }
 
 /** Puts a code on screen. Showing one to someone is logged like any other share. */

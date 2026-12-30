@@ -9,8 +9,8 @@ import { AmericaMark, flagRoom } from './mark';
  * every agency's page, the way a phone maker's sign-in button does: the words, then America's mark, the flag before
  * the name. The words are in the phone's font and the name is in the serif, whatever typeface the page around it uses.
  *
- * It takes other words before the mark for the other things an app sends a person to America to do: Add to, Claim
- * with, Verify with, Pay with (Sahil, 2026-12-29: it “should always use 🇺🇸 and serif America and just “Add to
+ * It takes other words before the mark for the other things an app sends a person to America to do: Add to and
+ * Verify with (Sahil, 2026-12-29: it “should always use 🇺🇸 and serif America and just “Add to
  * America””). While `busy` it keeps its words and its place, shows that work is under way, and is not pressed again.
  */
 export function LoginWithAmerica({ onPress, verb = 'Login with', busy }: { onPress: () => void; verb?: string; busy?: boolean }) {
