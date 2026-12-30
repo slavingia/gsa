@@ -641,7 +641,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           const refuse = (error) => sendJson(422, { verified: false, error });
           const gate = { available: appGate.available !== false, ...(appGate.minimumVersion ? { minimum_version: appGate.minimumVersion } : {}) };
           if (!gate.available) return sendJson(503, { error: 'unavailable' });
-          if (gate.minimum_version && olderThan(String(request.headers['x-login-app-version'] ?? ''), gate.minimum_version)) return sendJson(426, { error: 'upgrade_required', minimum_version: gate.minimum_version, ...(appGate.storeUrl ? { store_url: appGate.storeUrl } : {}) });
+          if (gate.minimum_version && olderThan(String(request.headers['x-login-app-version'] ?? ''), gate.minimum_version)) return sendJson(426, { error: 'upgrade_required', minimum_version: gate.minimum_version, ...(appGate.storeUrl ? { store_url: appGate.storeUrl } : {}), ...(appGate.storeUrl || appGate.playStoreUrl ? { store_urls: { ...(appGate.storeUrl ? { ios: appGate.storeUrl } : {}), ...(appGate.playStoreUrl ? { android: appGate.playStoreUrl } : {}) } } : {}) });
           if (capture.holder && capture.holder !== session) return sendJson(409, { error: 'claimed' });
           capture.holder = session;
           if (method === 'GET') {

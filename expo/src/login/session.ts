@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
 import { masterListAnchors } from '../chip/trust';
 import { attested } from './attested';
@@ -28,7 +29,7 @@ let carry: Transport | null = null;
 function build(): Handoff | null {
   if (!SERVER) return null;
   try {
-    const options = { version: APP_VERSION, language: asked(), used: new Set<string>() };
+    const options = { version: APP_VERSION, language: asked(), platform: Platform.OS === 'android' ? ('android' as const) : ('ios' as const), used: new Set<string>() };
     if (TRIAL) return handoff(SERVER, trialTransport(masterListAnchors), options);
     const { origin, protocol } = new URL(SERVER);
     if (protocol !== 'https:' && !(process.env.EXPO_PUBLIC_LOGIN_ALLOW_LOCAL === '1' && LOCAL.test(origin))) return null;

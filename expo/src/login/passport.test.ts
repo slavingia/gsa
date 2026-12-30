@@ -108,6 +108,13 @@ test('the app names its version and language, and reads the gate on any answer',
   const gone = handoff('https://idp.example', async (request) => json(request, 503, { error: 'unavailable' }), { version: '1.0.0', pause: async () => {} });
   const lured = handoff('https://idp.example', async (request) => json(request, 426, { error: 'upgrade_required', store_url: 'https://apps.apple.com.evil.example/x' }), { version: '1.0.0' });
   await assert.rejects(lured.chip(UUID), (error: ServerError) => error.code === 'update' && error.link === undefined);
+  const stores = { error: 'upgrade_required', store_url: 'https://apps.apple.com/app/x', store_urls: { ios: 'https://apps.apple.com/app/x', android: 'https://play.google.com/store/apps/details?id=x' } };
+  const onAndroid = handoff('https://idp.example', async (request) => json(request, 426, stores), { version: '1.0.0', platform: 'android' });
+  await assert.rejects(onAndroid.chip(UUID), (error: ServerError) => error.link === 'https://play.google.com/store/apps/details?id=x');
+  const onIphone = handoff('https://idp.example', async (request) => json(request, 426, stores), { version: '1.0.0', platform: 'ios' });
+  await assert.rejects(onIphone.chip(UUID), (error: ServerError) => error.link === 'https://apps.apple.com/app/x');
+  const onlyApple = handoff('https://idp.example', async (request) => json(request, 426, { error: 'upgrade_required', store_url: 'https://apps.apple.com/app/x' }), { version: '1.0.0', platform: 'android' });
+  await assert.rejects(onlyApple.chip(UUID), (error: ServerError) => error.code === 'update' && error.link === undefined);
   await assert.rejects(gone.chip(UUID), (error: ServerError) => error.code === 'unavailable');
   const told = handoff('https://idp.example', async (request) => json(request, 422, { verified: false, error: 'nonce', app: { available: false } }), { version: '1.0.0' });
   await assert.rejects(told.submit(UUID, EMPTY_EVIDENCE), (error: ServerError) => error.code === 'unavailable');

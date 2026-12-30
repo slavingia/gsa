@@ -40,24 +40,27 @@ export function older(version: string, minimum: string): boolean {
   return false;
 }
 
-type Gate = { error?: unknown; store_url?: unknown; app?: { available?: unknown; minimum_version?: unknown } };
+type Platform = 'ios' | 'android';
+type Gate = { error?: unknown; store_url?: unknown; store_urls?: Partial<Record<Platform, unknown>>; app?: { available?: unknown; minimum_version?: unknown } };
 
-const STORES = /^https:\/\/(apps\.apple\.com|play\.google\.com)\//;
+// Each platform's own store only: an Android app is never sent to the App Store.
+const STORES: Record<Platform, RegExp> = { ios: /^https:\/\/apps\.apple\.com\//, android: /^https:\/\/play\.google\.com\// };
 
-function outdated(body: Gate | null): ServerError {
+function outdated(body: Gate | null, platform: Platform): ServerError {
   const error = ended(426);
-  if (typeof body?.store_url === 'string' && STORES.test(body.store_url)) error.link = body.store_url;
+  const link = [body?.store_urls?.[platform], body?.store_url].find((url): url is string => typeof url === 'string' && STORES[platform].test(url));
+  if (link) error.link = link;
   return error;
 }
 
-function gate(status: number, body: Gate | null, version: string) {
-  if (status === 426) throw outdated(body);
+function gate(status: number, body: Gate | null, version: string, platform: Platform) {
+  if (status === 426) throw outdated(body, platform);
   const app = body?.app;
   if (app?.available === false || (status === 503 && body?.error === 'unavailable')) throw new ServerError('unavailable', W.ended.unavailable);
-  if (typeof app?.minimum_version === 'string' && older(version, app.minimum_version)) throw outdated(body);
+  if (typeof app?.minimum_version === 'string' && older(version, app.minimum_version)) throw outdated(body, platform);
 }
 
-type Options = { version?: string; language?: string; pause?: (ms: number) => Promise<void>; used?: Set<string> };
+type Options = { version?: string; language?: string; platform?: Platform; pause?: (ms: number) => Promise<void>; used?: Set<string> };
 
 const WAITS = [400, 1200];
 const AGAIN = [502, 503, 504];
@@ -138,6 +141,7 @@ type WalletAsked = { nonce?: string; digital_id?: { apple_identity_document?: bo
 export function handoff(base: string, transport: Transport, options: Options = {}) {
   const origin = new URL(base).origin;
   const version = options.version ?? '0';
+  const platform = options.platform ?? 'ios';
   const pause = options.pause ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
   const headers = { Accept: 'application/json', 'X-Login-App': '1', 'X-Login-App-Version': version, ...(options.language ? { 'Accept-Language': options.language } : {}) };
   const used = options.used ?? new Set<string>();
@@ -150,7 +154,7 @@ export function handoff(base: string, transport: Transport, options: Options = {
       try {
         const answer = await transport({ url, method: 'GET', headers, redirect: 'refuse' });
         sameOrigin(answer);
-        gate(answer.status, read<Gate>(answer.body), version);
+        gate(answer.status, read<Gate>(answer.body), version, platform);
         if (!AGAIN.includes(answer.status) || attempt >= WAITS.length) return answer;
       } catch (error) {
         if (!(error instanceof ServerError) || error.code !== 'network' || attempt >= WAITS.length) throw error;
@@ -169,7 +173,7 @@ export function handoff(base: string, transport: Transport, options: Options = {
     const answer = await transport({ url: `${origin}${path}`, method: 'POST', headers, json: { document_capture_session_uuid: uuid, nonce, ...json }, challenge: nonce, redirect: 'refuse' });
     sameOrigin(answer);
     const body = read<Answer & Gate>(answer.body);
-    gate(answer.status, body, version);
+    gate(answer.status, body, version, platform);
     return outcomeOf(answer.status, body);
   }
   const once = async (uuid: string, sending: Promise<Outcome>) => {
