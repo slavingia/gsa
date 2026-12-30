@@ -41,6 +41,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   if (profile === 'concept') return base;
 
   const { name, routes } = PROFILES.production;
+  // A store build names its own identifiers and server, from EAS environment variables: never the personal placeholder.
+  if (process.env.EAS_BUILD_PROFILE === 'america-production') {
+    const missing = ['EXPO_PUBLIC_LOGIN_SERVER', 'LOGIN_LINK_DOMAIN', 'LOGIN_BUNDLE_ID', 'LOGIN_ANDROID_PACKAGE'].filter((key) => !process.env[key]);
+    if (missing.length) throw new Error(`The america-production build needs ${missing.join(', ')} in its EAS environment.`);
+    if ([process.env.LOGIN_BUNDLE_ID, process.env.LOGIN_ANDROID_PACKAGE].includes(PLACEHOLDER_ID)) throw new Error('The america-production build cannot use the placeholder identifier.');
+    if (['LOGIN_ALLOW_LOCAL', 'EXPO_PUBLIC_LOGIN_ALLOW_LOCAL', 'LOGIN_TRIAL', 'EXPO_PUBLIC_LOGIN_TRIAL', 'LOGIN_FACE_LIVENESS', 'EXPO_PUBLIC_LOGIN_FACE_LIVENESS'].some((key) => process.env[key])) throw new Error('The america-production build cannot be a local, trial or liveness-test build.');
+  }
   const pushed = process.env.LOGIN_PUSH === '1';
   const keep = new Set(['expo-font', 'expo-splash-screen', 'react-native-nfc-manager']);
   const linked = process.env.LOGIN_LINK_DOMAIN;
@@ -48,17 +55,19 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     if (named(plugin) === 'react-native-nfc-manager') {
       return ['react-native-nfc-manager', { nfcPermission: 'Reads the chip in your passport to prove who you are.', selectIdentifiers: ['A0000002471001'], includeNdefEntitlement: false }];
     }
-    if (named(plugin) === 'expo-splash-screen') return ['expo-splash-screen', { backgroundColor: '#1B2A4E', image: './assets/marks/login-white.png', imageWidth: 240, resizeMode: 'contain' }];
+    if (named(plugin) === 'expo-splash-screen') return ['expo-splash-screen', { backgroundColor: '#1B2A4E', image: './assets/marks/america-white.png', imageWidth: 240, resizeMode: 'contain' }];
     return plugin;
   });
-  plugins.push(['expo-local-authentication', { faceIDPermission: 'Login uses Face ID before it shows your account activity.' }]);
+  plugins.push(['expo-local-authentication', { faceIDPermission: 'America uses Face ID before it shows your account activity.' }]);
   plugins.push(['expo-notifications', { enableRemoteNotifications: pushed, enableBackgroundRemoteNotifications: false, defaultChannel: 'security', color: '#1B2A4E' }]);
   return {
     ...base,
     name,
-    slug: 'login',
+    slug: 'america',
     scheme: undefined,
-    description: 'Reads the chip in your passport to prove who you are. A design concept, not an official Login.gov or GSA product.',
+    description: 'Proves who you are with the chip in your passport or the ID in your phone’s wallet. A design concept, not an official Login.gov or GSA product.',
+    // America's icon is the flag, corner to corner (`scripts/make_flag.py`), as the concept's is.
+    icon: './america/assets/icon.png',
     version: process.env.LOGIN_VERSION ?? '1.0.0',
     ios: {
       ...base.ios,
@@ -68,14 +77,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       config: { usesNonExemptEncryption: true },
       infoPlist: {
         CFBundleDisplayName: name,
-        NSIdentityUsageDescription: 'Login asks for the ID in your wallet to prove who you are to Login.gov.',
-        NSCameraUsageDescription: 'Login reads the two lines on your passport’s photo page, and takes one picture of your face to compare with the passport photo. No picture is saved on this phone.',
+        NSIdentityUsageDescription: 'America asks for the ID in your wallet to prove who you are to Login.gov.',
+        NSCameraUsageDescription: 'America reads the two lines on your passport’s photo page, and takes one picture of your face to compare with the passport photo. No picture is saved on this phone.',
       },
       associatedDomains: linked ? [`applinks:${linked}`, `webcredentials:${linked}`] : undefined,
       privacyManifests: PRIVACY,
     },
     android: {
       ...base.android,
+      adaptiveIcon: { backgroundColor: '#FFFFFF', foregroundImage: './america/assets/android-icon-foreground.png' },
       package: process.env.LOGIN_ANDROID_PACKAGE ?? PLACEHOLDER_ID,
       versionCode: Number(process.env.LOGIN_BUILD ?? 1),
       permissions: ['android.permission.NFC', 'android.permission.CAMERA', 'android.permission.POST_NOTIFICATIONS'],

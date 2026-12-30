@@ -2,7 +2,7 @@ import type { Flag, Profile } from './flags';
 
 export const PROFILES: Record<Profile, { name: string; routes: string; about: string }> = {
   concept: { name: 'Login concept', routes: './login/app', about: 'The clickable design concept. Sample people and sample data.' },
-  production: { name: 'Login', routes: './src/login/app', about: 'Read a passport chip for the website, and hand the result back.' },
+  production: { name: 'America', routes: './src/login/app', about: 'Prove who you are with a passport chip or the ID in your phone’s wallet, and sign in with Login.gov’s server.' },
 };
 
 export const ABOUT: Record<Flag, string> = {

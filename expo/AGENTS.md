@@ -25,7 +25,7 @@ Run lint and typecheck before declaring any task done.
 
 ## Navigation & Routing
 
-- Use **Expo Router** for all navigation. There are four apps, America and stand-ins for the IRS’s app, the VA’s app and Utah’s unemployment page: routes live in `america/app/`, `irs/app/`, `va/app/` and `utah/app/`. Every file there is a screen, and `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) in an app’s `components/` or in the shared `src/`. The production Login app’s routes are in `src/login/app/`.
+- Use **Expo Router** for all navigation. There are four apps, America and stand-ins for the IRS’s app, the VA’s app and Utah’s unemployment page: routes live in `america/app/`, `irs/app/`, `va/app/` and `utah/app/`. Every file there is a screen, and `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) in an app’s `components/` or in the shared `src/`. The production America app’s routes are in `src/login/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
