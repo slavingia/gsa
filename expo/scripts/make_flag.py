@@ -70,6 +70,47 @@ def small() -> str:
     )
 
 
+def banner(width: int) -> Image.Image:
+    """The flag as `Flag` in mark.tsx draws it, three wide by two high with its corners eased, drawn `width` wide."""
+    n = width * OVER
+    w, h = n, n * 2 / 3
+    image = Image.new("RGBA", (round(w), round(h)), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle([0, 0, round(w) - 1, round(h) - 1], radius=w * 1.8 / 30, fill=WHITE)
+    stripe = h / 13
+    body = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    paint = ImageDraw.Draw(body)
+    for i in range(0, 13, 2):
+        paint.rectangle([0, round(i * stripe), round(w), round((i + 1) * stripe) - 1], fill=RED)
+    fw, fh = w * 0.4, round(stripe * 7)
+    paint.rectangle([0, 0, round(fw) - 1, fh - 1], fill=BLUE)
+    for row in range(9):
+        for i in range(5 if row % 2 else 6):
+            x = fw / 12 * (2 + 2 * i if row % 2 else 1 + 2 * i)
+            paint.polygon(star(x, fh / 10 * (1 + row), fh * 0.0616), fill=WHITE)
+    mask = Image.new("L", image.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, round(w) - 1, round(h) - 1], radius=w * 1.8 / 30, fill=255)
+    image.paste(body, (0, 0), Image.composite(body, Image.new("RGBA", image.size, (0, 0, 0, 0)), mask))
+    return image
+
+
+def mark_on_dark(size: int = 100) -> Image.Image:
+    """America's mark for a dark ground, as `AmericaMark` lays it out with `light`: the flag 1.45 of `size` wide,
+    0.4 of `size` of room, then “America” in the serif at 1.16 of `size`, white, its letters centred on the flag.
+    The production app's launch image, its web boot mark and its first frame are this picture."""
+    from PIL import ImageFont
+
+    font = ImageFont.truetype(str(EXPO / "assets/fonts/NewsreaderDisplay.ttf"), round(size * 1.16 * OVER))
+    flag_image = banner(round(size * 1.45))
+    left, top, right, bottom = font.getbbox("America")
+    gap = round(size * 0.4 * OVER)
+    height = max(flag_image.height, bottom - top)
+    canvas = Image.new("RGBA", (flag_image.width + gap + right - left, height), (255, 255, 255, 0))
+    canvas.paste(flag_image, (0, (height - flag_image.height) // 2), flag_image)
+    ImageDraw.Draw(canvas).text((flag_image.width + gap - left, (height - (bottom - top)) // 2 - top), "America", font=font, fill=WHITE)
+    return canvas.resize((canvas.width // OVER, canvas.height // OVER), Image.LANCZOS)
+
+
 def main() -> None:
     flag(1024).save(EXPO / "america/assets/icon.png")
     rounded(flag(196), 196 * 0.22).save(EXPO / "america/assets/favicon.png")
@@ -85,6 +126,10 @@ def main() -> None:
     rounded(flag(192), 192 * 0.2).save(EXPO / "assets/marks/america.png")
     # The flag before the name, on the computer's pages.
     (EXPO / "phone/flag.svg").write_text(small())
+    # The production America app's launch mark, on its navy (`MARK` in src/login/marks.tsx is its height over its width).
+    mark = mark_on_dark(144)
+    mark.save(EXPO / "assets/marks/america-white.png")
+    print(f"america-white.png {mark.width}x{mark.height}, MARK = {mark.height}/{mark.width}")
 
 
 if __name__ == "__main__":

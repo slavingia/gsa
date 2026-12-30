@@ -1,4 +1,6 @@
-# Login: the production profile
+# America: the production profile
+
+The production app was called Login until 2026-12-30 and is now America (one app, Login as a feature). Its routes, guards and bundle check did not change. What the store build turns on is in [launch-flags.md](launch-flags.md), and the way to the stores is in [go-live.md](go-live.md). Older paragraphs below still say Login for the app.
 
 One codebase, two apps. The **concept** profile is the clickable wallet prototype this repo has always been, unchanged, still called “Wallet concept”. The **production** profile is a small app called **Login** that proves who a person is to Login.gov, with the ID in their phone’s wallet or the chip in their passport. It has two front doors. Most people arrive from the website, part-way through signing in to something, and the app hands the result back. Someone who finds it in a store and opens it cold can create an account or sign in, and verify their identity, without leaving it.
 
@@ -128,7 +130,7 @@ Sign-in inside the app brings back two problems the hand-off avoids: the reCAPTC
 
 ## The name
 
-In production the app’s name, home-screen label and first screen say **Login**. The concept is still “Wallet concept”. The bundle identifier is unchanged (`com.sahillavingia.walletconcept`), because changing it means new store records and signing, which this work was told to leave alone; a real release would pick its own.
+In production the app’s name, home-screen label and first screen said **Login** until 2026-12-30; they now say **America**, with the flag as the icon and no agency seals. The concept is still “Wallet concept”. The bundle identifier is unchanged (`com.sahillavingia.walletconcept`), because changing it means new store records and signing, which this work was told to leave alone; a real release would pick its own.
 
 What was found about the name, and what was not:
 

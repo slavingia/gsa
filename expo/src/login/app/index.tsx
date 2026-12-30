@@ -15,7 +15,7 @@ import { here, present, ready, switchable, type Acting } from '../device';
 import { serverFailure } from '../failures';
 import { localRoute, localSession } from '../local';
 import { PARAM, reference, WalletError, type Readiness } from '../handoff';
-import { Seals, Wordmark, WORDMARK } from '../marks';
+import { Wordmark, WORDMARK } from '../marks';
 import { arrive, finish, server, type Arrival } from '../session';
 import { Tap } from '../../components/motion';
 import { Alert, Button, Denim, Pick } from '../ui';
@@ -292,9 +292,6 @@ export default function Start() {
               </Tap>
             </Animated.View>
           ) : null}
-          <Animated.View style={[{ marginTop: 10 }, third]}>
-            <Seals />
-          </Animated.View>
         </View>
       </View>
       <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 6, paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 14) + 10 }, last]}>

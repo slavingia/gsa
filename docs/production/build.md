@@ -1,4 +1,6 @@
-# Building Login for a phone
+# Building America for a phone
+
+The production app is called America since 2026-12-30. The store profile is `america-production` in `expo/eas.json`; it refuses to build without `EXPO_PUBLIC_LOGIN_SERVER`, `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID` and `LOGIN_ANDROID_PACKAGE` set in the EAS `production` environment, or with the placeholder identifier. It has not been run.
 
 What has been built: a Release build for the iPhone simulator, unsigned, on 2026-12-15. What has not: any build for a physical phone, any signed build, any Android build. No store account, certificate or profile was touched.
 
@@ -6,7 +8,7 @@ What has been built: a Release build for the iPhone simulator, unsigned, on 2026
 
 | Variable | What it is | Who decides |
 | --- | --- | --- |
-| `APP_PROFILE=production`, `EXPO_PUBLIC_APP_PROFILE=production` | Selects Login. Both, and the same. | Fixed |
+| `APP_PROFILE=production`, `EXPO_PUBLIC_APP_PROFILE=production` | Selects the production app. Both, and the same. | Fixed |
 | `EXPO_PUBLIC_LOGIN_SERVER` | The Login.gov origin, `https://…`. The app talks to nothing else and refuses a non-HTTPS address. | Login.gov engineering |
 | `LOGIN_LINK_DOMAIN` | The domain whose links open the app. Adds `applinks:` and `webcredentials:` associated domains and the Android link filters. The domain has to serve the association files (fork PR #1). | Login.gov engineering |
 | `LOGIN_BUNDLE_ID`, `LOGIN_ANDROID_PACKAGE` | The app’s identifiers. The default, `com.sahillavingia.login.proposal`, is a personal placeholder. **A real release needs GSA’s own.** | GSA’s Apple Account Holder; GSA’s Play account owner |
@@ -56,7 +58,7 @@ Checked in the generated `Info.plist` and entitlements after `expo prebuild`:
 
 Not in the project until Apple grants it: the Verify with Wallet entitlement (`com.apple.developer.in-app-identity-presentment` and its merchant identifiers). `[[GSA’S APPLE ACCOUNT HOLDER REQUESTS IT]]`
 
-The launch image is the Login.gov wordmark on navy, the same mark at the same place as the first frame of the app. The icon is the Login.gov shield from identity-idp’s public-domain `logo.svg`, 1024 by 1024 without alpha. Whether that is the icon GSA wants is GSA’s call.
+The launch image is America’s mark (the flag and the name) in white on navy, the same mark at the same place as the first frame of the app. The icon is the United States flag from `make_flag.py`, 1024 by 1024 without alpha. Whether that is the name and icon GSA wants is GSA’s call.
 
 ## Export compliance
 

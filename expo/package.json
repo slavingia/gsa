@@ -64,6 +64,7 @@
     "start:utah": "npm start -w utah-prototype",
     "export:web": "node scripts/export-prototype.mjs",
     "export:login": "APP_PROFILE=production EXPO_PUBLIC_APP_PROFILE=production expo export --platform web --output-dir dist/login && node scripts/check-login-bundle.mjs dist/login --prune",
+    "export:america": "npm run export:login",
     "check:login": "node scripts/check-login-bundle.mjs",
     "typecheck": "tsc --noEmit",
     "sfx": "python3 scripts/make_sfx.py",

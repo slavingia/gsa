@@ -4,7 +4,7 @@
 
 The seal is assets/marks/irs-seal.png: the eagle, the olive branch and the scales from the IRS's logo, with no
 letters beside them, which is how the IRS's own app shows it. Its size and place on the tile are that icon's too.
-`Mark` in src/components/marks.tsx and `Seals` in src/login/marks.tsx draw the same tile inside the apps.
+`Mark` in src/components/marks.tsx draws the same tile inside the apps.
 Change them together. The source ledger says where the seal and the blue were read.
 """
 from pathlib import Path

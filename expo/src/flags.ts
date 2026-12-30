@@ -123,11 +123,7 @@ export const PRODUCTION_MODULES = [
   'assets/sfx/',
   'assets/tex/',
   'assets/passport/',
-  'assets/marks/ssa.png',
-  'assets/marks/va.png',
-  'assets/marks/irs-seal.png',
-  'assets/marks/state.png',
-  'assets/marks/login-white.png',
+  'assets/marks/america-white.png',
 ];
 
 export const PRODUCTION_LATER = ['src/login/server.ts', 'src/login/later/'];

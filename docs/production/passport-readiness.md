@@ -21,13 +21,13 @@ The build is a *trial* build: it talks to no server. The phone plays the server�
    npx expo run:ios --device --configuration Release
    ```
 
-   Pick your phone when asked. If Xcode asks for a team, open `expo/ios/Login.xcworkspace`, choose your team under Signing & Capabilities, and run the command again. The bundle id is new, so the concept app (`com.sahillavingia.walletconcept`) stays as it is. The team needs NFC Tag Reading; App Attest is optional and the result file records whether it worked.
+   Pick your phone when asked. If Xcode asks for a team, open `expo/ios/America.xcworkspace`, choose your team under Signing & Capabilities, and run the command again. The bundle id is new, so the concept app (`com.sahillavingia.walletconcept`) stays as it is. The team needs NFC Tag Reading; App Attest is optional and the result file records whether it worked.
 
-2. Open **Login** on the phone. The welcome says “For this trial build”. Tap **Scan your passport**. The passport opens to **Scan the photo page**, then asks for the camera (**Turn on camera** the first time).
+2. Open **America** on the phone. The welcome says “For this trial build”. Tap **Scan your passport**. The passport opens to **Scan the photo page**, then asks for the camera (**Turn on camera** the first time).
 3. Frame both bottom lines in the camera view. Look for **Found it** within a few seconds in ordinary room light. If it does not find them in twenty seconds, tap **Type it instead** and note that it failed.
 4. Check for “Trial build. Nothing leaves this phone.” The pages turn to the back of the book. Rest the phone on the back cover and tap **Read the chip**. Keep still through the system sheet. The drawing shows progress on the phone. If it says “No passport found”, it will ask for the photo page next; try that, and note **where on the book the chip actually read** (back cover, photo page, front cover, and which end of the phone). On success the app says **Chip read**, then the passport closes and its chip mark lights.
 5. Do it twice more with deliberate faults, to see the error screens on a real radio: pull the passport away halfway through (expect “The passport moved”), and type a wrong date of birth (expect “The chip did not open”). Each should offer a way to try again.
-6. Send back the result file. It is in the Files app under On My iPhone, Login (`passport-read-result.json`, rewritten after every try), or pull it over the cable:
+6. Send back the result file. It is in the Files app under On My iPhone, America (`passport-read-result.json`, rewritten after every try), or pull it over the cable:
 
    ```
    xcrun devicectl device copy from --device <your phone’s name> \
