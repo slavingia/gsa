@@ -194,6 +194,7 @@ function Routes() {
         <Stack.Screen name="notification" options={{ title: 'Notification' }} />
         <Stack.Screen name="notification-settings" options={{ title: 'Notification settings' }} />
         <Stack.Screen name="notification-report" options={{ title: 'Report a notification', animation: sheet }} />
+        <Stack.Screen name="notification-send" options={{ title: 'Send documents', animation: sheet }} />
         <Stack.Protected guard={personaId === 'jordan'}>
           <Stack.Screen name="marriage" options={{ title: 'Marriage' }} />
           <Stack.Screen name="tow" options={{ title: 'Release request', animation: sheet }} />

@@ -16,6 +16,8 @@ export const AGENCIES = [
       'refund-update': { category: 'status', title: { en: 'An update about your refund', es: 'Una novedad sobre su reembolso' } },
       'letter-ready': { category: 'status', replies: ['Please mail me a paper copy', 'Please call me about it'], title: { en: 'A letter is ready to read', es: 'Hay una carta lista para leer' } },
       'payment-date': { category: 'action_required', receipt: true, title: { en: 'A date is coming up', es: 'Se acerca una fecha' } },
+      'documents-needed': { category: 'action_required', receipt: true, documents: true, replies: ['I will send it this week', 'Please mail me the form'], title: { en: 'The IRS needs something from you', es: 'El IRS necesita algo de usted' } },
+      'documents-received': { category: 'status', title: { en: 'An update on what you sent', es: 'Una novedad sobre lo que envió' } },
     },
   },
   {

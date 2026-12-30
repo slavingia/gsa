@@ -5,6 +5,7 @@ export const CATEGORIES: string[];
 export function b64u(bytes: ArrayBuffer | Uint8Array): string;
 export function unb64u(s: string): Uint8Array;
 export function contextOf(context: Context): string;
+export function statementOf(s: { agency: string; recipient: string; notice: string; statement: string; documents: string[]; signedAt: string }): string;
 export function publicJwk(jwk: Jwk): Jwk;
 export function makeDeviceKey(extractable?: boolean): Promise<{ privateKey: CryptoKey; jwk: Jwk }>;
 export function makeSigningKey(): Promise<{ privateJwk: Jwk; jwk: Jwk }>;

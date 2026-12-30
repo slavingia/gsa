@@ -34,10 +34,13 @@ export function inQuietHours(quiet, at) {
   return start <= end ? now >= start && now < end : now >= start || now < end;
 }
 
-function checkEnvelope(e) {
+/** A notice's words fit in 4 KB. An answer that carries documents may be up to 1.5 MB of ciphertext. */
+export const DOCUMENTS_LIMIT = 2_000_000;
+
+function checkEnvelope(e, max = 6000) {
   const sized = (s, n) => typeof s === 'string' && unb64u(s).length === n;
-  if (!e || e.v !== 1 || !sized(e.epk, 65) || !sized(e.salt, 16) || !sized(e.iv, 12) || !sized(e.sig, 64) || typeof e.ct !== 'string' || e.ct.length < 24 || e.ct.length > 6000) {
-    throw new Refused(400, 'bad_envelope', 'Each envelope needs v, epk, salt, iv, ct and sig as the envelope format describes, with at most 4 KB of ciphertext');
+  if (!e || e.v !== 1 || !sized(e.epk, 65) || !sized(e.salt, 16) || !sized(e.iv, 12) || !sized(e.sig, 64) || typeof e.ct !== 'string' || e.ct.length < 24 || e.ct.length > max) {
+    throw new Refused(400, 'bad_envelope', max > 6000 ? 'An answer with documents needs v, epk, salt, iv, ct and sig, with at most 1.5 MB of ciphertext' : 'Each envelope needs v, epk, salt, iv, ct and sig as the envelope format describes, with at most 4 KB of ciphertext');
   }
   return { v: 1, epk: e.epk, salt: e.salt, iv: e.iv, ct: e.ct, sig: e.sig };
 }
@@ -365,7 +368,8 @@ export class Service {
     if (!device.signKey) throw new Refused(409, 'no_sign_key', 'This phone enrolled without a key to sign replies');
     if (!['sent', 'delivered', 'opened'].includes(notice.state) || this.now() >= notice.expiresAt) throw new Refused(409, 'closed', 'This notice no longer takes replies');
     if (this.replies.filter((r) => r.notification === id).length >= 3) throw new Refused(429, 'reply_quota', 'A notice takes at most three replies');
-    const reply = { id: `rpl_${randomUUID().replaceAll('-', '')}`, notification: id, agency: notice.agency, recipient: notice.recipient, device: device.id, envelope: checkEnvelope(envelope), at: this.now() };
+    const documents = agency.templates[notice.template].documents === true;
+    const reply = { id: `rpl_${randomUUID().replaceAll('-', '')}`, notification: id, agency: notice.agency, recipient: notice.recipient, device: device.id, envelope: checkEnvelope(envelope, documents ? 1_500_000 : 6000), at: this.now() };
     this.replies.push(reply);
     this.record(`device:${device.id}`, 'replied', { notification: id, agency: notice.agency, bytes: reply.envelope.ct.length });
     if (agency.webhook) {

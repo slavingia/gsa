@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import { AGENCIES as SERVICE_AGENCIES } from '../../../notify/directory.mjs';
 import * as service from '../../../notify/envelope.mjs';
+import { checkSigned } from '../../../notify/client.mjs';
 import { AGENCIES, readBody, SCREENS } from './directory';
+import { signAnswer, submission } from './submit';
 import { allowedLink, makeDeviceKey, makeDeviceSigner, makeSigningKey, open, seal } from './envelope';
 import { ARRIVING, defaultAlerts, interrupts, quietNow, seedNotices, when } from './model';
 
@@ -36,6 +38,30 @@ test('a reply the phone seals opens only with the agency’s reply key, checked 
   assert.deepEqual(await service.open({ envelope, context: reply, privateJwk: agency.privateJwk, agencyJwk: phone.jwk }), words);
   await assert.rejects(service.open({ envelope, context: { ...context, device: 'd1' }, privateJwk: agency.privateJwk, agencyJwk: phone.jwk }));
   await assert.rejects(service.open({ envelope, context: reply, privateJwk: agency.privateJwk, agencyJwk: (await makeDeviceSigner()).jwk }));
+});
+
+test('documents and a signature the phone sends pass the agency’s check, and the statement is the same in both copies', async () => {
+  const agency = await service.makeReplyKey();
+  const phone = await makeDeviceSigner();
+  const ask = { documents: [{ id: 'wages', label: 'Wages' }], statement: 'I declare  these are\ntrue copies.' };
+  const docs = [{ want: 'wages', name: 'w2.pdf', type: 'application/pdf', bytes: new Uint8Array(50_000).map((_, i) => i % 251), from: 'A file you chose' }];
+  const signedAt = '2026-06-03T18:05:00.000Z';
+  const where = { agency: 'irs', recipient: 'r1', notice: 'ntf_1' };
+  const signature = signAnswer({ ask, docs, ...where, signedAt, privateKey: phone.privateKey });
+  const body = submission({ ask, docs, signature, signedAt, signer: 'd1' });
+  const reply = { agency: 'irs', recipient: 'r1', reply: 'ntf_1', device: 'd1' };
+  const envelope = await seal({ body, context: reply, deviceJwk: agency.jwk, signingKey: phone.privateKey });
+  const opened = await service.open({ envelope, context: reply, privateJwk: agency.privateJwk, agencyJwk: phone.jwk });
+  const checked = await checkSigned({ body: opened, ...where, signer: phone.jwk });
+  assert.equal(checked.documents.length, 1);
+  await assert.rejects(checkSigned({ body: opened, ...where, recipient: 'r2', signer: phone.jwk }));
+  assert.equal(service.statementOf({ ...where, statement: ask.statement, documents: ['a'], signedAt }), (await import('./envelope')).statementOf({ ...where, statement: ask.statement, documents: ['a'], signedAt }));
+});
+
+test('a notice asks for at most five documents, each with a plain id, and a statement', () => {
+  const ask = readBody({ title: 't', text: 'x', ask: { documents: [{ id: 'Bad id', label: 'x' }, { id: 'ok', label: 'Fine', from: ['ssa', 3] }], statement: 'I declare.' } }).ask;
+  assert.deepEqual(ask?.documents.map((d) => [d.id, d.from]), [['ok', ['ssa']]]);
+  assert.equal(readBody({ title: 't', text: 'x', ask: { documents: [{ id: 'ok', label: 'Fine' }] } }).ask, undefined);
 });
 
 test('every acted notice names a registered template and keeps its link on the sender’s site, and only a refund’s leaves the app', () => {

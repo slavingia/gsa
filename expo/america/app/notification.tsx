@@ -48,7 +48,8 @@ export default function NotificationScreen() {
       failNotice(notice.id);
     }
   };
-  const answers = body && canReply(notice) ? from?.templates[notice.template]?.replies ?? [] : [];
+  const asks = !!(body?.ask && canReply(notice) && from?.templates[notice.template]?.documents);
+  const answers = body && canReply(notice) && !asks ? from?.templates[notice.template]?.replies ?? [] : [];
   const answer = async (words: string) => {
     setSending(words);
     setUnsent(false);
@@ -77,7 +78,8 @@ export default function NotificationScreen() {
       actions={
         locked ? null : (
           <>
-            {action ? <Button primary label={action.label} onPress={act} /> : null}
+            {asks ? <Button primary label={body?.ask?.documents.length === 1 ? 'Send the document' : 'Send the documents'} onPress={() => router.push({ pathname: '/notification-send', params: { id: notice.id } })} /> : null}
+            {action && !asks ? <Button primary label={action.label} onPress={act} /> : null}
             <Button label={notice.reported ? 'You reported this' : 'I wasn’t expecting this'} onPress={() => router.push({ pathname: '/notification-report', params: { id: notice.id } })} />
           </>
         )
@@ -103,6 +105,12 @@ export default function NotificationScreen() {
             </Txt>
           </View>
         )}
+        {asks && body?.ask ? (
+          <View style={{ gap: 6, paddingTop: 12, borderTopWidth: 1, borderColor: C.hair }}>
+            {body.ask.documents.map((d) => <Fact key={d.id} icon="info">{d.label}</Fact>)}
+            <Fact icon="lock">You sign once, with Face ID, for all of them.</Fact>
+          </View>
+        ) : null}
         <View style={{ gap: 7, paddingTop: 12, borderTopWidth: 1, borderColor: C.hair }}>
           {body ? <Fact icon="check">{`Signed by ${name} and checked on this phone.`}</Fact> : <Fact icon="lock">America carried it and could not read it.</Fact>}
           {notice.removed ? <Fact icon="info">{`A link to ${notice.removed} was removed. ${name} can only link to ${from?.domains[0] ?? 'its own site'}.`}</Fact> : null}

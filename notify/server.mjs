@@ -8,13 +8,13 @@ import { fileURLToPath } from 'node:url';
 import { ACCOUNTS, AGENCIES, QUOTAS } from './directory.mjs';
 import { CATEGORIES, makeReplyKey, makeSigningKey } from './envelope.mjs';
 import { apnsFromEnv, sendApns, sendSimulator } from './native.mjs';
-import { Refused, Service } from './service.mjs';
+import { DOCUMENTS_LIMIT, Refused, Service } from './service.mjs';
 import { makeVapid, pushHostAllowed, sendWebPush } from './webpush.mjs';
 
 const LIMIT = 64 * 1024;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ico': 'image/x-icon' };
 const here = fileURLToPath(new URL('.', import.meta.url)).replace(/\/$/, '');
-const STATIC = { '/app/': join(here, '..', 'prototype'), '/sender/': join(here, '..', 'examples', 'agency-sender'), '/notify/': here };
+const STATIC = { '/app/': join(here, '..', 'prototype'), '/sender/': join(here, '..', 'examples', 'agency-sender'), '/caseworker/': join(here, '..', 'examples', 'irs-caseworker'), '/notify/': here };
 const SHARED = ['envelope.mjs', 'client.mjs'];
 
 export async function loadKeys(dir) {
@@ -101,10 +101,11 @@ export function handler({ service, keys, origins = [], demo = false, log = () =>
     if (!route) return reply(404, { error: 'not_found', message: 'No such route' });
     const chunks = [];
     let size = 0;
+    const limit = /\/reply$/.test(url.pathname) ? DOCUMENTS_LIMIT : LIMIT;
     req.on('data', (c) => {
       size += c.length;
-      if (size > LIMIT) {
-        reply(413, { error: 'too_large', message: 'A request is at most 64 KB' });
+      if (size > limit) {
+        reply(413, { error: 'too_large', message: limit > LIMIT ? 'An answer is at most 2 MB' : 'A request is at most 64 KB' });
         req.destroy();
       } else chunks.push(c);
     });

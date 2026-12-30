@@ -70,6 +70,23 @@ signature against the `sign_key` it gets with the recipient's keys, and opens it
 read or change it. The app offers only the template's answers, nothing typed, at most three a notice and only while
 the notice is open. The audit log records that an answer was sent and its size.
 
+**Documents and a signature go back the same way.** A template marked `documents` lets an agency ask, inside the
+sealed words, for up to five documents and for a statement the person signs (`ask` in the body). The app offers each
+document from a record the wallet already holds, where the agency names one, or from a file the person picks, and
+nothing is typed. After Face ID on the phone, the phone's `sign_key` signs one string, `statementOf` in
+`envelope.mjs`: the label `login-notify/signature/1`, the agency, the recipient, the notice, the statement in the
+words the person read, the SHA-256 of each document in order, and the time. The documents and the signature go back
+as one answer, sealed like any other, of up to 1.5 MB of ciphertext (2 MB a request for this route only, 64 KB for
+every other). `checkSigned` in `client.mjs` is the agency's check: every document matches its hash, and the phone's
+enrolled key signed exactly that statement over exactly those hashes for this person and this notice. A changed
+byte, a reworded statement or a signature moved to another notice fails it, and the tests hold each.
+
+This is a record that the person who unlocked the enrolled phone with Face ID agreed to those words over those
+files. Whether an agency may accept it in place of a signature in ink is the agency's own rule and law, and nothing
+here says it may. A form that the law says needs ink or a notary is not offered this way. `examples/irs-caseworker/`
+is a stand-in for an agency's case system on the other end (`/caseworker/` on the demo service). It is not the IRS's,
+and the IRS has not seen or agreed to any of this.
+
 **What Login.gov would see and keep.**
 
 | It sees | It never sees |
