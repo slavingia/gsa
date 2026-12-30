@@ -15,6 +15,8 @@ export type Notice = {
   acted?: Body;
   /** What the service handed over: only this phone’s key opens it. */
   sealed?: { envelope: Envelope; recipient: string; device: string };
+  /** Who to answer once it is open: the agency's identifier for the person and this phone. Nothing it said. */
+  answerAs?: { recipient: string; device: string };
   body?: Body;
   /** The site a link pointed at when it was not one of the sender’s own. */
   removed?: string;

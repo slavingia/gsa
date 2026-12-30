@@ -6,8 +6,9 @@ export const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/
 
 export const CATEGORIES = ['security', 'action_required', 'status', 'general'];
 
-export function contextOf({ agency, recipient, category, template, device }) {
-  return ['login-notify/1', agency, recipient, category, template, device].join('\n');
+/** What an envelope is bound to. A reply from a phone has its own label, so it can never be passed off as a notice. */
+export function contextOf({ agency, recipient, category, template, device, reply }) {
+  return reply ? ['login-notify/reply/1', agency, recipient, reply, device].join('\n') : ['login-notify/1', agency, recipient, category, template, device].join('\n');
 }
 
 function signed(context, e) {
@@ -24,6 +25,18 @@ export async function makeDeviceKey(extractable = false) {
   return { privateKey: pair.privateKey, jwk: publicJwk(await subtle.exportKey('jwk', pair.publicKey)) };
 }
 
+/** A phone's signing key for its replies. The private half cannot leave the phone. */
+export async function makeDeviceSigner() {
+  const pair = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+  return { privateKey: pair.privateKey, jwk: publicJwk(await subtle.exportKey('jwk', pair.publicKey)) };
+}
+
+/** An agency's key for replies sealed to it. Only the agency holds the private half. */
+export async function makeReplyKey() {
+  const pair = await subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  return { privateJwk: await subtle.exportKey('jwk', pair.privateKey), jwk: publicJwk(await subtle.exportKey('jwk', pair.publicKey)) };
+}
+
 export async function makeSigningKey() {
   const pair = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   return { privateJwk: await subtle.exportKey('jwk', pair.privateKey), jwk: publicJwk(await subtle.exportKey('jwk', pair.publicKey)) };
@@ -34,7 +47,11 @@ export function publicJwk({ kty, crv, x, y }) {
   return { kty, crv, x, y };
 }
 
-export async function seal({ body, context, deviceJwk, signingJwk }) {
+/**
+ * Seals `body` to one P-256 key (a phone's, or an agency's for a reply) and signs it. `signingJwk` is a private JWK;
+ * `signingKey` is a CryptoKey that may be non-extractable, as a phone's is.
+ */
+export async function seal({ body, context, deviceJwk, signingJwk, signingKey }) {
   const about = contextOf(context);
   const device = await subtle.importKey('jwk', publicJwk(deviceJwk), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
   const once = await subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
@@ -44,12 +61,14 @@ export async function seal({ body, context, deviceJwk, signingJwk }) {
   const key = await contentKey(secret, salt, about, 'encrypt');
   const ct = await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: text.encode(about) }, key, text.encode(JSON.stringify(body)));
   const envelope = { v: 1, epk: b64u(await subtle.exportKey('raw', once.publicKey)), salt: b64u(salt), iv: b64u(iv), ct: b64u(ct) };
-  const signer = await subtle.importKey('jwk', signingJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const signer = signingKey ?? (await subtle.importKey('jwk', signingJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']));
   envelope.sig = b64u(await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signer, signed(about, envelope)));
   return envelope;
 }
 
-export async function open({ envelope, context, privateKey, agencyJwk }) {
+/** Opens an envelope with the recipient's ECDH key (a CryptoKey, or a private JWK) after checking the sender's signature. */
+export async function open({ envelope, context, privateKey, privateJwk, agencyJwk }) {
+  if (!privateKey) privateKey = await subtle.importKey('jwk', privateJwk, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
   const about = contextOf(context);
   if (envelope?.v !== 1) throw new Error('Unknown envelope version');
   const verifier = await subtle.importKey('jwk', publicJwk(agencyJwk), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);

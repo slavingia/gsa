@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { AGENCIES as SERVICE_AGENCIES } from '../../../notify/directory.mjs';
 import * as service from '../../../notify/envelope.mjs';
 import { AGENCIES, readBody, SCREENS } from './directory';
-import { allowedLink, makeDeviceKey, makeSigningKey, open, seal } from './envelope';
+import { allowedLink, makeDeviceKey, makeDeviceSigner, makeSigningKey, open, seal } from './envelope';
 import { ARRIVING, defaultAlerts, interrupts, quietNow, seedNotices, when } from './model';
 
 const context = { agency: 'irs', recipient: 'r1', category: 'status', template: 'refund-update', device: 'd1' };
@@ -25,6 +25,17 @@ test('what an agency seals with the service’s code opens in the app, and the o
   const other = await makeSigningKey();
   await assert.rejects(open({ envelope: fromService, context, privateKey: device.privateKey, agencyJwk: other.jwk }), /signature/);
   await assert.rejects(open({ envelope: fromService, context: { ...context, template: 'letter-ready' }, privateKey: device.privateKey, agencyJwk: sender.jwk }), /signature/);
+});
+
+test('a reply the phone seals opens only with the agency’s reply key, checked against the phone’s signing key', async () => {
+  const agency = await service.makeReplyKey();
+  const phone = await makeDeviceSigner();
+  const reply = { agency: 'irs', recipient: 'r1', reply: 'ntf_1', device: 'd1' };
+  const words = { text: 'I moved.' };
+  const envelope = await seal({ body: words, context: reply, deviceJwk: agency.jwk, signingKey: phone.privateKey });
+  assert.deepEqual(await service.open({ envelope, context: reply, privateJwk: agency.privateJwk, agencyJwk: phone.jwk }), words);
+  await assert.rejects(service.open({ envelope, context: { ...context, device: 'd1' }, privateJwk: agency.privateJwk, agencyJwk: phone.jwk }));
+  await assert.rejects(service.open({ envelope, context: reply, privateJwk: agency.privateJwk, agencyJwk: (await makeDeviceSigner()).jwk }));
 });
 
 test('every acted notice names a registered template and keeps its link on the sender’s site, and only a refund’s leaves the app', () => {

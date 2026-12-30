@@ -60,6 +60,16 @@ before showing a word. Login.gov cannot read a message and cannot forge one.
 **It opens after the phone checks who is holding it.** The inbox shows the sender and the lock-screen line. The rest
 is decrypted only after Face ID, a fingerprint or the phone's passcode. In the prototype the face check is acted.
 
+**An answer goes back sealed the same way.** Some templates list a few set answers ("Please mail me a paper copy",
+"Please call me about it"). The directory publishes each agency's reply key, an ECDH P-256 key whose private half
+only the agency holds. At enrolment the phone also makes an ECDSA P-256 key for signing its answers and registers
+the public half. An answer is sealed to the agency's reply key with the same envelope, under its own context
+(`login-notify/reply/1`, agency, recipient, notification, device), so it can never be passed off as a notice or moved
+to another one, and signed by the phone. The agency fetches it with `GET /v1/notifications/{id}/replies`, checks the
+signature against the `sign_key` it gets with the recipient's keys, and opens it. Login.gov carries it and cannot
+read or change it. The app offers only the template's answers, nothing typed, at most three a notice and only while
+the notice is open. The audit log records that an answer was sent and its size.
+
 **What Login.gov would see and keep.**
 
 | It sees | It never sees |
@@ -236,7 +246,8 @@ These are questions, not conclusions. I am not a lawyer and none of this has bee
 | --- | --- |
 | **Real, end to end** | The service and every rule above, with tests. The agency client and the example sender. A Web Push delivery from the service through Google's push service to Chrome on this computer, shown by a service worker, with the sealed message fetched, verified and decrypted in the app. |
 | **Acted** | On the static site no service runs, so the notices in "Messages from three agencies" are written into the app. Each is still sealed to a key made in the browser and opened with Web Crypto when read. The face check passes by itself. The agencies are invented integrations with keys made on first run. |
-| **Written, never run** | [`notify/native.mjs`](../../notify/native.mjs) builds the APNs and FCM requests and the service accepts those tokens, but nothing sends them. [`expo/src/notify/native.ts`](../../expo/src/notify/native.ts) and the `with-notify` config plugin wire `expo-notifications` behind `NOTIFY_NATIVE=1` and `EXPO_PUBLIC_NOTIFY_NATIVE=1`. No native build has been made with them. |
+| **Run in the iOS simulator** | America built with `NOTIFY_NATIVE=1` and `EXPO_PUBLIC_NOTIFY_NATIVE=1`, enrolled with the service on this Mac: Turn on alerts raised the system's question, the IRS sent a notice, the service handed the push to `xcrun simctl push`, the banner showed "IRS / A letter is ready to read", a tap opened the notice, it was unsealed with this phone's key, and a set answer went back sealed to the IRS, which opened it with its reply key (2026-12-30, a UI test in the phone driver). In the app the keys are @noble's, held in memory, because Hermes has no Web Crypto. |
+| **Written, tested, never sent to Apple or Google** | [`sendApns`](../../notify/native.mjs) signs an ES256 token and posts over HTTP/2 to APNs (tested against a local HTTP/2 server), and turns on with `APNS_KEY_FILE`, `APNS_KEY_ID`, `APNS_TEAM_ID` and `APNS_TOPIC` (`APNS_SANDBOX=1` for a development build). The FCM request is built and not sent. No push has gone through Apple's or Google's servers, and no build on a phone has had a token. |
 | **Not built** | Persisting anything across a restart of the service, key rotation, more than one language in the app, template review, and an agency console. |
 
 ### Run it
@@ -254,12 +265,24 @@ which is ignored by git.
 
 ### A push in the iOS simulator
 
-Once a native build exists, the simulator can show a notification without Apple's servers. Save this as
+Build America for a simulator with native push, then run the service in simulator mode:
+
+```sh
+cd expo/america && NOTIFY_NATIVE=1 EXPO_PUBLIC_NOTIFY_NATIVE=1 EXPO_PUBLIC_NOTIFY_SIMULATOR=1 \
+  EXPO_PUBLIC_NOTIFY_URL=http://127.0.0.1:8793 npx expo run:ios --configuration Release
+NOTIFY_SIMULATOR=<simulator id> APNS_TOPIC=com.gsa.america node notify/server.mjs
+node examples/agency-sender/send.mjs --template letter-ready   # the banner shows; tap it
+node examples/agency-sender/replies.mjs                        # the IRS opens the answers to its last notice
+```
+
+`EXPO_PUBLIC_NOTIFY_SIMULATOR=1` lets the app stop waiting for a token Apple may never give a simulator, and the
+service's simulator mode delivers with `xcrun simctl push`, which needs none. Neither may be set in a build for a
+phone. The payload is the one [`apnsPayload`](../../notify/native.mjs) builds; to send one by hand, save this as
 `notice.apns`:
 
 ```json
 {
-  "Simulator Target Bundle": "com.sahillavingia.walletconcept",
+  "Simulator Target Bundle": "com.gsa.america",
   "aps": {
     "alert": { "title": "IRS", "body": "An update about your refund" },
     "sound": "default",
@@ -272,7 +295,7 @@ Once a native build exists, the simulator can show a notification without Apple'
 ```
 
 ```sh
-xcrun simctl push booted com.sahillavingia.walletconcept notice.apns
+xcrun simctl push booted com.gsa.america notice.apns
 ```
 
 That is the same payload [`apnsPayload`](../../notify/native.mjs) builds, and it is everything Apple would see.

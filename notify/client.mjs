@@ -1,4 +1,4 @@
-import { b64u, seal } from './envelope.mjs';
+import { b64u, open, seal } from './envelope.mjs';
 
 const text = new TextEncoder();
 
@@ -36,6 +36,21 @@ export function agencyClient({ base, agency, privateJwk, audience, fetcher = fet
     list: (query = '') => call('GET', `/v1/notifications${query}`),
     webhook: (url) => call('PUT', '/v1/webhook', { url }),
     reports: () => call('GET', '/v1/reports'),
+    /**
+     * The replies to one notice, opened with the agency's reply key. Each is checked against the signing key of
+     * the phone it came from, which the service lists with the recipient's keys.
+     */
+    async replies(id, { replyPrivateJwk, recipient }) {
+      const [{ replies }, { devices }] = await Promise.all([call('GET', `/v1/notifications/${id}/replies`), call('GET', `/v1/recipients/${recipient}/keys`)]);
+      const signers = Object.fromEntries(devices.map((d) => [d.id, d.sign_key]));
+      const out = [];
+      for (const r of replies) {
+        if (!signers[r.device]) continue;
+        const body = await open({ envelope: r.envelope, context: { agency, recipient: r.recipient, reply: id, device: r.device }, privateJwk: replyPrivateJwk, agencyJwk: signers[r.device] });
+        out.push({ id: r.id, sent_at: r.sent_at, body });
+      }
+      return out;
+    },
     audit: () => call('GET', '/v1/audit'),
   };
 }

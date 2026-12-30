@@ -6,8 +6,8 @@ import { FaceCheck } from '../../src/components/face-check';
 import { Button } from '../../src/components/glass';
 import { Mark } from '../../src/components/marks';
 import { Screen } from '../../src/components/screen';
-import { Icon, Sheet, Txt } from '../../src/components/ui';
-import { read } from '../../src/notify/device';
+import { Heading, Icon, Note, Row, Sheet, Status, Txt } from '../../src/components/ui';
+import { canReply, read, reply } from '../../src/notify/device';
 import { agency, kind, MARKS, SCREENS } from '../../src/notify/directory';
 import { useNotices } from '../../src/notify/inbox';
 import { when } from '../../src/notify/model';
@@ -31,6 +31,9 @@ export default function NotificationScreen() {
   const notice = useNotices().find((n) => n.id === id);
   const [checking, setChecking] = useState(true);
   const [now] = useState(Date.now);
+  const [sent, setSent] = useState<string | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
+  const [unsent, setUnsent] = useState(false);
   if (!notice || notice.opens) return <Redirect href="/inbox" />;
   const from = agency(notice.agency);
   const name = from?.name ?? 'America';
@@ -44,6 +47,18 @@ export default function NotificationScreen() {
     } catch {
       failNotice(notice.id);
     }
+  };
+  const answers = body && canReply(notice) ? from?.templates[notice.template]?.replies ?? [] : [];
+  const answer = async (words: string) => {
+    setSending(words);
+    setUnsent(false);
+    try {
+      await reply(notice, words);
+      setSent(words);
+    } catch {
+      setUnsent(true);
+    }
+    setSending(null);
   };
   const action = body?.action;
   const act = () => {
@@ -95,6 +110,25 @@ export default function NotificationScreen() {
           {body && !notice.receipt ? <Fact icon="lock">{`${name} is not told whether you opened this.`}</Fact> : null}
         </View>
       </Sheet>
+      {answers.length ? (
+        <>
+          <Heading>{sent ? `Sent to ${name}` : `Answer ${name}`}</Heading>
+          {sent ? (
+            <Sheet style={{ padding: 16, gap: 8 }}>
+              <Txt style={type(16, 22, 600)}>{sent}</Txt>
+              <Fact icon="lock">{`Sealed to ${name}’s key and signed by this phone. America carried it and could not read it.`}</Fact>
+            </Sheet>
+          ) : (
+            <Sheet style={{ overflow: 'hidden' }}>
+              {answers.map((words, i) => (
+                <Row key={words} first={i === 0} minHeight={52} title={words} right={sending === words ? <Status color={C.ink2}>Sending</Status> : undefined} onPress={sending ? undefined : () => answer(words)} />
+              ))}
+            </Sheet>
+          )}
+          {unsent ? <Note>{`It didn’t send. ${name} can still be reached the way its letter says.`}</Note> : null}
+          {!sent ? <Note>{`Only ${name} can open your answer.`}</Note> : null}
+        </>
+      ) : null}
     </Screen>
   );
 }
