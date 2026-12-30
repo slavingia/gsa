@@ -1,44 +1,15 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
+import { DEFAULT_REASON, type FaceCheckProps } from '../biometric';
+import { usePhoneCheck } from './phone-check';
 
-import { feel, timeline } from '../feel';
-import { type } from '../theme';
-import { UNLOCK_TITLE } from '../unlock';
-import { Pop } from './motion';
-import { Icon, Txt } from './ui';
-
-const FACE = '<svg viewBox="0 0 64 64" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20v-6a8 8 0 0 1 8-8h6M44 6h6a8 8 0 0 1 8 8v6M58 44v6a8 8 0 0 1-8 8h-6M20 58h-6a8 8 0 0 1-8-8v-6"/><path d="M22 24v5M42 24v5M32 24v11c0 1.6-1 2.6-3 2.6M23 43c2.4 2.4 5.4 3.6 9 3.6s6.6-1.2 9-3.6"/></svg>';
-
-export function FaceCheck({ caption, onPassed }: { caption?: string; onPassed: () => void }) {
-  const [passed, setPassed] = useState(false);
-  useEffect(
-    () =>
-      timeline([
-        [1100, () => {
-          setPassed(true);
-          feel('success', 'success');
-        }],
-        [1750, onPassed],
-      ]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-  return (
-    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { zIndex: 65, backgroundColor: 'rgba(4,8,20,0.5)', alignItems: 'center', justifyContent: 'center' }]}>
-      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={passed ? `${UNLOCK_TITLE} passed` : UNLOCK_TITLE} style={{ width: 156, height: 156, borderRadius: 28, backgroundColor: 'rgba(36,38,46,0.94)', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-        <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
-          {passed ? (
-            <Pop show>
-              <Icon name="check" size={58} sw={2.6} color="#FFFFFF" />
-            </Pop>
-          ) : (
-            <SvgXml xml={FACE} width={64} height={64} />
-          )}
-        </View>
-        <Txt style={type(17, 22, 500, '#FFFFFF')}>{UNLOCK_TITLE}</Txt>
-      </View>
-      {caption ? <Txt style={[type(15, 20, 600, '#FFFFFF'), { marginTop: 14, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18, overflow: 'hidden', backgroundColor: 'rgba(36,38,46,0.94)' }]}>{caption}</Txt> : null}
-    </View>
-  );
+/**
+ * The phone's own face check: Face ID on an iPhone, a strong fingerprint or face unlock on Android. The system draws
+ * the prompt, so this draws nothing over the screen, and after a no the screen underneath is the one to try again
+ * from. `onCancel` says how it ended. The browser build acts it instead (`face-check.web.tsx`).
+ */
+export function FaceCheck({ caption, reason, onPassed, onCancel }: FaceCheckProps) {
+  usePhoneCheck(reason ?? caption ?? DEFAULT_REASON, (outcome) => {
+    if (outcome === 'passed') onPassed();
+    else onCancel(outcome);
+  });
+  return null;
 }

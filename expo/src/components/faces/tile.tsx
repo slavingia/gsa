@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { look } from '../../look';
 import { usePersona } from '../../store';
-import { IRS_BLUE, PrintedMark } from '../marks';
+import { IRS_BLUE, PrintedMark, StateTile } from '../marks';
 import { geometry, type Design } from './geometry';
 import { IVORY } from './certificate';
 import { statements, stock } from './stock';
@@ -13,6 +13,8 @@ export function CardTile({ id, width = 46 }: { id: Design; width?: number }) {
   const { height, corners, wallet } = geometry(id, width);
   const { mark, base, depth } = stock[id];
   const emblem = id === 'license' && person.id === 'casey' ? 'nc' : mark;
+  // The DMV’s mark is not in this repository, so a California license is the state’s two letters.
+  const california = id === 'license' && person.license.state === 'California';
   // The IRS prints its seal alone: white on a card’s colour, and in its own blue on a certificate’s ivory.
   const irs = emblem === 'irs';
   const size = height * 0.78;
@@ -38,7 +40,7 @@ export function CardTile({ id, width = 46 }: { id: Design; width?: number }) {
         <Surface colors={[base, depth]} paper={id === 'ssn'} />
         {wallet ? <View style={{ position: 'absolute', right: width * 0.15, top: 3, bottom: 3, borderLeftWidth: 1, borderStyle: 'dashed', borderColor: id === 'person' ? '#687C94' : '#FFFFFF88' }} /> : null}
         <View style={{ borderRadius: emblem === 'america' ? 3 : 0, overflow: 'hidden' }}>
-          <PrintedMark name={irs ? 'irsSeal' : emblem} width={size} height={size} />
+          {california ? <StateTile size={size} code="CA" /> : <PrintedMark name={irs ? 'irsSeal' : emblem} width={size} height={size} />}
         </View>
       </View>
     </View>

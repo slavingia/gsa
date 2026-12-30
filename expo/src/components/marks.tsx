@@ -52,10 +52,10 @@ export function Mark({ name, size = 38 }: { name: Emblem; size?: number }) {
   );
 }
 
-export function StateTile({ size }: { size: number }) {
+export function StateTile({ size, code = 'UT' }: { size: number; code?: string }) {
   return (
     <View aria-hidden style={{ width: size, height: size, borderRadius: size * 0.22, backgroundColor: '#181B3F', alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={[type(size * 0.4, size * 0.5, 800, '#FFFFFF'), { letterSpacing: size * 0.02 }]}>UT</Text>
+      <Text style={[type(size * 0.4, size * 0.5, 800, '#FFFFFF'), { letterSpacing: size * 0.02 }]}>{code}</Text>
     </View>
   );
 }

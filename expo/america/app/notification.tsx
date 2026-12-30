@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { FaceCheck } from '../../src/components/face-check';
+import { useFaceGate } from '../../src/components/face-gate';
 import { Button } from '../../src/components/glass';
 import { Mark } from '../../src/components/marks';
 import { Screen } from '../../src/components/screen';
@@ -13,6 +14,7 @@ import { useNotices } from '../../src/notify/inbox';
 import { when } from '../../src/notify/model';
 import { failNotice, unlockNotice } from '../../src/store';
 import { C, type } from '../../src/theme';
+import { UNLOCK } from '../../src/unlock';
 
 function Fact({ icon, children }: { icon: 'check' | 'info' | 'lock' | 'clock'; children: string }) {
   return (
@@ -29,7 +31,7 @@ function Fact({ icon, children }: { icon: 'check' | 'info' | 'lock' | 'clock'; c
 export default function NotificationScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const notice = useNotices().find((n) => n.id === id);
-  const [checking, setChecking] = useState(true);
+  const face = useFaceGate(true);
   const [now] = useState(Date.now);
   const [sent, setSent] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export default function NotificationScreen() {
   const { body } = notice;
   const locked = !body && !notice.failed;
   const unlock = async () => {
-    setChecking(false);
+    face.passed();
     try {
       const opened = await read(notice);
       unlockNotice(notice.id, opened.body, opened.removed);
@@ -74,9 +76,9 @@ export default function NotificationScreen() {
       nav="back"
       lead={locked ? 'Sealed until this phone unlocks it.' : notice.failed ? 'Nothing was opened.' : 'Only this phone could open this.'}
       scrollLabel="Notification"
-      overlay={locked && checking ? <FaceCheck onPassed={unlock} /> : null}
+      overlay={locked && face.asking ? <FaceCheck onPassed={unlock} onCancel={face.cancel} /> : null}
       actions={
-        locked ? null : (
+        locked ? (face.stopped ? <Button primary label={`Open with ${UNLOCK}`} onPress={face.ask} /> : null) : (
           <>
             {asks ? <Button primary label={body?.ask?.documents.length === 1 ? 'Send the document' : 'Send the documents'} onPress={() => router.push({ pathname: '/notification-send', params: { id: notice.id } })} /> : null}
             {action && !asks ? <Button primary label={action.label} onPress={act} /> : null}
@@ -101,7 +103,7 @@ export default function NotificationScreen() {
           <View style={{ gap: 8 }}>
             <Txt accessibilityRole="header" aria-level={2} style={type(21, 27, 700)}>{notice.failed ? 'This couldn’t be opened' : notice.title}</Txt>
             <Txt style={type(16, 23, 400, C.body)}>
-              {notice.failed ? `It wasn’t sealed for this phone, or it wasn’t signed by ${name}. Nothing in it was shown.` : 'The rest is sealed. Look at your phone to read it.'}
+              {notice.failed ? `It wasn’t sealed for this phone, or it wasn’t signed by ${name}. Nothing in it was shown.` : face.note ?? 'The rest is sealed. Look at your phone to read it.'}
             </Txt>
           </View>
         )}

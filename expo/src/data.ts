@@ -124,7 +124,7 @@ export type LogEntry = {
   request?: AskId | RecordRequestId;
 };
 
-export type PersonaId = 'jordan' | 'casey' | 'ana' | 'rosa';
+export type PersonaId = 'jordan' | 'casey' | 'ana' | 'rosa' | 'maya';
 
 export type IncomeChange = 'job' | 'hours' | 'lost';
 
@@ -165,10 +165,11 @@ export type FiledReturn = {
 export type Persona = {
   passport: { number: string; expires: string };
   /**
-   * An ID already in this phone’s own wallet, which the app can tell before it asks anything: one a state issued,
-   * or one the wallet made from a passport. Left out, the phone has none and the passport itself is scanned.
+   * An ID already in this phone’s own wallet, which the app can tell before it asks anything: Utah’s state-endorsed
+   * identity, a mobile driver’s license from a state’s DMV, or one the wallet made from a passport. Left out, the
+   * phone has none and the passport itself is scanned.
    */
-  walletId?: 'state' | 'passport';
+  walletId?: 'state' | 'license' | 'passport';
   arrival: { code: string; city: string; goods: string };
   license: { category: string; state: string; agency: string; issuer: string; number: string; expires: string };
   id: PersonaId;
@@ -411,6 +412,40 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     log: [
       { id: 'ssa-letter', icon: 'heart', title: 'my Social Security', what: 'Benefit letter', meta: 'SSA · one-time, Dec 1', status: 'Shared' },
     ],
+  },
+  // A Californian with the DMV’s mobile driver’s license in the phone’s wallet. A California license is good for five
+  // years and runs out on a birthday. The number is invented.
+  maya: {
+    id: 'maya',
+    passport: { number: 'A02295518', expires: '19 NOV 2032' },
+    walletId: 'license',
+    arrival: { code: 'FAT', city: 'Fresno', goods: 'Nothing to declare' },
+    name: 'Maya Tran',
+    license: { category: 'C', state: 'California', agency: 'California Department of Motor Vehicles', issuer: 'California DMV', number: 'Y0000000', expires: '03/22/2030' },
+    first: 'Maya',
+    initials: 'MT',
+    about: 'Has a California mobile driver’s license',
+    born: '03/22/1994',
+    cards: ['license'],
+    refund: { amount: '$318' },
+    children: [],
+    nextChild: { name: 'Theo Tran', first: 'Theo', age: 4, born: '06/11/2022' },
+    asks: [],
+    identity: {
+      idAddress: '41 Larkmere Way, Fresno, CA 93721',
+      currentAddress: '41 Larkmere Way, Fresno, CA 93721',
+      moves: ['27 Saltbrush Ct, Sacramento, CA 95814', '605 Fogline St, Oakland, CA 94607'],
+    },
+    delegation: {
+      agency: 'the IRS',
+      can: ['Talk to the IRS for you', 'See your tax transcripts', 'Answer letters and notices', 'Check on a refund'],
+      people: [
+        { name: 'Linh Tran', sub: 'Parent · verified person', icon: 'person' },
+        { name: 'Omar Haddad', sub: 'Tax preparer · verified person', icon: 'person' },
+      ],
+      actFor: [],
+    },
+    log: [],
   },
 };
 

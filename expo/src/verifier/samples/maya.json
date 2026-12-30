@@ -1,0 +1,17 @@
+{
+  "subject": "OZUoWDOBdbM",
+  "values": {
+    "login.age": 32,
+    "login.person": 1,
+    "irs.agi": 45050,
+    "irs.filed": 1,
+    "irs.household": 1,
+    "irs.no-balance": 1,
+    "ssa.ssi": 0,
+    "ssa.ssdi": 0,
+    "ssa.retirement": 0,
+    "ssa.benefit": 0,
+    "ssa.ssn-match": 1,
+    "ssa.payee": 0
+  }
+}
