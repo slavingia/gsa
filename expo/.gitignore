@@ -41,6 +41,15 @@ yarn-error.*
 /android
 /america/ios
 /america/android
+/irs/ios
+/irs/android
+/va/ios
+/va/android
+/utah/ios
+/utah/android
+
+# Gradle's output for a local module's Android code
+/modules/*/android/build
 
 # Python
 __pycache__/
