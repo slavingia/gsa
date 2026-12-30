@@ -1,5 +1,4 @@
 import * as DocumentPicker from 'expo-document-picker';
-import * as LocalAuthentication from 'expo-local-authentication';
 import { File } from 'expo-file-system';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -58,12 +57,8 @@ export default function NotificationSend() {
     setDocs((all) => ({ ...all, [wantId]: { want: wantId, name: asset.name, type: asset.mimeType ?? 'application/octet-stream', bytes, from: 'A file you chose' } }));
     setBusy(null);
   };
-  // On a phone the phone itself checks Face ID before its key signs. In a browser the check is acted.
-  const start = async () => {
-    if (Platform.OS === 'web') return setSigning(true);
-    const face = await LocalAuthentication.authenticateAsync({ promptMessage: `Sign and send to ${name}`, disableDeviceFallback: true, fallbackLabel: '', cancelLabel: 'Cancel', biometricsSecurityLevel: 'strong' });
-    if (face.success) await sign();
-  };
+  // The phone checks Face ID before its key signs (acted in a browser), and a no leaves the screen as it was.
+  const start = () => setSigning(true);
   const sign = async () => {
     setSigning(false);
     setBusy('send');
@@ -109,7 +104,7 @@ export default function NotificationSend() {
       nav="close"
       nudge={nudge}
       lead={missing ? `${missing === 1 ? 'One document is' : `${missing} documents are`} left.` : 'Nothing is sent until you sign.'}
-      overlay={signing ? <FaceCheck caption={`Sign with ${UNLOCK}`} onPassed={sign} /> : null}
+      overlay={signing ? <FaceCheck caption={`Sign with ${UNLOCK}`} reason={`Sign and send to ${name}`} onPassed={sign} onCancel={() => setSigning(false)} /> : null}
       actions={
         <Button
           primary
