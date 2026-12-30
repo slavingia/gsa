@@ -437,3 +437,10 @@ test('over HTTP: an agency sends, a real push request leaves, the phone reads', 
   t.after(() => closed.close());
   assert.equal((await fetch(`http://127.0.0.1:${closed.address().port}/demo/agencies`)).status, 404);
 });
+
+test('with simulator mode on, a real phone token still goes to APNs and only the stand-in token goes to the simulator', async () => {
+  const sent = [];
+  const push = pusher({ vapid: null, apns: { topic: 'com.gsa.america' }, apnsSend: async (a) => (sent.push(a.token), { ok: true }), simulator: { simulator: 'none', topic: 'com.gsa.america', run: () => {} } });
+  await push({ push: { kind: 'apns', token: 'a'.repeat(64) } }, { id: 'ntf_1', from: 'IRS', text: 'x', category: 'status' }, { expiresAt: Date.now() + 60000 });
+  assert.deepEqual(sent, ['a'.repeat(64)]);
+});

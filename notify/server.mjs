@@ -31,7 +31,7 @@ export async function loadKeys(dir) {
 
 export function pusher({ vapid, subject, origins = [], fetcher = fetch, apns = null, apnsSend = sendApns, simulator = null }) {
   return async (device, lock, notice) => {
-    if (device.push?.kind === 'apns' && simulator) return sendSimulator({ lock, ...simulator });
+    if (device.push?.kind === 'apns' && simulator && device.push.token === 'simulator') return sendSimulator({ lock, ...simulator });
     if (device.push?.kind === 'apns') return apns ? apnsSend({ token: device.push.token, lock, expiresAt: notice.expiresAt, config: apns }) : { ok: false };
     if (device.push?.kind !== 'webpush') return { ok: false };
     if (!pushHostAllowed(device.push.endpoint, origins)) return { ok: false, gone: true };
