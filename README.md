@@ -14,6 +14,42 @@ This is a personal concept by Sahil Lavingia. It is not an official Login.gov, I
 
 Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-sample.pdf) or [earnings CSV](assets/samples/ssa-earnings-dec-2-2026-sample.csv). Both files came from the prototype.
 
+## Coverage: how many Americans can prove who they are digitally
+
+The goal is 100%: every person in the United States able to prove who they are from a phone, or with help when a phone is not the answer. This tracks how close each path gets. Every share is of the 341,784,857 people in the 50 states and DC (Census Vintage 2025). "Could use it" is an upper bound: it counts where people live or what they could hold, not who has the ID, the phone or the habit. Numbers were checked on December 30, 2026 unless the row says otherwise. [See the sources](.github/pr/verify/SOURCES.md#coverage-how-many-americans-can-prove-who-they-are-digitally).
+
+| Path | In this prototype | Could use it today | Do use it |
+| --- | --- | ---: | --- |
+| Mobile license or state ID, any program | Built: the mobile ID checker, with sample issuers | 47.7% (24 states, checked December 13) | Not published |
+| … in Apple Wallet | Built, with sample issuers | 35.6% (16 states) | Not published |
+| … in Google Wallet | Built, with sample issuers | 27.2% (11 states) | Not published |
+| … in Samsung Wallet | Not built on its own | 11.7% (8 states) | Not published |
+| … in a state’s own app | Not built on its own | 29.1% (12 states) | Not published |
+| Passport chip, read on an iPhone | Built: one real U.S. passport read on 2026-12-15 | 21.6% | One read, this project’s own |
+| Passport chip, read on an Android phone | Built, pending: checked only through a stand-in for the radio | 16.5% | None |
+| Google Wallet ID pass, made from a U.S. passport | Proposal: the production profile asks through Credential Manager and the identity-idp draft reads both of its document types; no real answer yet | 16.5% | Not published |
+| Apple Wallet Digital ID, made from a U.S. passport | Proposal: the production profile opens Apple’s answer, checked only against Apple’s sample | 21.6% | Not published |
+| Samsung ID with CLEAR, made from a U.S. passport | Not built | Within the 16.5% | Not published |
+| A check another agency already ran (the Trump Account start) | Acted, with a test key | 0%: no agency exchange exists | None |
+| Utah’s State-Endorsed Digital Identity | Acted | 0%: Utah had issued none as of October 2026 | None |
+| ITIN and an agency review, no Social Security number | Acted, proposal | Not counted | None |
+| **Any digital path, de-duplicated** | | **about 56%** | **Not known** |
+
+The passport rows multiply three shares: valid U.S. passports per resident (143,116,633 in fiscal year 2024, so 41.9%), adults with a smartphone (91%, Pew, 2026), and each platform’s share of mobile web traffic (iOS 56.7%, Android 43.3%, StatCounter, November 2026). Android assumes every Android phone has NFC; no count was found. The mobile ID rows are the people who live in the states TSA lists for that wallet, whether or not they hold a license. The wallet rows say who could hold the ID; Login.gov accepts some state mobile IDs in Google Wallet and Samsung Wallet, and no passport-derived wallet ID online.
+
+The "any digital path" figure is an estimate. It takes the smartphone share once (91%), and inside it the union of two groups treated as independent: people in a mobile ID state who hold a license (47.7% of residents times 69.5%, the 237,655,885 licensed drivers of 2023 per resident) and people with a passport (41.9%). That gives 0.91 × (1 − (1 − 0.332) × (1 − 0.419)) ≈ 56%. It undercounts holders of a non-driver ID and overcounts children, people abroad and passport cards, which have no chip a phone can read. The wallet-only paths add no one new: each needs a license from a listed state or a passport.
+
+### What is left to reach 100%
+
+- **No license or ID from a mobile ID state, and no passport.** About half of residents live outside the 24 states (52.3%), and 58% hold no valid passport. Closing it: more states issuing mobile IDs, and Login.gov’s Post Office check, which today needs a physical state ID or license and does not take a passport.
+- **No smartphone, or one without NFC.** 9% of adults have no smartphone. Closing it: in-person and assisted checks, and a computer that hands the step to someone else’s phone (proposal).
+- **Children.** 21.1% of residents are under 18. A passport for a child under 16 lasts five years. Closing it: a parent or guardian acting for them, as [`delegate/`](docs/delegation/README.md) proposes.
+- **States with no mobile ID.** Next milestones: [North Carolina](https://www.ncdot.gov/dmv/license-id/nc-mobile-id/Pages/nc-mobile-id.aspx) plans mobile ID for spring 2027. [Utah](https://dld.utah.gov/utah-mdl/) ends its mobile driver license on January 1, 2027, and TSA stops taking West Virginia’s on May 4, 2027, so the count can go down as well as up.
+- **Passports without a chip.** Every U.S. passport book issued since August 2007 has a chip, and an adult book lasts ten years, so no unchipped book is still valid. Passport cards carry no chip a phone can read (1,741,527 were issued in fiscal year 2024).
+- **Android passport reads.** The reader runs on Android, but only against a stand-in for the radio. A first real read is the next milestone. Pending in [`android-native-links`](https://github.com/slavingia/gsa/tree/android-native-links).
+- **Wallet IDs made from a passport.** Apple, Google and Samsung each offer one, accepted at TSA. None is accepted online by Login.gov yet. Closing it: Login.gov registering with each wallet and trusting each issuer’s certificate.
+- **People who cannot use a phone at all.** In person at a Post Office, or with help from someone they choose. These stay, whatever the phone share becomes.
+
 ## A poster that says what to bring
 
 Open [the office’s poster link](https://slavingia.github.io/gsa/prototype/?start=need).
