@@ -26,7 +26,12 @@ export const inPhone = web && window.parent !== window && !!query?.has('phone');
 
 const post = (message: Message) => window.parent.postMessage({ phone: 1, ...message }, window.location.origin);
 
-const address = (to: App, { path, params }: AppLink) => `${SCHEMES[to]}://${path}?${new URLSearchParams(params)}`;
+// On a phone the system names no sender, so a link says which app sent it in `from`. Anyone can write that, as anyone
+// can open an app's address: what an answer carries is still checked against the request that asked for it.
+const address = (to: App, { path, params }: AppLink) =>
+  `${SCHEMES[to]}://${path}?${new URLSearchParams({ ...params, from: thisApp() })}`;
+
+const APPS = Object.keys(SCHEMES) as App[];
 
 /** Reads a link the phone opened this app with. Anything addressed to another app is not ours. */
 export function readLink(url: string): AppLink | null {
@@ -34,6 +39,18 @@ export function readLink(url: string): AppLink | null {
   if (!url.startsWith(start)) return null;
   const [path, search = ''] = url.slice(start.length).split('?');
   return { path, params: Object.fromEntries(new URLSearchParams(search)) };
+}
+
+/** Who a link from the system says sent it: one of these apps, or nobody. */
+const senderOf = ({ params }: AppLink): From => (APPS as string[]).includes(params.from) ? (params.from as App) : null;
+
+/**
+ * For an app's `+native-intent`: a link to this app is one of the links between the apps, which `onAppLink` hands to
+ * the app, so the router opens no screen for it. Anything else is left to the router.
+ */
+export function routeOfLink(path: string, initial: boolean): string | null | undefined {
+  if (!readLink(path)) return undefined;
+  return initial ? '/' : null;
 }
 
 /** Switches to another app, at the screen the link names. */
@@ -95,6 +112,20 @@ export function lookAtComputer(): Promise<ImageData | null> {
 
 /** Hears the links the phone passes in, and says once that this app is ready for them. */
 export function onAppLink(open: (link: AppLink, from: From) => void, active?: (front: boolean) => void) {
+  if (!web) {
+    // A native build: the system opens the app at its address, when it starts or while it runs.
+    const take = (url?: string | null) => {
+      const link = url ? readLink(url) : null;
+      if (link) open(link, senderOf(link));
+    };
+    let live = true;
+    void Linking.getInitialURL().then((url) => live && take(url)).catch(() => {});
+    const listener = Linking.addEventListener('url', ({ url }) => take(url));
+    return () => {
+      live = false;
+      listener.remove();
+    };
+  }
   if (!inPhone) return () => {};
   const listen = (event: MessageEvent) => {
     if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.phone !== 1) return;
