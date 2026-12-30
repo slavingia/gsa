@@ -28,7 +28,7 @@ import { geometry, headOf, SEAT, standing, type Design } from './faces/geometry'
 import { LinearGradient } from './gradient';
 import { handOver, opens, useOpened, usePrinted } from './handover';
 import { Tap, useArrival } from './motion';
-import { TAB_BAR, tabRoom } from './tab-room';
+import { barTop, tabRoom } from './tab-room';
 
 /** The design a card in the pile is drawn in. */
 function designOf(id: Held): Design {
@@ -72,7 +72,7 @@ const SINKS = 30;
  */
 function Sunk() {
   const insets = useSafeAreaInsets();
-  const height = Math.max(insets.bottom, 14) + TAB_BAR - UNDER;
+  const height = barTop(insets.bottom) - UNDER;
   const page = look().page;
   const rgb = `${parseInt(page.slice(1, 3), 16)},${parseInt(page.slice(3, 5), 16)},${parseInt(page.slice(5, 7), 16)}`;
   return <LinearGradient colors={[`rgba(${rgb},0)`, `rgba(${rgb},0.62)`, page, page]} locations={[0, SINKS * 0.5 / height, SINKS / height, 1]} style={[styles.sunk, { height }]} />;
@@ -105,7 +105,7 @@ export function usePile() {
   const room = frame.height - top - tabRoom(insets.bottom) - 58;
   const last = pile[pile.length - 1];
   const front = last === undefined ? 0 : geometry(designOf(last), frame.width - 40, standing(designOf(last), short)).height;
-  return { pile, step: pileStep(pile.length, room, front), top, waits: frame.height - Math.max(insets.bottom, 14) - TAB_BAR - SHOWS };
+  return { pile, step: pileStep(pile.length, room, front), top, waits: frame.height - barTop(insets.bottom) - SHOWS };
 }
 
 /** Past a limit, movement carries on at a fraction of the finger's, as if on a spring. */

@@ -15,7 +15,7 @@ import { look, NAVY } from '../look';
 import { onDenim, type } from '../theme';
 import { LinearGradient } from './gradient';
 import { Tap } from './motion';
-import { TAB_BAR } from './tab-room';
+import { barBottom, TAB_BAR } from './tab-room';
 import { Icon, Txt, type IconName } from './ui';
 import { Count } from './unread';
 
@@ -125,7 +125,7 @@ function Bar({ index, entries, bottom, standing = false, choose }: { index: numb
   }, [pos, to, index]);
   const seg = width / entries.length;
   return (
-    <View style={[styles.float, { paddingBottom: Math.max(bottom, 14) }]}>
+    <View style={[styles.float, { paddingBottom: barBottom(bottom) }]}>
       <Capsule>
         <View accessibilityRole={standing ? 'navigation' : 'tablist'} accessibilityLabel="Sections" onLayout={(e) => {
             // Under a screen that covers it the bar measures nothing. It keeps its selection for when it is seen again.
@@ -156,6 +156,12 @@ function Bar({ index, entries, bottom, standing = false, choose }: { index: numb
       </Capsule>
     </View>
   );
+}
+
+/** The system's own tab bar on iOS says which tab is chosen, so the bar a pushed screen draws keeps it lit. */
+export function markTab(name: string) {
+  const i = ROUTES.findIndex((r) => r.name === name);
+  if (i >= 0) lit = i;
 }
 
 export function WalletTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
