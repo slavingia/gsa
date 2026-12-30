@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A caseworker’s desk, stand-in</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light; font: 16px/1.5 "Source Sans 3", "Public Sans", system-ui, sans-serif; color: #1b1b1b; }
+  body { margin: 0; background: #f0f0f0; }
+  header { background: #0b2a4a; color: #fff; padding: 14px 28px; display: flex; align-items: center; gap: 16px; }
+  header b { font-size: 19px; letter-spacing: 0.2px; }
+  header span { font-size: 13px; opacity: 0.8; }
+  .mark { margin-left: auto; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #fff; color: #0b2a4a; font-weight: 600; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 24px 60px; display: grid; gap: 18px; grid-template-columns: 360px 1fr; }
+  section { background: #fff; border: 1px solid #d6d7d9; border-radius: 10px; padding: 18px 20px; }
+  h1 { font-size: 22px; margin: 0 0 2px; }
+  h2 { font-size: 12.5px; letter-spacing: 1px; text-transform: uppercase; color: #5b616b; margin: 18px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  dl { margin: 0; display: grid; grid-template-columns: 120px 1fr; gap: 4px 10px; font-size: 14.5px; }
+  dt { color: #5b616b; }
+  dd { margin: 0; }
+  button { font: inherit; font-weight: 700; padding: 10px 18px; border: 0; border-radius: 6px; background: #005ea2; color: #fff; cursor: pointer; }
+  button.quiet { background: #e1f3f8; color: #0b2a4a; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14.5px; }
+  .steps li { display: flex; gap: 10px; align-items: baseline; color: #71767a; }
+  .steps li::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #a9aeb1; transform: translateY(1px); }
+  .steps li.on { color: #1b1b1b; }
+  .steps li.on::before { background: #00a91c; border-color: #00a91c; }
+  .lock { border: 1px solid #d6d7d9; border-radius: 10px; padding: 10px 12px; background: #f7f7f7; font-size: 14.5px; }
+  .empty { color: #5b616b; padding: 40px 0; text-align: center; }
+  .answer { display: grid; gap: 14px; }
+  .verdict { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 10px; background: #ecf3ec; border: 1px solid #70e17b; }
+  .verdict.bad { background: #f4e3db; border-color: #d54309; }
+  .verdict b { display: block; font-size: 17px; }
+  .tick { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #00a91c; color: #fff; display: grid; place-items: center; font-weight: 800; }
+  .verdict.bad .tick { background: #d54309; }
+  .docs { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .doc { border: 1px solid #d6d7d9; border-radius: 10px; overflow: hidden; }
+  .doc header { background: #f7f7f7; color: #1b1b1b; padding: 10px 12px; display: block; }
+  .doc header b { font-size: 15px; display: block; }
+  .doc header span { font-size: 13px; color: #5b616b; opacity: 1; }
+  .doc iframe, .doc img { display: block; width: 100%; height: 360px; border: 0; background: #fafafa; object-fit: contain; }
+  .hash { font: 11.5px/1.4 ui-monospace, Menlo, monospace; color: #5b616b; padding: 8px 12px; border-top: 1px solid #d6d7d9; word-break: break-all; }
+  blockquote { margin: 0; padding: 12px 14px; border-left: 4px solid #005ea2; background: #f7f9fb; font-size: 15px; }
+  .small { font-size: 13.5px; color: #5b616b; margin: 8px 0 0; }
+  pre { margin: 0; font: 11.5px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; background: #f7f7f7; border-radius: 8px; padding: 10px; max-height: 150px; overflow: auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <b>Case desk</b><span>A stand-in for an agency’s own case system. Not the IRS’s.</span>
+  <span class="mark">Concept, sample data</span>
+</header>
+<main>
+  <section>
+    <h1 id="who">Jordan Rivera</h1>
+    <dl>
+      <dt>Case</dt><dd>2025 return, in review</dd>
+      <dt>Asked for</dt><dd>Proof of address, 2025 wages</dd>
+      <dt>Reached by</dt><dd>Login with America, an identifier for this agency only</dd>
+    </dl>
+    <h2>Ask on the phone</h2>
+    <div class="lock"><b>IRS</b><br><span id="line">The IRS needs something from you</span></div>
+    <p class="small">The lock screen shows only that line. The request itself is sealed to the person’s phone, and the service carrying it cannot read it.</p>
+    <p style="margin:14px 0 0"><button id="ask">Ask for the documents</button></p>
+    <h2>What happened</h2>
+    <ol class="steps" id="steps">
+      <li id="s-sent">Request sealed and sent</li>
+      <li id="s-delivered">Reached the phone</li>
+      <li id="s-opened">Opened after Face ID</li>
+      <li id="s-answered">Documents and signature came back</li>
+      <li id="s-checked">Checked here</li>
+    </ol>
+    <h2>The service holds</h2>
+    <pre id="wire">Nothing yet.</pre>
+    <p class="small">Ciphertext and sizes. Only this desk’s key opens an answer.</p>
+  </section>
+  <section id="answers">
+    <h1>Answers</h1>
+    <p class="empty" id="empty">Nothing has come back yet.</p>
+    <div class="answer" id="answer" hidden></div>
+    <p style="margin:18px 0 0" hidden id="thankRow"><button class="quiet" id="thank">Tell Jordan we received them</button></p>
+  </section>
+</main>
+<script type="module">
+  import { agencyClient } from '/notify/client.mjs';
+  import { unb64u } from '/notify/envelope.mjs';
+  import { MESSAGES } from '/sender/messages.mjs';
+
+  const $ = (id) => document.getElementById(id);
+  const demo = await fetch('/demo/agencies').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const irs = demo?.agencies.find((a) => a.id === 'irs');
+  if (!irs) {
+    $('empty').textContent = 'Open this page from a notification service running in demo mode: node notify/server.mjs';
+    $('ask').disabled = true;
+  }
+  const person = irs?.recipients.find((r) => r.account === 'jordan');
+  let wire = '';
+  const spy = async (url, init) => {
+    const res = await fetch(url, init);
+    if (/\/replies$/.test(url)) {
+      const copy = await res.clone().json();
+      if (copy.replies?.length) wire = JSON.stringify(copy.replies.map((r) => ({ id: r.id, device: r.device, envelope: { ...r.envelope, ct: `${r.envelope.ct.slice(0, 48)}… (${r.envelope.ct.length.toLocaleString()} characters)`, epk: `${r.envelope.epk.slice(0, 16)}…`, sig: `${r.envelope.sig.slice(0, 16)}…` } })), null, 1);
+    }
+    return res;
+  };
+  const client = irs && agencyClient({ base: location.origin, agency: 'irs', privateJwk: irs.privateJwk, fetcher: spy });
+  const on = (id) => $(`s-${id}`).classList.add('on');
+  const size = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+  let notice = null;
+
+  function show(r) {
+    const { body, signed } = r;
+    const box = $('answer');
+    box.replaceChildren();
+    const verdict = document.createElement('div');
+    verdict.className = 'verdict';
+    verdict.innerHTML = `<span class="tick">✓</span><div><b></b><span></span></div>`;
+    verdict.querySelector('b').textContent = `Signed with Face ID on Jordan’s phone, ${new Date(body.signature.signed_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`;
+    verdict.querySelector('span').textContent = `The phone’s enrolled key signed the statement below together with the SHA-256 of all ${body.documents.length} documents. Each document here matches its hash.`;
+    box.append(verdict);
+    const quote = document.createElement('blockquote');
+    quote.textContent = body.signature.statement;
+    box.append(quote);
+    const docs = document.createElement('div');
+    docs.className = 'docs';
+    for (const d of body.documents) {
+      const bytes = unb64u(d.data);
+      const url = URL.createObjectURL(new Blob([bytes], { type: d.type }));
+      const el = document.createElement('div');
+      el.className = 'doc';
+      el.innerHTML = `<header><b></b><span></span></header>`;
+      el.querySelector('b').textContent = MESSAGES.irs['documents-needed'].ask.documents.find((w) => w.id === d.for)?.label ?? d.for;
+      el.querySelector('span').textContent = `${d.from} · ${d.type === 'application/pdf' ? 'PDF' : d.type} · ${size(bytes.length)}`;
+      const view = document.createElement(d.type.startsWith('image/') ? 'img' : 'iframe');
+      view.src = d.type === 'application/pdf' ? `${url}#toolbar=0&navpanes=0&view=FitH` : url;
+      view.title = d.name;
+      el.append(view);
+      const hash = document.createElement('div');
+      hash.className = 'hash';
+      hash.textContent = `SHA-256 ${d.sha256}`;
+      el.append(hash);
+      docs.append(el);
+    }
+    box.append(docs);
+    box.hidden = false;
+    $('empty').hidden = true;
+    $('thankRow').hidden = false;
+  }
+
+  async function watch() {
+    let state = 'queued';
+    for (let i = 0; i < 1200; i++) {
+      await new Promise((r) => setTimeout(r, 3000));
+      const status = await client.status(notice.id).catch(() => null);
+      if (status && status.state !== state) {
+        state = status.state;
+        if (['delivered', 'opened'].includes(state)) on('delivered');
+        if (state === 'opened') on('opened');
+      }
+      if (state !== 'opened') continue;
+      const got = await client.replies(notice.id, { replyPrivateJwk: irs.replyPrivateJwk, recipient: person.recipient }).catch((e) => ({ error: e }));
+      if (got.error?.code === 'rate_limited') continue;
+      if (got.error) {
+        $('answer').hidden = false;
+        $('answer').innerHTML = '<div class="verdict bad"><span class="tick">!</span><div><b>An answer came back that does not check</b><span></span></div></div>';
+        $('answer').querySelector('span').textContent = got.error.message;
+        return;
+      }
+      const signed = got.find((r) => r.signed);
+      if (signed) {
+        $('wire').textContent = wire;
+        on('delivered'); on('opened'); on('answered'); on('checked');
+        show(signed);
+        return;
+      }
+    }
+  }
+
+  $('ask').addEventListener('click', async () => {
+    $('ask').disabled = true;
+    const said = MESSAGES.irs['documents-needed'];
+    for (let i = 0; i < 12 && !notice; i++) {
+      notice = await client.send({ recipient: person.recipient, template: 'documents-needed', category: 'action_required', body: said }).catch(async (e) => {
+        if (e.code !== 'rate_limited') {
+          $('empty').textContent = `The service refused it: ${e.message}. Reach Jordan by mail.`;
+          i = 99;
+          return null;
+        }
+        await new Promise((r) => setTimeout(r, 5000));
+        return null;
+      });
+    }
+    if (!notice) return;
+    on('sent');
+    $('ask').textContent = 'Asked';
+    watch();
+  });
+  $('thank').addEventListener('click', async () => {
+    $('thank').disabled = true;
+    await client.send({ recipient: person.recipient, template: 'documents-received', category: 'status', body: MESSAGES.irs['documents-received'] });
+    $('thank').textContent = 'Jordan was told';
+  });
+</script>
+</body>
+</html>

@@ -88,7 +88,7 @@ export async function sendSimulator({ lock, simulator, topic, run }) {
   const exec = run ?? (await import('node:child_process')).execFile;
   const payload = JSON.stringify({ 'Simulator Target Bundle': topic, ...apnsPayload(lock) });
   return new Promise((resolve) => {
-    const child = exec('xcrun', ['simctl', 'push', simulator, topic, '-'], { timeout: 10000 }, (error) => resolve({ ok: !error }));
+    const child = exec('xcrun', ['simctl', 'push', simulator, topic, '-'], { timeout: 30000 }, (error) => resolve({ ok: !error }));
     child.stdin?.end(payload);
   });
 }

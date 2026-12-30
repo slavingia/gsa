@@ -1,12 +1,25 @@
 const subtle = globalThis.crypto.subtle;
 const text = new TextEncoder();
 
-export const b64u = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const b64u = (bytes) => {
+  const all = new Uint8Array(bytes);
+  let out = '';
+  for (let i = 0; i < all.length; i += 0x8000) out += String.fromCharCode(...all.subarray(i, i + 0x8000));
+  return btoa(out).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
 export const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 export const CATEGORIES = ['security', 'action_required', 'status', 'general'];
 
 /** What an envelope is bound to. A reply from a phone has its own label, so it can never be passed off as a notice. */
+/**
+ * What a person signs when an agency asks for a signature: the label, who asked, the notice, the statement in the words
+ * they read, the SHA-256 of each document sent with it, and when. One line each, so nothing can be moved between them.
+ */
+export function statementOf({ agency, recipient, notice, statement, documents, signedAt }) {
+  return ['login-notify/signature/1', agency, recipient, notice, statement.replace(/\s+/g, ' ').trim(), ...documents, signedAt].join('\n');
+}
+
 export function contextOf({ agency, recipient, category, template, device, reply }) {
   return reply ? ['login-notify/reply/1', agency, recipient, reply, device].join('\n') : ['login-notify/1', agency, recipient, category, template, device].join('\n');
 }

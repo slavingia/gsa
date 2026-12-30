@@ -6,9 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { agencyClient, assertion } from './client.mjs';
+import { agencyClient, assertion, checkSigned } from './client.mjs';
 import { AGENCIES } from './directory.mjs';
-import { allowedLink, makeDeviceKey, makeDeviceSigner, makeReplyKey, makeSigningKey, open, seal } from './envelope.mjs';
+import { allowedLink, b64u, makeDeviceKey, makeDeviceSigner, makeReplyKey, makeSigningKey, open, seal, statementOf } from './envelope.mjs';
 import { apnsFromEnv, apnsPayload, fcmRequest, sendApns } from './native.mjs';
 import { handler, loadKeys, pusher } from './server.mjs';
 import { inQuietHours, Refused, Service } from './service.mjs';
@@ -325,6 +325,48 @@ test('a reply goes back sealed to the agency, signed by the phone, and nobody be
   w.service.reply(device, sent.id, envelope);
   w.service.reply(device, sent.id, envelope);
   assert.throws(() => w.service.reply(device, sent.id, envelope), refused('reply_quota'));
+});
+
+test('documents and a signature go back in one sealed answer, and a changed document or statement fails the check', async () => {
+  const reply = {};
+  for (const a of AGENCIES) reply[a.id] = await makeReplyKey();
+  const w = await world({ replyKeys: Object.fromEntries(Object.entries(reply).map(([id, k]) => [id, k.jwk])) });
+  const signer = await makeDeviceSigner();
+  const key = await makeDeviceKey();
+  const phone = w.service.enrol({ account: 'jordan', key: key.jwk, sign_key: signer.jwk });
+  const device = w.service.devices.get(phone.device_id);
+  const irs = w.agency('irs');
+  const recipient = w.service.sub('irs', 'jordan');
+  const sent = w.service.send(irs, 'documents-test-1', await w.sealed('irs', 'documents-needed', BODY, phone.device_id, key.jwk));
+  await w.service.tick();
+  const doc = randomBytes(200_000);
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', doc)), (b) => b.toString(16).padStart(2, '0')).join('');
+  const statement = 'I declare that the documents I am sending are true copies.';
+  const signedAt = '2026-06-03T18:05:00.000Z';
+  const about = statementOf({ agency: 'irs', recipient, notice: sent.id, statement, documents: [hash], signedAt });
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signer.privateKey, new TextEncoder().encode(about)));
+  const body = { text: 'Sent 1 document and signed', documents: [{ for: 'wages', name: 'w2.pdf', type: 'application/pdf', sha256: hash, data: b64u(doc) }], signature: { statement, signed_at: signedAt, key: phone.device_id, sig: b64u(sig) } };
+  const context = { agency: 'irs', recipient, reply: sent.id, device: phone.device_id };
+  const envelope = await seal({ body, context, deviceJwk: w.service.directory().find((a) => a.id === 'irs').reply_key, signingKey: signer.privateKey });
+  assert.ok(envelope.ct.length > 6000);
+  w.service.reply(device, sent.id, envelope);
+  const [stored] = w.service.repliesFor(irs, sent.id).replies;
+  const opened = await open({ envelope: stored.envelope, context, privateJwk: reply.irs.privateJwk, agencyJwk: signer.jwk });
+  const ok = await checkSigned({ body: opened, agency: 'irs', recipient, notice: sent.id, signer: signer.jwk });
+  assert.deepEqual(ok.documents, [hash]);
+  // A changed byte, a reworded statement or a signature for another notice is refused.
+  const bent = structuredClone(opened);
+  bent.documents[0].data = b64u(randomBytes(10));
+  await assert.rejects(checkSigned({ body: bent, agency: 'irs', recipient, notice: sent.id, signer: signer.jwk }), /does not match its hash/);
+  const reworded = structuredClone(opened);
+  reworded.signature.statement = 'I declare nothing.';
+  await assert.rejects(checkSigned({ body: reworded, agency: 'irs', recipient, notice: sent.id, signer: signer.jwk }), /signature does not match/);
+  await assert.rejects(checkSigned({ body: opened, agency: 'irs', recipient, notice: 'ntf_other', signer: signer.jwk }), /signature does not match/);
+  // A big answer is taken only for a template that asks for documents.
+  const letter = w.service.send(irs, 'documents-test-2', await w.sealed('irs', 'letter-ready', BODY, phone.device_id, key.jwk));
+  await w.service.tick();
+  assert.throws(() => w.service.reply(device, letter.id, { ...envelope }), refused('bad_envelope'));
+  assert.ok(!JSON.stringify(w.audit).includes(hash));
 });
 
 test('an APNs push goes over HTTP/2, signed, with the lock-screen line, and a dead token is gone', async (t) => {

@@ -397,6 +397,8 @@ paths:
       summary: Answer a notification, sealed to the agency
       description: |
         Only for a template that lists `replies`, at most three times a notice and only while it has not expired.
+        For a template marked `documents` the envelope may hold up to 1.5 MB of ciphertext and the request up to
+        2 MB: the person's documents and a signature over `statementOf`, which the agency checks with `checkSigned`.
         The app offers the template's set answers and nothing typed. The envelope is sealed to the agency's
         `reply_key` from the directory and signed with the phone's `sign_key`.
       security: [{ deviceToken: [] }]
@@ -570,6 +572,7 @@ components:
               category: { $ref: '#/components/schemas/Category' }
               receipt: { type: boolean, description: The agency is told when a notification from this template is opened, and the app says so. }
               replies: { type: array, items: { type: string }, description: 'The set answers a person may send back. Absent: no answers.' }
+              documents: { type: boolean, description: 'The agency may ask in the sealed words for documents and a signed statement, which come back as one larger answer.' }
               title:
                 type: object
                 description: The lock-screen line, by language.

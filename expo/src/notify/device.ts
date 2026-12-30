@@ -4,6 +4,7 @@ import { receiveNotice } from '../store';
 import { agency as known, readBody, type Agency, type AgencyId, type Body, type Category } from './directory';
 import { NATIVE_PUSH, nativePush, onNativeOpen } from './native';
 import { allowedLink, makeDeviceKey, makeDeviceSigner, makeSigningKey, open, seal, type Envelope, type Jwk } from './envelope';
+import { MAX_BYTES, signAnswer, submission, type Doc } from './submit';
 import type { Alerts, Notice, Reason } from './model';
 
 export type Link = {
@@ -146,6 +147,25 @@ export async function reply(notice: Notice, text: string) {
   const context = { agency: notice.agency, recipient: as.recipient, reply: notice.id, device: as.device };
   const envelope = await seal({ body: { text }, context, deviceJwk: session.replyKeys[notice.agency]!, signingKey: signer.privateKey });
   await call(`/v1/device/notifications/${notice.id}/reply`, { method: 'POST', body: { envelope } });
+}
+
+/**
+ * Sends the documents an agency asked for, and the person's signature over its statement and every document, sealed
+ * to the agency in one answer. The signature is this phone's key over `statementOf`, made only after Face ID.
+ */
+export async function submit(notice: Notice, docs: Doc[]) {
+  const as = notice.answerAs ?? notice.sealed;
+  const ask = notice.body?.ask;
+  if (!session || !as || !ask || !canReply(notice) || !known(notice.agency)?.templates[notice.template]?.documents) throw new Error('This notice does not take documents here');
+  if (docs.reduce((n, d) => n + d.bytes.length, 0) > MAX_BYTES) throw new Error('Too much to send at once');
+  const signer = await deviceSigner();
+  const signedAt = new Date().toISOString();
+  const signature = signAnswer({ ask, docs, agency: notice.agency, recipient: as.recipient, notice: notice.id, signedAt, privateKey: signer.privateKey });
+  const body = submission({ ask, docs, signature, signedAt, signer: as.device });
+  const context = { agency: notice.agency, recipient: as.recipient, reply: notice.id, device: as.device };
+  const envelope = await seal({ body, context, deviceJwk: session.replyKeys[notice.agency]!, signingKey: signer.privateKey });
+  await call(`/v1/device/notifications/${notice.id}/reply`, { method: 'POST', body: { envelope } });
+  return { signedAt };
 }
 
 export function report(id: string, reason: Reason) {
