@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openApp } from '../../src/apps/phone';
 import { answer, suggestions, type Answer, type Step } from '../../src/ask/answers';
+import { NOTE_LOCAL, NOTE_USAI, proxyUrl, USAI_LABEL, withUsai } from '../../src/ask/usai';
 import { useKnown } from '../../src/ask/known';
 import { AskWords } from '../../src/components/ask-dock';
 import { Waiting } from '../../src/components/controls';
@@ -34,10 +35,12 @@ function Suggestion({ words, onPress }: { words: string; onPress: () => void }) 
 }
 
 /**
- * Ask for something in your own words. There is no model behind it: the words are matched on this phone against a
- * short list (src/ask/answers.ts), and each answer is a line and the screens that do the thing. A conversation is
- * kept on this phone as one of Home's chats (Sahil, 2026-12-28), for this visit, so it can be opened again. It is
- * never sent and never put in Activity.
+ * Ask for something in your own words. The words are matched on this phone against a short list (src/ask/answers.ts),
+ * and each answer is a line and the screens that do the thing. A conversation is kept on this phone as one of Home's
+ * chats (Sahil, 2026-12-28), for this visit, so it can be opened again. It is never put in Activity, and never sent,
+ * with one exception: with `askUsai` on and a proxy configured, a question the list cannot answer is sent alone to
+ * USAi, GSA's AI platform (src/ask/usai.ts; Sahil, 2026-12-30: “ensure we're using usai.gov all this”), and its reply
+ * is shown labelled as USAi's. A chat opened again is answered from the list alone and sends nothing.
  */
 export default function Ask() {
   const { q, chat } = useLocalSearchParams<{ q?: string; chat?: string }>();
@@ -49,6 +52,8 @@ export default function Ask() {
   const short = useShort();
   const still = useReducedMotion();
   const america = useFeature('americaFont');
+  // On only with the flag and a proxy to send to. Off, nothing a person types leaves the phone.
+  const usai = useFeature('askUsai') && !!proxyUrl();
   const l = look();
   const [turns, setTurns] = useState<Turn[]>(() => (past?.asked ?? []).map((asked, i) => ({ id: i + 1, asked, said: answer(asked, known) })));
   const [text, setText] = useState('');
@@ -79,11 +84,23 @@ export default function Ask() {
   const waiting = turns.find((turn) => !turn.said);
   useEffect(() => {
     if (!waiting) return;
-    return timeline([[still ? 0 : 560, () => {
-      setTurns((all) => all.map((turn) => (turn.id === waiting.id ? { ...turn, said: answer(turn.asked, known) } : turn)));
+    let live = true;
+    const settle = (said: Answer) => {
+      if (!live) return;
+      setTurns((all) => all.map((turn) => (turn.id === waiting.id ? { ...turn, said } : turn)));
       feel('tick', 'light');
+    };
+    const stop = timeline([[still ? 0 : 560, () => {
+      // The list answers first. Only a question it cannot answer goes to USAi, and any failure leaves the list's own line.
+      const local = answer(waiting.asked, known);
+      if (usai && local.topic === null) withUsai(waiting.asked, local, true).then(settle);
+      else settle(local);
     }]]);
-  }, [waiting, known, still]);
+    return () => {
+      live = false;
+      stop();
+    };
+  }, [waiting, known, still, usai]);
 
   // What is known about a refund can change while the chat is open: the IRS app answers. So that one
   // answer is always worked out from what is known now, and the IRS app's reply shows up in the turn that asked.
@@ -156,6 +173,7 @@ export default function Ask() {
                           </View>
                         ) : null}
                         <Txt style={type(17, 25, 400, l.title)}>{turn.said.text}</Txt>
+                        {turn.said.via === 'usai' ? <Txt style={type(13.5, 18, 500, l.quiet)}>{USAI_LABEL}</Txt> : null}
                         <View style={{ marginHorizontal: -20 }}>
                           <Sheet>
                             {turn.said.steps.map((step, i) => (
@@ -210,7 +228,7 @@ export default function Ask() {
               </View>
             </Tap>
           </View>
-          <Txt style={[type(12.5, 17, 400, l.quiet), { textAlign: 'center' }]}>A concept. Answers come from a short list on this phone. Nothing you type leaves it.</Txt>
+          <Txt style={[type(12.5, 17, 400, l.quiet), { textAlign: 'center' }]}>{usai ? NOTE_USAI : NOTE_LOCAL}</Txt>
         </View>
       </KeyboardAvoidingView>
     </FocusRegion>

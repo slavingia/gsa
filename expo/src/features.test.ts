@@ -17,7 +17,9 @@ test('a link names the features it wants, and nothing else', () => {
   assert.deepEqual(featuresIn('all'), FEATURES.filter((feature) => !SHELVED.includes(feature)));
   assert.ok(!featuresIn('all').includes('accountClaim'), 'all leaves a shelved feature out');
   assert.deepEqual(featuresIn('accountClaim'), ['accountClaim']);
-  assert.deepEqual(featuresIn('all,accountClaim'), [...FEATURES]);
+  assert.deepEqual(featuresIn('askUsai'), ['askUsai']);
+  assert.ok(!featuresIn('all').includes('askUsai'), 'all never turns on the one flag that sends what is typed');
+  assert.deepEqual(featuresIn('all,accountClaim,askUsai'), [...FEATURES]);
 });
 
 test('every feature has a start that shows it unless it is shelved, and the starts that came before use none', () => {
