@@ -116,7 +116,7 @@ export const EN = {
   },
   face: {
     title: 'Now your face',
-    line: 'The website compares it with the passport photo.',
+    line: 'Login.gov compares it with the passport photo.',
     start: 'Start',
     skip: 'Finish without it',
     website: 'Finish on the website',
