@@ -171,16 +171,39 @@ def flagged(browser, scheme):
     s_ctx.close()
 
 
+CORS = {'Access-Control-Allow-Origin': APP.rstrip('/'), 'Access-Control-Allow-Credentials': 'true'}
+ANSWER = {'signed_in': True, 'next': '/account'}
+
+
+def lapsed(browser, scheme, name, row, title):
+    # On the roster, but not allowed to verify anyone right now: the row and the screen say why, and nothing starts.
+    context, agent = phone(browser, scheme, 'agent')
+    # The browser is signed in already (/mock/session), and the mock doesn't know its acted passkey, so that one answer is written here.
+    agent.route('**/api/app/passkey_sign_in', lambda r: r.fulfill(json=ANSWER, headers=CORS) if r.request.method == 'POST' else r.continue_())
+    agent.goto(APP)
+    agent.get_by_role('button', name='Sign in with a passkey', exact=True).click()
+    try:
+        agent.get_by_text(row, exact=True).wait_for(timeout=12000)
+    except Exception:
+        problems.append(f'the account page does not say “{row}”: {agent.locator("body").inner_text()[:200]!r}')
+    shot(agent, f'{name}-row{"" if scheme == "light" else "-dark"}')
+    agent.goto(APP + 'agent')
+    heading(agent, title)
+    check(agent.get_by_role('button', name='Start', exact=True).count() == 0, 'a lapsed agent can start a check')
+    shot(agent, f'{name}{"" if scheme == "light" else "-dark"}')
+    context.close()
+
+
 threading.Thread(target=ThreadingHTTPServer(('127.0.0.1', 8398), partial(Spa, directory=DIST)).serve_forever, daemon=True).start()
 mock = None
 
 
-def start():
+def start(**mode):
     global mock
     if mock:
         mock.send_signal(signal.SIGTERM)
         mock.wait()
-    mock = subprocess.Popen([NODE, 'idp-mock/server.mjs'], cwd=REPO, env=dict(os.environ, IDP_PORT='4384', AGENCY_PORT='4394', IDP_ORIGINS=APP.rstrip('/'), LOGIN_APP_URL=APP, MOCK_FIXTURES='1'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    mock = subprocess.Popen([NODE, 'idp-mock/server.mjs'], cwd=REPO, env=dict(os.environ, IDP_PORT='4384', AGENCY_PORT='4394', IDP_ORIGINS=APP.rstrip('/'), LOGIN_APP_URL=APP, MOCK_FIXTURES='1', **mode), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(80):
         try:
             urllib.request.urlopen(MOCK + '/api/health')
@@ -197,6 +220,10 @@ try:
             start()
             flagged(browser, scheme)
             walk(browser, scheme)
+            start(MOCK_VERIFIER_TRAINED_ON='2020-01-01')
+            lapsed(browser, scheme, 'agent-training', 'Your yearly training is out of date', 'Your training is out of date')
+            start(MOCK_VERIFIER_DEVICE_TOKEN='sample')
+            lapsed(browser, scheme, 'agent-device', 'Only on a phone your agency manages', 'Use your agency’s phone')
         browser.close()
 finally:
     mock.send_signal(signal.SIGTERM)

@@ -432,6 +432,11 @@ export function dated(iso: string, language: 'en' | 'es' = FOUND_IN): string {
  */
 export const A = {
   entry: { agent: 'Verify someone in person', subject: 'Verify with an agency employee', subjectSub: 'Type the code they show you' },
+  lapse: {
+    back: 'Back to your account',
+    training_expired: { sub: 'Your yearly training is out of date', title: 'Your training is out of date', line: 'You are tested on comparing faces every year. Ask your agency to record your new test.' },
+    device_not_managed: { sub: 'Only on a phone your agency manages', title: 'Use your agency’s phone', line: 'You can verify people only on a phone your agency manages.' },
+  },
   start: { title: 'Verify someone in person', line: 'For {}', go: 'Start', back: 'Back to your account' },
   consent: { title: 'Ask them to scan this', line: 'With the camera on their own phone, or they type the code in Login with America.', code: 'Code {}', waiting: 'Waiting for them to agree', cancel: 'Cancel', expired: 'The code ran out', expiredLine: 'Start again when they are ready.', again: 'Start again' },
   read: { title: 'Read their passport', line: 'Hold the top of your phone to the back cover of their passport.', go: 'Read the chip', goTest: 'Read the test chip', reading: 'Reading the chip', number: 'Passport number', born: 'Date of birth', expires: 'Date of expiry', date: 'YYMMDD', asPrinted: 'As printed', type: 'Type the details from the photo page.', refused: 'The chip was not accepted' },
@@ -486,6 +491,8 @@ export const A = {
   ended: {
     signedOut: 'You are signed out. Sign in again on this phone.',
     notAgent: 'You are not on an agency’s list of employees who verify people.',
+    trainingExpired: 'Your training is out of date. Ask your agency to record your new test.',
+    deviceNotManaged: 'You can verify people only on a phone your agency manages.',
     notFound: 'That code is not right, or it ran out.',
     expired: 'That code ran out.',
     cancelled: 'This check was cancelled.',

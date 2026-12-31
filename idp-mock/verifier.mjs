@@ -19,15 +19,20 @@ export const CONSENT_SECONDS = 10 * 60;
 export const NONCE_SECONDS = 300;
 export const STARTS_PER_HOUR = 10;
 const SUBJECT_TRIES = 3;
+/** An agent is tested on comparing faces every year (SP 800-63A-4, section 3.12). */
+export const TRAINING_DAYS = 365;
+const DAY = 86_400_000;
+const RAPID_SECONDS = 5;
+const BLOCKING = ['shared_phone'];
 const PROOFING_MS = 1200;
 const STATEMENT = 'in_person_v1';
 /** Why an agent stopped a verification. The subject sees an ordinary cancellation. */
 export const FLAG_REASONS = ['face_mismatch', 'document_tampered', 'coercion_suspected', 'impersonation_suspected', 'other'];
 
 /** The pilot roster. On the real server it comes from the agency's Partner Portal team. */
-export const ROSTER = [{ id: 'roster-0001', name: 'J. Rivera', email: 'jordan.rivera@example.com', agency: 'Sample Agency', location_id: 'LOC-0042', expires_at: '2027-06-30T23:59:59Z' }];
+export const ROSTER = [{ id: 'roster-0001', name: 'J. Rivera', email: 'jordan.rivera@example.com', agency: 'Sample Agency', location_id: 'LOC-0042', expires_at: '2027-06-30T23:59:59Z', trained_on: '2026-11-16' }];
 
-export function createVerifier({ idp, issuer, now = () => Date.now(), roster = ROSTER.map((entry) => ({ ...entry })), mockDocument = false, mdlProximity = false, harness = false, relyingParty = 'secure.login.gov', origins = [] }) {
+export function createVerifier({ idp, issuer, now = () => Date.now(), roster = ROSTER.map((entry) => ({ ...entry })), mockDocument = false, mdlProximity = false, harness = false, managedDevice = null, relyingParty = 'secure.login.gov', origins = [] }) {
   const verifications = new Map();
   const starts = new Map();
   const events = [];
@@ -42,6 +47,11 @@ export function createVerifier({ idp, issuer, now = () => Date.now(), roster = R
       return null;
     }
   };
+  const trainedUntil = (entry) => new Date(Date.parse(entry.trained_on) + TRAINING_DAYS * DAY).toISOString().slice(0, 10);
+  const trained = (entry) => trainedUntil(entry) >= new Date(now()).toISOString().slice(0, 10);
+  // Why someone on the roster may not verify anyone now: their yearly test has lapsed, or this phone did not send the
+  // token their agency's device management gives its phones (`managedDevice`, off unless a test sets one).
+  const lapseOf = (entry, device) => (!trained(entry) ? 'training_expired' : managedDevice && !same(device ?? '', managedDevice) ? 'device_not_managed' : null);
   const agentFor = (bearer) => {
     const mail = bearer ? email(bearer) : null;
     const entry = mail ? roster.find((r) => r.email.toLowerCase() === mail.toLowerCase()) : null;
@@ -54,7 +64,7 @@ export function createVerifier({ idp, issuer, now = () => Date.now(), roster = R
       return [];
     }
   };
-  const shown = (entry) => ({ id: entry.id, name: entry.name, agency: entry.agency, location_id: entry.location_id, expires_at: entry.expires_at });
+  const shown = (entry) => ({ id: entry.id, name: entry.name, agency: entry.agency, location_id: entry.location_id, expires_at: entry.expires_at, trained_until: trainedUntil(entry) });
   // The audit line: who, for which agency and where, and how it ended. Never a name, a number or the document.
   const audit = (name, v, extra = {}) => emit(name, { verification_id: v.id, agent_id: v.agent.id, agency: v.agent.agency, location_id: v.agent.location_id, ...extra });
 
@@ -85,12 +95,14 @@ export function createVerifier({ idp, issuer, now = () => Date.now(), roster = R
 
   const consentOf = (v) => ({ code: v.code, url: `${base}/verify/agent/${v.code}`, expires_at: new Date(v.expires).toISOString() });
 
-  function agentRoute(method, rest, bearer, body, attested) {
+  function agentRoute(method, rest, bearer, body, attested, device) {
     if (!bearer) return answer(401, { error: 'unauthorized' });
     const agent = agentFor(bearer);
-    if (rest === '' && method === 'GET') return agent ? { active: true, agent: shown(agent) } : { active: false };
+    const lapse = agent && lapseOf(agent, device);
+    if (rest === '' && method === 'GET') return lapse ? { active: false, reason: lapse } : agent ? { active: true, agent: shown(agent) } : { active: false };
     // A removal or an expiry takes effect at once: every request reads the roster again.
     if (!agent) return answer(403, { error: 'not_an_agent' });
+    if (lapse) return answer(403, { error: lapse });
     if (rest === '/verifications' && method === 'POST') {
       const hits = (starts.get(agent.id) ?? []).filter((at) => now() - at < 3_600_000);
       if (hits.length >= STARTS_PER_HOUR) {
@@ -157,6 +169,7 @@ export function createVerifier({ idp, issuer, now = () => Date.now(), roster = R
         return answer(422, { error: mdlProximity ? 'mdl_unsupported' : 'mdl_unavailable' });
       } else return answer(422, { error: 'malformed' });
       v.claims = claims;
+      v.readAt = now();
       v.document = { type, issuer: claims.issuing_state, expires_on: claims.document_expires };
       v.status = 'evidence_verified';
       audit('verifier_agent_evidence_verified', v, { document_type: type });
@@ -181,8 +194,9 @@ export function createVerifier({ idp, issuer, now = () => Date.now(), roster = R
         return answer(422, { error: checked });
       }
       v.status = 'awaiting_subject';
+      v.attestedAt = now();
       v.expires = now() + CONSENT_SECONDS * 1000;
-      audit('verifier_agent_attested', v, { face_matches: true, passkey: 'user_verified' });
+      audit('verifier_agent_attested', v, { face_matches: true, passkey: 'user_verified', agent_trained_on: agent.trained_on });
       return { status: v.status };
     }
     return answer(404, { error: 'not_found' });
@@ -239,7 +253,8 @@ export function createVerifier({ idp, issuer, now = () => Date.now(), roster = R
       settle(v);
       if (method === 'GET') return { verification_id: v.id, status: v.status, agency: v.agent.agency, location_id: v.agent.location_id, ...(v.document ? { document: { type: v.document.type } } : {}) };
       if (method !== 'POST') return answer(404, { error: 'not_found' });
-      if (!agentFor(v.agentBearer) || roster.every((r) => r.id !== v.agent.id)) return answer(409, { error: 'agent_inactive' });
+      const agent = agentFor(v.agentBearer);
+      if (!agent || !trained(agent) || roster.every((r) => r.id !== v.agent.id)) return answer(409, { error: 'agent_inactive' });
       if (v.status !== 'awaiting_subject') return answer(409, { error: 'not_ready' });
       v.tries += 1;
       if (v.tries > SUBJECT_TRIES) return answer(429, { error: 'rate_limited' });
@@ -248,9 +263,19 @@ export function createVerifier({ idp, issuer, now = () => Date.now(), roster = R
       // The number is checked and dropped. Nothing here keeps it, logs it or returns it.
       const serial = String(body.ssn).replace(/\D/g, '').slice(5);
       v.outcome = serial === '9999' ? { success: false, reason: 'resolution_failed' } : { success: true, reason: null };
+      // Signs the two may be working together (section 3.2.1). One that blocks ends it as an ordinary failure on both
+      // phones; the audit line alone says why. The real server also compares the devices the two accounts have used.
+      const digits = (text) => String(text ?? '').replace(/\D/g, '').slice(-10);
+      const signals = [...(v.agent.phone && digits(v.agent.phone) === digits(body.phone) ? ['shared_phone'] : []), ...((v.attestedAt - v.readAt) / 1000 < RAPID_SECONDS ? ['rapid_comparison'] : [])];
+      if (signals.some((s) => BLOCKING.includes(s))) {
+        v.status = 'failed';
+        v.result = { success: false, reason: 'not_verified' };
+        audit('verifier_agent_subject_submitted', v, { success: false, error: 'stopped_for_review', risk_signals: signals });
+        return answer(202, { status: v.status });
+      }
       v.status = 'proofing';
       v.proofAt = now() + PROOFING_MS;
-      audit('verifier_agent_subject_submitted', v);
+      audit('verifier_agent_subject_submitted', v, { success: true, error: null, risk_signals: signals });
       return answer(202, { status: v.status });
     }
     return answer(404, { error: 'not_found' });
@@ -261,9 +286,9 @@ export function createVerifier({ idp, issuer, now = () => Date.now(), roster = R
     roster,
     /** True when this module answers the path. */
     owns: (path) => /^\/api\/verifier_agent(\/|$)/.test(path),
-    handle({ method, path, bearer, body, query, attested }) {
+    handle({ method, path, bearer, body, query, attested, device = null }) {
       const rest = path.replace(/^\/api\/verifier_agent/, '');
-      const out = rest === '/consent' || rest === '/subject' ? subjectRoute(method, rest, bearer, body, query) : agentRoute(method, rest, bearer, body, attested);
+      const out = rest === '/consent' || rest === '/subject' ? subjectRoute(method, rest, bearer, body, query) : agentRoute(method, rest, bearer, body, attested, device);
       // Always `{ status, json }`: a body may carry its own `status` field (the verification's state).
       return typeof out.status === 'number' && 'json' in out ? out : { status: 200, json: out };
     },

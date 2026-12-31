@@ -1,5 +1,7 @@
 package expo.modules.logindevice
 
+import android.content.Context
+import android.content.RestrictionsManager
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -80,6 +82,12 @@ class LoginDeviceModule : Module() {
     Name("LoginDevice")
 
     Constants("platform" to "android", "attestationSupported" to true)
+
+    // What the agency's device management (EMM) put in this app's managed configuration, or null on any other phone.
+    AsyncFunction("managedDevice") {
+      val manager = appContext.reactContext?.getSystemService(Context.RESTRICTIONS_SERVICE) as? RestrictionsManager
+      manager?.applicationRestrictions?.getString("deviceToken")
+    }
 
     AsyncFunction("createKey") { id: String, challenge: String ->
       create(alias(id), decode(challenge), true)

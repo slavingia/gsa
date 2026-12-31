@@ -7,6 +7,9 @@ import { WalletError, type Offered, type PasskeyAsk, type PasskeyMade, type Pass
 
 const STORE = 'login-device-keys';
 
+/** A browser has no device management. */
+export const managedDevice = async (): Promise<string | null> => null;
+
 function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open(STORE, 1);

@@ -12,6 +12,7 @@ type Native = {
   platform: 'ios' | 'android';
   attestationSupported: boolean;
   digitalIDSupported?: boolean;
+  managedDevice?(): Promise<string | null>;
   createKey(id: string, challenge: string): Promise<{ publicKey: string; certificates: string[] }>;
   hasKey(id: string): Promise<boolean>;
   removeKey(id: string): Promise<void>;
@@ -47,6 +48,12 @@ export const attestor: Attestor | null =
         assert: (keyId, clientData) => native.assertAttestation(keyId, base64(clientData)),
       }
     : null;
+
+/**
+ * The token an agency's device management puts in this app's managed configuration (`deviceToken`), which shows the
+ * server that an agent is on a phone their agency manages. Null on every other phone.
+ */
+export const managedDevice = async (): Promise<string | null> => (await native?.managedDevice?.().catch(() => null)) ?? null;
 
 export const hasKey = async (id: string) => (native ? native.hasKey(id) : false);
 

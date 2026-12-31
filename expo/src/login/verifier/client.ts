@@ -12,7 +12,14 @@ import { A, W } from '../words';
  */
 export const AGENT_PATH = '/api/verifier_agent';
 
-export type Agent = { id: string; name: string; agency: string; location_id: string; expires_at: string };
+export type Agent = { id: string; name: string; agency: string; location_id: string; expires_at: string; trained_until: string };
+
+/** Why someone on a roster may not verify anyone right now. */
+export const LAPSES = ['training_expired', 'device_not_managed'] as const;
+
+export type Lapse = (typeof LAPSES)[number];
+
+export type Standing = { agent: Agent | null; lapse: Lapse | null };
 
 export type Status = 'awaiting_consent' | 'consented' | 'evidence_verified' | 'awaiting_subject' | 'proofing' | 'verified' | 'failed' | 'expired' | 'cancelled';
 
@@ -64,7 +71,7 @@ const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
 const standard = (url64: string) => url64.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(url64.length / 4) * 4, '=');
 
-const ENDED: Record<string, string> = { unauthorized: A.ended.signedOut, not_an_agent: A.ended.notAgent, not_found: A.ended.notFound, expired: A.ended.expired, cancelled: A.ended.cancelled, rate_limited: A.ended.rateLimited, agent_inactive: A.ended.agentInactive, not_ready: A.ended.notReady };
+const ENDED: Record<string, string> = { unauthorized: A.ended.signedOut, not_an_agent: A.ended.notAgent, training_expired: A.ended.trainingExpired, device_not_managed: A.ended.deviceNotManaged, not_found: A.ended.notFound, expired: A.ended.expired, cancelled: A.ended.cancelled, rate_limited: A.ended.rateLimited, agent_inactive: A.ended.agentInactive, not_ready: A.ended.notReady };
 
 function stop(status: number, body: { error?: unknown } | null): ServerError {
   const code = text(body?.error) || (status === 401 ? 'unauthorized' : status === 403 ? 'not_an_agent' : status === 404 ? 'not_found' : status === 429 ? 'rate_limited' : 'server');
@@ -74,7 +81,8 @@ function stop(status: number, body: { error?: unknown } | null): ServerError {
 /** Why an evidence or attestation answer was refused, in words for the agent. */
 export const refusalOf = (code: string) => (A.refused as Record<string, string>)[code] ?? (W.refused as Record<string, string>)[code] ?? A.refused.unknown;
 
-export function agentClient(base: string, transport: Transport) {
+/** `managed` reads the token of a phone the agency manages. It goes only on the agent's own requests, never the person's. */
+export function agentClient(base: string, transport: Transport, managed: () => Promise<string | null> = async () => null) {
   const origin = new URL(base).origin;
   const headers = { Accept: 'application/json', 'X-Login-App': '1' };
   let csrf: string | null = null;
@@ -82,7 +90,8 @@ export function agentClient(base: string, transport: Transport) {
   async function call(method: Request['method'], path: string, json?: unknown, challenge?: string): Promise<{ status: number; body: Record<string, unknown> | null }> {
     // The server hands its CSRF token on every GET. A change sent before any GET asks for one first.
     if (method !== 'GET' && !csrf) await call('GET', '');
-    const answer: Response = await transport({ url: `${origin}${AGENT_PATH}${path}`, method, headers: { ...headers, ...(method !== 'GET' && csrf ? { 'X-CSRF-Token': csrf } : {}) }, json: method === 'GET' ? undefined : (json ?? {}), challenge, redirect: 'refuse' });
+    const token = path === '' || path.startsWith('/verifications') ? await managed() : null;
+    const answer: Response = await transport({ url: `${origin}${AGENT_PATH}${path}`, method, headers: { ...headers, ...(token ? { 'X-Login-Managed-Device': token } : {}), ...(method !== 'GET' && csrf ? { 'X-CSRF-Token': csrf } : {}) }, json: method === 'GET' ? undefined : (json ?? {}), challenge, redirect: 'refuse' });
     if (answer.redirected || new URL(answer.url).origin !== origin) throw new ServerError('left_origin', W.ended.left_origin);
     if (answer.csrf) csrf = answer.csrf;
     return { status: answer.status, body: read<Record<string, unknown>>(answer.body) };
@@ -106,13 +115,14 @@ export function agentClient(base: string, transport: Transport) {
 
   return {
     origin,
-    /** Null when the server has no agent routes, or the person signed in is on no agency's roster. */
-    async me(): Promise<Agent | null> {
+    /** Who is signed in, as an agent. No agent when the server has no agent routes or they are on no agency's roster; a lapse when they are on one but may not verify anyone right now. */
+    async me(): Promise<Standing> {
       const { status, body } = await call('GET', '');
-      if ([404, 405, 501].includes(status)) return null;
+      if ([404, 405, 501].includes(status)) return { agent: null, lapse: null };
       if (status !== 200 || !body) throw stop(status, body);
       const agent = body.active === true ? (body.agent as Partial<Agent> | undefined) : null;
-      return agent && typeof agent.agency === 'string' && typeof agent.location_id === 'string' ? { id: text(agent.id), name: text(agent.name), agency: agent.agency, location_id: agent.location_id, expires_at: text(agent.expires_at) } : null;
+      const known = agent && typeof agent.agency === 'string' && typeof agent.location_id === 'string' ? { id: text(agent.id), name: text(agent.name), agency: agent.agency, location_id: agent.location_id, expires_at: text(agent.expires_at), trained_until: text(agent.trained_until) } : null;
+      return { agent: known, lapse: known ? null : (LAPSES.find((l) => l === body.reason) ?? null) };
     },
     async start(): Promise<Started> {
       const body = await must('POST', '/verifications', {}, [201, 200]);

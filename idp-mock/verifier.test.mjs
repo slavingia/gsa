@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { after, test } from 'node:test';
 
 import { createApp } from './server.mjs';
-import { createVerifier, STARTS_PER_HOUR } from './verifier.mjs';
+import { createVerifier, ROSTER, STARTS_PER_HOUR } from './verifier.mjs';
 
 // A stand-in for the identity provider's accounts: "agent" is on the roster, "person" and "other" are not.
 function fakeIdp() {
@@ -30,12 +30,12 @@ const harness = (challenge) => ({ credential_id: 'x', client_data_json: Buffer.f
 const DOC = { type: 'passport', first_name: 'ANA', last_name: 'LIMA', dob: '1991-02-17', document_number: 'X0000000', expiration_date: '2034-01-01', issuing_country_code: 'USA' };
 const ADDRESS = { address1: '1 Sample St', address2: '', city: 'Sample City', state: 'DC', zip_code: '20001' };
 
-function rig() {
+function rig(options = {}) {
   let clock = Date.parse('2026-12-31T12:00:00Z');
   const idp = fakeIdp();
-  const verifier = createVerifier({ idp, issuer: 'https://idp.example', now: () => clock, mockDocument: true, harness: true });
-  const call = (method, path, bearer, body = {}, query = '') => {
-    const out = verifier.handle({ method, path, bearer, body, query: new URLSearchParams(query), attested: { configured: false } });
+  const verifier = createVerifier({ idp, issuer: 'https://idp.example', now: () => clock, mockDocument: true, harness: true, ...options });
+  const call = (method, path, bearer, body = {}, query = '', device = null) => {
+    const out = verifier.handle({ method, path, bearer, body, query: new URLSearchParams(query), attested: { configured: false }, device });
     return out;
   };
   return { idp, verifier, call, tick: (ms) => (clock += ms) };
@@ -58,7 +58,7 @@ test('only a person on the roster is an agent, and the answer says nothing more'
   assert.deepEqual(r.call('GET', '/api/verifier_agent', 'person').json, { active: false });
   const me = r.call('GET', '/api/verifier_agent', 'agent').json;
   assert.equal(me.active, true);
-  assert.deepEqual(Object.keys(me.agent).sort(), ['agency', 'expires_at', 'id', 'location_id', 'name']);
+  assert.deepEqual(Object.keys(me.agent).sort(), ['agency', 'expires_at', 'id', 'location_id', 'name', 'trained_until']);
   assert.equal(r.call('POST', '/api/verifier_agent/verifications', 'person').status, 403);
 });
 
@@ -240,4 +240,33 @@ test('over HTTP: the session cookie signs in, a GET hands out the CSRF token, an
   const started = await fetch(`${base}/api/verifier_agent/verifications`, { method: 'POST', headers: { cookie, 'X-CSRF-Token': csrf } });
   assert.equal(started.status, 201);
   assert.equal((await fetch(`${base}/api/verifier_agent`)).status, 401);
+});
+
+test('an agent whose yearly test lapsed is told so, and can do nothing', async () => {
+  const r = rig({ roster: [{ ...ROSTER[0], trained_on: '2025-12-31' }] });
+  assert.equal(r.call('GET', '/api/verifier_agent', 'agent').json.active, true, 'the last day counts');
+  const later = await throughAttestation(r);
+  r.tick(86_400_000);
+  assert.deepEqual(r.call('GET', '/api/verifier_agent', 'agent').json, { active: false, reason: 'training_expired' });
+  assert.deepEqual(r.call('POST', '/api/verifier_agent/verifications', 'agent'), { status: 403, json: { error: 'training_expired' } });
+  assert.equal(r.call('POST', '/api/verifier_agent/subject', 'person', { verification_id: later, ssn: '900123456', phone: '2025550123', residential_address: ADDRESS }).json.error, 'agent_inactive');
+});
+
+test('with managed phones required, only a phone with the agency’s token can verify', () => {
+  const r = rig({ managedDevice: 'token-from-mdm' });
+  const ask = (device) => r.call('GET', '/api/verifier_agent', 'agent', {}, '', device).json;
+  assert.deepEqual(ask(null), { active: false, reason: 'device_not_managed' });
+  assert.deepEqual(ask('another'), { active: false, reason: 'device_not_managed' });
+  assert.equal(ask('token-from-mdm').active, true);
+  assert.equal(r.call('POST', '/api/verifier_agent/verifications', 'agent').json.error, 'device_not_managed');
+  assert.deepEqual(r.call('GET', '/api/verifier_agent', 'person').json, { active: false }, 'nobody else is told anything');
+});
+
+test('a person who gives the agent’s own phone number is stopped, and neither phone says why', async () => {
+  const r = rig({ roster: [{ ...ROSTER[0], phone: '+1 202 555 0188' }] });
+  const id = await throughAttestation(r);
+  assert.deepEqual(r.call('POST', '/api/verifier_agent/subject', 'person', { verification_id: id, ssn: '900123456', phone: '(202) 555-0188', residential_address: ADDRESS }), { status: 202, json: { status: 'failed' } });
+  assert.deepEqual(r.call('GET', `/api/verifier_agent/verifications/${id}`, 'agent').json.result, { success: false, reason: 'not_verified' });
+  assert.deepEqual(r.verifier.events.at(-1).risk_signals, ['shared_phone', 'rapid_comparison']);
+  assert.equal(r.idp.accepted.length, 0);
 });
