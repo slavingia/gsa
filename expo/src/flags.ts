@@ -49,6 +49,9 @@ export const FLAGS = {
   medicaidPassport: { concept: false, production: false },
   accountClaim: { concept: false, production: false },
   askUsai: { concept: false, production: false },
+  // Off in both. A developer's production build turns it on with EXPO_PUBLIC_LOGIN_VERIFIER_AGENT=1 (the browser
+  // harness and its pictures); a store build cannot until the pilot is agreed (src/release.ts).
+  verifierAgent: { concept: false, production: process.env.EXPO_PUBLIC_LOGIN_VERIFIER_AGENT === '1' },
 };
 
 export type Flag = keyof typeof FLAGS;
@@ -64,6 +67,16 @@ export const PRODUCTION_ROUTES: Record<string, Flag> = {
   page: 'formsClient',
   alerts: 'accountAlerts',
   notices: 'accountAlerts',
+};
+
+/**
+ * Routes that are in the production folder but whose flag is off in the store build. The layout guards each with its
+ * flag (`Stack.Protected`), and flags.test.ts holds that every one of them is off by default, so none of them ships on
+ * by accident. When its flag turns on in production for good, a route moves up to PRODUCTION_ROUTES.
+ */
+export const PRODUCTION_PENDING: Record<string, Flag> = {
+  agent: 'verifierAgent',
+  'in-person': 'verifierAgent',
 };
 
 export const PRODUCTION_MODULES = [
@@ -110,6 +123,7 @@ export const PRODUCTION_MODULES = [
   'src/login/wallet-button.tsx',
   'src/login/wallet-button.web.tsx',
   'src/login/wire.ts',
+  'src/login/verifier/',
   'src/login/words.ts',
   'src/feel/',
   'src/chip/',

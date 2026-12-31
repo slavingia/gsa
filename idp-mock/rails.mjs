@@ -1,6 +1,8 @@
-import { constants, createHash, createPublicKey, publicEncrypt, randomBytes, randomUUID, timingSafeEqual, verify } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 
 import { HEADER, RESULT } from '../attest/header.mjs';
+import { checkChipRead } from './chip.mjs';
+import { createVerifier } from './verifier.mjs';
 import { ApiError, SEED } from './core.mjs';
 import { createPush } from './push.mjs';
 import { portraitIn, REFUSALS } from './rekognition.mjs';
@@ -71,54 +73,9 @@ const STATES = [['AL', 'Alabama'], ['AK', 'Alaska'], ['AZ', 'Arizona'], ['CA', '
 const TOTAL = 5;
 const at = (current, label) => ({ current, total: TOTAL, label });
 
-const DIGESTS = ['sha1', 'sha224', 'sha256', 'sha384', 'sha512'];
-const VOUCHED = ['Chip Authentication', 'Chip Authentication mapping'];
-
-const BOUND = 'login-passport-chip-active-authentication-v1:';
-const TRAILERS = { 0x33: 'sha1', 0x34: 'sha256', 0x35: 'sha512', 0x36: 'sha384', 0x38: 'sha224' };
+export { chipSigned } from './chip.mjs';
 
 const masked = (email) => String(email ?? '').replace(/^(.)[^@]*(@.*)$/, '$1***$2').slice(0, 64);
-
-export function chipSigned(dg15, signature, nonce) {
-  if (typeof signature !== 'string' || !signature) return false;
-  try {
-    const sent = Buffer.from(signature, 'base64');
-    const challenge = createHash('sha256').update(`${BOUND}${nonce}`, 'latin1').digest().subarray(0, 8);
-    const long = dg15[1] & 0x80 ? 2 + (dg15[1] & 0x7f) : 2;
-    const key = createPublicKey({ key: dg15.subarray(long), format: 'der', type: 'spki' });
-    if (key.asymmetricKeyType === 'ec') return DIGESTS.some((digest) => verify(digest, challenge, { key, dsaEncoding: 'ieee-p1363' }, sent));
-    if (key.asymmetricKeyType !== 'rsa') return false;
-    const direct = publicEncrypt({ key, padding: constants.RSA_NO_PADDING }, sent);
-    const modulus = BigInt(`0x${Buffer.from(key.export({ format: 'jwk' }).n, 'base64url').toString('hex')}`);
-    const other = Buffer.from((modulus - BigInt(`0x${direct.toString('hex')}`)).toString(16).padStart(direct.length * 2, '0'), 'hex');
-    return [direct, other].some((opened) => {
-      const last = opened[opened.length - 1];
-      const digest = last === 0xbc ? 'sha1' : last === 0xcc ? TRAILERS[opened[opened.length - 2]] : null;
-      if (!digest || opened[0] !== 0x6a) return false;
-      const size = createHash(digest).digest().length;
-      const end = opened.length - (last === 0xbc ? 1 : 2);
-      return timingSafeEqual(opened.subarray(end - size, end), createHash(digest).update(opened.subarray(1, end - size)).update(challenge).digest());
-    });
-  } catch {
-    return false;
-  }
-}
-
-function passportClaims(dg1) {
-  const at = dg1.indexOf(Buffer.from([0x5f, 0x1f]));
-  if (at < 0) return null;
-  const length = dg1[at + 2];
-  const zone = dg1.subarray(at + 3, at + 3 + length).toString('latin1');
-  if (zone.length !== 88 || zone[0] !== 'P') return null;
-  const [family, given = ''] = zone.slice(5, 44).split('<<');
-  const clean = (part) => part.replace(/</g, ' ').trim();
-  const date = (yymmdd, future) => {
-    const year = Number(yymmdd.slice(0, 2));
-    const century = future || year <= new Date().getUTCFullYear() % 100 ? 2000 : 1900;
-    return `${century + year}-${yymmdd.slice(2, 4)}-${yymmdd.slice(4, 6)}`;
-  };
-  return { given_name: clean(given), family_name: clean(family), birthdate: date(zone.slice(57, 63), false), document_expires: date(zone.slice(65, 71), true), issuing_state: zone.slice(2, 5) };
-}
 
 const CAPTURE_PARAM = 'document-capture-session';
 const NONCE_SECONDS = 300;
@@ -136,8 +93,9 @@ function olderThan(version, minimum) {
   return false;
 }
 
-export function createRails({ idp, attestation, cold = true, ial2 = true, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, faceCheck = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, push = createPush(), now = () => Date.now() }) {
+export function createRails({ idp, attestation, cold = true, ial2 = true, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, faceCheck = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, push = createPush(), verifierAgents = true, issuer = 'http://127.0.0.1:4180', now = () => Date.now() }) {
   let acting = null;
+  const verifier = verifierAgents ? createVerifier({ idp, issuer, now, mockDocument: fixtures, harness: fixtures, relyingParty, origins }) : null;
   idp.onHistory((account, entry) => {
     push.heard(account.id, entry.event, acting);
   });
@@ -543,7 +501,8 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     const known =
       path === '/' ||
       /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
-      /^\/api\/(internal|verify\/passport_chip|verify\/digital_id|app\/)/.test(path);
+      /^\/api\/(internal|verify\/passport_chip|verify\/digital_id|app\/)/.test(path) ||
+      (!!verifier && verifier.owns(path));
     if (!known && !(fixtures && (path === '/mock/session' || path === '/mock/push'))) return false;
 
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -553,7 +512,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
       headers['Access-Control-Allow-Credentials'] = 'true';
       headers['Access-Control-Allow-Headers'] = 'Content-Type, Accept, X-CSRF-Token, X-Login-App, X-Login-App-Version, X-Login-App-Attestation';
       headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS';
-      headers['Access-Control-Expose-Headers'] = RESULT;
+      headers['Access-Control-Expose-Headers'] = `${RESULT}, X-CSRF-Token`;
       headers.Vary = 'Origin';
     }
     if (request.method === 'OPTIONS') {
@@ -580,7 +539,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     acting = request.headers['x-login-app'] === '1' ? session.id : null;
     rpId = String(request.headers.host ?? 'localhost').split(':')[0];
     const wantsJson = request.headers['x-login-app'] === '1';
-    const attested = request.method === 'GET' || /^\/api\/verify\/(passport_chip|digital_id)/.test(url.pathname) ? { result: 'unverified' } : attestation.verify(request.headers[HEADER], { method: request.method, path: url.pathname, body: raw });
+    const attested = request.method === 'GET' || /^\/api\/verify\/(passport_chip|digital_id)/.test(url.pathname) || /^\/api\/verifier_agent\/verifications\/[^/]+\/evidence$/.test(url.pathname) ? { result: 'unverified' } : attestation.verify(request.headers[HEADER], { method: request.method, path: url.pathname, body: raw });
     if (attested.result !== 'unverified') headers[RESULT] = attested.result;
 
     const redirect = (to) => {
@@ -595,10 +554,17 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     }
     if (fixtures && url.pathname === '/mock/session' && method === 'GET') {
       const to = url.searchParams.get('to') ?? '/account';
-      start(session, 'sign_in');
-      submit(session, 'email_password', { email: SEED.jordan.email, password: SEED.jordan.password });
-      submit(session, 'switch_mfa', { method: 'backup_code' });
-      land(session, submit(session, 'mfa_backup_code', { code: SEED.jordan.backupCodes[0] }));
+      // `as=casey` signs in the unverified sample account instead, so two browsers can play two phones.
+      const who = url.searchParams.get('as') === 'casey' ? SEED.casey : SEED.jordan;
+      for (const code of who.backupCodes) {
+        start(session, 'sign_in');
+        submit(session, 'email_password', { email: who.email, password: who.password });
+        submit(session, 'switch_mfa', { method: 'backup_code' });
+        try {
+          land(session, submit(session, 'mfa_backup_code', { code }));
+          break;
+        } catch {}
+      }
       return redirect(to.startsWith('/') && !to.startsWith('//') ? to : '/account');
     }
     const sendJson = (status, value) => {
@@ -628,6 +594,13 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     }
 
     try {
+      if (verifier?.owns(path)) {
+        if (method === 'GET') headers['X-CSRF-Token'] = session.csrf;
+        // The evidence is signed over its own nonce, as the passport chip's is.
+        const attestedHere = { configured: attestation.configured, check: (challenge) => attestation.verify(request.headers[HEADER], { method: request.method, path: url.pathname, body: raw }, { challenge }).result === 'verified' };
+        const out = verifier.handle({ method, path, bearer: session.bearer, body, query: url.searchParams, attested: attestedHere });
+        return sendJson(out.status, out.json);
+      }
       if (path.startsWith('/api/')) {
         if (method === 'GET' && path === '/api/internal/sessions') {
           return sendJson(200, session.bearer ? { live: true, timeout: new Date(now() + 15 * 60_000).toISOString() } : { live: false, timeout: null });
@@ -843,26 +816,13 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
           }
           if (capture.result || !fresh) return refuse('nonce');
           if (!attestedHere) return refuse('attestation');
-          const sod = Buffer.from(String(body.sod ?? ''), 'base64');
-          const groups = Object.entries(body.data_groups ?? {}).map(([number, value]) => [number, Buffer.from(String(value), 'base64')]);
-          const dg1 = groups.find(([number]) => number === '1')?.[1];
-          if (!sod.length || !groups.length || sod.length > 32 * 1024 || groups.some(([number, bytes]) => !/^([1-9]|1[0-6])$/.test(number) || bytes.length > 256 * 1024)) return refuse('malformed');
-          if (!dg1) return refuse('data_group_missing');
-          if ((portrait || selfie) && !groups.some(([number]) => number === '2')) return refuse('portrait_missing');
-          if (!groups.every(([, bytes]) => DIGESTS.some((d) => sod.includes(createHash(d).update(bytes).digest())))) return refuse('data_group_hash');
-          const claims = passportClaims(dg1);
-          if (!claims) return refuse('unsupported_document');
-          if (new Date(`${claims.document_expires}T23:59:59Z`).getTime() < now()) return refuse('expired_document');
-          const dg15 = groups.find(([number]) => number === '15')?.[1];
-          if (dg15 && !chipSigned(dg15, body.active_authentication?.signature, issued.nonce)) return refuse('active_authentication');
-          const vouched = (body.device?.clone_checks ?? []).filter((c) => VOUCHED.includes(c?.method));
-          if (!vouched.every((c) => c.ok === true)) return refuse('clone_check');
-          if (groups.some(([number]) => number === '14') && !vouched.length) return refuse('clone_check');
-          if (!dg15 && !vouched.length && !withoutCopyCheck) return refuse('copy_check_unavailable');
+          const checked = checkChipRead(body, issued.nonce, { portrait: portrait || selfie, withoutCopyCheck, now: now() });
+          if (checked.error) return refuse(checked.error);
+          const { claims } = checked;
           if (refuseChip) return refuse(refuseChip);
           capture.result = { success: true, passive_authentication: 'not_checked' };
           capture.portrait = selfie;
-          const dg2 = groups.find(([number]) => number === '2')?.[1];
+          const dg2 = checked.dg2;
           capture.chipPortrait = selfie && faceCheck && dg2 ? (portraitIn(dg2) ?? faceCheck.placeholder?.(dg2) ?? null) : null;
           capture.claims = claims;
           if (capture.cold) return sendJson(200, coldResult(capture, 'passport_chip'));

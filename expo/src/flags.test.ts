@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { test } from 'node:test';
 
-import { FLAGS, HARNESS_ONLY, on, PRODUCTION_EXCLUDED, PRODUCTION_LATER, PRODUCTION_MODULES, PRODUCTION_ROUTES, profileOf, type Flag } from './flags';
+import { FLAGS, HARNESS_ONLY, on, PRODUCTION_EXCLUDED, PRODUCTION_LATER, PRODUCTION_MODULES, PRODUCTION_PENDING, PRODUCTION_ROUTES, profileOf, type Flag } from './flags';
 import { ABOUT, PROFILES } from './profiles';
 
 const ROOT = resolve(__dirname, '..');
@@ -48,7 +48,7 @@ test('every flag says what it is in both profiles, and the concept keeps what it
     assert.ok(ABOUT[name as Flag].length > 10, name);
   }
   const offInConcept = Object.keys(FLAGS).filter((name) => !on(name as Flag, 'concept'));
-  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'accountClaim', 'americaFont', 'appHandoff', 'askUsai', 'benefitFinder', 'betweenJobs', 'boundActiveAuthentication', 'computerSignIn', 'deviceAttestation', 'deviceKey', 'digitalIal2', 'digitalIdSignIn', 'faceLiveness', 'federalCards', 'formsClient', 'launch', 'medicaidPassport', 'mrzCamera', 'passkey', 'returnAlert', 'satellites', 'sealedFacts', 'selfie', 'shootingStars', 'verifySomeone', 'walletId', 'yourProofs']);
+  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'accountClaim', 'americaFont', 'appHandoff', 'askUsai', 'benefitFinder', 'betweenJobs', 'boundActiveAuthentication', 'computerSignIn', 'deviceAttestation', 'deviceKey', 'digitalIal2', 'digitalIdSignIn', 'faceLiveness', 'federalCards', 'formsClient', 'launch', 'medicaidPassport', 'mrzCamera', 'passkey', 'returnAlert', 'satellites', 'sealedFacts', 'selfie', 'shootingStars', 'verifierAgent', 'verifySomeone', 'walletId', 'yourProofs']);
   assert.deepEqual(
     Object.keys(FLAGS).filter((name) => on(name as Flag, 'production')).sort(),
     ['accountAlerts', 'appHandoff', 'boundActiveAuthentication', 'deviceAttestation', 'digitalIal2', 'digitalIdSignIn', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'walletId'],
@@ -60,9 +60,16 @@ test('every flag says what it is in both profiles, and the concept keeps what it
 
 test('the production profile has only the routes on its list, each behind a flag that is on', () => {
   const names = routeFiles().map((name) => name.replace(/\.tsx?$/, ''));
-  assert.deepEqual(names.sort(), Object.keys(PRODUCTION_ROUTES).sort());
+  assert.deepEqual(names.sort(), [...Object.keys(PRODUCTION_ROUTES), ...Object.keys(PRODUCTION_PENDING)].sort());
   assert.ok(!readdirSync(ROUTES).some((name) => statSync(join(ROUTES, name)).isDirectory()), 'no nested routes or tab groups');
   for (const [route, flag] of Object.entries(PRODUCTION_ROUTES)) assert.ok(on(flag, 'production'), `${route} needs ${flag}`);
+  // A route still waiting is off in the store build, and the layout lets nobody reach it unless its flag is on.
+  const layout = readFileSync(join(ROUTES, '_layout.tsx'), 'utf8');
+  for (const [route, flag] of Object.entries(PRODUCTION_PENDING)) {
+    assert.equal(on(flag, 'production'), false, `${route} waits for ${flag}, which a store build leaves off`);
+    assert.ok(!(route in PRODUCTION_ROUTES), route);
+    assert.match(layout, new RegExp(`<Stack\\.Protected guard=\\{on\\('${flag}'\\)\\}>[\\s\\S]*?<Stack\\.Screen name="${route}"[\\s\\S]*?</Stack\\.Protected>`), `${route} is guarded by ${flag}`);
+  }
 });
 
 test('a link from outside opens the first screen, and only a hand-off link carries anything in', async () => {

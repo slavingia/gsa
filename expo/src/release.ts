@@ -15,5 +15,6 @@ export function checkRelease(env: Env, placeholder: string) {
   if (!/^https:\/\/[^/\s]+/.test(env.EXPO_PUBLIC_LOGIN_SERVER ?? '')) throw new Error('A release build needs EXPO_PUBLIC_LOGIN_SERVER to be an https address.');
   if ([env.LOGIN_BUNDLE_ID, env.LOGIN_ANDROID_PACKAGE].includes(placeholder)) throw new Error('A release build cannot use the placeholder identifier.');
   if (FORBIDDEN.some((key) => env[key])) throw new Error('A release build cannot be a local, trial or liveness-test build.');
+  if (env.EXPO_PUBLIC_LOGIN_VERIFIER_AGENT) throw new Error('A release build cannot turn on verifier agents until the pilot is agreed.');
   if (env.LOGIN_BUILD !== undefined && !/^[1-9][0-9]*$/.test(env.LOGIN_BUILD)) throw new Error('LOGIN_BUILD must be a positive whole number.');
 }

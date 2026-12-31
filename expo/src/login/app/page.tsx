@@ -15,10 +15,12 @@ import { initial, shown, SIGN_OUT, type Form, type Submit, type Typed } from '..
 import { Rendered } from '../render';
 import { pages } from '../session';
 import { Button, Screen } from '../ui';
-import { B, P, W } from '../words';
+import { A, B, P, W } from '../words';
+import { agents, useAgent } from '../verifier/here';
 
 export default function Flow() {
   const { page, turn, busy, error } = useAccount();
+  const agent = useAgent(page?.screen === 'account' && !!page?.signedIn, turn);
   const [, look] = useState(0);
   useFocusEffect(useCallback(() => look((count) => count + 1), []));
 
@@ -111,7 +113,9 @@ export default function Flow() {
     router.push('/notices');
   };
   const alerts = on('accountAlerts') && push ? [{ label: P.entry, sub: push.wanted() ? P.entryOn : P.entryOff, onPress: () => router.push('/alerts') }, { label: P.list.title, sub: P.list.sub, onPress: activity }] : [];
-  const more = page.screen === 'account' ? [...(on('benefitFinder') ? [{ label: B.entry, sub: B.entrySub, onPress: benefits }] : []), ...alerts] : undefined;
+  // In person: an agent on an agency's roster starts a check; anyone not yet verified can be checked by one.
+  const inPerson = agents && page.screen === 'account' ? [...(agent ? [{ label: A.entry.agent, sub: `${agent.agency} · ${agent.location_id}`, onPress: () => router.push('/agent') }] : []), ...(!page.verified ? [{ label: A.entry.subject, sub: A.entry.subjectSub, onPress: () => router.push('/in-person') }] : [])] : [];
+  const more = page.screen === 'account' ? [...inPerson, ...(on('benefitFinder') ? [{ label: B.entry, sub: B.entrySub, onPress: benefits }] : []), ...alerts] : undefined;
 
   const drawn = { ...page, links: page.links.filter((link) => !closed(link.href)) };
   return <Rendered more={more} key={turn} page={drawn} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
