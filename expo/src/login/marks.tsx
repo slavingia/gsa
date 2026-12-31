@@ -7,7 +7,7 @@ import { dark } from './appearance';
 const WHITE = require('../../assets/marks/america-white.png');
 const INK = require('../../assets/marks/america-ink.png');
 
-export const WORDMARK = 275 / 907;
+export const WORDMARK = 264 / 907;
 
 export function Wordmark({ width, onLoad }: { width: number; onLoad?: () => void }) {
   return (
