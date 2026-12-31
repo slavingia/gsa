@@ -118,6 +118,9 @@ start=home; tab:Wallet; U.S. Passport, Department; w1200; Whole page; w900; >pas
 # An unemployment claim answered with a Utah identity, then property tax relief
 start=claim; >claim-start; Verify with America; w4200; >claim-done; See what else; w4200; Property tax relief; w2200; >claim-relief; Open the VA app; w2500; Send with Face ID; w4500; Open the IRS app; w2500; Send with Face ID; w4500; Get your code; w2500; Show code with Face ID; w4500; See what the county sees; w3500; >claim-county
 
+# The weekly claim, filled in inside America, sealed to the state, and opened at the state's desk
+start=claim; Verify with America; w4200; File your weekly; w1500; >weekly-ask; in:Did you work/Yes; $420; in:Were you able/Yes; in:Did you turn/No; Four or more; Send with Face ID; w2800; See what America; >weekly-sealed; Browser harness: see Utah; w1800; Jordan Rivera; >weekly-desk; Allow this week; w1200; Browser harness: go back; w1500; ^Dismiss notification; Open with Face ID; w2800; >weekly-allowed
+
 # The same claim on a day the state's main system is down, and the day it comes back
 start=claim; Browser harness: run an outage; w1200; >backup-start; Verify with America; w4500; Snowbasin Resort; Last week; Laid off; File my claim; w1200; >backup-receipt; Browser harness: My Unemployment is back; w1200; >backup-gate; Verify with America; w4500; >backup-account
 

@@ -73,7 +73,17 @@ export function Claim() {
           )}
           <View>
             <Later title="Register for work" sub="Within 10 working days" />
-            <Later title="File your weekly claim" sub="Every week, starting Sunday" />
+            {checked ? (
+              <Tap accessibilityRole="button" accessibilityLabel="File your weekly claim. Opens America" onPress={() => openApp('america', 'weekly')} scale={0.99} highlight="#E9EEF7"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderColor: line }}>
+                <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#8A94A6' }} />
+                <View style={{ flex: 1 }}>
+                  <Txt style={sans(16.5, 22, true, ink)}>File your weekly claim</Txt>
+                  <Txt style={sans(15, 21)}>Every week, in America</Txt>
+                </View>
+                {chevron}
+              </Tap>
+            ) : <Later title="File your weekly claim" sub="Every week, starting Sunday" />}
           </View>
         </Card>
         {checked ? (

@@ -19,6 +19,7 @@ in the afternoon. A whole address in its place opens that page instead of the ph
     w900             wait that many milliseconds
     tab:Wallet       a tab of the app, from a tab or from a screen under one
     @Label           press by accessible name
+    in:Ask/Yes       press an answer in the group of choices whose name has “Ask” in it
     =Answer          press what reads exactly that, where the words alone would match something else too
     !Open            a button the phone itself draws: a banner
     ^Label           something on the page around the phone
@@ -202,6 +203,9 @@ def take(base, line, out, quiet=False):
                         found = page.locator("#banners button, [role=dialog] button").filter(has_text=step[1:]).first
                     elif step.startswith("@"):
                         found = target.get_by_label(step[1:]).locator("visible=true").last
+                    elif step.startswith("in:"):
+                        group, answer = step[3:].split("/", 1)
+                        found = target.get_by_role("radiogroup", name=group).get_by_role("radio", name=answer).first
                     elif step.startswith("="):
                         found = target.get_by_role("button", name=step[1:], exact=True).or_(target.get_by_text(step[1:], exact=True)).locator("visible=true").last
                     else:

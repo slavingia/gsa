@@ -81,8 +81,8 @@ the backup form counts as filed that day.
   server as it grows.
 - **A flood.** The limit protects the disk, and during a flood it also turns honest people away. The edge in front
   should do the real work, and the phone line has to stay open.
-- **Weekly claims.** People already receiving benefits certify each week. That is the larger number of people, and it
-  is not built here.
+- **Weekly claims.** People already receiving benefits certify each week. The backup form does
+  not take those. The prototype has [a weekly claim that needs no state website](../hosted-forms/README.md).
 - **The paperwork.** A state [needs an agreement signed by its governor or a delegate, and at least two to three weeks
   of testing](https://partners.login.gov/state-and-local). This has to be in place before the bad day.
 - **Languages and assistive technology.** The form is in English and has not been tried with a screen reader.
@@ -96,4 +96,5 @@ the backup form counts as filed that day.
 - **Not reviewed:** the sealing uses Node's own RSA-OAEP, AES-GCM and Ed25519. Nobody outside has looked at how they are
   put together.
 - **Acted:** the prototype's version. Its form is choices to tap, its receipt is made up on the phone, and nothing is
-  sent. Its header says it is a drill, because nobody has said Utah's system was attacked.
+  sent. Its header says it is a drill, because Utah has said its unemployment system
+  [was not among those hit](https://www.ksl.com/article/51651174/utah-not-among-states-where-unemployment-systems-were-hacked-officials-say).

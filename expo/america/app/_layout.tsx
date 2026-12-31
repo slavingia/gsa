@@ -113,6 +113,7 @@ function Routes() {
   const elsewhere = useFeature('computerSignIn');
   const applying = useFeature('medicaidPassport');
   const claiming = useFeature('accountClaim');
+  const between = useFeature('betweenJobs');
   useClearShowing();
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: look().page } }}>
@@ -213,6 +214,9 @@ function Routes() {
         </Stack.Protected>
         <Stack.Protected guard={!!(proof && applying)}>
           <Stack.Screen name="medicaid-share" options={{ title: 'Share with Utah Medicaid', animation: sheet }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!!(proof && between)}>
+          <Stack.Screen name="weekly" options={{ title: 'Utah weekly claim', animation: sheet }} />
         </Stack.Protected>
         <Stack.Protected guard={!!(proof && asking)}>
           <Stack.Screen name="verify-someone" options={{ title: 'Verify someone', animation: sheet }} />
