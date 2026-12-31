@@ -351,6 +351,13 @@
    "title": "Social Security earnings, sealed"
   },
   {
+   "id": "in-person",
+   "app": "america",
+   "person": "jordan",
+   "verified": true,
+   "title": "Verifying someone in person"
+  },
+  {
    "id": "checker",
    "app": "america",
    "person": "casey",

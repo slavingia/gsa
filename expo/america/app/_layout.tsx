@@ -113,6 +113,7 @@ function Routes() {
   const elsewhere = useFeature('computerSignIn');
   const applying = useFeature('medicaidPassport');
   const claiming = useFeature('accountClaim');
+  const inPerson = useFeature('verifierAgent');
   useClearShowing();
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: look().page } }}>
@@ -233,6 +234,9 @@ function Routes() {
           <Stack.Screen name="sealed-code" options={{ title: 'Show this code' }} />
           <Stack.Screen name="sealed-check" options={{ title: 'What they see' }} />
           <Stack.Screen name="verifier" options={{ title: 'Check an answer', animation: sheet }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!!(proof && inPerson)}>
+          <Stack.Screen name="in-person-agent" options={{ title: 'Verify someone in person', animation: sheet }} />
         </Stack.Protected>
         <Stack.Protected guard={!!(proof && returnAlert)}>
           <Stack.Screen name="return-filed" options={{ title: 'Tax return', animation: sheet }} />

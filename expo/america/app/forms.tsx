@@ -12,6 +12,7 @@ import { available } from '../../src/verifier/channel';
 export default function Forms() {
   const { files, sent } = useWallet();
   const asking = useFeature('verifySomeone') && available;
+  const inPerson = useFeature('verifierAgent');
   const asks = useAsks();
   const requests = useRecordRequests().map((plan) => ({
     id: plan.id,
@@ -50,7 +51,8 @@ export default function Forms() {
       <Heading>Other people</Heading>
       <Sheet>
         {asking ? <Row first minHeight={68} left={<IconTile name="verify" />} title="Verify someone" sub="Ask up to four yes-or-no questions." right={chevron} onPress={() => router.push('/verify-someone')} /> : null}
-        <Row first={!asking} minHeight={68} left={<IconTile name="person" />} title="Let someone act for you" sub={acting ? `${acting} acting for you.` : 'A spouse, a child or a caregiver.'} right={chevron} onPress={() => router.push('/delegates')} />
+        {inPerson ? <Row first={!asking} minHeight={68} left={<IconTile name="building" />} title="Verify someone in person" sub="For Sample Agency, with their passport." right={chevron} onPress={() => router.push('/in-person-agent')} /> : null}
+        <Row first={!asking && !inPerson} minHeight={68} left={<IconTile name="person" />} title="Let someone act for you" sub={acting ? `${acting} acting for you.` : 'A spouse, a child or a caregiver.'} right={chevron} onPress={() => router.push('/delegates')} />
       </Sheet>
     </Screen>
   );
