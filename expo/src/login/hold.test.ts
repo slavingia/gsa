@@ -32,6 +32,8 @@ test('the phone build cannot switch, so its welcome is the store screen with no 
   for (const id of ['passkey', 'digitalId', 'passportCold', 'verify', 'scan']) assert.match(welcome, new RegExp(`onPress=\\{${id}\\} held=\\{held\\}`), `${id} takes the hold`);
   assert.ok(HARNESS_ONLY.includes('src/login/samples.web.tsx'), 'the phone build never reaches the sample people');
   assert.match(readFileSync(join(LOGIN, 'samples.tsx'), 'utf8'), /return null;/, 'the phone build has no sample people to draw');
+  assert.equal((readFileSync(join(LOGIN, 'samples.tsx'), 'utf8').match(/return null;/g) ?? []).length, 2, 'nor a footer hint');
+  assert.match(welcome, /\{switchable \? <SampleHint /, 'the footer hint is the harness\'s alone');
   const button = readFileSync(join(LOGIN, 'ui.tsx'), 'utf8');
   assert.match(button, /onPress=\{onPress\} \{\.\.\.held\}/, 'Button spreads the hold, which is nothing when the build cannot switch');
 });

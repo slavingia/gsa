@@ -9,7 +9,7 @@ import { Tap } from '../components/motion';
 import { Txt } from '../components/ui';
 import { look, type } from '../theme';
 import { CHOOSE } from './hold';
-import type { Props, Sample } from './samples';
+import type { HintProps, Props, Sample } from './samples';
 
 export const SAMPLES: Sample[] = [
   { id: 'iphone-id', name: 'Jamie', platform: 'ios', acting: 'id', line: 'iPhone. Her ID is in Apple Wallet and she shares it.' },
@@ -63,5 +63,20 @@ export function Samples({ platform, acting, onChoose, onClose }: Props) {
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+/**
+ * The footer's small link in the browser harness, as the IRS app's tester builds keep one under the welcome: it names
+ * the sample person acted now and opens the chooser, for anyone who does not know to hold a button.
+ */
+export function SampleHint({ platform, acting, onPress }: HintProps) {
+  const l = look();
+  const now = SAMPLES.find((s) => s.platform === platform && s.acting === acting);
+  const label = `Browser harness: ${now?.name ?? 'sample'}. ${CHOOSE}`;
+  return (
+    <Tap testID="sample-hint" accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress} style={{ minHeight: 28, justifyContent: 'center' }}>
+      <Txt numberOfLines={1} style={[type(12, 16, 500, l.quiet), { textAlign: 'center' }]}>{`Browser harness · ${now?.name ?? 'Sample'} · hold a button to change`}</Txt>
+    </Tap>
   );
 }

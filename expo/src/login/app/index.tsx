@@ -1,6 +1,6 @@
 import { router, SplashScreen, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AppState, Linking, StyleSheet, View } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 import Animated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,7 +20,7 @@ import { Wordmark, WORDMARK } from '../marks';
 import { arrive, finish, server, type Arrival } from '../session';
 import { Tap } from '../../components/motion';
 import { hold } from '../hold';
-import { Samples } from '../samples';
+import { SampleHint, Samples } from '../samples';
 import { Alert, Button } from '../ui';
 import { WalletButton } from '../wallet-button';
 import { ServerError } from '../wire';
@@ -142,6 +142,15 @@ export default function Start() {
     };
   }, [uuid]);
 
+  // As on the prototype's opening screen, P opens the sample people in the browser harness, for a keyboard.
+  useEffect(() => {
+    if (!switchable || Platform.OS !== 'web') return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'p' && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target instanceof HTMLInputElement)) setChoosing(true);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
   useEffect(() => {
     const watching = AppState.addEventListener('change', (state) => {
       if (state === 'active') setLooked((n) => n + 1);
@@ -400,6 +409,7 @@ export default function Start() {
             <Txt style={[type(12, 17, 600, look().title), { textDecorationLine: 'underline', textAlign: 'center' }]}>{W.welcome.about}</Txt>
           </Tap>
         </View>
+        {switchable ? <SampleHint platform={platform} acting={acting} onPress={() => setChoosing(true)} /> : null}
         {caption ? <Txt nativeID="account-hint" style={[type(13, 18, 500, look().quiet), { textAlign: 'center' }]}>{caption}</Txt> : null}
       </Animated.View>
       {choosing ? (

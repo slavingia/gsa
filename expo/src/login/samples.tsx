@@ -9,3 +9,9 @@ export type Props = { platform: 'ios' | 'android'; acting: Acting; onChoose: (sa
 export function Samples(_: Props) {
   return null;
 }
+
+export type HintProps = { platform: 'ios' | 'android'; acting: Acting; onPress: () => void };
+
+export function SampleHint(_: HintProps) {
+  return null;
+}
