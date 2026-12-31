@@ -1,4 +1,5 @@
 import type { AppLink, From } from '../src/apps/phone';
+import { openDesk } from './desk';
 import { applied } from './medicaid';
 import { verified } from './store';
 
@@ -7,4 +8,5 @@ export function openLink({ path, params }: AppLink, from: From) {
   if (from !== 'america') return;
   if (path === 'verified') verified(params);
   else if (path === 'applied') applied(params);
+  else if (path === 'desk') openDesk(params.parcels ?? '');
 }

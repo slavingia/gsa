@@ -160,6 +160,15 @@ export function configFrom(env, read) {
   };
   const origin = env.GATEWAY_ORIGIN ? originOf(env.GATEWAY_ORIGIN, 'GATEWAY_ORIGIN') : undefined;
   if (origin === publicOrigin) throw new ConfigError('GATEWAY_ORIGIN is the server behind the gateway and cannot be the public address');
+  // The day the site is down, a second server can take its place behind the same gate. A person turns this on: a switch
+  // that turned itself on when the site stopped answering would be one an attacker could press.
+  const standby = env.GATEWAY_STANDBY === '1';
+  const standbyOrigin = env.GATEWAY_STANDBY_ORIGIN ? originOf(env.GATEWAY_STANDBY_ORIGIN, 'GATEWAY_STANDBY_ORIGIN') : undefined;
+  if (standby && !standbyOrigin) throw new ConfigError('Set GATEWAY_STANDBY_ORIGIN: the server that takes the place of the site while GATEWAY_STANDBY is on');
+  if (standbyOrigin && (standbyOrigin === publicOrigin || standbyOrigin === origin)) throw new ConfigError('GATEWAY_STANDBY_ORIGIN must be a server of its own');
+  const standbyRules = parseRules(env.GATEWAY_STANDBY_RULES);
+  const after = env.GATEWAY_SESSIONS_AFTER ? Date.parse(env.GATEWAY_SESSIONS_AFTER) : 0;
+  if (!Number.isFinite(after)) throw new ConfigError('GATEWAY_SESSIONS_AFTER must be a time such as 2026-12-31T15:00:00Z');
   return {
     publicOrigin,
     issuer,
@@ -167,7 +176,7 @@ export function configFrom(env, read) {
     clientKey: need('GATEWAY_CLIENT_KEY', 'the private key (PKCS#8 PEM) whose certificate is in the Partner Portal'),
     assertionKey: need('GATEWAY_ASSERTION_KEY', 'a P-256 private key (PKCS#8 PEM) that signs what the site is told'),
     secret,
-    rules: parseRules(env.GATEWAY_RULES),
+    rules: standby ? standbyRules : parseRules(env.GATEWAY_RULES),
     defaultLevel,
     scopes: scopes(env.GATEWAY_SCOPES || 'openid email', 'GATEWAY_SCOPES'),
     verifiedScopes: scopes(env.GATEWAY_VERIFIED_SCOPES || 'openid email profile:verified_at', 'GATEWAY_VERIFIED_SCOPES'),
@@ -175,10 +184,13 @@ export function configFrom(env, read) {
     sessionSeconds: Math.round(number('GATEWAY_SESSION_HOURS', 12, 0.01, 720) * 3600),
     idleSeconds: Math.round(number('GATEWAY_IDLE_MINUTES', 30, 1, 43200) * 60),
     siteName: env.GATEWAY_SITE_NAME || new URL(publicOrigin).host,
-    audience: env.GATEWAY_AUDIENCE || publicOrigin,
+    // The backup gets a header of its own and none of the site's secrets, so nothing it is sent opens the site.
+    audience: standby ? `${publicOrigin}/standby` : env.GATEWAY_AUDIENCE || publicOrigin,
     plainHeaders: env.GATEWAY_PLAIN_HEADERS === '1',
-    originToken: env.GATEWAY_ORIGIN_TOKEN || undefined,
-    origin,
+    originToken: (standby ? env.GATEWAY_STANDBY_ORIGIN_TOKEN : env.GATEWAY_ORIGIN_TOKEN) || undefined,
+    origin: standby ? standbyOrigin : origin,
+    standby,
+    sessionsAfter: Math.ceil(after / 1000),
     preserveHost: env.GATEWAY_PRESERVE_HOST === '1',
   };
 }
@@ -342,7 +354,7 @@ export async function createGateway(config, { fetcher = (...a) => fetch(...a), n
     const session = cookies[names.session] ? await sessions.open(cookies[names.session]) : null;
     if (!session || typeof session.sub !== 'string') return null;
     const at = seconds(now());
-    if (at - session.iat > config.sessionSeconds || at - session.seen > config.idleSeconds || session.iat > at + 60) return null;
+    if (at - session.iat > config.sessionSeconds || at - session.seen > config.idleSeconds || session.iat > at + 60 || session.iat < config.sessionsAfter) return null;
     return session;
   }
 

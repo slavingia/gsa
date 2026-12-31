@@ -5,10 +5,11 @@ import { proofFrom } from '../src/proof/income-app';
 import { BETWEEN_JOBS } from '../src/ask/answers';
 import { unb64u } from '../src/online/b64';
 import { readDesk } from '../src/verifier/bundle';
+import { pickedUp, wordArrived } from '../src/hosted/mine';
 import { ARRIVING, interrupts } from '../src/notify/model';
 import { PERSONAS } from '../src/data';
 import {
-  alertsNow, askedElsewhere, askedToSignIn, endElsewhere, endSession, irsReplied, isSignedIn, personaNow, receiveNotice, returnFromAgency, reviewSession, sharesWithMedicaid,
+  alertsNow, askedElsewhere, askedToSignIn, endElsewhere, endSession, featureNow, irsReplied, isSignedIn, personaNow, receiveNotice, returnFromAgency, reviewSession, sharesWithMedicaid,
   settleElsewhere, signedInElsewhere, waitingElsewhere, type Site,
 } from '../src/store';
 
@@ -48,6 +49,22 @@ export function openLink(link: AppLink, from: From) {
     if (!isSignedIn()) return;
     top();
     router.push({ pathname: '/ask', params: { q: BETWEEN_JOBS } });
+  } else if (path === 'weekly' && (from === 'utah' || from === null)) {
+    // Utah's weekly claim, which America hosts. Opened from Utah's page, or from the banner when Utah has written back.
+    if (!isSignedIn() || !featureNow('betweenJobs')) return;
+    top();
+    router.push('/weekly');
+  } else if (path === 'hosted-taken' && from === 'utah') {
+    pickedUp((params.ids ?? '').split(','));
+  } else if (path === 'hosted-word' && from === 'utah') {
+    let envelope;
+    try {
+      envelope = JSON.parse(params.envelope ?? '');
+    } catch {
+      return;
+    }
+    // The banner says who wrote and nothing about it.
+    if (wordArrived(params.about ?? '', envelope)) notifyPhone('Utah DWS: You have a new message', 'weekly');
   } else if (path === 'review') {
     top();
     reviewSession(Number(params.session));
