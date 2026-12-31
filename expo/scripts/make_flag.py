@@ -104,22 +104,29 @@ def banner(width: int, edge: bool = False) -> Image.Image:
 
 
 def mark(size: int = 100, dark: bool = True) -> Image.Image:
-    """America's mark as `AmericaMark` lays it out: the flag 1.45 of `size` wide, 0.4 of `size` of room, then
-    “America” in the serif at 1.16 of `size`, its letters centred on the flag. `dark` is for a dark ground: the name
-    is white and the flag has no edge. On a light ground the name is the page's ink (`PAPER.title` in
+    """The production app's mark, “Login with America”, as a lockup: “Login with” in the serif, small and centred,
+    over America's mark as `AmericaMark` lays it out (the flag 1.45 of `size` wide, 0.4 of `size` of room, then
+    “America” in the serif at 1.16 of `size`, its letters centred on the flag). `dark` is for a dark ground: the
+    words are white and the flag has no edge. On a light ground the words are the page's ink (`PAPER.title` in
     src/look.ts) and the flag has its hairline. The production app's launch image, its web boot mark and its first
     frame are this picture, one for each look, the same size and place."""
     from PIL import ImageFont
 
     font = ImageFont.truetype(str(EXPO / "assets/fonts/NewsreaderDisplay.ttf"), round(size * 1.16 * OVER))
+    small = ImageFont.truetype(str(EXPO / "assets/fonts/NewsreaderDisplay.ttf"), round(size * 0.62 * OVER))
     flag_image = banner(round(size * 1.45), edge=not dark)
     left, top, right, bottom = font.getbbox("America")
     gap = round(size * 0.4 * OVER)
     height = max(flag_image.height, bottom - top)
-    canvas = Image.new("RGBA", (flag_image.width + gap + right - left, height), (255, 255, 255, 0))
-    canvas.paste(flag_image, (0, (height - flag_image.height) // 2), flag_image)
     ink = WHITE if dark else INK
-    ImageDraw.Draw(canvas).text((flag_image.width + gap - left, (height - (bottom - top)) // 2 - top), "America", font=font, fill=ink)
+    line = Image.new("RGBA", (flag_image.width + gap + right - left, height), (255, 255, 255, 0))
+    line.paste(flag_image, (0, (height - flag_image.height) // 2), flag_image)
+    ImageDraw.Draw(line).text((flag_image.width + gap - left, (height - (bottom - top)) // 2 - top), "America", font=font, fill=ink)
+    sl, st, sr, sb = small.getbbox("Login with")
+    room = round(size * 0.34 * OVER)
+    canvas = Image.new("RGBA", (line.width, (sb - st) + room + line.height), (255, 255, 255, 0))
+    ImageDraw.Draw(canvas).text(((line.width - (sr - sl)) // 2 - sl, -st), "Login with", font=small, fill=ink)
+    canvas.paste(line, (0, (sb - st) + room), line)
     return canvas.resize((canvas.width // OVER, canvas.height // OVER), Image.LANCZOS)
 
 
