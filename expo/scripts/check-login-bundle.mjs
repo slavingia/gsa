@@ -26,11 +26,11 @@ if (prune) {
   rmSync(join(root, 'notify-sw.js'), { force: true });
   const page = join(root, 'index.html');
   const html = readFileSync(page, 'utf8')
-    .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="America. Prove who you are with your passport chip or the ID in your phone’s wallet." />')
+    .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Login with America. Prove who you are with your passport chip or the ID in your phone’s wallet." />')
     .replace(/\s*<meta (?:property="og:|name="twitter:)[^>]*>/g, '')
-    .replace('content="Wallet concept"', 'content="America"')
+    .replace('content="Wallet concept"', 'content="Login with America"')
     .replace(/<noscript>[\s\S]*?<\/noscript>/, '<noscript>This app needs JavaScript.</noscript>')
-    .replace(/(<div id="boot"[^>]*>)[\s\S]*?<\/svg>/, `$1<img alt="" width="240" src="data:image/png;base64,${readFileSync('assets/marks/america-white.png').toString('base64')}" />`);
+    .replace(/(<div id="boot"[^>]*>)[\s\S]*?<\/svg>/, `$1<img class="light" alt="" width="240" src="data:image/png;base64,${readFileSync('assets/marks/america-ink.png').toString('base64')}" /><img class="dark" alt="" width="240" src="data:image/png;base64,${readFileSync('assets/marks/america-white.png').toString('base64')}" />`);
   writeFileSync(page, html);
 }
 const files = [];

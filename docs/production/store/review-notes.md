@@ -2,7 +2,7 @@
 
 ## What to tell the reviewer
 
-> America is an app for Login.gov accounts, published by the U.S. General Services Administration. A person can create a Login.gov account or sign in, and verify their identity with a passport chip or the ID in their wallet. Most people arrive from the website by a link while signing in to a government service; the app then does the ID step and returns them to the browser.
+> Login with America is an app for Login.gov accounts, published by the U.S. General Services Administration. A person can create a Login.gov account or sign in, and verify their identity with a passport chip or the ID in their wallet. Most people arrive from the website by a link while signing in to a government service; the app then does the ID step and returns them to the browser.
 >
 > Account creation inside the app creates a Login.gov account, which is free and is the same account the website uses. The account can be deleted inside the app: after signing in, Delete account, then the password. App Store Review Guideline 5.1.1(v), Account Sign-In, reads “If your app supports account creation, you must also offer account deletion within the app” (read at developer.apple.com/app-store/review/guidelines on 16 December 2026). Sign-in methods can be seen, added and removed in the same place. `[[THE SERVER MUST RETURN THE ACCOUNT, SIGN-IN METHODS AND DELETE-ACCOUNT PAGES AS DESCRIPTIONS; SEE login-gov-changes.md. ON THIS BRANCH THEY RUN ONLY AGAINST THE MOCK]]`
 >

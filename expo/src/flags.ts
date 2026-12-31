@@ -76,6 +76,7 @@ export const PRODUCTION_MODULES = [
   'src/login/benefits/',
   'src/login/push/',
   'src/login/account.ts',
+  'src/login/appearance.ts',
   'src/login/acted.ts',
   'src/login/attested.ts',
   'src/login/code128.ts',
@@ -125,6 +126,7 @@ export const PRODUCTION_MODULES = [
   'assets/tex/',
   'assets/passport/',
   'assets/marks/america-white.png',
+  'assets/marks/america-ink.png',
 ];
 
 export const PRODUCTION_LATER = ['src/login/server.ts', 'src/login/later/'];

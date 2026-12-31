@@ -3,7 +3,7 @@ import { Fragment, useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Tap } from '../../components/motion';
-import { type } from '../../theme';
+import { look as lookNow, type } from '../../theme';
 import { clear, look, useFinder } from '../benefits/answers';
 import { dayOf, eventIn, sorted, type Standing } from '../benefits/finder';
 import { back, leave } from '../benefits/go';
@@ -54,7 +54,7 @@ export default function Results() {
       )}
       <Note center>{B.notApplication}</Note>
       <Tap accessibilityRole="button" accessibilityLabel={B.clear} hitSlop={8} onPress={restart} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
-        <Say style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline', textAlign: 'center' }]}>{B.clear}</Say>
+        <Say style={[type(16, 22, 600, lookNow().title), { textDecorationLine: 'underline', textAlign: 'center' }]}>{B.clear}</Say>
       </Tap>
     </Frame>
   );

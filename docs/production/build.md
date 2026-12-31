@@ -1,6 +1,6 @@
 # Building America for a phone
 
-The production app is called America since 2026-12-30. The store build is made by two scripts in `expo/scripts/`, straight from this repository and straight to Apple and Google, with no build service in between (Sahil, 2026-12-30: “no EAS just deploy straight to apple and google”). They refuse to build without `EXPO_PUBLIC_LOGIN_SERVER` (an `https` address), `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID` and `LOGIN_ANDROID_PACKAGE`, with the placeholder identifier, with a `LOGIN_BUILD` that is not a positive whole number, or with a local, trial or liveness-test switch. Neither script has ever signed or uploaded anything.
+The production app is called America since 2026-12-30 and says “Login with America” on the launch image, the welcome, the web page and the store listing since the same day. The store build is made by two scripts in `expo/scripts/`, straight from this repository and straight to Apple and Google, with no build service in between (Sahil, 2026-12-30: “no EAS just deploy straight to apple and google”). They refuse to build without `EXPO_PUBLIC_LOGIN_SERVER` (an `https` address), `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID` and `LOGIN_ANDROID_PACKAGE`, with the placeholder identifier, with a `LOGIN_BUILD` that is not a positive whole number, or with a local, trial or liveness-test switch. Neither script has ever signed or uploaded anything.
 
 What has been built: a Release build for the iPhone simulator, unsigned, on 2026-12-15. What has not: any build for a physical phone, any signed build, any Android build. No store account, certificate or profile was touched.
 
@@ -80,7 +80,7 @@ Checked in the generated `Info.plist` and entitlements after `expo prebuild`:
 
 Not in the project until Apple grants it: the Verify with Wallet entitlement (`com.apple.developer.in-app-identity-presentment` and its merchant identifiers). `[[GSA’S APPLE ACCOUNT HOLDER REQUESTS IT]]`
 
-The launch image is America’s mark (the flag and the name) in white on navy, the same mark at the same place as the first frame of the app. The icon is the United States flag from `make_flag.py`, 1024 by 1024 without alpha. Whether that is the name and icon GSA wants is GSA’s call.
+The launch image is the app’s mark (“Login with” over the flag and the name) on America’s page: in ink on the warm white page in light mode and in white on the night navy in dark mode (`dark` in the `expo-splash-screen` plugin), the same mark at the same place as the first frame of the app in each look. The web boot mark is the same two pictures chosen by `prefers-color-scheme`. The icon is the United States flag from `make_flag.py`, 1024 by 1024 without alpha. The name under the icon is a separate choice: the store name and the in-app mark say “Login with America”, but `CFBundleDisplayName` in `expo/app.config.ts` is “America”, because iOS squeezes the spaces out of an 18-character label and showed “LoginwithAmerica” under the icon on the iPhone 17 simulator. Android takes its label from the app name (not built here, so not looked at). Whether that is the name and icon GSA wants is GSA’s call.
 
 ## Export compliance
 

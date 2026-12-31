@@ -54,11 +54,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     if (named(plugin) === 'react-native-nfc-manager') {
       return ['react-native-nfc-manager', { nfcPermission: 'Reads the chip in your passport to prove who you are.', selectIdentifiers: ['A0000002471001'], includeNdefEntitlement: false }];
     }
-    if (named(plugin) === 'expo-splash-screen') return ['expo-splash-screen', { backgroundColor: '#1B2A4E', image: './assets/marks/america-white.png', imageWidth: 240, resizeMode: 'contain' }];
+    // The launch image follows the phone's appearance: America's paper and ink in light mode, its night in dark mode. The
+    // pages and marks are `LIGHT` and `DARK` in src/login/appearance.ts and `#boot` in public/index.html, which must agree.
+    if (named(plugin) === 'expo-splash-screen') return ['expo-splash-screen', { backgroundColor: '#FAF8F3', image: './assets/marks/america-ink.png', dark: { backgroundColor: '#0A0F26', image: './assets/marks/america-white.png' }, imageWidth: 240, resizeMode: 'contain' }];
     return plugin;
   });
-  plugins.push(['expo-local-authentication', { faceIDPermission: 'America uses Face ID before it shows your account activity.' }]);
-  plugins.push(['expo-notifications', { enableRemoteNotifications: pushed, enableBackgroundRemoteNotifications: false, defaultChannel: 'security', color: '#1B2A4E' }]);
+  plugins.push(['expo-local-authentication', { faceIDPermission: 'Login with America uses Face ID before it shows your account activity.' }]);
+  plugins.push(['expo-notifications', { enableRemoteNotifications: pushed, enableBackgroundRemoteNotifications: false, defaultChannel: 'security', color: '#002664' }]);
   return {
     ...base,
     name,
@@ -67,6 +69,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     description: 'Proves who you are with the chip in your passport or the ID in your phone’s wallet. A design concept, not an official Login.gov or GSA product.',
     // America's icon is the flag, corner to corner (`scripts/make_flag.py`), as the concept's is.
     icon: './america/assets/icon.png',
+    userInterfaceStyle: 'automatic',
+    backgroundColor: '#FAF8F3',
     version: process.env.LOGIN_VERSION ?? '1.0.0',
     ios: {
       ...base.ios,
@@ -75,9 +79,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       supportsTablet: false,
       config: { usesNonExemptEncryption: true },
       infoPlist: {
-        CFBundleDisplayName: name,
-        NSIdentityUsageDescription: 'America asks for the ID in your wallet to prove who you are to Login.gov.',
-        NSCameraUsageDescription: 'America reads the two lines on your passport’s photo page, and takes one picture of your face to compare with the passport photo. No picture is saved on this phone.',
+        // The label under the icon is shorter than the name: iOS squeezes 18 characters until the spaces vanish ("LoginwithAmerica" on the simulator).
+        CFBundleDisplayName: 'America',
+        NSIdentityUsageDescription: 'Login with America asks for the ID in your wallet to prove who you are to Login.gov.',
+        NSCameraUsageDescription: 'Login with America reads the two lines on your passport’s photo page, and takes one picture of your face to compare with the passport photo. No picture is saved on this phone.',
       },
       associatedDomains: linked ? [`applinks:${linked}`, `webcredentials:${linked}`] : undefined,
       privacyManifests: PRIVACY,

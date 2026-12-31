@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no" />
     <title>%WEB_TITLE%</title>
     <meta name="description" content="A clickable prototype of a wallet for Login.gov. A design concept by Sahil Lavingia, not an official Login.gov or GSA product. Everything shown is sample data." />
-    <meta name="theme-color" content="#1B2A4E" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#FAF8F3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0A0F26" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -88,8 +89,24 @@
         justify-content: center;
         gap: 16px;
         font: 600 14px system-ui, sans-serif;
-        color: white;
-        background: #1b2a4e;
+        color: #0d1424;
+        background: #faf8f3;
+      }
+      /* The page America draws, by day and by night (LIGHT and DARK in src/login/appearance.ts). */
+      #boot img.dark {
+        display: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        #boot {
+          color: #f4f1ea;
+          background: #0a0f26;
+        }
+        #boot img.light {
+          display: none;
+        }
+        #boot img.dark {
+          display: block;
+        }
       }
       #boot svg {
         width: 132px;
@@ -102,7 +119,7 @@
     <noscript>This prototype needs JavaScript. It is a design concept, not an official Login.gov or GSA product.</noscript>
     <!-- The root element for your Expo app. -->
     <div id="root">
-      <div id="boot" aria-label="Loading Login.gov">
+      <div id="boot" aria-label="Loading Login with America">
         <svg viewBox="0 0 200 200" aria-hidden="true">
           <rect x="34" y="34" width="132" height="132" rx="30" fill="#fff" />
           <g transform="translate(69.9 61.7) scale(1.94)">

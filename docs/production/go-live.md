@@ -30,7 +30,7 @@
 1. Register the App ID under GSA’s team with NFC Tag Reading, App Attest and Associated Domains (`applinks:` and `webcredentials:` for the Login.gov domain). Push Notifications only when the alert sender exists.
 2. Request the Verify with Wallet entitlement (`com.apple.developer.in-app-identity-presentment`) and create a merchant identifier. Draft request: [registration/apple.md](registration/apple.md).
 3. Get the reader certificate through Apple Business Connect, for the website’s own request to Apple Wallet.
-4. Create the App Store Connect record with the name “America” (whether it is free can only be learned there) and an App Store Connect API key (key ID, issuer ID and the `.p8` file) for `release-ios.sh` to sign and upload with. Xcode makes the distribution certificate and profile from that key under GSA’s team (`-allowProvisioningUpdates`); the key stays in GSA’s keychain or secret store, never this repository.
+4. Create the App Store Connect record with the name “Login with America” (whether it is free can only be learned there) and an App Store Connect API key (key ID, issuer ID and the `.p8` file) for `release-ios.sh` to sign and upload with. Xcode makes the distribution certificate and profile from that key under GSA’s team (`-allowProvisioningUpdates`); the key stays in GSA’s keychain or secret store, never this repository.
 5. Answer the export compliance questions. The app ships its own standard encryption (passport secure messaging), so `ITSAppUsesNonExemptEncryption` is `true`: see [build.md](build.md#export-compliance). Counsel decides the classification.
 
 ## 3. GSA’s Google Play owner
@@ -44,7 +44,7 @@
 1. A privacy policy at a public address ([store/privacy-policy-outline.md](store/privacy-policy-outline.md)), and the App Store privacy and Play data safety answers ([store/privacy-answers.md](store/privacy-answers.md)).
 2. The listing text, icon and name ([store/listing.md](store/listing.md)), reviewed against what the server actually offers at launch. Do not name an identity level.
 3. Review notes ([store/review-notes.md](store/review-notes.md)) with the staging account.
-4. Whether America is the name. The icon is the United States flag; the app uses no agency seal or Login.gov mark.
+4. Whether “Login with America” is the name (Sahil, 2026-12-30: “that will be the production version app, Login.gov app, so Login with America makes more sense”). See #109. The icon is the United States flag; the app uses no agency seal or Login.gov mark.
 5. USA.gov’s agreement for Find benefits, and a Spanish reviewer.
 6. Accessibility: VoiceOver and TalkBack on a phone ([store/accessibility.md](store/accessibility.md)).
 

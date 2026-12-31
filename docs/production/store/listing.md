@@ -4,7 +4,7 @@ The publisher is GSA. The name, the icon and every sentence here are for Login.g
 
 ## Both stores
 
-**Name:** America `[[THE NAME IS GSA’S DECISION; WHETHER IT IS FREE IN EACH STORE IS LEARNED ONLY BY RESERVING IT]]`
+**Name:** Login with America `[[THE NAME IS GSA’S DECISION; WHETHER IT IS FREE IN EACH STORE IS LEARNED ONLY BY RESERVING IT]]`
 
 **Subtitle (App Store, 30 characters) / short description (Play, 80):**
 - App Store: `Sign in and verify for Login.gov`
@@ -12,7 +12,7 @@ The publisher is GSA. The name, the icon and every sentence here are for Login.g
 
 **Description:**
 
-> America signs you in with Login.gov and proves who you are. It supports passport chip scanning, Digital ID in Apple Wallet, and more coming soon.
+> Login with America signs you in with Login.gov and proves who you are. It supports passport chip scanning, Digital ID in Apple Wallet, and more coming soon.
 >
 > Most people meet it while signing in to a government service: Login.gov asks you to verify your identity and offers the app. You can also start here: create a Login.gov account or sign in, and verify your identity without leaving the app.
 >
