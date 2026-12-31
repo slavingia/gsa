@@ -49,7 +49,7 @@ function build(): Handoff | null {
     carry = patient;
     const signing = handoff(SERVER, signed, options);
     const wait = <A extends unknown[], R>(call: (...args: A) => Promise<R>) => async (...args: A) => (await loaded, call(...args));
-    return { ...plain, submit: wait(signing.submit), present: wait(signing.present), selfie: wait(signing.selfie), passkey: wait(signing.passkey), start: wait(signing.start), passkeySignIn: wait(signing.passkeySignIn), ssn: wait(signing.ssn) };
+    return { ...plain, submit: wait(signing.submit), present: wait(signing.present), selfie: wait(signing.selfie), evidenceSelfie: wait(signing.evidenceSelfie), passkey: wait(signing.passkey), start: wait(signing.start), passkeySignIn: wait(signing.passkeySignIn), ssn: wait(signing.ssn) };
   } catch {
     return null;
   }

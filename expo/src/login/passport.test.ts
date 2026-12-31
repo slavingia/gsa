@@ -229,7 +229,7 @@ test('the trial build plays the server’s checks on the phone and sends nothing
 
 test('the passport screens take every sentence from the catalogue, and nothing on the path logs', () => {
   const root = join(__dirname, '..');
-  for (const name of ['app/passport', 'app/index', 'later/selfie', 'app/done']) {
+  for (const name of ['app/passport', 'app/index', 'app/selfie', 'app/done']) {
     const screen = readFileSync(join(root, `login/${name}.tsx`), 'utf8').replace(/^const ACTS = .*$/m, '');
     assert.deepEqual(screen.match(/(title|line|label|hint|alert|accessibilityLabel)="(?!Browser harness)[^"]*"/g) ?? [], [], name);
     assert.deepEqual(screen.match(/'[A-Z][a-z]+ [a-z][^']*'/g) ?? [], [], name);

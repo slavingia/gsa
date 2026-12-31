@@ -16,6 +16,7 @@ import { attested, type Attestor } from './attested';
 import { base64, unbase64, type Signer } from './credential';
 import { backupCodes, connect, decode, formWith, parsePage, platformAuthenticators, problem, totpSecret, type Page, type Transport } from './server';
 import { handoff, liveOf, referenceIn, refusal } from './handoff';
+import type { ServerError } from './wire';
 import * as steps from './later/steps';
 
 const servers: HttpServer[] = [];
@@ -716,6 +717,38 @@ test('opened cold, a wallet ID makes an account with no email, a Social Security
   await second.begin(id);
   const nonce = (await second.wallet(id))!.nonce;
   assert.deepEqual(await second.present(id, nonce, { format: 'harness', response: `google:${nonce}` }), { verified: true, next: null, account: 'existing' });
+});
+
+test('opened cold, a passport chip needs a face matched with the chip photo before the Social Security number; a wallet ID never does', async () => {
+  const base = await mock({ digitalId: true });
+  const app = handoff(base, nodeTransport());
+  const uuid = (await app.start())!;
+  await app.begin(uuid);
+  const asked = (await app.chip(uuid))!;
+  assert.equal(asked.portrait, true, 'the server asks for the chip photo so it can compare a face with it');
+  const read = await app.submit(uuid, evidenceFrom(await signed(asked.nonce), asked.nonce, true));
+  assert.deepEqual(read, { verified: true, next: 'selfie', account: 'new' });
+
+  await assert.rejects(app.ssn(uuid, '123-45-6789'), (error: ServerError) => error.code === 'claimed', 'no number before the face');
+
+  const first = await app.evidenceFace(uuid);
+  assert.ok(first);
+  assert.equal(first.vendor, null);
+  const refused = await app.evidenceSelfie(uuid, { nonce: first.nonce, image: btoa('acted-face:no_match'), liveness: { provider: 'head-turn-v1', transcript: {} } });
+  assert.equal(refused.verified === false && refused.code, 'selfie_no_match');
+  const stale = await app.evidenceSelfie(uuid, { nonce: first.nonce, image: btoa('acted-face:match'), liveness: { provider: 'head-turn-v1', transcript: {} } });
+  assert.equal(stale.verified === false && stale.code, 'nonce');
+  const again = (await app.evidenceFace(uuid))!;
+  assert.deepEqual(await app.evidenceSelfie(uuid, { nonce: again.nonce, image: btoa('acted-face:match'), liveness: { provider: 'head-turn-v1', transcript: {} } }), { verified: true, next: 'ssn' });
+  assert.deepEqual(await app.ssn(uuid, '123-45-6789'), { result: 'needs_phone', next: '/verify/phone' });
+
+  const wallet = handoff(base, nodeTransport());
+  const id = (await wallet.start())!;
+  await wallet.begin(id);
+  const nonce = (await wallet.wallet(id))!.nonce;
+  const shown = await wallet.present(id, nonce, { format: 'harness', response: `apple:${nonce}` });
+  assert.equal(shown.verified && shown.next, 'ssn', 'a wallet ID goes straight to the number');
+  await assert.rejects(wallet.evidenceFace(id), (error: ServerError) => error.code === 'claimed', 'a wallet ID has no face step');
 });
 
 test('a server with no cold door says so, and the app falls back', async () => {

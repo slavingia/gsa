@@ -220,10 +220,11 @@ export default function Passport() {
         clear();
         if (on('benefitFinder') && !TRIAL) remember(fromPassport(chip.mrz, dayOf(new Date())), emulated);
         forget(chip);
-        if (sent.next === 'selfie' && on('selfie') && cameras) return router.replace('/selfie');
-        arrive(null);
+        // A chip read shows the passport is genuine, not who holds it: opened cold, the face step comes before the number.
         finish({ outcome: sent, from: 'passport', acted: false, uuid: session.uuid, partial: sent.next === 'selfie', cold: session.cold });
-        return router.replace(session.cold && sent.next === 'ssn' && on('digitalIal2') ? '/ssn' : '/done');
+        if (sent.next === 'selfie' && cameras && (session.cold ? on('passportSelfie') : on('selfie'))) return router.replace('/selfie');
+        arrive(null);
+        return router.replace('/done');
       }
       await shut('settle');
       setFailed(refused(sent.code));

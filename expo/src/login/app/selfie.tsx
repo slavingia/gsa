@@ -8,7 +8,7 @@ import { acted, Camera, cameras, type CameraHandle, type CameraState } from '../
 import { actedLive, liveCheck } from '../facelive';
 import type { LiveCapture, Outcome } from '../handoff';
 import { challenge, plan, type Ask, type Pose } from '../liveness';
-import { arrival, arrive, finish, server } from '../session';
+import { arrival, arrive, finish, finishing, server } from '../session';
 import { Button, Pick, Screen } from '../ui';
 import { ServerError } from '../wire';
 import { W } from '../words';
@@ -26,8 +26,16 @@ function Pair({ label, onPress, other }: { label: string; onPress: () => void; o
   );
 }
 
+/**
+ * The face step after a passport chip read: one live capture, compared by the server with the chip's photo. Handed off
+ * from the website it goes to the chip's own selfie endpoint and the website finishes. Opened cold it goes to the digital
+ * evidence steps (`/verify/digital_evidence/selfie`), and a match leads to the Social Security number. A chip read shows
+ * only that the passport is genuine; this is what ties it to the person (NIST SP 800-63A-4, the biometric pathway).
+ */
 export default function Selfie() {
   const [session] = useState(arrival);
+  const [before] = useState(finishing);
+  const cold = !!session?.cold;
   const [stage, setStage] = useState<'intro' | 'live' | 'vendor' | 'sending'>('intro');
   const [ask, setAsk] = useState<Ask | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -41,8 +49,8 @@ export default function Selfie() {
   const sending = useRef(false);
 
   useEffect(() => {
-    if (!session || !server || !on('selfie') || !cameras) router.replace('/');
-  }, [session]);
+    if (!session || !server || !(cold ? on('passportSelfie') : on('selfie')) || !cameras) router.replace('/');
+  }, [session, cold]);
   useEffect(() => {
     const watching = AppState.addEventListener('change', (next) => {
       if (next !== 'active' && !sending.current) {
@@ -56,15 +64,21 @@ export default function Selfie() {
   const skip = useCallback(() => {
     if (!session) return;
     arrive(null);
-    finish({ outcome: { verified: true, next: null }, acted: false, uuid: session.uuid, partial: true });
+    if (cold && before?.outcome.verified) finish({ ...before, outcome: { ...before.outcome, next: null } });
+    else finish({ outcome: { verified: true, next: null }, acted: false, uuid: session.uuid, partial: true });
     router.replace('/done');
-  }, [session]);
+  }, [session, cold, before]);
 
   const settle = useCallback(
     (outcome: Outcome, harness: boolean) => {
       if (outcome.verified) {
         arrive(null);
         feel('success', 'success');
+        if (cold && before?.outcome.verified) {
+          finish({ ...before, acted: harness, outcome: { ...before.outcome, next: outcome.next } });
+          router.replace(outcome.next === 'ssn' && on('digitalIal2') ? '/ssn' : '/done');
+          return;
+        }
         finish({ outcome, acted: harness, uuid: session!.uuid });
         router.replace('/done');
       } else {
@@ -72,8 +86,11 @@ export default function Selfie() {
         feel('end', 'warning');
       }
     },
-    [session],
+    [session, cold, before],
   );
+
+  const face = useCallback((uuid: string) => (cold ? server!.evidenceFace(uuid) : server!.face(uuid)), [cold]);
+  const post = useCallback((uuid: string, selfie: Parameters<NonNullable<typeof server>['selfie']>[1]) => (cold ? server!.evidenceSelfie(uuid, selfie) : server!.selfie(uuid, selfie)), [cold]);
 
   const vendor = useCallback(
     async (nonce: string, capture: LiveCapture) => {
@@ -87,7 +104,7 @@ export default function Selfie() {
         else if (end === 'failed') setFailed(W.face.liveFailed);
         else if (end === 'finished') {
           setPosting(true);
-          settle(await to.selfie(session!.uuid, { nonce, liveness: { provider: capture.kind, session_id: capture.sessionId, ...(actedLive ? { acted: acting } : {}) } }), actedLive);
+          settle(await post(session!.uuid, { nonce, liveness: { provider: capture.kind, session_id: capture.sessionId, ...(actedLive ? { acted: acting } : {}) } }), actedLive);
         }
       } catch (error) {
         if (error instanceof ServerError && error.code === 'rate_limited') setOver(true);
@@ -97,7 +114,7 @@ export default function Selfie() {
       setPosting(false);
       setStage('intro');
     },
-    [session, acting, settle],
+    [session, acting, settle, post],
   );
 
   const begin = async () => {
@@ -105,7 +122,7 @@ export default function Selfie() {
     setRefused(null);
     if (on('faceLiveness') && liveCheck && server) {
       try {
-        const offered = await server.face(session!.uuid);
+        const offered = await face(session!.uuid);
         if (offered?.live) return vendor(offered.nonce, offered.live);
       } catch (error) {
         setFailed(error instanceof ServerError ? error.message : W.face.noAnswer);
@@ -126,10 +143,10 @@ export default function Selfie() {
     setStage('sending');
     try {
       const image = await camera.current!.capture();
-      const live = await to.face(session!.uuid);
+      const live = await face(session!.uuid);
       if (!live) throw new ServerError('expired', W.ended.expired);
       if (live.vendor) throw new ServerError('vendor', W.face.vendor);
-      const outcome = await to.selfie(session!.uuid, { nonce: live.nonce, image, liveness: { provider: taken.transcript().provider, transcript: taken.transcript() } });
+      const outcome = await post(session!.uuid, { nonce: live.nonce, image, liveness: { provider: taken.transcript().provider, transcript: taken.transcript() } });
       settle(outcome, acted);
     } catch (error) {
       if (error instanceof ServerError && (error.code === 'rate_limited' || error.code === 'vendor')) setOver(true);
@@ -138,7 +155,7 @@ export default function Selfie() {
     run.current = null;
     sending.current = false;
     setStage('intro');
-  }, [session, settle]);
+  }, [session, settle, face, post]);
 
   const see = useCallback(
     (pose: Pose) => {

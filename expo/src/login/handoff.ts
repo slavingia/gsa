@@ -86,6 +86,12 @@ export type SsnAnswer = { result: 'needs_phone' | 'verified'; next: string } | {
 
 export const COLD_PATHS = { start: '/api/app/digital_id_sessions', passkey: '/api/app/passkey_sign_in', ssn: '/api/app/digital_id_sessions/ssn' };
 
+/**
+ * The digital evidence steps' face check (identity-idp #14224): after a passport chip read opened cold, a selfie the
+ * server compares with the chip's photo, through the same comparison as the hand-off's. Each answer names the next step.
+ */
+export const EVIDENCE_SELFIE_PATH = '/verify/digital_evidence/selfie';
+
 export type Offered = { apple: boolean; openid4vp: string | null };
 
 export type Asked = { chip: boolean; nonce: string; portrait: boolean; wallets: Offered; hint: string | null };
@@ -265,6 +271,24 @@ export function handoff(base: string, transport: Transport, options: Options = {
       return body ? { nonce: body.nonce!, vendor: typeof body.capture?.kind === 'string' ? body.capture.kind : null, live: liveOf(body.capture) } : null;
     },
     selfie: (uuid: string, { nonce, ...selfie }: Selfie) => send(paths.selfie, uuid, nonce, { selfie }),
+    /** The face check of the digital evidence steps, for a chip read opened cold. Null where the server has none. */
+    async evidenceFace(uuid: string): Promise<FaceCheck | null> {
+      const answer = await patient(`${origin}${EVIDENCE_SELFIE_PATH}?document_capture_session_uuid=${encodeURIComponent(uuid)}`);
+      if (ASK_NOT_OFFERED.includes(answer.status)) return null;
+      const body = answer.status === 200 ? read<{ step?: string; nonce?: string; capture?: OfferedCapture }>(answer.body) : null;
+      if (body?.step !== 'selfie' || typeof body.nonce !== 'string' || !body.nonce) throw ended(answer.status === 200 ? 500 : answer.status);
+      return { nonce: body.nonce, vendor: typeof body.capture?.kind === 'string' ? body.capture.kind : null, live: liveOf(body.capture) };
+    },
+    /** Sends the face. A match answers the next step, the Social Security number; a refusal names why, as the hand-off's does. */
+    async evidenceSelfie(uuid: string, { nonce, ...selfie }: Selfie): Promise<Outcome> {
+      const { status, body } = await post(EVIDENCE_SELFIE_PATH, { document_capture_session_uuid: uuid, nonce, selfie }, nonce);
+      if (status === 200 && body?.step === 'ssn') return { verified: true, next: 'ssn' };
+      if (status === 422 && body) {
+        const code = typeof body.error === 'string' ? body.error : 'unknown';
+        return { verified: false, code, error: refusal(code) };
+      }
+      throw ended(status);
+    },
     async offer(uuid: string): Promise<PasskeyOffer | null> {
       const body = await ask<{ nonce?: string; public_key?: Creation }>(paths.passkey, uuid).catch(() => null);
       return body ? offerOf(body.nonce, body.public_key) : null;

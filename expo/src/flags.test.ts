@@ -48,10 +48,10 @@ test('every flag says what it is in both profiles, and the concept keeps what it
     assert.ok(ABOUT[name as Flag].length > 10, name);
   }
   const offInConcept = Object.keys(FLAGS).filter((name) => !on(name as Flag, 'concept'));
-  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'accountClaim', 'americaFont', 'appHandoff', 'askUsai', 'benefitFinder', 'betweenJobs', 'boundActiveAuthentication', 'computerSignIn', 'deviceAttestation', 'deviceKey', 'digitalIal2', 'digitalIdSignIn', 'faceLiveness', 'federalCards', 'formsClient', 'launch', 'medicaidPassport', 'mrzCamera', 'passkey', 'returnAlert', 'satellites', 'sealedFacts', 'selfie', 'shootingStars', 'verifySomeone', 'walletId', 'yourProofs']);
+  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'accountClaim', 'americaFont', 'appHandoff', 'askUsai', 'benefitFinder', 'betweenJobs', 'boundActiveAuthentication', 'computerSignIn', 'deviceAttestation', 'deviceKey', 'digitalIal2', 'digitalIdSignIn', 'faceLiveness', 'federalCards', 'formsClient', 'launch', 'medicaidPassport', 'mrzCamera', 'passkey', 'passportSelfie', 'returnAlert', 'satellites', 'sealedFacts', 'selfie', 'shootingStars', 'verifySomeone', 'walletId', 'yourProofs']);
   assert.deepEqual(
     Object.keys(FLAGS).filter((name) => on(name as Flag, 'production')).sort(),
-    ['accountAlerts', 'appHandoff', 'boundActiveAuthentication', 'deviceAttestation', 'digitalIal2', 'digitalIdSignIn', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'walletId'],
+    ['accountAlerts', 'appHandoff', 'boundActiveAuthentication', 'deviceAttestation', 'digitalIal2', 'digitalIdSignIn', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'passportSelfie', 'walletId'],
   );
   assert.equal(profileOf(undefined), 'concept');
   assert.equal(profileOf('anything else'), 'concept');
@@ -154,4 +154,17 @@ test('the Social Security number screen masks the number, keeps it in no store a
   assert.doesNotMatch(code, /console\.|save\(|kept|localStorage|Settings\.set|router\.(push|replace)\([^)]*typed|leaveFor\([^)]*typed/);
   assert.equal(code.match(/setTyped\(''\)/g)?.length, 4, 'the number is cleared on leaving, on every answer, on failure and on Not now');
   assert.equal(PRODUCTION_ROUTES.ssn, 'digitalIal2');
+});
+
+test('a passport chip opened cold takes the face step before the Social Security number, and a wallet ID never does', () => {
+  assert.equal(PRODUCTION_ROUTES.selfie, 'passportSelfie');
+  assert.equal(on('selfie', 'production'), false, 'the hand-off from the website still finishes without a face');
+  const passport = readFileSync(join(ROUTES, 'passport.tsx'), 'utf8');
+  assert.match(passport, /session\.cold \? on\('passportSelfie'\) : on\('selfie'\)/);
+  assert.doesNotMatch(passport, /session\.cold && sent\.next === 'ssn'/, 'a chip read opened cold does not go straight to the number');
+  const welcome = readFileSync(join(ROUTES, 'index.tsx'), 'utf8');
+  assert.doesNotMatch(welcome, /selfie/, 'the wallet path names no face step');
+  const selfie = readFileSync(join(ROUTES, 'selfie.tsx'), 'utf8');
+  assert.match(selfie, /evidenceFace/);
+  assert.match(selfie, /evidenceSelfie/);
 });
