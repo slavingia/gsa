@@ -65,8 +65,6 @@ export const EN = {
     useWallet: 'Use Apple Wallet',
     reconnect: 'Reconnect and sign in.',
     later: 'Sign in again later.',
-    phone: 'Browser harness: phone',
-    wallet: 'Browser harness: wallet',
     tryAgain: 'No connection. Try again.',
     soon: 'Passport chip, Digital ID in Apple Wallet, and more coming soon.',
     newerApple: 'A wallet ID needs a newer iPhone or iOS.',

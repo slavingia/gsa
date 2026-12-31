@@ -6,6 +6,7 @@ import { Tap } from '../components/motion';
 import { Txt } from '../components/ui';
 import { look, type, type Look } from '../theme';
 import { DARK, slip } from './appearance';
+import type { Held } from './hold';
 import { W as words } from './words';
 
 /**
@@ -65,12 +66,12 @@ export function Alert({ title, children }: { title?: string; children: string })
   );
 }
 
-type ButtonProps = { label: string; description?: { id: string; text: string }; onPress: () => void; outline?: boolean; disabled?: boolean };
+type ButtonProps = { label: string; description?: { id: string; text: string }; onPress: () => void; outline?: boolean; disabled?: boolean; held?: Held };
 
-export function Button({ label, description, onPress, outline, disabled }: ButtonProps) {
+export function Button({ label, description, onPress, outline, disabled, held }: ButtonProps) {
   const l = useScene();
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityHint={description?.text} aria-describedby={description?.id} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={{ opacity: disabled ? 0.55 : 1 }}>
+    <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityHint={description?.text} aria-describedby={description?.id} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} {...held} style={{ opacity: disabled ? 0.55 : 1 }}>
       <View style={{ minHeight: 60, borderRadius: 18, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: outline ? 'transparent' : l.fill, borderWidth: outline ? 1.5 : 0, borderColor: l.fill }}>
         <Txt style={[type(20, 26, 700, outline ? l.title : l.onFill), { textAlign: 'center' }]}>{label}</Txt>
       </View>
