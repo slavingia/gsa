@@ -1,6 +1,6 @@
 import { router, SplashScreen, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AppState, Linking, StyleSheet, View } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 import Animated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,7 +19,9 @@ import { PARAM, reference, WalletError, type Outcome, type Readiness } from '../
 import { Wordmark, WORDMARK } from '../marks';
 import { arrive, finish, server, type Arrival } from '../session';
 import { Tap } from '../../components/motion';
-import { Alert, Button, Pick } from '../ui';
+import { hold } from '../hold';
+import { SampleHint, Samples } from '../samples';
+import { Alert, Button } from '../ui';
 import { WalletButton } from '../wallet-button';
 import { ServerError } from '../wire';
 import { enter as startFinder } from '../benefits/answers';
@@ -78,6 +80,12 @@ export default function Start() {
   const [note, setNote] = useState<string | null>(null);
   const [looked, setLooked] = useState(0);
   const [fly] = useState(() => !launched && !still);
+  const [choosing, setChoosing] = useState(false);
+  // In the browser harness a hold on any of these buttons opens the sample people; a tap is the store build's tap.
+  const held = hold(switchable, () => {
+    feel('select', 'medium');
+    setChoosing(true);
+  });
 
   const root = useRef<ComponentRef<typeof View>>(null);
   const slot = useRef<ComponentRef<typeof View>>(null);
@@ -134,6 +142,15 @@ export default function Start() {
     };
   }, [uuid]);
 
+  // As on the prototype's opening screen, P opens the sample people in the browser harness, for a keyboard.
+  useEffect(() => {
+    if (!switchable || Platform.OS !== 'web') return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'p' && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target instanceof HTMLInputElement)) setChoosing(true);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
   useEffect(() => {
     const watching = AppState.addEventListener('change', (state) => {
       if (state === 'active') setLooked((n) => n + 1);
@@ -308,16 +325,16 @@ export default function Start() {
             <>
               {open.includes('passkey') ? (
                 <Animated.View testID="welcome-passkey" style={first}>
-                  <Button label={W.welcome.passkey} description={{ id: 'passkey-hint', text: W.welcome.passkeyHint }} onPress={passkey} />
+                  <Button label={W.welcome.passkey} description={{ id: 'passkey-hint', text: W.welcome.passkeyHint }} onPress={passkey} held={held} />
                 </Animated.View>
               ) : null}
               {open.includes('digitalId') ? (
                 <Animated.View testID="welcome-digital-id" style={[{ gap: 14 }, second]}>
                   {open.includes('passkey') ? <Or /> : null}
-                  <Button outline={open.includes('passkey')} label={W.welcome.digitalId} description={{ id: 'digital-id-hint', text: wallet.id === 'apple' ? W.welcome.digitalIdApple : W.welcome.digitalIdGoogle }} onPress={digitalId} />
+                  <Button outline={open.includes('passkey')} label={W.welcome.digitalId} description={{ id: 'digital-id-hint', text: wallet.id === 'apple' ? W.welcome.digitalIdApple : W.welcome.digitalIdGoogle }} onPress={digitalId} held={held} />
                   {on('passportChip') ? (
                     <View testID="welcome-passport">
-                      <Button outline label={W.welcome.orPassport} onPress={passportCold} />
+                      <Button outline label={W.welcome.orPassport} onPress={passportCold} held={held} />
                     </View>
                   ) : null}
                   {coldState === 'no_id' ? <Button outline label={fill(W.welcome.addId, wallet.name)} onPress={() => Linking.openURL(wallet.help)} /> : null}
@@ -327,18 +344,18 @@ export default function Start() {
               {open.includes('emailSignIn') ? (
                 <Animated.View testID="welcome-sign-in" style={[{ gap: 18 }, first]}>
                   {open.length > 1 ? <Or /> : null}
-                  <Button outline={open.length > 1} label={W.welcome.signIn} onPress={() => enter(EMAIL.signIn)} />
+                  <Button outline={open.length > 1} label={W.welcome.signIn} onPress={() => enter(EMAIL.signIn)} held={held} />
                 </Animated.View>
               ) : null}
               {open.includes('emailSignUp') ? (
                 <Animated.View testID="welcome-create" style={[{ gap: 18 }, second]}>
                   <Or />
-                  <Button outline label={W.welcome.create} onPress={() => enter(EMAIL.signUp)} />
+                  <Button outline label={W.welcome.create} onPress={() => enter(EMAIL.signUp)} held={held} />
                 </Animated.View>
               ) : null}
               {!open.length ? (
                 <Animated.View testID="welcome-scan" style={second}>
-                  <Button label={W.welcome.website} onPress={() => (server ? website() : setNote(W.welcome.noServer))} />
+                  <Button label={W.welcome.website} onPress={() => (server ? website() : setNote(W.welcome.noServer))} held={held} />
                 </Animated.View>
               ) : null}
             </>
@@ -346,13 +363,13 @@ export default function Start() {
             <>
               {state === 'ready' ? (
                 <Animated.View testID="welcome-actions" style={[{ gap: 18 }, first]}>
-                  <WalletButton wallet={wallet} disabled={off} onPress={verify} />
+                  <WalletButton wallet={wallet} disabled={off} onPress={verify} held={held} />
                   {session.chip ? <Or /> : null}
                 </Animated.View>
               ) : null}
               {session.chip ? (
                 <Animated.View testID="welcome-scan" style={second}>
-                  <Button outline={state === 'ready'} label={W.passport.scan} description={session.hint && caption ? { id: 'account-hint', text: caption } : undefined} disabled={off} onPress={scan} />
+                  <Button outline={state === 'ready'} label={W.passport.scan} description={session.hint && caption ? { id: 'account-hint', text: caption } : undefined} disabled={off} onPress={scan} held={held} />
                 </Animated.View>
               ) : null}
               {inPerson ? (
@@ -392,23 +409,23 @@ export default function Start() {
             <Txt style={[type(12, 17, 600, look().title), { textDecorationLine: 'underline', textAlign: 'center' }]}>{W.welcome.about}</Txt>
           </Tap>
         </View>
+        {switchable ? <SampleHint platform={platform} acting={acting} onPress={() => setChoosing(true)} /> : null}
         {caption ? <Txt nativeID="account-hint" style={[type(13, 18, 500, look().quiet), { textAlign: 'center' }]}>{caption}</Txt> : null}
-        {switchable ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
-            <Txt style={[type(12, 16, 500, look().quiet), { width: '100%', textAlign: 'center' }]}>{W.done.harness}</Txt>
-            <View accessibilityRole="radiogroup" accessibilityLabel={W.welcome.phone} style={{ flexDirection: 'row' }}>
-              {(['ios', 'android'] as const).map((value) => (
-                <Pick key={value} label={value === 'ios' ? 'iPhone' : 'Android'} checked={platform === value} onPress={() => setPlatform(value)} />
-              ))}
-            </View>
-            <View accessibilityRole="radiogroup" accessibilityLabel={W.welcome.wallet} style={{ flexDirection: 'row' }}>
-              {(['id', 'none', 'declines'] as const).map((value) => (
-                <Pick key={value} label={value === 'id' ? 'Has ID' : value === 'none' ? 'No ID' : 'Declines'} checked={acting === value} onPress={() => setActing(value)} />
-              ))}
-            </View>
-          </View>
-        ) : null}
       </Animated.View>
+      {choosing ? (
+        <Samples
+          platform={platform}
+          acting={acting}
+          onClose={() => setChoosing(false)}
+          onChoose={(sample) => {
+            setPlatform(sample.platform);
+            setActing(sample.acting);
+            setColdState(null);
+            setNote(null);
+            setChoosing(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

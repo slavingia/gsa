@@ -111,6 +111,7 @@ export const PRODUCTION_MODULES = [
   'src/login/device.web.ts',
   'src/login/doors.ts',
   'src/login/handoff.ts',
+  'src/login/hold.ts',
   'src/login/http.ts',
   'src/login/marks.tsx',
   'src/login/kept.ts',
@@ -119,6 +120,8 @@ export const PRODUCTION_MODULES = [
   'src/login/local.web.ts',
   'src/login/reader.ts',
   'src/login/reader.web.ts',
+  'src/login/samples.tsx',
+  'src/login/samples.web.tsx',
   'src/login/session.ts',
   'src/login/trial.ts',
   'src/login/ui.tsx',
@@ -146,7 +149,7 @@ export const PRODUCTION_MODULES = [
 
 export const PRODUCTION_LATER = ['src/login/server.ts', 'src/login/later/'];
 
-export const HARNESS_ONLY = ['src/login/credential.ts'];
+export const HARNESS_ONLY = ['src/login/credential.ts', 'src/login/samples.web.tsx'];
 
 export const PRODUCTION_EXCLUDED = ['src/chip/index.ts', 'src/chip/emulator.ts', 'src/chip/sample.ts', 'src/chip/fixtures.ts'];
 
