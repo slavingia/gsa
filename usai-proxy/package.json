@@ -1,0 +1,11 @@
+{
+  "name": "usai-proxy",
+  "private": true,
+  "type": "module",
+  "description": "A thin server between America's Ask line and USAi, GSA's AI platform. It holds the USAi key so the app never does. No dependencies. A concept, not a GSA product.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}
