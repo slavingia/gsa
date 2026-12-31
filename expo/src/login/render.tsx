@@ -5,13 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Tap } from '../components/motion';
 import { Txt } from '../components/ui';
-import { C, type } from '../theme';
+import { C, look, type } from '../theme';
 import { code128c, runs } from './code128';
 import { Card, Go } from './benefits/parts';
 import { fold, initial, masked, shown, tick, type Block, type Field, type Form, type Link, SIGN_OUT, type Found, type Option, type Page, type Submit, type Typed } from './pages';
-import { Alert, Button, Denim } from './ui';
+import { Alert, Button, Ground } from './ui';
 
-const SOFT = '#DCE5F6';
 const NUMERIC = new Set(['ssn', 'code', 'zip', 'date', 'month', 'day', 'year']);
 
 const CONTENT: Record<string, 'oneTimeCode' | 'username' | 'emailAddress' | 'password' | 'newPassword' | 'telephoneNumber' | 'postalCode' | 'fullStreetAddress' | 'addressCity' | 'addressState' | 'givenName' | 'familyName'> = {
@@ -52,7 +51,7 @@ function Box({ field, value, first, focus, onChange }: { field: Field; value: st
         {...(field.mask ? { value } : { defaultValue: value })}
         onChangeText={(text) => onChange(masked(field.mask, text))}
         placeholder={long ? undefined : field.hint}
-        placeholderTextColor="#A7AFBD"
+        placeholderTextColor={look().quiet}
         secureTextEntry={field.type === 'password'}
         autoCapitalize="none"
         autoCorrect={false}
@@ -66,7 +65,7 @@ function Box({ field, value, first, focus, onChange }: { field: Field; value: st
         multiline={field.type === 'textarea'}
         style={[type(17, 22, 600), { paddingVertical: 2 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
       />
-      {field.error ? <Txt accessibilityRole="alert" style={type(13.5, 18, 600, '#B3261E')}>{field.error}</Txt> : null}
+      {field.error ? <Txt accessibilityRole="alert" style={type(13.5, 18, 600, C.red)}>{field.error}</Txt> : null}
     </View>
   );
 }
@@ -75,8 +74,8 @@ function Choice({ label, hint, checked, round, first, onPress }: { label: string
   return (
     <Tap accessibilityRole={round ? 'radio' : 'checkbox'} accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ checked }} onPress={onPress}>
       <View style={{ marginLeft: 16, paddingRight: 16, paddingVertical: 14, minHeight: 56, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 24, height: 24, borderRadius: round ? 12 : 6, borderWidth: 2, borderColor: checked ? C.blue : '#8A93A6', backgroundColor: checked ? C.blue : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-          {checked ? <View style={{ width: 8, height: 8, borderRadius: round ? 4 : 2, backgroundColor: '#FFFFFF' }} /> : null}
+        <View style={{ width: 24, height: 24, borderRadius: round ? 12 : 6, borderWidth: 2, borderColor: checked ? C.blue : look().quiet, backgroundColor: checked ? C.blue : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          {checked ? <View style={{ width: 8, height: 8, borderRadius: round ? 4 : 2, backgroundColor: look().onFill }} /> : null}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt style={type(17, 22, 600)}>{label}</Txt>
@@ -94,9 +93,9 @@ function Blocks({ body, rows, onOpen }: { body: Block[]; rows: Map<object, Link>
       {body.map((block, index) => {
         if (block.type === 'code')
           return (
-            <View key={index} style={{ borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 14, paddingVertical: 12, gap: 4 }}>
+            <View key={index} style={{ borderRadius: 12, backgroundColor: look().wash, paddingHorizontal: 14, paddingVertical: 12, gap: 4 }}>
               {(block.items ?? [block.text ?? '']).map((line, at) => (
-                <Txt key={at} selectable style={[type(18, 26, 700, '#FFFFFF'), { letterSpacing: 1, textAlign: 'center', fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) }]}>
+                <Txt key={at} selectable style={[type(18, 26, 700, look().title), { letterSpacing: 1, textAlign: 'center', fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) }]}>
                   {line}
                 </Txt>
               ))}
@@ -104,7 +103,7 @@ function Blocks({ body, rows, onOpen }: { body: Block[]; rows: Map<object, Link>
           );
         if (block.type === 'heading')
           return (
-            <Txt key={index} accessibilityRole="header" aria-level={2} style={type(19, 25, 700, '#FFFFFF')}>
+            <Txt key={index} accessibilityRole="header" aria-level={2} style={type(19, 25, 700, look().title)}>
               {block.text}
             </Txt>
           );
@@ -118,13 +117,13 @@ function Blocks({ body, rows, onOpen }: { body: Block[]; rows: Map<object, Link>
                   <Rect key={bar.at} x={bar.at} y={0} width={bar.width} height={10} fill="#000000" />
                 ))}
               </Svg>
-              <Txt selectable style={[type(17, 22, 700), { letterSpacing: 2 }]}>{block.text ?? block.value}</Txt>
+              <Txt selectable style={[type(17, 22, 700, '#0D1424'), { letterSpacing: 2 }]}>{block.text ?? block.value}</Txt>
             </View>
           );
         }
         if (block.type === 'facts')
           return (
-            <View key={index} style={{ borderRadius: 18, backgroundColor: '#FFFFFF' }}>
+            <View key={index} style={{ borderRadius: 18, backgroundColor: look().sheet, boxShadow: `0px 0px 0px 1px ${look().rim}, ${look().lift}` }}>
               {(block.facts ?? []).map((fact, at) => {
                 const link = rows.get(fact);
                 const row = { marginLeft: 16, paddingRight: 16, paddingVertical: 10, borderTopWidth: at ? 1 : 0, borderColor: C.hair, gap: 2 };
@@ -151,12 +150,12 @@ function Blocks({ body, rows, onOpen }: { body: Block[]; rows: Map<object, Link>
           return (
             <View key={index} style={{ gap: 6 }}>
               {(block.items ?? []).map((item, at) => (
-                <Txt key={at} style={type(16, 22, 500, SOFT)}>{`• ${item}`}</Txt>
+                <Txt key={at} style={type(16, 22, 500, look().text)}>{`• ${item}`}</Txt>
               ))}
             </View>
           );
         return (
-          <Txt key={index} style={[type(16, 22, 500, SOFT), { textAlign: prose ? 'left' : 'center' }]}>
+          <Txt key={index} style={[type(16, 22, 500, look().text), { textAlign: prose ? 'left' : 'center' }]}>
             {block.text}
           </Txt>
         );
@@ -183,7 +182,7 @@ function Select({ field, value, first, onPick }: { field: Field; value: string; 
       <Tap accessibilityRole="button" accessibilityLabel={`${field.label ?? field.name}, ${chosen?.label ?? 'not chosen'}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}>
         <View style={{ marginLeft: 16, paddingRight: 16, paddingVertical: 10, minHeight: 56, borderTopWidth: first ? 0 : 1, borderColor: C.hair, gap: 2 }}>
           <Txt style={type(13.5, 18, 400, C.ink2)}>{field.label ?? field.name}</Txt>
-          <Txt style={type(17, 22, 600, chosen ? undefined : '#A7AFBD')}>{chosen?.label ?? 'Choose'}</Txt>
+          <Txt style={type(17, 22, 600, chosen ? C.ink : look().quiet)}>{chosen?.label ?? 'Choose'}</Txt>
         </View>
       </Tap>
       {open
@@ -241,7 +240,7 @@ function Fields({ form, typed, set, focus, onLookup }: { form: Form; typed: Type
   const fields = form.fields.filter(shown);
   if (!fields.length) return null;
   return (
-    <View accessibilityLabel={form.legend} style={{ borderRadius: 18, backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
+    <View accessibilityLabel={form.legend} style={{ borderRadius: 18, backgroundColor: look().sheet, boxShadow: `0px 0px 0px 1px ${look().rim}, ${look().lift}`, overflow: 'hidden' }}>
       {fields.flatMap((field, index) => {
         const first = index === 0;
         if (field.type === 'checkbox') {
@@ -288,7 +287,7 @@ function Listed({ more, links, onOpen }: { more: Extra[]; links: Link[]; onOpen:
         <View style={{ marginTop: 12 }}>
           <Card>
             {last.map((link, index) => (
-              <Go key={link.href} first={index === 0} tone="#B3261E" title={link.label ?? link.text} sub={link.note} onPress={() => onOpen(link)} />
+              <Go key={link.href} first={index === 0} tone={C.red} title={link.label ?? link.text} sub={link.note} onPress={() => onOpen(link)} />
             ))}
           </Card>
         </View>
@@ -303,18 +302,18 @@ function Loose({ more, links, onOpen }: { more: Extra[]; links: Link[]; onOpen: 
     <>
           {(more ?? []).map((entry) => (
             <Tap key={entry.label} accessibilityRole="link" accessibilityLabel={entry.label} hitSlop={8} onPress={entry.onPress} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-              <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline', textAlign: 'center' }]}>{entry.label}</Txt>
+              <Txt style={[type(16, 22, 600, look().title), { textDecorationLine: 'underline', textAlign: 'center' }]}>{entry.label}</Txt>
             </Tap>
           ))}
           {links.map((link, index) =>
             link.external && /^https?:/i.test(link.href) ? (
               <View key={index} accessible accessibilityLabel={`${link.text}, at ${link.href.replace(/^https?:\/\//i, '')}`} style={{ alignItems: 'center', gap: 2, paddingVertical: 6 }}>
-                <Txt style={type(16, 22, 600, '#FFFFFF')}>{link.text}</Txt>
-                <Txt selectable style={[type(13.5, 18, 500, SOFT), { textAlign: 'center' }]}>{link.href.replace(/^https?:\/\//i, '')}</Txt>
+                <Txt style={type(16, 22, 600, look().title)}>{link.text}</Txt>
+                <Txt selectable style={[type(13.5, 18, 500, look().quiet), { textAlign: 'center' }]}>{link.href.replace(/^https?:\/\//i, '')}</Txt>
               </View>
             ) : (
               <Tap key={index} accessibilityRole="link" accessibilityLabel={link.label ?? link.text} hitSlop={8} onPress={() => (link.external ? Linking.openURL(link.href) : onOpen(link))} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-                <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline', textAlign: 'center' }]}>{link.label ?? link.text}</Txt>
+                <Txt style={[type(16, 22, 600, look().title), { textDecorationLine: 'underline', textAlign: 'center' }]}>{link.label ?? link.text}</Txt>
               </Tap>
             ),
           )}
@@ -335,27 +334,27 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose,
   const others = drawn.flatMap((form) => form.submits.filter((submit) => !(form === main && submit === primary)).map((submit) => ({ form, submit })));
   const said = error ?? page.alert ?? (page.forms.some((f) => f.fields.some((x) => x.error)) ? null : (page.errors[0] ?? null));
   return (
-    <Denim>
+    <Ground>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: Math.max(insets.top, 10) + 8, paddingHorizontal: 28, paddingBottom: 20, gap: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 26 }}>
             <Tap accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={onClose}>
-              <Txt style={type(15, 20, 600, 'rgba(255,255,255,0.8)')}>Close</Txt>
+              <Txt style={type(15, 20, 600, look().quiet)}>Close</Txt>
             </Tap>
             {page.step ? (
-              <Txt accessibilityLabel={`Step ${page.step.current} of ${page.step.total}${page.step.label ? `, ${page.step.label}` : ''}`} style={type(13, 18, 600, 'rgba(255,255,255,0.8)')}>
+              <Txt accessibilityLabel={`Step ${page.step.current} of ${page.step.total}${page.step.label ? `, ${page.step.label}` : ''}`} style={type(13, 18, 600, look().quiet)}>
                 {`${page.step.current} of ${page.step.total}`}
               </Txt>
             ) : null}
             {leave ? (
               <Tap accessibilityRole="button" accessibilityLabel={leave.submits[0].label} hitSlop={12} disabled={busy} onPress={() => onSend(leave, typed, leave.submits[0])}>
-                <Txt style={type(15, 20, 600, 'rgba(255,255,255,0.8)')}>{leave.submits[0].label}</Txt>
+                <Txt style={type(15, 20, 600, look().quiet)}>{leave.submits[0].label}</Txt>
               </Tap>
             ) : page.step ? (
               <View style={{ width: 40 }} />
             ) : null}
           </View>
-          <Txt accessibilityRole="header" aria-level={1} style={[type(28, 34, 700, '#FFFFFF'), { textAlign: 'center' }]}>
+          <Txt accessibilityRole="header" aria-level={1} style={[type(28, 34, 700, look().title), { textAlign: 'center' }]}>
             {page.heading}
           </Txt>
           {said ? <Alert>{said}</Alert> : null}
@@ -374,6 +373,6 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose,
           </View>
         ) : null}
       </KeyboardAvoidingView>
-    </Denim>
+    </Ground>
   );
 }

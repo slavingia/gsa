@@ -15,7 +15,8 @@ import { Tap } from '../../components/motion';
 import { loadSounds } from '../../feel';
 import { on } from '../../flags';
 import { FrameContext } from '../../frame';
-import { C } from '../../theme';
+import { look } from '../../theme';
+import { dark } from '../appearance';
 import { Cover } from '../cover';
 import { listen } from '../push/arrive';
 import { parse, pathOf } from '../push/contract';
@@ -41,18 +42,18 @@ export default function Layout() {
     const late = setTimeout(() => SplashScreen.hide(), 700);
     return () => clearTimeout(late);
   }, [ready, error]);
-  if (!ready && !error) return <View style={{ flex: 1, backgroundColor: C.navy }} />;
+  if (!ready && !error) return <View style={{ flex: 1, backgroundColor: look().page }} />;
   const framed = Platform.OS === 'web' && window.width >= 560;
   const height = framed ? Math.min(window.height - 48, 880) : window.height;
   const width = framed ? 410 : window.width;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <StatusBar style="light" />
-        <View role="main" style={{ flex: 1, backgroundColor: C.stage, alignItems: 'center', justifyContent: 'center' }}>
+        <StatusBar style={dark ? 'light' : 'dark'} />
+        <View role="main" style={{ flex: 1, backgroundColor: look().stage, alignItems: 'center', justifyContent: 'center' }}>
           <FrameContext.Provider value={{ width, height, framed }}>
             <View style={framed ? { width, height, borderRadius: 44, overflow: 'hidden' } : { flex: 1, alignSelf: 'stretch' }}>
-              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.navy } }} />
+              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: look().page } }} />
               {on('accountAlerts') ? <Banner onOpen={openNotice} /> : null}
               <Cover />
             </View>
@@ -65,13 +66,13 @@ export default function Layout() {
 
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
-    <View style={{ flex: 1, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
-      <Text accessibilityRole="header" style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700', textAlign: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: look().page, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
+      <Text accessibilityRole="header" style={{ color: look().title, fontSize: 22, fontWeight: '700', textAlign: 'center' }}>
         Something went wrong
       </Text>
-      <Text style={{ color: C.soft, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>We couldn’t open this screen. Please try again.</Text>
-      <Tap accessibilityRole="button" accessibilityLabel="Try again" onPress={retry} style={{ height: 50, paddingHorizontal: 28, borderRadius: 25, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '600' }}>Try again</Text>
+      <Text style={{ color: look().text, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>We couldn’t open this screen. Please try again.</Text>
+      <Tap accessibilityRole="button" accessibilityLabel="Try again" onPress={retry} style={{ height: 50, paddingHorizontal: 28, borderRadius: 25, backgroundColor: look().fill, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: look().onFill, fontSize: 17, fontWeight: '600' }}>Try again</Text>
       </Tap>
     </View>
   );

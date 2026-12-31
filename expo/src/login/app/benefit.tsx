@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { C, type } from '../../theme';
+import { C, look, type } from '../../theme';
 import { useFinder } from '../benefits/answers';
 import { benefitIn, dayOf, eventIn, heard, host, judge, meets } from '../benefits/finder';
 import { back, visit } from '../benefits/go';
@@ -32,15 +32,15 @@ export default function Benefit() {
       action={
         <View style={{ gap: 8 }}>
           <Button label={label} description={{ id: 'opens-outside', text: B.browser }} onPress={open} />
-          <Say cap={1.3} nativeID="opens-outside" style={[type(13, 18, 500, 'rgba(255,255,255,0.8)'), { textAlign: 'center' }]}>{B.browser}</Say>
+          <Say cap={1.3} nativeID="opens-outside" style={[type(13, 18, 500, look().quiet), { textAlign: 'center' }]}>{B.browser}</Say>
         </View>
       }>
-      <Say style={type(16, 23, 500, '#FFFFFF')}>{found.summary}</Say>
+      <Say style={type(16, 23, 500, look().text)}>{found.summary}</Say>
       <Note>{fills(B.by, found.agency)}</Note>
       {failed ? (
         <View style={{ gap: 6 }}>
           <Alert>{B.unopened}</Alert>
-          <Say selectable style={[type(14, 20, 500, '#DCE5F6'), { textAlign: 'center' }]}>{found.link}</Say>
+          <Say selectable style={[type(14, 20, 500, look().text), { textAlign: 'center' }]}>{found.link}</Say>
         </View>
       ) : null}
       <View style={{ gap: 4 }}>
@@ -56,7 +56,7 @@ export default function Benefit() {
               <Mark state={state} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Say style={type(16, 22, 600)}>{rule.label}</Say>
-                <Say style={type(14, 19, 500, state === true ? C.green : state === false ? '#B3261E' : C.ink2)}>{said}</Say>
+                <Say style={type(14, 19, 500, state === true ? C.green : state === false ? C.red : C.ink2)}>{said}</Say>
               </View>
             </View>
           );

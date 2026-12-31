@@ -4,14 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Tap } from '../../components/motion';
-import { C, type } from '../../theme';
-import { Denim } from '../ui';
+import { C, look, type } from '../../theme';
+import { Ground } from '../ui';
 import { B, fills } from '../words';
 import { isDay, realDay, type Answer, type Day, type Question } from './finder';
 
-const SOFT = '#DCE5F6';
-const FAINT = 'rgba(255,255,255,0.8)';
-const RED = '#B3261E';
 
 export function Say({ cap = 0, ...props }: TextProps & { cap?: number }) {
   const marked = Platform.OS === 'web' ? ({ dataSet: { cap: String(cap) } } as object) : null;
@@ -29,41 +26,41 @@ export function Frame({ title, line, step, onBack, back = B.back, onDone, action
     if (Platform.OS === 'web' && heading.current instanceof HTMLElement) heading.current.focus({ preventScroll: true });
   }, [title, turn]);
   return (
-    <Denim>
+    <Ground>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: Math.max(insets.top, 10) + 8, paddingHorizontal: 28, paddingBottom: 44, gap: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, gap: 12 }}>
             <Tap accessibilityRole="button" accessibilityLabel={back} hitSlop={12} onPress={onBack} style={{ minHeight: 44, justifyContent: 'center' }}>
-              <Say cap={1.5} style={type(15, 20, 600, FAINT)}>{back}</Say>
+              <Say cap={1.5} style={type(15, 20, 600, look().quiet)}>{back}</Say>
             </Tap>
             {step ? (
-              <Say cap={1.5} accessibilityLabel={fills(B.stepSaid, step.at, step.of)} style={type(13, 18, 600, FAINT)}>
+              <Say cap={1.5} accessibilityLabel={fills(B.stepSaid, step.at, step.of)} style={type(13, 18, 600, look().quiet)}>
                 {fills(B.step, step.at, step.of)}
               </Say>
             ) : null}
             {onDone ? (
               <Tap accessibilityRole="button" accessibilityLabel={B.done} hitSlop={12} onPress={onDone} style={{ minHeight: 44, justifyContent: 'center' }}>
-                <Say cap={1.5} style={type(15, 20, 600, FAINT)}>{B.done}</Say>
+                <Say cap={1.5} style={type(15, 20, 600, look().quiet)}>{B.done}</Say>
               </Tap>
             ) : (
               <View style={{ width: 40 }} />
             )}
           </View>
           <View ref={heading} accessible accessibilityRole="header" aria-level={1} tabIndex={Platform.OS === 'web' ? -1 : undefined}>
-            <Say cap={1.5} style={[type(28, 34, 700, '#FFFFFF'), { textAlign: 'center' }]}>{title}</Say>
+            <Say cap={1.5} style={[type(28, 34, 700, look().title), { textAlign: 'center' }]}>{title}</Say>
           </View>
-          {line ? <Say style={[type(16, 22, 500, SOFT), { textAlign: 'center', marginTop: -8 }]}>{line}</Say> : null}
+          {line ? <Say style={[type(16, 22, 500, look().text), { textAlign: 'center', marginTop: -8 }]}>{line}</Say> : null}
           {children}
         </ScrollView>
         {action ? <View style={{ paddingHorizontal: 28, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 14) + 14 }}>{action}</View> : null}
       </KeyboardAvoidingView>
-    </Denim>
+    </Ground>
   );
 }
 
 export function Card({ children, label }: { children: ReactNode; label?: string }) {
   return (
-    <View accessibilityLabel={label} style={{ borderRadius: 18, backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
+    <View accessibilityLabel={label} style={{ borderRadius: 18, backgroundColor: look().sheet, boxShadow: `0px 0px 0px 1px ${look().rim}, ${look().lift}`, overflow: 'hidden' }}>
       {children}
     </View>
   );
@@ -71,19 +68,19 @@ export function Card({ children, label }: { children: ReactNode; label?: string 
 
 export function Group({ title, count }: { title: string; count?: number }) {
   return (
-    <Say cap={1.5} accessibilityRole="header" aria-level={2} accessibilityLabel={count === undefined ? title : `${title}, ${count}`} style={[type(19, 25, 700, '#FFFFFF'), { marginTop: 8 }]}>
+    <Say cap={1.5} accessibilityRole="header" aria-level={2} accessibilityLabel={count === undefined ? title : `${title}, ${count}`} style={[type(19, 25, 700, look().title), { marginTop: 8 }]}>
       {count === undefined ? title : `${title} · ${count}`}
     </Say>
   );
 }
 
 export function Note({ children, center }: { children: string; center?: boolean }) {
-  return <Say style={[type(14, 20, 500, SOFT), center ? { textAlign: 'center' } : null]}>{children}</Say>;
+  return <Say style={[type(14, 20, 500, look().text), center ? { textAlign: 'center' } : null]}>{children}</Say>;
 }
 
 export function Go({ title, sub, first, tone, onPress }: { title: string; sub?: string; first: boolean; tone?: string; onPress: () => void }) {
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={sub ? `${title}, ${sub}` : title} highlight="rgba(11,99,168,0.08)" scale={1} onPress={onPress}>
+    <Tap accessibilityRole="button" accessibilityLabel={sub ? `${title}, ${sub}` : title} highlight={look().down} scale={1} onPress={onPress}>
       <View style={{ marginLeft: 16, paddingRight: 14, paddingVertical: 14, minHeight: 64, borderTopWidth: first ? 0 : 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, gap: 3 }}>
           <Say style={type(17, 22, 600, tone)}>{title}</Say>
@@ -98,7 +95,7 @@ export function Go({ title, sub, first, tone, onPress }: { title: string; sub?: 
 }
 
 export function Mark({ state }: { state: boolean | null }) {
-  const color = state === true ? C.green : state === false ? RED : '#6B7280';
+  const color = state === true ? C.green : state === false ? C.red : look().quiet;
   const path = state === true ? 'M5 12.5l4.5 4.5L19 7.5' : state === false ? 'M6.5 6.5l11 11M17.5 6.5l-11 11' : 'M6 12h12';
   return (
     <Svg aria-hidden width={22} height={22} viewBox="0 0 24 24">
@@ -110,8 +107,8 @@ export function Mark({ state }: { state: boolean | null }) {
 function Pill({ label, checked, focusable, onPress }: { label: string; checked: boolean; focusable: boolean; onPress: () => void }) {
   return (
     <Tap accessibilityRole="radio" accessibilityLabel={label} accessibilityHint={checked ? B.again : undefined} accessibilityState={{ checked }} tabIndex={focusable ? 0 : -1} sound="select" hap="select" onPress={onPress} style={{ flexGrow: 1, flexBasis: '40%' }}>
-      <View style={{ minHeight: 48, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: checked ? C.blue : '#8A93A6', backgroundColor: checked ? C.blue : '#FFFFFF' }}>
-        <Say style={[type(17, 22, 700, checked ? '#FFFFFF' : C.ink), { textAlign: 'center' }]}>{label}</Say>
+      <View style={{ minHeight: 48, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: checked ? look().fill : look().quiet, backgroundColor: checked ? look().fill : look().sheet }}>
+        <Say style={[type(17, 22, 700, checked ? look().onFill : C.ink), { textAlign: 'center' }]}>{label}</Say>
       </View>
     </Tap>
   );
@@ -119,10 +116,10 @@ function Pill({ label, checked, focusable, onPress }: { label: string; checked: 
 
 function Line({ label, checked, focusable, onPress }: { label: string; checked: boolean; focusable: boolean; onPress: () => void }) {
   return (
-    <Tap accessibilityRole="radio" accessibilityLabel={label} accessibilityHint={checked ? B.again : undefined} accessibilityState={{ checked }} tabIndex={focusable ? 0 : -1} sound="select" hap="select" highlight="rgba(11,99,168,0.08)" scale={1} onPress={onPress}>
+    <Tap accessibilityRole="radio" accessibilityLabel={label} accessibilityHint={checked ? B.again : undefined} accessibilityState={{ checked }} tabIndex={focusable ? 0 : -1} sound="select" hap="select" highlight={look().down} scale={1} onPress={onPress}>
       <View style={{ paddingVertical: 12, minHeight: 48, borderTopWidth: 1, borderColor: C.hair, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: checked ? C.blue : '#8A93A6', backgroundColor: checked ? C.blue : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-          {checked ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' }} /> : null}
+        <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: checked ? look().fill : look().quiet, backgroundColor: checked ? look().fill : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          {checked ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: look().onFill }} /> : null}
         </View>
         <Say style={[type(16, 22, 600), { flex: 1 }]}>{label}</Say>
       </View>
@@ -172,11 +169,11 @@ function Dates({ legend, value, today, strict, onChange, onWrong }: { legend: st
         inputMode="numeric"
         maxLength={length}
         placeholder={hint}
-        placeholderTextColor="#6B7280"
+        placeholderTextColor={look().quiet}
         autoCorrect={false}
         maxFontSizeMultiplier={2}
         {...(Platform.OS === 'web' ? ({ dataSet: { cap: '2' } } as object) : null)}
-        style={[type(18, 24, 600), { minHeight: 48, borderRadius: 12, borderWidth: 2, borderColor: said ? RED : '#8A93A6', paddingHorizontal: 12, paddingVertical: 8 }, Platform.OS === 'web' ? ({ outlineOffset: 2 } as object) : null]}
+        style={[type(18, 24, 600, C.ink), { minHeight: 48, borderRadius: 12, borderWidth: 2, borderColor: said ? C.red : look().quiet, paddingHorizontal: 12, paddingVertical: 8 }, Platform.OS === 'web' ? ({ outlineOffset: 2 } as object) : null]}
       />
     </View>
   );
@@ -187,7 +184,7 @@ function Dates({ legend, value, today, strict, onChange, onWrong }: { legend: st
         {box('day', B.day, 2, 'DD', day)}
         {box('year', B.year, 4, 'YYYY', year)}
       </View>
-      {said ? <Say accessibilityRole="alert" accessibilityLiveRegion="polite" style={type(14, 19, 600, RED)}>{B.badDate}</Say> : null}
+      {said ? <Say accessibilityRole="alert" accessibilityLiveRegion="polite" style={type(14, 19, 600, C.red)}>{B.badDate}</Say> : null}
     </>
   );
 }

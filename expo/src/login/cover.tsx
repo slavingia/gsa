@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
-import { C } from '../theme';
+import { look } from '../theme';
 import { covers } from './failures';
 import { Wordmark } from './marks';
 
@@ -19,7 +19,7 @@ export function Cover() {
   }, []);
   if (!away) return null;
   return (
-    <View testID="cover" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }]}>
+    <View testID="cover" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { backgroundColor: look().page, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }]}>
       <Wordmark width={240} />
     </View>
   );

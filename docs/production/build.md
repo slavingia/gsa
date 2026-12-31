@@ -58,7 +58,7 @@ Checked in the generated `Info.plist` and entitlements after `expo prebuild`:
 
 Not in the project until Apple grants it: the Verify with Wallet entitlement (`com.apple.developer.in-app-identity-presentment` and its merchant identifiers). `[[GSA’S APPLE ACCOUNT HOLDER REQUESTS IT]]`
 
-The launch image is America’s mark (the flag and the name) in white on navy, the same mark at the same place as the first frame of the app. The icon is the United States flag from `make_flag.py`, 1024 by 1024 without alpha. Whether that is the name and icon GSA wants is GSA’s call.
+The launch image is America’s mark (the flag and the name) on America’s page: in ink on the warm white page in light mode and in white on the night navy in dark mode (`dark` in the `expo-splash-screen` plugin), the same mark at the same place as the first frame of the app in each look. The web boot mark is the same two pictures chosen by `prefers-color-scheme`. The icon is the United States flag from `make_flag.py`, 1024 by 1024 without alpha. Whether that is the name and icon GSA wants is GSA’s call.
 
 ## Export compliance
 

@@ -15,6 +15,7 @@ EXPO = Path(__file__).resolve().parent.parent
 RED = (0xB3, 0x19, 0x42)
 BLUE = (0x0A, 0x31, 0x61)
 WHITE = (255, 255, 255)
+INK = (0x0D, 0x14, 0x24)
 OVER = 4  # drawn this many times larger, then reduced, so the stars keep their points
 
 
@@ -70,8 +71,9 @@ def small() -> str:
     )
 
 
-def banner(width: int) -> Image.Image:
-    """The flag as `Flag` in mark.tsx draws it, three wide by two high with its corners eased, drawn `width` wide."""
+def banner(width: int, edge: bool = False) -> Image.Image:
+    """The flag as `Flag` in mark.tsx draws it, three wide by two high with its corners eased, drawn `width` wide.
+    `edge` adds the hairline `Flag` draws on a light ground, so the white stripes do not run into the page."""
     n = width * OVER
     w, h = n, n * 2 / 3
     image = Image.new("RGBA", (round(w), round(h)), (0, 0, 0, 0))
@@ -91,23 +93,33 @@ def banner(width: int) -> Image.Image:
     mask = Image.new("L", image.size, 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, round(w) - 1, round(h) - 1], radius=w * 1.8 / 30, fill=255)
     image.paste(body, (0, 0), Image.composite(body, Image.new("RGBA", image.size, (0, 0, 0, 0)), mask))
+    if edge:
+        line = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        inset = 0.25 / 30 * w
+        ImageDraw.Draw(line).rounded_rectangle(
+            [inset, inset, w - 1 - inset, h - 1 - inset], radius=w * 1.6 / 30, outline=(13, 20, 36, round(255 * 0.16)), width=max(1, round(0.5 / 30 * w))
+        )
+        image = Image.alpha_composite(image, line)
     return image
 
 
-def mark_on_dark(size: int = 100) -> Image.Image:
-    """America's mark for a dark ground, as `AmericaMark` lays it out with `light`: the flag 1.45 of `size` wide,
-    0.4 of `size` of room, then “America” in the serif at 1.16 of `size`, white, its letters centred on the flag.
-    The production app's launch image, its web boot mark and its first frame are this picture."""
+def mark(size: int = 100, dark: bool = True) -> Image.Image:
+    """America's mark as `AmericaMark` lays it out: the flag 1.45 of `size` wide, 0.4 of `size` of room, then
+    “America” in the serif at 1.16 of `size`, its letters centred on the flag. `dark` is for a dark ground: the name
+    is white and the flag has no edge. On a light ground the name is the page's ink (`PAPER.title` in
+    src/look.ts) and the flag has its hairline. The production app's launch image, its web boot mark and its first
+    frame are this picture, one for each look, the same size and place."""
     from PIL import ImageFont
 
     font = ImageFont.truetype(str(EXPO / "assets/fonts/NewsreaderDisplay.ttf"), round(size * 1.16 * OVER))
-    flag_image = banner(round(size * 1.45))
+    flag_image = banner(round(size * 1.45), edge=not dark)
     left, top, right, bottom = font.getbbox("America")
     gap = round(size * 0.4 * OVER)
     height = max(flag_image.height, bottom - top)
     canvas = Image.new("RGBA", (flag_image.width + gap + right - left, height), (255, 255, 255, 0))
     canvas.paste(flag_image, (0, (height - flag_image.height) // 2), flag_image)
-    ImageDraw.Draw(canvas).text((flag_image.width + gap - left, (height - (bottom - top)) // 2 - top), "America", font=font, fill=WHITE)
+    ink = WHITE if dark else INK
+    ImageDraw.Draw(canvas).text((flag_image.width + gap - left, (height - (bottom - top)) // 2 - top), "America", font=font, fill=ink)
     return canvas.resize((canvas.width // OVER, canvas.height // OVER), Image.LANCZOS)
 
 
@@ -126,10 +138,12 @@ def main() -> None:
     rounded(flag(192), 192 * 0.2).save(EXPO / "assets/marks/america.png")
     # The flag before the name, on the computer's pages.
     (EXPO / "phone/flag.svg").write_text(small())
-    # The production America app's launch mark, on its navy (`MARK` in src/login/marks.tsx is its height over its width).
-    mark = mark_on_dark(144)
-    mark.save(EXPO / "assets/marks/america-white.png")
-    print(f"america-white.png {mark.width}x{mark.height}, MARK = {mark.height}/{mark.width}")
+    # The production America app's launch mark, for each look (`WORDMARK` in src/login/marks.tsx is its height over its
+    # width, the same for both). White for the dark look, the page's ink for the light one.
+    for name, dark in (("america-white.png", True), ("america-ink.png", False)):
+        picture = mark(144, dark)
+        picture.save(EXPO / "assets/marks" / name)
+        print(f"{name} {picture.width}x{picture.height}, WORDMARK = {picture.height}/{picture.width}")
 
 
 if __name__ == "__main__":

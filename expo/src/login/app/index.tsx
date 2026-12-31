@@ -10,7 +10,7 @@ import { feel } from '../../feel';
 import { on } from '../../flags';
 import { useFrame } from '../../frame';
 import { account, leaveFor } from '../account';
-import { C, type } from '../../theme';
+import { look, type } from '../../theme';
 import { here, present, ready, switchable, type Acting } from '../device';
 import { serverFailure } from '../failures';
 import { localRoute, localSession } from '../local';
@@ -18,7 +18,7 @@ import { PARAM, reference, WalletError, type Readiness } from '../handoff';
 import { Wordmark, WORDMARK } from '../marks';
 import { arrive, finish, server, type Arrival } from '../session';
 import { Tap } from '../../components/motion';
-import { Alert, Button, Denim, Pick } from '../ui';
+import { Alert, Button, Pick } from '../ui';
 import { WalletButton } from '../wallet-button';
 import { ServerError } from '../wire';
 import { enter as startFinder } from '../benefits/answers';
@@ -43,11 +43,11 @@ function usePart(content: SharedValue<number>, index: number) {
 }
 
 function Or() {
-  const rule = { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.28)' };
+  const rule = { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: look().line };
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={rule} />
-      <Txt style={type(14, 18, 500, 'rgba(255,255,255,0.8)')}>or</Txt>
+      <Txt style={type(14, 18, 500, look().quiet)}>or</Txt>
       <View style={rule} />
     </View>
   );
@@ -199,7 +199,6 @@ export default function Start() {
     setBusy(false);
   };
 
-  const material = useAnimatedStyle(() => ({ opacity: content.value }));
   const mark = useAnimatedStyle(() => ({
     transform: [{ translateX: dx.value * progress.value }, { translateY: dy.value * progress.value }, { scale: interpolate(progress.value, [0, 1], [LAUNCH / REST, 1]) }],
   }));
@@ -213,10 +212,7 @@ export default function Start() {
   const said = !server ? W.welcome.noServer : linkError?.line ?? failed;
   const caption = !server || checking || linkError ? null : !session ? (on('signIn') ? W.welcome.soon : null) : state === 'old' ? (wallet.id === 'apple' ? W.welcome.newerApple : W.welcome.newerAndroid) : session.hint ? fill(W.welcome.account, session.hint) : null;
   return (
-    <View ref={root} testID="welcome" onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: C.navy }}>
-      <Animated.View style={[StyleSheet.absoluteFill, material]}>
-        <Denim />
-      </Animated.View>
+    <View ref={root} testID="welcome" onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: look().page }}>
       <Animated.View testID="launch-mark" style={[{ position: 'absolute', zIndex: 1, left: size.width / 2 - REST / 2, top: size.height / 2 - (REST * WORDMARK) / 2, pointerEvents: 'none' }, mark]}>
         <Wordmark width={REST} onLoad={() => requestAnimationFrame(() => SplashScreen.hide())} />
       </Animated.View>
@@ -230,7 +226,7 @@ export default function Start() {
           ) : null}
           {note && !said ? (
             <Animated.View style={first}>
-              <Txt accessibilityLiveRegion="polite" style={[type(16, 22, 500, '#DCE5F6'), { textAlign: 'center' }]}>{note}</Txt>
+              <Txt accessibilityLiveRegion="polite" style={[type(16, 22, 500, look().text), { textAlign: 'center' }]}>{note}</Txt>
             </Animated.View>
           ) : null}
           {!session ? (
@@ -267,7 +263,7 @@ export default function Start() {
               {inPerson ? (
                 <Animated.View testID="welcome-in-person" style={third}>
                   <Tap accessibilityRole="link" accessibilityLabel={W.welcome.inPerson} hitSlop={8} onPress={() => enter(inPerson)} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-                    <Txt style={[type(16, 22, 600, '#FFFFFF'), { textDecorationLine: 'underline' }]}>{W.welcome.inPerson}</Txt>
+                    <Txt style={[type(16, 22, 600, look().title), { textDecorationLine: 'underline' }]}>{W.welcome.inPerson}</Txt>
                   </Tap>
                 </Animated.View>
               ) : null}
@@ -282,12 +278,12 @@ export default function Start() {
           {!uuid && on('benefitFinder') ? (
             <Animated.View testID="welcome-benefits" style={third}>
               <Tap accessibilityRole="link" accessibilityLabel={`${B.entryLong}. ${B.noAccount}`} onPress={benefits}>
-                <View style={{ minHeight: 64, borderRadius: 18, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.45)', backgroundColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ minHeight: 64, borderRadius: 18, borderWidth: 1.5, borderColor: look().line, backgroundColor: look().sheet, boxShadow: `0px 0px 0px 1px ${look().rim}, ${look().lift}`, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Txt style={type(17, 22, 700, '#FFFFFF')}>{B.entryLong}</Txt>
-                    <Txt style={type(14, 19, 500, '#DCE5F6')}>{B.noAccount}</Txt>
+                    <Txt style={type(17, 22, 700, look().title)}>{B.entryLong}</Txt>
+                    <Txt style={type(14, 19, 500, look().text)}>{B.noAccount}</Txt>
                   </View>
-                  <Txt style={type(22, 26, 600, '#FFFFFF')}>›</Txt>
+                  <Txt style={type(22, 26, 600, look().quiet)}>›</Txt>
                 </View>
               </Tap>
             </Animated.View>
@@ -295,10 +291,10 @@ export default function Start() {
         </View>
       </View>
       <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 6, paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 14) + 10 }, last]}>
-        {caption ? <Txt nativeID="account-hint" style={[type(13, 18, 500, 'rgba(255,255,255,0.8)'), { textAlign: 'center' }]}>{caption}</Txt> : null}
+        {caption ? <Txt nativeID="account-hint" style={[type(13, 18, 500, look().quiet), { textAlign: 'center' }]}>{caption}</Txt> : null}
         {switchable ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
-            <Txt style={[type(12, 16, 500, 'rgba(255,255,255,0.6)'), { width: '100%', textAlign: 'center' }]}>{W.done.harness}</Txt>
+            <Txt style={[type(12, 16, 500, look().quiet), { width: '100%', textAlign: 'center' }]}>{W.done.harness}</Txt>
             <View accessibilityRole="radiogroup" accessibilityLabel={W.welcome.phone} style={{ flexDirection: 'row' }}>
               {(['ios', 'android'] as const).map((value) => (
                 <Pick key={value} label={value === 'ios' ? 'iPhone' : 'Android'} checked={platform === value} onPress={() => setPlatform(value)} />

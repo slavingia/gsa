@@ -30,7 +30,7 @@ if (prune) {
     .replace(/\s*<meta (?:property="og:|name="twitter:)[^>]*>/g, '')
     .replace('content="Wallet concept"', 'content="America"')
     .replace(/<noscript>[\s\S]*?<\/noscript>/, '<noscript>This app needs JavaScript.</noscript>')
-    .replace(/(<div id="boot"[^>]*>)[\s\S]*?<\/svg>/, `$1<img alt="" width="240" src="data:image/png;base64,${readFileSync('assets/marks/america-white.png').toString('base64')}" />`);
+    .replace(/(<div id="boot"[^>]*>)[\s\S]*?<\/svg>/, `$1<img class="light" alt="" width="240" src="data:image/png;base64,${readFileSync('assets/marks/america-ink.png').toString('base64')}" /><img class="dark" alt="" width="240" src="data:image/png;base64,${readFileSync('assets/marks/america-white.png').toString('base64')}" />`);
   writeFileSync(page, html);
 }
 const files = [];
