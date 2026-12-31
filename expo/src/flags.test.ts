@@ -48,10 +48,10 @@ test('every flag says what it is in both profiles, and the concept keeps what it
     assert.ok(ABOUT[name as Flag].length > 10, name);
   }
   const offInConcept = Object.keys(FLAGS).filter((name) => !on(name as Flag, 'concept'));
-  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'accountClaim', 'americaFont', 'appHandoff', 'askUsai', 'benefitFinder', 'betweenJobs', 'boundActiveAuthentication', 'computerSignIn', 'deviceAttestation', 'deviceKey', 'faceLiveness', 'federalCards', 'formsClient', 'launch', 'medicaidPassport', 'mrzCamera', 'passkey', 'returnAlert', 'satellites', 'sealedFacts', 'selfie', 'shootingStars', 'verifySomeone', 'walletId', 'yourProofs']);
+  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'accountClaim', 'americaFont', 'appHandoff', 'askUsai', 'benefitFinder', 'betweenJobs', 'boundActiveAuthentication', 'computerSignIn', 'deviceAttestation', 'deviceKey', 'digitalIal2', 'digitalIdSignIn', 'faceLiveness', 'federalCards', 'formsClient', 'launch', 'medicaidPassport', 'mrzCamera', 'passkey', 'returnAlert', 'satellites', 'sealedFacts', 'selfie', 'shootingStars', 'verifySomeone', 'walletId', 'yourProofs']);
   assert.deepEqual(
     Object.keys(FLAGS).filter((name) => on(name as Flag, 'production')).sort(),
-    ['accountAlerts', 'appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'createAccount', 'deviceAttestation', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'signIn', 'walletId'],
+    ['accountAlerts', 'appHandoff', 'boundActiveAuthentication', 'deviceAttestation', 'digitalIal2', 'digitalIdSignIn', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'walletId'],
   );
   assert.equal(profileOf(undefined), 'concept');
   assert.equal(profileOf('anything else'), 'concept');
@@ -89,6 +89,7 @@ test('a link from outside opens the first screen, and only a hand-off link carri
   }
   assert.equal(readFileSync(join(ROUTES, 'index.tsx'), 'utf8').match(/params[.[]/g)?.length, 2);
   assert.equal(redirectSystemPath({ path: 'https://idp.example/sign_up/email/confirm?confirmation_token=aB3-_x9Qk2LmN', initial: true }), '/?confirm=aB3-_x9Qk2LmN');
+  assert.equal(redirectSystemPath({ path: 'https://idp.example/sign_up/email/confirm?confirmation_token=aB3-_x9Qk2LmN', initial: true }, false, false), '/', 'the store build makes no account with an email, so a confirmation link only opens the welcome');
   for (const path of ['https://idp.example/sign_up/email/confirm?confirmation_token=../account', 'https://idp.example/sign_up/email/confirm?confirmation_token=a%2Fb', 'https://idp.example/sign_up/email/confirm']) {
     assert.equal(redirectSystemPath({ path, initial: true }), '/', path);
   }
@@ -110,4 +111,47 @@ test('the phone build reaches only the modules on its list: no wallet, no sign-i
   assert.deepEqual(harness.filter((file) => !allowed(file) || later(file)), []);
   assert.ok(harness.includes('src/chip/index.ts'), 'the browser harness reads the emulated chip');
   assert.ok(!harness.includes('src/chip/nfc.ts'));
+});
+
+test('the store build is let in only by a passkey or a digital ID: no email, no password, no email sign-up', async () => {
+  const { closed, closedScreen, doors, EMAIL } = await import('./login/doors');
+  assert.deepEqual(doors('production'), ['passkey', 'digitalId']);
+  assert.deepEqual(doors('concept'), ['emailSignIn', 'emailSignUp']);
+  for (const flag of ['emailSignIn', 'emailSignUp'] as const) assert.equal(on(flag, 'production'), false, flag);
+  for (const path of [EMAIL.signIn, EMAIL.signUp, '/sign_up/email/confirm?confirmation_token=aB3-_x9Qk2LmN', '/sign_up/enter_password', '/users/password/new', '/forgot_password', 'https://idp.example/sign_up/enter_email', '/login/two_factor/options', '/login/password']) {
+    assert.equal(closed(path, 'production'), true, path);
+    assert.equal(closed(path, 'concept'), false, path);
+  }
+  for (const path of ['/account', '/account/two_factor_authentication', '/verify/phone', '/verify/phone_confirmation', '/webauthn_setup?platform=true', '/verify/by_mail/request_letter', '/app/documents/privacy']) assert.equal(closed(path, 'production'), false, path);
+  for (const screen of ['sign_in', 'enter_email', 'verify_email', 'enter_password', 'totp', 'sms', 'backup_code', 'options']) assert.equal(closedScreen(screen, 'production'), true, screen);
+  for (const screen of ['account', 'methods', 'idv_phone', 'webauthn_setup', 'other']) assert.equal(closedScreen(screen, 'production'), false, screen);
+
+  const welcome = readFileSync(join(ROUTES, 'index.tsx'), 'utf8');
+  assert.doesNotMatch(welcome, /'\/sign_up|enter\('\/'\)/, 'the welcome names no email page itself: it asks doors.ts');
+  assert.match(welcome, /open\.includes\('emailSignIn'\) \?/);
+  assert.match(welcome, /open\.includes\('emailSignUp'\) \?/);
+  assert.match(welcome, /open\.includes\('passkey'\) \?[\s\S]*testID="welcome-passkey"[\s\S]*open\.includes\('digitalId'\) \?[\s\S]*testID="welcome-digital-id"[\s\S]*testID="welcome-passport"/, 'passkey first, then the digital ID with the passport under it');
+  assert.match(welcome, /if \(!confirm \|\| !on\('emailSignUp'\)\) return;/);
+  for (const name of routeFiles()) {
+    const code = readFileSync(join(ROUTES, name), 'utf8');
+    assert.doesNotMatch(code, /['"`]\/sign_up\/enter_email|\/users\/password/, `${name} links an email page`);
+  }
+  const cold = welcome.slice(welcome.indexOf('{!session ? ('), welcome.indexOf(') : (', welcome.indexOf('{!session ? (')));
+  assert.ok(cold.includes('welcome-passkey'));
+  assert.doesNotMatch(cold, /disabled=/, 'the cold-open buttons are never disabled: a press with no server says so');
+  const page = readFileSync(join(ROUTES, 'page.tsx'), 'utf8');
+  assert.match(page, /closed\(target\)/, 'a resume target that is an email form goes back to the welcome');
+  assert.match(page, /closedScreen\(page\.screen\)/, 'a page the server drew as an email form is not drawn');
+  assert.match(page, /filter\(\(link\) => !closed\(link\.href\)\)/, 'links to email forms are hidden');
+});
+
+test('the Social Security number screen masks the number, keeps it in no store and never logs it', () => {
+  const code = readFileSync(join(ROUTES, 'ssn.tsx'), 'utf8');
+  assert.match(code, /secureTextEntry=\{!shown\}/);
+  assert.match(code, /keyboardType="number-pad"/);
+  assert.match(code, /accessibilityRole="switch"/);
+  assert.doesNotMatch(code, /disabled=/);
+  assert.doesNotMatch(code, /console\.|save\(|kept|localStorage|Settings\.set|router\.(push|replace)\([^)]*typed|leaveFor\([^)]*typed/);
+  assert.equal(code.match(/setTyped\(''\)/g)?.length, 4, 'the number is cleared on leaving, on every answer, on failure and on Not now');
+  assert.equal(PRODUCTION_ROUTES.ssn, 'digitalIal2');
 });

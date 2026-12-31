@@ -5,7 +5,7 @@ import type { Attestor } from './attested';
 import type { Signer } from './credential';
 import { flagsOf, unsupported } from './passkey';
 import type { Webauthn } from './pages';
-import { WalletError, type Offered, type PasskeyMade, type PasskeyOffer, type Presentation, type Readiness } from './handoff';
+import { WalletError, type Offered, type PasskeyAsk, type PasskeyMade, type PasskeyOffer, type PasskeyUsed, type Presentation, type Readiness } from './handoff';
 import { base64, unbase64, utf8 } from './wire';
 
 type Native = {
@@ -69,6 +69,20 @@ export async function createPasskey(offer: PasskeyOffer): Promise<PasskeyMade | 
   if (!native?.createPasskey) return null;
   try {
     return await native.createPasskey(offer.rp, offer.challenge, offer.user, offer.name, [], 'required');
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ERR_PASSKEY_CANCELLED') return null;
+    throw error;
+  }
+}
+
+/** True where the phone can sign in with a passkey it holds, naming no account (iPhone today; Android has no assertion in the module yet). */
+export const passkeySignIn = !!native?.passkeySupported && !!native.assertPasskey;
+
+/** The system's passkey sheet, offering every passkey this phone holds for the server. Null when the person cancels. */
+export async function signWithPasskey(ask: PasskeyAsk): Promise<PasskeyUsed | null> {
+  if (!native?.assertPasskey) return null;
+  try {
+    return await native.assertPasskey(ask.rp, ask.challenge, [], 'required');
   } catch (error) {
     if ((error as { code?: string }).code === 'ERR_PASSKEY_CANCELLED') return null;
     throw error;

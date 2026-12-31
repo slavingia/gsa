@@ -4,6 +4,7 @@ import { HEADER, RESULT } from '../attest/header.mjs';
 import { ApiError, SEED } from './core.mjs';
 import { createPush } from './push.mjs';
 import { portraitIn, REFUSALS } from './rekognition.mjs';
+import { readRegistration, WebauthnError } from './webauthn.mjs';
 
 const COOKIE = '_identity_idp_session';
 const token = (n = 32) => randomBytes(n).toString('base64url');
@@ -135,7 +136,7 @@ function olderThan(version, minimum) {
   return false;
 }
 
-export function createRails({ idp, attestation, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, faceCheck = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, push = createPush(), now = () => Date.now() }) {
+export function createRails({ idp, attestation, cold = true, ial2 = true, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, faceCheck = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, push = createPush(), now = () => Date.now() }) {
   let acting = null;
   idp.onHistory((account, entry) => {
     push.heard(account.id, entry.event, acting);
@@ -267,7 +268,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
   function idvPages(session, path, alert) {
     const idv = (session.idv ??= {});
     const pending = waiting.get(session.email)?.kind;
-    const base = { path, alert: alert ?? null, errors: [], forms: [], data: { email: session.email, identity_verified: false, session_expires_in: 900, ...(pending ? { pending } : {}) }, extra: '', body: [], links: [] };
+    const base = { path, alert: alert ?? null, errors: [], forms: [], data: { ...(session.email?.includes('@') ? { email: session.email } : {}), identity_verified: false, session_expires_in: 900, ...(pending ? { pending } : {}) }, extra: '', body: [], links: [] };
     const put = (fields, options = {}) => form(session, path, fields, { method: 'put', ...options });
     const text = (value) => ({ type: 'text', text: value });
     if (path === '/verify/welcome') {
@@ -354,6 +355,22 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     return null;
   }
 
+  // The digital path: a digital ID, a Social Security number matched, then a phone (or a letter to the address). There is
+  // no password to re-enter and no personal key, because the account has no password. Then a passkey, if it has none.
+  function digitalDone(session, idv, capture) {
+    if (!capture?.ssnMatched || !capture.claims) return { to: '/verify/welcome' };
+    session.idv = null;
+    if (idv.letter) {
+      const code = randomBytes(5).toString('hex').toUpperCase();
+      waiting.set(session.email, { kind: 'letter', code, claims: capture.claims });
+      idp.inbox.unshift({ kind: 'letter', to: session.email, text: `Your Login.gov letter code is ${code}.`, code, at: now() });
+      return { to: '/verify/by_mail/letter_enqueued' };
+    }
+    idp.acceptChipEvidence(session.bearer, capture.claims, 'digital_id');
+    const keys = idp.account(session.bearer).authenticators.filter((a) => a.method === 'webauthn');
+    return { to: keys.length ? '/account' : '/webauthn_setup?platform=true' };
+  }
+
   function idvSubmit(session, path, params) {
     const idv = (session.idv ??= {});
     const capture = idv.capture ? captures.get(idv.capture) : null;
@@ -404,10 +421,12 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     if (path === '/verify/phone_confirmation') {
       if (!idv.code || params.get('code') !== idv.code) return { alert: 'That code is not right.' };
       idv.phoneConfirmed = true;
+      if (idv.digital) return digitalDone(session, idv, capture);
       return { to: '/verify/enter_password' };
     }
     if (path === '/verify/by_mail/request_letter') {
       idv.letter = true;
+      if (idv.digital) return digitalDone(session, idv, capture);
       return { to: '/verify/enter_password' };
     }
     if (path === '/verify/enter_password') {
@@ -439,21 +458,21 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
 
   function accountPages(session, path, alert) {
     const account = idp.account(session.bearer);
-    session.email = account.email;
-    const base = { path, alert: alert ?? null, errors: [], data: { email: account.email, identity_verified: account.identity_verified, session_expires_in: 900 }, extra: '', body: [], links: [] };
+    session.email = account.handle;
+    const base = { path, alert: alert ?? null, errors: [], data: { ...(account.email ? { email: account.email } : {}), identity_verified: account.identity_verified, session_expires_in: 900 }, extra: '', body: [], links: [] };
     const signOut = { ...form(session, '/logout', [], { method: 'delete' }), submits: [{ label: 'Sign out' }], chrome: true };
-    const held = waiting.get(account.email);
+    const held = waiting.get(account.handle);
     const text = (value) => ({ type: 'text', text: value });
     if (path === '/account') {
       const count = account.authenticators.length;
       const manage = [{ text: 'Sign-in methods', href: '/account/two_factor_authentication', note: `${count} sign-in ${count === 1 ? 'method' : 'methods'}` }, { text: 'Delete account', href: '/account/delete', note: 'This cannot be undone' }];
-      const extra = `<p id="account-email">${escape(account.email)}</p>${account.identity_verified ? '<span class="verified-badge">Verified</span>' : ''}`;
-      if (account.identity_verified) return { ...base, screen: 'account', heading: 'Identity verified', body: [text(account.email)], forms: [signOut], links: manage, extra };
+      const extra = `<p id="account-email">${escape(account.display)}</p>${account.identity_verified ? '<span class="verified-badge">Verified</span>' : ''}`;
+      if (account.identity_verified) return { ...base, screen: 'account', heading: 'Identity verified', body: [text(account.display)], forms: [signOut], links: manage, extra };
       if (held) {
         const next = held.kind === 'letter' ? { text: 'Enter the code from your letter', href: '/verify/by_mail/enter_code' } : { text: 'Show the Post Office barcode', href: '/verify/in_person/ready_to_verify' };
-        return { ...base, data: { ...base.data, pending: held.kind }, screen: 'account', heading: 'Almost verified', body: [text(account.email), text(held.kind === 'letter' ? 'A letter is on its way.' : `Go to the Post Office by ${held.deadline}.`)], forms: [signOut], links: [next, ...manage], extra };
+        return { ...base, data: { ...base.data, pending: held.kind }, screen: 'account', heading: 'Almost verified', body: [text(account.display), text(held.kind === 'letter' ? 'A letter is on its way.' : `Go to the Post Office by ${held.deadline}.`)], forms: [signOut], links: [next, ...manage], extra };
       }
-      return { ...base, screen: 'account', heading: 'You’re signed in', body: [text(account.email)], forms: [signOut], links: [{ text: 'Verify your identity', href: '/verify', note: 'With a passport or wallet ID' }, ...manage], extra };
+      return { ...base, screen: 'account', heading: 'You’re signed in', body: [text(account.display)], forms: [signOut], links: [{ text: 'Verify your identity', href: '/verify', note: 'With a passport or wallet ID' }, ...manage], extra };
     }
     if (path === '/account/delete') {
       const password = { ...input('user[password]', 'password'), label: 'Password', autocomplete: 'current-password', ...(alert ? { error: alert } : {}) };
@@ -505,6 +524,18 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>${escape(page.heading)} | Mock identity provider</title><meta name="csrf-param" content="authenticity_token" /><meta name="csrf-token" content="${session.csrf}" /><style>${STYLE}</style></head><body><div class="mock">A mock identity provider with invented accounts. Not Login.gov.</div><main>${alert}<h1>${escape(page.heading)}</h1>${page.extra ?? ''}${body}</main></body></html>`;
   }
 
+  // A digital ID checked with no website behind it: sign in the person it names, or make their account (no email, no
+  // password), and this phone's session holds it. With `ial2` the server then asks for a Social Security number.
+  function coldResult(capture, evidence) {
+    const made = idp.digitalIdAccount(capture.claims, evidence);
+    capture.bearer = made.token;
+    capture.holder.bearer = made.token;
+    capture.holder.flow = null;
+    capture.evidence = evidence;
+    const verified = idp.account(made.token).identity_verified;
+    return { verified: true, account: made.created ? 'new' : 'existing', ...(ial2 && !verified ? { next: 'ssn' } : {}) };
+  }
+
   const safeEqual = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
   return async function handle(request, response, url) {
@@ -512,7 +543,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     const known =
       path === '/' ||
       /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
-      /^\/api\/(internal|verify\/passport_chip|verify\/digital_id)/.test(path);
+      /^\/api\/(internal|verify\/passport_chip|verify\/digital_id|app\/)/.test(path);
     if (!known && !(fixtures && (path === '/mock/session' || path === '/mock/push'))) return false;
 
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -588,7 +619,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
     };
     const other = (heading) => render({ path, screen: 'other', heading, alert: null, errors: [], forms: [], data: {} });
 
-    if (method !== 'GET' && !/^\/api\/verify\/(passport_chip|digital_id)/.test(path)) {
+    if (method !== 'GET' && !/^\/api\/(verify\/(passport_chip|digital_id)|app\/)/.test(path)) {
       const sent = params.get('authenticity_token') ?? request.headers['x-csrf-token'] ?? '';
       if (!safeEqual(String(sent), session.csrf)) {
         if (path.startsWith('/api/')) return sendJson(403, { error: 'Invalid authenticity token' });
@@ -629,6 +660,58 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           idp.removeAuthenticator(session.bearer, id);
           return sendJson(200, { success: true });
         }
+        if (path.startsWith('/api/app/')) {
+          if (!cold) return sendJson(404, { error: 'not_found' });
+          const gate = { available: appGate.available !== false };
+          if (!gate.available) return sendJson(503, { error: 'unavailable' });
+          if (appGate.minimumVersion && olderThan(String(request.headers['x-login-app-version'] ?? ''), appGate.minimumVersion)) return sendJson(426, { error: 'upgrade_required', minimum_version: appGate.minimumVersion, ...(appGate.storeUrl ? { store_url: appGate.storeUrl } : {}) });
+          // The app opens cold, with no website behind it. Every post must come from the real app on a real phone.
+          if (method === 'POST' && attestation.configured && attested.result !== 'verified') return sendJson(403, { error: 'attestation' });
+          if (path === '/api/app/digital_id_sessions' && method === 'POST') {
+            const uuid = randomUUID();
+            captures.set(uuid, { bearer: null, cold: true, requested: now(), cancelled: false, result: null });
+            return sendJson(201, { document_capture_session_uuid: uuid, expires_in: CAPTURE_VALID_MS / 1000 });
+          }
+          if (path === '/api/app/passkey_sign_in' && method === 'GET') {
+            const nonce = token(32);
+            session.passkeyAsk = { nonce, challenge: token(32), expires: now() + NONCE_SECONDS * 1000 };
+            return sendJson(200, { nonce, expires_in: NONCE_SECONDS, public_key: { challenge: session.passkeyAsk.challenge, rp_id: relyingParty, allow_credentials: [], user_verification: 'required', timeout: 120_000 } });
+          }
+          if (path === '/api/app/passkey_sign_in' && method === 'POST') {
+            const asked = session.passkeyAsk;
+            session.passkeyAsk = null;
+            if (!asked || asked.expires < now() || !safeEqual(String(body.nonce ?? ''), asked.nonce)) return sendJson(422, { signed_in: false, error: 'nonce' });
+            try {
+              session.bearer = idp.passkeySignIn({ ...body, challenge: asked.challenge, origins: [`https://${relyingParty}`] });
+            } catch (error) {
+              if (!(error instanceof ApiError)) throw error;
+              return sendJson(401, { signed_in: false, error: error.code });
+            }
+            session.flow = null;
+            return sendJson(200, { signed_in: true, next: '/account' });
+          }
+          if (path === '/api/app/digital_id_sessions/ssn' && method === 'POST') {
+            const uuid = String(body.document_capture_session_uuid ?? '');
+            const capture = captures.get(uuid);
+            if (!capture?.cold || capture.requested + CAPTURE_VALID_MS < now()) return sendJson(404, { error: 'not_found' });
+            if (capture.holder !== session || !capture.result?.success || !capture.bearer) return sendJson(409, { error: 'claimed' });
+            if (!ial2) return sendJson(404, { error: 'not_found' });
+            capture.ssnTries = (capture.ssnTries ?? 0) + 1;
+            if (capture.ssnTries > 5) return sendJson(429, { error: 'rate_limited' });
+            // The number is checked and dropped. Nothing here keeps it, logs it or returns it.
+            const digits = String(body.ssn ?? '').replace(/\D/g, '');
+            const [area, group, serial] = [digits.slice(0, 3), digits.slice(3, 5), digits.slice(5)];
+            if (digits.length !== 9 || area === '000' || area === '666' || area[0] === '9' || group === '00' || serial === '0000') return sendJson(422, { result: 'failed', error: 'ssn_invalid' });
+            // Mock of the Social Security Administration's match on number, name and date of birth: invented numbers ending 9999 do not match.
+            if (serial === '9999') return sendJson(422, { result: 'failed', error: 'ssn_no_match' });
+            session.bearer = capture.bearer;
+            session.email = idp.account(capture.bearer).handle;
+            session.idv = { capture: uuid, digital: true, ssn: `*****${serial}` };
+            capture.ssnMatched = true;
+            return sendJson(200, { result: 'needs_phone', next: '/verify/phone' });
+          }
+          return sendJson(404, { error: 'Not found' });
+        }
         const native = /^\/api\/verify\/(passport_chip|digital_id|passport_chip\/selfie|passport_chip\/passkey)$/.exec(path)?.[1];
         if (native && (method === 'GET' || method === 'POST')) {
           const uuid = String(method === 'GET' ? (url.searchParams.get(CAPTURE_PARAM) ?? '') : (body.document_capture_session_uuid ?? ''));
@@ -647,11 +730,12 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           if (method === 'GET') {
             const nonce = token(32);
             session.chip = { nonce, uuid, kind: native, expires: now() + NONCE_SECONDS * 1000 };
-            const account = idp.account(capture.bearer);
-            if (native === 'passport_chip') return sendJson(200, { nonce, expires_in: NONCE_SECONDS, app: gate, account: masked(account.email), ...(portrait || selfie ? { portrait: true } : {}) });
+            const account = capture.bearer ? idp.account(capture.bearer) : null;
+            if (native === 'passport_chip') return sendJson(200, { nonce, expires_in: NONCE_SECONDS, app: gate, ...(account?.email ? { account: masked(account.email) } : {}), ...(portrait || selfie ? { portrait: true } : {}) });
             if (native === 'digital_id') {
               return sendJson(200, { nonce, expires_in: NONCE_SECONDS, digital_id: { apple_identity_document: true, openid4vp_dc_api: { request: JSON.stringify({ requests: [{ protocol: 'openid4vp-v1-unsigned', data: { response_type: 'vp_token', response_mode: 'dc_api.jwt', nonce, mock: true } }] }) } } });
             }
+            if (!account && native === 'passport_chip/passkey') return sendJson(404, { error: 'not_found' });
             if (native === 'passport_chip/selfie' && capture.portrait && faceCheck) {
               const begun = await faceCheck.begin();
               if (!begun.ok) return refuse('selfie_unavailable');
@@ -660,14 +744,14 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
             }
             if (native === 'passport_chip/selfie') return capture.portrait ? sendJson(200, { nonce, expires_in: NONCE_SECONDS, ...(selfieVendor ? { capture: { kind: selfieVendor, session_id: token(8) } } : {}) }) : refuse('chip_read_missing');
             session.chip.challenge = token(32);
-            const hint = masked(account.email);
+            const hint = account.email ? masked(account.email) : account.display.slice(0, 64) || 'Your account';
             return sendJson(200, {
               nonce,
               expires_in: NONCE_SECONDS,
               public_key: {
                 challenge: session.chip.challenge,
                 rp: { id: relyingParty, name: 'Login.gov' },
-                user: { id: createHash('sha256').update(String(account.email)).digest('base64url').slice(0, 22), name: hint, display_name: hint },
+                user: { id: createHash('sha256').update(String(account.handle)).digest('base64url').slice(0, 22), name: hint, display_name: hint },
                 pub_key_cred_params: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
                 exclude_credentials: [],
                 authenticator_selection: { authenticator_attachment: 'platform', resident_key: 'required', user_verification: 'required' },
@@ -689,7 +773,28 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
               return refuse('passkey');
             }
             if (!String(body.attestation_object ?? '') || client?.type !== 'webauthn.create' || !safeEqual(String(client.challenge ?? ''), issued.challenge)) return refuse('passkey');
-            capture.pendingPasskey = { acted: client.origin === 'harness', device: String(body.device_name ?? '').slice(0, 80) };
+            const device = String(body.device_name ?? '').slice(0, 80);
+            if (capture.cold) {
+              // Opened cold there is no browser to confirm the passkey, so it is added to the account now.
+              let key = null;
+              if (client.origin === 'harness') key = { id: String(body.credential_id ?? ''), acted: true, name: device || 'Passkey' };
+              else {
+                try {
+                  key = { ...readRegistration({ attestation_object: body.attestation_object, client_data_json: body.client_data_json, challenge: issued.challenge, origins: [...allowed, `https://${relyingParty}`] }), name: device || 'Passkey', verifiedSignature: true };
+                } catch (error) {
+                  if (!(error instanceof WebauthnError)) throw error;
+                  return refuse('passkey');
+                }
+              }
+              try {
+                idp.addAppPasskey(capture.bearer, key);
+              } catch (error) {
+                if (!(error instanceof ApiError)) throw error;
+                return refuse('passkey');
+              }
+              return sendJson(200, { verified: true });
+            }
+            capture.pendingPasskey = { acted: client.origin === 'harness', device };
             return sendJson(200, { verified: true, pending: 'browser_confirmation' });
           }
           if (native === 'passport_chip/selfie') {
@@ -731,7 +836,8 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
             const [wallet, bound] = shown.response.split(':');
             if (shown.format !== 'harness' || !/^(apple|google)$/.test(wallet) || bound !== issued.nonce) return refuse('digital_id_unsupported');
             capture.result = { success: true, evidence: 'digital_id', digital_id: `acted:${wallet}` };
-            capture.claims = { given_name: 'ANA', family_name: 'LIMA', birthdate: '1991-02-17' };
+            capture.claims = { given_name: 'ANA', family_name: 'LIMA', birthdate: '1991-02-17', address: '12 Sample St, Springfield, IL 62701' };
+            if (capture.cold) return sendJson(200, coldResult(capture, 'digital_id'));
             if (!capture.inApp) idp.acceptChipEvidence(capture.bearer, capture.claims);
             return sendJson(200, { verified: true });
           }
@@ -759,6 +865,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
           const dg2 = groups.find(([number]) => number === '2')?.[1];
           capture.chipPortrait = selfie && faceCheck && dg2 ? (portraitIn(dg2) ?? faceCheck.placeholder?.(dg2) ?? null) : null;
           capture.claims = claims;
+          if (capture.cold) return sendJson(200, coldResult(capture, 'passport_chip'));
           if (!capture.inApp) idp.acceptChipEvidence(capture.bearer, claims);
           return sendJson(200, { verified: true, ...(portrait || selfie ? { next: 'selfie' } : {}) });
         }
@@ -797,7 +904,7 @@ export function createRails({ idp, attestation, recaptcha = false, origins = [],
 
       if (path === '/verify' || (path.startsWith('/verify/') && !/^\/verify\/(passport_chip|digital_id|hybrid_handoff|link_sent\/)/.test(path))) {
         if (!session.bearer) return redirect('/');
-        session.email = idp.account(session.bearer).email;
+        session.email = idp.account(session.bearer).handle;
         if (path === '/verify') return redirect('/verify/welcome');
         if (method === 'GET') {
           const flash = session.flash;

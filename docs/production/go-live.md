@@ -23,7 +23,8 @@
 6. Wallet IDs: `digital_id_enabled`, `digital_id_in_app_enabled`, the Apple values (`digital_id_apple_merchant_id`, `digital_id_apple_team_id`, `digital_id_apple_private_key`), the Google values (`digital_id_google_rp_metadata` / `gw_rp_metadata_bytes`, `digital_id_iso_mdoc_certificate` and key), and the trusted issuer roots in `digital_id_trusted_issuers`: Apple’s (`apki202505`), Google’s (`Google_IACA_Root_US`), and each state’s IACA root, each fetched from its publisher and checked. Policy: `digital_id_satisfies_facial_match`.
 7. Serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` from the domain in `LOGIN_LINK_DOMAIN`.
 8. Give the store reviewers a staging server and a review account.
-9. Decide the build settings the release scripts read from the environment: `EXPO_PUBLIC_LOGIN_SERVER`, `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID`, `LOGIN_ANDROID_PACKAGE`, `LOGIN_PINNED_CA_SPKI`, and `EXPO_PUBLIC_LOGIN_MERCHANT_ID` once Apple grants it. The scripts refuse to run without the first four.
+9. Build the cold door the store build now depends on: a session the app starts with no website, an account found or made from a digital ID with no email or password, discoverable passkey sign-in from the app, recovery without email, and the digital-evidence verification path (digital ID, Social Security number, phone or address, passkey). The list and the policy questions, including whether a wallet ID can stand in for a selfie, are in the go-live issue on cold sign-in. Until then the store build's welcome buttons say these are not on yet and point to the website.
+10. Decide the build settings the release scripts read from the environment: `EXPO_PUBLIC_LOGIN_SERVER`, `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID`, `LOGIN_ANDROID_PACKAGE`, `LOGIN_PINNED_CA_SPKI`, and `EXPO_PUBLIC_LOGIN_MERCHANT_ID` once Apple grants it. The scripts refuse to run without the first four.
 
 ## 2. GSA’s Apple Account Holder
 
@@ -61,7 +62,7 @@ None of this needs anyone else.
 - **The passport chip.** The trial build in [passport-readiness.md](passport-readiness.md#the-one-thing-only-you-can-do) runs the server’s checks on the phone and writes a result file with no personal data. It now opens as America. It needs a personal development team with NFC Tag Reading, and a bundle ID of its own (`com.sahillavingia.login.trial`).
 - **The photo page camera.** The same build points the camera at the passport’s two lines. It has never been tried on a real passport.
 - **App Attest.** The trial build records whether App Attest works for its bundle ID (`attest` in the result file), with `LOGIN_APP_ATTEST_ENVIRONMENT=development`.
-- **Find benefits.** Works on the phone with no server.
+- **Find benefits.** Off in the first build; works on the phone with no server when turned back on.
 - **The cold door against the mock.** A Release build with `LOGIN_ALLOW_LOCAL=1` against `idp-mock/server.mjs` on the same network. Never distribute such a build.
 
 What he cannot try: a wallet ID (no entitlement, no relying-party registration, no trusted issuers), a real Login.gov sign-in from the app (no server has the page descriptions), and alerts (no APNs key or sender).

@@ -652,3 +652,75 @@ test('an Active Authentication entry the phone could not check does not refuse a
   const checks = [...evidence.device.clone_checks.filter((c) => c.method !== 'Active Authentication'), { method: 'Active Authentication', ok: false }];
   assert.deepEqual(await app.submit(uuid, { ...evidence, device: { access: 'PACE', clone_checks: checks } }), { verified: true, next: null });
 });
+
+test('opened cold, a wallet ID makes an account with no email, a Social Security number and a phone verify it, and a passkey signs in next time', async () => {
+  const { connect: rendered } = await import('./pages');
+  const base = await mock({ digitalId: true, passkey: true });
+  const transport = nodeTransport();
+  const app = handoff(base, transport);
+  const pages = rendered(base, transport);
+  const url64 = (text: string) => Buffer.from(text).toString('base64url');
+
+  // No passkey on any account yet: the sheet offers one nobody has, and the server says no.
+  const asked = await app.passkeyAsk();
+  assert.ok(asked);
+  assert.equal(asked.rp, 'secure.login.gov');
+  const stranger = { id: url64('nobody'), clientDataJSON: url64(JSON.stringify({ type: 'webauthn.get', challenge: asked.challenge, origin: 'harness' })), authenticatorData: url64('harness'), signature: url64('harness') };
+  assert.equal((await app.passkeySignIn(asked, stranger)).signedIn, false);
+
+  const uuid = await app.start();
+  assert.ok(uuid);
+  const begun = await app.begin(uuid);
+  assert.equal(begun.hint, null, 'a cold session names no account');
+  const shown = await app.wallet(uuid);
+  assert.ok(shown?.wallets.apple);
+  const outcome = await app.present(uuid, shown.nonce, { format: 'harness', response: `apple:${shown.nonce}` });
+  assert.deepEqual(outcome, { verified: true, next: 'ssn', account: 'new' });
+
+  assert.deepEqual(await app.ssn(uuid, '123'), { result: 'failed', error: 'That is not a Social Security number. Check it and try again.' });
+  assert.equal((await app.ssn(uuid, '123-45-9999')).result, 'failed');
+  const matched = await app.ssn(uuid, '123-45-6789');
+  assert.deepEqual(matched, { result: 'needs_phone', next: '/verify/phone' });
+
+  let page = await pages.open(matched.next);
+  assert.equal(page.screen, 'idv_phone');
+  assert.equal(page.email, null, 'the account has no email');
+  page = await pages.send(page.forms[0], { values: { 'idv_phone_form[phone]': '(202) 555-0100', 'idv_phone_form[otp_delivery_preference]': 'sms' }, checks: {} });
+  assert.equal(page.screen, 'idv_phone_confirmation');
+  const code = (await inbox(base)).messages[0].code!;
+  page = await pages.send(page.forms[0], { values: { code }, checks: {} });
+  assert.equal(page.screen, 'webauthn_setup', 'verified with no password and no personal key: a passkey is offered next');
+
+  const account = await pages.open('/account');
+  assert.equal(account.verified, true);
+  assert.match(account.body.map((b) => b.text).join(' '), /ANA LIMA/);
+  for (const forbidden of ['idv_enter_password', 'idv_personal_key', 'idv_document']) assert.notEqual(page.screen, forbidden);
+
+  // The passkey from the hand-off step: with no browser to confirm it, it is added to the account at once.
+  const offer = await app.offer(uuid);
+  assert.ok(offer);
+  const made = { id: url64('cold-passkey'), clientDataJSON: url64(JSON.stringify({ type: 'webauthn.create', challenge: offer.challenge, origin: 'harness' })), attestationObject: url64('harness') };
+  assert.equal(await app.passkey(uuid, offer, made, 'Test'), true);
+
+  // Next time: a fresh phone signs in with the passkey alone.
+  const fresh = handoff(base, nodeTransport());
+  const again = await fresh.passkeyAsk();
+  assert.ok(again);
+  const used = { id: made.id, clientDataJSON: url64(JSON.stringify({ type: 'webauthn.get', challenge: again.challenge, origin: 'harness' })), authenticatorData: url64('harness'), signature: url64('harness') };
+  assert.deepEqual(await fresh.passkeySignIn(again, used), { signedIn: true, next: '/account' });
+  assert.equal((await fresh.passkeySignIn(again, used)).signedIn, false, 'a challenge is used once');
+
+  // The same digital ID again finds the same account, already verified: no Social Security number asked.
+  const second = handoff(base, nodeTransport());
+  const id = (await second.start())!;
+  await second.begin(id);
+  const nonce = (await second.wallet(id))!.nonce;
+  assert.deepEqual(await second.present(id, nonce, { format: 'harness', response: `google:${nonce}` }), { verified: true, next: null, account: 'existing' });
+});
+
+test('a server with no cold door says so, and the app falls back', async () => {
+  const base = await mock({ cold: false });
+  const app = handoff(base, nodeTransport());
+  assert.equal(await app.start(), null);
+  assert.equal(await app.passkeyAsk(), null);
+});

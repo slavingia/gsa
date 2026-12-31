@@ -222,8 +222,8 @@ export default function Passport() {
         forget(chip);
         if (sent.next === 'selfie' && on('selfie') && cameras) return router.replace('/selfie');
         arrive(null);
-        finish({ outcome: sent, from: 'passport', acted: false, uuid: session.uuid, partial: sent.next === 'selfie' });
-        return router.replace('/done');
+        finish({ outcome: sent, from: 'passport', acted: false, uuid: session.uuid, partial: sent.next === 'selfie', cold: session.cold });
+        return router.replace(session.cold && sent.next === 'ssn' && on('digitalIal2') ? '/ssn' : '/done');
       }
       await shut('settle');
       setFailed(refused(sent.code));

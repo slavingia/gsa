@@ -11,10 +11,11 @@ import { on } from '../../flags';
 import { useFrame } from '../../frame';
 import { account, leaveFor } from '../account';
 import { look, type } from '../../theme';
-import { here, present, ready, switchable, type Acting } from '../device';
+import { here, passkeySignIn, present, ready, switchable, signWithPasskey, type Acting } from '../device';
+import { closed, doors, EMAIL } from '../doors';
 import { serverFailure } from '../failures';
 import { localRoute, localSession } from '../local';
-import { PARAM, reference, WalletError, type Readiness } from '../handoff';
+import { PARAM, reference, WalletError, type Outcome, type Readiness } from '../handoff';
 import { Wordmark, WORDMARK } from '../marks';
 import { arrive, finish, server, type Arrival } from '../session';
 import { Tap } from '../../components/motion';
@@ -23,6 +24,9 @@ import { WalletButton } from '../wallet-button';
 import { ServerError } from '../wire';
 import { enter as startFinder } from '../benefits/answers';
 import { B, fill, W } from '../words';
+
+// Login.gov's page about this app, so anyone can check that the app is Login.gov's (as the IRS does for its app).
+export const ABOUT_URL = 'https://login.gov/login-with-america/';
 
 const LAUNCH = 240;
 const REST = 220;
@@ -118,7 +122,7 @@ export default function Start() {
         arrive(null);
         const failure = error instanceof ServerError ? error : new ServerError('network', W.ended.network);
         const { title } = serverFailure(failure);
-        const line = !on('signIn') ? W.welcome.website
+        const line = !on('emailSignIn') ? W.welcome.website
           : failure.code === 'network' ? W.welcome.reconnect
           : failure.code === 'rate_limited' ? W.welcome.later
           : failure.code === 'unavailable' || failure.code === 'update' ? W.welcome.withoutScan
@@ -150,19 +154,20 @@ export default function Start() {
   const state: Readiness = session && answer ? answer.state : 'not_offered';
 
   const enter = (path: string) => {
+    if (closed(path)) return setNote(W.welcome.closed);
     leaveFor(path);
     router.push('/page');
   };
 
   useEffect(() => {
     const told = localRoute();
-    if (!uuid && told?.startsWith('/')) {
+    if (!uuid && told?.startsWith('/') && !closed(told)) {
       leaveFor(told);
       router.push('/page');
     }
   }, [uuid]);
   useEffect(() => {
-    if (!confirm || !on('createAccount')) return;
+    if (!confirm || !on('emailSignUp')) return;
     leaveFor(`/sign_up/email/confirm?confirmation_token=${confirm}`);
     router.replace('/page');
   }, [confirm]);
@@ -178,6 +183,76 @@ export default function Start() {
     if (!session) return website();
     router.push('/passport');
   };
+  const open = doors();
+  const [coldState, setColdState] = useState<Readiness | null>(null);
+  const begun = (outcome: Outcome, from: 'wallet' | 'passport', id: string) => {
+    if (outcome.verified) feel('success', 'success');
+    finish({ outcome, acted: wallet.acted, uuid: id, cold: true, ...(from === 'passport' ? { from } : {}) });
+    router.push(outcome.verified && outcome.next === 'ssn' && on('digitalIal2') ? '/ssn' : '/done');
+  };
+  const cold = async () => {
+    const id = await server!.start();
+    if (!id) {
+      setNote(W.welcome.digitalIdMissing);
+      return null;
+    }
+    const asked = await server!.begin(id);
+    const next = { uuid: id, cold: true, ...asked };
+    arrive(next);
+    return next;
+  };
+  const withServer = async (run: () => Promise<void>) => {
+    if (!server) return setNote(W.welcome.noServer);
+    if (busy) return;
+    setBusy(true);
+    setNote(null);
+    setFailed(null);
+    try {
+      await run();
+    } catch (error) {
+      if (error instanceof WalletError && error.code === 'no_id') setColdState('no_id');
+      else if (error instanceof WalletError) setNote(error.code === 'cancelled' ? W.welcome.nothingShared : fill(W.welcome.notShared, wallet.name));
+      else setFailed(error instanceof ServerError ? error.message : W.welcome.tryAgain);
+    }
+    setBusy(false);
+  };
+  const passkey = () =>
+    withServer(async () => {
+      if (!passkeySignIn) return setNote(W.welcome.noPasskeyHere);
+      const ask = await server!.passkeyAsk();
+      if (!ask) return setNote(W.welcome.passkeyMissing);
+      const used = await signWithPasskey(ask);
+      if (!used) return setNote(W.welcome.noPasskey);
+      const signed = await server!.passkeySignIn(ask, used);
+      if (!signed.signedIn) return setFailed(W.welcome.passkeyRefused);
+      feel('success', 'success');
+      leaveFor(signed.next);
+      router.push('/page');
+    });
+  const digitalId = () =>
+    withServer(async () => {
+      const next = await cold();
+      if (!next) return;
+      const state = on('walletId') ? await ready(wallet, next.wallets, acting) : 'not_offered';
+      setColdState(state);
+      if (state !== 'ready') {
+        if (next.chip) router.push('/passport');
+        else if (state !== 'no_id') setNote(W.welcome.digitalIdMissing);
+        return;
+      }
+      const fresh = await server!.wallet(next.uuid);
+      if (!fresh) throw new WalletError('failed');
+      const presentation = await present(wallet, fresh.wallets, fresh.nonce, acting);
+      begun(await server!.present(next.uuid, fresh.nonce, presentation), 'wallet', next.uuid);
+    });
+  const passportCold = () =>
+    withServer(async () => {
+      const next = await cold();
+      if (!next) return;
+      if (!next.chip) return setNote(W.welcome.digitalIdMissing);
+      router.push('/passport');
+    });
+
   const verify = async () => {
     if (!session || !server) return website();
     setBusy(true);
@@ -210,7 +285,7 @@ export default function Start() {
   const [inPerson] = useState(() => account().inPerson);
   const off = !server || checking || busy;
   const said = !server ? W.welcome.noServer : linkError?.line ?? failed;
-  const caption = !server || checking || linkError ? null : !session ? (on('signIn') ? W.welcome.soon : null) : state === 'old' ? (wallet.id === 'apple' ? W.welcome.newerApple : W.welcome.newerAndroid) : session.hint ? fill(W.welcome.account, session.hint) : null;
+  const caption = !server || checking || linkError ? null : !session ? null : state === 'old' ? (wallet.id === 'apple' ? W.welcome.newerApple : W.welcome.newerAndroid) : session.hint ? fill(W.welcome.account, session.hint) : null;
   return (
     <View ref={root} testID="welcome" onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: look().page }}>
       <Animated.View testID="launch-mark" style={[{ position: 'absolute', zIndex: 1, left: size.width / 2 - REST / 2, top: size.height / 2 - (REST * WORDMARK) / 2, pointerEvents: 'none' }, mark]}>
@@ -231,19 +306,39 @@ export default function Start() {
           ) : null}
           {!session ? (
             <>
-              {on('signIn') ? (
-                <Animated.View testID="welcome-sign-in" style={first}>
-                  <Button label={W.welcome.signIn} disabled={!server} onPress={() => enter('/')} />
+              {open.includes('passkey') ? (
+                <Animated.View testID="welcome-passkey" style={first}>
+                  <Button label={W.welcome.passkey} description={{ id: 'passkey-hint', text: W.welcome.passkeyHint }} onPress={passkey} />
                 </Animated.View>
-              ) : (
-                <Animated.View testID="welcome-scan" style={second}>
-                  <Button label={W.welcome.website} disabled={!server} onPress={website} />
+              ) : null}
+              {open.includes('digitalId') ? (
+                <Animated.View testID="welcome-digital-id" style={[{ gap: 14 }, second]}>
+                  {open.includes('passkey') ? <Or /> : null}
+                  <Button outline={open.includes('passkey')} label={W.welcome.digitalId} description={{ id: 'digital-id-hint', text: wallet.id === 'apple' ? W.welcome.digitalIdApple : W.welcome.digitalIdGoogle }} onPress={digitalId} />
+                  {on('passportChip') ? (
+                    <View testID="welcome-passport">
+                      <Button outline label={W.welcome.orPassport} onPress={passportCold} />
+                    </View>
+                  ) : null}
+                  {coldState === 'no_id' ? <Button outline label={fill(W.welcome.addId, wallet.name)} onPress={() => Linking.openURL(wallet.help)} /> : null}
+                  <Txt nativeID="digital-id-hint" style={[type(14, 19, 500, look().quiet), { textAlign: 'center' }]}>{W.welcome.explainer}</Txt>
                 </Animated.View>
-              )}
-              {on('signIn') && on('createAccount') ? (
+              ) : null}
+              {open.includes('emailSignIn') ? (
+                <Animated.View testID="welcome-sign-in" style={[{ gap: 18 }, first]}>
+                  {open.length > 1 ? <Or /> : null}
+                  <Button outline={open.length > 1} label={W.welcome.signIn} onPress={() => enter(EMAIL.signIn)} />
+                </Animated.View>
+              ) : null}
+              {open.includes('emailSignUp') ? (
                 <Animated.View testID="welcome-create" style={[{ gap: 18 }, second]}>
                   <Or />
-                  <Button outline label={W.welcome.create} disabled={!server} onPress={() => enter('/sign_up/enter_email')} />
+                  <Button outline label={W.welcome.create} onPress={() => enter(EMAIL.signUp)} />
+                </Animated.View>
+              ) : null}
+              {!open.length ? (
+                <Animated.View testID="welcome-scan" style={second}>
+                  <Button label={W.welcome.website} onPress={() => (server ? website() : setNote(W.welcome.noServer))} />
                 </Animated.View>
               ) : null}
             </>
@@ -291,6 +386,12 @@ export default function Start() {
         </View>
       </View>
       <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 6, paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 14) + 10 }, last]}>
+        <View testID="welcome-provided" style={{ alignItems: 'center', gap: 2 }}>
+          <Txt style={[type(12, 17, 500, look().quiet), { textAlign: 'center' }]}>{W.welcome.provided}</Txt>
+          <Tap accessibilityRole="link" accessibilityLabel={W.welcome.about} hitSlop={8} onPress={() => Linking.openURL(ABOUT_URL)} style={{ minHeight: 32, justifyContent: 'center' }}>
+            <Txt style={[type(12, 17, 600, look().title), { textDecorationLine: 'underline', textAlign: 'center' }]}>{W.welcome.about}</Txt>
+          </Tap>
+        </View>
         {caption ? <Txt nativeID="account-hint" style={[type(13, 18, 500, look().quiet), { textAlign: 'center' }]}>{caption}</Txt> : null}
         {switchable ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>

@@ -74,7 +74,17 @@ export type PasskeyOffer = { nonce: string; rp: string; challenge: string; user:
 
 export type PasskeyMade = { id: string; clientDataJSON: string; attestationObject: string };
 
-export type Outcome = { verified: true; next: 'selfie' | null } | { verified: false; code: string; error: string };
+export type Outcome = { verified: true; next: 'selfie' | 'ssn' | null; account?: 'new' | 'existing' } | { verified: false; code: string; error: string };
+
+/** What the server asks a passkey to sign, for a sign-in that names nobody: the phone offers whichever passkeys it holds. */
+export type PasskeyAsk = { nonce: string; rp: string; challenge: string };
+
+export type PasskeyUsed = { id: string; clientDataJSON: string; authenticatorData: string; signature: string };
+
+/** The answer to a Social Security number: checked with the phone step still to come, or not matched. */
+export type SsnAnswer = { result: 'needs_phone' | 'verified'; next: string } | { result: 'failed'; error: string };
+
+export const COLD_PATHS = { start: '/api/app/digital_id_sessions', passkey: '/api/app/passkey_sign_in', ssn: '/api/app/digital_id_sessions/ssn' };
 
 export type Offered = { apple: boolean; openid4vp: string | null };
 
@@ -124,10 +134,14 @@ function offerOf(nonce: unknown, value: Creation | null | undefined): PasskeyOff
   return { nonce, rp: value.rp.id, challenge: value.challenge, user: value.user.id, name: value.user.name };
 }
 
-type Answer = { verified?: boolean; error?: string; next?: string };
+type Answer = { verified?: boolean; error?: string; next?: string; account?: string };
 
 function outcomeOf(status: number, body: Answer | null): Outcome {
-  if (status === 200 && body?.verified === true) return { verified: true, next: body.next === 'selfie' ? 'selfie' : null };
+  if (status === 200 && body?.verified === true) {
+    const next = body.next === 'selfie' || body.next === 'ssn' ? body.next : null;
+    const account = body.account === 'new' || body.account === 'existing' ? body.account : undefined;
+    return { verified: true, next, ...(account ? { account } : {}) };
+  }
   if (status === 422 && body) return { verified: false, code: body.error ?? 'unknown', error: refusal(body.error) };
   throw ended(status);
 }
@@ -188,10 +202,55 @@ export function handoff(base: string, transport: Transport, options: Options = {
     const request = offer.openid4vp_dc_api?.request;
     return { nonce: body.nonce!, wallets: { apple: offer.apple_identity_document === true, openid4vp: typeof request === 'string' ? request : null } };
   };
+  const post = async (path: string, json: Record<string, unknown>, challenge?: string) => {
+    const answer = await transport({ url: `${origin}${path}`, method: 'POST', headers, json, challenge, redirect: 'refuse' });
+    sameOrigin(answer);
+    const body = read<Record<string, unknown> & Gate>(answer.body);
+    gate(answer.status, body, version);
+    return { status: answer.status, body };
+  };
+  const ASK_NOT_OFFERED = [404, 405, 501];
   return {
     origin,
     chip,
     wallet,
+    /** Opened cold, with no website behind it: a short-lived session for a wallet ID or a passport chip. Null where the server has none. */
+    async start(): Promise<string | null> {
+      const { status, body } = await post(COLD_PATHS.start, {});
+      if (ASK_NOT_OFFERED.includes(status)) return null;
+      const uuid = status === 201 || status === 200 ? reference(typeof body?.document_capture_session_uuid === 'string' ? body.document_capture_session_uuid : null) : null;
+      if (!uuid) throw ended(status === 200 || status === 201 ? 500 : status);
+      return uuid;
+    },
+    /** A challenge for a passkey that names no account. Null where the server has no passkey sign-in for the app. */
+    async passkeyAsk(): Promise<PasskeyAsk | null> {
+      const answer = await patient(`${origin}${COLD_PATHS.passkey}`);
+      if (ASK_NOT_OFFERED.includes(answer.status)) return null;
+      const body = answer.status === 200 ? read<{ nonce?: unknown; public_key?: { challenge?: unknown; rp_id?: unknown } }>(answer.body) : null;
+      const rp = body?.public_key?.rp_id;
+      const challenge = body?.public_key?.challenge;
+      if (typeof body?.nonce !== 'string' || typeof rp !== 'string' || !/^[a-z0-9.-]{1,253}$/.test(rp) || typeof challenge !== 'string' || !B64URL.test(challenge)) throw ended(answer.status === 200 ? 500 : answer.status);
+      return { nonce: body.nonce, rp, challenge };
+    },
+    /** Sends the passkey's answer. True when the server signed this phone in; the session is its cookie, as on the website. */
+    async passkeySignIn(ask: PasskeyAsk, used: PasskeyUsed): Promise<{ signedIn: true; next: string } | { signedIn: false; error: string }> {
+      const { status, body } = await post(COLD_PATHS.passkey, { nonce: ask.nonce, credential_id: standard(used.id), authenticator_data: standard(used.authenticatorData), client_data_json: standard(used.clientDataJSON), signature: standard(used.signature) }, ask.nonce);
+      if (status === 200 && body?.signed_in === true) return { signedIn: true, next: typeof body.next === 'string' && body.next.startsWith('/') && !body.next.startsWith('//') ? body.next : '/account' };
+      if (status === 422 || status === 401) return { signedIn: false, error: refusal('passkey') };
+      throw ended(status);
+    },
+    /**
+     * The number goes once, in this request, and is not kept: the caller holds it only until this resolves. The server
+     * checks it with the name and date of birth the digital ID gave (the Social Security Administration's match, through
+     * the server's own resolution step), and then asks for the phone step.
+     */
+    async ssn(uuid: string, ssn: string): Promise<SsnAnswer> {
+      const { status, body } = await post(COLD_PATHS.ssn, { document_capture_session_uuid: uuid, ssn });
+      const next = typeof body?.next === 'string' && body.next.startsWith('/') && !body.next.startsWith('//') ? body.next : '/verify/phone';
+      if (status === 200 && (body?.result === 'needs_phone' || body?.result === 'verified')) return { result: body.result, next };
+      if (status === 422) return { result: 'failed', error: W.ssn.refused[body?.error === 'ssn_invalid' ? 'ssn_invalid' : 'ssn_no_match'] };
+      throw ended(status);
+    },
     async begin(uuid: string): Promise<Asked> {
       if (used.has(uuid)) throw new ServerError('used', W.ended.used);
       const read = await chip(uuid);
@@ -211,7 +270,7 @@ export function handoff(base: string, transport: Transport, options: Options = {
       return body ? offerOf(body.nonce, body.public_key) : null;
     },
     async passkey(uuid: string, offer: PasskeyOffer, made: PasskeyMade, device: string): Promise<boolean> {
-      const outcome = await send(paths.passkey, uuid, offer.nonce, { attestation_object: standard(made.attestationObject), client_data_json: standard(made.clientDataJSON), transports: 'internal,hybrid', device_name: device });
+      const outcome = await send(paths.passkey, uuid, offer.nonce, { credential_id: standard(made.id), attestation_object: standard(made.attestationObject), client_data_json: standard(made.clientDataJSON), transports: 'internal,hybrid', device_name: device });
       return outcome.verified;
     },
   };

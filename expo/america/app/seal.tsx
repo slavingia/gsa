@@ -140,7 +140,7 @@ export default function Seal() {
           ))}
         </View>
         {failed ? (
-          <View accessibilityLiveRegion="polite" style={{ backgroundColor: '#FDE9E7', borderLeftWidth: 6, borderLeftColor: '#B50909', paddingHorizontal: 15, paddingVertical: 10 }}>
+          <View accessibilityLiveRegion="polite" style={{ backgroundColor: '#FDE9E7', borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, gap: 2 }}>
             <Txt style={text(18, 23, true)}>{failed === 'offline' ? 'Login with America didn’t answer' : 'The signature didn’t check out'}</Txt>
             <Txt style={text(16, 22)}>Nothing was added to the America app. You can try again.</Txt>
           </View>

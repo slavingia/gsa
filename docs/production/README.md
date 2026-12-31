@@ -2,7 +2,7 @@
 
 The production app was called Login until 2026-12-30 and is now America, and says Login with America where a person reads its name. Its routes, guards and bundle check did not change. What the store build turns on is in [launch-flags.md](launch-flags.md), and the way to the stores is in [go-live.md](go-live.md). Older paragraphs below still say Login for the app.
 
-One codebase, two apps. The **concept** profile is the clickable wallet prototype this repo has always been, unchanged, still called “Wallet concept”. The **production** profile is a small app called **Login** that proves who a person is to Login.gov, with the ID in their phone’s wallet or the chip in their passport. It has two front doors. Most people arrive from the website, part-way through signing in to something, and the app hands the result back. Someone who finds it in a store and opens it cold can create an account or sign in, and verify their identity, without leaving it.
+One codebase, two apps. The **concept** profile is the clickable wallet prototype this repo has always been, unchanged, still called “Wallet concept”. The **production** profile is a small app called **Login** that proves who a person is to Login.gov, with the ID in their phone’s wallet or the chip in their passport. It has two front doors. Most people arrive from the website, part-way through signing in to something, and the app hands the result back. Someone who finds it in a store and opens it cold signs in with a passkey or continues with their digital ID (a wallet ID, or a passport chip), which signs them in or makes their account. There is no email and no password in the store build.
 
 **Login.gov the website is where you sign in and manage your account. The app is how you prove who you are with your passport or your wallet ID.**
 
@@ -15,8 +15,8 @@ It is a design proposal. Login.gov, GSA, the State Department, Apple and Google 
 | | Arriving from the website | Opened cold |
 | --- | --- | --- |
 | Who | Most people: they are signing in to an agency, Login.gov asks them to verify, and offers the app | Someone who found the app in a store |
-| Welcome | The wallet button where it can work, and **Scan your passport** | **Sign in**, “or”, **Create an account** |
-| Account | Already signed in, in the browser. The app never sees a password | Created or signed in to inside the app |
+| Welcome | The wallet button where it can work, and **Scan your passport** | **Sign in with a passkey**, “or”, **Continue with your digital ID**, then **Or scan your passport**. No email or password (`emailSignIn`, `emailSignUp` are off) |
+| Account | Already signed in, in the browser. The app never sees a password | Found or made from the digital ID, with no email and no password; a passkey is offered right after, so next time is one tap |
 | The other verification steps (agreement, Social Security number, checking information, phone or letter, password again, personal key) | On the website, as today | In the app, drawn from the server’s description of each page |
 | Ends | **Return to your browser** | **Identity verified**, or **Almost verified** while a letter or a Post Office visit is pending |
 | Account | On the website | Sign-in methods, delete account and sign out, in the app |
@@ -27,7 +27,7 @@ The second door is drawn by one renderer from page descriptions the server sends
 
 The cold welcome also has **Find benefits**, which needs no account and no server: [benefits.md](benefits.md).
 
-The app says what it does in one line on the cold welcome: passport chip, Digital ID in Apple Wallet, and more coming soon.
+The cold welcome says in one line under the digital ID button that a new person’s digital ID makes their account, with no password. With `digitalIal2` on and the server asking for it, a Social Security number screen follows the digital ID, then the phone step, then a passkey, and the account is verified with no document photos and no selfie. The server side of this is not built: see the go-live issue linked from [launch-flags.md](launch-flags.md).
 
 ## Why the passport chip
 
@@ -51,7 +51,7 @@ What that gave up from the earlier version of these screens: the stitched second
 
 Three paths come out of this, and what each proves is in [login-gov-changes.md](login-gov-changes.md#what-each-path-proves): a wallet ID alone; a chip read with a face picture; a chip read alone. No screen names a level.
 
-Opened cold, with no link, the app shows the same welcome with **Sign in** and **Create an account**. A link that has expired, a refused read and a phone with no NFC all end with a way back to the website; no screen is a dead end.
+Opened cold, with no link, the app shows **Sign in with a passkey** and **Continue with your digital ID** (the concept profile keeps **Sign in** and **Create an account**). A link that has expired, a refused read and a phone with no NFC all end with a way back to the website; no screen is a dead end.
 
 ### The wallet button has never asked a real wallet
 
@@ -117,7 +117,10 @@ A phone build has nothing acted in it. The browser build is a test harness: a br
 | `mrzCamera` | on | off | Read the photo page’s two lines with the camera in place of typing. iPhone only; Android types |
 | `selfie` | on | off | Take one face picture after a chip read when the server asks. iPhone only |
 | `passkey` | on | off | Offer a passkey after verifying, held by the server until the browser confirms it. iPhone only |
-| `signIn`, `createAccount` | on | on | Signing in and creating an account inside the app, for someone who opens it cold |
+| `passkey` (sign-in) | on | off | **Sign in with a passkey** on the cold welcome: a discoverable passkey, no email. iPhone; Android has no assertion in the native module yet and says so |
+| `digitalIdSignIn` | on | off | **Continue with your digital ID** on the cold welcome: a wallet ID, or a passport chip, signs the person in or makes their account |
+| `digitalIal2` | on | off | After a cold digital ID, a Social Security number screen, then the phone step: verified with no document photos and no selfie. Only when the server answers `next: ssn` |
+| `emailSignIn`, `emailSignUp` | off | on | Email and password sign-in and email sign-up. Off in the store build; any page or link that leads to those forms goes back to the welcome |
 | `formsClient` | on | off | The renderer that draws any page the server describes (`expo/src/login/pages.ts`, `render.tsx`): sign-in, sign-up and every verification step |
 | `benefitFinder` | on | off | Find federal benefits by life event, with USA.gov’s questions and rules, answered on the phone ([benefits.md](benefits.md)) |
 | `accountAlerts` | on | off | Alerts when the account is signed in to or changed, with nothing about the person in the alert ([alerts.md](alerts.md)). Shown only in a build made with `LOGIN_PUSH=1` and `EXPO_PUBLIC_LOGIN_PUSH=1` |
