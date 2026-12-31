@@ -49,7 +49,7 @@ function build(): Handoff | null {
     carry = patient;
     const signing = handoff(SERVER, signed, options);
     const wait = <A extends unknown[], R>(call: (...args: A) => Promise<R>) => async (...args: A) => (await loaded, call(...args));
-    return { ...plain, submit: wait(signing.submit), present: wait(signing.present), selfie: wait(signing.selfie), passkey: wait(signing.passkey) };
+    return { ...plain, submit: wait(signing.submit), present: wait(signing.present), selfie: wait(signing.selfie), passkey: wait(signing.passkey), start: wait(signing.start), passkeySignIn: wait(signing.passkeySignIn), ssn: wait(signing.ssn) };
   } catch {
     return null;
   }
@@ -70,7 +70,8 @@ export const alerts = {
   },
 };
 
-export type Arrival = Asked & { uuid: string };
+/** `cold` is a session the app opened itself, from the welcome, with no website behind it. */
+export type Arrival = Asked & { uuid: string; cold?: boolean };
 
 let current: Arrival | null = null;
 
@@ -80,7 +81,7 @@ export const arrive = (next: Arrival | null) => {
   current = next;
 };
 
-type Finished = { from?: 'passport'; outcome: Outcome; acted: boolean; uuid: string; partial?: boolean };
+type Finished = { from?: 'passport'; outcome: Outcome; acted: boolean; uuid: string; partial?: boolean; cold?: boolean };
 
 let finished: Finished | null = null;
 

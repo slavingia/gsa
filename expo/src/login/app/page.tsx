@@ -7,6 +7,7 @@ import { on } from '../../flags';
 import { account, fail, forget, leaveFor, open, park, send, useAccount } from '../account';
 import { enter as startFinder } from '../benefits/answers';
 import { webauthn } from '../device';
+import { closed, closedScreen } from '../doors';
 import { PARAM } from '../handoff';
 import { push, settled } from '../push/index';
 import { browse, comeBack, inbox } from '../push/inbox';
@@ -14,7 +15,7 @@ import { initial, shown, SIGN_OUT, type Form, type Submit, type Typed } from '..
 import { Rendered } from '../render';
 import { pages } from '../session';
 import { Button, Screen } from '../ui';
-import { B, P } from '../words';
+import { B, P, W } from '../words';
 
 export default function Flow() {
   const { page, turn, busy, error } = useAccount();
@@ -23,7 +24,10 @@ export default function Flow() {
 
   useEffect(() => {
     const target = account().resume;
-    if (target && pages?.inside(target)) {
+    if (target && closed(target)) {
+      leaveFor(null);
+      router.replace('/');
+    } else if (target && pages?.inside(target)) {
       const advance = account().advance;
       leaveFor(null);
       open(target).then((waiting) => {
@@ -63,8 +67,16 @@ export default function Flow() {
     forget();
     router.replace('/');
   };
+  const shut = !!page && closedScreen(page.screen);
+  useEffect(() => {
+    if (!shut) return;
+    forget();
+    router.replace('/');
+  }, [shut]);
 
   const to = pages;
+  // The store build has no email and password forms: a page that is one (a signed-out redirect, say) goes back to the welcome.
+  if (shut) return <Screen title={W.welcome.closed} action={<Button label={W.done.continue} onPress={close} />} />;
   if (!to) return <Screen title="Not set up" line="This build has no server set." />;
   if (!page || capture) return <Screen title="One moment" alert={error} action={error ? <Button label="Go back" onPress={close} /> : undefined} />;
 
@@ -88,7 +100,7 @@ export default function Flow() {
     }
   };
 
-  const follow = (href: string) => (to.inside(href) ? open(href) : /^https?:/i.test(href) ? null : Linking.openURL(href));
+  const follow = (href: string) => (closed(href) ? close() : to.inside(href) ? open(href) : /^https?:/i.test(href) ? null : Linking.openURL(href));
 
   const benefits = () => {
     startFinder('/page');
@@ -101,5 +113,6 @@ export default function Flow() {
   const alerts = on('accountAlerts') && push ? [{ label: P.entry, sub: push.wanted() ? P.entryOn : P.entryOff, onPress: () => router.push('/alerts') }, { label: P.list.title, sub: P.list.sub, onPress: activity }] : [];
   const more = page.screen === 'account' ? [...(on('benefitFinder') ? [{ label: B.entry, sub: B.entrySub, onPress: benefits }] : []), ...alerts] : undefined;
 
-  return <Rendered more={more} key={turn} page={page} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
+  const drawn = { ...page, links: page.links.filter((link) => !closed(link.href)) };
+  return <Rendered more={more} key={turn} page={drawn} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
 }

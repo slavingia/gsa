@@ -23,7 +23,8 @@
 6. Wallet IDs: `digital_id_enabled`, `digital_id_in_app_enabled`, the Apple values (`digital_id_apple_merchant_id`, `digital_id_apple_team_id`, `digital_id_apple_private_key`), the Google values (`digital_id_google_rp_metadata` / `gw_rp_metadata_bytes`, `digital_id_iso_mdoc_certificate` and key), and the trusted issuer roots in `digital_id_trusted_issuers`: Apple’s (`apki202505`), Google’s (`Google_IACA_Root_US`), and each state’s IACA root, each fetched from its publisher and checked. Policy: `digital_id_satisfies_facial_match`.
 7. Serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` from the domain in `LOGIN_LINK_DOMAIN`.
 8. Give the store reviewers a staging server and a review account.
-9. Decide the build settings the release scripts read from the environment: `EXPO_PUBLIC_LOGIN_SERVER`, `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID`, `LOGIN_ANDROID_PACKAGE`, `LOGIN_PINNED_CA_SPKI`, and `EXPO_PUBLIC_LOGIN_MERCHANT_ID` once Apple grants it. The scripts refuse to run without the first four.
+9. Build the cold door the store build now depends on: a session the app starts with no website, an account found or made from a digital ID with no email or password, discoverable passkey sign-in from the app, recovery without email, and the digital-evidence verification path (digital ID, Social Security number, phone or address, passkey). The list and the policy questions, including whether a wallet ID can stand in for a selfie, are in the go-live issue on cold sign-in. Until then the store build's welcome buttons say these are not on yet and point to the website.
+10. Decide the build settings the release scripts read from the environment: `EXPO_PUBLIC_LOGIN_SERVER`, `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID`, `LOGIN_ANDROID_PACKAGE`, `LOGIN_PINNED_CA_SPKI`, and `EXPO_PUBLIC_LOGIN_MERCHANT_ID` once Apple grants it. The scripts refuse to run without the first four.
 
 ## 2. GSA’s Apple Account Holder
 

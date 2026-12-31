@@ -388,6 +388,21 @@ From the description alone, no per-step code: `autocomplete` picks the system co
 
 The design rule is that the app cannot know what is in the wallet: always offer the choice, never depend on knowing. What the platforms allow: on iPhone, an app with Apple's entitlement can ask whether a request for a given document could be fulfilled (`PKIdentityAuthorizationController.canRequestDocument(_:)`), which is what the app uses to hide the button as Apple's guidelines require; it says yes or no and nothing about the person or the ID. Google's Digital Credentials documentation says the API cannot tell whether a wallet or a credential is present, and to always show an entry point.
 
+## Opened cold with a passkey or a digital ID: no email, no password
+
+The store build's cold welcome offers only **Sign in with a passkey** and **Continue with your digital ID** (Sahil, 2026-12-31). None of the server drafts has what this needs; `idp-mock/rails.mjs` and `core.mjs` have it, and the app (`expo/src/login/handoff.ts`) calls exactly this. Every post carries the attestation header, which stands in for reCAPTCHA, and sends `X-Login-App` and `X-Login-App-Version`; 404 means the server does not offer it, and the app says so and points to the website.
+
+| Request | Answer | What the server does |
+| --- | --- | --- |
+| `POST /api/app/digital_id_sessions` `{}` | `201 { document_capture_session_uuid, expires_in }` | A capture session with no website and no account behind it. The existing `GET`/`POST /api/verify/digital_id` and `/api/verify/passport_chip` then run on it unchanged |
+| The verified wallet or chip post, on a cold session | `200 { verified: true, account: "new" \| "existing", next?: "ssn" }` | Finds the account the evidence names, or makes one with no email and no password, and signs this app's session in (the session cookie, as on the website). `next: "ssn"` when the digital-evidence IAL2 path is on and the account is not yet verified. The mock matches on name and date of birth, which is not safe enough: see the go-live issue |
+| `GET /api/verify/passport_chip/passkey` then `POST`, on a cold session | as for the hand-off, plus `credential_id` | With no browser to confirm it, the passkey is added to the account at once |
+| `GET /api/app/passkey_sign_in` | `200 { nonce, expires_in, public_key: { challenge, rp_id, allow_credentials: [], user_verification: "required" } }` | A challenge for a discoverable passkey, bound to this session, single use |
+| `POST /api/app/passkey_sign_in` `{ nonce, credential_id, authenticator_data, client_data_json, signature }` (standard base64) | `200 { signed_in: true, next: "/account" }` or `401 { signed_in: false, error }` | Finds the account by credential, checks the signature and the user-verified flag, signs this session in |
+| `POST /api/app/digital_id_sessions/ssn` `{ document_capture_session_uuid, ssn }` | `200 { result: "needs_phone", next: "/verify/phone" }`, `422 { result: "failed", error: "ssn_invalid" \| "ssn_no_match" }`, `429` | Checks the number with the name and date of birth from the digital ID (SSA match through the resolution step), never returns or logs it, at most five tries a session. Then the phone page (or a letter) is the next described page; on success the account is verified with no password re-entry and no personal key, and `/webauthn_setup` follows if it has no passkey. Mock: a number ending 9999 does not match |
+
+The account page for an account with no email sends no `data.email` and names the person from the ID.
+
 ## The earlier forms client, and what the sandbox said
 
 The first version of sign-in inside the app (`expo/src/login/server.ts`, `later/steps.ts`, `credential.ts`, the screens in `expo/src/login/later/`) knew each form by its field names and could read the pages' HTML. It is tested against the mock and is not in the production build; the renderer above replaced it. The app does what a browser does: it fetches the page, keeps the `_identity_idp_session` cookie, takes the authenticity token, posts the same form and follows the redirect.

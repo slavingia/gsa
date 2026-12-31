@@ -56,6 +56,7 @@ function hashPassword(password, salt = randomBytes(16)) {
 }
 
 function passwordMatches(stored, password) {
+  if (!stored) return false;
   return timingSafeEqual(stored.hash, scryptSync(String(password).normalize('NFKC'), stored.salt, 32));
 }
 
@@ -176,11 +177,14 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
 
   const heard = new Set();
 
-  function addAccount({ email, password, totpSecret = null, backupCodes = [], phone = null, verified = false, profile = null, connected = [] }) {
+  function addAccount({ email = null, password = null, totpSecret = null, backupCodes = [], phone = null, verified = false, profile = null, connected = [], identityKey = null }) {
+    const id = token(9);
     const account = {
-      id: token(9),
+      id,
+      key: (email ?? `digital:${id}`).toLowerCase(),
+      identityKey,
       email,
-      password: hashPassword(password),
+      password: password ? hashPassword(password) : null,
       totp: totpSecret ? { id: token(6), secret: totpSecret, lastStep: -1, name: 'Authentication app' } : null,
       backupCodes: new Set(backupCodes),
       phone: phone ? { id: token(6), number: phone } : null,
@@ -202,9 +206,23 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       for (const hear of heard) hear(account, entry);
       return size;
     };
-    accounts.set(email.toLowerCase(), account);
+    accounts.set(account.key, account);
     return account;
   }
+
+  // A digital ID names a person, not an email. The mock finds an account by name and date of birth, which is not safe
+  // enough for the real server: two people can share both. See the go-live issue on duplicate accounts.
+  const identityOf = (claims) => createHash('sha256').update(`${String(claims.given_name).trim().toUpperCase()}|${String(claims.family_name).trim().toUpperCase()}|${claims.birthdate}`).digest('base64url');
+
+  function openSession(account, event) {
+    const session = { token: token(32), account: account.id, authenticatedAt: now(), createdAt: now() };
+    sessions.set(session.token, session);
+    account.history.unshift({ event, at: now() });
+    emit('sign_in_complete', { flow: event, sp: null });
+    return session.token;
+  }
+
+  const credentialId = (value) => Buffer.from(String(value ?? ''), 'base64').toString('base64url');
 
   addAccount({
     ...SEED.jordan,
@@ -505,7 +523,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       const account = byId(flow.account);
       if (input.method === 'totp') {
         flow.data.newTotp = newSecret();
-        return { kind: 'setup_totp', secret: flow.data.newTotp, otpauth_uri: otpauthUri(flow.data.newTotp, account.email) };
+        return { kind: 'setup_totp', secret: flow.data.newTotp, otpauth_uri: otpauthUri(flow.data.newTotp, account.email ?? account.key) };
       }
       if (input.method === 'backup_codes') {
         flow.data.newCodes = Array.from({ length: 10 }, backupCode);
@@ -526,7 +544,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
           public_key: {
             challenge: flow.data.challenge,
             rp: { id: new URL(frontend).hostname, name: 'Login.gov concept' },
-            user: { id: b64url(account.id), name: account.email, display_name: account.email },
+            user: { id: b64url(account.id), name: account.email ?? presentAccount(account).display, display_name: account.email ?? presentAccount(account).display },
             pub_key_cred_params: [{ type: 'public-key', alg: -7 }],
             authenticator_selection: { resident_key: 'preferred', user_verification: 'preferred' },
             timeout: 120_000,
@@ -760,6 +778,10 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
   function presentAccount(account) {
     return {
       email: account.email,
+      // How a screen names the account: its email, or for one made with a digital ID (no email) the name on the ID.
+      handle: account.email ?? account.key,
+      display: account.email ?? `${account.profile?.given_name ?? ''} ${account.profile?.family_name ?? ''}`.trim(),
+      has_password: !!account.password,
       pending_email: account.pendingEmail?.email ?? null,
       identity_verified: account.verified,
       profile: account.verified ? account.profile : null,
@@ -863,13 +885,63 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       return loadSession(bearer).account.id;
     },
 
-    acceptChipEvidence(bearer, claims) {
+    acceptChipEvidence(bearer, claims, evidence = 'passport_chip') {
       const { account } = loadSession(bearer);
       account.verified = true;
-      account.profile = { given_name: String(claims.given_name), family_name: String(claims.family_name), birthdate: String(claims.birthdate), address: null };
-      account.history.unshift({ event: 'Identity verified with a passport chip', at: now() });
-      emit('identity_verified', { evidence: 'passport_chip' });
+      account.profile = { given_name: String(claims.given_name), family_name: String(claims.family_name), birthdate: String(claims.birthdate), address: claims.address ?? null };
+      account.history.unshift({ event: evidence === 'digital_id' ? 'Identity verified with a digital ID' : 'Identity verified with a passport chip', at: now() });
+      emit('identity_verified', { evidence });
       return presentAccount(account);
+    },
+
+    /**
+     * The app opened cold and a digital ID was checked: sign in the person it names, or make their account. The account
+     * has no email and no password. Its way back in is a passkey, or the same digital ID again.
+     */
+    digitalIdAccount(claims, evidence) {
+      const identityKey = identityOf(claims);
+      let account = [...accounts.values()].find((a) => a.identityKey === identityKey);
+      const created = !account;
+      if (!account) {
+        account = addAccount({ identityKey, profile: { given_name: String(claims.given_name), family_name: String(claims.family_name), birthdate: String(claims.birthdate), address: claims.address ?? null } });
+        account.history.unshift({ event: evidence === 'digital_id' ? 'Account created with a digital ID' : 'Account created with a passport', at: now() });
+      }
+      return { token: openSession(account, evidence === 'digital_id' ? 'Signed in with a digital ID' : 'Signed in with a passport'), created };
+    },
+
+    /** A passkey made in the app after a cold digital ID: there is no browser to confirm it, so it is added here. */
+    addAppPasskey(bearer, key) {
+      const { account } = loadSession(bearer);
+      const id = credentialId(key.id);
+      if (!id || account.passkeys.some((k) => k.id === id)) fail(422, 'passkey_invalid', 'That passkey could not be added.');
+      account.passkeys.push({ ...key, id, name: String(key.name ?? 'Passkey').slice(0, 40) });
+      account.history.unshift({ event: 'Passkey added', at: now() });
+    },
+
+    /** A passkey that names no account, as the phone's passkey sheet offers it. User verification is required. */
+    passkeySignIn({ credential_id, authenticator_data, client_data_json, signature, challenge, origins: allowed = [] }) {
+      const id = credentialId(credential_id);
+      const account = [...accounts.values()].find((a) => a.passkeys.some((k) => k.id === id));
+      const key = account?.passkeys.find((k) => k.id === id);
+      if (!key) fail(401, 'passkey_unknown', 'That passkey is not on any account.');
+      if (key.publicKey) {
+        let checked;
+        try {
+          checked = checkAssertion({ authenticator_data, client_data_json, signature, challenge, origins: [...allowedOrigins, ...allowed], publicKey: key.publicKey });
+        } catch (error) {
+          if (!(error instanceof WebauthnError)) throw error;
+          fail(401, 'passkey_invalid', 'That passkey did not sign in.');
+        }
+        if (!checked.userVerified) fail(401, 'passkey_unverified', 'That passkey did not ask for a face, a fingerprint or a screen lock.');
+      } else {
+        let data = null;
+        try {
+          data = JSON.parse(Buffer.from(String(client_data_json ?? ''), 'base64').toString('utf8'));
+        } catch {}
+        // Only a passkey the browser harness acted can answer in the acted way.
+        if (!key.acted || data?.type !== 'webauthn.get' || data.challenge !== challenge || data.origin !== 'harness') fail(401, 'passkey_invalid', 'That passkey did not sign in.');
+      }
+      return openSession(account, 'Signed in with a passkey');
     },
 
     changeEmail(bearer, { email }) {
@@ -889,10 +961,11 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       if (!pending || pending.expires < now()) fail(422, 'code_expired', 'That code expired. Enter the new address again.', { field: 'code' });
       limit(`email-change:${account.id}`, 5, LIMITS.codeTtlMs);
       if (pending.taken || String(code ?? '').replace(/\s/g, '') !== pending.code) fail(422, 'code_invalid', 'That code didn’t match.', { field: 'code' });
-      accounts.delete(account.email);
+      accounts.delete(account.key);
       account.email = pending.email;
+      account.key = pending.email;
       account.pendingEmail = null;
-      accounts.set(account.email, account);
+      accounts.set(account.key, account);
       account.history.unshift({ event: 'Email changed', at: now() });
       return presentAccount(account);
     },
@@ -911,8 +984,9 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
 
     deleteAccount(bearer, { password }) {
       const { account } = loadSession(bearer);
-      if (!passwordMatches(account.password, password ?? '')) fail(422, 'credentials_invalid', 'That password is not right.', { field: 'password' });
-      accounts.delete(account.email);
+      // An account made with a digital ID has no password; the mock lets its session delete it. The real server would ask for the passkey again.
+      if (account.password && !passwordMatches(account.password, password ?? '')) fail(422, 'credentials_invalid', 'That password is not right.', { field: 'password' });
+      accounts.delete(account.key);
       for (const [key, other] of sessions) if (other.account === account.id) sessions.delete(key);
       for (const [key, device] of devices) if (device.account === account.id) devices.delete(key);
       emit('account_deleted');

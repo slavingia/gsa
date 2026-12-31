@@ -3,7 +3,7 @@ import { answerWebauthn, type Signer } from './credential';
 import type { Webauthn } from './pages';
 import { unsupported } from './passkey';
 import { W } from './words';
-import { WalletError, type Offered, type PasskeyMade, type PasskeyOffer, type Presentation, type Readiness } from './handoff';
+import { WalletError, type Offered, type PasskeyAsk, type PasskeyMade, type PasskeyOffer, type PasskeyUsed, type Presentation, type Readiness } from './handoff';
 
 const STORE = 'login-device-keys';
 
@@ -78,11 +78,37 @@ export const passkeys = true;
 
 const url64 = (text: string) => btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-export const createPasskey = async (offer: PasskeyOffer): Promise<PasskeyMade | null> => ({
-  id: url64(`harness-${offer.user}`),
-  clientDataJSON: url64(JSON.stringify({ type: 'webauthn.create', challenge: offer.challenge, origin: 'harness' })),
-  attestationObject: url64('harness'),
-});
+const HELD = 'login-harness-passkey';
+
+const held = {
+  get(): string | null {
+    try {
+      return localStorage.getItem(HELD);
+    } catch {
+      return null;
+    }
+  },
+  set(id: string) {
+    try {
+      localStorage.setItem(HELD, id);
+    } catch {}
+  },
+};
+
+export const createPasskey = async (offer: PasskeyOffer): Promise<PasskeyMade | null> => {
+  const id = url64(`harness-${offer.user}`);
+  held.set(id);
+  return { id, clientDataJSON: url64(JSON.stringify({ type: 'webauthn.create', challenge: offer.challenge, origin: 'harness' })), attestationObject: url64('harness') };
+};
+
+export const passkeySignIn = true;
+
+/** Browser harness: acts the system's passkey sheet with the last passkey this browser made. Null when it holds none. */
+export const signWithPasskey = async (ask: PasskeyAsk): Promise<PasskeyUsed | null> => {
+  const id = held.get();
+  if (!id) return null;
+  return { id, clientDataJSON: url64(JSON.stringify({ type: 'webauthn.get', challenge: ask.challenge, origin: 'harness' })), authenticatorData: url64('harness'), signature: url64('harness') };
+};
 
 export async function webauthn(ask: Webauthn, origin: string): Promise<Record<string, string> | null> {
   if (!signer) throw new Error('This browser cannot act a passkey.');

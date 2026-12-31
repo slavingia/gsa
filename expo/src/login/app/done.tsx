@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Platform } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 
 import { feel } from '../../feel';
 import { on } from '../../flags';
-import { account } from '../account';
+import { account, leaveFor } from '../account';
 import { createPasskey, passkeys } from '../device';
 import type { PasskeyOffer } from '../handoff';
 import { arrival, finishing, server } from '../session';
@@ -36,7 +36,7 @@ export default function Done() {
   if (outcome.verified) {
     const offer = saved !== 'yes' ? offered : null;
     const save = async () => {
-      if (!offer || !server) return;
+      if (!offer || !server || saved === 'busy') return;
       setSaved('busy');
       setFailed(null);
       try {
@@ -54,6 +54,30 @@ export default function Done() {
       setSaved('no');
     };
     const passport = finished.from === 'passport';
+    if (finished.cold) {
+      const ahead = () => {
+        leaveFor('/account');
+        router.replace('/page');
+      };
+      const title = outcome.account === 'new' ? W.done.created : W.done.signedIn;
+      const said = saved === 'yes' ? W.done.passkeySaved : offer ? W.done.coldPasskey : W.done.coldLine;
+      return (
+        <Screen
+          harness={Platform.OS === 'web'}
+          title={title}
+          line={said}
+          alert={failed}
+          action={
+            <View style={{ gap: 14 }}>
+              {offer ? <Button label={Platform.OS === 'ios' ? W.done.faceId : W.done.passkey} onPress={save} /> : null}
+              <Button outline={!!offer} label={W.done.continue} onPress={ahead} />
+            </View>
+          }
+        >
+          <Booklet stamped />
+        </Screen>
+      );
+    }
     const harness = passport && Platform.OS === 'web';
     const booklet = <Booklet stamped />;
     if (onward) {
