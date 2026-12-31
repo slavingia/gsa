@@ -53,9 +53,14 @@ export function Screen({ title, line, alert, action, harness, ground, art, child
 export function Alert({ title, children }: { title?: string; children: string }) {
   const s = slip(useScene().night);
   return (
-    <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ marginTop: 10, borderRadius: 12, backgroundColor: s.bg, borderLeftWidth: 4, borderColor: s.edge, paddingHorizontal: 14, paddingVertical: 10 }}>
-      {title ? <Txt accessibilityRole="header" aria-level={2} style={type(16, 22, 700, s.title)}>{title}</Txt> : null}
-      <Txt style={type(15, 20, 600, s.text)}>{children}</Txt>
+    <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ marginTop: 10, borderRadius: 18, backgroundColor: s.bg, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+      <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: s.edge, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+        <Txt style={[type(14, 18, 800, s.bg), { textAlign: 'center' }]}>!</Txt>
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        {title ? <Txt accessibilityRole="header" aria-level={2} style={type(16, 22, 700, s.title)}>{title}</Txt> : null}
+        <Txt style={type(15, 20, 500, s.text)}>{children}</Txt>
+      </View>
     </View>
   );
 }

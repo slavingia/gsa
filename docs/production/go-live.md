@@ -62,7 +62,7 @@ None of this needs anyone else.
 - **The passport chip.** The trial build in [passport-readiness.md](passport-readiness.md#the-one-thing-only-you-can-do) runs the server’s checks on the phone and writes a result file with no personal data. It now opens as America. It needs a personal development team with NFC Tag Reading, and a bundle ID of its own (`com.sahillavingia.login.trial`).
 - **The photo page camera.** The same build points the camera at the passport’s two lines. It has never been tried on a real passport.
 - **App Attest.** The trial build records whether App Attest works for its bundle ID (`attest` in the result file), with `LOGIN_APP_ATTEST_ENVIRONMENT=development`.
-- **Find benefits.** Works on the phone with no server.
+- **Find benefits.** Off in the first build; works on the phone with no server when turned back on.
 - **The cold door against the mock.** A Release build with `LOGIN_ALLOW_LOCAL=1` against `idp-mock/server.mjs` on the same network. Never distribute such a build.
 
 What he cannot try: a wallet ID (no entitlement, no relying-party registration, no trusted issuers), a real Login.gov sign-in from the app (no server has the page descriptions), and alerts (no APNs key or sender).

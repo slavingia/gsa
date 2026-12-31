@@ -55,7 +55,7 @@ export function Problem({ error }: { error: IdpError | null }) {
   const wait = error.retryAfter ? ` Try again in ${error.retryAfter >= 120 ? `${Math.ceil(error.retryAfter / 60)} minutes` : `${error.retryAfter} seconds`}.` : '';
   const left = error.attemptsRemaining ? ` ${error.attemptsRemaining} ${error.attemptsRemaining === 1 ? 'try' : 'tries'} left.` : '';
   return (
-    <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ marginHorizontal: 20, marginTop: 12, borderRadius: 14, backgroundColor: '#FDECEA', borderLeftWidth: 4, borderColor: C.red, paddingHorizontal: 14, paddingVertical: 11 }}>
+    <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ marginHorizontal: 20, marginTop: 12, borderRadius: 18, backgroundColor: '#FDECEA', paddingHorizontal: 16, paddingVertical: 14 }}>
       <Txt style={type(15, 21, 600, '#7A1712')}>{`${error.message}${left}${wait}`}</Txt>
     </View>
   );

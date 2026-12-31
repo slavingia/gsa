@@ -25,6 +25,9 @@ import { ServerError } from '../wire';
 import { enter as startFinder } from '../benefits/answers';
 import { B, fill, W } from '../words';
 
+// Login.gov's page about this app, so anyone can check that the app is Login.gov's (as the IRS does for its app).
+export const ABOUT_URL = 'https://login.gov/login-with-america/';
+
 const LAUNCH = 240;
 const REST = 220;
 const HOLD = 120;
@@ -313,9 +316,9 @@ export default function Start() {
                   {open.includes('passkey') ? <Or /> : null}
                   <Button outline={open.includes('passkey')} label={W.welcome.digitalId} description={{ id: 'digital-id-hint', text: wallet.id === 'apple' ? W.welcome.digitalIdApple : W.welcome.digitalIdGoogle }} onPress={digitalId} />
                   {on('passportChip') ? (
-                    <Tap testID="welcome-passport" accessibilityRole="button" accessibilityLabel={W.welcome.orPassport} hitSlop={8} onPress={passportCold} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-                      <Txt style={[type(16, 22, 600, look().title), { textDecorationLine: 'underline' }]}>{W.welcome.orPassport}</Txt>
-                    </Tap>
+                    <View testID="welcome-passport">
+                      <Button outline label={W.welcome.orPassport} onPress={passportCold} />
+                    </View>
                   ) : null}
                   {coldState === 'no_id' ? <Button outline label={fill(W.welcome.addId, wallet.name)} onPress={() => Linking.openURL(wallet.help)} /> : null}
                   <Txt nativeID="digital-id-hint" style={[type(14, 19, 500, look().quiet), { textAlign: 'center' }]}>{W.welcome.explainer}</Txt>
@@ -383,6 +386,12 @@ export default function Start() {
         </View>
       </View>
       <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 6, paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 14) + 10 }, last]}>
+        <View testID="welcome-provided" style={{ alignItems: 'center', gap: 2 }}>
+          <Txt style={[type(12, 17, 500, look().quiet), { textAlign: 'center' }]}>{W.welcome.provided}</Txt>
+          <Tap accessibilityRole="link" accessibilityLabel={W.welcome.about} hitSlop={8} onPress={() => Linking.openURL(ABOUT_URL)} style={{ minHeight: 32, justifyContent: 'center' }}>
+            <Txt style={[type(12, 17, 600, look().title), { textDecorationLine: 'underline', textAlign: 'center' }]}>{W.welcome.about}</Txt>
+          </Tap>
+        </View>
         {caption ? <Txt nativeID="account-hint" style={[type(13, 18, 500, look().quiet), { textAlign: 'center' }]}>{caption}</Txt> : null}
         {switchable ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>

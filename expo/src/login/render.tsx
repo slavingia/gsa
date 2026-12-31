@@ -10,6 +10,7 @@ import { code128c, runs } from './code128';
 import { Card, Go } from './benefits/parts';
 import { fold, initial, masked, shown, tick, type Block, type Field, type Form, type Link, SIGN_OUT, type Found, type Option, type Page, type Submit, type Typed } from './pages';
 import { Alert, Button, Ground } from './ui';
+import { W } from './words';
 
 const NUMERIC = new Set(['ssn', 'code', 'zip', 'date', 'month', 'day', 'year']);
 
@@ -337,23 +338,11 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose,
     <Ground>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: Math.max(insets.top, 10) + 8, paddingHorizontal: 28, paddingBottom: 20, gap: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 26 }}>
-            <Tap accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={onClose}>
-              <Txt style={type(15, 20, 600, look().quiet)}>Close</Txt>
-            </Tap>
-            {page.step ? (
-              <Txt accessibilityLabel={`Step ${page.step.current} of ${page.step.total}${page.step.label ? `, ${page.step.label}` : ''}`} style={type(13, 18, 600, look().quiet)}>
-                {`${page.step.current} of ${page.step.total}`}
-              </Txt>
-            ) : null}
-            {leave ? (
-              <Tap accessibilityRole="button" accessibilityLabel={leave.submits[0].label} hitSlop={12} disabled={busy} onPress={() => onSend(leave, typed, leave.submits[0])}>
-                <Txt style={type(15, 20, 600, look().quiet)}>{leave.submits[0].label}</Txt>
-              </Tap>
-            ) : page.step ? (
-              <View style={{ width: 40 }} />
-            ) : null}
-          </View>
+          {page.step ? (
+            <Txt accessibilityLabel={`Step ${page.step.current} of ${page.step.total}${page.step.label ? `, ${page.step.label}` : ''}`} style={[type(13, 18, 600, look().quiet), { textAlign: 'center' }]}>
+              {`${page.step.current} of ${page.step.total}`}
+            </Txt>
+          ) : null}
           <Txt accessibilityRole="header" aria-level={1} style={[type(28, 34, 700, look().title), { textAlign: 'center' }]}>
             {page.heading}
           </Txt>
@@ -367,11 +356,13 @@ export function Rendered({ page, busy, error, onSend, onOpen, onLookup, onClose,
           ))}
           {page.screen === 'account' ? <Listed more={more ?? []} links={folded.rest} onOpen={onOpen} /> : <Loose more={more ?? []} links={folded.rest} onOpen={onOpen} />}
         </ScrollView>
-        {main && primary ? (
-          <View style={{ paddingHorizontal: 28, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 14) + 14 }}>
-            <Button label={primary.label} disabled={busy} onPress={() => onSend(main, typed, primary)} />
-          </View>
-        ) : null}
+        {/* One way out, at the bottom with the main action: signing out when there is a session, otherwise cancelling. */}
+        <View style={{ paddingHorizontal: 28, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 14) + 6, gap: 4 }}>
+          {main && primary ? <Button label={primary.label} disabled={busy} onPress={() => onSend(main, typed, primary)} /> : null}
+          <Tap accessibilityRole="button" accessibilityLabel={leave ? leave.submits[0].label : W.page.cancel} hitSlop={8} disabled={busy} onPress={() => (leave ? onSend(leave, typed, leave.submits[0]) : onClose())} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}>
+            <Txt style={[type(16, 22, 600, look().quiet), { textAlign: 'center' }]}>{leave ? leave.submits[0].label : W.page.cancel}</Txt>
+          </Tap>
+        </View>
       </KeyboardAvoidingView>
     </Ground>
   );

@@ -51,7 +51,7 @@ test('every flag says what it is in both profiles, and the concept keeps what it
   assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'accountClaim', 'americaFont', 'appHandoff', 'askUsai', 'benefitFinder', 'betweenJobs', 'boundActiveAuthentication', 'computerSignIn', 'deviceAttestation', 'deviceKey', 'digitalIal2', 'digitalIdSignIn', 'faceLiveness', 'federalCards', 'formsClient', 'launch', 'medicaidPassport', 'mrzCamera', 'passkey', 'returnAlert', 'satellites', 'sealedFacts', 'selfie', 'shootingStars', 'verifySomeone', 'walletId', 'yourProofs']);
   assert.deepEqual(
     Object.keys(FLAGS).filter((name) => on(name as Flag, 'production')).sort(),
-    ['accountAlerts', 'appHandoff', 'benefitFinder', 'boundActiveAuthentication', 'deviceAttestation', 'digitalIal2', 'digitalIdSignIn', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'walletId'],
+    ['accountAlerts', 'appHandoff', 'boundActiveAuthentication', 'deviceAttestation', 'digitalIal2', 'digitalIdSignIn', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'walletId'],
   );
   assert.equal(profileOf(undefined), 'concept');
   assert.equal(profileOf('anything else'), 'concept');
