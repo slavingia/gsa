@@ -16,7 +16,7 @@ import { emulated, read } from '../reader';
 import { Button, Screen } from '../ui';
 import { ServerError } from '../wire';
 import { A, fill, W } from '../words';
-import { FLAG_REASONS, over, type Agent, type FlagReason, type Started } from '../verifier/client';
+import { FLAG_REASONS, over, type Agent, type FlagReason, type Lapse, type Started } from '../verifier/client';
 import { agents } from '../verifier/here';
 import { Check, Choice, Code, drawable, Long, Portrait, Quiet, spaced, usePoll } from '../verifier/parts';
 
@@ -39,6 +39,7 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 export default function AgentScreen() {
   const frame = useFrame();
   const [agent, setAgent] = useState<Agent | null>(null);
+  const [lapse, setLapse] = useState<Lapse | null>(null);
   const [step, setStep] = useState<Step>('start');
   const [started, setStarted] = useState<Started | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +57,7 @@ export default function AgentScreen() {
 
   useEffect(() => {
     if (!agents) return void router.replace('/');
-    agents.me().then((found) => (found ? setAgent(found) : router.replace('/')), () => router.replace('/'));
+    agents.me().then((found) => (found.agent ? setAgent(found.agent) : found.lapse ? setLapse(found.lapse) : router.replace('/')), () => router.replace('/'));
     return () => {
       forget(chip.current);
       chip.current = null;
@@ -98,6 +99,13 @@ export default function AgentScreen() {
   }, [id, step, end]);
   usePoll(watched && id ? poll : null);
 
+  if (lapse) {
+    return (
+      <Screen title={A.lapse[lapse].title} line={A.lapse[lapse].line} action={<Button label={A.lapse.back} onPress={leave} />}>
+        <Booklet />
+      </Screen>
+    );
+  }
   if (!agents || !agent) return <Screen title={A.start.title} />;
   const to = agents;
 

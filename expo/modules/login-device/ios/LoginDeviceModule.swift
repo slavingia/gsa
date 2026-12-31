@@ -23,6 +23,11 @@ public class LoginDeviceModule: Module {
       }
     }
 
+    // What the agency's device management (MDM) put in this app's managed configuration, or nil on any other phone.
+    AsyncFunction("managedDevice") { () -> String? in
+      UserDefaults.standard.dictionary(forKey: "com.apple.configuration.managed")?["deviceToken"] as? String
+    }
+
     AsyncFunction("createKey") { (id: String, _: String) -> [String: Any] in
       let point = try DeviceKey.create(id: id)
       return ["publicKey": point.base64EncodedString(), "certificates": [String]()]

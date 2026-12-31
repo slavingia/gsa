@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What an agency's device management can set for this app. See docs/production/verifier-agents.md. -->
+<restrictions xmlns:android="http://schemas.android.com/apk/res/android">
+  <restriction
+    android:key="deviceToken"
+    android:restrictionType="string"
+    android:title="@string/login_device_token_title"
+    android:description="@string/login_device_token_description" />
+</restrictions>

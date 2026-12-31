@@ -95,7 +95,7 @@ function olderThan(version, minimum) {
 
 export function createRails({ idp, attestation, cold = true, ial2 = true, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, faceCheck = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, push = createPush(), verifierAgents = true, issuer = 'http://127.0.0.1:4180', now = () => Date.now() }) {
   let acting = null;
-  const verifier = verifierAgents ? createVerifier({ idp, issuer, now, mockDocument: fixtures, harness: fixtures, relyingParty, origins }) : null;
+  const verifier = verifierAgents ? createVerifier({ idp, issuer, ...(typeof verifierAgents === 'object' ? verifierAgents : {}), now, mockDocument: fixtures, harness: fixtures, relyingParty, origins }) : null;
   idp.onHistory((account, entry) => {
     push.heard(account.id, entry.event, acting);
   });
@@ -545,7 +545,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     if (origin && allowed.has(origin)) {
       headers['Access-Control-Allow-Origin'] = origin;
       headers['Access-Control-Allow-Credentials'] = 'true';
-      headers['Access-Control-Allow-Headers'] = 'Content-Type, Accept, X-CSRF-Token, X-Login-App, X-Login-App-Version, X-Login-App-Attestation';
+      headers['Access-Control-Allow-Headers'] = 'Content-Type, Accept, X-CSRF-Token, X-Login-App, X-Login-App-Version, X-Login-App-Attestation, X-Login-Managed-Device';
       headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS';
       headers['Access-Control-Expose-Headers'] = `${RESULT}, X-CSRF-Token`;
       headers.Vary = 'Origin';
@@ -667,7 +667,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
         if (method === 'GET') headers['X-CSRF-Token'] = session.csrf;
         // The evidence is signed over its own nonce, as the passport chip's is.
         const attestedHere = { configured: attestation.configured, check: (challenge) => attestation.verify(request.headers[HEADER], { method: request.method, path: url.pathname, body: raw }, { challenge }).result === 'verified' };
-        const out = verifier.handle({ method, path, bearer: session.bearer, body, query: url.searchParams, attested: attestedHere });
+        const out = verifier.handle({ method, path, bearer: session.bearer, body, query: url.searchParams, attested: attestedHere, device: request.headers['x-login-managed-device'] ?? null });
         return sendJson(out.status, out.json);
       }
       if (path.startsWith('/api/')) {

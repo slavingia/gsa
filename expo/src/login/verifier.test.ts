@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 
 import { createApp } from '../../../idp-mock/server.mjs';
+import { ROSTER } from '../../../idp-mock/verifier.mjs';
 import { nodeTransport } from '../../scripts/login-http';
 import { readSample } from '../chip';
 import { activeChallenge, evidenceFrom } from '../chip/evidence';
@@ -15,20 +16,20 @@ import { A } from './words';
 const servers: HttpServer[] = [];
 after(() => servers.forEach((server) => (server.closeAllConnections(), server.close())));
 
-async function mock() {
+async function mock(verifierAgents: object = {}) {
   const server = createServer();
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   servers.push(server);
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  server.on('request', createApp({ issuer: base, fixtures: true }));
+  server.on('request', createApp({ issuer: base, fixtures: true, verifierAgents }));
   return base;
 }
 
 /** A phone signed in to one of the mock's invented accounts: Jordan is on the sample roster, Casey is not. */
-async function phone(base: string, as: 'jordan' | 'casey') {
+async function phone(base: string, as: 'jordan' | 'casey', managed?: string) {
   const carry = nodeTransport();
   await carry({ url: `${base}/mock/session${as === 'casey' ? '?as=casey' : ''}`, method: 'GET' });
-  return agentClient(base, carry);
+  return agentClient(base, carry, async () => managed ?? null);
 }
 
 const harness = (challenge: string) => {
@@ -50,9 +51,9 @@ test('two phones, two accounts: the agent reads the chip and attests, the person
   const base = await mock();
   const agent = await phone(base, 'jordan');
   const person = await phone(base, 'casey');
-  assert.equal(await person.me(), null, 'someone not on a roster sees no agent mode');
-  const me = await agent.me();
-  assert.deepEqual([me?.agency, me?.location_id], ['Sample Agency', 'LOC-0042']);
+  assert.deepEqual(await person.me(), { agent: null, lapse: null }, 'someone not on a roster sees no agent mode');
+  const { agent: me } = await agent.me();
+  assert.deepEqual([me?.agency, me?.location_id, me?.trained_until], ['Sample Agency', 'LOC-0042', '2027-11-16']);
 
   const started = await agent.start();
   assert.equal(started.url, `${base}/verify/agent/${started.code}`);
@@ -129,4 +130,27 @@ test('a scanned consent link opens the person’s screen with the code held, and
   assert.equal(heldCode(), '4F7K29QD');
   holdCode(null);
   for (const path of ['https://idp.example/verify/agent/../../account', 'https://idp.example/verify/agent/4F7K29Q', 'https://idp.example/verify/agent?code=4F7K29QD']) assert.equal(redirectSystemPath({ path, initial: true }, false, false, true), '/', path);
+});
+
+test('an agent whose training lapsed, or who is on another phone, is told which', async () => {
+  const lapsed = await phone(await mock({ roster: [{ ...ROSTER[0], trained_on: '2020-01-01' }] }), 'jordan');
+  assert.deepEqual(await lapsed.me(), { agent: null, lapse: 'training_expired' });
+  await assert.rejects(lapsed.start(), { message: A.ended.trainingExpired });
+
+  const base = await mock({ managedDevice: 'token-from-mdm' });
+  const own = await phone(base, 'jordan');
+  assert.deepEqual(await own.me(), { agent: null, lapse: 'device_not_managed' });
+  await assert.rejects(own.start(), { message: A.ended.deviceNotManaged });
+  const work = await phone(base, 'jordan', 'token-from-mdm');
+  assert.equal((await work.me()).lapse, null);
+  assert.ok((await work.start()).code);
+});
+
+test('the managed phone’s token goes only on the agent’s own requests', async () => {
+  const seen: [string, boolean][] = [];
+  const client = agentClient('https://idp.example', async (request) => (seen.push([new URL(request.url).pathname, 'X-Login-Managed-Device' in (request.headers ?? {})]), { url: request.url, status: 404, body: '{}', csrf: 'c' }), async () => 'token');
+  await client.me();
+  await client.start().catch(() => {});
+  await client.invitation('4F7K29QD').catch(() => {});
+  assert.deepEqual(seen, [['/api/verifier_agent', true], ['/api/verifier_agent/verifications', true], ['/api/verifier_agent/consent', false]]);
 });

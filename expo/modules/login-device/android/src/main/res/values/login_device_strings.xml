@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="login_device_token_title">In-person verification token</string>
+  <string name="login_device_token_description">Shows that this phone is managed by an agency whose employees verify people in person.</string>
+</resources>
