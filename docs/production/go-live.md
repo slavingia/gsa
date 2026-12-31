@@ -19,7 +19,7 @@
    - `passport_chip_in_app_enabled`, `doc_auth_passports_enabled`, `passport_chip_offer_platforms`, a non-zero `passport_chip_top_suggestion_percent`, `passport_chip_app_store_url` and `passport_chip_play_store_url` once the listings exist
 3. Source country signing certificates and revocation lists (`passport_chip_csca_certificates` or `passport_chip_master_list_paths`, `passport_chip_revocation_lists`) with the State Department, under terms that allow it. Without them every chip read is refused.
 4. Decide on a chip with no copy check (`passport_chip_without_copy_check_accepted`). Most U.S. passports read so far have none.
-5. Choose a face-comparison service (`face_match_adapter`, `passport_chip_portrait_requested`) with a privacy impact assessment, or ship with the chip read alone and no selfie. With no service configured the app is never asked for a face.
+5. The first production build ships with no selfie (`selfie` is off). Keep `passport_chip_portrait_requested` off and `face_match_adapter: none` on the server. A face-comparison service, with a privacy impact assessment, is a later decision.
 6. Wallet IDs: `digital_id_enabled`, `digital_id_in_app_enabled`, the Apple values (`digital_id_apple_merchant_id`, `digital_id_apple_team_id`, `digital_id_apple_private_key`), the Google values (`digital_id_google_rp_metadata` / `gw_rp_metadata_bytes`, `digital_id_iso_mdoc_certificate` and key), and the trusted issuer roots in `digital_id_trusted_issuers`: Apple’s (`apki202505`), Google’s (`Google_IACA_Root_US`), and each state’s IACA root, each fetched from its publisher and checked. Policy: `digital_id_satisfies_facial_match`.
 7. Serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` from the domain in `LOGIN_LINK_DOMAIN`.
 8. Give the store reviewers a staging server and a review account.
@@ -51,7 +51,7 @@
 ## 5. Release
 
 1. On a Mac with GSA’s App Store Connect API key, `expo/scripts/release-ios.sh`; with GSA’s upload key and Play service account, `expo/scripts/release-android.sh`. Each builds, signs and uploads (to TestFlight, and to Play’s internal track as a draft) straight from this repository. Never run with a personal account or a personal key. `--dry-run` builds without signing or uploading.
-2. TestFlight and Play internal testing against staging: read real passports of several issue years, try the camera, the face step, a passkey, and a wallet ID once Apple and Google answer.
+2. TestFlight and Play internal testing against staging: read real passports of several issue years, try the camera, a passkey, and a wallet ID once Apple and Google answer.
 3. Submit for review. Raise `LOGIN_BUILD` for each upload.
 
 ## What Sahil can try today on his own phone
