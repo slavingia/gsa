@@ -472,6 +472,30 @@ The app registers a WebAuthn credential through the existing `/webauthn_setup` f
 - iPhone: attestation format `none`; the app’s genuineness travels in the header below.
 - Android: attestation format `android-key`, which the `webauthn` gem verifies (see the caveat above).
 
+## In person, by an agency's authorized employees (`verifierAgent`, off)
+
+Design: [verifier-agents.md](verifier-agents.md). Server side: identity-idp `verifier_agents_enabled` (GSA-TTS/identity-idp#14225), roster in the Partner Portal (GSA-TTS/identity-dashboard#12), go-live slavingia/gsa#119. Mocked in `idp-mock/verifier.mjs` and tested in `idp-mock/verifier.test.mjs` and `expo/src/login/verifier.test.ts`.
+
+Two phones, two Login.gov accounts. Both sign in with the session cookie, as the account pages do. Every GET answers with an `X-CSRF-Token` header (exposed to the app by CORS); every POST and DELETE sends it back. Agent routes need an AAL2 session. Errors: 401 `unauthorized`; 403 `not_an_agent` (removed, expired or never on a roster, read again on every request).
+
+| Route | Who | Answer |
+| --- | --- | --- |
+| `GET /api/verifier_agent` | anyone signed in | `{active:false}` or `{active:true, agent:{id,name,agency,location_id,expires_at}}`. The app shows agent mode only on `active: true` |
+| `POST /api/verifier_agent/verifications` | agent | 201 `{id, status:"awaiting_consent", consent:{code, url, expires_at}, agency, location_id}`. `url` is `https://<idp>/verify/agent/<code>`, the QR payload; no web page is behind it. Code: 8 characters, 10 minutes. 429 `rate_limited` per agent |
+| `GET …/verifications/:id` | agent | `{id, status, document?:{type,issuer,expires_on}, result?:{success,reason}}`. Statuses: `awaiting_consent consented evidence_verified awaiting_subject proofing verified failed expired cancelled`. No name, number or other personal detail, ever |
+| `DELETE …/verifications/:id` | agent | `{status:"cancelled"}` |
+| `POST …/verifications/:id/flag` | agent | body `{reason}` from `face_mismatch document_tampered coercion_suspected impersonation_suspected other` → `{status:"cancelled"}`; 422 `invalid_reason`. Ends it at once; to the person it is an ordinary cancellation |
+| `GET …/verifications/:id/evidence` | agent, after consent | `{nonce, expires_in, passport_chip:true, mdl_proximity:true\|false}`. Asked immediately before the read; the passport option alone shows when `mdl_proximity` is false. 409 `not_ready` before consent |
+| `POST …/verifications/:id/evidence` | agent | one of `{nonce, passport_chip:{sod, data_groups:{"1","2",…}, device:{access, clone_checks}, active_authentication:{signature}}}`, `{nonce, mdl_proximity:{device_response, session_transcript}}` (ISO 18013-5, the agent's phone is the reader), or `{nonce, mock_document:{…}}` (non-production only) → `{status:"evidence_verified", document}`. DG2 is required: 422 `portrait_missing`. Other 422s: `nonce`, `attestation` (app attestation over the nonce), the chip codes (`data_group_hash signature untrusted expired_document clone_check active_authentication malformed unsupported_document`) and `mdl_<code>`. The portrait stays on the agent's phone and is never returned |
+| `POST …/verifications/:id/attestation/challenge` | agent | `{challenge, rp_id, allow_credentials, user_verification:"required", timeout}` |
+| `POST …/verifications/:id/attestation` | agent | `{face_matches:true, statement:"in_person_v1", webauthn:{credential_id, authenticator_data, client_data_json, signature}}` → `{status:"awaiting_subject"}`. 422 `passkey_failed user_verification_required attestation_required evidence_required`. A fresh assertion by the agent's own passkey, UV required |
+| `GET /api/verifier_agent/consent?code=` | the person | `{verification_id, agency, location_id, agent:{name}}`. 404 `not_found`, 422 `self`, 409 `already_verified` |
+| `POST /api/verifier_agent/consent` | the person | `{code}` → `{verification_id, status:"consented"}`. Binds the verification to this account |
+| `GET /api/verifier_agent/subject?verification_id=` | the person who consented | `{verification_id, status, agency, location_id, document?:{type}}`; anyone else 404 `not_found`. The details step opens at `awaiting_subject` |
+| `POST /api/verifier_agent/subject` | the person who consented | `{verification_id, ssn, phone, residential_address:{address1,address2,city,state,zip_code}}` → 202 `{status:"proofing"}`. 422 `{error:"invalid", fields}`, 409 `not_ready` (not yet attested), 409 `agent_inactive` (agent removed mid-flow), 429 `rate_limited`. The server runs its usual resolution and phone checks, emails the person, and records `verification_pathway: non_biometric`, `comparison_method: visual_comparison_by_agent`, `attendance: on_site`. `verified` means proofing passed; the person still finishes on their own account (confirm details, then password) |
+
+The person's email is the account's; it is never sent. The app reads the consent code from a scanned `https://<idp>/verify/agent/<code>` link (an app link only in a build with the flag, `app.config.ts`) or as typed.
+
 ## The attestation header
 
 Sent with the chip read, and in the later step on every request that changes something, when the server offers a challenge.

@@ -18,7 +18,7 @@ export function createApp(options = {}) {
   const agencyOrigins = options.agencyOrigins ?? ['http://127.0.0.1:4190', 'http://localhost:4190'];
   const idp = options.idp ?? createIdp(options);
   const attestation = options.attestation ?? createAttestation(options.attest ?? {});
-  const rails = createRails({ idp, attestation, cold: options.cold ?? true, ial2: options.ial2 ?? true, recaptcha: options.recaptcha ?? false, origins: [...idp.allowedOrigins], app: options.app, portrait: options.portrait, fixtures: options.fixtures ?? false, selfie: options.selfie, selfieOutcome: options.selfieOutcome, selfieVendor: options.selfieVendor, faceCheck: options.faceCheck, livenessJudged: options.livenessJudged, passkey: options.passkey, digitalId: options.digitalId, appGate: options.appGate, withoutCopyCheck: options.withoutCopyCheck, refuseChip: options.refuseChip });
+  const rails = createRails({ idp, attestation, cold: options.cold ?? true, ial2: options.ial2 ?? true, recaptcha: options.recaptcha ?? false, origins: [...idp.allowedOrigins], app: options.app, portrait: options.portrait, fixtures: options.fixtures ?? false, selfie: options.selfie, selfieOutcome: options.selfieOutcome, selfieVendor: options.selfieVendor, faceCheck: options.faceCheck, livenessJudged: options.livenessJudged, passkey: options.passkey, digitalId: options.digitalId, appGate: options.appGate, withoutCopyCheck: options.withoutCopyCheck, refuseChip: options.refuseChip, verifierAgents: options.verifierAgents ?? true, issuer: idp.issuer });
 
   async function body(request) {
     const chunks = [];

@@ -24,7 +24,7 @@ export function nodeTransport({ agent = 'login-app-concept-test/0.1', log }: { a
         body = undefined;
         continue;
       }
-      return { url, status: response.status, body: await response.text(), type: response.headers.get('content-type'), attestation: response.headers.get('x-login-app-attestation-result') };
+      return { url, status: response.status, body: await response.text(), type: response.headers.get('content-type'), attestation: response.headers.get('x-login-app-attestation-result'), csrf: response.headers.get('x-csrf-token') };
     }
     throw new Error('Too many redirects');
   };

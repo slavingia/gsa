@@ -53,7 +53,13 @@ export default function Layout() {
         <View role="main" style={{ flex: 1, backgroundColor: look().stage, alignItems: 'center', justifyContent: 'center' }}>
           <FrameContext.Provider value={{ width, height, framed }}>
             <View style={framed ? { width, height, borderRadius: 44, overflow: 'hidden' } : { flex: 1, alignSelf: 'stretch' }}>
-              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: look().page } }} />
+              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: look().page } }}>
+                {/* In-person verification by an agency's authorized employees: off in the store build (PRODUCTION_PENDING). */}
+                <Stack.Protected guard={on('verifierAgent')}>
+                  <Stack.Screen name="agent" />
+                  <Stack.Screen name="in-person" />
+                </Stack.Protected>
+              </Stack>
               {on('accountAlerts') ? <Banner onOpen={openNotice} /> : null}
               <Cover />
             </View>

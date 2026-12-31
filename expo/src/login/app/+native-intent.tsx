@@ -2,10 +2,17 @@ import { on } from '../../flags';
 import { PARAM, referenceIn } from '../handoff';
 import { noticeIn } from '../push/contract';
 import { expect } from '../push/inbox';
+import { codeIn, holdCode } from '../verifier/client';
 
-export function redirectSystemPath({ path }: { path: string; initial: boolean }, alerts: boolean = on('accountAlerts'), emailSignUp: boolean = on('emailSignUp')) {
+export function redirectSystemPath({ path }: { path: string; initial: boolean }, alerts: boolean = on('accountAlerts'), emailSignUp: boolean = on('emailSignUp'), inPerson: boolean = on('verifierAgent')) {
   const uuid = /\/verify\/(?:passport_chip|digital_id)(?:[?#]|$)/.test(path) ? referenceIn(path) : null;
   if (uuid) return `/?${PARAM}=${uuid}`;
+  // The code an agency employee's phone shows, scanned with the person's own camera. Only the code is carried in.
+  const agentCode = inPerson && /^https:\/\/[^/]+\/verify\/agent\//.test(path) ? codeIn(path) : null;
+  if (agentCode) {
+    holdCode(agentCode);
+    return '/in-person';
+  }
   const notice = alerts ? noticeIn(path) : null;
   if (notice) {
     expect(notice);

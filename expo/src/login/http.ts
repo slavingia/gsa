@@ -25,5 +25,5 @@ export const fetchTransport: Transport = async (request: Request): Promise<Respo
   }
   const turned = request.redirect === 'refuse' && (response.type === 'opaqueredirect' || response.redirected || (response.status >= 300 && response.status < 400));
   if (turned) throw new ServerError('left_origin', W.ended.left_origin);
-  return { url: response.url || request.url, status: response.status, body: await response.text(), type: response.headers.get('content-type'), attestation: response.headers.get('x-login-app-attestation-result') };
+  return { url: response.url || request.url, status: response.status, body: await response.text(), type: response.headers.get('content-type'), attestation: response.headers.get('x-login-app-attestation-result'), csrf: response.headers.get('x-csrf-token') };
 };
