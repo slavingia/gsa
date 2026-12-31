@@ -83,7 +83,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'sealed', app: 'america', person: 'jordan', title: 'Sealed income for a scholarship', about: 'Proves a limit. The amount never leaves the phone.', verified: true, lands: '/seal', features: ['sealedFacts'] },
   { id: 'sealed-ssa', app: 'america', person: 'casey', title: 'Social Security earnings, sealed', about: 'Proves a limit from the earnings record.', verified: true, lands: '/seal?fact=ssa_earnings', features: ['sealedFacts'] },
   { id: 'checker', app: 'america', person: 'casey', title: 'At the front desk', about: 'The checker’s side: ask, scan, see yes or no.', verified: true, lands: '/verifier', features: ['sealedFacts'] },
-  { id: 'medicaid', app: 'utah', person: 'ana', title: 'Medicaid with a foreign passport', about: 'Not verified yet. No Social Security number needed.', verified: false, features: ['medicaidPassport'] },
+  { id: 'medicaid', app: 'utah', person: 'ana', title: 'Medicaid with a foreign passport', about: 'Not verified yet. On your phone, or with an employee at an office.', verified: false, features: ['medicaidPassport'] },
   { id: 'ana', app: 'irs', person: 'ana', title: 'No Social Security number', about: 'Not verified yet. Has a taxpayer ID.', verified: false },
   { id: 'ana-verified', app: 'america', person: 'ana', title: 'Verified with a taxpayer ID', about: 'A wallet with one card from the IRS.', verified: true },
 ];

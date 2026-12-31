@@ -135,6 +135,9 @@ function Routes() {
         <Stack.Screen name="itin-chip" options={{ title: 'Read your passport' }} />
         <Stack.Screen name="itin-check" options={{ title: 'IRS record check' }} />
         <Stack.Screen name="coverage" options={{ title: 'Mobile IDs by state' }} />
+        <Stack.Protected guard={applying}>
+          <Stack.Screen name="in-person" options={{ title: 'Check in person', animation: sheet }} />
+        </Stack.Protected>
       </Stack.Protected>
       <Stack.Protected guard={!!proof}>
         <Stack.Screen name="ask" options={{ title: 'Ask America', animation: still ? 'none' : 'fade' }} />

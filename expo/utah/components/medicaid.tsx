@@ -44,7 +44,7 @@ export function Medicaid() {
         {shared ? (
           <Card>
             <View accessibilityLiveRegion="polite">
-              <Step first state="done" title="Identity" sub={passport ? `${shared.name}, from the chip in a passport ${itin ? `${itin.country} issued` : ''}`.trim() : `${shared.name}, verified by America`} />
+              <Step first state="done" title="Identity" sub={passport ? `${shared.name}, from the chip in a passport ${itin ? `${itin.country} issued` : ''}`.trim() + (shared.inPerson ? '. Checked in person by our employee' : '') : `${shared.name}, verified by America`} />
               <Step state={answered ? 'done' : passport ? 'busy' : 'idle'} title="Immigration status"
                 sub={answered ? 'USCIS answered Utah. A caseworker reads it.' : passport ? 'Utah is asking USCIS' : 'Utah will ask you for a document number'} />
               <Step state="idle" title="Decision" sub="Utah applies its rules and writes to you" />
@@ -53,7 +53,7 @@ export function Medicaid() {
         ) : (
           <Card>
             <Txt accessibilityRole="header" aria-level={2} style={sans(17, 22, true, ink)}>Use your passport and your phone</Txt>
-            <LoginWithAmerica verb="Verify with" onPress={applyWithAmerica} />
+            <LoginWithAmerica verb="Verify with" onPress={() => applyWithAmerica()} />
             <View accessibilityRole="list" accessibilityLabel="What Utah gets" style={{ gap: 5 }}>
               <Gets>Your name, birth date and passport number</Gets>
               <Gets kept>No photo or selfie</Gets>
@@ -73,7 +73,17 @@ export function Medicaid() {
             </View>
             {chevron}
           </Tap>
-        ) : <Txt style={[sans(15, 21), { textAlign: 'center' }]}>You can also apply at a Workforce Services office, by mail or by fax.</Txt>}
+        ) : <>
+          <Tap accessibilityRole="button" accessibilityLabel="At an office now? Have an employee check your passport. No selfie. Opens America" onPress={() => applyWithAmerica('in-person')} scale={0.99} highlight="#E9EEF7"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: line, borderRadius: 10, backgroundColor: '#FFFFFF', padding: 14, minHeight: 68, overflow: 'hidden' }}>
+            <View style={{ flex: 1 }}>
+              <Txt style={sans(16.5, 22, true, ink)}>At an office now?</Txt>
+              <Txt style={sans(15, 20)}>Have an employee check your passport. No selfie.</Txt>
+            </View>
+            {chevron}
+          </Tap>
+          <Txt style={[sans(15, 21), { textAlign: 'center' }]}>You can also apply on paper at an office, by mail or by fax.</Txt>
+        </>}
       </View>
     </Page>
   );

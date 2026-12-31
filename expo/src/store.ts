@@ -146,6 +146,8 @@ type State = {
   /** Sessions in browsers on other devices. */
   elsewhere: Elsewhere[];
   proof: Proof | 'preset' | null;
+  /** An agency’s employee checked the passport and looked at the person, in place of a selfie. */
+  inPerson: boolean;
   personaId: PersonaId;
   /** The cards in the wallet's pile, back to front: the last is the one that shows whole. It starts as the person's own order and changes when a card is moved. A new card goes in front. */
   order: CardId[];
@@ -256,6 +258,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     approval: null,
     elsewhere: [],
     proof,
+    inPerson: false,
     personaId,
     order: proof ? PERSONAS[personaId].cards.filter((id) => id !== chosen.without) : [],
     federal: proof && !chosen.without && PERSONAS[personaId].cards.some((id) => id === 'employee' || id === 'cac')
@@ -346,7 +349,7 @@ let receipt: Promise<IncomeProof | Outcome> | undefined;
       Object.hasOwn(PERSONAS, wallet.personaId) && Array.isArray(wallet.sessions) && Array.isArray(wallet.log) &&
       Array.isArray(wallet.children) && wallet.address && Array.isArray(wallet.order) &&
       wallet.order.every((id) => Object.hasOwn(CARDS, id)) && wallet.order.includes('income') === !!(wallet.income?.attribute || wallet.sealed)) {
-    state = { ...wallet, desk: null, reviewing: wallet.reviewing ?? null, approval: wallet.approval ?? null, elsewhere: wallet.elsewhere ?? [], features: wallet.features ?? [], sealedFacts: wallet.sealedFacts ?? {}, returnFiled: wallet.returnFiled ?? null, threads: wallet.threads ?? [], announcing: null, sent: wallet.sent ?? {}, refundAsk: { asking: null, said: wallet.refundAsk?.said ?? null } };
+    state = { ...wallet, desk: null, reviewing: wallet.reviewing ?? null, approval: wallet.approval ?? null, elsewhere: wallet.elsewhere ?? [], features: wallet.features ?? [], sealedFacts: wallet.sealedFacts ?? {}, inPerson: wallet.inPerson ?? false, returnFiled: wallet.returnFiled ?? null, threads: wallet.threads ?? [], announcing: null, sent: wallet.sent ?? {}, refundAsk: { asking: null, said: wallet.refundAsk?.said ?? null } };
     sequence = saved.sequence;
     receipt = received?.result;
   } else if (received) {
@@ -611,7 +614,7 @@ const PROVED: Record<Exclude<Proof, Method>, string> = {
 };
 
 /** This person’s identity is checked, and a passkey is saved for next time. The wallet opens with what agencies hold for them. */
-export function finishVerification(proof: Proof) {
+export function finishVerification(proof: Proof, inPerson = false) {
   if (state.proof || (proof === 'utah' && state.personaId !== 'jordan')) return;
   if (proof === 'license' && PERSONAS[state.personaId].walletId !== 'license') return;
   const { sender, asking, desk } = state;
@@ -626,12 +629,12 @@ export function finishVerification(proof: Proof) {
     what: `${child.first}’s account, claimed there and added here`, meta: 'Treasury to America · today',
   }] : [];
   set({
-    ...wallet, ...(child && pushed ? { children: pushed } : {}), sender, asking, desk,
+    ...wallet, ...(child && pushed ? { children: pushed } : {}), sender, asking, desk, inPerson,
     // A passport shown for a Medicaid application says nothing about a taxpayer ID, so that card is not added with it.
     ...(sender === 'medicaid' && proof === 'passport' ? { order: wallet.order.filter((id) => id !== 'itin') } : {}),
     log: [...account, {
       id: 'proof', icon: 'id', title: 'Identity verified', status: 'Verified',
-      what: proof === 'utah' || proof === 'license' || proof === 'wallet' || proof === 'itin' || proof === 'treasury' ? PROVED[proof] : options[proof].title, meta: 'America · IAL2 · today',
+      what: inPerson ? 'Passport chip, and an employee’s look at you, in person' : proof === 'utah' || proof === 'license' || proof === 'wallet' || proof === 'itin' || proof === 'treasury' ? PROVED[proof] : options[proof].title, meta: inPerson ? 'Utah Workforce Services · today' : 'America · IAL2 · today',
     }, {
       id: 'passkey', icon: 'id', title: 'Passkey saved', status: 'Confirmed',
       what: `Next time, sign in with ${UNLOCK}`, meta: 'This phone · today',
@@ -701,7 +704,7 @@ export type Applied = 'name' | 'born' | 'passport' | 'i94';
  * never the rest of the record. Immigration status is not among them: this app does not ask for it, check it or keep it.
  */
 export function answerMedicaid(i94: boolean) {
-  const { sender, asking, proof, personaId } = state;
+  const { sender, asking, proof, personaId, inPerson } = state;
   if (sender !== 'medicaid' || !asking || !proof) return;
   const got: Applied[] = ['name', 'born', ...(readPassport(proof) ? ['passport' as const, ...(i94 ? ['i94' as const] : [])] : [])];
   const entry: LogEntry = {
@@ -710,7 +713,7 @@ export function answerMedicaid(i94: boolean) {
     meta: `Utah Workforce Services · one time · checked with ${UNLOCK} · today`,
   };
   set({ ...state, surface: 'wallet', sender: null, asking: null, desk: null, handoff: null, log: [entry, ...state.log] });
-  openApp('utah', 'applied', { state: asking, name: PERSONAS[personaId].name, got: got.join() });
+  openApp('utah', 'applied', { state: asking, name: PERSONAS[personaId].name, got: got.join(), ...(inPerson ? { way: 'in-person' } : {}) });
 }
 
 /** Whether this person was verified from a passport’s chip, so there is a verified passport number to share. */
