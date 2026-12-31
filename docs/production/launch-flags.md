@@ -1,6 +1,6 @@
 # What the America store build turns on
 
-The store build is the production profile (`APP_PROFILE=production`, `EXPO_PUBLIC_APP_PROFILE=production`), built by the `america-production` profile in `expo/eas.json`. Its flags are `production` in `expo/src/flags.ts`; `src/flags.test.ts` holds this exact list, so changing it means changing the test. Nothing in it is acted: no sample people, no sample chip, no harness switch (`switchable` is false in the phone build). A step whose credential does not exist yet is hidden or falls back, never faked.
+The store build is the production profile (`APP_PROFILE=production`, `EXPO_PUBLIC_APP_PROFILE=production`), built by `expo/scripts/release-ios.sh` and `expo/scripts/release-android.sh`, which set `APP_PROFILE=production`, `EXPO_PUBLIC_APP_PROFILE=production` and `LOGIN_RELEASE=1`. Its flags are `production` in `expo/src/flags.ts`; `src/flags.test.ts` holds this exact list, so changing it means changing the test. Nothing in it is acted: no sample people, no sample chip, no harness switch (`switchable` is false in the phone build). A step whose credential does not exist yet is hidden or falls back, never faked.
 
 It is a design proposal. Login.gov, GSA, the State Department, Apple and Google have not seen it or agreed to any of it, and every server change named here is a draft with its flags off.
 
@@ -30,7 +30,7 @@ Server drafts, all in GSA-TTS/identity-idp, all draft and unmerged on 2026-12-30
 
 | Flag | Why it is off |
 | --- | --- |
-| `faceLiveness` | Amazon Rekognition, for testing only. On only with `LOGIN_FACE_LIVENESS=rekognition`, which the `america-production` profile refuses to build with |
+| `faceLiveness` | Amazon Rekognition, for testing only. On only with `LOGIN_FACE_LIVENESS=rekognition`, which the release scripts refuse to build with |
 | `accountManagement` | The later, form-by-form account client (`src/login/later/`); the cold door’s renderer draws the account pages instead |
 | `deviceKey` | A sign-in key that cannot leave the phone. Not designed on the server |
 | `wallet`, `credentials`, `records`, `sharing`, `family`, `benefitReview`, `incomeProof`, `notifications`, `readers`, `lifeEvents` | The concept’s wallet, records, requests and readers. No server, agency or issuer backs any of them |
@@ -40,7 +40,7 @@ Server drafts, all in GSA-TTS/identity-idp, all draft and unmerged on 2026-12-30
 
 ## Build settings that keep it honest
 
-The `america-production` profile (`expo/eas.json`) uses the `production` EAS environment, so the values below live in EAS, not in this repository. `app.config.ts` stops the build when that profile runs without them, with the personal placeholder identifier, or with a local, trial or liveness-test switch.
+The release scripts read the values below from the environment of whoever builds, never from this repository. With `LOGIN_RELEASE=1` (which the scripts set), `app.config.ts` stops the build (`src/release.ts`, tested in `src/release.test.ts`) when they are missing, when the server is not `https`, with the personal placeholder identifier, with a `LOGIN_BUILD` that is not a positive whole number, or with a local, trial or liveness-test switch. The scripts also refuse each of those before prebuild.
 
 | Variable | Required | What it is |
 | --- | --- | --- |
@@ -50,4 +50,4 @@ The `america-production` profile (`expo/eas.json`) uses the `production` EAS env
 | `EXPO_PUBLIC_LOGIN_MERCHANT_ID` | Only once Apple grants Verify with Wallet | Without it the iPhone wallet button never shows |
 | `LOGIN_PINNED_CA_SPKI` | Recommended | Pins the server’s certificate authorities |
 | `LOGIN_PUSH`, `EXPO_PUBLIC_LOGIN_PUSH`, `LOGIN_GOOGLE_SERVICES` | Only once the alert sender exists | See [alerts-owner-checklist.md](alerts-owner-checklist.md) |
-| `LOGIN_VERSION`, `LOGIN_BUILD` | Set in the profile (`1.0.0`, `1`) | Raise `LOGIN_BUILD` for every upload |
+| `LOGIN_VERSION`, `LOGIN_BUILD` | Default to `1.0.0` and `1` in the scripts | Raise `LOGIN_BUILD` for every upload |

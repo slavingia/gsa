@@ -1,10 +1,10 @@
 # From this build to the stores
 
-The `america-production` profile builds America, the production profile, for store distribution. This page lists what has to happen between that build and America being live, in order and by owner. [launch-flags.md](launch-flags.md) says what each flag needs. It is a design proposal: nobody at Login.gov, GSA, Apple or Google has seen it or agreed to any of it, and nothing here has been requested, created or submitted.
+`expo/scripts/release-ios.sh` and `expo/scripts/release-android.sh` build America, the production profile, for store distribution and upload it straight to App Store Connect and Google Play, with no build service in between ([build.md](build.md#building-for-the-stores)). This page lists what has to happen between that build and America being live, in order and by owner. [launch-flags.md](launch-flags.md) says what each flag needs. It is a design proposal: nobody at Login.gov, GSA, Apple or Google has seen it or agreed to any of it, and nothing here has been requested, created or submitted.
 
 ## Where it stands (2026-12-30)
 
-- Built: a Release build for the iPhone simulator from this branch, unsigned, run against this repo’s mock (`idp-mock/`). No signed build, no device archive signed for distribution, no Android build, no EAS build.
+- Built: a Release build for the iPhone simulator from this branch, unsigned, run against this repo’s mock (`idp-mock/`). No signed build, no device archive signed for distribution, no Android build. The release scripts have had an unsigned dry run and nothing more: no signing, no upload, no login.
 - Real hardware: in the concept build, one real U.S. passport chip read on an iPhone 16 Pro on 2026-12-15. That passport offered no copy check, so today’s server draft would refuse it unless `passport_chip_without_copy_check_accepted` is on. The production screens have never run on a phone.
 - Server: four drafts in GSA-TTS/identity-idp, all unmerged, all flags off by default.
 
@@ -23,19 +23,19 @@ The `america-production` profile builds America, the production profile, for sto
 6. Wallet IDs: `digital_id_enabled`, `digital_id_in_app_enabled`, the Apple values (`digital_id_apple_merchant_id`, `digital_id_apple_team_id`, `digital_id_apple_private_key`), the Google values (`digital_id_google_rp_metadata` / `gw_rp_metadata_bytes`, `digital_id_iso_mdoc_certificate` and key), and the trusted issuer roots in `digital_id_trusted_issuers`: Apple’s (`apki202505`), Google’s (`Google_IACA_Root_US`), and each state’s IACA root, each fetched from its publisher and checked. Policy: `digital_id_satisfies_facial_match`.
 7. Serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` from the domain in `LOGIN_LINK_DOMAIN`.
 8. Give the store reviewers a staging server and a review account.
-9. Set the EAS `production` environment for the project: `EXPO_PUBLIC_LOGIN_SERVER`, `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID`, `LOGIN_ANDROID_PACKAGE`, `LOGIN_PINNED_CA_SPKI`, and `EXPO_PUBLIC_LOGIN_MERCHANT_ID` once Apple grants it. The build refuses to run without the first four.
+9. Decide the build settings the release scripts read from the environment: `EXPO_PUBLIC_LOGIN_SERVER`, `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID`, `LOGIN_ANDROID_PACKAGE`, `LOGIN_PINNED_CA_SPKI`, and `EXPO_PUBLIC_LOGIN_MERCHANT_ID` once Apple grants it. The scripts refuse to run without the first four.
 
 ## 2. GSA’s Apple Account Holder
 
 1. Register the App ID under GSA’s team with NFC Tag Reading, App Attest and Associated Domains (`applinks:` and `webcredentials:` for the Login.gov domain). Push Notifications only when the alert sender exists.
 2. Request the Verify with Wallet entitlement (`com.apple.developer.in-app-identity-presentment`) and create a merchant identifier. Draft request: [registration/apple.md](registration/apple.md).
 3. Get the reader certificate through Apple Business Connect, for the website’s own request to Apple Wallet.
-4. Create the App Store Connect record with the name “America” (whether it is free can only be learned there) and the distribution certificate and profile, or let EAS manage them under GSA’s account.
+4. Create the App Store Connect record with the name “America” (whether it is free can only be learned there) and an App Store Connect API key (key ID, issuer ID and the `.p8` file) for `release-ios.sh` to sign and upload with. Xcode makes the distribution certificate and profile from that key under GSA’s team (`-allowProvisioningUpdates`); the key stays in GSA’s keychain or secret store, never this repository.
 5. Answer the export compliance questions. The app ships its own standard encryption (passport secure messaging), so `ITSAppUsesNonExemptEncryption` is `true`: see [build.md](build.md#export-compliance). Counsel decides the classification.
 
 ## 3. GSA’s Google Play owner
 
-1. Create the Play Console record and the package name; enrol in Play App Signing and give Login.gov the signing digest for `assetlinks.json` and `native_app_android_apps`.
+1. Create the Play Console record and the package name; enrol in Play App Signing, create an upload key and a service account with access to the Play Developer API (for `release-android.sh`), and give Login.gov the signing digest for `assetlinks.json` and `native_app_android_apps`.
 2. Google Wallet verifier onboarding: register as a relying party, get `gw_rp_metadata_bytes` and the reader certificate. Draft: [registration/google.md](registration/google.md).
 3. Build Android for the first time: `react-native-nfc-manager` and the `login-device` module have never been compiled for Android here ([android.md](android.md)). The camera view is iOS only, so Android types the passport lines.
 
@@ -50,7 +50,7 @@ The `america-production` profile builds America, the production profile, for sto
 
 ## 5. Release
 
-1. `npx eas-cli@latest build --profile america-production --platform ios` (and `android`), from GSA’s Expo account. Never run from this repo against a personal account.
+1. On a Mac with GSA’s App Store Connect API key, `expo/scripts/release-ios.sh`; with GSA’s upload key and Play service account, `expo/scripts/release-android.sh`. Each builds, signs and uploads (to TestFlight, and to Play’s internal track as a draft) straight from this repository. Never run with a personal account or a personal key. `--dry-run` builds without signing or uploading.
 2. TestFlight and Play internal testing against staging: read real passports of several issue years, try the camera, the face step, a passkey, and a wallet ID once Apple and Google answer.
 3. Submit for review. Raise `LOGIN_BUILD` for each upload.
 

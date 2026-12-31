@@ -2,6 +2,7 @@ import 'tsx/cjs';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 import { profileOf } from './src/flags';
+import { checkRelease } from './src/release';
 import { PROFILES } from './src/profiles';
 
 type Plugin = NonNullable<ExpoConfig['plugins']>[number];
@@ -38,16 +39,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   if ((process.env.LOGIN_PUSH === '1') !== (process.env.EXPO_PUBLIC_LOGIN_PUSH === '1')) throw new Error('Set LOGIN_PUSH and EXPO_PUBLIC_LOGIN_PUSH together.');
   if ((process.env.LOGIN_FACE_LIVENESS ?? '') !== (process.env.EXPO_PUBLIC_LOGIN_FACE_LIVENESS ?? '')) throw new Error('Set LOGIN_FACE_LIVENESS and EXPO_PUBLIC_LOGIN_FACE_LIVENESS together.');
   const base = config as ExpoConfig;
-  if (profile === 'concept') return base;
+  if (profile === 'concept') {
+    checkRelease(process.env, PLACEHOLDER_ID);
+    return base;
+  }
 
   const { name, routes } = PROFILES.production;
-  // A store build names its own identifiers and server, from EAS environment variables: never the personal placeholder.
-  if (process.env.EAS_BUILD_PROFILE === 'america-production') {
-    const missing = ['EXPO_PUBLIC_LOGIN_SERVER', 'LOGIN_LINK_DOMAIN', 'LOGIN_BUNDLE_ID', 'LOGIN_ANDROID_PACKAGE'].filter((key) => !process.env[key]);
-    if (missing.length) throw new Error(`The america-production build needs ${missing.join(', ')} in its EAS environment.`);
-    if ([process.env.LOGIN_BUNDLE_ID, process.env.LOGIN_ANDROID_PACKAGE].includes(PLACEHOLDER_ID)) throw new Error('The america-production build cannot use the placeholder identifier.');
-    if (['LOGIN_ALLOW_LOCAL', 'EXPO_PUBLIC_LOGIN_ALLOW_LOCAL', 'LOGIN_TRIAL', 'EXPO_PUBLIC_LOGIN_TRIAL', 'LOGIN_FACE_LIVENESS', 'EXPO_PUBLIC_LOGIN_FACE_LIVENESS'].some((key) => process.env[key])) throw new Error('The america-production build cannot be a local, trial or liveness-test build.');
-  }
+  // A store build (scripts/release-ios.sh, release-android.sh) names its own identifiers and server: never the personal placeholder.
+  checkRelease(process.env, PLACEHOLDER_ID);
   const pushed = process.env.LOGIN_PUSH === '1';
   const keep = new Set(['expo-font', 'expo-splash-screen', 'react-native-nfc-manager']);
   const linked = process.env.LOGIN_LINK_DOMAIN;
