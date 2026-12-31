@@ -47,3 +47,6 @@ export function verified(params: Record<string, string>) {
   } catch {}
   set(ok ? { asking: null, checked: { name: params.name, by: 'state' } } : { asking: null, failed: true });
 }
+
+/** Starts the question over, for a page that must not lean on an earlier answer. */
+export const forget = () => set({ asking: null, checked: null, failed: false });

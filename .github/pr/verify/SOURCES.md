@@ -287,6 +287,7 @@ Read December 29, 2026.
 - That a county would accept such a code, or take both kinds of relief from one. The income shown is one return’s adjusted gross income, not the household income Utah counts.
 - That the VA or the IRS would answer America, or sign facts this way. The rating and the income are the sample person’s.
 - Whether the state has revoked an identity is not checked.
+- The outage drill on the claim page: the backup form, its receipt, the sign-in when the system returns and the question about a bank account (a sample, “•••• 0148”). Utah has no such form that we found, and no source says its system was attacked. Its questions are three of the things [Utah’s FAQ](https://jobs.utah.gov/ui/FAQ.html) says a claim needs. The FAQ says claims must be filed online and does not say what to do when the site is down (read December 31, 2026). [Utah’s rule on new claims](https://www.law.cornell.edu/regulations/utah/Utah-Admin-Code-R994-403-101a) has the effective date. The other sources are in [the design](../../../docs/continuity/README.md).
 - Nobody at Utah, the VA, the IRS or GSA has reviewed or agreed to any of this.
 
 ## A Medicaid application with a passport

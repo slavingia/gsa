@@ -57,6 +57,9 @@ node server.mjs
 | `GATEWAY_PLAIN_HEADERS` | `1` also sends `Login-Gateway-User`, `Login-Gateway-Email` and `Login-Gateway-Verified`, for a site that cannot check a signature. |
 | `GATEWAY_ORIGIN_TOKEN` | A value sent to the site on every request as `Login-Gateway-Origin-Token`, so the site can refuse anything that did not come through the gateway. |
 | `GATEWAY_PRESERVE_HOST` | `1` sends the public hostname to the site instead of the site's own. |
+| `GATEWAY_STANDBY` | `1` sends everyone to the backup server in place of the site. A person turns it on. It never turns itself on. |
+| `GATEWAY_STANDBY_ORIGIN`, `GATEWAY_STANDBY_RULES`, `GATEWAY_STANDBY_ORIGIN_TOKEN` | The backup server, its own path rules and its own token. It is never sent the site's token, and the header it gets is not accepted by the site. |
+| `GATEWAY_SESSIONS_AFTER` | A time. A sign-in from before it no longer counts, so everyone signs in again when a site reopens. |
 | `HOST`, `PORT` | Where `server.mjs` listens. `127.0.0.1:8800`. |
 
 Any of the three secrets can be given as a file with `_FILE` on the end of its name.

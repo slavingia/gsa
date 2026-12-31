@@ -9,7 +9,9 @@ import { Page } from '../../src/components/portal/daylight';
 import { chevron, Icon, Txt } from '../../src/components/ui';
 import { useShort } from '../../src/frame';
 import { usePersona } from '../../src/store';
+import { goDown } from '../backup';
 import { useClaim, verifyWithAmerica } from '../store';
+import { Harness } from './backup';
 import { Card, Gets, green, Header, ink, line, sans } from './dws';
 
 /** Something still to do for the claim that this concept does not draw, so it is a line and not a button. */
@@ -85,6 +87,7 @@ export function Claim() {
             {chevron}
           </Tap>
         ) : <Txt style={[sans(15, 21), { textAlign: 'center' }]}>No smartphone, or no ID on it? Call Workforce Services or visit an employment center.</Txt>}
+        <Harness label="run an outage drill" onPress={goDown} />
       </View>
     </Page>
   );

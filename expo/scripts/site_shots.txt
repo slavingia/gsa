@@ -118,6 +118,9 @@ start=home; tab:Wallet; U.S. Passport, Department; w1200; Whole page; w900; >pas
 # An unemployment claim answered with a Utah identity, then property tax relief
 start=claim; >claim-start; Verify with America; w4200; >claim-done; See what else; w4200; Property tax relief; w2200; >claim-relief; Open the VA app; w2500; Send with Face ID; w4500; Open the IRS app; w2500; Send with Face ID; w4500; Get your code; w2500; Show code with Face ID; w4500; See what the county sees; w3500; >claim-county
 
+# The same claim on a day the state's main system is down, and the day it comes back
+start=claim; Browser harness: run an outage; w1200; >backup-start; Verify with America; w4500; Snowbasin Resort; Last week; Laid off; File my claim; w1200; >backup-receipt; Browser harness: My Unemployment is back; w1200; >backup-gate; Verify with America; w4500; >backup-account
+
 # A Medicaid application with a passport and no Social Security number
 start=medicaid; >medicaid-start; Verify with America; w3000; Scan your passport; w7000; >medicaid-chip; Continue; w2500; >medicaid-share; Share with Face ID; w3500; >medicaid-next
 start=medicaid; At an office now?; w4500; >medicaid-office-agree; Agree; w900; Browser harness: see; w5000; >medicaid-office-read; See the photo; w900; It’s the same person; w500; >medicaid-office-compare; Confirm with Face ID; w3200; Browser harness: go back; w2000; Share with Face ID; w3500; >medicaid-office-next

@@ -98,6 +98,7 @@ With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/wa
 - `docs/production/` and `expo/src/login/` are Login as it might ship, built from the same code: a plain app that signs in against a real identity-idp server, keeps a sign-in key on the phone and reads a passport chip. Everything else is flagged off in it. `attest/` checks the app attestation it sends. Start at [`docs/production/README.md`](docs/production/README.md). It has not run on a phone.
 - `docs/idp-api/`, `idp-mock/` and `examples/agency-ui/` are a sketch of the app as the identity provider's own front end: a design, an API contract, a mock of it, and a stand-in for a national park's permit pages around it.
 - `docs/computer-sign-in/` is the design for approving a sign-in on a computer from the phone. `expo/phone/computer.js` and `service.js` play the computer and Login.gov’s side of it in the prototype.
+- `examples/backup-claim/` is a small form that keeps taking unemployment claims while a state's main system is down, behind that same gateway, with [its design](docs/continuity/README.md). `node examples/backup-claim/demo.mjs` runs an outage drill on one computer.
 - `gateway/` puts Login.gov sign-in in front of a website without changing the website, with [its design](docs/gateway/README.md) and [an invented city's site](examples/town-site/) behind it. `node gateway/demo.mjs` runs all of it on one computer.
 
 ## Running the prototype
