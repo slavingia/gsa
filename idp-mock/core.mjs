@@ -889,7 +889,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       const { account } = loadSession(bearer);
       account.verified = true;
       account.profile = { given_name: String(claims.given_name), family_name: String(claims.family_name), birthdate: String(claims.birthdate), address: claims.address ?? null };
-      account.history.unshift({ event: evidence === 'digital_id' ? 'Identity verified with a digital ID' : 'Identity verified with a passport chip', at: now() });
+      account.history.unshift({ event: evidence === 'digital_id' ? 'Identity verified with a digital ID' : evidence === 'verifier_agent' ? 'Identity verified in person' : 'Identity verified with a passport chip', at: now() });
       emit('identity_verified', { evidence });
       return presentAccount(account);
     },
@@ -907,6 +907,11 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
         account.history.unshift({ event: evidence === 'digital_id' ? 'Account created with a digital ID' : 'Account created with a passport', at: now() });
       }
       return { token: openSession(account, evidence === 'digital_id' ? 'Signed in with a digital ID' : 'Signed in with a passport'), created };
+    },
+
+    /** The passkeys on the signed-in account, for a check that must be this account's own passkey. */
+    passkeysOf(bearer) {
+      return loadSession(bearer).account.passkeys.map((k) => ({ id: k.id, publicKey: k.publicKey ?? null, acted: !!k.acted }));
     },
 
     /** A passkey made in the app after a cold digital ID: there is no browser to confirm it, so it is added here. */

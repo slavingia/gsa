@@ -33,6 +33,7 @@ Server drafts, all in GSA-TTS/identity-idp, all draft and unmerged on 2026-12-30
 | Flag | Why it is off |
 | --- | --- |
 | `selfie` | No face step on the hand-off from the website in the first production build: the website finishes. If the server asks for a face there anyway (#14141 `passport_chip_portrait_requested`), the app skips the step, and the read is never marked a facial match. Opened cold, `passportSelfie` (on) takes the face for a passport chip |
+| `verifierAgent` | In-person verification by an agency's authorized employees ([verifier-agents.md](verifier-agents.md)). Waits for the pilot and its server routes (identity-idp `verifier_agents_enabled`). `EXPO_PUBLIC_LOGIN_VERIFIER_AGENT=1` turns it on in a developer's build for the browser harness; `src/release.ts` refuses a store build with it. Its two routes (`agent`, `in-person`) are in `PRODUCTION_PENDING` and guarded in the layout |
 | `faceLiveness` | Amazon Rekognition, for testing only. On only with `LOGIN_FACE_LIVENESS=rekognition`, which the release scripts refuse to build with |
 | `emailSignIn`, `emailSignUp` | Email and password sign-in and email sign-up (the concept's **Sign in** and **Create an account**). The store build's way in is a passkey or a digital ID (Sahil, 2026-12-31). The email-confirmation link is ignored with `emailSignUp` off |
 | `accountManagement` | The later, form-by-form account client (`src/login/later/`); the cold door’s renderer draws the account pages instead |

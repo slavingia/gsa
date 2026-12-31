@@ -53,6 +53,10 @@ test('a release is never a local, trial or liveness-test build', () => {
   }
 });
 
+test('a release cannot turn on verifier agents before the pilot is agreed', () => {
+  assert.throws(run({ ...GOOD, EXPO_PUBLIC_LOGIN_VERIFIER_AGENT: '1' }), /verifier agents/);
+});
+
 test('the build number is a positive whole number', () => {
   for (const build of ['0', '-1', '1.5', 'abc', '', '01', '1 ']) assert.throws(run({ ...GOOD, LOGIN_BUILD: build }), /LOGIN_BUILD/, JSON.stringify(build));
 });
