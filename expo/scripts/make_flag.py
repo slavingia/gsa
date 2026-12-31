@@ -104,7 +104,7 @@ def banner(width: int, edge: bool = False) -> Image.Image:
 
 
 def mark(size: int = 100, dark: bool = True) -> Image.Image:
-    """The production app's mark, “Login with America”, as a lockup: “Login with” in the serif, small and centred,
+    """The production app's mark, “Login with America”, as a lockup: “Login with” in Helvetica Neue, small and centred,
     over America's mark as `AmericaMark` lays it out (the flag 1.45 of `size` wide, 0.4 of `size` of room, then
     “America” in the serif at 1.16 of `size`, its letters centred on the flag). `dark` is for a dark ground: the
     words are white and the flag has no edge. On a light ground the words are the page's ink (`PAPER.title` in
@@ -113,7 +113,10 @@ def mark(size: int = 100, dark: bool = True) -> Image.Image:
     from PIL import ImageFont
 
     font = ImageFont.truetype(str(EXPO / "assets/fonts/NewsreaderDisplay.ttf"), round(size * 1.16 * OVER))
-    small = ImageFont.truetype(str(EXPO / "assets/fonts/NewsreaderDisplay.ttf"), round(size * 0.62 * OVER))
+    # “Login with” is in Helvetica Neue Medium (Sahil, 2026-12-30, on PR #114: “the login with font can be helvetica neue
+    # or something like that to distinguish from logo”), a sans, so it reads as a label and the serif “America” as the
+    # name. The font is macOS's own and is only rasterised into the picture here, never shipped.
+    small = ImageFont.truetype("/System/Library/Fonts/HelveticaNeue.ttc", round(size * 0.58 * OVER), index=10)
     flag_image = banner(round(size * 1.45), edge=not dark)
     left, top, right, bottom = font.getbbox("America")
     gap = round(size * 0.4 * OVER)
