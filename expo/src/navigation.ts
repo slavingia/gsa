@@ -3,9 +3,9 @@ import { router, type Href } from 'expo-router';
 import { finishVerification, handBack, type Proof, sharesWithMedicaid } from './store';
 
 /** Verified, and straight back to the app that asked. With no app waiting, the person stays in America. */
-export function returnToApp(proof: Proof) {
+export function returnToApp(proof: Proof, inPerson = false) {
   router.dismissAll();
-  finishVerification(proof);
+  finishVerification(proof, inPerson);
   onward();
 }
 

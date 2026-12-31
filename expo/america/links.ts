@@ -42,6 +42,8 @@ export function openLink(link: AppLink, from: From) {
     top();
     askedToSignIn('medicaid', params.state);
     if (sharesWithMedicaid()) router.push('/medicaid-share');
+    // They are at an office, where an employee can check the passport and look at them in place of a selfie.
+    else if (params.way === 'in-person') router.push('/in-person');
   } else if (path === 'help' && from === 'utah') {
     if (!isSignedIn()) return;
     top();

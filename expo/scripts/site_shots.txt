@@ -120,3 +120,4 @@ start=claim; >claim-start; Verify with America; w4200; >claim-done; See what els
 
 # A Medicaid application with a passport and no Social Security number
 start=medicaid; >medicaid-start; Verify with America; w3000; Scan your passport; w7000; >medicaid-chip; Continue; w2500; >medicaid-share; Share with Face ID; w3500; >medicaid-next
+start=medicaid; At an office now?; w4500; >medicaid-office-agree; Agree; w900; Browser harness: see; w5000; >medicaid-office-read; See the photo; w900; It’s the same person; w500; >medicaid-office-compare; Confirm with Face ID; w3200; Browser harness: go back; w2000; Share with Face ID; w3500; >medicaid-office-next

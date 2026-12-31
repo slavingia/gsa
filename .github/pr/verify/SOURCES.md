@@ -302,7 +302,9 @@ Read December 29, 2026.
 
 - That Utah would take an identity this way, and the application page itself. The Workforce Services mark is the one listed below.
 - Ana, the passport and the I-94 number are samples. Her other sample records are in New York and New Jersey, and this start does not explain a move.
-- The USCIS check on the Utah page is acted and never finishes. No status is shown or stored.
+- The USCIS check on the Utah page is acted. It says only that USCIS answered, and no status is shown or stored.
+- The check at an office. Utah's page says a person [can apply at any Department of Workforce Services office](https://medicaid.utah.gov/apply) (read December 31, 2026). It says nothing of an employee reading a passport's chip there: that, the employee's phone and its code are invented. The code leads nowhere, the camera and the face check are acted, the chip is the sample chip and the photo is a drawing.
+- That an employee's look can stand in for a selfie. It follows the design in the in-person verification pull request, which cites NIST SP 800-63A-4, section 4.2.6.1. That section was not read again for this. That design also asks the person for a Social Security number, a phone number and an address. Ana has no Social Security number, so this story leaves that step out, and how the real service would handle it is an open question.
 - Nobody at Utah, USCIS, CMS or GSA has reviewed or agreed to any of this.
 
 ## A sign-in on a computer, approved on the phone
