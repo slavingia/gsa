@@ -98,7 +98,7 @@ export const EN = {
   ssn: {
     title: 'Your Social Security number',
     line: 'Login.gov checks it with the Social Security Administration, with the name and date of birth from your ID.',
-    why: 'This proves the ID is yours without a photo of your face. The number goes once, to Login.gov, and this app does not keep it.',
+    why: 'The number goes once, to Login.gov, and this app does not keep it.',
     label: 'Social Security number',
     hint: '9 digits',
     show: 'Show',
@@ -116,7 +116,7 @@ export const EN = {
   },
   face: {
     title: 'Now your face',
-    line: 'The website compares it with the passport photo.',
+    line: 'Login.gov compares it with the passport photo.',
     start: 'Start',
     skip: 'Finish without it',
     website: 'Finish on the website',
