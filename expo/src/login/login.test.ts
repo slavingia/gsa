@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, sign, type KeyObject } from 'node:crypto';
 import { createServer, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
@@ -13,7 +13,7 @@ import { activeChallenge, checkEvidence, evidenceFrom, type Evidence } from '../
 import { SAMPLE_ANCHOR } from '../chip/sample';
 import { nodeTransport } from '../../scripts/login-http';
 import { attested, type Attestor } from './attested';
-import { base64, unbase64, type Signer } from './credential';
+import { answerWebauthn, base64, unbase64, type Signer } from './credential';
 import { backupCodes, connect, decode, formWith, parsePage, platformAuthenticators, problem, totpSecret, type Page, type Transport } from './server';
 import { handoff, liveOf, referenceIn, refusal } from './handoff';
 import type { ServerError } from './wire';
@@ -681,21 +681,28 @@ test('opened cold, a wallet ID makes an account with no email, a Social Security
   assert.deepEqual(await app.ssn(uuid, '123'), { result: 'failed', error: 'That is not a Social Security number. Check it and try again.' });
   assert.equal((await app.ssn(uuid, '123-45-9999')).result, 'failed');
   const matched = await app.ssn(uuid, '123-45-6789');
-  assert.deepEqual(matched, { result: 'needs_phone', next: '/verify/phone' });
+  assert.deepEqual(matched, { result: 'needs_phone', next: '/webauthn_setup?platform=true' }, 'the passkey first: the phone page needs a second factor');
 
   let page = await pages.open(matched.next);
-  assert.equal(page.screen, 'idv_phone');
+  assert.equal(page.screen, 'webauthn_setup');
   assert.equal(page.email, null, 'the account has no email');
+  assert.ok(page.webauthn?.user?.name, 'the passkey is named for the person, with no email to name it by');
+  const registered = await answerWebauthn(softwareSigner(), page.webauthn!, base, async () => false, () => new Uint8Array(randomBytes(32)));
+  const over = Object.fromEntries(Object.entries(page.webauthn!.fields).filter(([key]) => key in registered).map(([key, name]) => [name, registered[key]]));
+  page = await pages.send(page.forms[page.webauthn!.form ?? 0], { values: {}, checks: {} }, undefined, over);
+  assert.equal(page.path, '/rules_of_use');
+  page = await pages.send(page.forms[0], { values: {}, checks: {} });
+  assert.equal(page.path, '/rules_of_use', 'the rules must be accepted');
+  assert.equal(page.alert, 'Please check this box to continue');
+  page = await pages.send(page.forms[0], { values: {}, checks: { 'rules_of_use_form[terms_accepted]=1': true } });
+  assert.equal(page.screen, 'idv_phone');
   page = await pages.send(page.forms[0], { values: { 'idv_phone_form[phone]': '(202) 555-0100', 'idv_phone_form[otp_delivery_preference]': 'sms' }, checks: {} });
   assert.equal(page.screen, 'idv_phone_confirmation');
   const code = (await inbox(base)).messages[0].code!;
   page = await pages.send(page.forms[0], { values: { code }, checks: {} });
-  assert.equal(page.screen, 'webauthn_setup', 'verified with no password and no personal key: a passkey is offered next');
-
-  const account = await pages.open('/account');
-  assert.equal(account.verified, true);
-  assert.match(account.body.map((b) => b.text).join(' '), /ANA LIMA/);
-  for (const forbidden of ['idv_enter_password', 'idv_personal_key', 'idv_document']) assert.notEqual(page.screen, forbidden);
+  assert.equal(page.screen, 'account', 'verified with no password and no personal key');
+  assert.equal(page.verified, true);
+  assert.match(page.body.map((b) => b.text).join(' '), /ANA LIMA/);
 
   // The passkey from the hand-off step: with no browser to confirm it, it is added to the account at once.
   const offer = await app.offer(uuid);
@@ -711,12 +718,12 @@ test('opened cold, a wallet ID makes an account with no email, a Social Security
   assert.deepEqual(await fresh.passkeySignIn(again, used), { signedIn: true, next: '/account' });
   assert.equal((await fresh.passkeySignIn(again, used)).signedIn, false, 'a challenge is used once');
 
-  // The same digital ID again finds the same account, already verified: no Social Security number asked.
+  // The same digital ID again makes another account: a name and a date of birth do not say whose account it is.
   const second = handoff(base, nodeTransport());
   const id = (await second.start({ consent: true }))!;
   await second.begin(id);
   const nonce = (await second.wallet(id))!.nonce;
-  assert.deepEqual(await second.present(id, nonce, { format: 'harness', response: `google:${nonce}` }), { verified: true, next: null, account: 'existing' });
+  assert.deepEqual(await second.present(id, nonce, { format: 'harness', response: `google:${nonce}` }), { verified: true, next: 'ssn', account: 'new' });
 });
 
 test('opened cold, a passport chip needs a face matched with the chip photo before the Social Security number; a wallet ID never does', async () => {
@@ -740,7 +747,7 @@ test('opened cold, a passport chip needs a face matched with the chip photo befo
   assert.equal(stale.verified === false && stale.code, 'nonce');
   const again = (await app.evidenceFace(uuid))!;
   assert.deepEqual(await app.evidenceSelfie(uuid, { nonce: again.nonce, image: btoa('acted-face:match'), liveness: { provider: 'head-turn-v1', transcript: {} } }), { verified: true, next: 'ssn' });
-  assert.deepEqual(await app.ssn(uuid, '123-45-6789'), { result: 'needs_phone', next: '/verify/phone' });
+  assert.deepEqual(await app.ssn(uuid, '123-45-6789'), { result: 'needs_phone', next: '/webauthn_setup?platform=true' });
 
   const wallet = handoff(base, nodeTransport());
   const id = (await wallet.start({ consent: true }))!;
