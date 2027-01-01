@@ -93,7 +93,10 @@ function olderThan(version, minimum) {
   return false;
 }
 
-export function createRails({ idp, attestation, cold = true, ial2 = true, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, faceCheck = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, push = createPush(), verifierAgents = true, issuer = 'http://127.0.0.1:4180', now = () => Date.now() }) {
+/** The public keys. The rest of the mock answers for them too, and only the app in a browser asks with its own headers. */
+const CERTS = '/api/openid_connect/certs';
+
+export function createRails({ idp, attestation, cold = true, ial2 = true, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, faceCheck = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, push = createPush(), verifierAgents = true, forms = null, issuer = 'http://127.0.0.1:4180', now = () => Date.now() }) {
   let acting = null;
   const verifier = verifierAgents ? createVerifier({ idp, issuer, ...(typeof verifierAgents === 'object' ? verifierAgents : {}), now, mockDocument: fixtures, harness: fixtures, relyingParty, origins }) : null;
   idp.onHistory((account, entry) => {
@@ -565,7 +568,8 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
       path === '/' ||
       /^\/(login\/two_factor|sign_up|account|add\/email|return_to_sp\/cancel$|rules_of_use|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
       /^\/api\/(internal|verify\/passport_chip|verify\/digital_id|app\/)/.test(path) ||
-      (!!verifier && verifier.owns(path));
+      (!!verifier && verifier.owns(path)) ||
+      (!!forms && (forms.owns(path) || (path === CERTS && allowed.has(request.headers.origin))));
     if (!known && !(fixtures && (path === '/mock/session' || path === '/mock/agency' || path === '/mock/push'))) return false;
 
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -658,6 +662,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     if (method !== 'GET' && !/^\/api\/(verify\/(passport_chip|digital_id)|app\/)/.test(path) && path !== '/verify/digital_evidence/selfie') {
       const sent = params.get('authenticity_token') ?? request.headers['x-csrf-token'] ?? '';
       if (!safeEqual(String(sent), session.csrf)) {
+        if (forms?.owns(path)) return sendJson(422, { error: 'csrf' });
         if (path.startsWith('/api/')) return sendJson(403, { error: 'Invalid authenticity token' });
         return redirect('/');
       }
@@ -703,6 +708,13 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
         // The evidence is signed over its own nonce, as the passport chip's is.
         const attestedHere = { configured: attestation.configured, check: (challenge) => attestation.verify(request.headers[HEADER], { method: request.method, path: url.pathname, body: raw }, { challenge }).result === 'verified' };
         const out = verifier.handle({ method, path, bearer: session.bearer, body, query: url.searchParams, attested: attestedHere, device: request.headers['x-login-managed-device'] ?? null });
+        return sendJson(out.status, out.json);
+      }
+      if (forms && path === CERTS) return sendJson(200, { keys: [...idp.jwks().keys, forms.jwk()] });
+      if (forms?.owns(path)) {
+        // As on the server: every answer for someone signed in carries the token, and a published form's doesn't.
+        if (session.bearer && !/^\/api\/forms\/[^/]+$/.test(path)) headers['X-CSRF-Token'] = session.csrf;
+        const out = await forms.handle({ method, path, bearer: session.bearer, body });
         return sendJson(out.status, out.json);
       }
       if (path.startsWith('/api/')) {

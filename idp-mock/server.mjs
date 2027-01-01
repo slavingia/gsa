@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createAttestation } from '../attest/header.mjs';
 import { ApiError, createIdp } from './core.mjs';
+import { createForms } from './forms.mjs';
 import { createRails } from './rails.mjs';
 import { configure, createFaceCheck, stubFaceCheck } from './rekognition.mjs';
 import { ROSTER } from './verifier.mjs';
@@ -19,7 +20,8 @@ export function createApp(options = {}) {
   const agencyOrigins = options.agencyOrigins ?? ['http://127.0.0.1:4190', 'http://localhost:4190'];
   const idp = options.idp ?? createIdp(options);
   const attestation = options.attestation ?? createAttestation(options.attest ?? {});
-  const rails = createRails({ idp, attestation, cold: options.cold ?? true, ial2: options.ial2 ?? true, recaptcha: options.recaptcha ?? false, origins: [...idp.allowedOrigins], app: options.app, portrait: options.portrait, fixtures: options.fixtures ?? false, selfie: options.selfie, selfieOutcome: options.selfieOutcome, selfieVendor: options.selfieVendor, faceCheck: options.faceCheck, livenessJudged: options.livenessJudged, passkey: options.passkey, digitalId: options.digitalId, appGate: options.appGate, withoutCopyCheck: options.withoutCopyCheck, refuseChip: options.refuseChip, verifierAgents: options.verifierAgents ?? true, issuer: idp.issuer });
+  const forms = options.forms === false ? null : options.forms?.handle ? options.forms : createForms({ idp, issuer: idp.issuer, ...options.forms });
+  const rails = createRails({ forms, idp, attestation, cold: options.cold ?? true, ial2: options.ial2 ?? true, recaptcha: options.recaptcha ?? false, origins: [...idp.allowedOrigins], app: options.app, portrait: options.portrait, fixtures: options.fixtures ?? false, selfie: options.selfie, selfieOutcome: options.selfieOutcome, selfieVendor: options.selfieVendor, faceCheck: options.faceCheck, livenessJudged: options.livenessJudged, passkey: options.passkey, digitalId: options.digitalId, appGate: options.appGate, withoutCopyCheck: options.withoutCopyCheck, refuseChip: options.refuseChip, verifierAgents: options.verifierAgents ?? true, issuer: idp.issuer });
 
   async function body(request) {
     const chunks = [];
@@ -49,7 +51,7 @@ export function createApp(options = {}) {
 
     if (method === 'GET' && pathname === '/api/health') return { ok: true, mock: true };
     if (method === 'GET' && pathname === '/.well-known/openid-configuration') return idp.configuration();
-    if (method === 'GET' && pathname === '/api/openid_connect/certs') return idp.jwks();
+    if (method === 'GET' && pathname === '/api/openid_connect/certs') return { keys: [...idp.jwks().keys, ...(forms ? [forms.jwk()] : [])] };
     if (method === 'GET' && pathname === '/openid_connect/authorize') return idp.authorize(Object.fromEntries(url.searchParams));
     if (method === 'POST' && pathname === '/api/openid_connect/token') return idp.exchange(await body(request));
     if (method === 'GET' && pathname === '/api/openid_connect/userinfo') return idp.userinfo(bearer(request));
@@ -175,7 +177,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ...(process.env.MOCK_VERIFIER_TRAINED_ON ? { roster: ROSTER.map((entry) => ({ ...entry, trained_on: process.env.MOCK_VERIFIER_TRAINED_ON })) } : {}),
     ...(process.env.MOCK_VERIFIER_DEVICE_TOKEN ? { managedDevice: process.env.MOCK_VERIFIER_DEVICE_TOKEN } : {}),
   };
-  createServer(createApp({ verifierAgents, issuer, frontend, origins, sms: ['on', 'existing', 'off'].includes(process.env.MOCK_SMS) ? process.env.MOCK_SMS : 'on', attest, faceCheck, androidAttestation: attest.android, recaptcha: process.env.MOCK_RECAPTCHA === '1', app: process.env.LOGIN_APP_URL, digitalId: process.env.MOCK_DIGITAL_ID === '1', fixtures: process.env.MOCK_FIXTURES === '1', portrait: process.env.MOCK_CHIP_PORTRAIT === '1', selfie: process.env.MOCK_SELFIE === '1' || !!faceCheck, selfieOutcome: process.env.MOCK_SELFIE_OUTCOME || 'match', passkey: process.env.MOCK_PASSKEY === '1', cold: process.env.MOCK_COLD !== '0', ial2: process.env.MOCK_DIGITAL_IAL2 !== '0', appGate: { available: process.env.MOCK_APP_AVAILABLE !== '0', minimumVersion: process.env.MOCK_APP_MINIMUM || null, storeUrl: process.env.MOCK_APP_STORE_URL || null }, withoutCopyCheck: process.env.MOCK_WITHOUT_COPY_CHECK === '1', refuseChip: /^[a-z_]{3,40}$/.test(process.env.MOCK_CHIP_REFUSE ?? '') ? process.env.MOCK_CHIP_REFUSE : null })).listen(port, '127.0.0.1', () => {
+  // The sample agency leaves forms alone with MOCK_FORMS_DESK=0. MOCK_FORMS_REFUSE=password_needed, say, turns every start away.
+  const forms = { desk: process.env.MOCK_FORMS_DESK !== '0', refuse: /^[a-z_]{3,40}$/.test(process.env.MOCK_FORMS_REFUSE ?? '') ? process.env.MOCK_FORMS_REFUSE : null };
+  createServer(createApp({ verifierAgents, forms, issuer, frontend, origins, sms: ['on', 'existing', 'off'].includes(process.env.MOCK_SMS) ? process.env.MOCK_SMS : 'on', attest, faceCheck, androidAttestation: attest.android, recaptcha: process.env.MOCK_RECAPTCHA === '1', app: process.env.LOGIN_APP_URL, digitalId: process.env.MOCK_DIGITAL_ID === '1', fixtures: process.env.MOCK_FIXTURES === '1', portrait: process.env.MOCK_CHIP_PORTRAIT === '1', selfie: process.env.MOCK_SELFIE === '1' || !!faceCheck, selfieOutcome: process.env.MOCK_SELFIE_OUTCOME || 'match', passkey: process.env.MOCK_PASSKEY === '1', cold: process.env.MOCK_COLD !== '0', ial2: process.env.MOCK_DIGITAL_IAL2 !== '0', appGate: { available: process.env.MOCK_APP_AVAILABLE !== '0', minimumVersion: process.env.MOCK_APP_MINIMUM || null, storeUrl: process.env.MOCK_APP_STORE_URL || null }, withoutCopyCheck: process.env.MOCK_WITHOUT_COPY_CHECK === '1', refuseChip: /^[a-z_]{3,40}$/.test(process.env.MOCK_CHIP_REFUSE ?? '') ? process.env.MOCK_CHIP_REFUSE : null })).listen(port, '127.0.0.1', () => {
     console.log(`Mock identity provider API on ${issuer} (invented accounts, nothing real)`);
     console.log(`Login.gov front end expected at ${frontend}`);
     console.log(`Messages and codes: ${issuer}/mock/inbox`);

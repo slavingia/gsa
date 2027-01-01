@@ -59,6 +59,40 @@ The sealing is the envelope [the notification design](../notifications/README.md
 - **A person has to trust the app.** Whoever ships the app could ship one that does not seal. Published code and builds
   that others can check make that harder to hide. They do not make it impossible.
 
+## In the production app, for any agency
+
+The weekly claim is one form, with its questions written into the app. The production app has the general version behind
+`hostedForms`, which is off: any agency publishes a form in [the schema](schema.md), and the app draws it, seals the answers
+and carries the conversation afterwards. No agency has asked for this, and Login.gov has not agreed to carry it. The server
+side is a draft: [GSA-TTS/identity-idp#14312](https://github.com/GSA-TTS/identity-idp/pull/14312), with the calls in
+[login-gov-changes.md](../production/login-gov-changes.md#forms-an-agency-collects-hostedforms-off).
+
+1. A person opens an agency's link, or pastes it. They see what Login.gov would give the agency and agree to all of it, or
+   don't start.
+2. They answer. What Login.gov knows is filled in and can't be changed here. Their Social Security number is never shown or
+   typed: Login.gov seals it to the agency itself.
+3. After Face ID, the phone seals the answers to both of the agency's keys, and checks Login.gov's signed receipt against
+   what it sent.
+4. What the agency writes back opens on that phone alone, after Face ID, and only if the agency signed it with a key it had
+   at the start.
+
+It adds three things the weekly claim lacks: a spare key, a way to change keys, and Login.gov's signed statement of who sent
+the form, kept beside the envelope because it names the envelope's hash.
+
+The two share the sealing in `envelope.ts` and the form engine in `types.ts`, and not their screens: the prototype's claim
+also plays the state's desk.
+
+**What it costs the person.** The keys are in this phone's keychain and never in a backup. Lose the phone, and what was sent
+still reaches the agency, but nobody can open what the agency writes back.
+
+**What it can't do yet.** It says so before anyone starts a form that needs more than one signature, a document, a bank or
+taxpayer number, or ink, a notary or a visit. It is in English only, even when a form has other languages.
+
+**Where the schema doesn't fit.** Login.gov can supply four of its facts: the name, birth date, mailing address and Social
+Security number. `MailingAddress` says “You confirmed it by mail”, which is not always how Login.gov checked it. There is no
+fact for a verified email address or phone number. Who may send a form, how long answers are kept and the agency's keys are
+not in the schema, so they travel beside it. Files of up to 10 MB are allowed, more than the server would hold.
+
 ## Rules the tests hold
 
 [`form.test.ts`](../../expo/src/hosted/form.test.ts):

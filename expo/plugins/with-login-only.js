@@ -7,7 +7,9 @@ const { ANDROID_PINS, pinned, pinnedAndroid } = require('./pins');
 
 const OPTIONAL_FEATURES = ['android.hardware.nfc', 'android.hardware.camera', 'android.hardware.camera.front'];
 
-const LEFT_OUT = ['expo-audio', 'expo-camera', 'expo-sharing', 'react-native-ble-plx', 'id-verifier', 'wallet-demo'];
+// Only agencies' forms use the keychain module, and they are off in the store build (`hostedForms`).
+const FORMS = process.env.EXPO_PUBLIC_LOGIN_HOSTED_FORMS === '1';
+const LEFT_OUT = ['expo-audio', 'expo-camera', 'expo-sharing', 'react-native-ble-plx', 'id-verifier', 'wallet-demo', ...(FORMS ? [] : ['expo-secure-store'])];
 const UNUSED_KEYS = ['NSMicrophoneUsageDescription', 'CFBundleURLTypes'];
 
 module.exports = function withLoginOnly(config) {

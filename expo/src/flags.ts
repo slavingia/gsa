@@ -55,6 +55,9 @@ export const FLAGS = {
   // Off in both. A developer's production build turns it on with EXPO_PUBLIC_LOGIN_VERIFIER_AGENT=1 (the browser
   // harness and its pictures); a store build cannot until the pilot is agreed (src/release.ts).
   verifierAgent: { concept: false, production: process.env.EXPO_PUBLIC_LOGIN_VERIFIER_AGENT === '1' },
+  // The concept's is Utah's weekly claim. In production a developer's build turns it on with EXPO_PUBLIC_LOGIN_HOSTED_FORMS=1,
+  // and a store build cannot until the server side exists and is agreed (src/release.ts). Off, none of it is in the bundle.
+  hostedForms: { concept: true, production: process.env.EXPO_PUBLIC_LOGIN_HOSTED_FORMS === '1' },
 };
 
 export type Flag = keyof typeof FLAGS;
@@ -81,6 +84,8 @@ export const PRODUCTION_ROUTES: Record<string, Flag> = {
 export const PRODUCTION_PENDING: Record<string, Flag> = {
   agent: 'verifierAgent',
   'in-person': 'verifierAgent',
+  form: 'hostedForms',
+  forms: 'hostedForms',
 };
 
 export const PRODUCTION_MODULES = [
@@ -101,6 +106,7 @@ export const PRODUCTION_MODULES = [
   'src/login/credential.ts',
   'src/login/diagnostics.ts',
   'src/login/failures.ts',
+  'src/login/forms/',
   'src/login/riffle.ts',
   'src/login/book.tsx',
   'src/login/pages.ts',
@@ -135,6 +141,11 @@ export const PRODUCTION_MODULES = [
   'src/login/verifier/',
   'src/login/words.ts',
   'src/feel/',
+  'src/hosted/graph.ts',
+  'src/hosted/rules.ts',
+  'src/hosted/schema.ts',
+  'src/hosted/types.ts',
+  'src/notify/envelope.ts',
   'src/chip/',
   'src/components/ui.tsx',
   'src/components/motion.tsx',

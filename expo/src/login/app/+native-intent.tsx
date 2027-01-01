@@ -4,6 +4,9 @@ import { noticeIn } from '../push/contract';
 import { expect } from '../push/inbox';
 import { codeIn, holdCode } from '../verifier/client';
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const hosted = process.env.EXPO_PUBLIC_LOGIN_HOSTED_FORMS === '1' ? (require('../forms/held') as typeof import('../forms/held')) : null;
+
 export function redirectSystemPath({ path }: { path: string; initial: boolean }, alerts: boolean = on('accountAlerts'), emailSignUp: boolean = on('emailSignUp'), inPerson: boolean = on('verifierAgent'), addEmail: boolean = on('digitalIdSignIn')) {
   const uuid = /\/verify\/(?:passport_chip|digital_id)(?:[?#]|$)/.test(path) ? referenceIn(path) : null;
   if (uuid) return `/?${PARAM}=${uuid}`;
@@ -12,6 +15,12 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean },
   if (agentCode) {
     holdCode(agentCode);
     return '/in-person';
+  }
+  // A link an agency gave out to its form. Only the form's ID is carried in.
+  const form = hosted?.formIn(path);
+  if (form) {
+    hosted!.holdForm(form);
+    return '/form';
   }
   const notice = alerts ? noticeIn(path) : null;
   if (notice) {

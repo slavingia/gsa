@@ -87,6 +87,7 @@ test('a link from outside opens the first screen, and only a hand-off link carri
   assert.deepEqual(inbox().notice, { kind: 'sign_in', id: 'n1n2n3n4n5n6n7n8' });
   assert.equal(inbox().locked, true);
   assert.equal(redirectSystemPath({ path: 'https://idp.example/notice/sign_in/../../account', initial: false }, true), '/');
+  assert.equal(redirectSystemPath({ path: `https://idp.example/forms/${uuid}`, initial: true }), '/', 'a link to an agency’s form only opens the welcome while Forms is off');
   const config = readFileSync(join(ROOT, 'app.config.ts'), 'utf8');
   assert.match(config, /scheme: undefined/);
   for (const name of routeFiles()) {

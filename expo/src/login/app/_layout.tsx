@@ -59,6 +59,11 @@ export default function Layout() {
                   <Stack.Screen name="agent" />
                   <Stack.Screen name="in-person" />
                 </Stack.Protected>
+                {/* Agencies' own forms: off in the store build (PRODUCTION_PENDING), and then not in it at all. */}
+                <Stack.Protected guard={on('hostedForms')}>
+                  <Stack.Screen name="form" />
+                  <Stack.Screen name="forms" />
+                </Stack.Protected>
               </Stack>
               {on('accountAlerts') ? <Banner onOpen={openNotice} /> : null}
               <Cover />
