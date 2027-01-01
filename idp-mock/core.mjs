@@ -177,12 +177,11 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
 
   const heard = new Set();
 
-  function addAccount({ email = null, password = null, totpSecret = null, backupCodes = [], phone = null, verified = false, profile = null, connected = [], identityKey = null }) {
+  function addAccount({ email = null, password = null, totpSecret = null, backupCodes = [], phone = null, verified = false, profile = null, connected = [] }) {
     const id = token(9);
     const account = {
       id,
       key: (email ?? `digital:${id}`).toLowerCase(),
-      identityKey,
       email,
       password: password ? hashPassword(password) : null,
       totp: totpSecret ? { id: token(6), secret: totpSecret, lastStep: -1, name: 'Authentication app' } : null,
@@ -209,10 +208,6 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
     accounts.set(account.key, account);
     return account;
   }
-
-  // A digital ID names a person, not an email. The mock finds an account by name and date of birth, which is not safe
-  // enough for the real server: two people can share both. See the go-live issue on duplicate accounts.
-  const identityOf = (claims) => createHash('sha256').update(`${String(claims.given_name).trim().toUpperCase()}|${String(claims.family_name).trim().toUpperCase()}|${claims.birthdate}`).digest('base64url');
 
   function openSession(account, event) {
     const session = { token: token(32), account: account.id, authenticatedAt: now(), createdAt: now() };
@@ -898,15 +893,12 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
      * The app opened cold and a digital ID was checked: sign in the person it names, or make their account. The account
      * has no email and no password. Its way back in is a passkey, or the same digital ID again.
      */
+    // Always a new account, as in the server drafts: a name and a date of birth do not say whose account it is, and two
+    // people can share both. Someone who has an account already signs in with its passkey.
     digitalIdAccount(claims, evidence) {
-      const identityKey = identityOf(claims);
-      let account = [...accounts.values()].find((a) => a.identityKey === identityKey);
-      const created = !account;
-      if (!account) {
-        account = addAccount({ identityKey, profile: { given_name: String(claims.given_name), family_name: String(claims.family_name), birthdate: String(claims.birthdate), address: claims.address ?? null } });
-        account.history.unshift({ event: evidence === 'digital_id' ? 'Account created with a digital ID' : 'Account created with a passport', at: now() });
-      }
-      return { token: openSession(account, evidence === 'digital_id' ? 'Signed in with a digital ID' : 'Signed in with a passport'), created };
+      const account = addAccount({ profile: { given_name: String(claims.given_name), family_name: String(claims.family_name), birthdate: String(claims.birthdate), address: claims.address ?? null } });
+      account.history.unshift({ event: evidence === 'digital_id' ? 'Account created with a digital ID' : 'Account created with a passport', at: now() });
+      return { token: openSession(account, evidence === 'digital_id' ? 'Signed in with a digital ID' : 'Signed in with a passport') };
     },
 
     /** The passkeys on the signed-in account, for a check that must be this account's own passkey. */

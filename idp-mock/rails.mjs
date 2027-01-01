@@ -130,10 +130,14 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     if (next.kind === 'complete') {
       session.flow = null;
       if (next.session_token) session.bearer = next.session_token;
+      // In the digital path the passkey comes before the phone: the website's phone page needs a second factor.
+      if (session.idv?.digital) return afterPasskey(session);
       return next.next === 'account' ? '/account/two_factor_authentication' : '/account';
     }
     return STEP_PATHS[next.kind] ?? '/verify';
   }
+
+  const afterPasskey = (session) => (session.idv.agreed ? '/verify/phone' : '/rules_of_use');
 
   const start = (session, kind) => {
     const flow = idp.createFlow({ kind });
@@ -314,7 +318,8 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
   }
 
   // The digital path: a digital ID, a Social Security number matched, then a phone (or a letter to the address). There is
-  // no password to re-enter and no personal key, because the account has no password. Then a passkey, if it has none.
+  // no password to re-enter and no personal key, because the account has no password. The passkey and the rules of use came
+  // before the phone page, as in the server drafts.
   function digitalDone(session, idv, capture) {
     if (!capture?.ssnMatched || !capture.claims) return { to: '/verify/welcome' };
     session.idv = null;
@@ -325,8 +330,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
       return { to: '/verify/by_mail/letter_enqueued' };
     }
     idp.acceptChipEvidence(session.bearer, capture.claims, 'digital_id');
-    const keys = idp.account(session.bearer).authenticators.filter((a) => a.method === 'webauthn');
-    return { to: keys.length ? '/account' : '/webauthn_setup?platform=true' };
+    return { to: '/account' };
   }
 
   function idvSubmit(session, path, params) {
@@ -472,6 +476,11 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     };
   }
 
+  function rulesOfUse(session, alert) {
+    const agree = { ...input('rules_of_use_form[terms_accepted]', 'checkbox', '1'), label: 'I read and accept the Login.gov Rules of Use' };
+    return { path: '/rules_of_use', screen: 'other', alert: alert ?? null, errors: [], data: {}, extra: '', heading: 'Rules of Use', body: [{ type: 'text', text: 'Accept these before you go on.' }], links: [{ text: 'Rules of Use', href: 'https://www.login.gov/policy/rules-of-use/', external: true }], forms: [form(session, '/rules_of_use', [hidden('rules_of_use_form[terms_accepted]', '0'), agree])] };
+  }
+
   function documents(path) {
     const text = (value) => ({ type: 'text', text: value });
     const heading = (value) => ({ type: 'heading', text: value });
@@ -493,8 +502,8 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>${escape(page.heading)} | Mock identity provider</title><meta name="csrf-param" content="authenticity_token" /><meta name="csrf-token" content="${session.csrf}" /><style>${STYLE}</style></head><body><div class="mock">A mock identity provider with invented accounts. Not Login.gov.</div><main>${alert}<h1>${escape(page.heading)}</h1>${page.extra ?? ''}${body}</main></body></html>`;
   }
 
-  // A digital ID checked with no website behind it: sign in the person it names, or make their account (no email, no
-  // password), and this phone's session holds it. With `ial2` the server then asks for a Social Security number. A
+  // A digital ID checked with no website behind it: make the person's account (no email, no
+  // password, and always a new one), and this phone's session holds it. With `ial2` the server then asks for a Social Security number. A
   // passport chip read shows only that the passport is genuine, so it asks for a face compared with the chip's photo
   // first (NIST SP 800-63A-4, the biometric pathway). A wallet ID's own unlock is the digital evidence pathway: no face.
   function coldResult(capture, evidence) {
@@ -505,7 +514,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     capture.evidence = evidence;
     const verified = idp.account(made.token).identity_verified;
     const next = evidence === 'passport_chip' && !capture.faceMatched ? 'selfie' : 'ssn';
-    return { verified: true, account: made.created ? 'new' : 'existing', ...(ial2 && !verified ? { next } : {}) };
+    return { verified: true, account: 'new', ...(ial2 && !verified ? { next } : {}) };
   }
 
   const safeEqual = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -546,7 +555,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     const path = url.pathname.replace(/(.)\/$/, '$1');
     const known =
       path === '/' ||
-      /^\/(login\/two_factor|sign_up|account|add\/email|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
+      /^\/(login\/two_factor|sign_up|account|add\/email|rules_of_use|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
       /^\/api\/(internal|verify\/passport_chip|verify\/digital_id|app\/)/.test(path) ||
       (!!verifier && verifier.owns(path));
     if (!known && !(fixtures && (path === '/mock/session' || path === '/mock/agency' || path === '/mock/push'))) return false;
@@ -771,7 +780,8 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
             session.email = idp.account(capture.bearer).handle;
             session.idv = { capture: uuid, digital: true, ssn: `*****${serial}` };
             capture.ssnMatched = true;
-            return sendJson(200, { result: 'needs_phone', next: '/verify/phone' });
+            const keys = idp.account(capture.bearer).authenticators.filter((a) => a.method === 'webauthn');
+            return sendJson(200, { result: 'needs_phone', next: keys.length ? afterPasskey(session) : '/webauthn_setup?platform=true' });
           }
           return sendJson(404, { error: 'Not found' });
         }
@@ -1017,6 +1027,15 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
         }
         const page = accountPages(session, path);
         return page ? render(page) : redirect('/add/email');
+      }
+
+      if (path === '/rules_of_use') {
+        if (!session.bearer) return redirect('/');
+        if (!session.idv?.digital) return redirect('/account');
+        if (method === 'GET') return render(rulesOfUse(session));
+        if (params.getAll('rules_of_use_form[terms_accepted]').pop() !== '1') return render(rulesOfUse(session, 'Please check this box to continue'));
+        session.idv.agreed = true;
+        return redirect('/verify/phone');
       }
 
       if (path === '/account' || path === '/account/two_factor_authentication' || path === '/account/delete') {
