@@ -30,7 +30,7 @@ const STATEMENT = 'in_person_v1';
 export const FLAG_REASONS = ['face_mismatch', 'document_tampered', 'coercion_suspected', 'impersonation_suspected', 'other'];
 
 /** The pilot roster. On the real server it comes from the agency's Partner Portal team. */
-export const ROSTER = [{ id: 'roster-0001', name: 'J. Rivera', email: 'jordan.rivera@example.com', agency: 'Sample Agency', location_id: 'LOC-0042', expires_at: '2027-06-30T23:59:59Z', trained_on: '2026-11-16' }];
+export const ROSTER = [{ id: 'roster-0001', name: 'J. Rivera', email: 'jordan.rivera@example.com', agency: 'Bureau of Lakes and Ferries', location_id: 'LOC-0042', expires_at: '2027-06-30T23:59:59Z', trained_on: '2026-11-16' }];
 
 export function createVerifier({ idp, issuer, now = () => Date.now(), roster = ROSTER.map((entry) => ({ ...entry })), mockDocument = false, mdlProximity = false, harness = false, managedDevice = null, relyingParty = 'secure.login.gov', origins = [] }) {
   const verifications = new Map();

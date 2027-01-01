@@ -68,7 +68,7 @@ test('a start gives a code of eight and a link whose last part is the code', () 
   assert.equal(started.status, 201);
   assert.match(started.json.consent.code, /^[A-Z0-9]{8}$/);
   assert.equal(started.json.consent.url, `https://idp.example/verify/agent/${started.json.consent.code}`);
-  assert.equal(started.json.agency, 'Sample Agency');
+  assert.equal(started.json.agency, 'Bureau of Lakes and Ferries');
 });
 
 test('the whole way through: consent, evidence, attestation, the person’s own number, then verified', async () => {
@@ -110,7 +110,7 @@ test('consent refuses the agent themselves, a verified account and a wrong code'
   assert.equal(r.call('POST', '/api/verifier_agent/consent', 'agent', { code }).json.error, 'self');
   assert.equal(r.call('POST', '/api/verifier_agent/consent', 'done', { code }).json.error, 'already_verified');
   assert.equal(r.call('GET', '/api/verifier_agent/consent', 'person', {}, 'code=AAAAAAAA').status, 404);
-  assert.equal(r.call('GET', '/api/verifier_agent/consent', 'person', {}, `code=${code.toLowerCase()}`).json.agency, 'Sample Agency');
+  assert.equal(r.call('GET', '/api/verifier_agent/consent', 'person', {}, `code=${code.toLowerCase()}`).json.agency, 'Bureau of Lakes and Ferries');
 });
 
 test('evidence takes a fresh nonce once, and nothing before consent', () => {

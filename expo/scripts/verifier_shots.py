@@ -74,7 +74,7 @@ def walk(browser, scheme):
 
     agent.goto(APP + 'agent')
     heading(agent, 'Verify someone in person')
-    check(agent.get_by_text('Sample Agency · LOC-0042').count() > 0, 'the start does not name the agency and location')
+    check(agent.get_by_text('Bureau of Lakes and Ferries · LOC-0042').count() > 0, 'the start does not name the agency and location')
     shot(agent, f'agent-start{tag}')
     press(agent, 'Start')
     heading(agent, 'Ask them to scan this')
@@ -88,7 +88,7 @@ def walk(browser, scheme):
     person.get_by_role('textbox', name='Code', exact=True).fill(code)
     shot(person, f'person-code{tag}')
     press(person, 'Continue')
-    heading(person, 'Sample Agency asks to verify you')
+    heading(person, 'Bureau of Lakes and Ferries asks to verify you')
     shot(person, f'person-ask{tag}')
     press(person, 'I agree')
     heading(person, 'Hand them your passport')
