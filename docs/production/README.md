@@ -27,7 +27,7 @@ The second door is drawn by one renderer from page descriptions the server sends
 
 The cold welcome also has **Find benefits**, which needs no account and no server: [benefits.md](benefits.md).
 
-The cold welcome says in one line under the digital ID button that a new person’s digital ID makes their account, with no password. With `digitalIal2` on and the server asking for it, a Social Security number screen follows the digital ID, then the phone step, then a passkey, and the account is verified with no document photos. A wallet ID needs no selfie; a passport chip takes one face picture first (`passportSelfie`), which the server compares with the chip's photo, because NIST SP 800-63A-4 does not let a chip read alone tie the passport to the person. The server side of this is not built: see the go-live issue linked from [launch-flags.md](launch-flags.md).
+The cold welcome says in one line under the digital ID button that a new person’s digital ID makes their account, with no password. With `digitalIal2` on and the server asking for it, a Social Security number screen follows the digital ID, then the phone step, then a passkey, and the account is verified with no document photos. A wallet ID needs no selfie; a passport chip takes one face picture first (`passportSelfie`), which the server compares with the chip's photo, because NIST SP 800-63A-4 does not let a chip read alone tie the passport to the person. Part of the server side is drafted and none of it is merged: see [where the drafts differ](login-gov-changes.md#where-the-drafts-differ) and [launch-flags.md](launch-flags.md).
 
 ## Why the passport chip
 
@@ -118,7 +118,7 @@ A phone build has nothing acted in it. The browser build is a test harness: a br
 | `selfie` | off | off | On the hand-off from the website, take one face picture after a chip read when the server asks. Off in the first production build |
 | `passkey` | on | off | Offer a passkey after verifying, held by the server until the browser confirms it. iPhone only |
 | `passkey` (sign-in) | on | off | **Sign in with a passkey** on the cold welcome: a discoverable passkey, no email. iPhone and Android; neither has run on a phone against a real server |
-| `digitalIdSignIn` | on | off | **Continue with your digital ID** on the cold welcome: a wallet ID, or a passport chip, signs the person in or makes their account |
+| `digitalIdSignIn` | on | off | **Continue with your digital ID** on the cold welcome: a wallet ID, or a passport chip, makes the person’s account |
 | `digitalIal2` | on | off | After a cold digital ID, a Social Security number screen, then the phone step: verified with no document photos. Only when the server answers `next: ssn` |
 | `passportSelfie` | on | off | Opened cold, a passport chip read is followed by one face picture in the app's camera screen, posted to `/verify/digital_evidence/selfie`, before the number. A wallet ID never sees it |
 | `emailSignIn`, `emailSignUp` | off | on | Email and password sign-in and email sign-up. Off in the store build; any page or link that leads to those forms goes back to the welcome |

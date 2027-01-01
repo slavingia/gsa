@@ -96,6 +96,7 @@ export const PRODUCTION_MODULES = [
   'src/login/acted.ts',
   'src/login/attested.ts',
   'src/login/code128.ts',
+  'src/login/consent.tsx',
   'src/login/cover.tsx',
   'src/login/credential.ts',
   'src/login/diagnostics.ts',

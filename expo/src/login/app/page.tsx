@@ -117,6 +117,9 @@ export default function Flow() {
   const inPerson = agents && page.screen === 'account' ? [...(agent ? [{ label: A.entry.agent, sub: `${agent.agency} · ${agent.location_id}`, onPress: () => router.push('/agent') }] : lapse ? [{ label: A.entry.agent, sub: A.lapse[lapse].sub, onPress: () => router.push('/agent') }] : []), ...(!page.verified ? [{ label: A.entry.subject, sub: A.entry.subjectSub, onPress: () => router.push('/in-person') }] : [])] : [];
   const more = page.screen === 'account' ? [...inPerson, ...(on('benefitFinder') ? [{ label: B.entry, sub: B.entrySub, onPress: benefits }] : []), ...alerts] : undefined;
 
+  // The confirmation link opens in the person's browser. Back here, this is the way on.
+  const confirmed = page.path.startsWith('/add/email/verify_email') ? [{ label: W.email.confirmed, onPress: () => open('/account') }] : undefined;
+
   const drawn = { ...page, links: page.links.filter((link) => !closed(link.href)) };
-  return <Rendered more={more} key={turn} page={drawn} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
+  return <Rendered more={more ?? confirmed} key={turn} page={drawn} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
 }

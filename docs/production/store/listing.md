@@ -37,7 +37,7 @@ The publisher is GSA. The name, the icon and every sentence here are for Login.g
 
 **Category:** Utilities `[[OR BUSINESS/PRODUCTIVITY]]` · **Age rating:** 4+ / Everyone · **Price:** free · **Countries:** `[[UNITED STATES ONLY IS THE SIMPLEST EXPORT ANSWER; SEE BUILD.MD]]`
 
-**What’s new, 1.0.0:** `First version.`
+**What’s new, 2027.1.0:** `First version.`
 
 **Support URL:** `[[LOGIN.GOV HELP PAGE FOR THE APP]]` · **Privacy policy URL:** `[[REQUIRED BY BOTH STORES]]` · **Marketing URL:** `[[OPTIONAL]]`
 
