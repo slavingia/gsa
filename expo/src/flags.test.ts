@@ -94,10 +94,14 @@ test('a link from outside opens the first screen, and only a hand-off link carri
     assert.doesNotMatch(code, /useGlobalSearchParams|EXPO_PUBLIC_START_AT/, name);
     if (name !== 'index.tsx') assert.doesNotMatch(code, /useLocalSearchParams/, `${name} reads a parameter`);
   }
-  assert.equal(readFileSync(join(ROUTES, 'index.tsx'), 'utf8').match(/params[.[]/g)?.length, 2);
+  assert.equal(readFileSync(join(ROUTES, 'index.tsx'), 'utf8').match(/params[.[]/g)?.length, 3);
   assert.equal(redirectSystemPath({ path: 'https://idp.example/sign_up/email/confirm?confirmation_token=aB3-_x9Qk2LmN', initial: true }), '/?confirm=aB3-_x9Qk2LmN');
   assert.equal(redirectSystemPath({ path: 'https://idp.example/sign_up/email/confirm?confirmation_token=aB3-_x9Qk2LmN', initial: true }, false, false), '/', 'the store build makes no account with an email, so a confirmation link only opens the welcome');
-  for (const path of ['https://idp.example/sign_up/email/confirm?confirmation_token=../account', 'https://idp.example/sign_up/email/confirm?confirmation_token=a%2Fb', 'https://idp.example/sign_up/email/confirm']) {
+  const added = 'https://idp.example/add/email/confirm?confirmation_token=aB3-_x9Qk2LmN';
+  assert.equal(redirectSystemPath({ path: added, initial: true }, false, false, false, true), '/?added=aB3-_x9Qk2LmN', 'the link that confirms an added email address works with email sign-up off');
+  assert.equal(redirectSystemPath({ path: added, initial: true }, false, false, false, false), '/');
+  assert.match(config, /path: '\/add\/email\/confirm'/, 'Android opens it in the app');
+  for (const path of ['https://idp.example/add/email/confirm?confirmation_token=../account', 'https://idp.example/x/add/email/confirm?confirmation_token=aB3-_x9Qk2LmN', 'https://idp.example/sign_up/email/confirm?confirmation_token=../account', 'https://idp.example/sign_up/email/confirm?confirmation_token=a%2Fb', 'https://idp.example/sign_up/email/confirm']) {
     assert.equal(redirectSystemPath({ path, initial: true }), '/', path);
   }
 });

@@ -242,9 +242,11 @@ export function handoff(base: string, transport: Transport, options: Options = {
       return { nonce: body.nonce, rp, challenge };
     },
     /** Sends the passkey's answer. True when the server signed this phone in; the session is its cookie, as on the website. */
-    async passkeySignIn(ask: PasskeyAsk, used: PasskeyUsed): Promise<{ signedIn: true; next: string } | { signedIn: false; error: string }> {
+    async passkeySignIn(ask: PasskeyAsk, used: PasskeyUsed): Promise<{ signedIn: true; next: string } | { signedIn: false; error: string; next?: string }> {
       const { status, body } = await post(COLD_PATHS.passkey, { nonce: ask.nonce, credential_id: standard(used.id), authenticator_data: standard(used.authenticatorData), client_data_json: standard(used.clientDataJSON), signature: standard(used.signature) }, ask.nonce);
       if (status === 200 && body?.signed_in === true) return { signedIn: true, next: typeof body.next === 'string' && body.next.startsWith('/') && !body.next.startsWith('//') ? body.next : '/account' };
+      // An account that may not sign in has a page that says so.
+      if (status === 401 && body?.error === 'banned' && typeof body.next === 'string' && body.next.startsWith('/') && !body.next.startsWith('//')) return { signedIn: false, error: refusal('passkey'), next: body.next };
       if (status === 422 || status === 401) return { signedIn: false, error: refusal('passkey') };
       throw ended(status);
     },
