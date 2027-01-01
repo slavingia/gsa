@@ -1,0 +1,117 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Sends account alerts to iPhones and Android phones through AWS End User Messaging Push.
+  AWS holds the Apple and Google keys. The login server may assume one role, which can only send.
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+Parameters:
+  SenderRoleArn:
+    Type: String
+    Description: ARN of the IAM role that the login server and its workers run as
+    AllowedPattern: '^arn:aws[a-z-]*:iam::\d{12}:role/.+$'
+  ExternalId:
+    Type: String
+    Description: Value the server passes when it assumes the sending role. Not a secret
+    MinLength: 8
+  AppleKeySecretArn:
+    Type: String
+    Default: ''
+    Description: Secrets Manager secret holding the whole .p8 file. Leave empty to skip iPhone
+  AppleKeyId:
+    Type: String
+    Default: ''
+    Description: Key ID of the .p8 key
+  AppleTeamId:
+    Type: String
+    Default: ''
+    Description: Apple developer Team ID
+  AppleBundleId:
+    Type: String
+    Default: ''
+    Description: Bundle ID of the iPhone app, the same as LOGIN_BUNDLE_ID
+  GoogleServiceAccountSecretArn:
+    Type: String
+    Default: ''
+    Description: Secrets Manager secret holding the whole service account JSON file. Leave empty to skip Android
+Rules:
+  AppleNeedsAllFour:
+    RuleCondition: !Not [!Equals [!Ref AppleKeySecretArn, '']]
+    Assertions:
+      - Assert: !And
+          - !Not [!Equals [!Ref AppleKeyId, '']]
+          - !Not [!Equals [!Ref AppleTeamId, '']]
+          - !Not [!Equals [!Ref AppleBundleId, '']]
+        AssertDescription: iPhone alerts need AppleKeyId, AppleTeamId and AppleBundleId too
+Conditions:
+  HasApple: !Not [!Equals [!Ref AppleKeySecretArn, '']]
+  HasGoogle: !Not [!Equals [!Ref GoogleServiceAccountSecretArn, '']]
+Resources:
+  PushApp:
+    Type: AWS::Pinpoint::App
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Kept apart from the app that sends text messages, so a mistake here cannot stop sign-in codes
+    Properties:
+      Name: !Sub '${AWS::StackName}-alerts'
+  AppleChannel:
+    Type: AWS::Pinpoint::APNSChannel
+    Condition: HasApple
+    Properties:
+      ApplicationId: !Ref PushApp
+      Enabled: true
+      DefaultAuthenticationMethod: key
+      BundleId: !Ref AppleBundleId
+      TeamId: !Ref AppleTeamId
+      TokenKeyId: !Ref AppleKeyId
+      TokenKey: !Sub '{{resolve:secretsmanager:${AppleKeySecretArn}}}'
+  AppleSandboxChannel:
+    Type: AWS::Pinpoint::APNSSandboxChannel
+    Condition: HasApple
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Development builds get sandbox tokens, which Apple refuses on the production channel
+    Properties:
+      ApplicationId: !Ref PushApp
+      Enabled: true
+      DefaultAuthenticationMethod: key
+      BundleId: !Ref AppleBundleId
+      TeamId: !Ref AppleTeamId
+      TokenKeyId: !Ref AppleKeyId
+      TokenKey: !Sub '{{resolve:secretsmanager:${AppleKeySecretArn}}}'
+  GoogleChannel:
+    Type: AWS::Pinpoint::GCMChannel
+    Condition: HasGoogle
+    Properties:
+      ApplicationId: !Ref PushApp
+      Enabled: true
+      DefaultAuthenticationMethod: TOKEN
+      ServiceJson: !Sub '{{resolve:secretsmanager:${GoogleServiceAccountSecretArn}}}'
+  SendRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        must: Allow sending only. It must never read or change the channels, which hold the keys
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Ref SenderRoleArn
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      Policies:
+        - PolicyName: send-alerts
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: mobiletargeting:SendMessages
+                Resource: !Sub 'arn:${AWS::Partition}:mobiletargeting:${AWS::Region}:${AWS::AccountId}:apps/${PushApp}/messages'
+Outputs:
+  ServerConfig:
+    Description: Value for native_app_push_pinpoint_config
+    Value: !Sub '{"region":"${AWS::Region}","application_id":"${PushApp}","credential_role_arn":"${SendRole.Arn}","credential_role_session_name":"idp-app-push","credential_external_id":"${ExternalId}"}'

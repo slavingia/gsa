@@ -1,6 +1,6 @@
 # Alerts: what only the owner can do
 
-Nothing here has been done. Each line is needed before one alert reaches one phone. See [alerts.md](alerts.md).
+Nothing here has been done. Each line is needed before one alert reaches one phone. See [alerts.md](alerts.md). Once you have the Apple and Google keys, [aws-push](aws-push/README.md) sets up the sending.
 
 ## Apple
 
