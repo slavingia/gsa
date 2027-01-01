@@ -24,8 +24,14 @@ start=verified; app:irs; Login with America; w3500; !Was this you; w1500; >revie
 
 # Other IDs, and no Social Security number
 start=casey; Login with America; w3000; >casey-login; ID card; w900; >ways
+start=casey; Login with America; w3000; Scan your passport; w7500; >casey-chip
 start=casey; Login with America; w3000; No SSN; w900; >agency
+start=california; Verify with this ID; w3500; >california-consent
+start=california-verified; tab:Wallet; w900; Driver’s license, California; w1200; Driving; w900; >maya-license
+start=rosa; Verify with this ID; w3500; >rosa-consent
 start=ana; Login with America; w3000; No SSN; w900; >itin; Agree and start; w6500; >itinchip; Check with the IRS; w7000; >itincheck; Finish verifying; w3000; >itindone
+# The films show Ana’s wallet
+start=ana-verified; tab:Wallet; w900; >ana-wallet
 
 # A Trump Account that is already claimed
 start=trump; >trump-accounts; Add to America; w1500; >trump-offer; Agree and verify; w1500; >trump-check; w4500; >trump-done
@@ -46,6 +52,10 @@ start=home; Fix; w1200; >compare
 start=casey-home; Fix; w1200; >names
 start=forms; State DMV. Birth date from your passport; w1200; >correction
 start=forms; Internal Revenue Service. Mailing address from USPS; w1200; Ongoing; Approve updates; w3500; Done; w900; Veterans Affairs. Mailing address from USPS; w1200; Ongoing; Approve updates; w3500; Done; w900; tab:Home; w900; Profile; w900; Activity; w1200; >mailshares; @End sharing USPS to IRS; w1500; Back; w900; Jordan Rivera. Verified; w1200; Change your current address; w900; 31 Bluffpine Rd; w500; Send the letter; w1500; Confirm with the letter; w1500; USPS request; w1500; >mailnotice; Approve once; w3500; >mailreceipt
+
+# A form an agency gives as a type: the type, two questions, and what VA opens. Then one in Spanish.
+start=types; w1200; scroll:900; w600; >typed-type; Browser harness: see; w3000; =No; w900; =Compensation; w600; >typed-ask; Done choosing; w900; =Yes; w900; Review; w1200; Send with Face ID; w3200; Browser harness: see; w1800; >typed-got
+start=types-snap; w1200; Browser harness: see; w3000; Español; w1200; >typed-spanish
 
 # A return filed in your name, and a Medicaid review
 start=return; >return-alert; =Answer; w2500; >return-mine

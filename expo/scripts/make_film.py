@@ -163,12 +163,17 @@ def score(which, cues, path):
         ]
     elif which == "with":
         # With America. The button's word turns over on the app's own "chosen", each screen comes up and lands as a
-        # card does, night comes down on one breath out, the three rising notes are for the line in the night, and
-        # “.gov” swings back up and is home on the app's tap. The two soft notes are for the address, as in the others.
-        shown = [moment for at in cues["shown"] for moment in ((at + 0.02, part("cardOut"), db(-18.5)), (at + 0.6, part("cardIn"), db(-17.5)))]
+        # card does, softer for the people who come between two turns of the word (`more`). The camera pulls back to all
+        # of them on one breath, and a few cards are heard to land. Night comes down on one breath out, the three rising
+        # notes are for the line in the night, and “.gov” swings back up and is home on the app's tap. The two soft notes
+        # are for the address, as in the others.
+        card = lambda at, soft: ((at + 0.02, part("cardOut"), db(-18.5 - soft)), (at + 0.6, part("cardIn"), db(-17.5 - soft)))
+        shown = [moment for at in cues["shown"] for moment in card(at, 0)] + [moment for at in cues["more"] for moment in card(at, 3)]
         parts = [
             *[(at, part("select"), db(-17.5 + (i % 2))) for i, at in enumerate(cues["rolls"])],
             *shown,
+            (cues["all"] + 0.05, air(1.1, 380, 2200, 0.8, 0.6), db(-25)),  # the camera pulls back
+            *[(cues["all"] + 0.5 + 0.11 * i, part("cardIn"), db(-22 - i)) for i in range(5)],  # to a wall of them
             (cues["dusk"], part("cardOut"), db(-19.5)),  # the app goes down
             (cues["wipe"] + 0.05, air(1.15, 2600, 320, 0.7, 0.6), db(-23.5)),  # night comes down
             (cues["work"] + 0.02, part("success"), db(-12)),  # the line in the night
