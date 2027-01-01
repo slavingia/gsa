@@ -129,7 +129,7 @@ test('the store build is let in only by a passkey or a digital ID: no email, no 
     assert.equal(closed(path, 'production'), true, path);
     assert.equal(closed(path, 'concept'), false, path);
   }
-  for (const path of ['/account', '/account/two_factor_authentication', '/verify/phone', '/verify/phone_confirmation', '/webauthn_setup?platform=true', '/verify/by_mail/request_letter', '/app/documents/privacy']) assert.equal(closed(path, 'production'), false, path);
+  for (const path of ['/account', '/account/two_factor_authentication', '/verify/phone', '/verify/phone_confirmation', '/webauthn_setup?platform=true', '/verify/by_mail/request_letter', '/app/documents/privacy', '/add/email', '/add/email/verify_email']) assert.equal(closed(path, 'production'), false, path);
   for (const screen of ['sign_in', 'enter_email', 'verify_email', 'enter_password', 'totp', 'sms', 'backup_code', 'options']) assert.equal(closedScreen(screen, 'production'), true, screen);
   for (const screen of ['account', 'methods', 'idv_phone', 'webauthn_setup', 'other']) assert.equal(closedScreen(screen, 'production'), false, screen);
 

@@ -103,6 +103,9 @@ export const EN = {
     submit: 'Continue',
     back: 'Back',
   },
+  email: {
+    confirmed: 'I confirmed my email',
+  },
   ssn: {
     title: 'Your Social Security number',
     line: 'Login.gov checks it with the Social Security Administration, with the name and date of birth from your ID.',
