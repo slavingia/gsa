@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { Body, Close, ink, Link, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Body, ink, Link, Page, Title } from '../../src/components/portal/page';
 import { Txt } from '../../src/components/ui';
 import { useShort } from '../../src/frame';
 import { closeFlow } from '../../src/navigation';
@@ -16,7 +16,7 @@ const states = [
 export default function Coverage() {
   const short = useShort();
   return (
-    <Page title="Mobile IDs by state" scrollLabel="State programs and population" header={<Masthead right={<Close onPress={closeFlow} />} />} enter={false}>
+    <Page title="Mobile IDs by state" scrollLabel="State programs and population" enter={false}>
       <View style={{ padding: 20, gap: short ? 10 : 16 }}>
         <Title>Mobile IDs by state</Title>
         <Body>52.3% of people in the 50 states and DC live outside these 24 states. Support varies by phone, wallet and service.</Body>

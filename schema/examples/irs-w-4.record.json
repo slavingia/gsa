@@ -1,0 +1,144 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Tell your employer what to withhold",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "you": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "socialSecurityNumber": {
+          "title": "Social Security number?",
+          "const": "sent with the verified identity"
+        }
+      },
+      "required": [
+        "name",
+        "address",
+        "socialSecurityNumber"
+      ]
+    },
+    "filing": {
+      "title": "How do you file your taxes?",
+      "enum": [
+        "Single, or married filing separately",
+        "Married filing jointly, or surviving spouse",
+        "Head of household"
+      ]
+    },
+    "exempt": {
+      "title": "Are you exempt from withholding?",
+      "type": "boolean"
+    },
+    "household": {
+      "title": "Your household",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "twoJobs": {
+          "title": "Do you and your spouse hold two jobs in all, with similar pay?",
+          "type": "boolean"
+        },
+        "children": {
+          "title": "How many children under 17?",
+          "type": "number",
+          "minimum": 0
+        },
+        "others": {
+          "title": "How many other dependents?",
+          "type": "number",
+          "minimum": 0
+        },
+        "claimed": {
+          "title": "Claimed for dependents",
+          "type": "number"
+        },
+        "otherIncome": {
+          "title": "Other income this year, not from a job?",
+          "type": "number",
+          "minimum": 0
+        },
+        "deductions": {
+          "title": "Deductions beyond the standard one?",
+          "type": "number",
+          "minimum": 0
+        },
+        "extra": {
+          "title": "Anything extra to withhold from each paycheck?",
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "twoJobs",
+        "children",
+        "others",
+        "otherIncome",
+        "deductions",
+        "extra"
+      ]
+    },
+    "employer": {
+      "title": "For the employer",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contact": {
+          "title": "Who is filling this in?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "name": {
+          "title": "What’s the company’s name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "firstDay": {
+          "title": "What was the first day of work?",
+          "type": "string",
+          "format": "date"
+        },
+        "ein": {
+          "title": "EIN?",
+          "type": "string",
+          "pattern": "^\\d\\d-\\d{7}$"
+        }
+      },
+      "required": [
+        "contact",
+        "name",
+        "address",
+        "firstDay",
+        "ein"
+      ]
+    }
+  },
+  "required": [
+    "you",
+    "filing",
+    "exempt",
+    "employer"
+  ]
+}

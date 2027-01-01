@@ -1,0 +1,323 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Show you can work in the United States",
+  "form": "USCIS Form I-9",
+  "omb": "1615-0047",
+  "sign": "I am aware that federal law provides for imprisonment and fines for false statements or the use of false documents in completing this form. I attest, under penalty of perjury, that this information, including my citizenship or immigration status, is true and correct.",
+  "due": "You, by your first day of work. Your employer, within three business days of it.",
+  "without": "Supplement B, which an employer uses for a rehire or when a work permit is renewed",
+  "signers": [
+    {
+      "who": "Preparer",
+      "name": "preparer.name",
+      "when": "helped"
+    },
+    {
+      "who": "Employer",
+      "name": "employer.representative"
+    }
+  ],
+  "fields": [
+    {
+      "name": "employee",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "otherNames",
+          "ask": "Other last names you’ve used?",
+          "optional": true,
+          "type": "text",
+          "sample": "Sample answer"
+        },
+        {
+          "name": "address",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "born",
+          "type": "fact",
+          "fact": "BirthDate"
+        },
+        {
+          "name": "socialSecurityNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "email",
+          "optional": true,
+          "type": "email",
+          "sample": "jordan@example.com"
+        },
+        {
+          "name": "phone",
+          "optional": true,
+          "type": "phone",
+          "sample": "801-555-0142"
+        }
+      ]
+    },
+    {
+      "name": "status",
+      "ask": "Which are you?",
+      "type": "section",
+      "branch": true,
+      "fields": [
+        {
+          "name": "is",
+          "ask": "Which are you?",
+          "type": "choice",
+          "options": [
+            {
+              "value": "A citizen of the United States",
+              "then": []
+            },
+            {
+              "value": "A noncitizen national of the United States",
+              "then": []
+            },
+            {
+              "value": "A lawful permanent resident",
+              "then": [
+                {
+                  "name": "uscisNumber",
+                  "ask": "What’s your USCIS number or A-number?",
+                  "type": "text",
+                  "sample": "A000000000"
+                }
+              ]
+            },
+            {
+              "value": "A noncitizen authorized to work",
+              "then": [
+                {
+                  "name": "until",
+                  "ask": "Until when? Leave it out if it has no end.",
+                  "optional": true,
+                  "type": "date",
+                  "sample": "06/01/2026"
+                },
+                {
+                  "name": "proof",
+                  "ask": "Which number do you have?",
+                  "type": "choice",
+                  "options": [
+                    "USCIS number or A-number",
+                    "Form I-94 number",
+                    "Foreign passport number"
+                  ]
+                },
+                {
+                  "name": "number",
+                  "ask": "What is it, with the country if it’s a passport?",
+                  "type": "text",
+                  "sample": "00000000000"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "helped",
+      "ask": "Did someone help you fill this in, or translate it?",
+      "type": "yesno"
+    },
+    {
+      "name": "preparer",
+      "ask": "For the person who helped",
+      "when": "helped",
+      "by": "Preparer",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        }
+      ]
+    },
+    {
+      "name": "employer",
+      "ask": "For the employer",
+      "by": "Employer",
+      "type": "section",
+      "fields": [
+        {
+          "name": "firstDay",
+          "ask": "What’s the first day of work?",
+          "type": "date",
+          "sample": "01/04/2027"
+        },
+        {
+          "name": "lastDay",
+          "ask": "Finish by",
+          "compute": "due(firstDay, 3)",
+          "type": "date",
+          "sample": "06/01/2026"
+        },
+        {
+          "name": "documents",
+          "ask": "Which documents did you see?",
+          "type": "section",
+          "branch": true,
+          "fields": [
+            {
+              "name": "seen",
+              "ask": "Which documents did you see?",
+              "type": "choice",
+              "options": [
+                {
+                  "value": "One from List A, for identity and work",
+                  "then": [
+                    {
+                      "name": "listA",
+                      "type": "section",
+                      "fields": [
+                        {
+                          "name": "title",
+                          "ask": "What was it?",
+                          "type": "text",
+                          "sample": "U.S. passport"
+                        },
+                        {
+                          "name": "issuer",
+                          "ask": "Who issued it?",
+                          "type": "text",
+                          "sample": "U.S. Department of State"
+                        },
+                        {
+                          "name": "number",
+                          "ask": "What’s its number?",
+                          "type": "text",
+                          "sample": "000000000"
+                        },
+                        {
+                          "name": "expires",
+                          "ask": "When does it expire, if it does?",
+                          "optional": true,
+                          "type": "date",
+                          "sample": "05/14/2034"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "value": "One from List B and one from List C",
+                  "then": [
+                    {
+                      "name": "listB",
+                      "ask": "List B, for identity",
+                      "type": "section",
+                      "fields": [
+                        {
+                          "name": "title",
+                          "ask": "What was it?",
+                          "type": "text",
+                          "sample": "U.S. passport"
+                        },
+                        {
+                          "name": "issuer",
+                          "ask": "Who issued it?",
+                          "type": "text",
+                          "sample": "U.S. Department of State"
+                        },
+                        {
+                          "name": "number",
+                          "ask": "What’s its number?",
+                          "type": "text",
+                          "sample": "000000000"
+                        },
+                        {
+                          "name": "expires",
+                          "ask": "When does it expire, if it does?",
+                          "optional": true,
+                          "type": "date",
+                          "sample": "05/14/2034"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "listC",
+                      "ask": "List C, for work",
+                      "type": "section",
+                      "fields": [
+                        {
+                          "name": "title",
+                          "ask": "What was it?",
+                          "type": "text",
+                          "sample": "U.S. passport"
+                        },
+                        {
+                          "name": "issuer",
+                          "ask": "Who issued it?",
+                          "type": "text",
+                          "sample": "U.S. Department of State"
+                        },
+                        {
+                          "name": "number",
+                          "ask": "What’s its number?",
+                          "type": "text",
+                          "sample": "000000000"
+                        },
+                        {
+                          "name": "expires",
+                          "ask": "When does it expire, if it does?",
+                          "optional": true,
+                          "type": "date",
+                          "sample": "05/14/2034"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "alternative",
+          "ask": "Did you examine them by an alternative procedure DHS allows?",
+          "type": "yesno"
+        },
+        {
+          "name": "representative",
+          "ask": "Who examined them?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "title",
+          "ask": "What’s their title?",
+          "type": "text",
+          "sample": "Manager"
+        },
+        {
+          "name": "business",
+          "ask": "What’s the business called?",
+          "type": "text",
+          "sample": "Sample Resort"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        }
+      ]
+    }
+  ]
+}

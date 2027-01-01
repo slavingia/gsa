@@ -6,6 +6,8 @@ import { BETWEEN_JOBS } from '../src/ask/answers';
 import { unb64u } from '../src/online/b64';
 import { readDesk } from '../src/verifier/bundle';
 import { pickedUp, wordArrived } from '../src/hosted/mine';
+import { loadGraph } from '../src/hosted/graph-load';
+import { formArrived, formTaken } from '../src/hosted/posted';
 import { ARRIVING, interrupts } from '../src/notify/model';
 import { PERSONAS } from '../src/data';
 import {
@@ -54,6 +56,20 @@ export function openLink(link: AppLink, from: From) {
     if (!isSignedIn() || !featureNow('betweenJobs')) return;
     top();
     router.push('/weekly');
+  } else if (path === 'form' && (from === 'va' || from === 'utah' || from === 'irs')) {
+    // A form an agency published as a type. Whose key it is sealed to comes from which app asked, never from the link.
+    if (!isSignedIn() || !featureNow('typedForms')) return;
+    const types = params.types ?? '';
+    const open = () => {
+      if (!formArrived(from, types)) return;
+      top();
+      router.push('/typed');
+    };
+    // With tax returns on, a form waits for the IRS's engine. Without it a return can't be read, and is dropped.
+    if (featureNow('taxReturns')) void loadGraph().then(open);
+    else open();
+  } else if (path === 'form-taken' && (from === 'va' || from === 'utah' || from === 'irs')) {
+    formTaken(from, params.id ?? '');
   } else if (path === 'hosted-taken' && from === 'utah') {
     pickedUp((params.ids ?? '').split(','));
   } else if (path === 'hosted-word' && from === 'utah') {

@@ -1,0 +1,146 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Renew a car’s registration",
+  "form": "New York DMV Form MV-82",
+  "sign": "I certify that the information I have given on this application is true and complete, and that the vehicle has passed inspection and has current insurance.",
+  "without": "commercial vehicles, trailers, an owner who isn’t the registrant, salvage and changes to the vehicle, and the fee, which the page doesn’t state",
+  "signers": [
+    {
+      "who": "Co-registrant",
+      "name": "shared.name",
+      "when": "shared"
+    }
+  ],
+  "fields": [
+    {
+      "name": "name",
+      "type": "fact",
+      "fact": "FullName"
+    },
+    {
+      "name": "born",
+      "type": "fact",
+      "fact": "BirthDate"
+    },
+    {
+      "name": "licenseNumber",
+      "ask": "What’s your driver license number?",
+      "type": "text",
+      "sample": "000000000"
+    },
+    {
+      "name": "sex",
+      "ask": "What’s your sex?",
+      "type": "choice",
+      "options": [
+        "M",
+        "F",
+        "X"
+      ]
+    },
+    {
+      "name": "phone",
+      "type": "phone",
+      "sample": "801-555-0142"
+    },
+    {
+      "name": "mailingAddress",
+      "type": "fact",
+      "fact": "MailingAddress"
+    },
+    {
+      "name": "newAddress",
+      "ask": "Is this a new address?",
+      "type": "yesno"
+    },
+    {
+      "name": "shared",
+      "ask": "Is it registered to someone else too?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "name",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "born",
+          "type": "date",
+          "sample": "06/01/2026"
+        },
+        {
+          "name": "licenseNumber",
+          "type": "text",
+          "sample": "000000001"
+        }
+      ]
+    },
+    {
+      "name": "car",
+      "ask": "The car",
+      "type": "section",
+      "fields": [
+        {
+          "name": "plate",
+          "ask": "What’s the plate number?",
+          "type": "text",
+          "sample": "ABC1234"
+        },
+        {
+          "name": "vin",
+          "ask": "What’s the VIN?",
+          "type": "text",
+          "sample": "00000000000000000",
+          "min": 17,
+          "max": 17
+        },
+        {
+          "name": "year",
+          "type": "year",
+          "sample": "2025"
+        },
+        {
+          "name": "make",
+          "ask": "What make is it?",
+          "type": "text",
+          "sample": "Honda"
+        },
+        {
+          "name": "power",
+          "ask": "What does it run on?",
+          "type": "choice",
+          "options": [
+            "Gas",
+            "Diesel",
+            "Electric",
+            "Flex",
+            "CNG",
+            "Propane",
+            "None",
+            "Other"
+          ]
+        },
+        {
+          "name": "color",
+          "ask": "What color is it?",
+          "type": "text",
+          "sample": "Blue"
+        },
+        {
+          "name": "body",
+          "type": "choice",
+          "options": [
+            "2-door",
+            "4-door",
+            "Pickup",
+            "Van",
+            "Convertible",
+            "SUV",
+            "Motorcycle",
+            "Other"
+          ]
+        }
+      ]
+    }
+  ]
+}

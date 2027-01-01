@@ -6,12 +6,12 @@ import { Connection } from '../../src/components/connect';
 import { StepMark } from '../../src/components/controls';
 import { Consent } from '../components/consent';
 import { useWalletId } from '../components/wallet-id';
-import { Action, Body, box, Close, ink, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, box, ink, Page, Title } from '../../src/components/portal/page';
 import { useSenderWords } from '../../src/components/portal/sender';
 import { Txt } from '../../src/components/ui';
 import { feel, timeline } from '../../src/feel';
 import { useShort } from '../../src/frame';
-import { closeFlow, returnToApp } from '../../src/navigation';
+import { returnToApp } from '../../src/navigation';
 import { checkLicense } from '../../src/online/license';
 import { checkSample } from '../../src/proof/mdl';
 import { sample, testKey } from '../../src/proof/utah.json';
@@ -64,10 +64,9 @@ function Check() {
     ]);
   }, [verified, utah, kind]);
 
-  const header = <Masthead right={<Close onPress={closeFlow} />} />;
   if (result && !verified) {
     return (
-      <Page title="Check failed" header={header}>
+      <Page title="Check failed">
         <View style={{ paddingHorizontal: 22, paddingTop: 32, gap: 18 }}>
           <Title>{kind === 'license' ? 'We couldn’t verify your license' : 'We couldn’t verify your digital identity'}</Title>
           <Body>{result === 'invalid' ? 'The signature on this credential didn’t pass the check.' : 'This browser can’t check the signature. Try another browser or use a different ID.'}</Body>
@@ -83,7 +82,7 @@ function Check() {
     [done ? 'Identity verified' : 'Checking your information', done ? 'done' : verified ? 'busy' : 'idle'],
   ];
   return (
-    <Page title="Identity check" header={header}>
+    <Page title="Identity check">
       <View style={{ alignItems: 'center', paddingHorizontal: 22, paddingTop: short ? 20 : 40, paddingBottom: 16, gap: short ? 14 : 22 }}>
         {/* The same two as on the wallet's sheet: America, and the ID it was just shown. */}
         <Connection from="america" to={id.end} size={short ? 56 : 72} dark={look().night} label={`America is checking ${id.yours}`} />

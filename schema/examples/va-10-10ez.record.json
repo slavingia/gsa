@@ -1,0 +1,564 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Apply for VA health care",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "you": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "veteranName": {
+          "title": "Veteran name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "dateOfBirth": {
+          "title": "Date of birth?",
+          "type": "string",
+          "format": "date"
+        },
+        "socialSecurityNumber": {
+          "title": "Social Security number?",
+          "const": "sent with the verified identity"
+        },
+        "mailingAddress": {
+          "title": "Mailing address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mobilePhone": {
+          "title": "Mobile phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        },
+        "email": {
+          "title": "Email?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "format": "email"
+        },
+        "emergencyContact": {
+          "title": "Who should we call in an emergency?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "emergencyPhone": {
+          "title": "What’s their phone number?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        },
+        "preferredClinic": {
+          "title": "Which VA medical center or clinic do you prefer?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "callMe": {
+          "title": "Should VA call you to set up your first appointment?",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "veteranName",
+        "dateOfBirth",
+        "socialSecurityNumber",
+        "mailingAddress",
+        "emergencyContact",
+        "emergencyPhone",
+        "preferredClinic",
+        "callMe"
+      ]
+    },
+    "service": {
+      "title": "Your service",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lastBranch": {
+          "title": "Last branch?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "discharge": {
+          "title": "Discharge?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "lastEntry": {
+          "title": "When did you last enter service?",
+          "type": "string",
+          "format": "date"
+        },
+        "lastDischarge": {
+          "title": "When were you last discharged?",
+          "type": "string",
+          "format": "date"
+        },
+        "purpleHeart": {
+          "title": "Were you awarded a Purple Heart?",
+          "type": "boolean"
+        },
+        "prisonerOfWar": {
+          "title": "Are you a former prisoner of war?",
+          "type": "boolean"
+        },
+        "combat": {
+          "title": "Did you serve in a combat theater after November 11, 1998?",
+          "type": "boolean"
+        },
+        "rated": {
+          "title": "Do you have a VA service-connected rating?",
+          "type": "boolean"
+        },
+        "exposed": {
+          "title": "Were you exposed to any toxins or hazards?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "hazards": {
+                  "title": "Which ones?",
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "Air pollutants",
+                      "Asbestos",
+                      "Chemicals",
+                      "Contaminated water at Camp Lejeune",
+                      "Mustard gas",
+                      "Radiation",
+                      "SHAD",
+                      "Warfare agents",
+                      "Another hazard"
+                    ]
+                  }
+                },
+                "from": {
+                  "title": "From?",
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d\\d$"
+                },
+                "to": {
+                  "title": "To?",
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d\\d$"
+                }
+              },
+              "required": [
+                "hazards",
+                "from",
+                "to"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "lastBranch",
+        "discharge",
+        "lastEntry",
+        "lastDischarge",
+        "purpleHeart",
+        "prisonerOfWar",
+        "combat",
+        "rated",
+        "exposed"
+      ]
+    },
+    "insurance": {
+      "title": "Your insurance",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "insured": {
+          "title": "Do you have health insurance, including through a spouse?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "insurer": {
+                  "title": "What’s the insurer’s name?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "policyHolder": {
+                  "title": "Who holds the policy?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "policyNumber": {
+                  "title": "What’s the policy number?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "insurer",
+                "policyHolder",
+                "policyNumber"
+              ]
+            }
+          ]
+        },
+        "medicaid": {
+          "title": "Are you eligible for Medicaid?",
+          "type": "boolean"
+        },
+        "medicarePartA": {
+          "title": "Are you enrolled in Medicare Part A?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "since": {
+                  "title": "When did it start?",
+                  "type": "string",
+                  "format": "date"
+                }
+              },
+              "required": [
+                "since"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "insured",
+        "medicaid",
+        "medicarePartA"
+      ]
+    },
+    "marital": {
+      "title": "What’s your marital status?",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "title": "What’s your marital status?",
+              "enum": [
+                "Married"
+              ]
+            },
+            "spouse": {
+              "title": "Spouse?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "marriedOn": {
+              "title": "Married on?",
+              "type": "string",
+              "format": "date"
+            },
+            "spouseBorn": {
+              "title": "What’s your spouse’s date of birth?",
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "status",
+            "spouse",
+            "marriedOn",
+            "spouseBorn"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "title": "What’s your marital status?",
+              "enum": [
+                "Never married"
+              ]
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "title": "What’s your marital status?",
+              "enum": [
+                "Separated"
+              ]
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "title": "What’s your marital status?",
+              "enum": [
+                "Widowed"
+              ]
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "title": "What’s your marital status?",
+              "enum": [
+                "Divorced"
+              ]
+            }
+          },
+          "required": [
+            "status"
+          ]
+        }
+      ]
+    },
+    "children": {
+      "title": "Do you have another child to list?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "born": {
+            "title": "Born?",
+            "type": "string",
+            "format": "date"
+          },
+          "relationship": {
+            "title": "How are they related to you?",
+            "enum": [
+              "Son",
+              "Daughter",
+              "Stepson",
+              "Stepdaughter"
+            ]
+          },
+          "disabled": {
+            "title": "Were they permanently and totally disabled before 18?",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "born",
+          "relationship",
+          "disabled"
+        ]
+      }
+    },
+    "work": {
+      "title": "Are you working?",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "title": "Are you working?",
+              "enum": [
+                "Full time"
+              ]
+            },
+            "company": {
+              "title": "Who do you work for?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "status",
+            "company"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "title": "Are you working?",
+              "enum": [
+                "Part time"
+              ]
+            },
+            "company": {
+              "title": "Who do you work for?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "status",
+            "company"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "title": "Are you working?",
+              "enum": [
+                "Retired"
+              ]
+            },
+            "retiredOn": {
+              "title": "When did you retire?",
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "status",
+            "retiredOn"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "title": "Are you working?",
+              "enum": [
+                "Not employed"
+              ]
+            }
+          },
+          "required": [
+            "status"
+          ]
+        }
+      ]
+    },
+    "finances": {
+      "title": "Will you share your household’s finances for last year?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "wages": {
+              "title": "What did you earn from work, before taxes?",
+              "type": "number",
+              "minimum": 0
+            },
+            "business": {
+              "title": "What did you net from a farm, ranch, property or business?",
+              "type": "number",
+              "minimum": 0
+            },
+            "otherIncome": {
+              "title": "What other income did you have?",
+              "type": "number",
+              "minimum": 0
+            },
+            "medical": {
+              "title": "What did you pay for medical care that nobody paid back?",
+              "type": "number",
+              "minimum": 0
+            },
+            "education": {
+              "title": "What did you pay for your own college or training?",
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "wages",
+            "business",
+            "otherIncome",
+            "medical",
+            "education"
+          ]
+        }
+      ]
+    },
+    "dischargePapers": {
+      "title": "Attach your DD 214 or other discharge papers",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "required": [
+    "you",
+    "service",
+    "insurance",
+    "marital",
+    "children",
+    "work",
+    "finances",
+    "dischargePapers"
+  ]
+}

@@ -1,0 +1,688 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Renew your Medicaid",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "you": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "born": {
+          "title": "Born?",
+          "type": "string",
+          "format": "date"
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "socialSecurityNumber": {
+          "title": "Social Security number?",
+          "const": "sent with the verified identity"
+        },
+        "phone": {
+          "title": "Phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        },
+        "email": {
+          "title": "Email?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "format": "email"
+        }
+      },
+      "required": [
+        "name",
+        "born",
+        "address",
+        "socialSecurityNumber",
+        "phone"
+      ]
+    },
+    "renewing": {
+      "title": "Are you renewing your own Medicaid?",
+      "type": "boolean"
+    },
+    "taxes": {
+      "title": "Your taxes",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "filing": {
+          "title": "Will you file a federal tax return?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "joint": {
+                  "title": "With a spouse?",
+                  "anyOf": [
+                    {
+                      "const": false
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "spouse": {
+                          "title": "Spouse?",
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "spouse"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "joint"
+              ]
+            }
+          ]
+        },
+        "claimed": {
+          "title": "Will someone else claim you on their return?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "by": {
+                  "title": "Who?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "by"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "filing",
+        "claimed"
+      ]
+    },
+    "people": {
+      "title": "Anyone else in your household?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "born": {
+            "title": "Born?",
+            "type": "string",
+            "format": "date"
+          },
+          "relationship": {
+            "title": "What are they to you?",
+            "enum": [
+              "Child",
+              "Spouse",
+              "Parent",
+              "Other relative",
+              "Not related"
+            ]
+          },
+          "sex": {
+            "title": "What’s their sex?",
+            "enum": [
+              "Female",
+              "Male"
+            ]
+          },
+          "isNew": {
+            "title": "Are they new to the household or your tax return?",
+            "type": "boolean"
+          },
+          "wants": {
+            "title": "Do they want Medicaid?",
+            "anyOf": [
+              {
+                "const": false
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "title": "What’s their Social Security number?",
+                    "type": "string",
+                    "pattern": "^\\d{3}-\\d\\d-\\d{4}$"
+                  },
+                  "citizen": {
+                    "title": "Are they a U.S. citizen or national?",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "number",
+                  "citizen"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "born",
+          "relationship",
+          "sex",
+          "isNew",
+          "wants"
+        ]
+      }
+    },
+    "left": {
+      "title": "Has anyone moved out or left your tax return?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Who?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "insurance": {
+      "title": "Does anyone renewing have other health insurance?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "title": "What kind?",
+              "enum": [
+                "Medicare",
+                "TRICARE",
+                "Veterans’ coverage",
+                "An employer",
+                "Other"
+              ]
+            },
+            "company": {
+              "title": "Which company?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "policy": {
+              "title": "What’s the policy number?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "state": {
+              "title": "Is it a state employee plan?",
+              "type": "boolean"
+            },
+            "covers": {
+              "title": "Who does it cover?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "kind",
+            "company",
+            "policy",
+            "state",
+            "covers"
+          ]
+        }
+      ]
+    },
+    "more": {
+      "title": "Does any of this fit someone renewing?",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pregnant": {
+          "title": "Is anyone pregnant?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "title": "Who?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "babies": {
+                  "title": "How many babies?",
+                  "type": "number",
+                  "minimum": 1
+                },
+                "due": {
+                  "title": "When is the due date?",
+                  "type": "string",
+                  "format": "date"
+                }
+              },
+              "required": [
+                "who",
+                "babies",
+                "due"
+              ]
+            }
+          ]
+        },
+        "native": {
+          "title": "Is anyone an American Indian or Alaska Native?",
+          "type": "boolean"
+        },
+        "care": {
+          "title": "Does anyone need long-term care, or regular care at home?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "title": "Who?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "who"
+              ]
+            }
+          ]
+        },
+        "blind": {
+          "title": "Is anyone blind or terminally ill?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "title": "Who?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "who"
+              ]
+            }
+          ]
+        },
+        "student": {
+          "title": "Is anyone 18 to 22 and a full-time student?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "title": "Who?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "who"
+              ]
+            }
+          ]
+        },
+        "foster": {
+          "title": "Was anyone in foster care at 18 or older?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "title": "Who?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "who"
+              ]
+            }
+          ]
+        },
+        "jailed": {
+          "title": "Is anyone in jail or prison?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "title": "Who?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "who"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "pregnant",
+        "native",
+        "care",
+        "blind",
+        "student",
+        "foster",
+        "jailed"
+      ]
+    },
+    "jobs": {
+      "title": "Another job in the household?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "who": {
+            "title": "Who works there?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "employer": {
+            "title": "Where?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "wages": {
+            "title": "What does it pay, before taxes?",
+            "type": "number",
+            "minimum": 0
+          },
+          "every": {
+            "title": "How often?",
+            "enum": [
+              "Hourly",
+              "Weekly",
+              "Every 2 weeks",
+              "Twice a month",
+              "Monthly",
+              "Yearly"
+            ]
+          },
+          "hours": {
+            "title": "How many hours a week?",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 168
+          }
+        },
+        "required": [
+          "who",
+          "employer",
+          "wages",
+          "every"
+        ]
+      }
+    },
+    "own": {
+      "title": "Is anyone self-employed?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "who": {
+              "title": "Who?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "work": {
+              "title": "What kind of work?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "net": {
+              "title": "What’s left each month, after expenses?",
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "who",
+            "work",
+            "net"
+          ]
+        }
+      ]
+    },
+    "other": {
+      "title": "Any other income?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "who": {
+            "title": "Who gets it?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kind": {
+            "title": "Kind?",
+            "enum": [
+              "Unemployment",
+              "Social Security",
+              "Pension",
+              "Retirement accounts",
+              "Alimony",
+              "Farming or fishing",
+              "Rent or royalties",
+              "Other"
+            ]
+          },
+          "amount": {
+            "title": "How much?",
+            "type": "number",
+            "minimum": 0
+          },
+          "every": {
+            "title": "How often?",
+            "enum": [
+              "Hourly",
+              "Weekly",
+              "Every 2 weeks",
+              "Twice a month",
+              "Monthly",
+              "Yearly"
+            ]
+          }
+        },
+        "required": [
+          "who",
+          "kind",
+          "amount",
+          "every"
+        ]
+      }
+    },
+    "changes": {
+      "title": "Does the income change from month to month?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "year": {
+              "title": "What do you expect for the year?",
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "year"
+          ]
+        }
+      ]
+    },
+    "deductions": {
+      "title": "Any deductions?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "title": "Kind?",
+            "enum": [
+              "Alimony paid",
+              "Student loan interest",
+              "Other"
+            ]
+          },
+          "amount": {
+            "title": "How much?",
+            "type": "number",
+            "minimum": 0
+          },
+          "every": {
+            "title": "How often?",
+            "enum": [
+              "Hourly",
+              "Weekly",
+              "Every 2 weeks",
+              "Twice a month",
+              "Monthly",
+              "Yearly"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "every"
+        ]
+      }
+    },
+    "renewFor": {
+      "title": "For how long can the agency use your tax returns to renew this?",
+      "enum": [
+        "5 years",
+        "4 years",
+        "3 years",
+        "2 years",
+        "1 year",
+        "Don’t use them"
+      ]
+    }
+  },
+  "required": [
+    "you",
+    "renewing",
+    "taxes",
+    "people",
+    "left",
+    "insurance",
+    "more",
+    "jobs",
+    "own",
+    "other",
+    "changes",
+    "deductions",
+    "renewFor"
+  ]
+}

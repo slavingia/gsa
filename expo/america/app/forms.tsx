@@ -5,6 +5,7 @@ import { Screen } from '../../src/components/screen';
 import { chevron, Heading, IconTile, Row, Sheet, Status } from '../../src/components/ui';
 import { formsFor } from '../../src/forms/forms';
 import { useHosted } from '../../src/hosted/mine';
+import { usePosted } from '../../src/hosted/posted';
 import { openRequest } from '../../src/records/directory';
 import { useAsks, useDelegates, useFeature, useRecordRequests, useWallet } from '../../src/store';
 import { available } from '../../src/verifier/channel';
@@ -30,6 +31,7 @@ export default function Forms() {
   const acting = useDelegates().length;
   const between = useFeature('betweenJobs');
   const { sent: week, decision } = useHosted();
+  const typed = usePosted();
   return (
     <Screen title="Forms" nav="back">
       {between ? (
@@ -37,6 +39,14 @@ export default function Forms() {
           <Heading mt={8}>From your state</Heading>
           <Sheet>
             <Row first minHeight={68} left={<Mark name="dws" />} title="Weekly unemployment claim" sub={week ? `Utah Workforce Services · ${decision ? 'decided' : 'sent today'}` : 'Utah Workforce Services'} right={week ? <Status>{decision ? 'Decided' : 'Sent'}</Status> : chevron} onPress={() => router.push('/weekly')} />
+          </Sheet>
+        </>
+      ) : null}
+      {typed ? (
+        <>
+          <Heading mt={8}>Opened from an agency</Heading>
+          <Sheet>
+            <Row first minHeight={68} left={<Mark name={typed.agency === 'utah' ? 'dws' : typed.agency} />} title={typed.form.name} sub={`${typed.who.full}${typed.sent ? ' · sent today' : ''}`} right={typed.sent ? <Status>Sent</Status> : chevron} onPress={() => router.push('/typed')} />
           </Sheet>
         </>
       ) : null}

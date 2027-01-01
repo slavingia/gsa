@@ -13,7 +13,7 @@ import { useAnswers, type Source } from '../../src/components/checks';
 import { ChipField } from '../../src/components/chip-field';
 import { StepMark } from '../../src/components/controls';
 import { Mark, Portrait } from '../../src/components/marks';
-import { Action, Body, box, Close, gray, ink, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, box, gray, ink, Link, Page, Title } from '../../src/components/portal/page';
 import { useSenderWords } from '../../src/components/portal/sender';
 import { IconTile, Row, Status, Txt } from '../../src/components/ui';
 import { feel } from '../../src/feel';
@@ -74,7 +74,7 @@ function RealPassport() {
     setBusy(null);
   };
   return (
-    <Page title="Passport chip" header={<Masthead right={<Close onPress={closeFlow} />} />} enter={false}>
+    <Page title="Passport chip" enter={false}>
       <View style={{ padding: 20, gap: short ? 13 : 20 }}>
         {proof ? (
           <Outcome proof={proof} again={() => setProof(null)} />
@@ -90,6 +90,7 @@ function RealPassport() {
             {failed ? <View accessibilityLiveRegion="polite"><Body>{`${failed} Nothing was read.`}</Body></View> : null}
             <Action label={busy ?? (failed ? 'Try again' : 'Read passport chip')} busy={!!busy} disabled={!ready} onPress={read} />
             <Body small>{`The three details are kept on this phone for next time. What the chip holds is not saved or sent. This concept then signs in as the sample person, ${person.name}.`}</Body>
+            <Link center label="Back" onPress={closeFlow} />
           </>
         )}
       </View>
@@ -141,6 +142,7 @@ function Outcome({ proof, again }: { proof: Proofing; again: () => void }) {
       </View>
       {done ? <Body small>Verified on the passport alone. A real check would also match your face to the photo on the chip.</Body> : null}
       {shown && !done ? <Action label="Try again" onPress={again} /> : null}
+      {shown && !done ? <Link center label="Back" onPress={closeFlow} /> : null}
     </>
   );
 }
@@ -164,7 +166,7 @@ function Check({ method }: { method: Method }) {
     return () => clearTimeout(timer);
   }, [done, focused, method]);
   return (
-    <Page title={option.title} header={<Masthead right={<Close onPress={closeFlow} />} />} enter={false}>
+    <Page title={option.title} enter={false}>
       <View style={{ padding: 20, gap: short ? 13 : 20 }}>
         <View accessibilityLiveRegion="polite"><Title>{done ? 'Identity verified' : option.title}</Title></View>
         <Body>{done ? leaving : option.intro}</Body>
@@ -193,6 +195,7 @@ function Check({ method }: { method: Method }) {
           <Body small>{option.note}</Body>
           <Action label={option.tryIt} onPress={() => setStarted(true)} />
           <Body small>{then}</Body>
+          <Link center label="Back" onPress={closeFlow} />
         </> : null}
       </View>
     </Page>

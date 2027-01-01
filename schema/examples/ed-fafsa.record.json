@@ -1,0 +1,381 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Apply for federal student aid",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "you": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "born": {
+          "title": "Born?",
+          "type": "string",
+          "format": "date"
+        },
+        "socialSecurityNumber": {
+          "title": "Social Security number?",
+          "const": "sent with the verified identity"
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "email": {
+          "title": "Email?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "format": "email"
+        },
+        "phone": {
+          "title": "Phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        },
+        "state": {
+          "title": "What state do you live in?",
+          "enum": [
+            "Alabama",
+            "Alaska",
+            "American Samoa",
+            "Arizona",
+            "Arkansas",
+            "California",
+            "Colorado",
+            "Connecticut",
+            "Delaware",
+            "District of Columbia",
+            "Florida",
+            "Georgia",
+            "Guam",
+            "Hawaii",
+            "Idaho",
+            "Illinois",
+            "Indiana",
+            "Iowa",
+            "Kansas",
+            "Kentucky",
+            "Louisiana",
+            "Maine",
+            "Maryland",
+            "Massachusetts",
+            "Michigan",
+            "Minnesota",
+            "Mississippi",
+            "Missouri",
+            "Montana",
+            "Nebraska",
+            "Nevada",
+            "New Hampshire",
+            "New Jersey",
+            "New Mexico",
+            "New York",
+            "North Carolina",
+            "North Dakota",
+            "Northern Mariana Islands",
+            "Ohio",
+            "Oklahoma",
+            "Oregon",
+            "Pennsylvania",
+            "Puerto Rico",
+            "Rhode Island",
+            "South Carolina",
+            "South Dakota",
+            "Tennessee",
+            "Texas",
+            "U.S. Virgin Islands",
+            "Utah",
+            "Vermont",
+            "Virginia",
+            "Washington",
+            "West Virginia",
+            "Wisconsin",
+            "Wyoming"
+          ]
+        },
+        "citizen": {
+          "title": "Are you a citizen?",
+          "enum": [
+            "U.S. citizen or national",
+            "Eligible noncitizen",
+            "Neither"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "born",
+        "socialSecurityNumber",
+        "address",
+        "email",
+        "phone",
+        "state",
+        "citizen"
+      ]
+    },
+    "school": {
+      "title": "School",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "year": {
+          "title": "What year will you be in?",
+          "enum": [
+            "First",
+            "Second",
+            "Third or later",
+            "Graduate"
+          ]
+        },
+        "colleges": {
+          "title": "Another school to send this to?",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "title": "School",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "required": [
+        "year",
+        "colleges"
+      ]
+    },
+    "family": {
+      "title": "Your family",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "marital": {
+          "title": "Are you married?",
+          "enum": [
+            "Single",
+            "Married",
+            "Separated",
+            "Divorced",
+            "Widowed"
+          ]
+        },
+        "circumstances": {
+          "title": "Do any of these fit you?",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "I’m a veteran or on active duty",
+              "I have children I support",
+              "I was in foster care or an orphan after 13",
+              "I’m homeless or at risk of it"
+            ]
+          }
+        },
+        "size": {
+          "title": "How many people are in your family?",
+          "type": "number",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "marital",
+        "size"
+      ]
+    },
+    "dependent": {
+      "title": "Needs a parent’s part",
+      "type": "boolean"
+    },
+    "consent": {
+      "title": "I agree that the IRS can share my tax information",
+      "const": true
+    },
+    "money": {
+      "title": "Money?",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cash": {
+          "title": "In cash, savings and checking today?",
+          "type": "number",
+          "minimum": 0
+        },
+        "investments": {
+          "title": "What are your investments worth, not counting your home?",
+          "type": "number",
+          "minimum": 0
+        },
+        "business": {
+          "title": "What is your business or farm worth?",
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "cash",
+        "investments",
+        "business"
+      ]
+    },
+    "spouse": {
+      "title": "For your spouse",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "born": {
+          "title": "What’s your date of birth?",
+          "type": "string",
+          "format": "date"
+        },
+        "number": {
+          "title": "Number?",
+          "type": "string",
+          "pattern": "^\\d{3}-\\d\\d-\\d{4}$"
+        },
+        "email": {
+          "title": "Email?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "format": "email"
+        },
+        "consent": {
+          "title": "I agree that the IRS can share my tax information",
+          "const": true
+        },
+        "money": {
+          "title": "Your money",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cash": {
+              "title": "In cash, savings and checking today?",
+              "type": "number",
+              "minimum": 0
+            },
+            "investments": {
+              "title": "What are your investments worth, not counting your home?",
+              "type": "number",
+              "minimum": 0
+            },
+            "business": {
+              "title": "What is your business or farm worth?",
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "cash",
+            "investments",
+            "business"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "born",
+        "number",
+        "email",
+        "consent",
+        "money"
+      ]
+    },
+    "parent": {
+      "title": "For a parent",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "born": {
+          "title": "What’s your date of birth?",
+          "type": "string",
+          "format": "date"
+        },
+        "number": {
+          "title": "Number?",
+          "type": "string",
+          "pattern": "^\\d{3}-\\d\\d-\\d{4}$"
+        },
+        "email": {
+          "title": "Email?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "format": "email"
+        },
+        "consent": {
+          "title": "I agree that the IRS can share my tax information",
+          "const": true
+        },
+        "money": {
+          "title": "Your money",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cash": {
+              "title": "In cash, savings and checking today?",
+              "type": "number",
+              "minimum": 0
+            },
+            "investments": {
+              "title": "What are your investments worth, not counting your home?",
+              "type": "number",
+              "minimum": 0
+            },
+            "business": {
+              "title": "What is your business or farm worth?",
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "cash",
+            "investments",
+            "business"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "born",
+        "number",
+        "email",
+        "consent",
+        "money"
+      ]
+    }
+  },
+  "required": [
+    "you",
+    "school",
+    "family",
+    "consent",
+    "money"
+  ]
+}

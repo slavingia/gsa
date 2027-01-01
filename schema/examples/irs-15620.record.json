@@ -1,0 +1,148 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Make an 83(b) election",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "you": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "taxpayerNumber": {
+          "title": "Taxpayer number?",
+          "const": "sent with the verified identity"
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "name",
+        "taxpayerNumber",
+        "address"
+      ]
+    },
+    "property": {
+      "title": "What you received",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "What is it?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "transferred": {
+          "title": "When was it transferred to you?",
+          "type": "string",
+          "format": "date"
+        },
+        "deadline": {
+          "title": "File by",
+          "type": "string",
+          "format": "date"
+        },
+        "taxYear": {
+          "title": "Tax year",
+          "type": "integer",
+          "minimum": 1850,
+          "maximum": 2199
+        },
+        "restrictions": {
+          "title": "What restrictions are on it?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "description",
+        "transferred",
+        "restrictions"
+      ]
+    },
+    "value": {
+      "title": "What it was worth",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "quantity": {
+          "title": "How many shares or units?",
+          "type": "number",
+          "minimum": 0.0001
+        },
+        "each": {
+          "title": "What was each one worth?",
+          "type": "number",
+          "minimum": 0
+        },
+        "worth": {
+          "title": "Fair market value",
+          "type": "number"
+        },
+        "price": {
+          "title": "What did you pay for each?",
+          "type": "number",
+          "minimum": 0
+        },
+        "paid": {
+          "title": "What you paid",
+          "type": "number"
+        },
+        "income": {
+          "title": "Counted as income this year",
+          "type": "number"
+        }
+      },
+      "required": [
+        "quantity",
+        "each",
+        "price"
+      ]
+    },
+    "company": {
+      "title": "Who did you do the work for?",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "What’s the company called?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ein": {
+          "title": "EIN?",
+          "type": "string",
+          "pattern": "^\\d\\d-\\d{7}$"
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  "required": [
+    "you",
+    "property",
+    "value",
+    "company"
+  ]
+}

@@ -4,12 +4,11 @@ import { View } from 'react-native';
 
 import { Connection } from '../../src/components/connect';
 import { StepMark } from '../../src/components/controls';
-import { Action, Body, box, Close, ink, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, box, ink, Page, Title } from '../../src/components/portal/page';
 import { Txt } from '../../src/components/ui';
 import { feel, timeline } from '../../src/feel';
 import { useShort } from '../../src/frame';
 import { look } from '../../src/look';
-import { closeFlow } from '../../src/navigation';
 import { checkSample } from '../../src/proof/mdl';
 import { storyDate, vouch } from '../../src/proof/vouch';
 import { sample, testKey } from '../../src/proof/vouch.json';
@@ -59,10 +58,9 @@ function Check() {
     ]);
   }, [verified]);
 
-  const header = <Masthead right={<Close onPress={closeFlow} />} />;
   if (result && !verified) {
     return (
-      <Page title="Check failed" header={header}>
+      <Page title="Check failed">
         <View style={{ paddingHorizontal: 22, paddingTop: 32, gap: 18 }}>
           <Title>We couldn’t accept Treasury’s check</Title>
           <Body>{result === 'invalid' ? 'The signature on Treasury’s statement didn’t pass the check. Nothing was accepted.' : 'This browser can’t check the signature. Nothing was accepted. Try another browser or verify another way.'}</Body>
@@ -77,7 +75,7 @@ function Check() {
     [done ? 'Identity verified' : 'Checking your information', done ? 'done' : verified ? 'busy' : 'idle'],
   ];
   return (
-    <Page title="Identity check" header={header}>
+    <Page title="Identity check">
       <View style={{ alignItems: 'center', paddingHorizontal: 22, paddingTop: short ? 20 : 40, paddingBottom: 16, gap: short ? 14 : 22 }}>
         <Connection from="accounts" to="america" size={short ? 56 : 72} dark={look().night} label="America is checking what Trump Accounts sent" />
         <View accessibilityLiveRegion="polite"><Title center>{done ? 'Identity verified' : 'Verifying your identity'}</Title></View>

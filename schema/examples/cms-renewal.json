@@ -1,0 +1,511 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Renew your Medicaid",
+  "form": "Medicaid renewal (federal model form)",
+  "sign": "I’m signing this form under penalty of perjury, which means I’ve given true answers to all of the questions to the best of my knowledge. I know that I may be subject to penalties under federal law if I give false information.",
+  "without": "a new person’s immigration documents (Attachments A and D), American Indian and Alaska Native income (Attachment B) and naming a representative (Attachment C)",
+  "rules": [
+    {
+      "check": "count(people) > 0 || renewing",
+      "say": "Say who is renewing."
+    }
+  ],
+  "fields": [
+    {
+      "name": "you",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "born",
+          "type": "fact",
+          "fact": "BirthDate"
+        },
+        {
+          "name": "address",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "socialSecurityNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "email",
+          "optional": true,
+          "type": "email",
+          "sample": "jordan@example.com"
+        }
+      ]
+    },
+    {
+      "name": "renewing",
+      "ask": "Are you renewing your own Medicaid?",
+      "type": "yesno"
+    },
+    {
+      "name": "taxes",
+      "ask": "Your taxes",
+      "type": "section",
+      "fields": [
+        {
+          "name": "filing",
+          "ask": "Will you file a federal tax return?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "joint",
+              "ask": "With a spouse?",
+              "type": "yesno",
+              "then": [
+                {
+                  "name": "spouse",
+                  "type": "fact",
+                  "fact": "SpouseName"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "claimed",
+          "ask": "Will someone else claim you on their return?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "by",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "people",
+      "ask": "Anyone else in your household?",
+      "type": "list",
+      "each": "Person",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "ChildName"
+        },
+        {
+          "name": "born",
+          "type": "fact",
+          "fact": "ChildBirthDate"
+        },
+        {
+          "name": "relationship",
+          "ask": "What are they to you?",
+          "type": "choice",
+          "options": [
+            "Child",
+            "Spouse",
+            "Parent",
+            "Other relative",
+            "Not related"
+          ]
+        },
+        {
+          "name": "sex",
+          "ask": "What’s their sex?",
+          "type": "choice",
+          "options": [
+            "Female",
+            "Male"
+          ]
+        },
+        {
+          "name": "isNew",
+          "ask": "Are they new to the household or your tax return?",
+          "type": "yesno"
+        },
+        {
+          "name": "wants",
+          "ask": "Do they want Medicaid?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "number",
+              "ask": "What’s their Social Security number?",
+              "type": "ssn",
+              "sample": "000-00-0000"
+            },
+            {
+              "name": "citizen",
+              "ask": "Are they a U.S. citizen or national?",
+              "type": "yesno"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "left",
+      "ask": "Has anyone moved out or left your tax return?",
+      "type": "list",
+      "each": "Left",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "name",
+          "ask": "Who?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        }
+      ]
+    },
+    {
+      "name": "insurance",
+      "ask": "Does anyone renewing have other health insurance?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "kind",
+          "ask": "What kind?",
+          "type": "choice",
+          "options": [
+            "Medicare",
+            "TRICARE",
+            "Veterans’ coverage",
+            "An employer",
+            "Other"
+          ]
+        },
+        {
+          "name": "company",
+          "ask": "Which company?",
+          "type": "text",
+          "sample": "Sample Health"
+        },
+        {
+          "name": "policy",
+          "ask": "What’s the policy number?",
+          "type": "text",
+          "sample": "SAMPLE-0001"
+        },
+        {
+          "name": "state",
+          "ask": "Is it a state employee plan?",
+          "type": "yesno"
+        },
+        {
+          "name": "covers",
+          "ask": "Who does it cover?",
+          "type": "text",
+          "sample": "Jordan Rivera"
+        }
+      ]
+    },
+    {
+      "name": "more",
+      "ask": "Does any of this fit someone renewing?",
+      "type": "section",
+      "fields": [
+        {
+          "name": "pregnant",
+          "ask": "Is anyone pregnant?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "babies",
+              "ask": "How many babies?",
+              "type": "number",
+              "sample": "1",
+              "min": 1
+            },
+            {
+              "name": "due",
+              "ask": "When is the due date?",
+              "type": "date",
+              "sample": "06/01/2027"
+            }
+          ]
+        },
+        {
+          "name": "native",
+          "ask": "Is anyone an American Indian or Alaska Native?",
+          "type": "yesno"
+        },
+        {
+          "name": "care",
+          "ask": "Does anyone need long-term care, or regular care at home?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            }
+          ]
+        },
+        {
+          "name": "blind",
+          "ask": "Is anyone blind or terminally ill?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            }
+          ]
+        },
+        {
+          "name": "student",
+          "ask": "Is anyone 18 to 22 and a full-time student?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            }
+          ]
+        },
+        {
+          "name": "foster",
+          "ask": "Was anyone in foster care at 18 or older?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            }
+          ]
+        },
+        {
+          "name": "jailed",
+          "ask": "Is anyone in jail or prison?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "jobs",
+      "ask": "Another job in the household?",
+      "type": "list",
+      "each": "Job",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "who",
+          "ask": "Who works there?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "employer",
+          "ask": "Where?",
+          "type": "text",
+          "sample": "Sample Resort"
+        },
+        {
+          "name": "wages",
+          "ask": "What does it pay, before taxes?",
+          "type": "dollars",
+          "sample": "1400"
+        },
+        {
+          "name": "every",
+          "ask": "How often?",
+          "type": "choice",
+          "options": [
+            "Hourly",
+            "Weekly",
+            "Every 2 weeks",
+            "Twice a month",
+            "Monthly",
+            "Yearly"
+          ]
+        },
+        {
+          "name": "hours",
+          "ask": "How many hours a week?",
+          "when": "every === 'Hourly'",
+          "type": "number",
+          "sample": "30",
+          "min": 0,
+          "max": 168
+        }
+      ]
+    },
+    {
+      "name": "own",
+      "ask": "Is anyone self-employed?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "who",
+          "ask": "Who?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "work",
+          "ask": "What kind of work?",
+          "type": "text",
+          "sample": "Dog walking"
+        },
+        {
+          "name": "net",
+          "ask": "What’s left each month, after expenses?",
+          "type": "dollars",
+          "sample": "420"
+        }
+      ]
+    },
+    {
+      "name": "other",
+      "ask": "Any other income?",
+      "type": "list",
+      "each": "Other",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "who",
+          "ask": "Who gets it?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "kind",
+          "type": "choice",
+          "options": [
+            "Unemployment",
+            "Social Security",
+            "Pension",
+            "Retirement accounts",
+            "Alimony",
+            "Farming or fishing",
+            "Rent or royalties",
+            "Other"
+          ]
+        },
+        {
+          "name": "amount",
+          "ask": "How much?",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "every",
+          "ask": "How often?",
+          "type": "choice",
+          "options": [
+            "Hourly",
+            "Weekly",
+            "Every 2 weeks",
+            "Twice a month",
+            "Monthly",
+            "Yearly"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "changes",
+      "ask": "Does the income change from month to month?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "year",
+          "ask": "What do you expect for the year?",
+          "type": "dollars",
+          "sample": "21000"
+        }
+      ]
+    },
+    {
+      "name": "deductions",
+      "ask": "Any deductions?",
+      "type": "list",
+      "each": "Deduction",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "kind",
+          "type": "choice",
+          "options": [
+            "Alimony paid",
+            "Student loan interest",
+            "Other"
+          ]
+        },
+        {
+          "name": "amount",
+          "ask": "How much?",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "every",
+          "ask": "How often?",
+          "type": "choice",
+          "options": [
+            "Hourly",
+            "Weekly",
+            "Every 2 weeks",
+            "Twice a month",
+            "Monthly",
+            "Yearly"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "renewFor",
+      "ask": "For how long can the agency use your tax returns to renew this?",
+      "help": "You can change your mind later.",
+      "type": "choice",
+      "options": [
+        "5 years",
+        "4 years",
+        "3 years",
+        "2 years",
+        "1 year",
+        "Don’t use them"
+      ]
+    }
+  ]
+}

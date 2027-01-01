@@ -1,0 +1,204 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Elect to be an S corporation",
+  "form": "IRS Form 2553",
+  "omb": "1545-0123",
+  "sign": "Under penalties of perjury, I declare that I have examined this election, and to the best of my knowledge and belief, it contains all the relevant facts, and they are true, correct, and complete.",
+  "without": "a fiscal tax year (Part II), a trust as a shareholder (Part III) and an LLC electing late (Part IV)",
+  "rules": [
+    {
+      "check": "sum(shareholders.percent) === 100",
+      "say": "The shareholders’ parts have to add up to 100%."
+    },
+    {
+      "check": "count(shareholders) <= 100",
+      "say": "An S corporation can have 100 shareholders at most."
+    }
+  ],
+  "signers": [
+    {
+      "who": "Shareholder",
+      "name": "shareholders.name"
+    }
+  ],
+  "fields": [
+    {
+      "name": "corporation",
+      "ask": "About the corporation",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "ask": "What’s it called?",
+          "type": "text",
+          "sample": "Sample Bakery, Inc."
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        },
+        {
+          "name": "ein",
+          "type": "ein",
+          "sample": "00-0000000"
+        },
+        {
+          "name": "incorporated",
+          "ask": "When was it incorporated?",
+          "type": "date",
+          "sample": "12/01/2026"
+        },
+        {
+          "name": "state",
+          "ask": "Which state?",
+          "type": "choice",
+          "options": [
+            "Alabama",
+            "Alaska",
+            "American Samoa",
+            "Arizona",
+            "Arkansas",
+            "California",
+            "Colorado",
+            "Connecticut",
+            "Delaware",
+            "District of Columbia",
+            "Florida",
+            "Georgia",
+            "Guam",
+            "Hawaii",
+            "Idaho",
+            "Illinois",
+            "Indiana",
+            "Iowa",
+            "Kansas",
+            "Kentucky",
+            "Louisiana",
+            "Maine",
+            "Maryland",
+            "Massachusetts",
+            "Michigan",
+            "Minnesota",
+            "Mississippi",
+            "Missouri",
+            "Montana",
+            "Nebraska",
+            "Nevada",
+            "New Hampshire",
+            "New Jersey",
+            "New Mexico",
+            "New York",
+            "North Carolina",
+            "North Dakota",
+            "Northern Mariana Islands",
+            "Ohio",
+            "Oklahoma",
+            "Oregon",
+            "Pennsylvania",
+            "Puerto Rico",
+            "Rhode Island",
+            "South Carolina",
+            "South Dakota",
+            "Tennessee",
+            "Texas",
+            "U.S. Virgin Islands",
+            "Utah",
+            "Vermont",
+            "Virginia",
+            "Washington",
+            "West Virginia",
+            "Wisconsin",
+            "Wyoming"
+          ]
+        },
+        {
+          "name": "changed",
+          "ask": "Has its name or address changed since it applied for the EIN?",
+          "type": "yesno"
+        }
+      ]
+    },
+    {
+      "name": "effective",
+      "ask": "When should the election start?",
+      "type": "date",
+      "sample": "01/01/2027"
+    },
+    {
+      "name": "late",
+      "ask": "Is it late?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "cause",
+          "ask": "Why, and what did you do about it?",
+          "type": "long",
+          "sample": "Our accountant missed it and we filed once we knew."
+        }
+      ]
+    },
+    {
+      "name": "officer",
+      "ask": "Who signs for the corporation?",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "title",
+          "ask": "What’s your title?",
+          "type": "text",
+          "sample": "President"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        }
+      ]
+    },
+    {
+      "name": "shareholders",
+      "ask": "Any more shareholders?",
+      "type": "list",
+      "each": "Shareholder",
+      "min": 1,
+      "max": 100,
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        },
+        {
+          "name": "number",
+          "type": "ssn",
+          "sample": "000-00-0000"
+        },
+        {
+          "name": "percent",
+          "ask": "What percent do they own?",
+          "type": "number",
+          "sample": "100",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "acquired",
+          "ask": "When did they get it?",
+          "type": "date",
+          "sample": "12/01/2026"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Apply for caregiver support",
+  "form": "VA Form 10-10CG",
+  "omb": "2900-0768",
+  "sign": "I certify that the people named in this application are involved in my care, and that the information provided in this form is correct and true to the best of my knowledge and belief.",
+  "without": "a representative who signs for someone, a second caregiver, the caregiver’s other address and phone, and sex at birth",
+  "signers": [
+    {
+      "who": "Caregiver",
+      "name": "caregiver.name"
+    }
+  ],
+  "fields": [
+    {
+      "name": "veteran",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "veteranName",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "dateOfBirth",
+          "type": "fact",
+          "fact": "BirthDate"
+        },
+        {
+          "name": "socialSecurityNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "address",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "county",
+          "ask": "Which county?",
+          "type": "text",
+          "sample": "Weber"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "email",
+          "optional": true,
+          "type": "email",
+          "sample": "jordan@example.com"
+        },
+        {
+          "name": "clinic",
+          "ask": "Which VA medical center or clinic do you use?",
+          "type": "text",
+          "sample": "Ogden clinic"
+        }
+      ]
+    },
+    {
+      "name": "caregiver",
+      "ask": "For your caregiver",
+      "by": "Caregiver",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "ask": "What’s your name?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "born",
+          "ask": "What’s your date of birth?",
+          "type": "date",
+          "sample": "02/09/1989"
+        },
+        {
+          "name": "number",
+          "ask": "What’s your Social Security number?",
+          "optional": true,
+          "type": "ssn",
+          "sample": "000-00-0000"
+        },
+        {
+          "name": "address",
+          "ask": "What’s your address?",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "relationship",
+          "ask": "What are you to the veteran?",
+          "type": "choice",
+          "options": [
+            "Spouse",
+            "Parent",
+            "Son",
+            "Daughter",
+            "Grandchild",
+            "Other"
+          ]
+        },
+        {
+          "name": "adult",
+          "ask": "I’m at least 18",
+          "type": "yesno",
+          "agree": true
+        },
+        {
+          "name": "close",
+          "ask": "I’m family, or I live with the veteran full time, or will",
+          "type": "yesno",
+          "agree": true
+        },
+        {
+          "name": "willing",
+          "ask": "I agree to give personal care services to the veteran",
+          "type": "yesno",
+          "agree": true
+        },
+        {
+          "name": "notEmployed",
+          "ask": "I understand this doesn’t make me a VA employee",
+          "type": "yesno",
+          "agree": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Ask to manage someone’s benefits",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "you": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "born": {
+          "title": "Born?",
+          "type": "string",
+          "format": "date"
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "socialSecurityNumber": {
+          "title": "Social Security number?",
+          "const": "sent with the verified identity"
+        },
+        "phone": {
+          "title": "Phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        },
+        "there": {
+          "title": "How long have you lived there?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "name",
+        "born",
+        "address",
+        "socialSecurityNumber",
+        "phone",
+        "there"
+      ]
+    },
+    "person": {
+      "title": "Who gets the benefits?",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "number": {
+          "title": "Number?",
+          "type": "string",
+          "pattern": "^\\d{3}-\\d\\d-\\d{4}$"
+        },
+        "relationship": {
+          "title": "What are they to you?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "known": {
+          "title": "How long have you known them?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "why": {
+          "title": "Why can’t they manage the money themselves?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "name",
+        "number",
+        "relationship",
+        "known",
+        "why"
+      ]
+    },
+    "care": {
+      "title": "Looking after them",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "you": {
+          "title": "Why should it be you?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "contact": {
+          "title": "How will you know what they need?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "guardian": {
+          "title": "Do they have a legal guardian or conservator?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "title": "Who?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "phone": {
+                  "title": "Phone?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 25,
+                  "pattern": "^[+\\d][\\d ().-]{5,24}$"
+                }
+              },
+              "required": [
+                "name",
+                "phone"
+              ]
+            }
+          ]
+        },
+        "lives": {
+          "title": "Who do they live with?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "parent": {
+          "title": "Are they a child whose parent lives somewhere else?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "title": "Which parent, and where?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "who"
+              ]
+            }
+          ]
+        },
+        "others": {
+          "title": "Is there someone else who could do this?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "title": "Who?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "phone": {
+                  "title": "Phone?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 25,
+                  "pattern": "^[+\\d][\\d ().-]{5,24}$"
+                }
+              },
+              "required": [
+                "name",
+                "phone"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "you",
+        "contact",
+        "guardian",
+        "lives",
+        "parent",
+        "others"
+      ]
+    },
+    "record": {
+      "title": "About your own money and record",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "creditor": {
+          "title": "Do they owe you money, or will they?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "title": "How much, and for what?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "what"
+              ]
+            }
+          ]
+        },
+        "income": {
+          "title": "Where does your income come from?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "check": {
+          "title": "Can Social Security check your criminal record?",
+          "type": "boolean"
+        },
+        "convicted": {
+          "title": "Were you ever convicted of a felony?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "title": "What, and when?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "what"
+              ]
+            }
+          ]
+        },
+        "warrant": {
+          "title": "Is there a felony warrant for your arrest?",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "creditor",
+        "income",
+        "check",
+        "convicted",
+        "warrant"
+      ]
+    }
+  },
+  "required": [
+    "you",
+    "person",
+    "care",
+    "record"
+  ]
+}

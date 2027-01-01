@@ -1,0 +1,210 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Get more time to file a nonprofit’s return",
+  "form": "IRS Form 8868",
+  "omb": "1545-0047",
+  "notice": "The IRS says this part of the form needs no signature.",
+  "due": "The day the return itself is due. This gives you more time to file, not to pay.",
+  "without": "Part III, for Form 5330, and Form 8870, which has to be asked for on paper",
+  "rules": [
+    {
+      "check": "!(has(otherYear.from) && has(otherYear.to)) || otherYear.from < otherYear.to",
+      "say": "The tax year has to end after it begins."
+    }
+  ],
+  "fields": [
+    {
+      "name": "organization",
+      "ask": "About the organization",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "ask": "What’s its name?",
+          "type": "text",
+          "sample": "Sample Food Bank"
+        },
+        {
+          "name": "ein",
+          "type": "ein",
+          "sample": "00-0000000"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        },
+        {
+          "name": "here",
+          "ask": "Does it have an office in the United States?",
+          "type": "yesno"
+        }
+      ]
+    },
+    {
+      "name": "return",
+      "ask": "Which return do you need more time for?",
+      "help": "One request covers one return.",
+      "type": "choice",
+      "options": [
+        "01: Form 990 or 990-EZ",
+        "04: Form 990-PF",
+        "05: Form 990-T, section 401(a) or 408(a) trust",
+        "06: Form 990-T, another trust",
+        "07: Form 990-T, corporation",
+        "15: Form 990-T, governmental entity",
+        "03: Form 4720, individual",
+        "09: Form 4720, other than an individual",
+        "08: Form 1041-A",
+        "10: Form 5227",
+        "11: Form 6069"
+      ]
+    },
+    {
+      "name": "books",
+      "ask": "Who keeps the books?",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        }
+      ]
+    },
+    {
+      "name": "group",
+      "ask": "Is this a group return?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "number",
+          "ask": "What’s the group exemption number?",
+          "type": "number",
+          "sample": "1234",
+          "min": 1,
+          "max": 9999
+        },
+        {
+          "name": "all",
+          "ask": "Does this cover the whole group?",
+          "type": "yesno"
+        },
+        {
+          "name": "covers",
+          "ask": "Another organization it covers?",
+          "when": "!all",
+          "type": "list",
+          "each": "Cover",
+          "min": 1,
+          "max": 100,
+          "fields": [
+            {
+              "name": "name",
+              "ask": "What’s it called?",
+              "type": "text",
+              "sample": "Sample Food Bank of Ogden"
+            },
+            {
+              "name": "address",
+              "type": "text",
+              "sample": "12 Sample St, Ogden, UT 84401"
+            },
+            {
+              "name": "ein",
+              "type": "ein",
+              "sample": "00-0000000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "until",
+      "ask": "Until when?",
+      "help": "Six months after the return is due, at most.",
+      "type": "date",
+      "sample": "11/15/2027"
+    },
+    {
+      "name": "otherwise",
+      "ask": "Is its tax year something other than the calendar year?",
+      "type": "yesno"
+    },
+    {
+      "name": "calendarYear",
+      "ask": "Which tax year?",
+      "when": "!otherwise",
+      "type": "year",
+      "sample": "2026",
+      "min": 2025
+    },
+    {
+      "name": "otherYear",
+      "ask": "Its tax year",
+      "when": "otherwise",
+      "type": "section",
+      "fields": [
+        {
+          "name": "from",
+          "ask": "When did it begin?",
+          "type": "date",
+          "sample": "07/01/2026"
+        },
+        {
+          "name": "to",
+          "ask": "When does it end?",
+          "type": "date",
+          "sample": "06/30/2027"
+        }
+      ]
+    },
+    {
+      "name": "short",
+      "ask": "Is the tax year shorter than 12 months?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "why",
+          "type": "choice",
+          "options": [
+            "It’s the first return",
+            "It’s the last return",
+            "The accounting period changed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "estimate",
+      "ask": "What do you think the tax is?",
+      "help": "Take off any nonrefundable credits. Most nonprofits owe none.",
+      "type": "dollars",
+      "sample": "0"
+    },
+    {
+      "name": "paid",
+      "ask": "Payments and refundable credits so far",
+      "type": "dollars",
+      "sample": "0"
+    },
+    {
+      "name": "balance",
+      "ask": "Balance due",
+      "help": "It’s due when the return is, even with more time to file.",
+      "compute": "max(0, estimate - paid)",
+      "type": "dollars",
+      "sample": "420"
+    }
+  ]
+}

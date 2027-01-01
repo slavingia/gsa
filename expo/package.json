@@ -76,6 +76,7 @@
     "lint": "expo lint src america irs va utah",
     "mdoc": "tsx scripts/make_mdoc.ts",
     "vical": "tsx scripts/make_vical.ts",
+    "schema": "tsx --require ./scripts/stub-images.cjs scripts/make_schema.ts",
     "iaca": "tsx scripts/make_iaca.ts",
     "piv": "tsx scripts/make_piv.ts",
     "federal": "tsx scripts/make_federal.ts",

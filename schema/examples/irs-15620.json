@@ -1,0 +1,157 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Make an 83(b) election",
+  "form": "IRS Form 15620",
+  "omb": "1545-0074",
+  "sign": "Under penalties of perjury, I declare that the information here is true, correct, and complete to the best of my knowledge and belief. I will give a copy to the person I performed the services for.",
+  "due": "The IRS has to have it within 30 days of the transfer. If day 30 is a weekend or a legal holiday, the next working day counts.",
+  "without": "a transfer to someone else, a tax year that isn’t the calendar’s, and property with no count, like a share of profits in percent",
+  "rules": [
+    {
+      "check": "today <= property.deadline",
+      "say": "The 30 days are over, so the IRS can’t take this election. Talk to a tax adviser."
+    },
+    {
+      "check": "property.transferred <= today",
+      "say": "The election can’t be made before the property is yours."
+    }
+  ],
+  "fields": [
+    {
+      "name": "you",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "taxpayerNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "address",
+          "type": "fact",
+          "fact": "MailingAddress"
+        }
+      ]
+    },
+    {
+      "name": "property",
+      "ask": "What you received",
+      "type": "section",
+      "fields": [
+        {
+          "name": "description",
+          "ask": "What is it?",
+          "type": "long",
+          "sample": "Common stock of Sample Bakery, Inc."
+        },
+        {
+          "name": "transferred",
+          "ask": "When was it transferred to you?",
+          "type": "date",
+          "sample": "17 days ago"
+        },
+        {
+          "name": "deadline",
+          "ask": "File by",
+          "compute": "due(transferred, 30)",
+          "type": "date",
+          "sample": "06/01/2026"
+        },
+        {
+          "name": "taxYear",
+          "ask": "Tax year",
+          "compute": "year(transferred)",
+          "type": "year",
+          "sample": "2025"
+        },
+        {
+          "name": "restrictions",
+          "ask": "What restrictions are on it?",
+          "type": "long",
+          "sample": "It vests over four years and is forfeited if I leave."
+        }
+      ]
+    },
+    {
+      "name": "value",
+      "ask": "What it was worth",
+      "type": "section",
+      "fields": [
+        {
+          "name": "quantity",
+          "ask": "How many shares or units?",
+          "type": "number",
+          "sample": "4000000",
+          "min": 0.0001
+        },
+        {
+          "name": "each",
+          "ask": "What was each one worth?",
+          "help": "Ignore the restrictions.",
+          "type": "number",
+          "sample": "0.0001",
+          "min": 0
+        },
+        {
+          "name": "worth",
+          "ask": "Fair market value",
+          "compute": "quantity * each",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "price",
+          "ask": "What did you pay for each?",
+          "type": "number",
+          "sample": "0.0001",
+          "min": 0
+        },
+        {
+          "name": "paid",
+          "ask": "What you paid",
+          "compute": "quantity * price",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "income",
+          "ask": "Counted as income this year",
+          "compute": "worth - paid",
+          "type": "dollars",
+          "sample": "420"
+        }
+      ]
+    },
+    {
+      "name": "company",
+      "ask": "Who did you do the work for?",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "ask": "What’s the company called?",
+          "type": "text",
+          "sample": "Sample Bakery, Inc."
+        },
+        {
+          "name": "ein",
+          "optional": true,
+          "type": "ein",
+          "sample": "00-0000000"
+        },
+        {
+          "name": "address",
+          "optional": true,
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        }
+      ]
+    }
+  ]
+}

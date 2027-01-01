@@ -8,7 +8,7 @@ import { SCHEMES } from '../../src/apps/phone';
 import { FaceCheck } from '../../src/components/face-check';
 import { AppIcon, Connection } from '../../src/components/connect';
 import { useFaceGate } from '../../src/components/face-gate';
-import { Action, Body, box, Close, gray, green, ink, Link, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, box, gray, green, ink, Link, Page, Title } from '../../src/components/portal/page';
 import { Icon, Txt, type IconName } from '../../src/components/ui';
 import { feel } from '../../src/feel';
 import { useShort } from '../../src/frame';
@@ -98,7 +98,7 @@ export default function Approve() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Page title={title} enter={false} header={<Masthead right={<Close onPress={leave} />} />}>
+      <Page title={title} enter={false}>
         <View style={{ paddingHorizontal: 23, paddingTop: short ? 23 : 45, paddingBottom: 25, gap: short ? 16 : 24 }}>
           {over ? <>
             <View style={top}>
@@ -145,12 +145,14 @@ export default function Approve() {
               <Action label="Yes, scan the code on its screen" busy={busy} onPress={() => { if (!busy) setStep('scan'); }} />
               <Action label="No, it’s not me" outline danger onPress={() => answerElsewhere(waiting.id, null)} />
             </View>
+            <Link center label="Not now" onPress={leave} />
           </> : (
             <View style={top}>
               {pair}
               <Title center>Sign-in request</Title>
               <Body center>{face.note ?? 'Look at your phone to open it.'}</Body>
               {face.stopped ? <View style={{ alignSelf: 'stretch', marginTop: 8 }}><Action label={`Open with ${UNLOCK}`} onPress={face.ask} /></View> : null}
+              <Link center label="Not now" onPress={leave} />
             </View>
           )}
         </View>

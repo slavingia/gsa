@@ -1,0 +1,211 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Renew your passport by mail",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "eligible": {
+      "title": "Can you use this form?",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "haveIt": {
+          "title": "I can send in my last passport, and it’s undamaged",
+          "const": true
+        },
+        "adult": {
+          "title": "I was at least 16 when it was issued",
+          "const": true
+        },
+        "recent": {
+          "title": "It was issued less than 15 years ago",
+          "const": true
+        },
+        "sameName": {
+          "title": "It’s in my name, or I can prove the change",
+          "const": true
+        }
+      },
+      "required": [
+        "haveIt",
+        "adult",
+        "recent",
+        "sameName"
+      ]
+    },
+    "card": {
+      "title": "What do you want?",
+      "enum": [
+        "Passport book",
+        "Passport card",
+        "Both"
+      ]
+    },
+    "you": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "born": {
+          "title": "Born?",
+          "type": "string",
+          "format": "date"
+        },
+        "socialSecurityNumber": {
+          "title": "Social Security number?",
+          "const": "sent with the verified identity"
+        },
+        "birthplace": {
+          "title": "Where were you born?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sex": {
+          "title": "What’s your sex?",
+          "enum": [
+            "M",
+            "F"
+          ]
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "email": {
+          "title": "Email?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "format": "email"
+        },
+        "phone": {
+          "title": "Phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        }
+      },
+      "required": [
+        "name",
+        "born",
+        "socialSecurityNumber",
+        "birthplace",
+        "sex",
+        "address",
+        "email",
+        "phone"
+      ]
+    },
+    "last": {
+      "title": "Your last passport",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "title": "What’s its number?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "issued": {
+          "title": "When was it issued?",
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "number",
+        "issued"
+      ]
+    },
+    "newName": {
+      "title": "Has your name changed since?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "by": {
+              "title": "How?",
+              "enum": [
+                "Marriage",
+                "Court order"
+              ]
+            },
+            "on": {
+              "title": "When?",
+              "type": "string",
+              "format": "date"
+            },
+            "proof": {
+              "title": "Attach the certificate or order",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "sha256"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          },
+          "required": [
+            "by",
+            "on",
+            "proof"
+          ]
+        }
+      ]
+    },
+    "photo": {
+      "title": "A color photo from the last six months, 2 by 2 inches",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "required": [
+    "eligible",
+    "card",
+    "you",
+    "last",
+    "newName",
+    "photo"
+  ]
+}

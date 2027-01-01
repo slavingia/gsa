@@ -48,7 +48,7 @@ test('every flag says what it is in both profiles, and the concept keeps what it
     assert.ok(ABOUT[name as Flag].length > 10, name);
   }
   const offInConcept = Object.keys(FLAGS).filter((name) => !on(name as Flag, 'concept'));
-  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'accountClaim', 'americaFont', 'appHandoff', 'askUsai', 'benefitFinder', 'betweenJobs', 'boundActiveAuthentication', 'computerSignIn', 'deviceAttestation', 'deviceKey', 'digitalIal2', 'digitalIdSignIn', 'faceLiveness', 'federalCards', 'formsClient', 'launch', 'medicaidPassport', 'mrzCamera', 'passkey', 'passportSelfie', 'returnAlert', 'satellites', 'sealedFacts', 'selfie', 'shootingStars', 'verifierAgent', 'verifySomeone', 'walletId', 'yourProofs']);
+  assert.deepEqual(offInConcept.sort(), ['accountAlerts', 'accountClaim', 'americaFont', 'appHandoff', 'askUsai', 'benefitFinder', 'betweenJobs', 'boundActiveAuthentication', 'computerSignIn', 'deviceAttestation', 'deviceKey', 'digitalIal2', 'digitalIdSignIn', 'faceLiveness', 'federalCards', 'formsClient', 'launch', 'medicaidPassport', 'mrzCamera', 'passkey', 'passportSelfie', 'returnAlert', 'satellites', 'sealedFacts', 'selfie', 'shootingStars', 'taxReturns', 'typedForms', 'verifierAgent', 'verifySomeone', 'walletId', 'yourProofs']);
   assert.deepEqual(
     Object.keys(FLAGS).filter((name) => on(name as Flag, 'production')).sort(),
     ['accountAlerts', 'appHandoff', 'boundActiveAuthentication', 'deviceAttestation', 'digitalIal2', 'digitalIdSignIn', 'formsClient', 'mrzCamera', 'passkey', 'passportChip', 'passportSelfie', 'walletId'],

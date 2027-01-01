@@ -1,0 +1,169 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Renew a car’s registration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "title": "Name?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "born": {
+      "title": "Born?",
+      "type": "string",
+      "format": "date"
+    },
+    "licenseNumber": {
+      "title": "What’s your driver license number?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "sex": {
+      "title": "What’s your sex?",
+      "enum": [
+        "M",
+        "F",
+        "X"
+      ]
+    },
+    "phone": {
+      "title": "Phone?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 25,
+      "pattern": "^[+\\d][\\d ().-]{5,24}$"
+    },
+    "mailingAddress": {
+      "title": "Mailing address?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "newAddress": {
+      "title": "Is this a new address?",
+      "type": "boolean"
+    },
+    "shared": {
+      "title": "Is it registered to someone else too?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "title": "Name?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "born": {
+              "title": "Born?",
+              "type": "string",
+              "format": "date"
+            },
+            "licenseNumber": {
+              "title": "License number?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "name",
+            "born",
+            "licenseNumber"
+          ]
+        }
+      ]
+    },
+    "car": {
+      "title": "The car",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plate": {
+          "title": "What’s the plate number?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "vin": {
+          "title": "What’s the VIN?",
+          "type": "string",
+          "minLength": 17,
+          "maxLength": 17
+        },
+        "year": {
+          "title": "Year?",
+          "type": "integer",
+          "minimum": 1850,
+          "maximum": 2199
+        },
+        "make": {
+          "title": "What make is it?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "power": {
+          "title": "What does it run on?",
+          "enum": [
+            "Gas",
+            "Diesel",
+            "Electric",
+            "Flex",
+            "CNG",
+            "Propane",
+            "None",
+            "Other"
+          ]
+        },
+        "color": {
+          "title": "What color is it?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "body": {
+          "title": "Body?",
+          "enum": [
+            "2-door",
+            "4-door",
+            "Pickup",
+            "Van",
+            "Convertible",
+            "SUV",
+            "Motorcycle",
+            "Other"
+          ]
+        }
+      },
+      "required": [
+        "plate",
+        "vin",
+        "year",
+        "make",
+        "power",
+        "color",
+        "body"
+      ]
+    }
+  },
+  "required": [
+    "name",
+    "born",
+    "licenseNumber",
+    "sex",
+    "phone",
+    "mailingAddress",
+    "newAddress",
+    "shared",
+    "car"
+  ]
+}

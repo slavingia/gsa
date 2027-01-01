@@ -1,0 +1,277 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Apply for SNAP",
+  "form": "DWS-ESD 61APP",
+  "sign": "Under penalty of perjury, I certify that the answers I have given are complete and true, including the citizenship or immigration status of each person applying.",
+  "without": "cash help, child care and medical help, race, past benefits, the work program’s questions, school money, property and medical costs",
+  "languages": {
+    "es": {
+      "Apply for SNAP": "Solicite SNAP",
+      "Under penalty of perjury, I certify that the answers I have given are complete and true, including the citizenship or immigration status of each person applying.": "Bajo pena de perjurio, certifico que las respuestas que he dado son completas y verdaderas, incluida la ciudadanía o el estado migratorio de cada persona que solicita.",
+      "cash help, child care and medical help, race, past benefits, the work program’s questions, school money, property and medical costs": "ayuda en efectivo, cuidado de niños y ayuda médica, raza, beneficios anteriores, las preguntas del programa de trabajo, dinero para estudios, propiedades y gastos médicos",
+      "About you": "Sobre usted",
+      "Your name": "Nombre",
+      "Date of birth": "Fecha de nacimiento",
+      "Social Security number": "Número de Seguro Social",
+      "Mailing address": "Dirección postal",
+      "What’s your phone number?": "¿Cuál es su número de teléfono?",
+      "Phone": "Número de teléfono",
+      "Are you a U.S. citizen or an eligible noncitizen?": "¿Es ciudadano de EE. UU. o no ciudadano elegible?",
+      "Citizen": "Ciudadano",
+      "Yes": "Sí",
+      "Who lives with you": "Quién vive con usted",
+      "Does anyone else live with you?": "¿Hay alguien más que vive con usted?",
+      "Household": "Hogar",
+      "Person": "Persona",
+      "What’s their name?": "¿Cómo se llama?",
+      "Name": "Nombre",
+      "When were they born?": "¿Cuándo nació?",
+      "Born": "Fecha de nacimiento",
+      "How are they related to you?": "¿Qué relación tiene con usted?",
+      "Relationship": "Relación",
+      "Child": "Hijo o hija",
+      "Husband or wife": "Esposo o esposa",
+      "Parent": "Padre o madre",
+      "Other relative": "Otro familiar",
+      "Not related": "Sin parentesco",
+      "Do you buy and prepare food with this person?": "¿Compra y prepara comida con esta persona?",
+      "Shares food": "Comparte la comida",
+      "Are they applying too?": "¿También solicita?",
+      "Applying": "Solicita",
+      "What’s their Social Security number, if they have one?": "¿Cuál es su número de Seguro Social, si tiene uno?",
+      "Number": "Número",
+      "Money coming in": "Ingresos",
+      "Does anyone have another job?": "¿Hay alguien en su hogar que tiene ingresos salariales?",
+      "Jobs": "Trabajos",
+      "Job": "Trabajo",
+      "Who has the job?": "¿Quién tiene el trabajo?",
+      "Who": "Quién",
+      "Who do they work for?": "¿Cuál es el nombre del empleador?",
+      "Employer": "Empleador",
+      "How much is it a month, before taxes?": "¿Cuánto es al mes, antes de impuestos?",
+      "Monthly pay": "Pago mensual",
+      "Any other money each month, like Social Security, child support or unemployment?": "¿Otro dinero cada mes, como Seguro Social, manutención o desempleo?",
+      "Other income": "Otros ingresos",
+      "Total each month": "Total cada mes",
+      "Total": "Total",
+      "Did anyone leave a job or work fewer hours in the last 30 days?": "¿Alguien dejó un trabajo o trabajó menos horas en los últimos 30 días?",
+      "Lost work": "Perdió trabajo",
+      "What you have and what you pay": "Lo que tiene y lo que paga",
+      "How much is in cash and in the bank?": "¿Cuánto tiene en efectivo y en el banco?",
+      "Savings": "Ahorros",
+      "How much is rent or the mortgage each month?": "¿Cuánto paga de renta o hipoteca al mes?",
+      "Rent": "Renta",
+      "Which do you pay yourself?": "¿Cuáles paga usted?",
+      "Utilities": "Servicios públicos",
+      "Heating or cooling": "Calefacción o aire acondicionado",
+      "Electricity, water, sewer or garbage": "Electricidad, agua, alcantarillado o basura",
+      "Telephone": "Teléfono",
+      "None, they’re included": "Ninguno, están incluidos",
+      "Are you a migrant or seasonal farmworker?": "¿Es trabajador agrícola migrante o de temporada?",
+      "Farmworker": "Trabajador agrícola",
+      "May get SNAP sooner": "Puede recibir SNAP más pronto",
+      "Expedited": "Más pronto",
+      "Would you like to register to vote too?": "¿También quiere registrarse para votar?",
+      "Register to vote": "Registrarse para votar"
+    }
+  },
+  "fields": [
+    {
+      "name": "you",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "yourName",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "dateOfBirth",
+          "type": "fact",
+          "fact": "BirthDate"
+        },
+        {
+          "name": "socialSecurityNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "mailingAddress",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "phone",
+          "ask": "What’s your phone number?",
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "citizen",
+          "ask": "Are you a U.S. citizen or an eligible noncitizen?",
+          "type": "yesno"
+        }
+      ]
+    },
+    {
+      "name": "home",
+      "ask": "Who lives with you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "household",
+          "ask": "Does anyone else live with you?",
+          "type": "list",
+          "each": "Person",
+          "min": 0,
+          "max": 100,
+          "fields": [
+            {
+              "name": "name",
+              "ask": "What’s their name?",
+              "type": "fact",
+              "fact": "ChildName"
+            },
+            {
+              "name": "born",
+              "ask": "When were they born?",
+              "type": "fact",
+              "fact": "ChildBirthDate"
+            },
+            {
+              "name": "relationship",
+              "ask": "How are they related to you?",
+              "type": "choice",
+              "options": [
+                "Child",
+                "Husband or wife",
+                "Parent",
+                "Other relative",
+                "Not related"
+              ]
+            },
+            {
+              "name": "sharesFood",
+              "ask": "Do you buy and prepare food with this person?",
+              "type": "yesno"
+            },
+            {
+              "name": "applying",
+              "ask": "Are they applying too?",
+              "type": "yesno",
+              "then": [
+                {
+                  "name": "number",
+                  "ask": "What’s their Social Security number, if they have one?",
+                  "optional": true,
+                  "type": "ssn",
+                  "sample": "000-00-0000"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "income",
+      "ask": "Money coming in",
+      "type": "section",
+      "fields": [
+        {
+          "name": "jobs",
+          "ask": "Does anyone have another job?",
+          "type": "list",
+          "each": "Job",
+          "min": 0,
+          "max": 100,
+          "fields": [
+            {
+              "name": "who",
+              "ask": "Who has the job?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "employer",
+              "ask": "Who do they work for?",
+              "type": "text",
+              "sample": "Sample Resort"
+            },
+            {
+              "name": "monthlyPay",
+              "ask": "How much is it a month, before taxes?",
+              "type": "dollars",
+              "sample": "980"
+            }
+          ]
+        },
+        {
+          "name": "otherIncome",
+          "ask": "Any other money each month, like Social Security, child support or unemployment?",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "total",
+          "ask": "Total each month",
+          "compute": "sum(jobs.monthlyPay) + otherIncome",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "lostWork",
+          "ask": "Did anyone leave a job or work fewer hours in the last 30 days?",
+          "type": "yesno"
+        }
+      ]
+    },
+    {
+      "name": "costs",
+      "ask": "What you have and what you pay",
+      "type": "section",
+      "fields": [
+        {
+          "name": "savings",
+          "ask": "How much is in cash and in the bank?",
+          "type": "dollars",
+          "sample": "85"
+        },
+        {
+          "name": "rent",
+          "ask": "How much is rent or the mortgage each month?",
+          "type": "dollars",
+          "sample": "1150"
+        },
+        {
+          "name": "utilities",
+          "ask": "Which do you pay yourself?",
+          "type": "choices",
+          "options": [
+            "Heating or cooling",
+            "Electricity, water, sewer or garbage",
+            "Telephone",
+            "None, they’re included"
+          ]
+        },
+        {
+          "name": "farmworker",
+          "ask": "Are you a migrant or seasonal farmworker?",
+          "type": "yesno"
+        },
+        {
+          "name": "expedited",
+          "ask": "May get SNAP sooner",
+          "compute": "(income.total < 150 && savings <= 100) || income.total + savings < rent",
+          "type": "yesno"
+        }
+      ]
+    },
+    {
+      "name": "registerToVote",
+      "ask": "Would you like to register to vote too?",
+      "type": "yesno"
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { Code } from '../../src/components/code';
 import { Waiting } from '../../src/components/controls';
-import { Action, blue, Body, Close, gray, ink, Link, Masthead, Page, rule, Title } from '../../src/components/portal/page';
+import { Action, blue, Body, gray, ink, Link, Page, rule, Title } from '../../src/components/portal/page';
 import { canScan, CodeScanner } from '../../src/components/scanner';
 import { Told } from '../../src/components/told';
 import { Txt } from '../../src/components/ui';
@@ -81,13 +81,13 @@ export default function Verifier() {
     else feel('end', 'warning');
   };
 
-  const header = <Masthead right={<Close onPress={closeFlow} />} />;
+  const out = <Link label="Done" center onPress={closeFlow} />;
   const frameStyle = { flex: 1, paddingHorizontal: 22, paddingTop: short ? 16 : 26, paddingBottom: 22, gap: short ? 12 : 16 };
   const { purpose } = question.ask;
 
   if (!sealService || !trust || trust === 'down') {
     return (
-      <Page title="Check an answer" header={header}>
+      <Page title="Check an answer">
         <View style={frameStyle}>
           <Title>Check an answer</Title>
           {!sealService ? (
@@ -107,6 +107,7 @@ export default function Verifier() {
               <Body>Getting Login with America’s public keys.</Body>
             </View>
           )}
+          {out}
         </View>
       </Page>
     );
@@ -114,7 +115,7 @@ export default function Verifier() {
 
   if (result) {
     return (
-      <Page title="Their answer" header={header}>
+      <Page title="Their answer">
         <View style={frameStyle}>
           <Title>{typeof result === 'object' ? 'Their answer' : 'No answer'}</Title>
           <View style={{ borderWidth: 1, borderColor: line, borderRadius: 8, overflow: 'hidden' }}>
@@ -130,7 +131,7 @@ export default function Verifier() {
 
   if (scanning) {
     return (
-      <Page title="Scan their answer" header={header}>
+      <Page title="Scan their answer">
         <View style={frameStyle}>
           <Title>Scan their answer</Title>
           <CodeScanner starts={ANSWER} height={short ? 250 : 340} onRead={read} onBlocked={() => { setScanning(false); setBlocked(true); }} />
@@ -143,7 +144,7 @@ export default function Verifier() {
 
   if (choosing) {
     return (
-      <Page title="Choose a question" header={header}>
+      <Page title="Choose a question">
         <View style={frameStyle}>
           <Title>Choose a question</Title>
           <Body small>Each has a fixed limit, so a number can’t be found by asking again.</Body>
@@ -156,6 +157,7 @@ export default function Verifier() {
               </Tap>
             ))}
           </View>
+          <Link label="Back to the question" center onPress={() => setChoosing(false)} />
         </View>
       </Page>
     );
@@ -164,7 +166,7 @@ export default function Verifier() {
   const size = Math.min(frame.width - 84, short ? 190 : 240);
   const title = program.fact === 'agi' ? 'Ask about income' : 'Ask one question';
   return (
-    <Page title={title} header={header}>
+    <Page title={title}>
       <View style={frameStyle}>
         <Title>{title}</Title>
         <View style={{ gap: 2 }}>
@@ -181,6 +183,7 @@ export default function Verifier() {
           ? <Action label="Scan their answer" onPress={() => { setBlocked(false); setScanning(true); }} />
           : <Body small>This device has no camera to scan an answer with. Open this page on a phone.</Body>}
         <Link label="Ask something else" center onPress={() => setChoosing(true)} />
+        {out}
       </View>
     </Page>
   );

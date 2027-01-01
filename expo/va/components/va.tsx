@@ -25,7 +25,7 @@ const font = (size: number, height: number, bold = false, color = ink) => ({
   ...(Platform.OS === 'web' ? { fontFamily: bold ? 'IRSBold' : 'IRSRegular' } : {}),
 });
 
-export function Header({ session }: { session?: Session }) {
+export function Header({ session, section = 'Health and benefits' }: { session?: Session; section?: string }) {
   const short = useShort();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: short ? 56 : 64, paddingHorizontal: 20, backgroundColor: navy }}>
@@ -36,7 +36,7 @@ export function Header({ session }: { session?: Session }) {
         <Tap accessibilityRole="button" accessibilityLabel="Sign out" onPress={signOut} style={{ height: 44, paddingHorizontal: 8, marginRight: -8, justifyContent: 'center' }}>
           <Txt style={font(17, 22, false, white)}>Sign out</Txt>
         </Tap>
-      ) : <Txt style={font(17, 22, false, white)}>Health and benefits</Txt>}
+      ) : <Txt style={font(17, 22, false, white)}>{section}</Txt>}
     </View>
   );
 }

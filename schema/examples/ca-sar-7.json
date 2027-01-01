@@ -1,0 +1,383 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Send your six-month report",
+  "form": "California SAR 7",
+  "sign": "I declare under penalty of perjury that the facts in this report are true, correct and complete.",
+  "due": "The 5th of the month after the report month. Sign it after the report month ends.",
+  "without": "the two questions only for CalWORKs, the second signature for cash aid, and a witness to a mark",
+  "fields": [
+    {
+      "name": "name",
+      "type": "fact",
+      "fact": "FullName"
+    },
+    {
+      "name": "address",
+      "type": "fact",
+      "fact": "MailingAddress"
+    },
+    {
+      "name": "phone",
+      "type": "phone",
+      "sample": "801-555-0142"
+    },
+    {
+      "name": "month",
+      "ask": "Which month is this for?",
+      "type": "month",
+      "sample": "12/2026"
+    },
+    {
+      "name": "people",
+      "ask": "Who else lives with you?",
+      "type": "list",
+      "each": "Person",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "ChildName"
+        },
+        {
+          "name": "born",
+          "type": "fact",
+          "fact": "ChildBirthDate"
+        },
+        {
+          "name": "relationship",
+          "ask": "What are they to you?",
+          "type": "choice",
+          "options": [
+            "Child",
+            "Spouse",
+            "Parent",
+            "Other relative",
+            "Not related"
+          ]
+        },
+        {
+          "name": "sharesFood",
+          "ask": "Do you buy and prepare food together?",
+          "type": "yesno"
+        }
+      ]
+    },
+    {
+      "name": "since",
+      "ask": "Since your last report",
+      "type": "section",
+      "fields": [
+        {
+          "name": "moved",
+          "ask": "Did anyone move in or out?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "way",
+              "ask": "Which way?",
+              "type": "choice",
+              "options": [
+                "In",
+                "Out"
+              ]
+            },
+            {
+              "name": "on",
+              "ask": "When?",
+              "type": "date",
+              "sample": "11/15/2026"
+            }
+          ]
+        },
+        {
+          "name": "address",
+          "ask": "Did you move?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "on",
+              "ask": "When?",
+              "type": "date",
+              "sample": "11/15/2026"
+            },
+            {
+              "name": "rent",
+              "ask": "What do you pay for rent or a mortgage each month?",
+              "type": "dollars",
+              "sample": "1100"
+            },
+            {
+              "name": "taxes",
+              "ask": "And property tax and home insurance, if you pay them yourself?",
+              "type": "dollars",
+              "sample": "0"
+            },
+            {
+              "name": "utilities",
+              "ask": "Which utilities do you pay for?",
+              "optional": true,
+              "type": "choices",
+              "options": [
+                "Phone",
+                "Trash",
+                "Water",
+                "Electricity or gas",
+                "Other heating or cooling"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "medical",
+          "ask": "Did medical costs go up for someone 60 or older, or disabled?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "amount",
+              "ask": "To how much?",
+              "type": "dollars",
+              "sample": "420"
+            },
+            {
+              "name": "proof",
+              "ask": "Attach proof",
+              "type": "document"
+            }
+          ]
+        },
+        {
+          "name": "support",
+          "ask": "Did the child support someone pays change?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who pays it?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "amount",
+              "ask": "How much this month?",
+              "type": "dollars",
+              "sample": "420"
+            },
+            {
+              "name": "proof",
+              "ask": "Attach proof",
+              "type": "document"
+            }
+          ]
+        },
+        {
+          "name": "care",
+          "ask": "Did the cost of care go up for someone who works, looks for work or goes to school?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who pays it?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "amount",
+              "ask": "How much?",
+              "type": "dollars",
+              "sample": "420"
+            },
+            {
+              "name": "whom",
+              "ask": "Care for whom?",
+              "type": "text",
+              "sample": "Sample answer"
+            }
+          ]
+        },
+        {
+          "name": "property",
+          "ask": "Did anyone get, buy, sell, trade or give away property or money?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "what",
+              "ask": "What happened?",
+              "type": "choice",
+              "options": [
+                "Bought",
+                "Sold",
+                "Gave away",
+                "Spent",
+                "Got as a gift",
+                "Traded",
+                "Won",
+                "Other"
+              ]
+            },
+            {
+              "name": "thing",
+              "ask": "What was it?",
+              "type": "text",
+              "sample": "A used car"
+            },
+            {
+              "name": "on",
+              "ask": "When?",
+              "type": "date",
+              "sample": "11/15/2026"
+            },
+            {
+              "name": "value",
+              "ask": "What’s it worth?",
+              "type": "dollars",
+              "sample": "420"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "jobs",
+      "ask": "Another job this month?",
+      "type": "list",
+      "each": "Job",
+      "min": 0,
+      "max": 3,
+      "fields": [
+        {
+          "name": "who",
+          "ask": "Who works there?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "employer",
+          "ask": "Where?",
+          "type": "text",
+          "sample": "Sample Resort"
+        },
+        {
+          "name": "own",
+          "ask": "Is it self-employment?",
+          "type": "yesno"
+        },
+        {
+          "name": "gross",
+          "ask": "What did it pay this month, before taxes?",
+          "type": "dollars",
+          "sample": "1400"
+        },
+        {
+          "name": "every",
+          "ask": "How often?",
+          "type": "choice",
+          "options": [
+            "Weekly",
+            "Every 2 weeks",
+            "Twice a month",
+            "Monthly",
+            "Other"
+          ]
+        },
+        {
+          "name": "hours",
+          "ask": "How many hours this month?",
+          "type": "number",
+          "sample": "120",
+          "min": 0
+        },
+        {
+          "name": "proof",
+          "ask": "Attach proof",
+          "type": "document"
+        }
+      ]
+    },
+    {
+      "name": "jobsChange",
+      "ask": "Will pay from work change in the next six months?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "how",
+          "ask": "How?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        }
+      ]
+    },
+    {
+      "name": "other",
+      "ask": "Any other money this month?",
+      "help": "Social Security, unemployment, veterans’ benefits, support, loans and gifts all count.",
+      "type": "list",
+      "each": "Other",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "from",
+          "ask": "From where?",
+          "type": "text",
+          "sample": "Child support"
+        },
+        {
+          "name": "amount",
+          "ask": "How much?",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "on",
+          "ask": "When?",
+          "type": "date",
+          "sample": "12/10/2026"
+        }
+      ]
+    },
+    {
+      "name": "otherChange",
+      "ask": "Will other money change in the next six months?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "how",
+          "ask": "How?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        }
+      ]
+    },
+    {
+      "name": "stop",
+      "ask": "Do you want to stop anything?",
+      "optional": true,
+      "type": "choices",
+      "options": [
+        "CalWORKs",
+        "CalFresh",
+        "Medi-Cal"
+      ]
+    }
+  ]
+}

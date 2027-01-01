@@ -1,0 +1,213 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Get a Social Security card",
+  "form": "SSA Form SS-5",
+  "omb": "0960-0066",
+  "sign": "I declare under penalty of perjury that I have examined all the information on this form, and it is true and correct to the best of my knowledge.",
+  "without": "the office’s own section",
+  "languages": {
+    "es": {
+      "Get a Social Security card": "Pida una tarjeta de Seguro Social",
+      "I declare under penalty of perjury that I have examined all the information on this form, and it is true and correct to the best of my knowledge.": "Declaro bajo pena de perjurio que he examinado toda la información en este formulario y que es verdadera y correcta a mi mejor saber y entender.",
+      "About the person who needs the card": "Sobre la persona que necesita la tarjeta",
+      "Who is the card for?": "¿Para quién es la tarjeta?",
+      "Me": "Para mí",
+      "My child": "Para mi hijo o hija",
+      "Someone I’m the guardian of": "Para alguien bajo mi tutela",
+      "Where were you born?": "¿Dónde nació?",
+      "Are you a citizen?": "¿Es ciudadano?",
+      "U.S. citizen": "Ciudadano de EE. UU.",
+      "Legal alien allowed to work": "Extranjero legal con permiso para trabajar",
+      "Legal alien not allowed to work": "Extranjero legal sin permiso para trabajar",
+      "Other": "Otro",
+      "What’s your sex?": "¿Cuál es su sexo?",
+      "Male": "Masculino",
+      "Female": "Femenino",
+      "Have you had a card before?": "¿Ha tenido una tarjeta antes?",
+      "Yes": "Sí",
+      "Don’t know": "No sé"
+    }
+  },
+  "fields": [
+    {
+      "name": "applicant",
+      "ask": "Who is the card for?",
+      "type": "section",
+      "branch": true,
+      "fields": [
+        {
+          "name": "who",
+          "ask": "Who is the card for?",
+          "type": "choice",
+          "options": [
+            {
+              "value": "Me",
+              "then": []
+            },
+            {
+              "value": "My child",
+              "then": [
+                {
+                  "name": "name",
+                  "ask": "What’s their name?",
+                  "type": "text",
+                  "sample": "Morgan Lee"
+                },
+                {
+                  "name": "born",
+                  "ask": "When were they born?",
+                  "type": "date",
+                  "sample": "04/12/2024"
+                }
+              ]
+            },
+            {
+              "value": "Someone I’m the guardian of",
+              "then": [
+                {
+                  "name": "name",
+                  "ask": "What’s their name?",
+                  "type": "text",
+                  "sample": "Morgan Lee"
+                },
+                {
+                  "name": "born",
+                  "ask": "When were they born?",
+                  "type": "date",
+                  "sample": "04/12/2024"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "about",
+      "ask": "About the person who needs the card",
+      "type": "section",
+      "fields": [
+        {
+          "name": "yourName",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "yourBirthDate",
+          "type": "fact",
+          "fact": "BirthDate"
+        },
+        {
+          "name": "birthplace",
+          "ask": "Where were you born?",
+          "type": "text",
+          "sample": "Ogden, Utah"
+        },
+        {
+          "name": "citizen",
+          "ask": "Are you a citizen?",
+          "type": "choice",
+          "options": [
+            "U.S. citizen",
+            "Legal alien allowed to work",
+            "Legal alien not allowed to work",
+            "Other"
+          ]
+        },
+        {
+          "name": "sex",
+          "ask": "What’s your sex?",
+          "type": "choice",
+          "options": [
+            "Male",
+            "Female"
+          ]
+        },
+        {
+          "name": "otherName",
+          "ask": "Another name you’ve used?",
+          "optional": true,
+          "type": "text",
+          "sample": "Morgan Lee"
+        }
+      ]
+    },
+    {
+      "name": "parents",
+      "ask": "Your parents, when you were born",
+      "type": "section",
+      "fields": [
+        {
+          "name": "mother",
+          "ask": "What was your mother’s name?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "motherSSN",
+          "ask": "Her Social Security number, if you know it",
+          "optional": true,
+          "type": "ssn",
+          "sample": "000-00-0000"
+        },
+        {
+          "name": "father",
+          "ask": "What was your father’s name?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "fatherSSN",
+          "ask": "His Social Security number, if you know it",
+          "optional": true,
+          "type": "ssn",
+          "sample": "000-00-0000"
+        }
+      ]
+    },
+    {
+      "name": "before",
+      "ask": "Have you had a card before?",
+      "type": "section",
+      "branch": true,
+      "fields": [
+        {
+          "name": "had",
+          "ask": "Have you had a card before?",
+          "type": "choice",
+          "options": [
+            {
+              "value": "Yes",
+              "then": [
+                {
+                  "name": "nameOnCard",
+                  "ask": "What name was on it?",
+                  "type": "text",
+                  "sample": "Morgan Lee"
+                }
+              ]
+            },
+            {
+              "value": "No",
+              "then": []
+            },
+            {
+              "value": "Don’t know",
+              "then": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "type": "phone",
+      "sample": "801-555-0142"
+    },
+    {
+      "name": "address",
+      "type": "fact",
+      "fact": "MailingAddress"
+    }
+  ]
+}

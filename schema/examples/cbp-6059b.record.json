@@ -1,0 +1,159 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Declare what you’re bringing in",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "title": "Name?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "born": {
+      "title": "Born?",
+      "type": "string",
+      "format": "date"
+    },
+    "family": {
+      "title": "How many family members are with you?",
+      "type": "number",
+      "minimum": 0
+    },
+    "address": {
+      "title": "Where will you stay in the United States?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "passportFrom": {
+      "title": "Which country issued your passport?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "passportNumber": {
+      "title": "What’s its number?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "residence": {
+      "title": "Which country do you live in?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "visited": {
+      "title": "Another country you visited on this trip?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "title": "Country",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "arrival": {
+      "title": "Which flight or ship?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "business": {
+      "title": "Is this trip mostly for business?",
+      "type": "boolean"
+    },
+    "bringing": {
+      "title": "Are you bringing any of these?",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plants": {
+          "title": "Fruits, vegetables, plants, seeds, food or insects?",
+          "type": "boolean"
+        },
+        "animals": {
+          "title": "Meats, animals or animal products?",
+          "type": "boolean"
+        },
+        "agents": {
+          "title": "Disease agents, cell cultures or snails?",
+          "type": "boolean"
+        },
+        "soil": {
+          "title": "Soil, or have you been on a farm, ranch or pasture?",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "plants",
+        "animals",
+        "agents",
+        "soil"
+      ]
+    },
+    "livestock": {
+      "title": "Have you been close to livestock?",
+      "type": "boolean"
+    },
+    "money": {
+      "title": "Are you carrying more than $10,000 in money, or the same in other currency?",
+      "type": "boolean"
+    },
+    "merchandise": {
+      "title": "Do you have things to sell, or samples?",
+      "type": "boolean"
+    },
+    "goods": {
+      "title": "Another thing to declare?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "what": {
+            "title": "What is it?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "value": {
+            "title": "What’s it worth?",
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "what",
+          "value"
+        ]
+      }
+    },
+    "total": {
+      "title": "Total value",
+      "type": "number"
+    }
+  },
+  "required": [
+    "name",
+    "born",
+    "family",
+    "address",
+    "passportFrom",
+    "passportNumber",
+    "residence",
+    "visited",
+    "arrival",
+    "business",
+    "bringing",
+    "livestock",
+    "money",
+    "merchandise",
+    "goods"
+  ]
+}

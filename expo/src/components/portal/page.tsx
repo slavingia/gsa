@@ -1,13 +1,13 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useShort } from '../../frame';
 import { daylight, look, NAVY, title as titled } from '../../look';
 import { useFeature } from '../../store';
 import { type } from '../../theme';
-import { AmericaMark, beforeAmerica, ThenAmerica } from '../america/mark';
+import { beforeAmerica, ThenAmerica } from '../america/mark';
 import { FocusRegion } from '../focus';
 import { Waiting } from '../controls';
 import { Tap, useArrival } from '../motion';
@@ -113,11 +113,21 @@ type PageProps = {
   enter?: boolean | 'notification';
   scrollLabel?: string;
   systemPrompt?: boolean;
+  /** A conversation: how many turns it has. When that changes, its end comes into view. */
+  follow?: number;
 };
 
 /** The parts of one of these pages, printed in one set of colours. */
 function kit(p: Palette) {
-  function Page({ title, header, background = p.page, bar, children, enter = true, scrollLabel, systemPrompt }: PageProps) {
+  function Page({ title, header, background = p.page, bar, children, enter = true, scrollLabel, systemPrompt, follow }: PageProps) {
+    const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+    const still = useReducedMotion();
+    useEffect(() => {
+      if (!follow) return;
+      // After the new turn has been laid out, or the end is still the old one.
+      const soon = setTimeout(() => scroller.current?.scrollToEnd({ animated: !still }), 80);
+      return () => clearTimeout(soon);
+    }, [follow, still]);
     const safe = useSafeAreaInsets();
     const statusColor = bar ?? (paper ? background : Platform.OS === 'web' ? '#F0F0F0' : systemPrompt ? '#56789E' : '#16273D');
     const arrival = useArrival('rise', 0);
@@ -137,6 +147,7 @@ function kit(p: Palette) {
           <Animated.View style={[{ flex: 1, backgroundColor: background, overflow: 'hidden' }, enter && style]}>
             {header}
             <ScrollView
+              ref={scroller}
               {...(Platform.OS === 'web' ? { role: 'group' as const, tabIndex: 0 as const, accessibilityLabel: scrollLabel ?? title } : {})}
               contentContainerStyle={{ flexGrow: 1, paddingBottom: safe.bottom }}
               showsVerticalScrollIndicator={false}>
@@ -145,24 +156,6 @@ function kit(p: Palette) {
           </Animated.View>
         </View>
       </FocusRegion>
-    );
-  }
-
-  /**
-   * The top of one of America’s own pages: the flag and the name, and a way out beside them. Whoever sent the person
-   * here is not drawn in it. A page where another app is asking shows the two apps’ icons with dots between them, big
-   * and in the middle (`Connection` in `../connect`), in place of a logo up here (Sahil, 2026-12-29).
-   */
-  function Masthead({ right }: { right?: ReactNode }) {
-    const short = useShort();
-    return (
-      <View style={{ minHeight: short ? 56 : 68, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1, borderColor: p.edge }}>
-        <View accessible accessibilityRole="image" accessibilityLabel="America">
-          <AmericaMark size={21} ink={paper ? p.ink : undefined} />
-        </View>
-        <View style={{ flex: 1 }} />
-        {right}
-      </View>
     );
   }
 
@@ -215,10 +208,10 @@ function kit(p: Palette) {
     );
   }
 
-  return { blue: p.blue, ink: p.ink, gray: p.gray, green: p.green, edge: p.edge, box: p.box, Page, Masthead, Close, Title, Body, Action, Link };
+  return { blue: p.blue, ink: p.ink, gray: p.gray, green: p.green, edge: p.edge, box: p.box, Page, Close, Title, Body, Action, Link };
 }
 
 const day = kit(byDay());
 /** The same parts in daylight, whatever the hour: for a page that stands in for someone else’s. See `./daylight`. */
 export const daylit = day;
-export const { blue, ink, gray, green, edge, box, Page, Masthead, Close, Title, Body, Action, Link } = look().night ? kit(byNight()) : day;
+export const { blue, ink, gray, green, edge, box, Page, Close, Title, Body, Action, Link } = look().night ? kit(byNight()) : day;

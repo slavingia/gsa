@@ -1,0 +1,209 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "File for unemployment",
+  "form": "North Carolina Form NCUI 500",
+  "sign": "I register for work and claim unemployment benefits. I certify, under penalty of perjury, that my answers are correct, that I am unemployed, and that I will accept suitable work. I authorize my former employers to release information about my claim.",
+  "without": "the interviewer’s own section, and the work history a state asks for online",
+  "fields": [
+    {
+      "name": "name",
+      "type": "fact",
+      "fact": "FullName"
+    },
+    {
+      "name": "socialSecurityNumber",
+      "type": "fact",
+      "fact": "SocialSecurityNumber"
+    },
+    {
+      "name": "address",
+      "type": "fact",
+      "fact": "MailingAddress"
+    },
+    {
+      "name": "phone",
+      "type": "phone",
+      "sample": "801-555-0142"
+    },
+    {
+      "name": "citizen",
+      "ask": "Are you a U.S. citizen?",
+      "type": "yesno"
+    },
+    {
+      "name": "permit",
+      "ask": "What’s your work permit number?",
+      "when": "!citizen",
+      "type": "text",
+      "sample": "000000000"
+    },
+    {
+      "name": "last",
+      "ask": "Your last job",
+      "type": "section",
+      "fields": [
+        {
+          "name": "employer",
+          "ask": "Who did you work for?",
+          "type": "text",
+          "sample": "Sample Resort"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        },
+        {
+          "name": "from",
+          "ask": "When did you start?",
+          "type": "date",
+          "sample": "04/02/2023"
+        },
+        {
+          "name": "to",
+          "ask": "When did you stop?",
+          "type": "date",
+          "sample": "12/18/2026"
+        },
+        {
+          "name": "reason",
+          "ask": "Why did it end?",
+          "type": "choice",
+          "options": [
+            "Laid off, no work",
+            "Quit",
+            "Fired",
+            "Hours cut",
+            "Other"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "federal",
+      "ask": "In the past two years, did you work for the federal government as a civilian?",
+      "type": "yesno"
+    },
+    {
+      "name": "otherState",
+      "ask": "In the past two years, did you work in another state?",
+      "type": "yesno"
+    },
+    {
+      "name": "disability",
+      "ask": "Have you applied for or do you get a disability payment?",
+      "type": "yesno"
+    },
+    {
+      "name": "refused",
+      "ask": "Have you turned down work since you lost your job?",
+      "type": "yesno"
+    },
+    {
+      "name": "elsewhere",
+      "ask": "Have you filed for unemployment under another law?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "where",
+          "ask": "Where?",
+          "type": "choice",
+          "options": [
+            "Alabama",
+            "Alaska",
+            "American Samoa",
+            "Arizona",
+            "Arkansas",
+            "California",
+            "Colorado",
+            "Connecticut",
+            "Delaware",
+            "District of Columbia",
+            "Florida",
+            "Georgia",
+            "Guam",
+            "Hawaii",
+            "Idaho",
+            "Illinois",
+            "Indiana",
+            "Iowa",
+            "Kansas",
+            "Kentucky",
+            "Louisiana",
+            "Maine",
+            "Maryland",
+            "Massachusetts",
+            "Michigan",
+            "Minnesota",
+            "Mississippi",
+            "Missouri",
+            "Montana",
+            "Nebraska",
+            "Nevada",
+            "New Hampshire",
+            "New Jersey",
+            "New Mexico",
+            "New York",
+            "North Carolina",
+            "North Dakota",
+            "Northern Mariana Islands",
+            "Ohio",
+            "Oklahoma",
+            "Oregon",
+            "Pennsylvania",
+            "Puerto Rico",
+            "Rhode Island",
+            "South Carolina",
+            "South Dakota",
+            "Tennessee",
+            "Texas",
+            "U.S. Virgin Islands",
+            "Utah",
+            "Vermont",
+            "Virginia",
+            "Washington",
+            "West Virginia",
+            "Wisconsin",
+            "Wyoming"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "separationPay",
+      "ask": "Did you get, or will you get, separation pay?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "amount",
+          "ask": "How much?",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "from",
+          "type": "date",
+          "sample": "06/01/2026"
+        },
+        {
+          "name": "to",
+          "type": "date",
+          "sample": "06/01/2026"
+        }
+      ]
+    },
+    {
+      "name": "pension",
+      "ask": "Have you applied for or do you get a pension?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "from",
+          "ask": "From when?",
+          "type": "date",
+          "sample": "06/01/2026"
+        }
+      ]
+    }
+  ]
+}

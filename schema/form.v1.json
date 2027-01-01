@@ -1,0 +1,935 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "title": "America form schema, version 1",
+  "description": "Describes a government form once, so an app can fill it in, check it and send back a record of a known shape. A personal design concept by Sahil Lavingia. Not an official GSA or Login.gov schema, and no agency has reviewed or adopted it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "name",
+    "fields"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "https://slavingia.github.io/gsa/schema/form.v1.json"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S",
+      "description": "What a person calls it: “Ask for a payment plan”."
+    },
+    "form": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S",
+      "description": "The agency’s number for it."
+    },
+    "omb": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S",
+      "description": "The OMB control number a federal form has to show."
+    },
+    "sign": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S",
+      "description": "The words a person signs. Without them nothing is sworn to."
+    },
+    "notice": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S",
+      "description": "The Privacy Act notice, the burden statement and anything else that has to be shown."
+    },
+    "due": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S",
+      "description": "The deadline, in the agency’s words."
+    },
+    "without": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S",
+      "description": "What the agency’s own form asks that this one leaves out."
+    },
+    "finish": {
+      "enum": [
+        "sealed",
+        "ink",
+        "notary",
+        "in-person"
+      ],
+      "description": "`sealed` (the default) is signed on the phone and sent. The others are filled in here and finished on paper."
+    },
+    "rules": {
+      "$ref": "#/definitions/rules"
+    },
+    "signers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "description": "Who else has to sign.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "who",
+          "name"
+        ],
+        "properties": {
+          "who": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S",
+            "description": "What they are to the person: “Spouse”."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "Where their name is in the form."
+          },
+          "when": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "Only when this is true."
+          }
+        }
+      }
+    },
+    "fee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "amount",
+        "to"
+      ],
+      "description": "What the agency charges. America shows it and never takes it.",
+      "properties": {
+        "amount": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "A rule in the schema’s small part of TypeScript, like `onReturn + otherBalances`. See https://slavingia.github.io/gsa/schema/#rules."
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S",
+          "description": "Who takes it."
+        }
+      }
+    },
+    "tables": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 40,
+      "description": "Rows a rule can use, as `lookup(name, amount)` or `marginal(name, amount)`. Each row is where it starts and its value, going up.",
+      "patternProperties": {
+        "^[A-Za-z]\\w*$": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "languages": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The form’s English words, and the same words in another language. The record stays in English.",
+      "properties": {
+        "es": {
+          "type": "object",
+          "description": "Español",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "zh": {
+          "type": "object",
+          "description": "中文",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "vi": {
+          "type": "object",
+          "description": "Tiếng Việt",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "ko": {
+          "type": "object",
+          "description": "한국어",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "tl": {
+          "type": "object",
+          "description": "Tagalog",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "ru": {
+          "type": "object",
+          "description": "Русский",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "fr": {
+          "type": "object",
+          "description": "Français",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "ht": {
+          "type": "object",
+          "description": "Kreyòl ayisyen",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "pt": {
+          "type": "object",
+          "description": "Português",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 800,
+      "items": {
+        "$ref": "#/definitions/field"
+      }
+    }
+  },
+  "definitions": {
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "What has to be true before the form can go.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check",
+          "say"
+        ],
+        "properties": {
+          "check": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "A rule in the schema’s small part of TypeScript, like `onReturn + otherBalances`. See https://slavingia.github.io/gsa/schema/#rules."
+          },
+          "say": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S",
+            "description": "What to tell the person when it isn’t."
+          }
+        }
+      }
+    },
+    "field": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "type",
+            "fact"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]\\w*$",
+              "description": "The key in the record."
+            },
+            "type": {
+              "const": "fact"
+            },
+            "ask": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "The question. Without one, it is made from the name."
+            },
+            "help": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "A line under the question."
+            },
+            "optional": {
+              "const": true,
+              "description": "Can be left out."
+            },
+            "when": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Asked only when this is true."
+            },
+            "compute": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Worked out from other answers and never asked. The agency works it out again."
+            },
+            "rules": {
+              "$ref": "#/definitions/rules"
+            },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
+            "fact": {
+              "enum": [
+                "FullName",
+                "BirthDate",
+                "MailingAddress",
+                "SpouseName",
+                "MarriageDate",
+                "ServiceBranch",
+                "DischargeType",
+                "SocialSecurityNumber",
+                "ChildName",
+                "ChildBirthDate"
+              ],
+              "description": "A fact America may already hold. facts.v1.json lists them."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "type"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]\\w*$",
+              "description": "The key in the record."
+            },
+            "type": {
+              "enum": [
+                "text",
+                "long",
+                "email",
+                "phone",
+                "date",
+                "month",
+                "year",
+                "dollars",
+                "number",
+                "time",
+                "ein",
+                "ssn",
+                "bank"
+              ]
+            },
+            "ask": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "The question. Without one, it is made from the name."
+            },
+            "help": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "A line under the question."
+            },
+            "optional": {
+              "const": true,
+              "description": "Can be left out."
+            },
+            "when": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Asked only when this is true."
+            },
+            "compute": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Worked out from other answers and never asked. The agency works it out again."
+            },
+            "rules": {
+              "$ref": "#/definitions/rules"
+            },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
+            "sample": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "A made-up answer, for trying the form."
+            },
+            "min": {
+              "type": "number",
+              "description": "The least it can be, or the fewest letters."
+            },
+            "max": {
+              "type": "number",
+              "description": "The most it can be, or the most letters."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "type"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]\\w*$",
+              "description": "The key in the record."
+            },
+            "type": {
+              "const": "yesno"
+            },
+            "ask": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "The question. Without one, it is made from the name."
+            },
+            "help": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "A line under the question."
+            },
+            "optional": {
+              "const": true,
+              "description": "Can be left out."
+            },
+            "when": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Asked only when this is true."
+            },
+            "compute": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Worked out from other answers and never asked. The agency works it out again."
+            },
+            "rules": {
+              "$ref": "#/definitions/rules"
+            },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
+            "then": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 800,
+              "items": {
+                "$ref": "#/definitions/field"
+              },
+              "description": "Asked after a yes. The record then holds these in place of `true`."
+            },
+            "agree": {
+              "const": true,
+              "description": "Only a yes will do: the person has to agree."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "type",
+            "options"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]\\w*$",
+              "description": "The key in the record."
+            },
+            "type": {
+              "const": "choice"
+            },
+            "ask": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "The question. Without one, it is made from the name."
+            },
+            "help": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "A line under the question."
+            },
+            "optional": {
+              "const": true,
+              "description": "Can be left out."
+            },
+            "when": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Asked only when this is true."
+            },
+            "compute": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Worked out from other answers and never asked. The agency works it out again."
+            },
+            "rules": {
+              "$ref": "#/definitions/rules"
+            },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
+            "options": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 300,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "pattern": "\\S"
+                  }
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 300,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "value"
+                    ],
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000,
+                        "pattern": "\\S"
+                      },
+                      "then": {
+                        "type": "array",
+                        "minItems": 0,
+                        "maxItems": 800,
+                        "items": {
+                          "$ref": "#/definitions/field"
+                        },
+                        "description": "Asked after this answer, beside it in the record."
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "type",
+            "options"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]\\w*$",
+              "description": "The key in the record."
+            },
+            "type": {
+              "const": "choices"
+            },
+            "ask": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "The question. Without one, it is made from the name."
+            },
+            "help": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "A line under the question."
+            },
+            "optional": {
+              "const": true,
+              "description": "Can be left out."
+            },
+            "when": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Asked only when this is true."
+            },
+            "compute": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Worked out from other answers and never asked. The agency works it out again."
+            },
+            "rules": {
+              "$ref": "#/definitions/rules"
+            },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
+            "options": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 300,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000,
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "type"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]\\w*$",
+              "description": "The key in the record."
+            },
+            "type": {
+              "const": "document"
+            },
+            "ask": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "The question. Without one, it is made from the name."
+            },
+            "help": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "A line under the question."
+            },
+            "optional": {
+              "const": true,
+              "description": "Can be left out."
+            },
+            "when": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Asked only when this is true."
+            },
+            "compute": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Worked out from other answers and never asked. The agency works it out again."
+            },
+            "rules": {
+              "$ref": "#/definitions/rules"
+            },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
+            "record": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "The wallet record that answers it, if there is one."
+            },
+            "photo": {
+              "const": true,
+              "description": "A picture and nothing else."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "type",
+            "fields"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]\\w*$",
+              "description": "The key in the record."
+            },
+            "type": {
+              "const": "section"
+            },
+            "ask": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "The question. Without one, it is made from the name."
+            },
+            "help": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "A line under the question."
+            },
+            "optional": {
+              "const": true,
+              "description": "Can be left out."
+            },
+            "when": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Asked only when this is true."
+            },
+            "compute": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Worked out from other answers and never asked. The agency works it out again."
+            },
+            "rules": {
+              "$ref": "#/definitions/rules"
+            },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
+            "fields": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 800,
+              "items": {
+                "$ref": "#/definitions/field"
+              }
+            },
+            "branch": {
+              "const": true,
+              "description": "Holds one branching choice and needs no heading."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "type",
+            "fields"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]\\w*$",
+              "description": "The key in the record."
+            },
+            "type": {
+              "const": "list"
+            },
+            "ask": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "The question. Without one, it is made from the name."
+            },
+            "help": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "A line under the question."
+            },
+            "optional": {
+              "const": true,
+              "description": "Can be left out."
+            },
+            "when": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Asked only when this is true."
+            },
+            "compute": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600,
+              "description": "Worked out from other answers and never asked. The agency works it out again."
+            },
+            "rules": {
+              "$ref": "#/definitions/rules"
+            },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
+            "fields": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 800,
+              "items": {
+                "$ref": "#/definitions/field"
+              },
+              "description": "The questions for each item."
+            },
+            "each": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "What one is called: “Child”."
+            },
+            "min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "single": {
+              "const": true,
+              "description": "Each item is one answer and not a record."
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Get more time to file a nonprofit’s return",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "organization": {
+      "title": "About the organization",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "What’s its name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ein": {
+          "title": "EIN?",
+          "type": "string",
+          "pattern": "^\\d\\d-\\d{7}$"
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "here": {
+          "title": "Does it have an office in the United States?",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "ein",
+        "address",
+        "here"
+      ]
+    },
+    "return": {
+      "title": "Which return do you need more time for?",
+      "enum": [
+        "01: Form 990 or 990-EZ",
+        "04: Form 990-PF",
+        "05: Form 990-T, section 401(a) or 408(a) trust",
+        "06: Form 990-T, another trust",
+        "07: Form 990-T, corporation",
+        "15: Form 990-T, governmental entity",
+        "03: Form 4720, individual",
+        "09: Form 4720, other than an individual",
+        "08: Form 1041-A",
+        "10: Form 5227",
+        "11: Form 6069"
+      ]
+    },
+    "books": {
+      "title": "Who keeps the books?",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "phone": {
+          "title": "Phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        }
+      },
+      "required": [
+        "name",
+        "address",
+        "phone"
+      ]
+    },
+    "group": {
+      "title": "Is this a group return?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "number": {
+              "title": "What’s the group exemption number?",
+              "type": "number",
+              "minimum": 1,
+              "maximum": 9999
+            },
+            "all": {
+              "title": "Does this cover the whole group?",
+              "type": "boolean"
+            },
+            "covers": {
+              "title": "Another organization it covers?",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "title": "What’s it called?",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "address": {
+                    "title": "Address?",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "ein": {
+                    "title": "EIN?",
+                    "type": "string",
+                    "pattern": "^\\d\\d-\\d{7}$"
+                  }
+                },
+                "required": [
+                  "name",
+                  "address",
+                  "ein"
+                ]
+              }
+            }
+          },
+          "required": [
+            "number",
+            "all"
+          ]
+        }
+      ]
+    },
+    "until": {
+      "title": "Until when?",
+      "type": "string",
+      "format": "date"
+    },
+    "otherwise": {
+      "title": "Is its tax year something other than the calendar year?",
+      "type": "boolean"
+    },
+    "calendarYear": {
+      "title": "Which tax year?",
+      "type": "integer",
+      "minimum": 2025,
+      "maximum": 2199
+    },
+    "otherYear": {
+      "title": "Its tax year",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "title": "When did it begin?",
+          "type": "string",
+          "format": "date"
+        },
+        "to": {
+          "title": "When does it end?",
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ]
+    },
+    "short": {
+      "title": "Is the tax year shorter than 12 months?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "why": {
+              "title": "Why?",
+              "enum": [
+                "It’s the first return",
+                "It’s the last return",
+                "The accounting period changed"
+              ]
+            }
+          },
+          "required": [
+            "why"
+          ]
+        }
+      ]
+    },
+    "estimate": {
+      "title": "What do you think the tax is?",
+      "type": "number",
+      "minimum": 0
+    },
+    "paid": {
+      "title": "Payments and refundable credits so far",
+      "type": "number",
+      "minimum": 0
+    },
+    "balance": {
+      "title": "Balance due",
+      "type": "number"
+    }
+  },
+  "required": [
+    "organization",
+    "return",
+    "books",
+    "group",
+    "until",
+    "otherwise",
+    "short",
+    "estimate",
+    "paid"
+  ]
+}

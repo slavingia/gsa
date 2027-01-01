@@ -1,0 +1,230 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Register to vote by mail",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "first": {
+      "title": "Before you start",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "citizen": {
+          "title": "I’m a citizen of the United States",
+          "const": true
+        },
+        "oldEnough": {
+          "title": "I’ll be 18 or older by election day",
+          "const": true
+        }
+      },
+      "required": [
+        "citizen",
+        "oldEnough"
+      ]
+    },
+    "state": {
+      "title": "Which state are you registering in?",
+      "enum": [
+        "Alabama",
+        "Alaska",
+        "American Samoa",
+        "Arizona",
+        "Arkansas",
+        "California",
+        "Colorado",
+        "Connecticut",
+        "Delaware",
+        "District of Columbia",
+        "Florida",
+        "Georgia",
+        "Guam",
+        "Hawaii",
+        "Idaho",
+        "Illinois",
+        "Indiana",
+        "Iowa",
+        "Kansas",
+        "Kentucky",
+        "Louisiana",
+        "Maine",
+        "Maryland",
+        "Massachusetts",
+        "Michigan",
+        "Minnesota",
+        "Mississippi",
+        "Missouri",
+        "Montana",
+        "Nebraska",
+        "Nevada",
+        "New Hampshire",
+        "New Jersey",
+        "New Mexico",
+        "New York",
+        "North Carolina",
+        "North Dakota",
+        "Northern Mariana Islands",
+        "Ohio",
+        "Oklahoma",
+        "Oregon",
+        "Pennsylvania",
+        "Puerto Rico",
+        "Rhode Island",
+        "South Carolina",
+        "South Dakota",
+        "Tennessee",
+        "Texas",
+        "U.S. Virgin Islands",
+        "Utah",
+        "Vermont",
+        "Virginia",
+        "Washington",
+        "West Virginia",
+        "Wisconsin",
+        "Wyoming"
+      ]
+    },
+    "name": {
+      "title": "Name?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "home": {
+      "title": "Where do you live?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "mail": {
+      "title": "Where you get mail, if it’s different",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "born": {
+      "title": "Born?",
+      "type": "string",
+      "format": "date"
+    },
+    "phone": {
+      "title": "Phone?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 25,
+      "pattern": "^[+\\d][\\d ().-]{5,24}$"
+    },
+    "idNumber": {
+      "title": "Your state’s ID number: a license number, or what your state asks for",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "party": {
+      "title": "Which party, if your state asks?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "race": {
+      "title": "Race or ethnic group, if your state asks",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "oldName": {
+      "title": "Has your name changed since you last registered?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "title": "Name?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      ]
+    },
+    "oldAddress": {
+      "title": "Were you registered at another address?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "address": {
+              "title": "Address?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "address"
+          ]
+        }
+      ]
+    },
+    "helper": {
+      "title": "Is someone helping you who can’t be you?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "title": "Name?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "address": {
+              "title": "Address?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "phone": {
+              "title": "Phone?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 25,
+              "pattern": "^[+\\d][\\d ().-]{5,24}$"
+            }
+          },
+          "required": [
+            "name",
+            "address"
+          ]
+        }
+      ]
+    }
+  },
+  "required": [
+    "first",
+    "state",
+    "name",
+    "home",
+    "born",
+    "idNumber",
+    "oldName",
+    "oldAddress",
+    "helper"
+  ]
+}

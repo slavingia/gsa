@@ -1,0 +1,184 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Renew a driver’s license",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "title": "Name?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "born": {
+      "title": "Born?",
+      "type": "string",
+      "format": "date"
+    },
+    "licenseNumber": {
+      "title": "What’s your license number?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "height": {
+      "title": "How tall are you?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "weight": {
+      "title": "What do you weigh, in pounds?",
+      "type": "number",
+      "minimum": 1
+    },
+    "hair": {
+      "title": "What color is your hair?",
+      "enum": [
+        "Black",
+        "Brown",
+        "Blond",
+        "Red",
+        "Gray",
+        "White",
+        "Bald"
+      ]
+    },
+    "eyes": {
+      "title": "What color are your eyes?",
+      "enum": [
+        "Brown",
+        "Blue",
+        "Green",
+        "Hazel",
+        "Gray",
+        "Black"
+      ]
+    },
+    "address": {
+      "title": "Address?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "motorcycle": {
+      "title": "Keep a motorcycle endorsement?",
+      "type": "boolean"
+    },
+    "suspended": {
+      "title": "Is your driving privilege suspended, revoked or denied anywhere?",
+      "type": "boolean"
+    },
+    "elsewhere": {
+      "title": "Do you have a license from another state?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "title": "Which?",
+              "enum": [
+                "Alabama",
+                "Alaska",
+                "American Samoa",
+                "Arizona",
+                "Arkansas",
+                "California",
+                "Colorado",
+                "Connecticut",
+                "Delaware",
+                "District of Columbia",
+                "Florida",
+                "Georgia",
+                "Guam",
+                "Hawaii",
+                "Idaho",
+                "Illinois",
+                "Indiana",
+                "Iowa",
+                "Kansas",
+                "Kentucky",
+                "Louisiana",
+                "Maine",
+                "Maryland",
+                "Massachusetts",
+                "Michigan",
+                "Minnesota",
+                "Mississippi",
+                "Missouri",
+                "Montana",
+                "Nebraska",
+                "Nevada",
+                "New Hampshire",
+                "New Jersey",
+                "New Mexico",
+                "New York",
+                "North Carolina",
+                "North Dakota",
+                "Northern Mariana Islands",
+                "Ohio",
+                "Oklahoma",
+                "Oregon",
+                "Pennsylvania",
+                "Puerto Rico",
+                "Rhode Island",
+                "South Carolina",
+                "South Dakota",
+                "Tennessee",
+                "Texas",
+                "U.S. Virgin Islands",
+                "Utah",
+                "Vermont",
+                "Virginia",
+                "Washington",
+                "West Virginia",
+                "Wisconsin",
+                "Wyoming"
+              ]
+            }
+          },
+          "required": [
+            "state"
+          ]
+        }
+      ]
+    },
+    "condition": {
+      "title": "In the past two years, have you had a condition that could make driving unsafe?",
+      "type": "boolean"
+    },
+    "vision": {
+      "title": "I had an eye exam in the last year and see 20/40 or better in my better eye",
+      "const": true
+    },
+    "donor": {
+      "title": "Do you want to be listed as an organ donor?",
+      "type": "boolean"
+    },
+    "donation": {
+      "title": "Would you like to give to the donation fund?",
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "name",
+    "born",
+    "licenseNumber",
+    "height",
+    "weight",
+    "hair",
+    "eyes",
+    "address",
+    "motorcycle",
+    "suspended",
+    "elsewhere",
+    "condition",
+    "vision",
+    "donor"
+  ]
+}

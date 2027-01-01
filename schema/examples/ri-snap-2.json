@@ -1,0 +1,403 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Keep getting SNAP",
+  "form": "Rhode Island SNAP-2",
+  "sign": "I certify under penalty of perjury that I have read the notice of rights, responsibilities and penalties, or had it read to me, and that my answers are correct and complete.",
+  "without": "the dates of each day worked in the past five weeks, and a guardian’s signature",
+  "fields": [
+    {
+      "name": "you",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "address",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "caseNumber",
+          "ask": "What’s your case number?",
+          "type": "text",
+          "sample": "SAMPLE-0001"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "language",
+          "ask": "Which language do you speak most?",
+          "type": "text",
+          "sample": "English"
+        },
+        {
+          "name": "interpreter",
+          "ask": "Do you need an interpreter?",
+          "type": "yesno"
+        },
+        {
+          "name": "english",
+          "ask": "Can you read and write English?",
+          "type": "yesno"
+        },
+        {
+          "name": "someone",
+          "ask": "Does any adult at home speak it?",
+          "when": "!english",
+          "type": "yesno"
+        }
+      ]
+    },
+    {
+      "name": "people",
+      "ask": "Who else lives with you?",
+      "type": "list",
+      "each": "Person",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "ChildName"
+        },
+        {
+          "name": "born",
+          "type": "fact",
+          "fact": "ChildBirthDate"
+        },
+        {
+          "name": "relationship",
+          "ask": "What are they to you?",
+          "type": "choice",
+          "options": [
+            "Child",
+            "Spouse",
+            "Parent",
+            "Other relative",
+            "Not related"
+          ]
+        },
+        {
+          "name": "wants",
+          "ask": "Do they want SNAP?",
+          "type": "yesno"
+        },
+        {
+          "name": "sharesFood",
+          "ask": "Do you buy and prepare food together?",
+          "type": "yesno"
+        },
+        {
+          "name": "isNew",
+          "ask": "Did they move in since your last form?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "number",
+              "ask": "What’s their Social Security number?",
+              "type": "ssn",
+              "sample": "000-00-0000"
+            },
+            {
+              "name": "citizen",
+              "ask": "Are they a U.S. citizen?",
+              "type": "yesno"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "left",
+      "ask": "Has anyone moved out?",
+      "type": "list",
+      "each": "Left",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "name",
+          "ask": "Who?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "on",
+          "ask": "When?",
+          "type": "date",
+          "sample": "11/15/2026"
+        }
+      ]
+    },
+    {
+      "name": "home",
+      "ask": "More about the household",
+      "type": "section",
+      "fields": [
+        {
+          "name": "facility",
+          "ask": "Does anyone live in a shelter, a group home or another facility?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "where",
+              "ask": "Who, and where?",
+              "type": "text",
+              "sample": "Sample answer"
+            }
+          ]
+        },
+        {
+          "name": "school",
+          "ask": "Is anyone 16 or older in school or job training?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "time",
+              "ask": "How much?",
+              "type": "choice",
+              "options": [
+                "Full time",
+                "Half time",
+                "Less than half time"
+              ]
+            },
+            {
+              "name": "until",
+              "ask": "When do they finish?",
+              "type": "month",
+              "sample": "06/2027"
+            }
+          ]
+        },
+        {
+          "name": "ill",
+          "ask": "Is anyone ill, disabled or blind?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "what",
+              "ask": "What’s the condition?",
+              "type": "text",
+              "sample": "Sample answer"
+            }
+          ]
+        },
+        {
+          "name": "unemployed",
+          "ask": "Is anyone out of work or working part time?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "refused",
+              "ask": "Did they turn down a job or training in the last 30 days?",
+              "type": "yesno"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "jobs",
+      "ask": "Another job in the household?",
+      "type": "list",
+      "each": "Job",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "who",
+          "ask": "Who works there?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "employer",
+          "ask": "Where?",
+          "type": "text",
+          "sample": "Sample Resort"
+        },
+        {
+          "name": "gross",
+          "ask": "What were the last four paychecks, in all, before taxes?",
+          "type": "dollars",
+          "sample": "2800"
+        },
+        {
+          "name": "hours",
+          "ask": "How many hours was that?",
+          "type": "number",
+          "sample": "120"
+        },
+        {
+          "name": "stubs",
+          "ask": "Attach the pay stubs",
+          "type": "document"
+        }
+      ]
+    },
+    {
+      "name": "other",
+      "ask": "Any other income?",
+      "type": "list",
+      "each": "Other",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "who",
+          "ask": "Who gets it?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "kind",
+          "type": "choice",
+          "options": [
+            "Self-employment",
+            "Child care for others",
+            "Rent",
+            "Child support",
+            "SSI or Social Security",
+            "Workers’ compensation",
+            "Unemployment",
+            "Pension",
+            "Alimony",
+            "Veterans’ benefits",
+            "Other"
+          ]
+        },
+        {
+          "name": "amount",
+          "ask": "How much?",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "every",
+          "ask": "How often?",
+          "type": "choice",
+          "options": [
+            "Hourly",
+            "Weekly",
+            "Every 2 weeks",
+            "Twice a month",
+            "Monthly",
+            "Yearly"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "waiting",
+      "ask": "Is anyone waiting to hear about a benefit?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "who",
+          "ask": "Who?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "which",
+          "ask": "Which one?",
+          "type": "text",
+          "sample": "Sample answer"
+        }
+      ]
+    },
+    {
+      "name": "costs",
+      "ask": "What do you pay for?",
+      "type": "list",
+      "each": "Cost",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "kind",
+          "type": "choice",
+          "options": [
+            "Rent or mortgage",
+            "Property tax or home insurance",
+            "Heating or cooling",
+            "Electricity",
+            "Phone",
+            "Water, sewer or trash",
+            "Child or adult care",
+            "Court-ordered child support",
+            "Medical costs for someone 60 or older, or disabled"
+          ]
+        },
+        {
+          "name": "amount",
+          "ask": "How much?",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "every",
+          "ask": "How often?",
+          "type": "choice",
+          "options": [
+            "Hourly",
+            "Weekly",
+            "Every 2 weeks",
+            "Twice a month",
+            "Monthly",
+            "Yearly"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "heating",
+      "ask": "Did you get a heating assistance grant at this address in the last 12 months?",
+      "type": "yesno"
+    },
+    {
+      "name": "helper",
+      "ask": "Did someone help you with this form?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "name",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        }
+      ]
+    }
+  ]
+}

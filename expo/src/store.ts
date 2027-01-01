@@ -24,7 +24,7 @@ import { returnSignIn } from './proof/simulator';
 import { options, type Method } from './proof/options';
 import { readReply, type Said } from './ask/irs';
 import { UNLOCK } from './unlock';
-import { NOTHING, type Hosted } from './hosted/state';
+import { NOTHING, type Hosted, type Posted } from './hosted/state';
 import { prepare, readFragment, type Desk } from './verifier/bundle';
 import { AGENCIES, type AgencyId } from './verifier/facts';
 import { askBytes, askLink, readAsk, readBack, readReturn, type Ask as AgencyAsk } from './verifier/handoff';
@@ -200,6 +200,8 @@ type State = {
   chats: Chat[];
   /** A state's own form filled in here (src/hosted): what was sent and what came back. */
   hosted: Hosted;
+  /** A form that is only a type (src/hosted/types.ts), opened here. */
+  posted: Posted | null;
   /** The question about a refund that is out with the IRS app, and what the IRS app last said. Kept for this visit. */
   refundAsk: { asking: string | null; said: Said | null };
 };
@@ -302,6 +304,7 @@ function fresh(personaId: PersonaId, keep?: State, proof: State['proof'] = 'pres
     chats: proof === 'preset' ? pastChats(personaId, Date.now()) : [],
     refundAsk: { asking: null, said: null },
     hosted: NOTHING,
+    posted: null,
   };
 }
 
@@ -719,6 +722,13 @@ export function answerMedicaid(i94: boolean) {
   };
   set({ ...state, surface: 'wallet', sender: null, asking: null, desk: null, handoff: null, log: [entry, ...state.log] });
   openApp('utah', 'applied', { state: asking, name: PERSONAS[personaId].name, got: got.join(), ...(inPerson ? { way: 'in-person' } : {}) });
+}
+
+export const postedNow = () => state.posted;
+/** Keeps a form an agency published as a type, and puts what was sent in Activity. */
+export function setPosted(posted: Posted, shared?: Pick<LogEntry, 'title' | 'what' | 'meta'>) {
+  const log: LogEntry[] = shared ? [{ ...shared, id: 'posted-' + ++sequence, icon: 'id', status: 'Shared' }, ...state.log] : state.log;
+  set({ ...state, posted, log });
 }
 
 export const hostedNow = () => state.hosted;

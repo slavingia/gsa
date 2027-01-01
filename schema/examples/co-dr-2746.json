@@ -1,0 +1,184 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Renew a driver’s license",
+  "form": "Colorado Form DR 2746",
+  "sign": "I certify, under penalty of perjury, that the above information is true and correct.",
+  "without": "the voter registration pages and the card for people without lawful presence",
+  "finish": "ink",
+  "rules": [
+    {
+      "check": "!suspended",
+      "say": "You can’t renew by mail while your driving privilege is suspended, revoked or denied."
+    }
+  ],
+  "fee": {
+    "amount": "32 + (motorcycle ? 2 : 0) + (has(donation) ? donation : 0)",
+    "to": "Colorado Department of Revenue"
+  },
+  "fields": [
+    {
+      "name": "name",
+      "type": "fact",
+      "fact": "FullName"
+    },
+    {
+      "name": "born",
+      "type": "fact",
+      "fact": "BirthDate"
+    },
+    {
+      "name": "licenseNumber",
+      "ask": "What’s your license number?",
+      "type": "text",
+      "sample": "00-000-0000"
+    },
+    {
+      "name": "height",
+      "ask": "How tall are you?",
+      "type": "text",
+      "sample": "5 ft 8 in"
+    },
+    {
+      "name": "weight",
+      "ask": "What do you weigh, in pounds?",
+      "type": "number",
+      "sample": "160",
+      "min": 1
+    },
+    {
+      "name": "hair",
+      "ask": "What color is your hair?",
+      "type": "choice",
+      "options": [
+        "Black",
+        "Brown",
+        "Blond",
+        "Red",
+        "Gray",
+        "White",
+        "Bald"
+      ]
+    },
+    {
+      "name": "eyes",
+      "ask": "What color are your eyes?",
+      "type": "choice",
+      "options": [
+        "Brown",
+        "Blue",
+        "Green",
+        "Hazel",
+        "Gray",
+        "Black"
+      ]
+    },
+    {
+      "name": "address",
+      "type": "fact",
+      "fact": "MailingAddress"
+    },
+    {
+      "name": "motorcycle",
+      "ask": "Keep a motorcycle endorsement?",
+      "type": "yesno"
+    },
+    {
+      "name": "suspended",
+      "ask": "Is your driving privilege suspended, revoked or denied anywhere?",
+      "type": "yesno"
+    },
+    {
+      "name": "elsewhere",
+      "ask": "Do you have a license from another state?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "state",
+          "ask": "Which?",
+          "type": "choice",
+          "options": [
+            "Alabama",
+            "Alaska",
+            "American Samoa",
+            "Arizona",
+            "Arkansas",
+            "California",
+            "Colorado",
+            "Connecticut",
+            "Delaware",
+            "District of Columbia",
+            "Florida",
+            "Georgia",
+            "Guam",
+            "Hawaii",
+            "Idaho",
+            "Illinois",
+            "Indiana",
+            "Iowa",
+            "Kansas",
+            "Kentucky",
+            "Louisiana",
+            "Maine",
+            "Maryland",
+            "Massachusetts",
+            "Michigan",
+            "Minnesota",
+            "Mississippi",
+            "Missouri",
+            "Montana",
+            "Nebraska",
+            "Nevada",
+            "New Hampshire",
+            "New Jersey",
+            "New Mexico",
+            "New York",
+            "North Carolina",
+            "North Dakota",
+            "Northern Mariana Islands",
+            "Ohio",
+            "Oklahoma",
+            "Oregon",
+            "Pennsylvania",
+            "Puerto Rico",
+            "Rhode Island",
+            "South Carolina",
+            "South Dakota",
+            "Tennessee",
+            "Texas",
+            "U.S. Virgin Islands",
+            "Utah",
+            "Vermont",
+            "Virginia",
+            "Washington",
+            "West Virginia",
+            "Wisconsin",
+            "Wyoming"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "condition",
+      "ask": "In the past two years, have you had a condition that could make driving unsafe?",
+      "type": "yesno"
+    },
+    {
+      "name": "vision",
+      "ask": "I had an eye exam in the last year and see 20/40 or better in my better eye",
+      "type": "yesno",
+      "agree": true
+    },
+    {
+      "name": "donor",
+      "ask": "Do you want to be listed as an organ donor?",
+      "type": "yesno"
+    },
+    {
+      "name": "donation",
+      "ask": "Would you like to give to the donation fund?",
+      "optional": true,
+      "type": "dollars",
+      "sample": "1"
+    }
+  ]
+}

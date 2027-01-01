@@ -1,0 +1,363 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Apply for federal student aid",
+  "form": "FAFSA 2027–28",
+  "omb": "1845-0001",
+  "sign": "I certify that I will use federal and state student aid only for the cost of attending school, and that all of the information I gave is true and complete to the best of my knowledge.",
+  "without": "race and sex, grade level in detail, the special circumstances that change who counts as independent, federal benefits received, a second parent who files their own taxes, and a preparer’s details",
+  "signers": [
+    {
+      "who": "Student’s spouse",
+      "name": "spouse.name",
+      "when": "family.marital === 'Married'"
+    },
+    {
+      "who": "Parent",
+      "name": "parent.name",
+      "when": "dependent"
+    }
+  ],
+  "fields": [
+    {
+      "name": "you",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "born",
+          "type": "fact",
+          "fact": "BirthDate"
+        },
+        {
+          "name": "socialSecurityNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "address",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "sample": "jordan@example.com"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "state",
+          "ask": "What state do you live in?",
+          "type": "choice",
+          "options": [
+            "Alabama",
+            "Alaska",
+            "American Samoa",
+            "Arizona",
+            "Arkansas",
+            "California",
+            "Colorado",
+            "Connecticut",
+            "Delaware",
+            "District of Columbia",
+            "Florida",
+            "Georgia",
+            "Guam",
+            "Hawaii",
+            "Idaho",
+            "Illinois",
+            "Indiana",
+            "Iowa",
+            "Kansas",
+            "Kentucky",
+            "Louisiana",
+            "Maine",
+            "Maryland",
+            "Massachusetts",
+            "Michigan",
+            "Minnesota",
+            "Mississippi",
+            "Missouri",
+            "Montana",
+            "Nebraska",
+            "Nevada",
+            "New Hampshire",
+            "New Jersey",
+            "New Mexico",
+            "New York",
+            "North Carolina",
+            "North Dakota",
+            "Northern Mariana Islands",
+            "Ohio",
+            "Oklahoma",
+            "Oregon",
+            "Pennsylvania",
+            "Puerto Rico",
+            "Rhode Island",
+            "South Carolina",
+            "South Dakota",
+            "Tennessee",
+            "Texas",
+            "U.S. Virgin Islands",
+            "Utah",
+            "Vermont",
+            "Virginia",
+            "Washington",
+            "West Virginia",
+            "Wisconsin",
+            "Wyoming"
+          ]
+        },
+        {
+          "name": "citizen",
+          "ask": "Are you a citizen?",
+          "type": "choice",
+          "options": [
+            "U.S. citizen or national",
+            "Eligible noncitizen",
+            "Neither"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "school",
+      "ask": "School",
+      "type": "section",
+      "fields": [
+        {
+          "name": "year",
+          "ask": "What year will you be in?",
+          "type": "choice",
+          "options": [
+            "First",
+            "Second",
+            "Third or later",
+            "Graduate"
+          ]
+        },
+        {
+          "name": "colleges",
+          "ask": "Another school to send this to?",
+          "type": "list",
+          "each": "School",
+          "min": 1,
+          "max": 10,
+          "single": true,
+          "fields": [
+            {
+              "name": "value",
+              "ask": "School",
+              "type": "text",
+              "sample": "Sample answer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "family",
+      "ask": "Your family",
+      "type": "section",
+      "fields": [
+        {
+          "name": "marital",
+          "ask": "Are you married?",
+          "type": "choice",
+          "options": [
+            "Single",
+            "Married",
+            "Separated",
+            "Divorced",
+            "Widowed"
+          ]
+        },
+        {
+          "name": "circumstances",
+          "ask": "Do any of these fit you?",
+          "optional": true,
+          "type": "choices",
+          "options": [
+            "I’m a veteran or on active duty",
+            "I have children I support",
+            "I was in foster care or an orphan after 13",
+            "I’m homeless or at risk of it"
+          ]
+        },
+        {
+          "name": "size",
+          "ask": "How many people are in your family?",
+          "type": "number",
+          "sample": "3",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "name": "dependent",
+      "ask": "Needs a parent’s part",
+      "compute": "!(you.born < '2004-01-01' || family.marital === 'Married' || school.year === 'Graduate' || has(family.circumstances))",
+      "type": "yesno"
+    },
+    {
+      "name": "consent",
+      "ask": "I agree that the IRS can share my tax information",
+      "type": "yesno",
+      "agree": true
+    },
+    {
+      "name": "money",
+      "type": "section",
+      "fields": [
+        {
+          "name": "cash",
+          "ask": "In cash, savings and checking today?",
+          "type": "dollars",
+          "sample": "1200"
+        },
+        {
+          "name": "investments",
+          "ask": "What are your investments worth, not counting your home?",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "business",
+          "ask": "What is your business or farm worth?",
+          "type": "dollars",
+          "sample": "0"
+        }
+      ]
+    },
+    {
+      "name": "spouse",
+      "ask": "For your spouse",
+      "when": "family.marital === 'Married'",
+      "by": "Student’s spouse",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "born",
+          "ask": "What’s your date of birth?",
+          "type": "date",
+          "sample": "05/20/1978"
+        },
+        {
+          "name": "number",
+          "type": "ssn",
+          "sample": "000-00-0000"
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "sample": "jordan@example.com"
+        },
+        {
+          "name": "consent",
+          "ask": "I agree that the IRS can share my tax information",
+          "type": "yesno",
+          "agree": true
+        },
+        {
+          "name": "money",
+          "ask": "Your money",
+          "type": "section",
+          "fields": [
+            {
+              "name": "cash",
+              "ask": "In cash, savings and checking today?",
+              "type": "dollars",
+              "sample": "1200"
+            },
+            {
+              "name": "investments",
+              "ask": "What are your investments worth, not counting your home?",
+              "type": "dollars",
+              "sample": "0"
+            },
+            {
+              "name": "business",
+              "ask": "What is your business or farm worth?",
+              "type": "dollars",
+              "sample": "0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "parent",
+      "ask": "For a parent",
+      "when": "dependent",
+      "by": "Parent",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "born",
+          "ask": "What’s your date of birth?",
+          "type": "date",
+          "sample": "05/20/1978"
+        },
+        {
+          "name": "number",
+          "type": "ssn",
+          "sample": "000-00-0000"
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "sample": "jordan@example.com"
+        },
+        {
+          "name": "consent",
+          "ask": "I agree that the IRS can share my tax information",
+          "type": "yesno",
+          "agree": true
+        },
+        {
+          "name": "money",
+          "ask": "Your money",
+          "type": "section",
+          "fields": [
+            {
+              "name": "cash",
+              "ask": "In cash, savings and checking today?",
+              "type": "dollars",
+              "sample": "1200"
+            },
+            {
+              "name": "investments",
+              "ask": "What are your investments worth, not counting your home?",
+              "type": "dollars",
+              "sample": "0"
+            },
+            {
+              "name": "business",
+              "ask": "What is your business or farm worth?",
+              "type": "dollars",
+              "sample": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

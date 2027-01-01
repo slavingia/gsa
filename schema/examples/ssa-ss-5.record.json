@@ -1,0 +1,248 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Get a Social Security card",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "applicant": {
+      "title": "Who is the card for?",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "who": {
+              "title": "Who is the card for?",
+              "enum": [
+                "Me"
+              ]
+            }
+          },
+          "required": [
+            "who"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "who": {
+              "title": "Who is the card for?",
+              "enum": [
+                "My child"
+              ]
+            },
+            "name": {
+              "title": "What’s their name?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "born": {
+              "title": "When were they born?",
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "who",
+            "name",
+            "born"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "who": {
+              "title": "Who is the card for?",
+              "enum": [
+                "Someone I’m the guardian of"
+              ]
+            },
+            "name": {
+              "title": "What’s their name?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "born": {
+              "title": "When were they born?",
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "who",
+            "name",
+            "born"
+          ]
+        }
+      ]
+    },
+    "about": {
+      "title": "About the person who needs the card",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "yourName": {
+          "title": "Your name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "yourBirthDate": {
+          "title": "Your birth date?",
+          "type": "string",
+          "format": "date"
+        },
+        "birthplace": {
+          "title": "Where were you born?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "citizen": {
+          "title": "Are you a citizen?",
+          "enum": [
+            "U.S. citizen",
+            "Legal alien allowed to work",
+            "Legal alien not allowed to work",
+            "Other"
+          ]
+        },
+        "sex": {
+          "title": "What’s your sex?",
+          "enum": [
+            "Male",
+            "Female"
+          ]
+        },
+        "otherName": {
+          "title": "Another name you’ve used?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "yourName",
+        "yourBirthDate",
+        "birthplace",
+        "citizen",
+        "sex"
+      ]
+    },
+    "parents": {
+      "title": "Your parents, when you were born",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mother": {
+          "title": "What was your mother’s name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "motherSSN": {
+          "title": "Her Social Security number, if you know it",
+          "type": "string",
+          "pattern": "^\\d{3}-\\d\\d-\\d{4}$"
+        },
+        "father": {
+          "title": "What was your father’s name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "fatherSSN": {
+          "title": "His Social Security number, if you know it",
+          "type": "string",
+          "pattern": "^\\d{3}-\\d\\d-\\d{4}$"
+        }
+      },
+      "required": [
+        "mother",
+        "father"
+      ]
+    },
+    "before": {
+      "title": "Have you had a card before?",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "had": {
+              "title": "Have you had a card before?",
+              "enum": [
+                "Yes"
+              ]
+            },
+            "nameOnCard": {
+              "title": "What name was on it?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "had",
+            "nameOnCard"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "had": {
+              "title": "Have you had a card before?",
+              "enum": [
+                "No"
+              ]
+            }
+          },
+          "required": [
+            "had"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "had": {
+              "title": "Have you had a card before?",
+              "enum": [
+                "Don’t know"
+              ]
+            }
+          },
+          "required": [
+            "had"
+          ]
+        }
+      ]
+    },
+    "phone": {
+      "title": "Phone?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 25,
+      "pattern": "^[+\\d][\\d ().-]{5,24}$"
+    },
+    "address": {
+      "title": "Address?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "applicant",
+    "about",
+    "parents",
+    "before",
+    "phone",
+    "address"
+  ]
+}
