@@ -129,7 +129,7 @@ test('the store build is let in only by a passkey or a digital ID: no email, no 
     assert.equal(closed(path, 'production'), true, path);
     assert.equal(closed(path, 'concept'), false, path);
   }
-  for (const path of ['/account', '/account/two_factor_authentication', '/verify/phone', '/verify/phone_confirmation', '/webauthn_setup?platform=true', '/verify/by_mail/request_letter', '/app/documents/privacy']) assert.equal(closed(path, 'production'), false, path);
+  for (const path of ['/account', '/account/two_factor_authentication', '/verify/phone', '/verify/phone_confirmation', '/webauthn_setup?platform=true', '/verify/by_mail/request_letter', '/app/documents/privacy', '/add/email', '/add/email/verify_email']) assert.equal(closed(path, 'production'), false, path);
   for (const screen of ['sign_in', 'enter_email', 'verify_email', 'enter_password', 'totp', 'sms', 'backup_code', 'options']) assert.equal(closedScreen(screen, 'production'), true, screen);
   for (const screen of ['account', 'methods', 'idv_phone', 'webauthn_setup', 'other']) assert.equal(closedScreen(screen, 'production'), false, screen);
 
@@ -150,6 +150,18 @@ test('the store build is let in only by a passkey or a digital ID: no email, no 
   assert.match(page, /closed\(target\)/, 'a resume target that is an email form goes back to the welcome');
   assert.match(page, /closedScreen\(page\.screen\)/, 'a page the server drew as an email form is not drawn');
   assert.match(page, /filter\(\(link\) => !closed\(link\.href\)\)/, 'links to email forms are hidden');
+});
+
+test('opened cold, the person agrees before a wallet, a chip or the server is asked for anything', () => {
+  const welcome = readFileSync(join(ROUTES, 'index.tsx'), 'utf8');
+  assert.match(welcome, /onPress=\{\(\) => ask\('digitalId'\)\}/);
+  assert.match(welcome, /onPress=\{\(\) => ask\('passport'\)\}/);
+  assert.match(welcome, /if \(asking\) return <Consent onAgree=\{agree\}/);
+  assert.equal(welcome.match(/\b(digitalId|passportCold)\(\)/g)?.length, 2, 'the ID check starts only from agreeing');
+  const consent = readFileSync(join(ROUTES, '..', 'consent.tsx'), 'utf8');
+  assert.match(consent, /if \(checked\) return onAgree\(\)/);
+  assert.doesNotMatch(consent, /disabled=/, 'the button says what is missing and is never off');
+  assert.match(consent, /useState\(false\)/, 'the box starts empty');
 });
 
 test('the Social Security number screen masks the number, keeps it in no store and never logs it', () => {

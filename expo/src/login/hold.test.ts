@@ -29,7 +29,7 @@ test('the phone build cannot switch, so its welcome is the store screen with no 
   assert.match(welcome, /const held = hold\(switchable, /, 'the hold is gated on switchable');
   assert.match(welcome, /\{choosing \? \(\s*<Samples/, 'the chooser draws only once a hold opened it');
   assert.doesNotMatch(welcome, /<Pick\b|radiogroup|W\.done\.harness/, 'no harness pickers on the welcome');
-  for (const id of ['passkey', 'digitalId', 'passportCold', 'verify', 'scan']) assert.match(welcome, new RegExp(`onPress=\\{${id}\\} held=\\{held\\}`), `${id} takes the hold`);
+  for (const press of ['passkey', "() => ask('digitalId')", "() => ask('passport')", 'verify', 'scan']) assert.ok(welcome.includes(`onPress={${press}} held={held}`), `${press} takes the hold`);
   assert.ok(HARNESS_ONLY.includes('src/login/samples.web.tsx'), 'the phone build never reaches the sample people');
   assert.match(readFileSync(join(LOGIN, 'samples.tsx'), 'utf8'), /return null;/, 'the phone build has no sample people to draw');
   assert.equal((readFileSync(join(LOGIN, 'samples.tsx'), 'utf8').match(/return null;/g) ?? []).length, 2, 'nor a footer hint');

@@ -220,9 +220,12 @@ export function handoff(base: string, transport: Transport, options: Options = {
     origin,
     chip,
     wallet,
-    /** Opened cold, with no website behind it: a short-lived session for a wallet ID or a passport chip. Null where the server has none. */
-    async start(): Promise<string | null> {
-      const { status, body } = await post(COLD_PATHS.start, {});
+    /**
+     * Opened cold, with no website behind it: a short-lived session for a wallet ID or a passport chip. Null where the
+     * server has none. The person agrees first (consent.tsx), because the server makes no session without it.
+     */
+    async start(agreed: { consent: true }): Promise<string | null> {
+      const { status, body } = await post(COLD_PATHS.start, { consent_given: agreed.consent });
       if (ASK_NOT_OFFERED.includes(status)) return null;
       const uuid = status === 201 || status === 200 ? reference(typeof body?.document_capture_session_uuid === 'string' ? body.document_capture_session_uuid : null) : null;
       if (!uuid) throw ended(status === 200 || status === 201 ? 500 : status);
