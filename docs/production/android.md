@@ -32,7 +32,7 @@ The second relation is what lets Credential Manager make a passkey for the domai
 | --- | --- | --- |
 | Attestation | Android Keystore key attestation with the server’s challenge; Play Integrity is the server’s alternative | Written. The server draft verifies key attestation chains. |
 | Wallet ID | `androidx.credentials` 1.5.0, `GetDigitalCredentialOption` with the server’s request JSON; cancel and no-credential mapped to the app’s two wallet errors | Written |
-| Passkey | `CreatePublicKeyCredentialRequest` with the server’s options | **Not written.** The JavaScript calls `createPasskey` only if the module exports it, so Android shows no passkey button. |
+| Passkey | `CreatePublicKeyCredentialRequest` with the server’s options | Written: `createPasskeyJson` and `getPasskeyJson` carry WebAuthn JSON to Credential Manager, and `src/login/android-passkey.ts` writes and reads it. Compiled in CI and tested with made-up answers; **never run on a phone**. The server has to serve `assetlinks.json` with `get_login_creds` and accept the app’s `android:apk-key-hash:` origin. |
 | Camera, text and face | CameraX with ML Kit text recognition and face detection, frames in memory | **Not written.** Without it the app goes straight to typing the three fields and has no face step: `cameras` is false on Android, so a server asking for a face picture is answered with “finish on the website”. |
 | Chip read | The shared TypeScript reader over `IsoDep` | The same code as iPhone; never run on an Android phone |
 
@@ -44,6 +44,6 @@ The concept’s Bluetooth module is excluded from production builds on both plat
 
 1. Install the SDK and run `expo prebuild -p android` with the production variables; read the generated manifest against the table above.
 2. Compile the module; expect errors.
-3. Write the camera view and passkey function, or ship Android without those two steps.
+3. Write the camera view, or ship Android without that step. Try the passkey functions on a phone.
 4. Register the package with Play Integrity or send the server the attestation root set it should trust. `[[GOOGLE PLAY CONSOLE OWNER AT GSA]]`
 5. Google Wallet’s ID pass as a verifier needs Google’s onboarding. `[[GOOGLE]]`

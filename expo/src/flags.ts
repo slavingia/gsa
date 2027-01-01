@@ -91,6 +91,7 @@ export const PRODUCTION_MODULES = [
   'src/login/benefits/',
   'src/login/push/',
   'src/login/account.ts',
+  'src/login/android-passkey.ts',
   'src/login/appearance.ts',
   'src/login/acted.ts',
   'src/login/attested.ts',
