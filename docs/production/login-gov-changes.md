@@ -394,34 +394,44 @@ The design rule is that the app cannot know what is in the wallet: always offer 
 
 ## Opened cold with a passkey or a digital ID: no email, no password
 
-The store build's cold welcome offers only **Sign in with a passkey** and **Continue with your digital ID** (Sahil, 2026-12-31). The mock (`idp-mock/rails.mjs` and `core.mjs`) has everything below, and the app (`expo/src/login/handoff.ts`) calls exactly this. Draft server code exists for all of it except `/api/app/passkey_sign_in`, which is in no pull request: [#14313](https://github.com/GSA-TTS/identity-idp/pull/14313) starts the check, [#14352](https://github.com/GSA-TTS/identity-idp/pull/14352) makes the account and [#14355](https://github.com/GSA-TTS/identity-idp/pull/14355) takes the Social Security number, on top of [#14224](https://github.com/GSA-TTS/identity-idp/pull/14224). They are unmerged, with their flags off, and have run only in the server’s own tests, never with this app. [Where the drafts differ](#where-the-drafts-differ) is below. Every post carries the attestation header, which stands in for reCAPTCHA, and sends `X-Login-App` and `X-Login-App-Version`; 404 means the server does not offer it, and the app says so and points to the website.
+The store build's cold welcome offers only **Sign in with a passkey** and **Continue with your digital ID** (Sahil, 2026-12-31). The mock (`idp-mock/rails.mjs` and `core.mjs`) has everything below, and the app (`expo/src/login/handoff.ts`) calls exactly this. Consent, adding an email address and the drafts’ order of steps arrive in [#140](https://github.com/slavingia/gsa/pull/140), [#141](https://github.com/slavingia/gsa/pull/141) and [#142](https://github.com/slavingia/gsa/pull/142), which merge in that order; Android’s side of the passkey is [#139](https://github.com/slavingia/gsa/pull/139). Draft server code exists for all of it except three parts that are in no pull request yet: checking consent, adding an email address to an account that has none, and `/api/app/passkey_sign_in`. The rest: [#14313](https://github.com/GSA-TTS/identity-idp/pull/14313) starts the check, [#14352](https://github.com/GSA-TTS/identity-idp/pull/14352) makes the account and [#14355](https://github.com/GSA-TTS/identity-idp/pull/14355) takes the Social Security number, on top of [#14224](https://github.com/GSA-TTS/identity-idp/pull/14224). They are unmerged, with their flags off, and have run only in the server’s own tests, never with this app. [Where the drafts differ](#where-the-drafts-differ) is below. Every post carries the attestation header, which stands in for reCAPTCHA, and sends `X-Login-App` and `X-Login-App-Version`; 404 means the server does not offer it, and the app says so and points to the website.
 
 | Request | Answer | What the server does |
 | --- | --- | --- |
-| `POST /api/app/digital_id_sessions` `{}` | `201 { document_capture_session_uuid, expires_in }` | A capture session with no website and no account behind it. The existing `GET`/`POST /api/verify/digital_id` and `/api/verify/passport_chip` then run on it unchanged |
+| `POST /api/app/digital_id_sessions` `{ consent_given: true }` | `201 { document_capture_session_uuid, expires_in }`, or `422 { error: "consent_required" }` for anything but the JSON value `true` | The person has just ticked the website’s consent box in the app. A refusal does not use up a try. A capture session with no website and no account behind it. The existing `GET`/`POST /api/verify/digital_id` and `/api/verify/passport_chip` then run on it unchanged |
 | The verified wallet or chip post, on a cold session | `200 { verified: true, account: "new" \| "existing", next?: "ssn" \| "selfie" }` | Finds the account the evidence names, or makes one with no email and no password, and signs this app's session in (the session cookie, as on the website). When the digital-evidence IAL2 path is on and the account is not yet verified: `next: "ssn"` for a wallet ID, `next: "selfie"` for a passport chip, which then takes the face step (`/verify/digital_evidence/selfie`) first. The mock matches on name and date of birth, which is not safe enough: see the go-live issue |
 | `GET /api/verify/passport_chip/passkey` then `POST`, on a cold session | as for the hand-off, plus `credential_id` | With no browser to confirm it, the passkey is added to the account at once |
 | `GET /api/app/passkey_sign_in` | `200 { nonce, expires_in, public_key: { challenge, rp_id, allow_credentials: [], user_verification: "required" } }` | A challenge for a discoverable passkey, bound to this session, single use |
-| `POST /api/app/passkey_sign_in` `{ nonce, credential_id, authenticator_data, client_data_json, signature }` (standard base64) | `200 { signed_in: true, next: "/account" }` or `401 { signed_in: false, error }` | Finds the account by credential, checks the signature and the user-verified flag, signs this session in |
+| `POST /api/app/passkey_sign_in` `{ nonce, credential_id, authenticator_data, client_data_json, signature }` (standard base64) | `200 { signed_in: true, next }`, or `401` with `passkey_unknown`, `passkey_invalid` or `passkey_unverified`, `422` with `nonce`, `403` with `attestation`, each as `error` | Finds the account by credential, checks the signature and the user-verified flag, signs this session in. `next` is usually `/account`, and may be another page the person has to see first, such as `/rules_of_use` |
 | `GET`/`POST /verify/digital_evidence/selfie`, passport chip only | `200 { step: "selfie", nonce, … }`, then `200 { step: "ssn" }` or `422 { step: "selfie", error }` | The face compared with the chip photo, as in identity-idp #14224. Until it matches, the number below is answered `409 { error: "selfie_required", step: "selfie" }` |
 | `POST /api/app/digital_id_sessions/ssn` `{ document_capture_session_uuid, ssn }` | `200 { result: "needs_phone", next: "/verify/phone" }`, `422 { result: "failed", error: "ssn_invalid" \| "ssn_no_match" }`, `429` | Checks the number with the name and date of birth from the digital ID (SSA match through the resolution step), never returns or logs it, at most five tries a session. Then the phone page (or a letter) is the next described page; on success the account is verified with no password re-entry and no personal key, and `/webauthn_setup` follows if it has no passkey. Mock: a number ending 9999 does not match |
 
-The account page for an account with no email sends no `data.email` and names the person from the ID.
+The account page for an account with no email sends no `data.email` and names the person from the ID. It links to `/add/email`.
+
+### Adding an email address to an account that has none
+
+An agency’s website looks up an email address, so the server asks for one before it sends the person there. These are described pages like any other, and the app has no screen of its own for them. This is the contract agreed for the server draft; only the mock has it today.
+
+| Page | `screen` | What it does |
+| --- | --- | --- |
+| `GET`/`POST /add/email` | `add_email` | One field, `user[email]`. OpenID Connect agencies get it first. A SAML agency would get it just before the page that shares information, so there a person who has to verify does that first |
+| `GET /add/email/verify_email` | `add_email_sent` | “Check your email”. Its own form, `POST /add/email/resend`, sends the message again. The app adds **I confirmed my email**, which opens `/account`, because the emailed link opens in the person’s browser |
+| `GET /add/email/confirm?confirmation_token=…` | none | The link in the email. Signed in, it goes on to the agency’s request if there was one, and otherwise to `/account`. Signed out, it confirms the address and goes to sign-in |
 
 ### Where the drafts differ
 
-The app works with either answer, except where this says it needs a change.
+The app works with either answer. [#142](https://github.com/slavingia/gsa/pull/142) makes the mock follow the drafts where it can: a digital ID always makes a new account, and after the number come the passkey, the rules of use and the phone page, in that order. These still differ:
 
 | | The mock | The drafts |
 | --- | --- | --- |
-| Whose account | Finds the account the ID names, or makes one | Always makes one, so `account` is only ever `"new"`. A name and a date of birth do not say whose account it is |
-| After the number | `next: "/verify/phone"`, and a passkey last | `next: "/webauthn_setup?platform=true"`. Login.gov’s phone page needs a second factor, so the passkey comes first, then the rules of use, then the phone page |
 | A number that does not match | Five tries a session | The website’s own limit, which counts for the account: five tries in six hours by default. Before there is an account, tries of the ID count against the phone’s attestation key |
-| Consent | Not asked | The website asks before it looks at an ID. The draft writes consent down as it makes the account, so the app has to ask first. **The app has no such step yet** |
-| The last step | Verified, with no password and no personal key | Stops at the website’s page that asks for the password. [#14220](https://github.com/GSA-TTS/identity-idp/pull/14220) lets a passkey do that instead and is not part of these drafts |
+| The last step | Verified, with no password and no personal key | Stops at the website’s page that asks for the password, and the website’s personal key page would follow it. [#14220](https://github.com/GSA-TTS/identity-idp/pull/14220) lets a passkey do that instead and is not part of these drafts |
 | With no website asking | Always offered | Only where `idv_sp_required` is off. It is on in the server’s production defaults |
-| Signing in to an agency’s website | Not part of the mock’s cold door | An error: every OpenID Connect sign-in looks up an email address, and this account has none |
 | The passkey’s answer | `verified` | The same. Neither sends the `credential_id` in the table above, and the app does not read it |
+| Consent | Refuses to start without it ([#140](https://github.com/slavingia/gsa/pull/140)) | Written, not in a pull request yet. Until then the drafts write consent down without having been told of it |
+| An agency’s website, with no email address | Asks for one first ([#141](https://github.com/slavingia/gsa/pull/141)) | Designed, not written. Until then every OpenID Connect sign-in fails for this account |
+| How the passkey is asked for (`/webauthn_setup`) | `user_verification: "discouraged"`, as on the website | The same today. The passkey sign-in draft will ask for `"required"` for a phone’s own passkey, because it may be the only way into the account. The app passes on whatever it is sent |
+| The name on the passkey | The email address, or nothing | The email address, or “Login.gov”. Whether it should be the person’s name is open: the phone’s password manager keeps and syncs it |
 
 ## The earlier forms client, and what the sandbox said
 

@@ -118,7 +118,7 @@ A phone build has nothing acted in it. The browser build is a test harness: a br
 | `selfie` | off | off | On the hand-off from the website, take one face picture after a chip read when the server asks. Off in the first production build |
 | `passkey` | on | off | Offer a passkey after verifying, held by the server until the browser confirms it. iPhone only |
 | `passkey` (sign-in) | on | off | **Sign in with a passkey** on the cold welcome: a discoverable passkey, no email. iPhone; Android has no assertion in the native module yet and says so |
-| `digitalIdSignIn` | on | off | **Continue with your digital ID** on the cold welcome: a wallet ID, or a passport chip, signs the person in or makes their account |
+| `digitalIdSignIn` | on | off | **Continue with your digital ID** on the cold welcome: a wallet ID, or a passport chip, makes the person’s account |
 | `digitalIal2` | on | off | After a cold digital ID, a Social Security number screen, then the phone step: verified with no document photos. Only when the server answers `next: ssn` |
 | `passportSelfie` | on | off | Opened cold, a passport chip read is followed by one face picture in the app's camera screen, posted to `/verify/digital_evidence/selfie`, before the number. A wallet ID never sees it |
 | `emailSignIn`, `emailSignUp` | off | on | Email and password sign-in and email sign-up. Off in the store build; any page or link that leads to those forms goes back to the welcome |
