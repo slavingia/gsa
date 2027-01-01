@@ -53,14 +53,14 @@ test('two phones, two accounts: the agent reads the chip and attests, the person
   const person = await phone(base, 'casey');
   assert.deepEqual(await person.me(), { agent: null, lapse: null }, 'someone not on a roster sees no agent mode');
   const { agent: me } = await agent.me();
-  assert.deepEqual([me?.agency, me?.location_id, me?.trained_until], ['Sample Agency', 'LOC-0042', '2027-11-16']);
+  assert.deepEqual([me?.agency, me?.location_id, me?.trained_until], ['Bureau of Lakes and Ferries', 'LOC-0042', '2027-11-16']);
 
   const started = await agent.start();
   assert.equal(started.url, `${base}/verify/agent/${started.code}`);
   assert.equal((await agent.status(started.id)).status, 'awaiting_consent');
 
   const invite = await person.invitation(started.code);
-  assert.equal(invite.agency, 'Sample Agency');
+  assert.equal(invite.agency, 'Bureau of Lakes and Ferries');
   assert.equal(await person.consent(started.code), started.id);
   assert.equal((await agent.status(started.id)).status, 'consented');
 

@@ -39,7 +39,7 @@ The agent is an agency employee, not Login.gov. If the number, phone and address
 
 - App: `expo/src/login/app/agent.tsx` (agent), `expo/src/login/app/in-person.tsx` (the person), `expo/src/login/verifier/` (client, parts). Words in `A` in `words.ts`. The account page lists **Verify someone in person** for an active agent and **Verify with an agency employee** for an unverified account.
 - Flags: the routes are in the production folder but listed in `PRODUCTION_PENDING`, not `PRODUCTION_ROUTES`, because `flags.test.ts` requires every `PRODUCTION_ROUTES` flag to be on in the store build. The test instead requires that each pending route's flag is off in production and that `_layout.tsx` guards it in a `Stack.Protected` with that flag. `EXPO_PUBLIC_LOGIN_VERIFIER_AGENT=1` turns it on in a developer's build; `src/release.ts` refuses it in a store build. Hiding it again if policy changes is that one flag.
-- Mock: `idp-mock/verifier.mjs`. The sample roster has the invented Jordan account at “Sample Agency”, `LOC-0042`. `/mock/session?as=casey` signs in the invented Casey account, so two browsers can be two phones. With fixtures on, the harness's acted passkey is accepted.
+- Mock: `idp-mock/verifier.mjs`. The sample roster has the invented Jordan account at “Bureau of Lakes and Ferries”, `LOC-0042`. `/mock/session?as=casey` signs in the invented Casey account, so two browsers can be two phones. With fixtures on, the harness's acted passkey is accepted.
 - Pictures: `uv run --with playwright python expo/scripts/verifier_shots.py`, after an export with the flag on (its docstring has the command).
 
 ## What is acted, and what has run
