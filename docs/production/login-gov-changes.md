@@ -394,7 +394,7 @@ The design rule is that the app cannot know what is in the wallet: always offer 
 
 ## Opened cold with a passkey or a digital ID: no email, no password
 
-The store build's cold welcome offers only **Sign in with a passkey** and **Continue with your digital ID** (Sahil, 2026-12-31). None of the server drafts has what this needs; `idp-mock/rails.mjs` and `core.mjs` have it, and the app (`expo/src/login/handoff.ts`) calls exactly this. Every post carries the attestation header, which stands in for reCAPTCHA, and sends `X-Login-App` and `X-Login-App-Version`; 404 means the server does not offer it, and the app says so and points to the website.
+The store build's cold welcome offers only **Sign in with a passkey** and **Continue with your digital ID** (Sahil, 2026-12-31). The mock (`idp-mock/rails.mjs` and `core.mjs`) has everything below, and the app (`expo/src/login/handoff.ts`) calls exactly this. Draft server code exists for all of it except `/api/app/passkey_sign_in`, which is in no pull request: [#14313](https://github.com/GSA-TTS/identity-idp/pull/14313) starts the check, [#14352](https://github.com/GSA-TTS/identity-idp/pull/14352) makes the account and [#14355](https://github.com/GSA-TTS/identity-idp/pull/14355) takes the Social Security number, on top of [#14224](https://github.com/GSA-TTS/identity-idp/pull/14224). They are unmerged, with their flags off, and have run only in the server’s own tests, never with this app. [Where the drafts differ](#where-the-drafts-differ) is below. Every post carries the attestation header, which stands in for reCAPTCHA, and sends `X-Login-App` and `X-Login-App-Version`; 404 means the server does not offer it, and the app says so and points to the website.
 
 | Request | Answer | What the server does |
 | --- | --- | --- |
@@ -407,6 +407,21 @@ The store build's cold welcome offers only **Sign in with a passkey** and **Cont
 | `POST /api/app/digital_id_sessions/ssn` `{ document_capture_session_uuid, ssn }` | `200 { result: "needs_phone", next: "/verify/phone" }`, `422 { result: "failed", error: "ssn_invalid" \| "ssn_no_match" }`, `429` | Checks the number with the name and date of birth from the digital ID (SSA match through the resolution step), never returns or logs it, at most five tries a session. Then the phone page (or a letter) is the next described page; on success the account is verified with no password re-entry and no personal key, and `/webauthn_setup` follows if it has no passkey. Mock: a number ending 9999 does not match |
 
 The account page for an account with no email sends no `data.email` and names the person from the ID.
+
+### Where the drafts differ
+
+The app works with either answer, except where this says it needs a change.
+
+| | The mock | The drafts |
+| --- | --- | --- |
+| Whose account | Finds the account the ID names, or makes one | Always makes one, so `account` is only ever `"new"`. A name and a date of birth do not say whose account it is |
+| After the number | `next: "/verify/phone"`, and a passkey last | `next: "/webauthn_setup?platform=true"`. Login.gov’s phone page needs a second factor, so the passkey comes first, then the rules of use, then the phone page |
+| A number that does not match | Five tries a session | The website’s own limit, which counts for the account: five tries in six hours by default. Before there is an account, tries of the ID count against the phone’s attestation key |
+| Consent | Not asked | The website asks before it looks at an ID. The draft writes consent down as it makes the account, so the app has to ask first. **The app has no such step yet** |
+| The last step | Verified, with no password and no personal key | Stops at the website’s page that asks for the password. [#14220](https://github.com/GSA-TTS/identity-idp/pull/14220) lets a passkey do that instead and is not part of these drafts |
+| With no website asking | Always offered | Only where `idv_sp_required` is off. It is on in the server’s production defaults |
+| Signing in to an agency’s website | Not part of the mock’s cold door | An error: every OpenID Connect sign-in looks up an email address, and this account has none |
+| The passkey’s answer | `verified` | The same. Neither sends the `credential_id` in the table above, and the app does not read it |
 
 ## The earlier forms client, and what the sandbox said
 
@@ -564,6 +579,8 @@ The app sends `X-Login-App: 1`. Today’s server ignores it and answers HTML. A 
 
 What the server would need for [alerts.md](alerts.md). The mock has all of it in `idp-mock/push.mjs` and `idp-mock/rails.mjs`; nothing is sent to Apple or Google.
 
+Draft server code: [#14278](https://github.com/GSA-TTS/identity-idp/pull/14278) registers a phone, [#14293](https://github.com/GSA-TTS/identity-idp/pull/14293) sends, and [#14349](https://github.com/GSA-TTS/identity-idp/pull/14349) has the list and sends an alert when an account is signed in to or changed. They are unmerged, behind `native_app_push_enabled`, which is off, and have run only in the server’s own tests. Sending goes through Amazon Web Services, in a project that would hold Apple’s and Google’s keys ([#110](https://github.com/slavingia/gsa/issues/110)).
+
 | Request | Body | Answer |
 | --- | --- | --- |
 | `PUT /api/internal/app/push_device` | `{ platform: "ios" \| "android", token, previous?, environment: "development" \| "production", kinds: ["sign_in", "account_change"], previews: boolean }` | `200 { registered: true, kinds, previews }`, `401` with no session, `422` for a token or platform it cannot use |
@@ -584,6 +601,14 @@ Rules the server keeps:
 7. Unknown kinds must be safe to add: an older app opens account activity for any kind.
 
 The events the mock turns into activity are its own history lines. A real server would choose from its event log; the two kinds are the contract, not the list of events.
+
+The drafts read Login.gov’s own event log, so their list is shorter on detail than the mock’s:
+
+- A line says what happened, not at which website. The log does not record which website a sign-in was for.
+- Adding an email address makes no event, so it makes no alert.
+- A sign-in on a browser the person told Login.gov to remember makes no “signed in” event, so it makes no alert.
+
+A sign-in somewhere else also ends the phone’s session, because Login.gov allows one session per account. The mock keeps both. So with a real server a tap on that alert finds the app signed out, and it says **Sign in to see it** before it shows the list.
 
 
 ### A line of state on an account link

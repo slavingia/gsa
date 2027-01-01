@@ -27,7 +27,7 @@ The second door is drawn by one renderer from page descriptions the server sends
 
 The cold welcome also has **Find benefits**, which needs no account and no server: [benefits.md](benefits.md).
 
-The cold welcome says in one line under the digital ID button that a new person’s digital ID makes their account, with no password. With `digitalIal2` on and the server asking for it, a Social Security number screen follows the digital ID, then the phone step, then a passkey, and the account is verified with no document photos. A wallet ID needs no selfie; a passport chip takes one face picture first (`passportSelfie`), which the server compares with the chip's photo, because NIST SP 800-63A-4 does not let a chip read alone tie the passport to the person. The server side of this is not built: see the go-live issue linked from [launch-flags.md](launch-flags.md).
+The cold welcome says in one line under the digital ID button that a new person’s digital ID makes their account, with no password. With `digitalIal2` on and the server asking for it, a Social Security number screen follows the digital ID, then the phone step, then a passkey, and the account is verified with no document photos. A wallet ID needs no selfie; a passport chip takes one face picture first (`passportSelfie`), which the server compares with the chip's photo, because NIST SP 800-63A-4 does not let a chip read alone tie the passport to the person. Part of the server side is drafted and none of it is merged: see [where the drafts differ](login-gov-changes.md#where-the-drafts-differ) and [launch-flags.md](launch-flags.md).
 
 ## Why the passport chip
 
