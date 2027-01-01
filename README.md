@@ -6,11 +6,11 @@ The prototype is a phone with all of them on it. Each is its own Expo app, they 
 
 This is a personal concept by Sahil Lavingia. It is not an official Login.gov, IRS, VA, State of Utah or GSA product, website or plan. All personal details, records and codes are samples. The codes in **Verify someone**, **Your proofs** and the sealed facts can be scanned. The rest cannot.
 
-- [Read the write-up](https://slavingia.github.io/gsa/)
+- [Read the write-up](https://slavingia.github.io/gsa/), in three phases: [Login with America](https://slavingia.github.io/gsa/#phase-1), the build I’d ship first, then [Verify with America](https://slavingia.github.io/gsa/#phase-2), then [Fly with America and the rest](https://slavingia.github.io/gsa/#phase-3)
 - [Open the prototype](https://slavingia.github.io/gsa/prototype/)
 - [Watch the twelve-second film](https://slavingia.github.io/gsa/announce/)
 - [Watch the second film, “Ask anything”](https://slavingia.github.io/gsa/announce/ask/)
-- [Watch the third film, “With America”](https://slavingia.github.io/gsa/announce/with/)
+- [Watch the third film, “With America”](https://slavingia.github.io/gsa/announce/with/), thirty seconds in the same order, with all five sample people
 
 Open Jordan’s [sample PDF](assets/samples/ssa-earnings-and-family-dec-2-2026-sample.pdf) or [earnings CSV](assets/samples/ssa-earnings-dec-2-2026-sample.csv). Both files came from the prototype.
 
