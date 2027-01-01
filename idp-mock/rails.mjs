@@ -424,6 +424,8 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     if (path === '/account') {
       const count = account.authenticators.length;
       const manage = [{ text: 'Sign-in methods', href: '/account/two_factor_authentication', note: `${count} sign-in ${count === 1 ? 'method' : 'methods'}` }, { text: 'Delete account', href: '/account/delete', note: 'This cannot be undone' }];
+      // An account made with a digital ID has no email. An agency's website needs one, so the page offers to add it.
+      if (!account.email) manage.unshift({ text: 'Add email address', href: '/add/email', note: 'Agencies’ websites ask for one' });
       const extra = `<p id="account-email">${escape(account.display)}</p>${account.identity_verified ? '<span class="verified-badge">Verified</span>' : ''}`;
       if (account.identity_verified) return { ...base, screen: 'account', heading: 'Identity verified', body: [text(account.display)], forms: [signOut], links: manage, extra };
       if (held) {
@@ -431,6 +433,15 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
         return { ...base, data: { ...base.data, pending: held.kind }, screen: 'account', heading: 'Almost verified', body: [text(account.display), text(held.kind === 'letter' ? 'A letter is on its way.' : `Go to the Post Office by ${held.deadline}.`)], forms: [signOut], links: [next, ...manage], extra };
       }
       return { ...base, screen: 'account', heading: 'You’re signed in', body: [text(account.display)], forms: [signOut], links: [{ text: 'Verify your identity', href: '/verify', note: 'With a passport or wallet ID' }, ...manage], extra };
+    }
+    if (path === '/add/email') {
+      const email = { ...input('user[email]', 'email'), label: 'Email', autocomplete: 'email', required: true, ...(alert ? { error: alert } : {}) };
+      const why = session.agency ? [text(`${session.agency} needs an email address for your account.`)] : [];
+      return { ...base, alert: null, errors: alert ? [alert] : [], screen: 'add_email', heading: 'Add a new email address', body: why, forms: [form(session, path, [email])], links: [{ text: 'Cancel', href: '/account' }] };
+    }
+    if (path === '/add/email/verify_email') {
+      if (!account.pending_email) return null;
+      return { ...base, screen: 'add_email_sent', heading: 'Check your email', body: [text(`We sent an email to ${account.pending_email} with a link to confirm your email address.`)], forms: [form(session, '/add/email/resend', [], { submits: [{ label: 'Resend', primary: false }] })], links: [{ text: 'Use a different email address', href: '/add/email' }] };
     }
     if (path === '/account/delete') {
       const password = { ...input('user[password]', 'password'), label: 'Password', autocomplete: 'current-password', ...(alert ? { error: alert } : {}) };
@@ -535,10 +546,10 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     const path = url.pathname.replace(/(.)\/$/, '$1');
     const known =
       path === '/' ||
-      /^\/(login\/two_factor|sign_up|account|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
+      /^\/(login\/two_factor|sign_up|account|add\/email|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
       /^\/api\/(internal|verify\/passport_chip|verify\/digital_id|app\/)/.test(path) ||
       (!!verifier && verifier.owns(path));
-    if (!known && !(fixtures && (path === '/mock/session' || path === '/mock/push'))) return false;
+    if (!known && !(fixtures && (path === '/mock/session' || path === '/mock/agency' || path === '/mock/push'))) return false;
 
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
     const origin = request.headers.origin;
@@ -601,6 +612,13 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
         } catch {}
       }
       return redirect(to.startsWith('/') && !to.startsWith('//') ? to : '/account');
+    }
+    // An agency's website asks for an email at every sign-in, so an account without one adds it first.
+    if (fixtures && url.pathname === '/mock/agency' && method === 'GET') {
+      if (!session.bearer) return redirect('/');
+      if (idp.account(session.bearer).email) return redirect('/account');
+      session.agency = 'Bureau of Lakes and Ferries';
+      return redirect('/add/email');
     }
     const sendJson = (status, value) => {
       response.writeHead(status, { ...headers, 'Content-Type': 'application/json; charset=utf-8' });
@@ -975,6 +993,30 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
         session.bearer = null;
         session.flow = null;
         return redirect('/');
+      }
+
+      if (path === '/add/email/confirm' && method === 'GET') {
+        const added = idp.confirmAddedEmail(String(url.searchParams.get('confirmation_token') ?? ''));
+        if (added && waiting.has(added.before)) {
+          waiting.set(added.after, waiting.get(added.before));
+          waiting.delete(added.before);
+        }
+        if (added) session.agency = null;
+        return redirect(session.bearer ? '/account' : '/');
+      }
+      if (path === '/add/email' || path === '/add/email/verify_email' || path === '/add/email/resend') {
+        if (!session.bearer) return redirect('/');
+        if (method === 'POST') {
+          try {
+            idp.addEmail(session.bearer, { email: path === '/add/email' ? params.get('user[email]') : idp.account(session.bearer).pending_email });
+          } catch (error) {
+            if (!(error instanceof ApiError)) throw error;
+            return render(accountPages(session, '/add/email', error.message));
+          }
+          return redirect('/add/email/verify_email');
+        }
+        const page = accountPages(session, path);
+        return page ? render(page) : redirect('/add/email');
       }
 
       if (path === '/account' || path === '/account/two_factor_authentication' || path === '/account/delete') {

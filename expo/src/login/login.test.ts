@@ -36,7 +36,7 @@ const asHtml = (transport: Transport): Transport => (request) => {
   return transport({ ...request, headers });
 };
 
-const inbox = async (base: string) => (await (await fetch(`${base}/mock/inbox`)).json()) as { messages: { to: string; code: string | null }[]; authenticator_codes: { email: string; code: string }[] };
+const inbox = async (base: string) => (await (await fetch(`${base}/mock/inbox`)).json()) as { messages: { to: string; text: string; code: string | null }[]; authenticator_codes: { email: string; code: string }[] };
 const appCode = async (base: string, email: string) => (await inbox(base)).authenticator_codes.find((c) => c.email === email)!.code;
 
 function softwareSigner(): Signer & { keys: Map<string, KeyObject> } {
@@ -768,4 +768,42 @@ test('the server starts no ID check until the person has agreed, and the app alw
   }
   assert.equal((await ask({ consent_given: true })).status, 201);
   assert.ok(await handoff(base, nodeTransport()).start({ consent: true }));
+});
+
+test('an account made with a digital ID has no email, and adds one before an agency’s website takes it', async () => {
+  const { connect: rendered } = await import('./pages');
+  const base = await mock({ digitalId: true, fixtures: true });
+  const transport = nodeTransport();
+  const app = handoff(base, transport);
+  const pages = rendered(base, transport);
+  const uuid = (await app.start({ consent: true }))!;
+  await app.begin(uuid);
+  const { nonce } = (await app.wallet(uuid))!;
+  await app.present(uuid, nonce, { format: 'harness', response: `apple:${nonce}` });
+
+  const account = await pages.open('/account');
+  assert.equal(account.email, null);
+  assert.ok(account.links.some((link) => link.href === '/add/email'), 'the account page offers to add one');
+
+  let page = await pages.open('/mock/agency');
+  assert.equal(page.path, '/add/email');
+  assert.ok(page.drawable);
+  assert.match(page.body.map((b) => b.text).join(' '), /Bureau of Lakes and Ferries needs an email/);
+  const [form] = page.forms;
+  assert.deepEqual(form.fields.filter((f) => f.type !== 'hidden').map((f) => [f.name, f.type, f.label]), [['user[email]', 'email', 'Email']]);
+
+  page = await pages.send(form, { values: { 'user[email]': 'not an email' }, checks: {} });
+  assert.equal(page.forms[0].fields.find((f) => f.name === 'user[email]')?.error, 'Enter a valid email address', 'the error sits with its field');
+  page = await pages.send(page.forms[0], { values: { 'user[email]': 'ana.lima@example.com' }, checks: {} });
+  assert.equal(page.path, '/add/email/verify_email');
+  assert.match(page.body[0].text ?? '', /ana\.lima@example\.com/);
+  assert.equal((await pages.open('/account')).email, null, 'nothing changes until the link is opened');
+
+  // The link opens in a browser that is signed in to nothing.
+  const link = (await inbox(base)).messages[0].text.match(/https?:\S+/)![0];
+  await fetch(`${base}${new URL(link).pathname}${new URL(link).search}`);
+  const after = await pages.open('/account');
+  assert.equal(after.email, 'ana.lima@example.com');
+  assert.ok(!after.links.some((l) => l.href === '/add/email'));
+  assert.equal((await pages.open('/mock/agency')).path, '/account', 'the agency’s website takes it now');
 });

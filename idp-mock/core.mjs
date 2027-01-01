@@ -960,6 +960,35 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       return presentAccount(account);
     },
 
+    /** An email for an account made with a digital ID, which has none. Nothing changes until its link is opened. */
+    addEmail(bearer, { email }) {
+      const { account } = loadSession(bearer);
+      const next = String(email ?? '').trim().toLowerCase();
+      if (!validEmail(next)) fail(422, 'email_invalid', 'Enter a valid email address', { field: 'email' });
+      if (next === account.email) fail(422, 'email_taken', 'This email address is already registered to your account.', { field: 'email' });
+      limit(`email-add:${account.id}`, 5, LIMITS.codeTtlMs);
+      const taken = accounts.has(next);
+      const link = token(16);
+      account.pendingEmail = { email: next, link, expires: now() + LIMITS.codeTtlMs, taken };
+      send('email', next, taken ? 'This email address is already associated with an account.' : `Confirm your email: ${issuer}/add/email/confirm?confirmation_token=${link}`, taken ? null : link);
+      return next;
+    },
+
+    /** Opening the emailed link is enough: it may be in a browser that is signed in to nothing, as on the website. */
+    confirmAddedEmail(link) {
+      const account = [...accounts.values()].find((a) => a.pendingEmail?.link && a.pendingEmail.link === link);
+      const pending = account?.pendingEmail;
+      if (!pending || pending.taken || pending.expires < now() || accounts.has(pending.email)) return null;
+      const before = account.key;
+      accounts.delete(before);
+      account.email = pending.email;
+      account.key = pending.email;
+      account.pendingEmail = null;
+      accounts.set(account.key, account);
+      account.history.unshift({ event: 'Email address added', at: now() });
+      return { before, after: account.key };
+    },
+
     confirmEmail(bearer, { code }) {
       const { account } = loadSession(bearer);
       const pending = account.pendingEmail;
