@@ -21,9 +21,9 @@ const FIRST: Record<string, number> = { 'types-plan': 1, 'types-ein': 2, 'types-
 
 const header = <Header section="Forms, for staff" />;
 
-/** The acted staff side of the IRS: it publishes some of its forms. With `factGraph` on, a tax return is one of them. */
+/** The acted staff side of the IRS: it publishes some of its forms. With `taxReturns` on, a tax return is one of them. */
 export function Types({ start }: { start: string }) {
-  const wanted = useFeature('factGraph');
+  const wanted = useFeature('taxReturns');
   const [ready, setReady] = useState<boolean | null>(null);
   useEffect(() => {
     if (wanted) void loadGraph().then(setReady);

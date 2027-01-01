@@ -1,22 +1,30 @@
-# The IRS's Fact Graph, behind a flag
+# Tax returns, behind one flag
 
-> Sahil, 2027-01-01: “Add fact graph. Keep under dedicated flag off”
+> Sahil, 2027-01-01: “Add fact graph. Keep under dedicated flag off”, then “I mean tax returns should be off as a form completely under a flag”
+
+Tax returns are off. With the `taxReturns` flag off:
+
+- no screen offers one
+- a type that gives the form number of a tax return is refused, in America and in the agency apps, as types or as JSON
+- none is in the published schema, and the coverage list counts them as off
+- nothing of the IRS's engine is fetched
+
+That covers the 1040 family, 1041, 1065, 1120, 706, 709, 720, 940 to 945, 990 and 2290. Estimated tax (1040-ES) counts as one.
+A request for more time to file is not a return and stays. Nor is a W-4 or an 83(b) election. A type that leaves its form
+number out can't be recognized as a return.
+
+The flag is off in both apps and no start turns it on. `?flags=all` leaves it out. To see it, name it:
+
+`/prototype/?start=types-irs&flags=taxReturns`
+
+## With the flag on
 
 A tax return needs the tax code, and this repository shouldn't hold a second copy of it. The IRS publishes its own engine
 for tax rules, the [Fact Graph](https://github.com/irs-public/fact-graph), and the rules it runs in its
-[withholding estimator](https://github.com/irs-public/tax-withholding-estimator). With the `factGraph` flag on, a form's
-type can hand that engine what the person answered and take its figures back. The engine runs in the app. Nothing a person
-answers is sent to work out a figure.
+[withholding estimator](https://github.com/irs-public/tax-withholding-estimator). A form's type can hand that engine what
+the person answered and take its figures back. The engine runs in the app. Nothing a person answers is sent to work out a figure.
 
 Nobody at the IRS has seen, reviewed or agreed to this. The estimator's README says its code is not an official IRS tool.
-
-## The flag
-
-`factGraph` is off in both apps and no start turns it on. `?flags=all` leaves it out. To see it, add it to the IRS forms:
-
-`/prototype/?start=types-irs&flags=factGraph`
-
-With it off, nothing is fetched, and a type that asks for the Fact Graph is refused with a line that says it is turned off.
 
 ## What a type says
 
@@ -64,12 +72,12 @@ children, care and low pay.
 America files nothing. The form ends as a PDF of figures to copy onto a real return, and the PDF says it is not one.
 
 It is still not a whole return. It has no schedules, no state tax, no depreciation and no figures carried from last
-year. A question nobody asks counts as zero, as it does in the estimator. So the coverage list still calls the 1040 “simplest case”.
+year. A question nobody asks counts as zero, as it does in the estimator. 
 
 ## What is checked
 
 - The IRS's own test cases for these rules are in `graph.cases.json`: 86 households and 957 figures. All of them match.
-- The short 1040 in `common.ts`, whose brackets and credits are written by hand, is compared with the engine for 36
+- The short 1040 in `returns.ts`, whose brackets and credits are written by hand, is compared with the engine for 36
   households. They agree to the dollar or within one, apart from what the short one leaves out. This turned up two taxes its list of what it
   leaves out didn't name, on pay and investments over $200,000, and it names them now.
 - A few cases worked by hand, for tips, self-employment, Social Security and dividends.
@@ -95,5 +103,5 @@ To move to a new year, check out the commit with that year's rules, run the scri
 
 ## Not done
 
-- A build for a phone doesn't carry the engine, so there the form says it is turned off. It has only run in a browser.
+- A build for a phone doesn't carry the engine, so tax returns stay off there. It has only run in a browser.
 - The IRS's [Direct File](https://github.com/IRS-Public/direct-file) facts go further into a return, but they are for 2024.

@@ -129,7 +129,7 @@ function scenario(column) {
   else if (facts['/primaryFilerAge65OrOlder'] === '1') facts['/primaryTaxpayerElectsForSeniorDeduction'] = '1';
   if (csv['Valid SSN (spouse)'] === '0') noOvertime([JOBS[1], JOBS[4], JOBS[5]]);
   else if (facts['/secondaryFilerAge65OrOlder'] === '1') facts['/secondaryTaxpayerElectsForSeniorDeduction'] = '1';
-  const wrongYear = scala.match(/csv\("DateRun"\) == "([^"]+)"\) \{ factGraph.set\("\/overrideDate", Day\("([^"]+)"/);
+  const wrongYear = scala.match(/csv\("DateRun"\) == "([^"]+)"\) \{ taxReturns.set\("\/overrideDate", Day\("([^"]+)"/);
   if (wrongYear && csv.DateRun === wrongYear[1]) facts['/overrideDate'] = wrongYear[2];
   for (const [path, value] of Object.entries(facts)) facts[path] = told(path, value);
 

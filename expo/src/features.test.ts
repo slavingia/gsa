@@ -19,8 +19,8 @@ test('a link names the features it wants, and nothing else', () => {
   assert.deepEqual(featuresIn('accountClaim'), ['accountClaim']);
   assert.deepEqual(featuresIn('askUsai'), ['askUsai']);
   assert.ok(!featuresIn('all').includes('askUsai'), 'all never turns on the one flag that sends what is typed');
-  assert.ok(!featuresIn('all').includes('factGraph'), 'nor the IRS’s Fact Graph, which is off until someone names it');
-  assert.deepEqual(featuresIn('all,accountClaim,askUsai,factGraph'), [...FEATURES]);
+  assert.ok(!featuresIn('all').includes('taxReturns'), 'nor tax returns, which are off until someone names them');
+  assert.deepEqual(featuresIn('all,accountClaim,askUsai,taxReturns'), [...FEATURES]);
 });
 
 test('every feature has a start that shows it unless it is shelved, and the starts that came before use none', () => {

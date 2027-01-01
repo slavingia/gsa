@@ -4,17 +4,22 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import { IRS_1040 } from './common';
 import { addEngine, makeEngine, type Library } from './graph';
-import { toSchema } from './schema';
+import { IRS_BUSINESS_EXTENSION } from './business';
+import { IRS_83B, IRS_EXTENSION } from './common';
+import * as RETURNS from './returns';
+import { readForm, toSchema } from './schema';
 import { IRS_RETURN } from './tax-return';
 import { addItem, left, problems, readRecord, readType, record, sampleFor, setAll, understood, WITH_IDENTITY, workedOut, type Answers, type Form } from './types';
 
 const today = '2027-01-01';
 const where = join(__dirname, '../../phone/fact-graph');
 
-test('without the engine, which the flag loads, the form is refused in words', () => {
-  assert.throws(() => readType(IRS_RETURN), /asks the IRS’s Fact Graph, which is turned off here/);
+test('with the flag off, every tax return is refused, and a request for more time is not', () => {
+  assert.throws(() => readType(IRS_RETURN), /Tax returns are turned off/);
+  // Nor is one of the others, as types or as JSON, whoever pastes it.
+  for (const source of Object.values(RETURNS)) for (const text of [source, JSON.stringify(toSchema(readType(source)))]) assert.throws(() => readForm(text), /Tax returns are turned off/);
+  for (const source of [IRS_EXTENSION, IRS_BUSINESS_EXTENSION, IRS_83B]) assert.ok(readForm(source));
 });
 
 let form: Form;
@@ -47,7 +52,7 @@ const figures = (given: Answers) => {
 };
 
 test('a simple return comes out the same as the one written by hand', () => {
-  const simple = readType(IRS_1040);
+  const simple = readType(RETURNS.IRS_1040);
   for (const status of ['Single', 'Married filing jointly', 'Head of household']) for (const wages of [14000, 31000, 74820, 128000, 260000, 640000]) for (const kids of [[], ['2015-05-01', '2012-02-02']]) {
     const family: Answers = { dependents: kids.length, 'dependents#all': true };
     kids.forEach((born, i) => { family[`dependents.${i}.born`] = born; family[`dependents.${i}.home`] = true; });

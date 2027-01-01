@@ -121,7 +121,7 @@ export type Form = {
   /** What the agency charges and who takes it. America never does. */
   fee: { amount: Rule; to: string } | null;
   tables: Tables;
-  /** Whose rules `fact()` asks, by the name America knows them by. Behind the `factGraph` flag. */
+  /** Whose rules `fact()` asks, by the name America knows them by. Behind the `taxReturns` flag. */
   facts?: string;
   /** The form's English words, each with the same words in another language. What is missing stays in English. */
   languages: Partial<Record<Language, Record<string, string>>>;
@@ -455,8 +455,8 @@ export function readType(source: string): Form {
   if (!(FINISHES as readonly string[]).includes(finish)) throw new TypeProblem(`@finish is one of ${FINISHES.join(', ')}.`, main.line);
   const rules = tag('facts');
   if (rules && !Object.hasOwn(RULES, rules)) throw new TypeProblem(`America doesn’t have the rules “${rules}”.`, main.line);
-  // The engine is only loaded with the `factGraph` flag on.
-  if (rules && !engineFor(rules)) throw new TypeProblem('This form asks the IRS’s Fact Graph, which is turned off here.', main.line);
+  // The engine is only loaded with the `taxReturns` flag on.
+  if (rules && !engineFor(rules)) throw new TypeProblem('Tax returns are turned off.', main.line);
   return settle({
     ...(rules ? { facts: rules } : {}),
     name: main.said.words || plain(main.name), number: tag('form'), omb: tag('omb'), sign: tag('sign'), without: tag('without'), notice: tag('notice'), due: tag('due'), finish: finish as Finish,

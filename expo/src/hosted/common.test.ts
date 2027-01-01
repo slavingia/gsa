@@ -8,6 +8,7 @@ import { unb64u } from '../notify/envelope';
 import * as BUSINESS from './business';
 import * as COMMON from './common';
 import * as REPORTS from './reports';
+import * as RETURNS from './returns';
 import { COVERAGE, shares } from './coverage';
 import { fromSchema, recordSchema, toSchema } from './schema';
 import { EXAMPLES } from './schema.files';
@@ -31,7 +32,7 @@ const whole = (form: Form, given: Answers = {}) => signers(form, fill(form, give
 
 test('every common form is read, filled in, sent and read back, and is the same form as JSON', () => {
   const ajv = new Ajv({ unknownFormats: 'ignore' });
-  for (const [name, source] of Object.entries({ ...COMMON, ...BUSINESS, ...REPORTS })) {
+  for (const [name, source] of Object.entries({ ...COMMON, ...BUSINESS, ...REPORTS, ...RETURNS })) {
     const form = readType(source);
     assert.deepEqual(fromSchema(JSON.stringify(toSchema(form))), form, name);
     const answers = whole(form);
@@ -44,7 +45,7 @@ test('every common form is read, filled in, sent and read back, and is the same 
 });
 
 test('the tax return matches the Tax Table and the credits', () => {
-  const form = readType(COMMON.IRS_1040);
+  const form = readType(RETURNS.IRS_1040);
   const file = (status: string, wages: number, kids: string[] = [], more: Answers = {}) => {
     const given: Answers = { 'you.born': '1988-03-14', 'filing.status': status, 'filing.spouse': 'Sam Rivera', dependents: kids.length, 'dependents#all': true, jobs: 1, 'jobs#all': true, 'jobs.0.wages': wages, 'jobs.0.withheld': 5000, interest: 0, ...more };
     kids.forEach((born, i) => { given[`dependents.${i}.born`] = born; });
@@ -170,13 +171,13 @@ test('the coverage list points at forms that exist, and its sums hold', () => {
   }
   // The page says the same as the list: each form's count and state, and the shares.
   const page = readFileSync(new URL('../../../schema/index.html', import.meta.url), 'utf8');
-  const label = { written: 'Written', part: 'Simplest case', likely: 'Should fit', no: 'Doesn’t fit' };
+  const label = { written: 'Written', part: 'Simplest case', likely: 'Should fit', no: 'Doesn’t fit', off: 'Off' };
   for (const row of COVERAGE) {
     const line = page.split('\n').find((l) => l.includes(`data-l="Form">${row.form}<`));
     assert.ok(line?.includes(row.yearly?.toLocaleString('en-US') ?? 'Not counted') && line.includes(`>${label[row.status]}<`), `schema/index.html: ${row.form}`);
   }
   const people = shares(false);
-  for (const share of [people.written, people.part, people.likely, people.no]) assert.ok(page.includes(`<td data-l="Share">${share < 0.1 ? (share * 100).toFixed(1) : Math.round(share * 100)}%</td>`), `schema/index.html: ${share}`);
+  for (const share of [people.written, people.part, people.likely, people.off]) assert.ok(page.includes(`<td data-l="Share">${share < 0.1 ? (share * 100).toFixed(1) : Math.round(share * 100)}%</td>`), `schema/index.html: ${share}`);
   for (const business of [true, false]) {
     const { total, ...parts } = shares(business);
     assert.ok(total > 0 && Math.abs(Object.values(parts).reduce((n, v) => n + v, 0) - 1) < 1e-9);

@@ -1,4 +1,4 @@
-// Fetches the IRS's engine and its rules, which are about a megabyte on the way down. Only the `factGraph` flag asks for it.
+// Fetches the IRS's engine and its rules, which are about a megabyte on the way down. Only the `taxReturns` flag asks for it.
 import { addEngine, makeEngine, RULES, type Library } from './graph';
 
 /** The phone page's folder, which holds one copy for every app. An app's own address has its folder in front. */

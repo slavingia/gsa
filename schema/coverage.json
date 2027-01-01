@@ -3,17 +3,19 @@
   "counted": "2027-01-01",
   "people": {
     "total": 1040391276,
-    "written": 0.7485066128140044,
-    "part": 0.24124476991481425,
+    "written": 0.7357082019592022,
+    "part": 0.0860480417946142,
     "likely": 0.003321353302082091,
-    "no": 0.006927263969099256
+    "no": 0,
+    "off": 0.17492240294410158
   },
   "businesses": {
     "total": 69373202,
-    "written": 0.7630959862570564,
+    "written": 0.2630594735990419,
     "part": 0,
     "likely": 0,
-    "no": 0.23690401374294356
+    "no": 0,
+    "off": 0.7369405264009581
   },
   "forms": [
     {
@@ -30,8 +32,7 @@
       "who": "IRS",
       "yearly": 161465322,
       "source": "https://www.irs.gov/pub/irs-pdf/p55b.pdf",
-      "status": "part",
-      "example": "irs-1040"
+      "status": "off"
     },
     {
       "form": "Voter registration",
@@ -141,8 +142,7 @@
       "who": "IRS",
       "yearly": 13315355,
       "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
-      "status": "written",
-      "example": "irs-1040-es"
+      "status": "off"
     },
     {
       "form": "New unemployment claim",
@@ -175,7 +175,7 @@
       "who": "IRS",
       "yearly": 5966136,
       "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
-      "status": "no"
+      "status": "off"
     },
     {
       "form": "SNAP monthly report",
@@ -207,7 +207,7 @@
       "who": "IRS",
       "yearly": 929597,
       "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
-      "status": "no"
+      "status": "off"
     },
     {
       "form": "Function report by someone else (SSA-3380)",
@@ -230,15 +230,14 @@
       "who": "IRS",
       "yearly": 311332,
       "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
-      "status": "no"
+      "status": "off"
     },
     {
       "form": "Employer’s quarterly return (941)",
       "who": "IRS",
       "yearly": 27247443,
       "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
-      "status": "written",
-      "example": "irs-941",
+      "status": "off",
       "business": true
     },
     {
@@ -255,8 +254,7 @@
       "who": "IRS",
       "yearly": 6547992,
       "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
-      "status": "written",
-      "example": "irs-940",
+      "status": "off",
       "business": true
     },
     {
@@ -264,7 +262,7 @@
       "who": "IRS",
       "yearly": 6154614,
       "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
-      "status": "no",
+      "status": "off",
       "business": true
     },
     {
@@ -282,7 +280,7 @@
       "who": "IRS",
       "yearly": 5215815,
       "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
-      "status": "no",
+      "status": "off",
       "business": true
     },
     {
@@ -290,7 +288,7 @@
       "who": "IRS",
       "yearly": 3187009,
       "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
-      "status": "no",
+      "status": "off",
       "business": true
     },
     {
@@ -298,7 +296,7 @@
       "who": "IRS",
       "yearly": 1877352,
       "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
-      "status": "no",
+      "status": "off",
       "business": true
     },
     {
@@ -315,8 +313,7 @@
       "who": "IRS",
       "yearly": 893699,
       "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
-      "status": "written",
-      "example": "irs-2290",
+      "status": "off",
       "business": true
     },
     {

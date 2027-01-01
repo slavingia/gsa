@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as BUSINESS from './business';
+import * as RETURNS from './returns';
 import { fromSchema, toSchema } from './schema';
 import { addItem, left, problems, readRecord, readType, record, sampleFor, setAll, understood, type Answers, type Field, type Form } from './types';
 
@@ -27,7 +28,7 @@ test('each business form is the same as JSON', () => {
 });
 
 test('a quarter’s payroll taxes match the IRS’s own test return', () => {
-  const form = readType(BUSINESS.IRS_QUARTERLY);
+  const form = readType(RETURNS.IRS_QUARTERLY);
   // Daffodil Accounting, ATS scenario 3 for 2026: 10,200 of wages and 1,200 of tax on unreported tips.
   const daffodil = { 'paid.wages': 10200, 'paid.withheld': 0, subject: true, 'subject.socialSecurityWages': 10200, 'subject.socialSecurityTips': 0, 'subject.medicareWages': 10200, 'subject.additionalWages': 0, adjustments: true, 'adjustments.unreportedTips': 1200, 'adjustments.fractions': 0, 'adjustments.sickPay': 0, 'adjustments.tipsAndInsurance': 0, deposited: 2760.6, 'deposits.how': 'Less than $2,500 this quarter or last quarter' };
   const { sent, wrong, back } = send(form, daffodil);
@@ -44,7 +45,7 @@ test('a quarter’s payroll taxes match the IRS’s own test return', () => {
 });
 
 test('federal unemployment tax matches the IRS’s own test return', () => {
-  const form = readType(BUSINESS.IRS_UNEMPLOYMENT);
+  const form = readType(RETURNS.IRS_UNEMPLOYMENT);
   // Poppy Company, ATS scenario 2 for 2026: 250,000 taxable, all of it in a state with a 1.5% credit reduction.
   const poppy = { 'pay.total': 350000, 'pay.exempt': 100000, 'pay.over': 0, noStateTax: false, states: 1, 'states#all': true, 'states.0.state': 'California', 'states.0.wages': 250000, deposited: 5500, 'quarters.first': 500, 'quarters.second': 500, 'quarters.third': 500, 'quarters.fourth': 3750 };
   const { sent, wrong, back } = send(form, poppy);
@@ -60,7 +61,7 @@ test('federal unemployment tax matches the IRS’s own test return', () => {
 });
 
 test('the truck tax matches the IRS’s tables', () => {
-  const form = readType(BUSINESS.IRS_HEAVY_VEHICLE);
+  const form = readType(RETURNS.IRS_HEAVY_VEHICLE);
   const tax = (firstUsed: string, weight: number, logging = false) => send(form, { firstUsed, trucks: 1, 'trucks#all': true, 'trucks.0.weight': weight, 'trucks.0.logging': logging, suspended: 0, 'suspended#all': true }).sent.tax as number;
   for (const [month, weight, plain, logging] of [
     ['July 2026', 55000, 100, 75], ['July 2026', 55001, 122, 91.5], ['July 2026', 75000, 540, 405], ['July 2026', 75001, 550, 412.5], ['July 2026', 80000, 550, 412.5],

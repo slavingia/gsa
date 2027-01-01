@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as REPORTS from './reports';
+import { IRS_ESTIMATED } from './returns';
 import { applying, left, addItem, problems, readRecord, readType, record, sampleFor, setAll, understood, WITH_IDENTITY, type Answers, type Field, type Form } from './types';
 
 const today = '2027-01-01';
@@ -40,7 +41,7 @@ test('someone else’s account of a day can say they don’t know, and the perso
 });
 
 test('estimated tax follows the worksheet', () => {
-  const form = readType(REPORTS.IRS_ESTIMATED);
+  const form = readType(IRS_ESTIMATED);
   const sums = (given: Answers) => (record(form, fill(form, given), today) as { sums: Record<string, number | boolean> }).sums;
   // By hand: 40,000 x 92.35% = 36,940. 15.3% of it is 5,651.82, and half is 2,825.91.
   // 70,000 - 2,825.91 - 16,100 = 51,074.09, which is taxed 5,800 + 22% of 674.09 = 5,948.30. In all 11,600.12.

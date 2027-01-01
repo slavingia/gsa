@@ -25,7 +25,7 @@ What is in [`schema/`](../../schema):
 - `facts.v1.json` lists the facts a form can ask America for, and the kinds of typed answer.
 - `form.d.ts` declares the same names, so an editor checks a form as it is written.
 - `coverage.json` lists the most-filed forms, how often each is filed, and whether it is written here.
-- `examples/` has 38 forms. Each comes as types, as JSON, and as a JSON Schema for the record the agency gets.
+- `examples/` has 33 forms. Each comes as types, as JSON, and as a JSON Schema for the record the agency gets.
 
 `npm run schema` in `expo/` writes them all except the page, and a test fails if they are out of date.
 
@@ -93,8 +93,8 @@ are either given or worked out, and a missing fact leaves what depends on it inc
 
 They do different jobs. The Fact Graph is for working out tax. This describes a whole form: its questions, wording,
 documents, notices, signers and how it is finished. Its math is much smaller, on purpose. A form that needs the tax
-code should ask the agency's engine for the figure and not copy the rules here. That is built, behind a flag that is off:
-see [the Fact Graph in America](fact-graph.md). It is not part of version 1 of this schema.
+code should ask the agency's engine for the figure and not copy the rules here. That is built for tax returns, which are behind a flag
+that is off: see [tax returns](fact-graph.md). It is not part of version 1 of this schema.
 
 ## Social Security numbers
 
@@ -128,8 +128,7 @@ its. The rest are ours, and nobody has reviewed them.
 
 It doesn't take every form. These need more than this version has:
 
-- **A full tax return.** That goes for a person, a partnership or a corporation. The sample Form 1040 takes wages, interest, children and the standard deduction, and its tax
-  matches the Tax Table. It has no schedules, no earned income credit and no figures from last year.
+- **Tax returns.** They are off as a form, and a type that gives a return's form number is refused. See [tax returns](fact-graph.md).
 - **Rules that differ by state** inside one form, as voter registration has.
 - **Right-to-left languages**, such as Arabic.
 - **Taking a payment.** The form says what the fee is and who collects it.

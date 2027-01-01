@@ -2,6 +2,7 @@
 // to write a form, and this is the same form in full, for a program to write, check or keep. Either one can be sent to
 // America. `recordSchema` is the other half: a plain JSON Schema for what comes back.
 import { AGREE, FACTS, FINISHES, LANGUAGES, LIMITS as MOST, plain, readType, refused, settle, TYPED, TypeProblem, UNREAD, WITH_IDENTITY, type Check, type Fact, type Field, type Finish, type Form, type Is, type Language, type Rule } from './types';
+import { engineFor } from './graph';
 import { readTable, RuleProblem, tableText } from './rules';
 
 export const SCHEMA = 'https://slavingia.github.io/gsa/schema/form.v1.json';
@@ -204,7 +205,14 @@ export function fromSchema(text: string): Form {
 type Distribute<T> = T extends unknown ? Omit<T, 'path' | 'ask' | 'short' | 'worded' | 'optional' | 'help' | 'when' | 'compute' | 'checks'> : never;
 
 /** Either way of writing a form: types, or the schema's JSON. */
-export const readForm = (source: string): Form => (source.trimStart().startsWith('{') ? fromSchema(source) : readType(source));
+export function readForm(source: string): Form {
+  const form = source.trimStart().startsWith('{') ? fromSchema(source) : readType(source);
+  // Tax returns are off, whoever gives the type. The `taxReturns` flag loads the IRS's engine, and that turns them on.
+  if (isReturn(form) && !engineFor('irs-2026')) throw new TypeProblem('Tax returns are turned off.', 1);
+  return form;
+}
+/** A tax return, by the number the form gives itself. A request for more time names the return in its choices, not here. */
+const isReturn = (form: Form) => /\b(1040|1041|1065|1120|706|709|720|94[0-5]|990|2290)\b/.test(form.number ?? '');
 
 /** A JSON Schema for the record a form gives back. It says the shape. The rules and sums are in the form, and `readRecord` holds them. */
 export function recordSchema(form: Form): object {

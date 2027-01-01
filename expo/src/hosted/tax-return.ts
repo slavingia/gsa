@@ -1,6 +1,6 @@
 /**
  * Form 1040 for 2026 with its figures worked out by the IRS's own rules, through its Fact Graph. It is behind the
- * `factGraph` flag. America files no return: this ends as a PDF with the figures on it, to copy and to sign in ink.
+ * `taxReturns` flag. America files no return: this ends as a PDF with the figures on it, to copy and to sign in ink.
  * The IRS wrote the rules for its withholding estimator, so a question nobody asks here counts as zero.
  */
 export const IRS_RETURN = `/**

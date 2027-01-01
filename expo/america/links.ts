@@ -65,8 +65,8 @@ export function openLink(link: AppLink, from: From) {
       top();
       router.push('/typed');
     };
-    // A form that asks the IRS's Fact Graph waits for the engine. Without it the form can't be read, and is dropped.
-    if (featureNow('factGraph') && types.includes('@facts')) void loadGraph().then(open);
+    // With tax returns on, a form waits for the IRS's engine. Without it a return can't be read, and is dropped.
+    if (featureNow('taxReturns')) void loadGraph().then(open);
     else open();
   } else if (path === 'form-taken' && (from === 'va' || from === 'utah' || from === 'irs')) {
     formTaken(from, params.id ?? '');
