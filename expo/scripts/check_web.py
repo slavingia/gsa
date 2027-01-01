@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import base64
 import csv
+import datetime
 import io
 import json
 import os
@@ -42,6 +43,22 @@ else:
     import qr_read
     import sealed_verify
     from serve_wallet import BUILD, WALLET, wallet_server
+
+
+def month_end(months: int) -> datetime.date:
+    """The last day of the month this many months from now."""
+    today = datetime.date.today()
+    after = today.year * 12 + today.month + months
+    return datetime.date(after // 12, after % 12 + 1, 1) - datetime.timedelta(days=1)
+
+
+def said(day: datetime.date) -> str:
+    return f"{day:%B} {day.day}, {day.year}"
+
+
+# The Medicaid review's dates, which count from today (src/review-dates.ts).
+DUE, COVERED, SNAP_THROUGH, THROUGH = (said(month_end(n)) for n in (0, 1, 7, 12))
+ASKED_BY = said(month_end(1).replace(day=15))
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -3563,7 +3580,7 @@ def review_facts(w: Wallet, people="4 people", names="You, Alex, Sam and Mia"):
         "Jordan Rivera", "Signed in with your Utah digital identity", people, names, "From your Family card and your 2025 tax return",
         "68 Elkstone Dr, Ogden, UT 84403", "From your Verified person card · confirmed by mail", "$1,574 every two weeks",
         "Internal Revenue Service, Ogden · about $3,410 a month", "From the IRS · Utah already has its own wage records",
-        "None on file for your children", "One time", "December 31",
+        "None on file for your children", "One time", DUE.split(",")[0],
     ):
         w.see(fact)
     for label in ("Renew another way", "Decline"):
@@ -3613,19 +3630,19 @@ def review_approve(w: Wallet):
     w.expect("closing leaves the review open", w.at(""), True)
     w.expect("no coverage card yet", w.held(CARDS["medicaid"]), False)
     w.section("Benefits", 500)
-    w.see("Due December 31, 2026. Review and approve.")
+    w.see(f"Due {DUE}. Review and approve.")
     w.tap("Utah Medicaid review")
     w.tap("Approve and renew", wait=50)
     review_answers(w, ["Confirmed", "Confirmed", "Renewed"])
     w.see("Review complete")
-    w.see("Sam and Mia are covered through December 31, 2027.")
+    w.see(f"Sam and Mia are covered through {THROUGH}.")
     w.step("the agencies answer DWS", 700)
     w.tap("See your coverage")
     w.see("Shared one time")
     w.expect("the receipt replaces the request", w.at("/medicaid"), True)
     for name in ("Sam Rivera", "Mia Rivera"):
         w.see(name)
-    w.expect("each child is renewed", page.get_by_text("Medicaid · through December 31, 2027", exact=True).count(), 2)
+    w.expect("each child is renewed", page.get_by_text(f"Medicaid · through {THROUGH}", exact=True).count(), 2)
     w.expect("each child shows Renewed", page.get_by_text("Renewed", exact=True).count(), 2)
     for line in ("Your wallet to DWS", "IRS to DWS", "Utah wage records to DWS", "This share happened once, today."):
         w.see(line)
@@ -3634,17 +3651,17 @@ def review_approve(w: Wallet):
     w.tap("Use this for SNAP too")
     w.see("Utah SNAP review")
     w.see("so you don’t prove them twice")
-    w.see("January 31")
+    w.see(COVERED.split(",")[0])
     w.expect("the SNAP request reuses verified facts", page.get_by_text("Verified today", exact=True).count(), 2)
     w.step("SNAP asks to reuse the facts", 600)
     w.tap("Approve for SNAP", wait=50)
     w.see("Reused")
     w.see("Complete")
-    w.see("SNAP continues through July 31, 2027.")
+    w.see(f"SNAP continues through {SNAP_THROUGH}.")
     w.step("SNAP review complete", 700)
     w.tap("Done", wait=600)
     w.expect("SNAP returns to the coverage card", w.at("/medicaid"), True)
-    w.see("Complete · through July 31, 2027")
+    w.see(f"Complete · through {SNAP_THROUGH}")
     w.expect("SNAP is not offered twice", w.held("Use this for SNAP too"), False)
     w.tap("Done", wait=900)
     w.home()
@@ -3662,7 +3679,7 @@ def review_approve(w: Wallet):
     review_log(w, "Identity, household, address, income, other coverage", snap=1)
     w.step("the review in Activity", 500)
     w.section("Benefits", 500)
-    w.see("Renewed through December 31, 2027.")
+    w.see(f"Renewed through {THROUGH}.")
     w.expect("no review left to answer", w.held("Utah Medicaid review."), False)
     w.expect("nothing waiting on the Benefits tab", page.get_by_test_id("waiting").count(), 0)
     w.home()
@@ -3676,7 +3693,7 @@ def review_approve(w: Wallet):
     w.expect("the review waits on the Benefits tab", page.get_by_test_id("waiting").count(), 1)
     review_log(w, None)
     w.section("Benefits", 500)
-    w.see("Due December 31, 2026. Review and approve.")
+    w.see(f"Due {DUE}. Review and approve.")
     w.step("starting over restores the review", 500)
     w.home()
 
@@ -3705,7 +3722,7 @@ def review_correct(w: Wallet):
     w.tap("My hours changed")
     w.expect("one change chosen", page.get_by_role("radio", checked=True).count(), 1)
     w.see("DWS will ask for: your most recent pay stub")
-    w.see("Your children stay covered through January 31, 2027 while DWS checks it.")
+    w.see(f"Your children stay covered through {COVERED} while DWS checks it.")
     w.step("Jordan says hours changed", 500)
     page.set_viewport_size({"width": 390, "height": 664})
     w.in_view("Add to my review")
@@ -3726,19 +3743,19 @@ def review_correct(w: Wallet):
     w.tap("Approve and send", wait=50)
     review_answers(w, ["Confirmed", "Confirmed", "Follow-up"])
     w.see("DWS needs one thing")
-    w.see("Sam, Mia and Leo stay covered through January 31, 2027 while DWS checks.")
+    w.see(f"Sam, Mia and Leo stay covered through {COVERED} while DWS checks.")
     w.expect("no renewal is claimed yet", page.get_by_text("Review complete", exact=True).count(), 0)
     w.step("DWS asks one follow-up", 700)
     w.tap("See your coverage")
     w.see("Your most recent pay stub")
-    w.see("Due January 15, 2027")
-    w.expect("all three children stay covered", page.get_by_text("Medicaid · through January 31, 2027", exact=True).count(), 3)
+    w.see(f"Due {ASKED_BY}")
+    w.expect("all three children stay covered", page.get_by_text(f"Medicaid · through {COVERED}", exact=True).count(), 3)
     w.expect("coverage is not called renewed", page.get_by_text("Renewed", exact=True).count(), 0)
     w.expect("SNAP waits for the review", w.held("Use this for SNAP too"), False)
     w.see("In review")
     w.step("coverage continues during the follow-up", 1500)
     w.tap("How to send it")
-    for line in ("Ways to send it to DWS", "Send what DWS asked for by January 15, 2027.", "jobs.utah.gov/mycase", "1-866-435-7414 or 801-526-0950", "PO Box 143245", "Any DWS Employment Center", "If you need help or more time, call DWS before the due date."):
+    for line in ("Ways to send it to DWS", f"Send what DWS asked for by {ASKED_BY}.", "jobs.utah.gov/mycase", "1-866-435-7414 or 801-526-0950", "PO Box 143245", "Any DWS Employment Center", "If you need help or more time, call DWS before the due date."):
         w.see(line)
     w.step("how to send the follow-up", 500)
     w.tap("Done", wait=600)
@@ -3747,7 +3764,7 @@ def review_correct(w: Wallet):
     w.expect("the card says in review", w.held("Utah Medicaid, DWS · In review"), True)
     review_log(w, "Identity, household, address, income, other coverage, the change you reported")
     w.section("Benefits", 500)
-    w.see("DWS needs one thing by January 15, 2027.")
+    w.see(f"DWS needs one thing by {ASKED_BY}.")
     w.tap("Utah Medicaid")
     w.expect("Benefits opens the coverage card", w.at("/medicaid"), True)
     w.tap("Done", wait=600)
@@ -3767,12 +3784,12 @@ def review_mismatch(w: Wallet):
     w.tap("Approve and renew", wait=50)
     review_answers(w, ["Confirmed", "Differs", "Follow-up"])
     w.see("DWS needs one thing")
-    w.see("Sam and Mia stay covered through January 31, 2027 while DWS checks.")
+    w.see(f"Sam and Mia stay covered through {COVERED} while DWS checks.")
     w.step("the mismatch leads to one question", 700)
     w.tap("See your coverage")
     w.see("Your last pay stub from Snowbasin Resort, or the date that job ended")
-    w.see("Due January 15, 2027")
-    w.expect("both children stay covered", page.get_by_text("Medicaid · through January 31, 2027", exact=True).count(), 2)
+    w.see(f"Due {ASKED_BY}")
+    w.expect("both children stay covered", page.get_by_text(f"Medicaid · through {COVERED}", exact=True).count(), 2)
     w.expect("nobody is terminated", page.get_by_text("Renewed", exact=True).count() + page.get_by_text("Ended", exact=True).count(), 0)
     w.see("How to send it")
     w.step("coverage continues during the check", 1500)
@@ -3818,7 +3835,7 @@ def review_decline(w: Wallet):
         "Using the America app is optional. Declining does not affect your coverage.",
         "We did not receive anything from Login.gov or the IRS. Your regular review still applies.",
         "This month, DWS will try to complete your review with the records it already has.",
-        "If DWS can’t, it will mail you a review form. Return it by December 31, 2026.",
+        f"If DWS can’t, it will mail you a review form. Return it by {DUE}.",
         "it will send you a Review Complete Notice.",
     ):
         w.see(line)
@@ -3835,7 +3852,7 @@ def review_decline(w: Wallet):
     w.expect("the decline shares nothing", page.locator("#panel-Activity").get_by_text("Nothing shared", exact=True).count(), 1)
     w.step("the decline in Activity", 500)
     w.section("Benefits", 500)
-    w.see("Declined. Due December 31, 2026.")
+    w.see(f"Declined. Due {DUE}.")
     w.tap("Utah Medicaid review")
     w.see("You declined earlier. You can still approve.")
     w.expect("no second decline", page.get_by_role("button", name="Decline").count(), 0)
@@ -3860,7 +3877,7 @@ def review_another_way(w: Wallet):
         for line in (
             "Other ways to complete your review",
             "Using the America app is optional. If you don’t use it, your coverage is not affected.",
-            "Your review is due December 31, 2026. Choose the way that works for you.",
+            f"Your review is due {DUE}. Choose the way that works for you.",
             "jobs.utah.gov/mycase", "1-866-435-7414 or 801-526-0950", "Monday – Friday, 8 am – 5 pm", "Imaging Operations", "PO Box 143245",
             "Salt Lake City, UT 84114-3245", "1-877-313-4717 or 801-526-9500", "Any DWS Employment Center",
         ):
@@ -3876,7 +3893,7 @@ def review_another_way(w: Wallet):
         review_log(w, None)
         w.expect("nothing was shared or declined", page.get_by_text("Nothing shared", exact=True).count(), 0)
         w.section("Benefits", 500)
-        w.see("Due December 31, 2026. Review and approve.")
+        w.see(f"Due {DUE}. Review and approve.")
         w.home()
 
 
@@ -3924,7 +3941,7 @@ def review_other_people(w: Wallet):
     page.wait_for_timeout(2600)
     w.expect("no notification after the IRS sign-in", w.held(REVIEW_ALERT), False)
     w.section("Benefits", 500)
-    w.see("Due December 31, 2026. Review and approve.")
+    w.see(f"Due {DUE}. Review and approve.")
     w.tap("Utah Medicaid review")
     review_facts(w)
     w.tap_label("Close")
