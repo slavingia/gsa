@@ -37,6 +37,7 @@ export type Webauthn = {
   user_verification?: string;
   timeout?: number;
   encoding?: string;
+  prf_salt?: string;
   fields: Record<string, string>;
   form?: number;
 };

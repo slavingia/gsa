@@ -96,7 +96,7 @@ function olderThan(version, minimum) {
 /** The public keys. The rest of the mock answers for them too, and only the app in a browser asks with its own headers. */
 const CERTS = '/api/openid_connect/certs';
 
-export function createRails({ idp, attestation, cold = true, ial2 = true, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, faceCheck = null, livenessJudged = true, passkey = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, push = createPush(), verifierAgents = true, forms = null, issuer = 'http://127.0.0.1:4180', now = () => Date.now() }) {
+export function createRails({ idp, attestation, cold = true, ial2 = true, recaptcha = false, origins = [], app = 'http://127.0.0.1:8081/', portrait = false, selfie = false, selfieOutcome = 'match', selfieVendor = null, faceCheck = null, livenessJudged = true, passkey = false, passkeyUnlock = false, relyingParty = 'secure.login.gov', digitalId = false, fixtures = false, appGate = {}, withoutCopyCheck = false, refuseChip = null, push = createPush(), verifierAgents = true, forms = null, issuer = 'http://127.0.0.1:4180', now = () => Date.now() }) {
   let acting = null;
   const verifier = verifierAgents ? createVerifier({ idp, issuer, ...(typeof verifierAgents === 'object' ? verifierAgents : {}), now, mockDocument: fixtures, harness: fixtures, relyingParty, origins }) : null;
   idp.onHistory((account, entry) => {
@@ -232,9 +232,34 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     if (path === '/webauthn_setup' && current?.kind === 'setup_webauthn') {
       const challenge = [...Buffer.from(current.public_key.challenge, 'base64url')];
       const fields = [hidden('user_id', current.public_key.user.id), hidden('user_email', current.public_key.user.name), hidden('user_challenge', JSON.stringify(challenge)), hidden('exclude_credentials'), hidden('webauthn_id'), hidden('attestation_object'), hidden('client_data_json'), hidden('authenticator_data_value'), hidden('transports'), hidden('platform_authenticator', 'true'), remember];
-      return { ...base, screen: 'webauthn_setup', heading: 'Set up face or touch unlock', submit: 'Add it', webauthn: { kind: 'create', rp_id: rpId, challenge: current.public_key.challenge, user: { id: current.public_key.user.id, name: current.public_key.user.name }, exclude: [], platform: true, algorithms: [-7, -35, -36, -37, -38, -39, -257], ...WEBAUTHN, user_verification: 'required', fields: { credential_id: 'webauthn_id', attestation_object: 'attestation_object', client_data_json: 'client_data_json', authenticator_data_flags: 'authenticator_data_value', transports: 'transports' } }, forms: [form(session, '/webauthn_setup', fields, { id: 'webauthn-form', method: 'patch' })], data: { user_challenge: challenge, user_id: current.public_key.user.id, exclude_credentials: [] } };
+      return { ...base, screen: 'webauthn_setup', heading: 'Set up face or touch unlock', submit: 'Add it', webauthn: { kind: 'create', rp_id: rpId, challenge: current.public_key.challenge, user: { id: current.public_key.user.id, name: current.public_key.user.name }, exclude: [], platform: true, algorithms: [-7, -35, -36, -37, -38, -39, -257], ...WEBAUTHN, user_verification: 'required', ...(passkeyUnlock ? { prf_salt: PRF_SALT } : {}), fields: { credential_id: 'webauthn_id', attestation_object: 'attestation_object', client_data_json: 'client_data_json', authenticator_data_flags: 'authenticator_data_value', transports: 'transports' } }, forms: [form(session, '/webauthn_setup', fields, { id: 'webauthn-form', method: 'patch' })], data: { user_challenge: challenge, user_id: current.public_key.user.id, exclude_credentials: [] } };
     }
     return null;
+  }
+
+  // Same for everyone, as on the server: with it, each passkey makes a secret of its own (WebAuthn's PRF extension).
+  const PRF_SALT = createHash('sha256').update('login-mock-passkey-unlock').digest('base64url');
+  const unlocks = (session) => passkeyUnlock && !!session.bearer && !idp.account(session.bearer).has_password && idp.account(session.bearer).passkeys.length > 0;
+
+  // The passkey where a page would ask for a password, for an account that has none.
+  function passkeyPage(session, { path, method, body, other, alert }) {
+    session.unlockAsk = token(32);
+    const fields = ['credential_id', 'authenticator_data', 'client_data_json', 'signature', 'prf_output'];
+    return {
+      path, alert: alert ?? null, errors: [], data: {}, extra: '', screen: 'other', heading: 'Use your passkey', submit: 'Use passkey',
+      body: [{ type: 'text', text: body }],
+      links: [other],
+      webauthn: { kind: 'get', rp_id: rpId, challenge: session.unlockAsk, allow: idp.account(session.bearer).passkeys, ...WEBAUTHN, user_verification: 'required', prf_salt: PRF_SALT, fields: Object.fromEntries(fields.map((name) => [name, name])) },
+      forms: [form(session, path, fields.map((name) => hidden(name)), { id: 'webauthn-form', method })],
+    };
+  }
+
+  function passkeyAnswer(session, params, create) {
+    const challenge = session.unlockAsk;
+    session.unlockAsk = null;
+    if (!challenge) return false;
+    const answer = Object.fromEntries(['credential_id', 'authenticator_data', 'client_data_json', 'signature', 'prf_output'].map((name) => [name, params.get(name)]));
+    return idp.openWithPasskey(session.bearer, { ...answer, challenge, origins: [`https://${relyingParty}`], create });
   }
 
   function idvPages(session, path, alert) {
@@ -317,31 +342,24 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     if (path === '/verify/by_mail/request_letter') {
       return { ...base, screen: 'idv_request_letter', heading: 'Get a letter', step: at(4, 'Verify your phone number'), body: [text('A letter with a code arrives in 5 to 10 days. You enter the code here.')], links: [{ text: 'Use a phone instead', href: '/verify/phone' }], forms: [put([], { submits: [{ label: 'Send a letter', primary: true }] })] };
     }
+    // Someone with no password has none to enter again: the page is named for what it does.
+    const last = session.bearer && !idp.account(session.bearer).has_password ? 'Secure your account' : 'Re-enter your password';
+    if (path === '/verify/enter_password' && unlocks(session)) {
+      return { ...passkeyPage(session, { path, method: 'put', alert, body: 'Login.gov will encrypt your information with your passkey. This means that your information is secure and only you will be able to access or change it.', other: { text: 'Create a password instead', href: '/manage/password' } }), screen: 'idv_enter_password', step: at(5, last) };
+    }
     if (path === '/verify/enter_password') {
-      return { ...base, screen: 'idv_enter_password', heading: 'Enter your password again', step: at(5, 'Re-enter your password'), body: [text('It encrypts your verified information.')], forms: [put([{ ...input('user[password]', 'password'), label: 'Password', autocomplete: 'current-password' }])] };
+      return { ...base, screen: 'idv_enter_password', heading: 'Enter your password again', step: at(5, last), body: [text('It encrypts your verified information.')], forms: [put([{ ...input('user[password]', 'password'), label: 'Password', autocomplete: 'current-password' }])] };
     }
     if (path === '/verify/personal_key' && idv.key) {
       const kept = { ...input('acknowledgment', 'checkbox', '1'), label: 'I have saved my personal key.' };
-      return { ...base, screen: 'idv_personal_key', heading: 'Save your personal key', step: at(5, 'Re-enter your password'), body: [text('It is the only way to keep your verified information if you forget your password.'), { type: 'code', text: idv.key }], forms: [form(session, path, [kept])] };
+      return { ...base, screen: 'idv_personal_key', heading: 'Save your personal key', step: at(5, last), body: [text('It is the only way to keep your verified information if you forget your password.'), { type: 'code', text: idv.key }], forms: [form(session, path, [kept])] };
     }
     return null;
   }
 
-  // The digital path: a digital ID, a Social Security number matched, then a phone (or a letter to the address). There is
-  // no password to re-enter and no personal key, because the account has no password. The passkey and the rules of use came
-  // before the phone page, as in the server drafts.
-  function digitalDone(session, idv, capture) {
-    if (!capture?.ssnMatched || !capture.claims) return { to: '/verify/welcome' };
-    session.idv = null;
-    if (idv.letter) {
-      const code = randomBytes(5).toString('hex').toUpperCase();
-      waiting.set(session.email, { kind: 'letter', code, claims: capture.claims });
-      idp.inbox.unshift({ kind: 'letter', to: session.email, text: `Your Login.gov letter code is ${code}.`, code, at: now() });
-      return { to: '/verify/by_mail/letter_enqueued' };
-    }
-    idp.acceptChipEvidence(session.bearer, capture.claims, 'digital_id');
-    return { to: '/account' };
-  }
+  // The digital path: a digital ID, a Social Security number matched, then a phone (or a letter to the address). The last
+  // step encrypts what was verified, with a passkey or with a password made for it, as in the server drafts.
+  const digitalDone = (capture) => ({ to: capture?.ssnMatched && capture.claims ? '/verify/enter_password' : '/verify/welcome' });
 
   function idvSubmit(session, path, params) {
     const idv = (session.idv ??= {});
@@ -393,13 +411,19 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     if (path === '/verify/phone_confirmation') {
       if (!idv.code || params.get('code') !== idv.code) return { alert: 'That code is not right.' };
       idv.phoneConfirmed = true;
-      if (idv.digital) return digitalDone(session, idv, capture);
+      if (idv.digital) return digitalDone(capture);
       return { to: '/verify/enter_password' };
     }
     if (path === '/verify/by_mail/request_letter') {
       idv.letter = true;
-      if (idv.digital) return digitalDone(session, idv, capture);
+      if (idv.digital) return digitalDone(capture);
       return { to: '/verify/enter_password' };
+    }
+    if (path === '/verify/enter_password' && unlocks(session)) {
+      if (!capture?.ssnMatched || !capture.claims) return { to: '/verify/welcome' };
+      if (!passkeyAnswer(session, params, true)) return { alert: 'We couldn’t protect your information with that passkey. Try again, or create a password instead.' };
+      idv.key = Array.from({ length: 4 }, () => randomBytes(2).toString('hex').toUpperCase()).join('-');
+      return { to: '/verify/personal_key' };
     }
     if (path === '/verify/enter_password') {
       if (!params.get('user[password]')) return { alert: 'Enter your password.' };
@@ -422,7 +446,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
         idp.inbox.unshift({ kind: 'letter', to: session.email, text: `Your Login.gov letter code is ${code}.`, code, at: now() });
         return { to: '/verify/by_mail/letter_enqueued' };
       }
-      idp.acceptChipEvidence(session.bearer, claims);
+      idp.acceptChipEvidence(session.bearer, claims, ...(idv.digital ? ['digital_id'] : []));
       return { to: '/account' };
     }
     return null;
@@ -566,7 +590,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     const path = url.pathname.replace(/(.)\/$/, '$1');
     const known =
       path === '/' ||
-      /^\/(login\/two_factor|sign_up|account|add\/email|return_to_sp\/cancel$|rules_of_use|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
+      /^\/(login\/two_factor|sign_up|account|add\/email|return_to_sp\/cancel$|login\/password$|manage\/password$|rules_of_use|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
       /^\/api\/(internal|verify\/passport_chip|verify\/digital_id|app\/)/.test(path) ||
       (!!verifier && verifier.owns(path)) ||
       (!!forms && (forms.owns(path) || (path === CERTS && allowed.has(request.headers.origin))));
@@ -637,7 +661,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     // An agency's website asks for an email at every sign-in, so an account without one adds it first.
     if (fixtures && url.pathname === '/mock/agency' && method === 'GET') {
       if (!session.bearer) return redirect('/');
-      if (idp.account(session.bearer).email) return redirect('/account');
+      if (idp.account(session.bearer).email) return redirect(idp.account(session.bearer).sealed && !idp.opened(session.bearer) ? '/login/password' : '/account');
       session.agency = 'Bureau of Lakes and Ferries';
       return redirect('/add/email');
     }
@@ -766,7 +790,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
           if (path === '/api/app/passkey_sign_in' && method === 'GET') {
             const nonce = token(32);
             session.passkeyAsk = { nonce, challenge: token(32), expires: now() + NONCE_SECONDS * 1000 };
-            return sendJson(200, { nonce, expires_in: NONCE_SECONDS, public_key: { challenge: session.passkeyAsk.challenge, rp_id: relyingParty, allow_credentials: [], user_verification: 'required', timeout: 120_000 } });
+            return sendJson(200, { nonce, expires_in: NONCE_SECONDS, public_key: { challenge: session.passkeyAsk.challenge, rp_id: relyingParty, allow_credentials: [], user_verification: 'required', timeout: 120_000, ...(passkeyUnlock ? { prf_salt: PRF_SALT } : {}) } });
           }
           if (path === '/api/app/passkey_sign_in' && method === 'POST') {
             const asked = session.passkeyAsk;
@@ -965,6 +989,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
         if (!session.bearer) return redirect('/');
         session.email = idp.account(session.bearer).handle;
         if (path === '/verify') return redirect('/verify/welcome');
+        if (path === '/verify/enter_password' && session.idv?.digital && !idp.account(session.bearer).has_password && !unlocks(session)) return redirect('/manage/password');
         if (method === 'GET') {
           const flash = session.flash;
           session.flash = null;
@@ -1047,6 +1072,30 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
         const page = accountPages(session, path);
         // Confirmed in another browser: asked for again, this page goes on.
         return page ? render(page) : redirect(idp.account(session.bearer).email ? afterEmail(session) : '/add/email');
+      }
+
+      // What was verified is encrypted, and the sign-in did not open it: an agency that asks for it sends the person here.
+      if (path === '/login/password') {
+        if (!session.bearer) return redirect('/');
+        if (!unlocks(session) || !idp.account(session.bearer).sealed) return redirect('/account');
+        if (method === 'POST' && passkeyAnswer(session, params, false)) return redirect('/account');
+        return render(passkeyPage(session, { path, method: 'post', body: 'Your information is encrypted with your passkey. Use your passkey to continue.', other: { text: 'Cancel', href: '/account' }, alert: method === 'POST' ? 'We couldn’t open your information with that passkey. Try again, or use the passkey you used to verify your identity.' : null }));
+      }
+      if (path === '/manage/password') {
+        if (!session.bearer) return redirect('/');
+        const back = session.idv?.digital ? '/verify/enter_password' : '/account';
+        let wrong = null;
+        if (method !== 'GET') {
+          try {
+            idp.createPassword(session.bearer, { password: params.get('update_user_password_form[password]'), again: params.get('update_user_password_form[password_confirmation]') });
+            return redirect(back);
+          } catch (error) {
+            if (!(error instanceof ApiError)) throw error;
+            wrong = error.message;
+          }
+        }
+        const field = (name, label, more = {}) => ({ ...input(`update_user_password_form[${name}]`, 'password'), label, autocomplete: 'new-password', ...more });
+        return render({ path, screen: 'other', alert: null, errors: wrong ? [wrong] : [], data: {}, extra: '', heading: 'Create a password', body: [], links: [{ text: 'Cancel', href: back }], forms: [form(session, path, [field('password', 'New password', wrong ? { error: wrong } : {}), field('password_confirmation', 'Confirm password')], { method: 'patch' })] });
       }
 
       if (path === '/return_to_sp/cancel' && method === 'GET') {

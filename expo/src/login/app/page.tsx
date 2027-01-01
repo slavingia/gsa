@@ -7,7 +7,7 @@ import { on } from '../../flags';
 import { account, fail, forget, leaveFor, open, park, send, useAccount } from '../account';
 import { enter as startFinder } from '../benefits/answers';
 import { webauthn } from '../device';
-import { closed, closedScreen } from '../doors';
+import { asksPassword, closed, closedScreen } from '../doors';
 import { PARAM } from '../handoff';
 import { push, settled } from '../push/index';
 import { browse, comeBack, inbox } from '../push/inbox';
@@ -80,7 +80,7 @@ export default function Flow() {
     forget();
     router.replace('/');
   };
-  const shut = !!page && closedScreen(page.screen);
+  const shut = !!page && (closedScreen(page.screen) || asksPassword(page));
   useEffect(() => {
     if (!shut) return;
     forget();

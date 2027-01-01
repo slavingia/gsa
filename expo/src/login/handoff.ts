@@ -1,4 +1,5 @@
 import type { Evidence } from '../chip/evidence';
+import { prf } from './passkey';
 import { ServerError, type Response, type Transport } from './wire';
 import { W } from './words';
 
@@ -72,14 +73,15 @@ const read = <T>(body: string): T | null => {
 
 export type PasskeyOffer = { nonce: string; rp: string; challenge: string; user: string; name: string };
 
-export type PasskeyMade = { id: string; clientDataJSON: string; attestationObject: string };
+export type PasskeyMade = { id: string; clientDataJSON: string; attestationObject: string; prf?: string };
 
 export type Outcome = { verified: true; next: 'selfie' | 'ssn' | null; account?: 'new' | 'existing' } | { verified: false; code: string; error: string };
 
 /** What the server asks a passkey to sign, for a sign-in that names nobody: the phone offers whichever passkeys it holds. */
-export type PasskeyAsk = { nonce: string; rp: string; challenge: string };
+/** With a salt, the passkey's answer can also open what was verified about the person. */
+export type PasskeyAsk = { nonce: string; rp: string; challenge: string; salt?: string };
 
-export type PasskeyUsed = { id: string; clientDataJSON: string; authenticatorData: string; signature: string };
+export type PasskeyUsed = { id: string; clientDataJSON: string; authenticatorData: string; signature: string; prf?: string };
 
 /** The answer to a Social Security number: checked with the phone step still to come, or not matched. */
 export type SsnAnswer = { result: 'needs_phone' | 'verified'; next: string } | { result: 'failed'; error: string };
@@ -235,15 +237,16 @@ export function handoff(base: string, transport: Transport, options: Options = {
     async passkeyAsk(): Promise<PasskeyAsk | null> {
       const answer = await patient(`${origin}${COLD_PATHS.passkey}`);
       if (ASK_NOT_OFFERED.includes(answer.status)) return null;
-      const body = answer.status === 200 ? read<{ nonce?: unknown; public_key?: { challenge?: unknown; rp_id?: unknown } }>(answer.body) : null;
+      const body = answer.status === 200 ? read<{ nonce?: unknown; public_key?: { challenge?: unknown; rp_id?: unknown; prf_salt?: unknown } }>(answer.body) : null;
       const rp = body?.public_key?.rp_id;
       const challenge = body?.public_key?.challenge;
       if (typeof body?.nonce !== 'string' || typeof rp !== 'string' || !/^[a-z0-9.-]{1,253}$/.test(rp) || typeof challenge !== 'string' || !B64URL.test(challenge)) throw ended(answer.status === 200 ? 500 : answer.status);
-      return { nonce: body.nonce, rp, challenge };
+      const salt = prf(body.public_key?.prf_salt);
+      return { nonce: body.nonce, rp, challenge, ...(salt ? { salt } : {}) };
     },
     /** Sends the passkey's answer. True when the server signed this phone in; the session is its cookie, as on the website. */
     async passkeySignIn(ask: PasskeyAsk, used: PasskeyUsed): Promise<{ signedIn: true; next: string } | { signedIn: false; error: string; next?: string }> {
-      const { status, body } = await post(COLD_PATHS.passkey, { nonce: ask.nonce, credential_id: standard(used.id), authenticator_data: standard(used.authenticatorData), client_data_json: standard(used.clientDataJSON), signature: standard(used.signature) }, ask.nonce);
+      const { status, body } = await post(COLD_PATHS.passkey, { nonce: ask.nonce, credential_id: standard(used.id), authenticator_data: standard(used.authenticatorData), client_data_json: standard(used.clientDataJSON), signature: standard(used.signature), ...(ask.salt && used.prf ? { prf_output: standard(used.prf) } : {}) }, ask.nonce);
       if (status === 200 && body?.signed_in === true) return { signedIn: true, next: typeof body.next === 'string' && body.next.startsWith('/') && !body.next.startsWith('//') ? body.next : '/account' };
       // An account that may not sign in has a page that says so.
       if (status === 401 && body?.error === 'banned' && typeof body.next === 'string' && body.next.startsWith('/') && !body.next.startsWith('//')) return { signedIn: false, error: refusal('passkey'), next: body.next };

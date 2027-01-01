@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { generateKeyPairSync, randomBytes, sign, type KeyObject } from 'node:crypto';
+import { createHmac, generateKeyPairSync, randomBytes, sign, type KeyObject } from 'node:crypto';
 import { createServer, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
@@ -700,7 +700,16 @@ test('opened cold, a wallet ID makes an account with no email, a Social Security
   assert.equal(page.screen, 'idv_phone_confirmation');
   const code = (await inbox(base)).messages[0].code!;
   page = await pages.send(page.forms[0], { values: { code }, checks: {} });
-  assert.equal(page.screen, 'account', 'verified with no password and no personal key');
+  assert.equal(page.path, '/manage/password', 'the last step needs a password, and this account has none');
+  page = await pages.send(page.forms[0], { values: { 'update_user_password_form[password]': 'short', 'update_user_password_form[password_confirmation]': 'short' }, checks: {} });
+  assert.match(page.errors.join(' '), /12 characters/);
+  const phrase = 'an invented passphrase 27';
+  page = await pages.send(page.forms[0], { values: { 'update_user_password_form[password]': phrase, 'update_user_password_form[password_confirmation]': phrase }, checks: {} });
+  assert.deepEqual([page.screen, page.webauthn], ['idv_enter_password', null]);
+  page = await pages.send(page.forms[0], { values: { 'user[password]': phrase }, checks: {} });
+  assert.equal(page.screen, 'idv_personal_key');
+  page = await pages.send(page.forms[0], { values: {}, checks: { 'acknowledgment=1': true } });
+  assert.equal(page.screen, 'account');
   assert.equal(page.verified, true);
   assert.match(page.body.map((b) => b.text).join(' '), /ANA LIMA/);
 
@@ -724,6 +733,70 @@ test('opened cold, a wallet ID makes an account with no email, a Social Security
   await second.begin(id);
   const nonce = (await second.wallet(id))!.nonce;
   assert.deepEqual(await second.present(id, nonce, { format: 'harness', response: `google:${nonce}` }), { verified: true, next: 'ssn', account: 'new' });
+});
+
+test('the last step asks the passkey instead of a password, and the same passkey opens what was verified later', async () => {
+  const base = await mock({ digitalId: true, passkeyUnlock: true, fixtures: true });
+  const transport = nodeTransport();
+  const app = handoff(base, transport);
+  const pages = (await import('./pages')).connect(base, transport);
+  const phone = softwareSigner();
+  const held = new Set<string>();
+  const secret = randomBytes(32);
+  // What a phone's passkey does with the salt: the same salt gives the same 32 bytes, and another passkey gives others.
+  const answer = async (page: import('./pages').Page, { salted = true, key = secret } = {}) => {
+    const ask = page.webauthn!;
+    const made = await answerWebauthn(phone, ask, base, async (id) => held.has(id), () => new Uint8Array(randomBytes(32)));
+    if (ask.kind === 'create') held.add(Buffer.from(made.credential_id, 'base64').toString('base64url'));
+    if (salted) made.prf_output = createHmac('sha256', key).update(Buffer.from(ask.prf_salt!, 'base64url')).digest('base64');
+    const over = Object.fromEntries(Object.entries(ask.fields).filter(([name]) => name in made).map(([name, field]) => [field, made[name]]));
+    return pages.send(page.forms[ask.form ?? 0], { values: {}, checks: {} }, undefined, over);
+  };
+
+  const uuid = (await app.start({ consent: true }))!;
+  await app.begin(uuid);
+  const { nonce } = (await app.wallet(uuid))!;
+  await app.present(uuid, nonce, { format: 'harness', response: `apple:${nonce}` });
+  const matched = await app.ssn(uuid, '123-45-6789');
+  let page = await pages.open(matched.result === 'failed' ? '/' : matched.next);
+  assert.equal(page.webauthn?.prf_salt?.length, 43);
+  page = await answer(page);
+  page = await pages.send(page.forms[0], { values: {}, checks: { 'rules_of_use_form[terms_accepted]=1': true } });
+  page = await pages.send(page.forms[0], { values: { 'idv_phone_form[phone]': '(202) 555-0100', 'idv_phone_form[otp_delivery_preference]': 'sms' }, checks: {} });
+  page = await pages.send(page.forms[0], { values: { code: (await inbox(base)).messages[0].code! }, checks: {} });
+
+  assert.deepEqual([page.screen, page.webauthn?.kind, page.webauthn?.user_verification, page.step?.label], ['idv_enter_password', 'get', 'required', 'Secure your account']);
+  assert.ok(!page.forms.some((form) => form.fields.some((field) => field.type === 'password')), 'no password is asked for');
+  assert.ok(page.links.some((link) => link.text === 'Create a password instead'));
+  page = await answer(page, { salted: false });
+  assert.match(page.alert ?? '', /couldn’t protect your information/, 'a passkey that makes no secret is told so');
+  page = await answer(page);
+  assert.equal(page.screen, 'idv_personal_key');
+  page = await pages.send(page.forms[0], { values: {}, checks: { 'acknowledgment=1': true } });
+  assert.equal(page.verified, true);
+
+  await pages.send((await pages.open('/add/email')).forms[0], { values: { 'user[email]': 'ana.lima@example.com' }, checks: {} });
+  const link = new URL((await inbox(base)).messages[0].text.match(/https?:\S+/)![0]);
+  await fetch(`${base}${link.pathname}${link.search}`);
+
+  const signIn = async (salted: boolean) => {
+    const fresh = nodeTransport();
+    const back = handoff(base, fresh);
+    const ask = (await back.passkeyAsk())!;
+    assert.equal(ask.salt?.length, 43);
+    const made = await answerWebauthn(phone, { kind: 'get', challenge: ask.challenge, allow: [...held] }, base, async (id) => held.has(id), () => new Uint8Array(32));
+    const prf = createHmac('sha256', secret).update(Buffer.from(ask.salt!, 'base64url')).digest('base64url');
+    const used = { id: made.credential_id, clientDataJSON: made.client_data_json, authenticatorData: made.authenticator_data, signature: made.signature, ...(salted ? { prf } : {}) };
+    assert.equal((await back.passkeySignIn(ask, used)).signedIn, true, 'signing in works either way');
+    return (await import('./pages')).connect(base, fresh);
+  };
+  assert.equal((await (await signIn(true)).open('/mock/agency')).path, '/account', 'the sign-in opened it');
+
+  const later = await signIn(false);
+  page = await later.open('/mock/agency');
+  assert.equal(page.path, '/login/password');
+  const { asksPassword, closed } = await import('./doors');
+  assert.ok(!closed(page.path, 'production') && !asksPassword(page, 'production'), 'the store build draws it');
 });
 
 test('opened cold, a passport chip needs a face matched with the chip photo before the Social Security number; a wallet ID never does', async () => {

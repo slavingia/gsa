@@ -770,6 +770,31 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
     if (now() - session.authenticatedAt > LIMITS.recentAuthMs) fail(403, 'reauthentication_required', 'Sign in again to make this change.');
   }
 
+  /** An answer from a passkey that checked who is holding the phone. */
+  function checkPasskey(key, { authenticator_data, client_data_json, signature, challenge, origins: allowed = [] }) {
+    if (key.publicKey) {
+      let checked;
+      try {
+        checked = checkAssertion({ authenticator_data, client_data_json, signature, challenge, origins: [...allowedOrigins, ...allowed], publicKey: key.publicKey });
+      } catch (error) {
+        if (!(error instanceof WebauthnError)) throw error;
+        fail(401, 'passkey_invalid', 'That passkey did not sign in.');
+      }
+      if (!checked.userVerified) fail(401, 'passkey_unverified', 'That passkey did not ask for a face, a fingerprint or a screen lock.');
+    } else {
+      let data = null;
+      try {
+        data = JSON.parse(Buffer.from(String(client_data_json ?? ''), 'base64').toString('utf8'));
+      } catch {}
+      // Only a passkey the browser harness acted can answer in the acted way.
+      if (!key.acted || data?.type !== 'webauthn.get' || data.challenge !== challenge || data.origin !== 'harness') fail(401, 'passkey_invalid', 'That passkey did not sign in.');
+    }
+  }
+
+  // What the server keeps instead of the secret: enough to tell whether the same passkey made it from the same salt.
+  const secretOf = (prf_output) => (/^[A-Za-z0-9+/]{43}=$/.test(String(prf_output ?? '')) ? createHash('sha256').update(String(prf_output)).digest('hex') : null);
+  const opensWith = (account, id, prf_output) => !!secretOf(prf_output) && account.unlock?.get(id) === secretOf(prf_output);
+
   function presentAccount(account) {
     return {
       email: account.email,
@@ -777,6 +802,8 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       handle: account.email ?? account.key,
       display: account.email ?? `${account.profile?.given_name ?? ''} ${account.profile?.family_name ?? ''}`.trim(),
       has_password: !!account.password,
+      passkeys: account.passkeys.map((key) => key.id),
+      sealed: !account.password && !!account.unlock?.size,
       rules_accepted: !!account.password || !!account.rulesAccepted,
       pending_email: account.pendingEmail?.email ?? null,
       identity_verified: account.verified,
@@ -917,29 +944,43 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
     },
 
     /** A passkey that names no account, as the phone's passkey sheet offers it. User verification is required. */
-    passkeySignIn({ credential_id, authenticator_data, client_data_json, signature, challenge, origins: allowed = [] }) {
+    passkeySignIn({ credential_id, authenticator_data, client_data_json, signature, prf_output, challenge, origins: allowed = [] }) {
       const id = credentialId(credential_id);
-      const account = [...accounts.values()].find((a) => a.passkeys.some((k) => k.id === id));
-      const key = account?.passkeys.find((k) => k.id === id);
+      const account = [...accounts.values()].find((a) => a.passkeys.some((k) => credentialId(k.id) === id));
+      const key = account?.passkeys.find((k) => credentialId(k.id) === id);
       if (!key) fail(401, 'passkey_unknown', 'That passkey is not on any account.');
-      if (key.publicKey) {
-        let checked;
-        try {
-          checked = checkAssertion({ authenticator_data, client_data_json, signature, challenge, origins: [...allowedOrigins, ...allowed], publicKey: key.publicKey });
-        } catch (error) {
-          if (!(error instanceof WebauthnError)) throw error;
-          fail(401, 'passkey_invalid', 'That passkey did not sign in.');
-        }
-        if (!checked.userVerified) fail(401, 'passkey_unverified', 'That passkey did not ask for a face, a fingerprint or a screen lock.');
-      } else {
-        let data = null;
-        try {
-          data = JSON.parse(Buffer.from(String(client_data_json ?? ''), 'base64').toString('utf8'));
-        } catch {}
-        // Only a passkey the browser harness acted can answer in the acted way.
-        if (!key.acted || data?.type !== 'webauthn.get' || data.challenge !== challenge || data.origin !== 'harness') fail(401, 'passkey_invalid', 'That passkey did not sign in.');
+      checkPasskey(key, { authenticator_data, client_data_json, signature, challenge, origins: allowed });
+      const bearer = openSession(account, 'Signed in with a passkey');
+      if (opensWith(account, id, prf_output)) sessions.get(bearer).opened = true;
+      return bearer;
+    },
+
+    opened: (bearer) => !!loadSession(bearer).session.opened,
+
+    /** A passkey in place of a password the account does not have: `create` at the last step of verifying, and to open it after that. */
+    openWithPasskey(bearer, { credential_id, prf_output, create = false, ...answer }) {
+      const { session, account } = loadSession(bearer);
+      const id = credentialId(credential_id);
+      const key = account.passkeys.find((k) => credentialId(k.id) === id);
+      if (!key || !secretOf(prf_output)) return false;
+      try {
+        checkPasskey(key, answer);
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        return false;
       }
-      return openSession(account, 'Signed in with a passkey');
+      if (create) (account.unlock ??= new Map()).set(id, secretOf(prf_output));
+      else if (!opensWith(account, id, prf_output)) return false;
+      session.opened = true;
+      return true;
+    },
+
+    /** An account made with a digital ID can have a password made for it later. */
+    createPassword(bearer, { password, again }) {
+      const { account } = loadSession(bearer);
+      if (String(password ?? '').length < 12) fail(422, 'password_short', 'Use at least 12 characters.', { field: 'password' });
+      if (password !== again) fail(422, 'password_mismatch', 'The passwords do not match.', { field: 'password' });
+      account.password = hashPassword(password);
     },
 
     changeEmail(bearer, { email }) {
