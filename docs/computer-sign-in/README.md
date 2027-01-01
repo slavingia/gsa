@@ -2,6 +2,8 @@
 
 A design concept by Sahil Lavingia. Nobody at Login.gov, GSA, the IRS or any agency has seen it, asked for it or agreed to it. Login.gov’s side is played by a page in a browser, the IRS page is a stand-in, and the person is invented. Nothing here has run on a phone.
 
+> **Decided on January 1, 2027: use passkeys instead.** On a computer, the browser can show a QR code. The person scans it with their phone and approves with a face, a fingerprint or the phone's passcode. The phone has to be nearby, and a fake site can't use the result. [identity-idp#14147](https://github.com/GSA-TTS/identity-idp/pull/14147) allows it. The server drafts for approving from the phone are closed, and `computerSignIn` is off in both apps. The rest of this page is kept as a record.
+
 ## The idea
 
 A bank does it like this: you sign in on a laptop, your phone lights up and asks whether it is you. Login.gov has no app, so it cannot ask. Its [methods today](https://www.login.gov/help/get-started/authentication-methods/) are face or touch unlock, an authentication app, a security key, a text message or phone call, backup codes, and a federal employee’s PIV or CAC.
