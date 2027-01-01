@@ -2,7 +2,7 @@
 import type { Envelope } from '../notify/envelope';
 import type { Me, Parcel, Word } from './form';
 import type { AgencyId, Attached } from './typed';
-import type { Answers } from './types';
+import type { Answers, Language } from './types';
 
 export type Hosted = {
   me: Me | null;
@@ -25,7 +25,7 @@ export type Posted = {
   /** The type, as the agency wrote it. */
   source: string;
   /** The answers so far, so a long form can be closed and opened again. Gone once it is sent. */
-  draft: { answers: Answers; files: Files } | null;
+  draft: { answers: Answers; files: Files; language: Language | null } | null;
   /** Once sent: the sealed record until the agency has it, and then nothing but that it went. */
   sent: { id: string; at: number; parcel: Parcel | null } | null;
 };

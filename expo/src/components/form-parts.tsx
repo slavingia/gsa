@@ -5,16 +5,18 @@ import { Radio } from './controls';
 import { Tap } from './motion';
 import { box, edge, gray, green, ink } from './portal/page';
 import { Icon, Txt } from './ui';
+import { useSay } from '../hosted/say';
 import { type } from '../theme';
 
 /** One question and its choices. With `many`, more than one can be on. */
 export function Choices({ ask, choices, value, many, onChange }: { ask: string; choices: string[]; value?: string | string[]; many?: boolean; onChange: (choice: string) => void }) {
+  const { say } = useSay();
   const on = (choice: string) => (Array.isArray(value) ? value.includes(choice) : choice === value);
   const any = choices.some(on);
   return (
     <View style={{ ...box, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 4 }}>
       <Txt accessibilityRole="header" aria-level={2} style={type(17, 23, 600, ink)}>{ask}</Txt>
-      {many ? <Txt style={type(14, 20, 400, gray)}>Choose all that apply</Txt> : null}
+      {many ? <Txt style={type(14, 20, 400, gray)}>{say('Choose all that apply')}</Txt> : null}
       <View role={many ? 'group' : 'radiogroup'} accessibilityLabel={ask}>
         {choices.map((choice, i) => (
           <Tap key={choice} accessibilityRole={many ? 'checkbox' : 'radio'} accessibilityLabel={choice} accessibilityState={{ checked: on(choice) }} tabIndex={many || (any ? on(choice) : i === 0) ? 0 : -1} sound={!many && on(choice) ? null : 'select'} hap={!many && on(choice) ? null : 'select'} onPress={() => onChange(choice)} scale={0.99}

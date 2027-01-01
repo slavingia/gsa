@@ -43,6 +43,19 @@ declare type Month = string;
 declare type Year = number;
 /** Like 420 */
 declare type Dollars = number;
+/** Like 8:30 AM */
+declare type Time = string;
+/** Like 00-0000000 */
+declare type EIN = string;
+/** Like 000-00-0000 */
+declare type PersonSSN = string;
+/** Like 000000000 000123456 */
+declare type BankAccount = string;
 
 /** A file, or a record from the wallet. The record holds its name and SHA-256, and the file travels beside it. */
 declare type Document = { name: string; sha256: string };
+/** The same, and only a picture. */
+declare type Photo = { name: string; sha256: string };
+
+/** One of the states, the District of Columbia or a territory. */
+declare type State = string;

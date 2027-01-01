@@ -5,5 +5,5 @@ import { VA } from '../components/va';
 /** The `types` starts are the other side of the agency: where its staff publish a form. */
 export default function Home() {
   const { scenario } = useWallet();
-  return scenario === 'types' || scenario === 'types-long' ? <Types long={scenario === 'types-long'} /> : <VA />;
+  return ['types', 'types-long', 'types-caregiver'].includes(scenario ?? '') ? <Types start={scenario!} /> : <VA />;
 }

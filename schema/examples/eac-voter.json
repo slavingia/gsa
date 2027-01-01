@@ -1,0 +1,190 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Register to vote by mail",
+  "form": "National Mail Voter Registration Form",
+  "omb": "3265-0015",
+  "sign": "I have reviewed my state’s instructions and I swear or affirm that I am a United States citizen, I meet the eligibility requirements of my state, and the information I have provided is true to the best of my knowledge under penalty of perjury.",
+  "due": "Your state sets the deadline, often 30 days before an election.",
+  "without": "the map for a home with no street address, and each state’s own instructions",
+  "finish": "ink",
+  "fields": [
+    {
+      "name": "first",
+      "ask": "Before you start",
+      "type": "section",
+      "fields": [
+        {
+          "name": "citizen",
+          "ask": "I’m a citizen of the United States",
+          "type": "yesno",
+          "agree": true
+        },
+        {
+          "name": "oldEnough",
+          "ask": "I’ll be 18 or older by election day",
+          "type": "yesno",
+          "agree": true
+        }
+      ]
+    },
+    {
+      "name": "state",
+      "ask": "Which state are you registering in?",
+      "type": "choice",
+      "options": [
+        "Alabama",
+        "Alaska",
+        "American Samoa",
+        "Arizona",
+        "Arkansas",
+        "California",
+        "Colorado",
+        "Connecticut",
+        "Delaware",
+        "District of Columbia",
+        "Florida",
+        "Georgia",
+        "Guam",
+        "Hawaii",
+        "Idaho",
+        "Illinois",
+        "Indiana",
+        "Iowa",
+        "Kansas",
+        "Kentucky",
+        "Louisiana",
+        "Maine",
+        "Maryland",
+        "Massachusetts",
+        "Michigan",
+        "Minnesota",
+        "Mississippi",
+        "Missouri",
+        "Montana",
+        "Nebraska",
+        "Nevada",
+        "New Hampshire",
+        "New Jersey",
+        "New Mexico",
+        "New York",
+        "North Carolina",
+        "North Dakota",
+        "Northern Mariana Islands",
+        "Ohio",
+        "Oklahoma",
+        "Oregon",
+        "Pennsylvania",
+        "Puerto Rico",
+        "Rhode Island",
+        "South Carolina",
+        "South Dakota",
+        "Tennessee",
+        "Texas",
+        "U.S. Virgin Islands",
+        "Utah",
+        "Vermont",
+        "Virginia",
+        "Washington",
+        "West Virginia",
+        "Wisconsin",
+        "Wyoming"
+      ]
+    },
+    {
+      "name": "name",
+      "type": "fact",
+      "fact": "FullName"
+    },
+    {
+      "name": "home",
+      "ask": "Where do you live?",
+      "type": "text",
+      "sample": "12 Sample St, Ogden, UT 84401"
+    },
+    {
+      "name": "mail",
+      "ask": "Where you get mail, if it’s different",
+      "optional": true,
+      "type": "text",
+      "sample": "12 Sample St, Ogden, UT 84401"
+    },
+    {
+      "name": "born",
+      "type": "fact",
+      "fact": "BirthDate"
+    },
+    {
+      "name": "phone",
+      "optional": true,
+      "type": "phone",
+      "sample": "801-555-0142"
+    },
+    {
+      "name": "idNumber",
+      "ask": "Your state’s ID number: a license number, or what your state asks for",
+      "type": "text",
+      "sample": "000000000"
+    },
+    {
+      "name": "party",
+      "ask": "Which party, if your state asks?",
+      "optional": true,
+      "type": "text",
+      "sample": "None"
+    },
+    {
+      "name": "race",
+      "ask": "Race or ethnic group, if your state asks",
+      "optional": true,
+      "type": "text",
+      "sample": "Sample answer"
+    },
+    {
+      "name": "oldName",
+      "ask": "Has your name changed since you last registered?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "name",
+          "type": "text",
+          "sample": "Morgan Lee"
+        }
+      ]
+    },
+    {
+      "name": "oldAddress",
+      "ask": "Were you registered at another address?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "address",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        }
+      ]
+    },
+    {
+      "name": "helper",
+      "ask": "Is someone helping you who can’t be you?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "name",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        },
+        {
+          "name": "phone",
+          "optional": true,
+          "type": "phone",
+          "sample": "801-555-0142"
+        }
+      ]
+    }
+  ]
+}

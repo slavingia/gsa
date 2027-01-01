@@ -1,0 +1,535 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Apply for an EIN",
+  "form": "IRS Form SS-4",
+  "omb": "1545-0003",
+  "sign": "Under penalties of perjury, I declare that I have examined this application, and to the best of my knowledge and belief, it is true, correct, and complete.",
+  "due": "The IRS gives one EIN a day to each responsible party.",
+  "without": "the rarer kinds of entity, a minor as the owner, and a third party designee, who needs your signature in ink",
+  "fields": [
+    {
+      "name": "business",
+      "ask": "About the business",
+      "type": "section",
+      "fields": [
+        {
+          "name": "legalName",
+          "ask": "What’s its legal name?",
+          "type": "text",
+          "sample": "Sample Bakery LLC"
+        },
+        {
+          "name": "tradeName",
+          "ask": "Does it trade under another name?",
+          "optional": true,
+          "type": "text",
+          "sample": "Ogden Loaves"
+        },
+        {
+          "name": "mailingAddress",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "elsewhere",
+          "ask": "Is the business somewhere else?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "street",
+              "ask": "What’s the street address?",
+              "type": "text",
+              "sample": "12 Sample St, Ogden, UT 84401"
+            }
+          ]
+        },
+        {
+          "name": "county",
+          "ask": "Which county is it in?",
+          "type": "text",
+          "sample": "Weber"
+        },
+        {
+          "name": "state",
+          "ask": "Which state?",
+          "type": "choice",
+          "options": [
+            "Alabama",
+            "Alaska",
+            "American Samoa",
+            "Arizona",
+            "Arkansas",
+            "California",
+            "Colorado",
+            "Connecticut",
+            "Delaware",
+            "District of Columbia",
+            "Florida",
+            "Georgia",
+            "Guam",
+            "Hawaii",
+            "Idaho",
+            "Illinois",
+            "Indiana",
+            "Iowa",
+            "Kansas",
+            "Kentucky",
+            "Louisiana",
+            "Maine",
+            "Maryland",
+            "Massachusetts",
+            "Michigan",
+            "Minnesota",
+            "Mississippi",
+            "Missouri",
+            "Montana",
+            "Nebraska",
+            "Nevada",
+            "New Hampshire",
+            "New Jersey",
+            "New Mexico",
+            "New York",
+            "North Carolina",
+            "North Dakota",
+            "Northern Mariana Islands",
+            "Ohio",
+            "Oklahoma",
+            "Oregon",
+            "Pennsylvania",
+            "Puerto Rico",
+            "Rhode Island",
+            "South Carolina",
+            "South Dakota",
+            "Tennessee",
+            "Texas",
+            "U.S. Virgin Islands",
+            "Utah",
+            "Vermont",
+            "Virginia",
+            "Washington",
+            "West Virginia",
+            "Wisconsin",
+            "Wyoming"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "responsible",
+      "ask": "Who owns or controls it",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "socialSecurityNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "title",
+          "ask": "What’s your title?",
+          "type": "text",
+          "sample": "Managing member"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        }
+      ]
+    },
+    {
+      "name": "entity",
+      "ask": "What kind of business is it?",
+      "type": "section",
+      "branch": true,
+      "fields": [
+        {
+          "name": "kind",
+          "ask": "What kind of business is it?",
+          "type": "choice",
+          "options": [
+            {
+              "value": "Sole proprietor",
+              "then": []
+            },
+            {
+              "value": "LLC",
+              "then": [
+                {
+                  "name": "members",
+                  "ask": "How many members does it have?",
+                  "type": "number",
+                  "sample": "1",
+                  "min": 1
+                },
+                {
+                  "name": "organizedHere",
+                  "ask": "Was it organized in the United States?",
+                  "type": "yesno"
+                }
+              ]
+            },
+            {
+              "value": "Partnership",
+              "then": [
+                {
+                  "name": "formedIn",
+                  "ask": "Which state was it formed in?",
+                  "type": "choice",
+                  "options": [
+                    "Alabama",
+                    "Alaska",
+                    "American Samoa",
+                    "Arizona",
+                    "Arkansas",
+                    "California",
+                    "Colorado",
+                    "Connecticut",
+                    "Delaware",
+                    "District of Columbia",
+                    "Florida",
+                    "Georgia",
+                    "Guam",
+                    "Hawaii",
+                    "Idaho",
+                    "Illinois",
+                    "Indiana",
+                    "Iowa",
+                    "Kansas",
+                    "Kentucky",
+                    "Louisiana",
+                    "Maine",
+                    "Maryland",
+                    "Massachusetts",
+                    "Michigan",
+                    "Minnesota",
+                    "Mississippi",
+                    "Missouri",
+                    "Montana",
+                    "Nebraska",
+                    "Nevada",
+                    "New Hampshire",
+                    "New Jersey",
+                    "New Mexico",
+                    "New York",
+                    "North Carolina",
+                    "North Dakota",
+                    "Northern Mariana Islands",
+                    "Ohio",
+                    "Oklahoma",
+                    "Oregon",
+                    "Pennsylvania",
+                    "Puerto Rico",
+                    "Rhode Island",
+                    "South Carolina",
+                    "South Dakota",
+                    "Tennessee",
+                    "Texas",
+                    "U.S. Virgin Islands",
+                    "Utah",
+                    "Vermont",
+                    "Virginia",
+                    "Washington",
+                    "West Virginia",
+                    "Wisconsin",
+                    "Wyoming"
+                  ]
+                }
+              ]
+            },
+            {
+              "value": "Corporation",
+              "then": [
+                {
+                  "name": "files",
+                  "ask": "Which tax form will it file?",
+                  "type": "choice",
+                  "options": [
+                    "1120",
+                    "1120-S",
+                    "Another"
+                  ]
+                },
+                {
+                  "name": "incorporatedIn",
+                  "ask": "Which state was it incorporated in?",
+                  "type": "choice",
+                  "options": [
+                    "Alabama",
+                    "Alaska",
+                    "American Samoa",
+                    "Arizona",
+                    "Arkansas",
+                    "California",
+                    "Colorado",
+                    "Connecticut",
+                    "Delaware",
+                    "District of Columbia",
+                    "Florida",
+                    "Georgia",
+                    "Guam",
+                    "Hawaii",
+                    "Idaho",
+                    "Illinois",
+                    "Indiana",
+                    "Iowa",
+                    "Kansas",
+                    "Kentucky",
+                    "Louisiana",
+                    "Maine",
+                    "Maryland",
+                    "Massachusetts",
+                    "Michigan",
+                    "Minnesota",
+                    "Mississippi",
+                    "Missouri",
+                    "Montana",
+                    "Nebraska",
+                    "Nevada",
+                    "New Hampshire",
+                    "New Jersey",
+                    "New Mexico",
+                    "New York",
+                    "North Carolina",
+                    "North Dakota",
+                    "Northern Mariana Islands",
+                    "Ohio",
+                    "Oklahoma",
+                    "Oregon",
+                    "Pennsylvania",
+                    "Puerto Rico",
+                    "Rhode Island",
+                    "South Carolina",
+                    "South Dakota",
+                    "Tennessee",
+                    "Texas",
+                    "U.S. Virgin Islands",
+                    "Utah",
+                    "Vermont",
+                    "Virginia",
+                    "Washington",
+                    "West Virginia",
+                    "Wisconsin",
+                    "Wyoming"
+                  ]
+                }
+              ]
+            },
+            {
+              "value": "Nonprofit",
+              "then": [
+                {
+                  "name": "purpose",
+                  "ask": "What kind?",
+                  "type": "text",
+                  "sample": "Food bank"
+                }
+              ]
+            },
+            {
+              "value": "Trust",
+              "then": [
+                {
+                  "name": "grantorSSN",
+                  "ask": "What’s the grantor’s Social Security number?",
+                  "type": "ssn",
+                  "sample": "000-00-0000"
+                }
+              ]
+            },
+            {
+              "value": "Estate",
+              "then": [
+                {
+                  "name": "decedentSSN",
+                  "ask": "What was the Social Security number of the person who died?",
+                  "type": "ssn",
+                  "sample": "000-00-0000"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reason",
+      "ask": "Why do you need an EIN?",
+      "type": "section",
+      "branch": true,
+      "fields": [
+        {
+          "name": "why",
+          "ask": "Why do you need an EIN?",
+          "type": "choice",
+          "options": [
+            {
+              "value": "Started a new business",
+              "then": [
+                {
+                  "name": "type",
+                  "ask": "What type?",
+                  "type": "text",
+                  "sample": "Bakery"
+                }
+              ]
+            },
+            {
+              "value": "Hired employees",
+              "then": []
+            },
+            {
+              "value": "For a bank",
+              "then": [
+                {
+                  "name": "purpose",
+                  "ask": "What for?",
+                  "type": "text",
+                  "sample": "Checking account"
+                }
+              ]
+            },
+            {
+              "value": "Changed the type of organization",
+              "then": [
+                {
+                  "name": "to",
+                  "ask": "To what?",
+                  "type": "text",
+                  "sample": "Corporation"
+                }
+              ]
+            },
+            {
+              "value": "Bought a business",
+              "then": []
+            },
+            {
+              "value": "To follow the IRS’s withholding rules",
+              "then": []
+            },
+            {
+              "value": "Created a trust or pension plan",
+              "then": [
+                {
+                  "name": "plan",
+                  "ask": "What type?",
+                  "type": "text",
+                  "sample": "Living trust"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "started",
+      "ask": "When did it start, or when did you buy it?",
+      "type": "date",
+      "sample": "12/15/2026"
+    },
+    {
+      "name": "yearEnds",
+      "ask": "Which month does its accounting year end in?",
+      "type": "choice",
+      "options": [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December"
+      ]
+    },
+    {
+      "name": "employees",
+      "ask": "Will it have employees in the next 12 months?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "agricultural",
+          "ask": "Farm workers, at most?",
+          "type": "number",
+          "sample": "0",
+          "min": 0
+        },
+        {
+          "name": "household",
+          "ask": "Household workers, at most?",
+          "type": "number",
+          "sample": "0",
+          "min": 0
+        },
+        {
+          "name": "other",
+          "ask": "Everyone else, at most?",
+          "type": "number",
+          "sample": "3",
+          "min": 0
+        },
+        {
+          "name": "firstPaid",
+          "ask": "When will it first pay wages?",
+          "type": "date",
+          "sample": "02/01/2027"
+        },
+        {
+          "name": "small",
+          "ask": "Will its employment tax surely be $1,000 or less for the year?",
+          "help": "If so it can file Form 944 once a year.",
+          "type": "yesno"
+        }
+      ]
+    },
+    {
+      "name": "activity",
+      "ask": "What does it mostly do?",
+      "type": "choice",
+      "options": [
+        "Construction",
+        "Real estate",
+        "Rental and leasing",
+        "Manufacturing",
+        "Transportation and warehousing",
+        "Finance and insurance",
+        "Health care and social assistance",
+        "Accommodation and food service",
+        "Wholesale, agent or broker",
+        "Wholesale, other",
+        "Retail",
+        "Other"
+      ]
+    },
+    {
+      "name": "products",
+      "ask": "What does it sell or make?",
+      "type": "text",
+      "sample": "Bread and pastries"
+    },
+    {
+      "name": "before",
+      "ask": "Has it had an EIN before?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "previous",
+          "ask": "What was it?",
+          "type": "ein",
+          "sample": "00-0000000"
+        }
+      ]
+    }
+  ]
+}

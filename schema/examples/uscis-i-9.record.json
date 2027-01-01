@@ -1,0 +1,385 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Show you can work in the United States",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "employee": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "otherNames": {
+          "title": "Other last names you’ve used?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "born": {
+          "title": "Born?",
+          "type": "string",
+          "format": "date"
+        },
+        "socialSecurityNumber": {
+          "title": "Social Security number?",
+          "const": "sent with the verified identity"
+        },
+        "email": {
+          "title": "Email?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "format": "email"
+        },
+        "phone": {
+          "title": "Phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        }
+      },
+      "required": [
+        "name",
+        "address",
+        "born",
+        "socialSecurityNumber"
+      ]
+    },
+    "status": {
+      "title": "Which are you?",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "is": {
+              "title": "Which are you?",
+              "enum": [
+                "A citizen of the United States"
+              ]
+            }
+          },
+          "required": [
+            "is"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "is": {
+              "title": "Which are you?",
+              "enum": [
+                "A noncitizen national of the United States"
+              ]
+            }
+          },
+          "required": [
+            "is"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "is": {
+              "title": "Which are you?",
+              "enum": [
+                "A lawful permanent resident"
+              ]
+            },
+            "uscisNumber": {
+              "title": "What’s your USCIS number or A-number?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "is",
+            "uscisNumber"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "is": {
+              "title": "Which are you?",
+              "enum": [
+                "A noncitizen authorized to work"
+              ]
+            },
+            "until": {
+              "title": "Until when? Leave it out if it has no end.",
+              "type": "string",
+              "format": "date"
+            },
+            "proof": {
+              "title": "Which number do you have?",
+              "enum": [
+                "USCIS number or A-number",
+                "Form I-94 number",
+                "Foreign passport number"
+              ]
+            },
+            "number": {
+              "title": "What is it, with the country if it’s a passport?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "is",
+            "proof",
+            "number"
+          ]
+        }
+      ]
+    },
+    "helped": {
+      "title": "Did someone help you fill this in, or translate it?",
+      "type": "boolean"
+    },
+    "preparer": {
+      "title": "For the person who helped",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "name",
+        "address"
+      ]
+    },
+    "employer": {
+      "title": "For the employer",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "firstDay": {
+          "title": "What’s the first day of work?",
+          "type": "string",
+          "format": "date"
+        },
+        "lastDay": {
+          "title": "Finish by",
+          "type": "string",
+          "format": "date"
+        },
+        "documents": {
+          "title": "Which documents did you see?",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "seen": {
+                  "title": "Which documents did you see?",
+                  "enum": [
+                    "One from List A, for identity and work"
+                  ]
+                },
+                "listA": {
+                  "title": "List a?",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "title": {
+                      "title": "What was it?",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "issuer": {
+                      "title": "Who issued it?",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "number": {
+                      "title": "What’s its number?",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "expires": {
+                      "title": "When does it expire, if it does?",
+                      "type": "string",
+                      "format": "date"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "issuer",
+                    "number"
+                  ]
+                }
+              },
+              "required": [
+                "seen",
+                "listA"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "seen": {
+                  "title": "Which documents did you see?",
+                  "enum": [
+                    "One from List B and one from List C"
+                  ]
+                },
+                "listB": {
+                  "title": "List B, for identity",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "title": {
+                      "title": "What was it?",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "issuer": {
+                      "title": "Who issued it?",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "number": {
+                      "title": "What’s its number?",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "expires": {
+                      "title": "When does it expire, if it does?",
+                      "type": "string",
+                      "format": "date"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "issuer",
+                    "number"
+                  ]
+                },
+                "listC": {
+                  "title": "List C, for work",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "title": {
+                      "title": "What was it?",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "issuer": {
+                      "title": "Who issued it?",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "number": {
+                      "title": "What’s its number?",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "expires": {
+                      "title": "When does it expire, if it does?",
+                      "type": "string",
+                      "format": "date"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "issuer",
+                    "number"
+                  ]
+                }
+              },
+              "required": [
+                "seen",
+                "listB",
+                "listC"
+              ]
+            }
+          ]
+        },
+        "alternative": {
+          "title": "Did you examine them by an alternative procedure DHS allows?",
+          "type": "boolean"
+        },
+        "representative": {
+          "title": "Who examined them?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "title": {
+          "title": "What’s their title?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "business": {
+          "title": "What’s the business called?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "firstDay",
+        "documents",
+        "alternative",
+        "representative",
+        "title",
+        "business",
+        "address"
+      ]
+    }
+  },
+  "required": [
+    "employee",
+    "status",
+    "helped",
+    "employer"
+  ]
+}

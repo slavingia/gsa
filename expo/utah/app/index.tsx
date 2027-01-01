@@ -12,7 +12,7 @@ export default function Home() {
   const { scenario } = useWallet();
   const { stage } = useBackup();
   const { showing } = useDesk();
-  if (scenario === 'types-utah') return <Types />;
+  if (scenario === 'types-utah' || scenario === 'types-snap') return <Types snap={scenario === 'types-snap'} />;
   if (showing) return <Desk />;
   if (scenario === 'medicaid') return <Medicaid />;
   return stage === 'open' ? <Claim /> : <Backup key={stage} />;

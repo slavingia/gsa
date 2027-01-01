@@ -1,0 +1,257 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Apply for health coverage",
+  "form": "Application for Health Coverage and Help Paying Costs (Short Form)",
+  "omb": "0938-1191",
+  "sign": "I’m signing this application under penalty of perjury, which means I’ve provided true answers to all of the questions to the best of my knowledge. I know I may be subject to penalties under federal law if I intentionally provide false information.",
+  "without": "naturalization and immigration document details, race, more than one employer’s address, and the life-change questions in Appendix D",
+  "fields": [
+    {
+      "name": "first",
+      "ask": "Is the short form for you?",
+      "type": "section",
+      "fields": [
+        {
+          "name": "shortForm",
+          "ask": "I’m not offered coverage by an employer, I have no dependents and nobody claims me as one",
+          "type": "yesno",
+          "agree": true
+        }
+      ]
+    },
+    {
+      "name": "you",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "address",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "county",
+          "ask": "Which county do you live in?",
+          "type": "text",
+          "sample": "Weber"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "email",
+          "optional": true,
+          "type": "email",
+          "sample": "jordan@example.com"
+        },
+        {
+          "name": "language",
+          "ask": "Which language do you prefer?",
+          "type": "text",
+          "sample": "English"
+        },
+        {
+          "name": "born",
+          "type": "fact",
+          "fact": "BirthDate"
+        },
+        {
+          "name": "sex",
+          "ask": "What’s your sex?",
+          "type": "choice",
+          "options": [
+            "Female",
+            "Male"
+          ]
+        },
+        {
+          "name": "socialSecurityNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "citizen",
+          "ask": "Are you a U.S. citizen or national?",
+          "type": "yesno"
+        },
+        {
+          "name": "eligibleStatus",
+          "ask": "Do you have eligible immigration status?",
+          "when": "!citizen",
+          "type": "yesno"
+        },
+        {
+          "name": "pregnant",
+          "ask": "Are you pregnant?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "babies",
+              "ask": "How many babies are expected?",
+              "type": "number",
+              "sample": "1",
+              "min": 1
+            }
+          ]
+        },
+        {
+          "name": "limits",
+          "ask": "Do you have a condition that limits what you can do, or live in a medical facility?",
+          "type": "yesno"
+        }
+      ]
+    },
+    {
+      "name": "jobs",
+      "ask": "Another job?",
+      "type": "list",
+      "each": "Job",
+      "min": 0,
+      "max": 10,
+      "fields": [
+        {
+          "name": "employer",
+          "ask": "Who do you work for?",
+          "type": "text",
+          "sample": "Sample Resort"
+        },
+        {
+          "name": "wages",
+          "ask": "What do you earn, before taxes?",
+          "type": "dollars",
+          "sample": "1400"
+        },
+        {
+          "name": "every",
+          "ask": "How often?",
+          "type": "choice",
+          "options": [
+            "Hourly",
+            "Weekly",
+            "Every 2 weeks",
+            "Twice a month",
+            "Monthly",
+            "Yearly"
+          ]
+        },
+        {
+          "name": "hours",
+          "ask": "How many hours a week?",
+          "type": "number",
+          "sample": "30",
+          "min": 0,
+          "max": 168
+        }
+      ]
+    },
+    {
+      "name": "other",
+      "ask": "Any other income this month?",
+      "type": "list",
+      "each": "Other",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "kind",
+          "type": "choice",
+          "options": [
+            "Unemployment",
+            "Pension",
+            "Social Security",
+            "Retirement accounts",
+            "Alimony",
+            "Farming or fishing",
+            "Rent or royalties",
+            "Self-employment",
+            "Other"
+          ]
+        },
+        {
+          "name": "amount",
+          "ask": "How much?",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "every",
+          "ask": "How often?",
+          "type": "choice",
+          "options": [
+            "Hourly",
+            "Weekly",
+            "Every 2 weeks",
+            "Twice a month",
+            "Monthly",
+            "Yearly"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "changed",
+      "ask": "In the past year, did you do any of these?",
+      "type": "choice",
+      "options": [
+        "Changed jobs",
+        "Stopped working",
+        "Worked fewer hours",
+        "None of these"
+      ]
+    },
+    {
+      "name": "covered",
+      "ask": "Are you enrolled in coverage now?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "by",
+          "ask": "Which?",
+          "type": "choice",
+          "options": [
+            "Medicaid",
+            "CHIP",
+            "Medicare",
+            "TRICARE",
+            "VA health care",
+            "Peace Corps",
+            "Other"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "denied",
+      "ask": "Did your state find you not eligible for Medicaid or CHIP in the past 90 days?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "on",
+          "ask": "When?",
+          "type": "date",
+          "sample": "06/01/2026"
+        }
+      ]
+    },
+    {
+      "name": "renewFor",
+      "ask": "How many years can the Marketplace use tax data to renew your help?",
+      "type": "choice",
+      "options": [
+        "5 years",
+        "4 years",
+        "3 years",
+        "2 years",
+        "1 year",
+        "Don’t use it"
+      ]
+    }
+  ]
+}

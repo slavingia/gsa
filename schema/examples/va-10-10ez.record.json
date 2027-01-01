@@ -361,7 +361,7 @@
       "title": "Do you have another child to list?",
       "type": "array",
       "minItems": 0,
-      "maxItems": 25,
+      "maxItems": 100,
       "items": {
         "type": "object",
         "additionalProperties": false,

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Get more time to file your taxes",
+  "form": "IRS Form 4868",
+  "omb": "1545-0074",
+  "notice": "The IRS says you don’t sign this form.",
+  "due": "April 15, 2027. This gives you more time to file, not to pay.",
+  "without": "the boxes for Form 1040-NR and for a declared disaster",
+  "rules": [
+    {
+      "check": "paying <= balance",
+      "say": "You can’t pay more than is due."
+    }
+  ],
+  "fields": [
+    {
+      "name": "name",
+      "type": "fact",
+      "fact": "FullName"
+    },
+    {
+      "name": "address",
+      "type": "fact",
+      "fact": "MailingAddress"
+    },
+    {
+      "name": "socialSecurityNumber",
+      "type": "fact",
+      "fact": "SocialSecurityNumber"
+    },
+    {
+      "name": "joint",
+      "ask": "Are you filing with your spouse?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "spouse",
+          "type": "fact",
+          "fact": "SpouseName"
+        },
+        {
+          "name": "spouseSSN",
+          "ask": "What’s your spouse’s Social Security number?",
+          "type": "ssn",
+          "sample": "000-00-0000"
+        }
+      ]
+    },
+    {
+      "name": "estimate",
+      "ask": "What do you think your total tax for 2026 is?",
+      "type": "dollars",
+      "sample": "6200"
+    },
+    {
+      "name": "paid",
+      "ask": "What have you already paid?",
+      "help": "Count what was withheld from your pay.",
+      "type": "dollars",
+      "sample": "5400"
+    },
+    {
+      "name": "balance",
+      "ask": "Balance due",
+      "compute": "max(0, estimate - paid)",
+      "type": "dollars",
+      "sample": "420"
+    },
+    {
+      "name": "paying",
+      "ask": "How much are you paying now?",
+      "help": "The IRS takes it. America doesn’t.",
+      "type": "dollars",
+      "sample": "0"
+    },
+    {
+      "name": "abroad",
+      "ask": "Will you be out of the country on April 15?",
+      "type": "yesno"
+    }
+  ]
+}

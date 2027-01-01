@@ -87,7 +87,7 @@ test('what cannot be a question is refused in words, with its line', () => {
   says('type A = { a: 1 }', 1, /isn’t part/);
   says(`type A = ${'{ a: '.repeat(12)}boolean${' }'.repeat(12)}`, 1, /too deep/);
   says('', 1, /Expected/);
-  says('x'.repeat(70000), 1, /too long/);
+  says('x'.repeat(130000), 1, /too long/);
 });
 
 /** Answers a whole form the way a person with the samples would, one question at a time. */

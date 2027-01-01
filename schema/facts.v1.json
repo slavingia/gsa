@@ -107,6 +107,26 @@
       "name": "number",
       "type": "number",
       "sample": "2"
+    },
+    {
+      "name": "Time",
+      "type": "time",
+      "sample": "8:30 AM"
+    },
+    {
+      "name": "EIN",
+      "type": "ein",
+      "sample": "00-0000000"
+    },
+    {
+      "name": "PersonSSN",
+      "type": "ssn",
+      "sample": "000-00-0000"
+    },
+    {
+      "name": "BankAccount",
+      "type": "bank",
+      "sample": "000000000 000123456"
     }
   ]
 }

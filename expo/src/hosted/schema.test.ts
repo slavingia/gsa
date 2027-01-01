@@ -11,7 +11,7 @@ import { readRule, RuleProblem, workOut, type Named, type Worth } from './rules'
 import { fromSchema, readForm, recordSchema, toSchema } from './schema';
 import { EXAMPLES, published } from './schema.files';
 import { openForm, sealForm } from './typed';
-import { applying, left, problems, readRecord, readType, record, signers, TypeProblem, understood, WITH_IDENTITY, workedOut, addItem, setAll, type Answers, type Form } from './types';
+import { applying, left, problems, readRecord, readType, record, sampleFor, signers, TypeProblem, understood, WITH_IDENTITY, workedOut, addItem, setAll, type Answers, type Form } from './types';
 
 const today = '2027-01-01';
 const sum = (text: string, known: Record<string, Worth>) => {
@@ -51,10 +51,11 @@ test('a rule that can’t be read is refused in words, and nothing in one is eve
 function fill(form: Form, given: Answers = {}): Answers {
   let answers: Answers = { ...given };
   for (let n = 0; n < 300; n++) {
-    const [f] = left(form, answers);
+    // Then whatever part belongs to someone else.
+    const [f] = [...left(form, answers), ...signers(form, answers, today).flatMap((who) => left(form, answers, who.who))];
     if (!f) return answers;
     if (f.kind === 'list') { answers = (answers[f.path] as number ?? 0) < f.min ? addItem(f, answers) : setAll(f, answers, true); continue; }
-    const value = f.kind === 'typed' ? understood(f, f.sample)! : f.kind === 'many' ? [f.options[0].value as string] : f.kind === 'document' ? { name: 'a.pdf', sha256: 'a'.repeat(64) }
+    const value = f.kind === 'typed' ? understood(f, sampleFor(f, today))! : f.kind === 'many' ? [f.options[0].value as string] : f.kind === 'document' ? { name: 'a.pdf', sha256: 'a'.repeat(64) }
       : f.kind === 'fact' ? (f.fact === 'SocialSecurityNumber' ? WITH_IDENTITY : f.fact.endsWith('Date') ? '2000-01-02' : 'Someone') : 'options' in f ? f.options[0].value : null;
     answers = { ...answers, [f.path]: value };
   }
@@ -161,7 +162,7 @@ test('the published schema takes each example, the record schema takes its recor
   assert.ok(fits(good) && fromSchema(JSON.stringify(good)));
   for (const bad of [
     null, [], {}, { ...good, $schema: 'x' }, { ...good, more: 1 }, { ...good, fields: [] }, { ...good, name: ' ' }, { ...good, finish: 'wax' }, { ...good, signers: [{ who: 'x' }] }, { ...good, rules: [{ check: 'a' }] },
-    ...[{ name: 'a' }, { name: 'a', type: 'wat' }, { name: '1a', type: 'text' }, { name: 'a', type: 'text', options: ['x'] }, { name: 'a', type: 'choice' }, { name: 'a', type: 'choice', options: ['x', 'x'] }, { name: 'a', type: 'choice', options: ['x', { value: 'y' }] }, { name: 'a', type: 'fact', fact: 'Nope' }, { name: 'a', type: 'text', min: 'x' }, { name: 'a', type: 'text', optional: false }, { name: 'a', type: 'list', fields: [{ name: 'b', type: 'text' }], max: 99 }].map((f) => ({ ...good, fields: [f] })),
+    ...[{ name: 'a' }, { name: 'a', type: 'wat' }, { name: '1a', type: 'text' }, { name: 'a', type: 'text', options: ['x'] }, { name: 'a', type: 'choice' }, { name: 'a', type: 'choice', options: ['x', 'x'] }, { name: 'a', type: 'choice', options: ['x', { value: 'y' }] }, { name: 'a', type: 'fact', fact: 'Nope' }, { name: 'a', type: 'text', min: 'x' }, { name: 'a', type: 'text', optional: false }, { name: 'a', type: 'list', fields: [{ name: 'b', type: 'text' }], max: 999 }].map((f) => ({ ...good, fields: [f] })),
   ]) {
     assert.ok(!fits(bad), `the schema: ${JSON.stringify(bad)}`);
     assert.throws(() => fromSchema(JSON.stringify(bad)), TypeProblem, JSON.stringify(bad));

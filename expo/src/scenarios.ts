@@ -6,7 +6,7 @@ import type { Feature } from './features';
 import type { AgencyId } from './verifier/facts';
 
 export type ScenarioId =
-  | 'california' | 'california-verified' | 'medicaid' | 'claim' | 'claim-first' | 'types' | 'types-long' | 'types-irs' | 'types-plan' | 'types-utah' | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
+  | 'california' | 'california-verified' | 'medicaid' | 'claim' | 'claim-first' | 'types' | 'types-long' | 'types-irs' | 'types-plan' | 'types-utah' | 'types-ein' | 'types-83b' | 'types-snap' | 'types-caregiver' | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
 
 export type Scenario = {
   id: ScenarioId;
@@ -40,6 +40,10 @@ export const SCENARIOS: Scenario[] = [
   { id: 'types-irs', app: 'irs', person: 'jordan', title: 'An IRS form from its types', about: 'The identity theft affidavit, written as one type.', verified: true, features: ['typedForms'] },
   { id: 'types-plan', app: 'irs', person: 'jordan', title: 'An IRS form with math and two signers', about: 'The payment plan request: sums, rules and a spouse who signs.', verified: true, features: ['typedForms'] },
   { id: 'types-utah', app: 'utah', person: 'jordan', title: 'A Utah form from its types', about: 'The weekly claim, written as one type.', verified: true, features: ['typedForms'] },
+  { id: 'types-ein', app: 'irs', person: 'jordan', title: 'Apply for an EIN', about: 'Form SS-4, for a new business. America fills in who owns it.', verified: true, features: ['typedForms'] },
+  { id: 'types-83b', app: 'irs', person: 'jordan', title: 'Make an 83(b) election', about: 'Form 15620, with the math and the 30-day deadline worked out.', verified: true, features: ['typedForms'] },
+  { id: 'types-snap', app: 'utah', person: 'jordan', title: 'Apply for SNAP, in Spanish or English', about: 'Utah’s application, with everyone in the home.', verified: true, features: ['typedForms'] },
+  { id: 'types-caregiver', app: 'va', person: 'jordan', title: 'A VA form two people fill in', about: 'The caregiver fills in and signs their own part.', verified: true, features: ['typedForms'] },
   { id: 'first', app: 'irs', person: 'jordan', title: 'First IRS sign-in', about: 'Not verified yet. Uses a Utah digital identity.', verified: false },
   { id: 'trump', app: 'america', person: 'jordan', title: 'Trump Account claimed', about: 'Not verified yet. Treasury has checked an ID.', verified: false, opens: 'accounts' },
   { id: 'verified', app: 'america', person: 'jordan', title: 'Already verified', about: 'A passport, a license and other IDs, ready to use.', verified: true },

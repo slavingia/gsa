@@ -1,0 +1,141 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Tell your employer what to withhold",
+  "form": "IRS Form W-4",
+  "omb": "1545-0074",
+  "sign": "Under penalties of perjury, I declare that this certificate, to the best of my knowledge and belief, is true, correct, and complete.",
+  "without": "the worksheets for two jobs and for deductions",
+  "signers": [
+    {
+      "who": "Employer",
+      "name": "employer.contact"
+    }
+  ],
+  "fields": [
+    {
+      "name": "you",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "address",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "socialSecurityNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        }
+      ]
+    },
+    {
+      "name": "filing",
+      "ask": "How do you file your taxes?",
+      "type": "choice",
+      "options": [
+        "Single, or married filing separately",
+        "Married filing jointly, or surviving spouse",
+        "Head of household"
+      ]
+    },
+    {
+      "name": "exempt",
+      "ask": "Are you exempt from withholding?",
+      "type": "yesno"
+    },
+    {
+      "name": "household",
+      "ask": "Your household",
+      "when": "!exempt",
+      "type": "section",
+      "fields": [
+        {
+          "name": "twoJobs",
+          "ask": "Do you and your spouse hold two jobs in all, with similar pay?",
+          "type": "yesno"
+        },
+        {
+          "name": "children",
+          "ask": "How many children under 17?",
+          "type": "number",
+          "sample": "2",
+          "min": 0
+        },
+        {
+          "name": "others",
+          "ask": "How many other dependents?",
+          "type": "number",
+          "sample": "0",
+          "min": 0
+        },
+        {
+          "name": "claimed",
+          "ask": "Claimed for dependents",
+          "compute": "children * 2300 + others * 500",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "otherIncome",
+          "ask": "Other income this year, not from a job?",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "deductions",
+          "ask": "Deductions beyond the standard one?",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "extra",
+          "ask": "Anything extra to withhold from each paycheck?",
+          "type": "dollars",
+          "sample": "25"
+        }
+      ]
+    },
+    {
+      "name": "employer",
+      "ask": "For the employer",
+      "by": "Employer",
+      "type": "section",
+      "fields": [
+        {
+          "name": "contact",
+          "ask": "Who is filling this in?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "name",
+          "ask": "What’s the company’s name?",
+          "type": "text",
+          "sample": "Sample Resort"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        },
+        {
+          "name": "firstDay",
+          "ask": "What was the first day of work?",
+          "type": "date",
+          "sample": "01/04/2027"
+        },
+        {
+          "name": "ein",
+          "type": "ein",
+          "sample": "00-0000000"
+        }
+      ]
+    }
+  ]
+}

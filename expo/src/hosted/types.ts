@@ -4,7 +4,7 @@
 // then “Support more complex forms to ensure it can support any form”). The type comes from outside, so it is read,
 // never run: a small part of the language, and a plain reason for the rest.
 
-import { depends, movedRule, readRule, RuleProblem, TODAY, workOut, type Kind, type Named, type Node, type Worth } from './rules';
+import { depends, movedRule, readRule, readTable, RuleProblem, TODAY, workOut, type Kind, type Named, type Node, type Tables, type Worth } from './rules';
 
 /**
  * Facts a wallet may hold about the person filling the form in. A type that names one is filled in when the wallet
@@ -43,7 +43,21 @@ export const TYPED = {
   Year: { is: 'year', sample: '2025' },
   Dollars: { is: 'dollars', sample: '420' },
   number: { is: 'number', sample: '2' },
+  Time: { is: 'time', sample: '8:30 AM' },
+  /** An employer's number with the IRS. */
+  EIN: { is: 'ein', sample: '00-0000000' },
+  /** Someone else's Social Security number: a spouse's, a child's. Sealed like the rest and never shown in full. Here it is only ever a made-up sample, with no box to type in. */
+  PersonSSN: { is: 'ssn', sample: '000-00-0000' },
+  /** Where an agency should send what it pays: a routing and an account number. Guarded the same way. */
+  BankAccount: { is: 'bank', sample: '000000000 000123456' },
 } as const;
+/** Sealed to the agency, masked on every screen, and never typed in this prototype. */
+export const GUARDED: readonly string[] = ['ssn', 'bank'];
+/** The states, the District of Columbia and the territories, for a field of the type State. */
+export const STATES = ['Alabama', 'Alaska', 'American Samoa', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware', 'District of Columbia', 'Florida', 'Georgia', 'Guam', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada', 'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Northern Mariana Islands', 'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Puerto Rico', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'U.S. Virgin Islands', 'Utah', 'Vermont', 'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming'];
+/** Languages a form can carry beside English. Ones written right to left wait until the screens can turn round. */
+export const LANGUAGES = { es: 'Español', zh: '中文', vi: 'Tiếng Việt', ko: '한국어', tl: 'Tagalog', ru: 'Русский', fr: 'Français', ht: 'Kreyòl ayisyen', pt: 'Português' } as const;
+export type Language = keyof typeof LANGUAGES;
 export type Is = (typeof TYPED)[keyof typeof TYPED]['is'];
 
 /** A document sent with the form: its name and its SHA-256. The document itself travels beside the record. */
@@ -70,14 +84,16 @@ export type Field = {
   /** Worked out from other answers, so it is never asked. The agency works it out again. */
   compute?: Rule;
   checks?: Check[];
+  /** Whose part this is, when it isn't the person's own: one of the form's signers. */
+  by?: string;
 } & (
   | { kind: 'fact'; fact: Fact }
   | { kind: 'typed'; is: Is; sample: string; min: number | null; max: number | null }
-  | { kind: 'yesno'; options: Option[]; then: Field[] }
+  | { kind: 'yesno'; options: Option[]; then: Field[]; /** Only a yes will do. */ must?: true }
   /** `cases` are the questions each choice brings with it, beside it in the record. */
   | { kind: 'one'; options: Option[]; cases: Field[][] | null }
   | { kind: 'many'; options: Option[] }
-  | { kind: 'document'; record: string | null }
+  | { kind: 'document'; record: string | null; /** A picture and nothing else. */ photo?: true }
   | { kind: 'group'; then: Field[]; quiet: boolean }
   /** As many as the person has. `flat` is a list of single answers and not of records. */
   | { kind: 'list'; of: Field[]; flat: boolean; each: string; min: number; max: number }
@@ -99,6 +115,11 @@ export type Form = {
   checks: Check[];
   /** Who else has to sign: what they are to the person, where their name is in the form, and when. */
   signers: { who: string; name: Rule; when: Rule | null }[];
+  /** What the agency charges and who takes it. America never does. */
+  fee: { amount: Rule; to: string } | null;
+  tables: Tables;
+  /** The form's English words, each with the same words in another language. What is missing stays in English. */
+  languages: Partial<Record<Language, Record<string, string>>>;
   fields: Field[];
 };
 export const FINISHES = ['sealed', 'ink', 'notary', 'in-person'] as const;
@@ -113,10 +134,12 @@ export class TypeProblem extends Error {
 }
 
 /** The longest type read, the most questions in one, and how far questions sit inside one another. */
-const LIMITS = { text: 60000, fields: 400, options: 70, depth: 8, list: 25, all: 5000, checks: 50, signers: 4 };
+export const LIMITS = { text: 120000, fields: 800, options: 300, depth: 8, list: 100, all: 20000, checks: 100, signers: 8, tables: 40 };
+/** The one answer a field of the type `true` takes. */
+export const AGREE: Option[] = [{ label: 'I agree', value: true }];
 const YES_NO: Option[] = [{ label: 'Yes', value: true }, { label: 'No', value: false }];
 /** Asked for by name, these are refused, whatever their type: nobody should learn to type them into a form like this. */
-const NEVER = /ssn|socialsecurity(number|no)?$|password|passcode|pin(code|number)?$|accountnumber|routingnumber|cardnumber/;
+const NEVER = /^ssn|ssn$|\bssn\b|socialsecurity(number|no)?$|password|passcode|pin(code|number)?$|accountnumber|routingnumber|cardnumber/;
 
 type Token = { kind: 'doc' | 'word' | 'text' | 'mark'; text: string; line: number };
 
@@ -154,8 +177,8 @@ function read(doc: string) {
 }
 type Doc = ReturnType<typeof read>;
 /** What a comment may say beside its words. Any other is refused, so that a slip in one is not silently dropped. */
-const OF_FORM = ['form', 'omb', 'sign', 'without', 'notice', 'due', 'finish', 'rule', 'signer'];
-const OF_FIELD = ['sample', 'min', 'max', 'each', 'record', 'help', 'when', 'compute', 'rule'];
+const OF_FORM = ['form', 'omb', 'sign', 'without', 'notice', 'due', 'finish', 'rule', 'signer', 'fee', 'table', ...Object.keys(LANGUAGES)];
+const OF_FIELD = ['sample', 'min', 'max', 'each', 'record', 'help', 'when', 'compute', 'rule', 'by'];
 function known(said: Doc, tags: string[], line: number) {
   for (const t of said.tags.keys()) if (!tags.includes(t)) throw new TypeProblem(`America doesn’t know @${t} here.`, line);
 }
@@ -163,7 +186,7 @@ function known(said: Doc, tags: string[], line: number) {
 /** `filedBefore` as a person would say it: “Filed before”. */
 export function plain(name: string) {
   const words = name.replace(/_+/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2').trim().toLowerCase();
-  return (words.charAt(0).toUpperCase() + words.slice(1)).replace(/social security/i, 'Social Security');
+  return (words.charAt(0).toUpperCase() + words.slice(1)).replace(/social security/i, 'Social Security').replace(/\b(ein|ssn|vin)\b/i, (w) => w.toUpperCase());
 }
 const single = (words: string) => (words === 'Children' ? 'Child' : words.replace(/ies$/, 'y').replace(/([^s])s$/, '$1'));
 
@@ -265,6 +288,7 @@ export function readType(source: string): Form {
     if (compute) made.compute = { text: compute, node: UNREAD };
     const checks = said.all('rule').map((text) => checked(text, shape.line));
     if (checks.length) made.checks = checks;
+    if (said.tags.has('by')) made.by = said.tags.get('by');
     return made;
   }
 
@@ -294,6 +318,9 @@ export function readType(source: string): Form {
         const [w] = words;
         if (Object.hasOwn(FACTS, w)) return { kind: 'fact' as const, fact: w as Fact };
         if (w === 'Document') return { kind: 'document' as const, record: said.tags.get('record') ?? null };
+        if (w === 'Photo') return { kind: 'document' as const, record: null, photo: true as const };
+        if (w === 'true') return { kind: 'yesno' as const, options: AGREE, then: [], must: true as const };
+        if (w === 'State') return { kind: 'one' as const, options: STATES.map((t) => ({ label: t, value: t })), cases: null };
         if (Object.hasOwn(TYPED, w)) {
           const how = TYPED[w as keyof typeof TYPED];
           return { kind: 'typed' as const, is: how.is, sample: said.tags.get('sample') || how.sample, ...bounds };
@@ -373,7 +400,7 @@ export function readType(source: string): Form {
       }
       const name = word();
       if (!interfaced) need('=');
-      if (found.some((f) => f.name === name.text) || Object.hasOwn(FACTS, name.text) || Object.hasOwn(TYPED, name.text) || ['Document', 'boolean', 'true', 'false'].includes(name.text)) throw new TypeProblem(`There is already a type called ${name.text}.`, name.line);
+      if (found.some((f) => f.name === name.text) || Object.hasOwn(FACTS, name.text) || Object.hasOwn(TYPED, name.text) || ['Document', 'Photo', 'State', 'boolean', 'true', 'false'].includes(name.text)) throw new TypeProblem(`There is already a type called ${name.text}.`, name.line);
       found.push({ said, name: name.text, line: name.line, body: at, stop: 0 });
       let open = 0;
       // On to the next one: past this one's brackets, to its “;” or to a word that starts another.
@@ -417,6 +444,16 @@ export function readType(source: string): Form {
   return settle({
     name: main.said.words || plain(main.name), number: tag('form'), omb: tag('omb'), sign: tag('sign'), without: tag('without'), notice: tag('notice'), due: tag('due'), finish: finish as Finish,
     checks: main.said.all('rule').map((text) => checked(text, main.line)),
+    tables: Object.fromEntries(main.said.all('table').map((text) => tabled(text, main.line))),
+    fee: tag('fee') === null ? null : charged(tag('fee')!, main.line),
+    languages: Object.fromEntries((Object.keys(LANGUAGES) as Language[]).flatMap((l) => {
+      const all = main.said.all(l).map((text) => {
+        const [, english, theirs] = text.match(/^(.+?) = (.+)$/) ?? [];
+        if (!english) throw new TypeProblem(`@${l} is the English, “ = ”, and the same words in ${LANGUAGES[l]}.`, main.line);
+        return [english.trim(), theirs.trim()];
+      });
+      return all.length ? [[l, Object.fromEntries(all)]] : [];
+    })),
     signers: main.said.all('signer').map((text) => {
       // `Spouse: spouse.name when jointReturn`
       const [, who, name, when] = text.match(/^([^:]+):\s*([\w.]+)(?:\s+when\s+(.+))?$/) ?? [];
@@ -444,13 +481,27 @@ function checked(text: string, line: number): Check {
   throw new TypeProblem('@rule is what has to be true, a colon, and what to tell the person when it isn’t.', line);
 }
 
-/** Some things nobody should learn to type into a form, whatever the form calls its type. */
-export function refused(field: Field, name: string, line: number) {
-  if (field.kind === 'fact' && field.fact === 'SocialSecurityNumber') return;
-  if (NEVER.test(name.toLowerCase().replace(/_/g, ''))) throw new TypeProblem(`America doesn’t ask people to type “${plain(name).toLowerCase()}”. Leave it out and say so with @without.`, line);
+const tabled = (text: string, line: number) => {
+  try {
+    return readTable(text);
+  } catch (e) {
+    throw new TypeProblem((e as Error).message, line);
+  }
+};
+/** `book === 'Both' ? 160 : 130: U.S. Department of State` */
+function charged(text: string, line: number) {
+  const found = text.match(/^(.+):\s*([^:?']+)$/);
+  if (!found) throw new TypeProblem('@fee is the amount, a colon, and who takes it.', line);
+  return { amount: { text: found[1].trim(), node: UNREAD }, to: found[2].trim() };
 }
 
-const KINDS: Record<Is | 'identity', Kind> = { text: 'text', long: 'text', email: 'text', phone: 'text', date: 'date', month: 'date', year: 'number', dollars: 'number', number: 'number', identity: 'other' };
+/** Some things nobody should learn to type into a form, whatever the form calls its type. */
+export function refused(field: Field, name: string, line: number) {
+  if ((field.kind === 'fact' && field.fact === 'SocialSecurityNumber') || (field.kind === 'typed' && GUARDED.includes(field.is))) return;
+  if ([name.toLowerCase().replace(/_/g, ''), plain(name).toLowerCase()].some((n) => NEVER.test(n))) throw new TypeProblem(`America doesn’t ask people to type “${plain(name).toLowerCase()}”. Leave it out and say so with @without.`, line);
+}
+
+const KINDS: Record<Is | 'identity', Kind> = { text: 'text', long: 'text', email: 'text', phone: 'text', date: 'date', month: 'date', year: 'number', dollars: 'number', number: 'number', time: 'text', ein: 'text', ssn: 'other', bank: 'other', identity: 'other' };
 function kindFor(f: Field): Kind {
   switch (f.kind) {
     case 'fact': return KINDS[FACTS[f.fact].is];
@@ -494,7 +545,7 @@ export function settle(form: Form, line: number): Form {
   };
   const understand = (rule: Rule, kind: Kind, under: string, lists: string[], where: string): Node => {
     try {
-      const read = readRule(rule.text, names(under, lists));
+      const read = readRule(rule.text, names(under, lists), form.tables);
       if (read.kind !== kind) throw new RuleProblem(kind === 'yesno' ? 'This has to be true or false.' : 'This gives the wrong kind of answer.');
       return read.node;
     } catch (e) {
@@ -503,10 +554,23 @@ export function settle(form: Form, line: number): Form {
   };
   const needs = new Map<string, Set<string>>();
   const waits = (path: string, on: string[]) => needs.set(path, new Set([...(needs.get(path) ?? []), ...on]));
-  const walk = (fields: Field[], under: string, lists: string[], up: string | null): Field[] => fields.map((f): Field => {
+  if (Object.keys(form.tables).length > LIMITS.tables) throw new TypeProblem('This form has too many tables.', line);
+  const walk = (fields: Field[], under: string, lists: string[], up: string | null, by?: string): Field[] => fields.map((f): Field => {
     const scope = f.path.slice(0, Math.max(0, f.path.lastIndexOf('.')));
     const where = `“${f.path}”`;
     const next: Field = { ...f };
+    if (f.by) {
+      const signer = form.signers.find((s) => s.who === f.by);
+      if (!signer) throw new TypeProblem(`${where}: @by has to be one of the form’s @signers.`, line);
+      if (by && by !== f.by) throw new TypeProblem(`${where} is inside someone else’s part.`, line);
+      if (lists.length) throw new TypeProblem(`${where}: someone else’s part can’t be inside a list.`, line);
+      // Their part is there when they are.
+      if (signer.when && !f.when && !by) f = { ...f, when: { ...signer.when } };
+      next.when = f.when;
+    }
+    const whose = f.by ?? by;
+    if (whose) next.by = whose;
+    if (whose && f.kind === 'fact') throw new TypeProblem(`${where}: ${f.fact} is the person filling this in, and this part is the ${whose.toLowerCase()}’s.`, line);
     if (up) waits(f.path, [up]);
     if (f.when) {
       next.when = { ...f.when, node: understand(f.when, 'yesno', scope, lists, where) };
@@ -518,9 +582,9 @@ export function settle(form: Form, line: number): Form {
       waits(f.path, depends(next.compute.node));
     }
     if (f.checks) next.checks = f.checks.map((c) => ({ ...c, node: understand(c, 'yesno', f.kind === 'group' ? f.path : scope, lists, where) }));
-    if ('then' in next) next.then = walk(next.then, f.path, lists, f.path);
-    else if ('of' in next) next.of = walk(next.of, f.path, [...lists, f.path], null);
-    else if (next.kind === 'one' && next.cases) next.cases = next.cases.map((c) => walk(c, f.path, lists, f.path));
+    if ('then' in next) next.then = walk(next.then, f.path, lists, f.path, whose);
+    else if ('of' in next) next.of = walk(next.of, f.path, [...lists, f.path], null, whose);
+    else if (next.kind === 'one' && next.cases) next.cases = next.cases.map((c) => walk(c, f.path, lists, f.path, whose));
     return next;
   });
   if (form.checks.length > LIMITS.checks) throw new TypeProblem('This form has too many rules.', line);
@@ -534,11 +598,55 @@ export function settle(form: Form, line: number): Form {
     done.add(path);
   };
   needs.forEach((_, path) => circle(path, []));
+  /** A name in a list means everyone on it signs: each shareholder, each adult in the home. */
+  const whoSigns = ({ who, name }: Form['signers'][number]): Node => {
+    const at = names('', [])(name.text);
+    if (!at?.list) return understand(name, 'text', '', [], '@signer');
+    if (at.kind !== 'text') throw new TypeProblem('@signer: This gives the wrong kind of answer.', line);
+    if ([...found.values()].some((all) => all.some(({ field }) => field.by === who))) throw new TypeProblem(`Everyone on a list signs as “${who}”, so none of them can have a part to fill in.`, line);
+    return { is: 'each', of: 'every', list: at.list, path: at.path };
+  };
+  const english = new Set(wordsOf(form));
+  for (const [l, all] of Object.entries(form.languages)) for (const words of Object.keys(all)) if (!english.has(words)) throw new TypeProblem(`@${l}: this form doesn’t say “${words.slice(0, 80)}”.`, line);
   return {
     ...form, fields,
+    fee: form.fee && { ...form.fee, amount: { ...form.fee.amount, node: understand(form.fee.amount, 'number', '', [], '@fee') } },
     checks: form.checks.map((c) => ({ ...c, node: understand(c, 'yesno', '', [], '@rule') })),
-    signers: form.signers.map((s) => ({ ...s, name: { ...s.name, node: understand(s.name, 'text', '', [], '@signer') }, when: s.when && { ...s.when, node: understand(s.when, 'yesno', '', [], '@signer') } })),
+    signers: form.signers.map((s) => ({ ...s, name: { ...s.name, node: whoSigns(s) }, when: s.when && { ...s.when, node: understand(s.when, 'yesno', '', [], '@signer') } })),
   };
+}
+
+/** Every word of a form a person reads, which is what can be put into another language. */
+export const wordsOf = (form: Form): string[] => [form.name, form.sign, form.notice, form.due, form.without, form.fee?.to, ...form.checks.map((c) => c.say), ...form.signers.map((s) => s.who),
+  ...inside(form.fields).flatMap((f) => [f.ask, f.short, f.help, ...(f.checks ?? []).map((c) => c.say), ...('options' in f ? f.options.map((o) => o.label) : []), ...(f.kind === 'list' ? [f.each] : [])])].filter((w): w is string => !!w);
+
+/** A few of the form's own words in another language, or as they are when it has none for them. */
+export const sayIn = (form: Form, language: Language | null, words: string) => { const all = language && form.languages[language]; return all && Object.hasOwn(all, words) ? all[words] : words; };
+
+/** The same form in another language. Only its words change: the record's keys and values stay as the agency wrote them. */
+export function inLanguage(form: Form, language: Language | null): Form {
+  if (!language || !form.languages[language]) return form;
+  const say = <T extends string | null | undefined>(w: T) => (w ? sayIn(form, language, w) : w) as T;
+  const checks = <T extends Check[] | undefined>(all: T) => all?.map((c) => ({ ...c, say: say(c.say) })) as T;
+  const go = (fields: Field[]): Field[] => fields.map((f) => {
+    const short = say(f.short);
+    // A question made from a name is made again from the name's own words.
+    const next = { ...f, short, ask: f.worded || say(f.ask) !== f.ask || short === f.short ? say(f.ask) : `${language === 'es' ? '¿' : ''}${short}?` };
+    if (f.help) next.help = say(f.help);
+    if (f.checks) next.checks = checks(f.checks);
+    if ('options' in next) next.options = next.options.map((o) => ({ ...o, label: say(o.label) }));
+    if ('then' in next) next.then = go(next.then);
+    if (next.kind === 'list') { next.each = say(next.each); next.of = go(next.of); }
+    if (next.kind === 'one' && next.cases) next.cases = next.cases.map(go);
+    return next;
+  });
+  return { ...form, name: say(form.name), sign: say(form.sign), notice: say(form.notice), due: say(form.due), without: say(form.without), fee: form.fee && { ...form.fee, to: say(form.fee.to) }, checks: checks(form.checks), fields: go(form.fields) };
+}
+
+/** What the agency charges for these answers, or null when it charges nothing or that isn't known yet. */
+export function feeOf(form: Form, answers: Answers, today = localDay()): number | null {
+  const amount = form.fee && workOut(form.fee.amount.node, facing(form.fields, answers, today).of);
+  return typeof amount === 'number' && amount > 0 ? cents(amount) : null;
 }
 
 /** Whether a question is there, and what each name is worth, with the answers so far. */
@@ -626,7 +734,12 @@ function inner(f: Field, answers: Answers): Field[][] {
 /** Everyone else who has to sign, given the answers. */
 export function signers(form: Form, answers: Answers, today = localDay()): { who: string; name: string }[] {
   const now = facing(form.fields, answers, today);
-  return form.signers.flatMap(({ who, name, when }) => (when && workOut(when.node, now.of) !== true ? [] : [{ who, name: `${workOut(name.node, now.of) ?? ''}` }]));
+  return form.signers.flatMap(({ who, name: { node }, when }) => {
+    if (when && workOut(when.node, now.of) !== true) return [];
+    if (node.is !== 'each') return [{ who, name: `${workOut(node, now.of) ?? ''}` }];
+    const many = now.of(node.list);
+    return Array.from({ length: typeof many === 'number' ? many : 0 }, (_, i) => ({ who, name: `${now.of(`${node.list}.${i}${node.path.slice(node.list.length)}`) ?? ''}` }));
+  });
 }
 
 /** Every question a set of fields can lead to, whatever is answered. */
@@ -675,17 +788,20 @@ export function dropItem(list: Field, answers: Answers, i: number): Answers {
 }
 
 /** What a form looks like with the answers so far: its headings and its questions, in order. */
-export type Entry = { at: 'section'; path: string; title: string; item?: { list: Field; i: number } } | { at: 'field'; field: Field };
+export type Entry = { at: 'section'; path: string; title: string; by?: string; item?: { list: Field; i: number } } | { at: 'field'; field: Field };
 export function outline(fields: Field[], answers: Answers, today = localDay()): Entry[] {
   const now = facing(fields, answers, today);
   const walk = (all: Field[]): Entry[] => all.filter(now.shows).flatMap((f): Entry[] => {
     const inside = inner(f, answers).map(walk);
-    if (f.kind === 'group') return f.quiet ? inside.flat() : [{ at: 'section', path: f.path, title: f.worded ? f.ask : f.short }, ...inside.flat()];
-    if (f.kind === 'list') return [...inside.flatMap((one, i): Entry[] => [{ at: 'section', path: `${f.path}.${i}`, title: `${f.each} ${i + 1}`, item: { list: f, i } }, ...one]), { at: 'field', field: f }];
+    if (f.kind === 'group') return f.quiet ? inside.flat() : [{ at: 'section', path: f.path, by: f.by, title: f.worded ? f.ask : f.short }, ...inside.flat()];
+    if (f.kind === 'list') return [...inside.flatMap((one, i): Entry[] => [{ at: 'section', path: `${f.path}.${i}`, title: `${f.each} ${i + 1}`, by: f.by, item: { list: f, i } }, ...one]), { at: 'field', field: f }];
     return [{ at: 'field', field: f }, ...inside.flat()];
   });
   return walk(fields);
 }
+
+/** One person's part of an outline: theirs, or with no `by` everything that is nobody else's. */
+export const partOf = (entries: Entry[], by?: string) => entries.filter((e) => (e.at === 'field' ? e.field.by : e.by) === by);
 
 /** The questions that apply, in order, given the answers so far. One inside a “yes” is there only after the yes. */
 export const applying = (fields: Field[], answers: Answers, today?: string): Field[] => outline(fields, answers, today).flatMap((e) => (e.at === 'field' ? [e.field] : []));
@@ -710,8 +826,19 @@ function typedFits(is: Is | 'identity', value: unknown, min: number | null, max:
     case 'phone': return /^[+\d][\d ().-]{5,24}$/.test(value) && (value.match(/\d/g)?.length ?? 0) >= 7;
     case 'date': return /^\d{4}-\d\d-\d\d$/.test(value) && real(value);
     case 'month': return /^\d{4}-\d\d$/.test(value) && real(`${value}-01`);
+    case 'time': return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+    case 'ein': return /^\d\d-\d{7}$/.test(value);
+    case 'ssn': return /^\d{3}-\d\d-\d{4}$/.test(value);
+    case 'bank': return /^\d{9} \d{4,17}$/.test(value);
   }
 }
+
+/** A made-up answer to put in. “17 days ago” keeps a date near the day the form is tried. */
+export const sampleFor = (field: Field, today = localDay()) => {
+  const sample = field.kind === 'typed' ? field.sample : '';
+  const [, n] = sample.match(/^(\d+) days ago$/) ?? [];
+  return n ? asTyped({ ...field, kind: 'typed', is: 'date', sample, min: null, max: null }, new Date(Date.parse(`${today}T12:00:00Z`) - Number(n) * 864e5).toISOString().slice(0, 10)) : sample;
+};
 
 /** What someone typed, as the value it stands for, or undefined while it is not one yet. */
 export function understood(field: Field, text: string): Value | undefined {
@@ -724,6 +851,9 @@ export function understood(field: Field, text: string): Value | undefined {
   } else if (is === 'month') {
     const [, m, y] = words.match(/^(\d{1,2})\/(\d{4})$/) ?? [];
     value = y ? `${y}-${m.padStart(2, '0')}` : '';
+  } else if (is === 'time') {
+    const [, h, m, half] = words.match(/^(\d{1,2}):(\d\d)\s*([ap])\.?m\.?$/i) ?? [];
+    value = h && Number(h) >= 1 && Number(h) <= 12 ? `${`${(Number(h) % 12) + (/p/i.test(half) ? 12 : 0)}`.padStart(2, '0')}:${m}` : words;
   } else if (is === 'dollars' || is === 'number' || is === 'year') {
     const clean = words.replace(/^\$/, '').replace(/,(?=\d{3}(\D|$))/g, '');
     if (!/^-?\d+(\.\d+)?$/.test(clean)) return undefined;
@@ -735,6 +865,7 @@ export function understood(field: Field, text: string): Value | undefined {
 export function asTyped(field: Field, value: Value | undefined): string {
   if (value === undefined || value === null || typeof value === 'object') return '';
   const is = field.kind === 'typed' ? field.is : field.kind === 'fact' ? FACTS[field.fact].is : 'text';
+  if (is === 'time') return clock(`${value}`);
   if (is === 'date') return `${value}`.replace(/^(\d+)-(\d+)-(\d+)$/, '$2/$3/$1');
   return is === 'month' ? `${value}`.replace(/^(\d+)-(\d+)$/, '$2/$1') : `${value}`;
 }
@@ -746,7 +877,7 @@ export function fits(field: Field, value: Value | undefined): boolean {
     case 'fact': return typedFits(FACTS[field.fact].is, value, null, null);
     case 'typed': return typedFits(field.is, value, field.min ?? (field.compute ? -1e12 : null), field.max);
     case 'many': return Array.isArray(value) && value.length > 0 && new Set(value).size === value.length && value.every((v) => field.options.some((o) => o.value === v));
-    case 'yesno': return typeof value === 'boolean';
+    case 'yesno': return field.must ? value === true : typeof value === 'boolean';
     case 'one': return field.options.some((o) => o.value === value);
     case 'document': return typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 2 && typeof value.name === 'string' && !!value.name && value.name.length <= 200 && /^[0-9a-f]{64}$/.test(value.sha256);
     case 'list': return typeof value === 'number' && Number.isInteger(value) && value >= field.min && value <= field.max;
@@ -755,7 +886,8 @@ export function fits(field: Field, value: Value | undefined): boolean {
 }
 
 /** What a person still has to answer. A list waits until they say that is all of them. */
-export const left = (form: Form, answers: Answers) => applying(form.fields, answers).filter((f) => !f.compute && (!fits(f, answers[f.path]) || (f.kind === 'list' && !thatsAll(f, answers))));
+/** Only one person's: their own part, or with no `by` everything that is nobody else's. */
+export const left = (form: Form, answers: Answers, by?: string) => applying(form.fields, answers).filter((f) => f.by === by && !f.compute && (!fits(f, answers[f.path]) || (f.kind === 'list' && !thatsAll(f, answers))));
 
 export type Plain = { [key: string]: string | number | boolean | DocRef | Plain | (string | number | Plain)[] };
 const nameOf = (f: Field) => f.path.slice(f.path.lastIndexOf('.') + 1);
@@ -827,20 +959,25 @@ function same(a: unknown, b: unknown): boolean {
   return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && same((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
 }
 
-const day = (iso: string, short = false) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', ...(short ? {} : { day: 'numeric' as const }), year: 'numeric', timeZone: 'UTC' });
+const day = (iso: string, locale: string, short = false) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(locale, { month: 'long', ...(short ? {} : { day: 'numeric' as const }), year: 'numeric', timeZone: 'UTC' });
 
+const clock = (t: string) => `${Number(t.slice(0, 2)) % 12 || 12}${t.slice(2)} ${t < '12' ? 'AM' : 'PM'}`;
 /** An answer, as a person reads it. */
-export function shown(field: Field, value: Value | undefined): string {
+export function shown(field: Field, value: Value | undefined, locale = 'en-US'): string {
   if (value === undefined) return '';
   if (value === null) return 'Left out';
   if (field.kind === 'list') return value === 0 ? 'None' : `${value}`;
-  if (Array.isArray(value)) return value.join(', ');
+  const label = (v: string | boolean) => ('options' in field && field.options.find((o) => o.value === v)?.label) || (typeof v === 'string' ? v : v ? 'Yes' : 'No');
+  if (Array.isArray(value)) return value.map(label).join(', ');
   if (typeof value === 'object') return value.name;
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean' || 'options' in field) return label(value as string | boolean);
   const is = field.kind === 'typed' ? field.is : field.kind === 'fact' ? FACTS[field.fact].is : 'text';
   if (is === 'identity') return 'Goes with your verified identity';
-  if (typeof value === 'number') return is === 'dollars' ? `${value < 0 ? '−' : ''}$${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(value) ? 0 : 2 })}` : is === 'year' ? `${value}` : value.toLocaleString('en-US');
-  return is === 'date' ? day(value) : is === 'month' ? day(`${value}-01`, true) : value;
+  if (is === 'ssn') return `•••-••-${`${value}`.slice(-4)}`;
+  if (is === 'bank') return `Account ending ${`${value}`.slice(-4)}`;
+  if (is === 'time') return clock(`${value}`);
+  if (typeof value === 'number') return is === 'dollars' ? `${value < 0 ? '−' : ''}$${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(value) ? 0 : 2 })}` : is === 'year' ? `${value}` : value.toLocaleString('en-US', { maximumFractionDigits: 6 });
+  return is === 'date' ? day(value, locale) : is === 'month' ? day(`${value}-01`, locale, true) : value;
 }
 
 /** What the wallet says for a question, if it holds that fact. */

@@ -1,0 +1,252 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "File for unemployment",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "title": "Name?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "socialSecurityNumber": {
+      "title": "Social Security number?",
+      "const": "sent with the verified identity"
+    },
+    "address": {
+      "title": "Address?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "phone": {
+      "title": "Phone?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 25,
+      "pattern": "^[+\\d][\\d ().-]{5,24}$"
+    },
+    "citizen": {
+      "title": "Are you a U.S. citizen?",
+      "type": "boolean"
+    },
+    "permit": {
+      "title": "What’s your work permit number?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "last": {
+      "title": "Your last job",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "employer": {
+          "title": "Who did you work for?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "from": {
+          "title": "When did you start?",
+          "type": "string",
+          "format": "date"
+        },
+        "to": {
+          "title": "When did you stop?",
+          "type": "string",
+          "format": "date"
+        },
+        "reason": {
+          "title": "Why did it end?",
+          "enum": [
+            "Laid off, no work",
+            "Quit",
+            "Fired",
+            "Hours cut",
+            "Other"
+          ]
+        }
+      },
+      "required": [
+        "employer",
+        "address",
+        "from",
+        "to",
+        "reason"
+      ]
+    },
+    "federal": {
+      "title": "In the past two years, did you work for the federal government as a civilian?",
+      "type": "boolean"
+    },
+    "otherState": {
+      "title": "In the past two years, did you work in another state?",
+      "type": "boolean"
+    },
+    "disability": {
+      "title": "Have you applied for or do you get a disability payment?",
+      "type": "boolean"
+    },
+    "refused": {
+      "title": "Have you turned down work since you lost your job?",
+      "type": "boolean"
+    },
+    "elsewhere": {
+      "title": "Have you filed for unemployment under another law?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "where": {
+              "title": "Where?",
+              "enum": [
+                "Alabama",
+                "Alaska",
+                "American Samoa",
+                "Arizona",
+                "Arkansas",
+                "California",
+                "Colorado",
+                "Connecticut",
+                "Delaware",
+                "District of Columbia",
+                "Florida",
+                "Georgia",
+                "Guam",
+                "Hawaii",
+                "Idaho",
+                "Illinois",
+                "Indiana",
+                "Iowa",
+                "Kansas",
+                "Kentucky",
+                "Louisiana",
+                "Maine",
+                "Maryland",
+                "Massachusetts",
+                "Michigan",
+                "Minnesota",
+                "Mississippi",
+                "Missouri",
+                "Montana",
+                "Nebraska",
+                "Nevada",
+                "New Hampshire",
+                "New Jersey",
+                "New Mexico",
+                "New York",
+                "North Carolina",
+                "North Dakota",
+                "Northern Mariana Islands",
+                "Ohio",
+                "Oklahoma",
+                "Oregon",
+                "Pennsylvania",
+                "Puerto Rico",
+                "Rhode Island",
+                "South Carolina",
+                "South Dakota",
+                "Tennessee",
+                "Texas",
+                "U.S. Virgin Islands",
+                "Utah",
+                "Vermont",
+                "Virginia",
+                "Washington",
+                "West Virginia",
+                "Wisconsin",
+                "Wyoming"
+              ]
+            }
+          },
+          "required": [
+            "where"
+          ]
+        }
+      ]
+    },
+    "separationPay": {
+      "title": "Did you get, or will you get, separation pay?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "title": "How much?",
+              "type": "number",
+              "minimum": 0
+            },
+            "from": {
+              "title": "From?",
+              "type": "string",
+              "format": "date"
+            },
+            "to": {
+              "title": "To?",
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "amount",
+            "from",
+            "to"
+          ]
+        }
+      ]
+    },
+    "pension": {
+      "title": "Have you applied for or do you get a pension?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "title": "From when?",
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "from"
+          ]
+        }
+      ]
+    }
+  },
+  "required": [
+    "name",
+    "socialSecurityNumber",
+    "address",
+    "phone",
+    "citizen",
+    "last",
+    "federal",
+    "otherState",
+    "disability",
+    "refused",
+    "elsewhere",
+    "separationPay",
+    "pension"
+  ]
+}

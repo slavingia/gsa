@@ -78,7 +78,7 @@
     "signers": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 4,
+      "maxItems": 8,
       "description": "Who else has to sign.",
       "items": {
         "type": "object",
@@ -110,10 +110,152 @@
         }
       }
     },
+    "fee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "amount",
+        "to"
+      ],
+      "description": "What the agency charges. America shows it and never takes it.",
+      "properties": {
+        "amount": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "A rule in the schema’s small part of TypeScript, like `onReturn + otherBalances`. See https://slavingia.github.io/gsa/schema/#rules."
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S",
+          "description": "Who takes it."
+        }
+      }
+    },
+    "tables": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 40,
+      "description": "Rows a rule can use, as `lookup(name, amount)` or `marginal(name, amount)`. Each row is where it starts and its value, going up.",
+      "patternProperties": {
+        "^[A-Za-z]\\w*$": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "languages": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The form’s English words, and the same words in another language. The record stays in English.",
+      "properties": {
+        "es": {
+          "type": "object",
+          "description": "Español",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "zh": {
+          "type": "object",
+          "description": "中文",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "vi": {
+          "type": "object",
+          "description": "Tiếng Việt",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "ko": {
+          "type": "object",
+          "description": "한국어",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "tl": {
+          "type": "object",
+          "description": "Tagalog",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "ru": {
+          "type": "object",
+          "description": "Русский",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "fr": {
+          "type": "object",
+          "description": "Français",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "ht": {
+          "type": "object",
+          "description": "Kreyòl ayisyen",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        },
+        "pt": {
+          "type": "object",
+          "description": "Português",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
     "fields": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 400,
+      "maxItems": 800,
       "items": {
         "$ref": "#/definitions/field"
       }
@@ -123,7 +265,7 @@
     "rules": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 50,
+      "maxItems": 100,
       "description": "What has to be true before the form can go.",
       "items": {
         "type": "object",
@@ -201,6 +343,13 @@
             "rules": {
               "$ref": "#/definitions/rules"
             },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
             "fact": {
               "enum": [
                 "FullName",
@@ -241,7 +390,11 @@
                 "month",
                 "year",
                 "dollars",
-                "number"
+                "number",
+                "time",
+                "ein",
+                "ssn",
+                "bank"
               ]
             },
             "ask": {
@@ -276,6 +429,13 @@
             },
             "rules": {
               "$ref": "#/definitions/rules"
+            },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
             },
             "sample": {
               "type": "string",
@@ -343,14 +503,25 @@
             "rules": {
               "$ref": "#/definitions/rules"
             },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
             "then": {
               "type": "array",
               "minItems": 1,
-              "maxItems": 400,
+              "maxItems": 800,
               "items": {
                 "$ref": "#/definitions/field"
               },
               "description": "Asked after a yes. The record then holds these in place of `true`."
+            },
+            "agree": {
+              "const": true,
+              "description": "Only a yes will do: the person has to agree."
             }
           }
         },
@@ -404,12 +575,19 @@
             "rules": {
               "$ref": "#/definitions/rules"
             },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
             "options": {
               "oneOf": [
                 {
                   "type": "array",
                   "minItems": 1,
-                  "maxItems": 70,
+                  "maxItems": 300,
                   "uniqueItems": true,
                   "items": {
                     "type": "string",
@@ -421,7 +599,7 @@
                 {
                   "type": "array",
                   "minItems": 1,
-                  "maxItems": 70,
+                  "maxItems": 300,
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
@@ -438,7 +616,7 @@
                       "then": {
                         "type": "array",
                         "minItems": 0,
-                        "maxItems": 400,
+                        "maxItems": 800,
                         "items": {
                           "$ref": "#/definitions/field"
                         },
@@ -501,10 +679,17 @@
             "rules": {
               "$ref": "#/definitions/rules"
             },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
             "options": {
               "type": "array",
               "minItems": 1,
-              "maxItems": 70,
+              "maxItems": 300,
               "uniqueItems": true,
               "items": {
                 "type": "string",
@@ -564,12 +749,23 @@
             "rules": {
               "$ref": "#/definitions/rules"
             },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
             "record": {
               "type": "string",
               "minLength": 1,
               "maxLength": 4000,
               "pattern": "\\S",
               "description": "The wallet record that answers it, if there is one."
+            },
+            "photo": {
+              "const": true,
+              "description": "A picture and nothing else."
             }
           }
         },
@@ -623,10 +819,17 @@
             "rules": {
               "$ref": "#/definitions/rules"
             },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
             "fields": {
               "type": "array",
               "minItems": 1,
-              "maxItems": 400,
+              "maxItems": 800,
               "items": {
                 "$ref": "#/definitions/field"
               }
@@ -687,10 +890,17 @@
             "rules": {
               "$ref": "#/definitions/rules"
             },
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S",
+              "description": "Whose part this is, when someone else fills it in: one of the signers."
+            },
             "fields": {
               "type": "array",
               "minItems": 1,
-              "maxItems": 400,
+              "maxItems": 800,
               "items": {
                 "$ref": "#/definitions/field"
               },
@@ -706,12 +916,12 @@
             "min": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 25
+              "maximum": 100
             },
             "max": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 25
+              "maximum": 100
             },
             "single": {
               "const": true,

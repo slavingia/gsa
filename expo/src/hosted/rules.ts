@@ -14,14 +14,21 @@ export type Node =
   | { is: 'not'; a: Node }
   | { is: 'two'; sign: Sign; a: Node; b: Node }
   | { is: 'if'; test: Node; yes: Node; no: Node }
-  | { is: 'call'; name: Call; args: Node[] };
+  | { is: 'call'; name: Call; args: Node[] }
+  /** A table the form carries: `lookup` is the row an amount falls in, `marginal` takes each row's rate of its own part. */
+  | { is: 'table'; of: 'lookup' | 'marginal'; rows: Row[]; a: Node };
+/** From this amount on, this value. */
+export type Row = [from: number, value: number];
+export type Tables = Record<string, Row[]>;
 export type Kind = 'number' | 'text' | 'yesno' | 'date' | 'many' | 'other';
 type Call = keyof typeof CALLS;
 /** What each function takes and gives. `has` and `count` also take a name that is not a plain answer. */
 const CALLS = {
   min: { takes: ['number', 'number'], gives: 'number' }, max: { takes: ['number', 'number'], gives: 'number' },
   round: { takes: ['number'], gives: 'number' }, floor: { takes: ['number'], gives: 'number' }, ceil: { takes: ['number'], gives: 'number' },
-  years: { takes: ['date', 'date'], gives: 'number' }, days: { takes: ['date', 'date'], gives: 'number' },
+  years: { takes: ['date', 'date'], gives: 'number' }, /** The calendar year a date is in. */ year: { takes: ['date'], gives: 'number' }, days: { takes: ['date', 'date'], gives: 'number' },
+  /** So many days after a date, or the next working day when that is a weekend or a federal holiday. */
+  due: { takes: ['date', 'number'], gives: 'date' },
   has: { takes: ['any'], gives: 'yesno' }, includes: { takes: ['many', 'text'], gives: 'yesno' },
 } as const;
 const EACH = ['sum', 'count', 'any', 'every'];
@@ -38,7 +45,7 @@ const DATE = /^\d{4}-\d\d-\d\d$/;
 type Read = { node: Node; kind: Kind; options?: string[] | null };
 
 /** Reads one rule, and refuses it in words when a name is not in the form or the two sides can't be compared. */
-export function readRule(text: string, look: Look): { node: Node; kind: Kind } {
+export function readRule(text: string, look: Look, tables: Tables = {}): { node: Node; kind: Kind } {
   if (text.length > LIMITS.text) throw new RuleProblem('This rule is too long.');
   const parts = [...text.matchAll(/'((?:[^'\\]|\\.)*)'|(\d+(?:\.\d+)?)|([A-Za-z]\w*(?:\.[A-Za-z]\w*)*)|(===|!==|&&|\|\||<=|>=|[-+*/<>(),?:!])|(\s+)|([\s\S])/g)].filter((m) => m[5] === undefined);
   const odd = parts.find((m) => m[6] !== undefined);
@@ -137,6 +144,15 @@ export function readRule(text: string, look: Look): { node: Node; kind: Kind } {
       if (n.kind !== kind) throw new RuleProblem(`${name}() needs ${SAYS[kind]}.`);
       return { kind, node: { is: 'each', of: name as 'sum', list: n.list, path: n.path } };
     }
+    if (name === 'lookup' || name === 'marginal') {
+      const table = parts[at]?.[3];
+      if (!table || !Object.hasOwn(tables, table)) throw new RuleProblem(`${name}() needs a @table this form has.`);
+      at++;
+      need(',');
+      const a = want(whole(depth + 1), 'number', `${name}()`);
+      need(')');
+      return { kind: 'number', node: { is: 'table', of: name, rows: tables[table], a } };
+    }
     if (!Object.hasOwn(CALLS, name)) throw new RuleProblem(`There is no ${name}().`);
     const { takes, gives } = CALLS[name as Call];
     const args: Read[] = [];
@@ -172,6 +188,7 @@ export function depends(node: Node): string[] {
     case 'two': return [...depends(node.a), ...depends(node.b)];
     case 'if': return [...depends(node.test), ...depends(node.yes), ...depends(node.no)];
     case 'call': return node.args.flatMap(depends);
+    case 'table': return depends(node.a);
   }
 }
 
@@ -188,6 +205,7 @@ export function movedRule(node: Node, from: string, to: string): Node {
     case 'two': return { ...node, a: go(node.a), b: go(node.b) };
     case 'if': return { ...node, test: go(node.test), yes: go(node.yes), no: go(node.no) };
     case 'call': return { ...node, args: node.args.map(go) };
+    case 'table': return { ...node, a: go(node.a) };
   }
 }
 
@@ -198,6 +216,23 @@ function years(from: string, to: string) {
   const [a, b] = [noon(from), noon(to)];
   const before = b.getUTCMonth() < a.getUTCMonth() || (b.getUTCMonth() === a.getUTCMonth() && b.getUTCDate() < a.getUTCDate());
   return b.getUTCFullYear() - a.getUTCFullYear() - (before ? 1 : 0);
+}
+
+const DAY = 864e5;
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+/** Federal holidays and the District of Columbia's own, which is what “legal holiday” means for a tax deadline (26 U.S.C. 7503). A state's own holidays are not here. */
+function holidays(year: number): string[] {
+  const on = (m: number, d: number) => new Date(Date.UTC(year, m - 1, d, 12));
+  /** One on a Saturday is kept on the Friday, and one on a Sunday on the Monday. */
+  const kept = (d: Date) => iso(new Date(d.getTime() + (d.getUTCDay() === 6 ? -DAY : d.getUTCDay() === 0 ? DAY : 0)));
+  const nth = (m: number, day: number, n: number) => iso(on(m, 1 + ((day - on(m, 1).getUTCDay() + 7) % 7) + 7 * (n - 1)));
+  const may = on(5, 31);
+  return [...[on(1, 1), on(4, 16), on(6, 19), on(7, 4), on(11, 11), on(12, 25), ...(year % 4 === 1 ? [on(1, 20)] : [])].map(kept), nth(1, 1, 3), nth(2, 1, 3), iso(on(5, 31 - ((may.getUTCDay() + 6) % 7))), nth(9, 1, 1), nth(10, 1, 2), nth(11, 4, 4), kept(new Date(Date.UTC(year + 1, 0, 1, 12)))];
+}
+function due(from: string, days: number): string {
+  let day = new Date(noon(from).getTime() + days * DAY);
+  while (day.getUTCDay() % 6 === 0 || holidays(day.getUTCFullYear()).includes(iso(day))) day = new Date(day.getTime() + DAY);
+  return iso(day);
 }
 
 /** Works a rule out. `of` gives the worth of a name, and the number of items for a list. */
@@ -225,6 +260,8 @@ export function workOut(node: Node, of: (path: string) => Worth): Worth {
       const [a, b] = args;
       if (node.name === 'has') return a !== null;
       if (node.name === 'includes') return Array.isArray(a) && a.includes(b as string);
+      if (node.name === 'due') return typeof a === 'string' && typeof b === 'number' ? due(a, b) : null;
+      if (node.name === 'year') return typeof a === 'string' ? Number(a.slice(0, 4)) : null;
       if (node.name === 'years' || node.name === 'days') {
         if (typeof a !== 'string' || typeof b !== 'string') return null;
         return node.name === 'years' ? years(a, b) : Math.round((noon(b).getTime() - noon(a).getTime()) / 864e5);
@@ -234,6 +271,13 @@ export function workOut(node: Node, of: (path: string) => Worth): Worth {
       // Half a dollar goes up, away from zero, as on a tax form.
       if (node.name === 'round') return Math.sign(nums[0]) * Math.floor(Math.abs(nums[0]) + 0.5) + 0;
       return Math[node.name](nums[0]);
+    }
+    case 'table': {
+      const a = go(node.a);
+      if (a === undefined) return undefined;
+      const n = typeof a === 'number' ? a : 0;
+      if (node.of === 'lookup') return node.rows.reduce<number | null>((v, [from, value]) => (n >= from ? value : v), null);
+      return exact(node.rows.reduce((t, [from, rate], i) => t + Math.max(0, Math.min(n, node.rows[i + 1]?.[0] ?? Infinity) - from) * rate, 0));
     }
     case 'two': {
       const a = go(node.a);
@@ -259,3 +303,12 @@ export function workOut(node: Node, of: (path: string) => Worth): Worth {
     }
   }
 }
+
+/** `single 0 0.10, 12400 0.12`: a name, then each row's start and its value, going up. */
+export function readTable(text: string): [string, Row[]] {
+  const [, name, rest] = text.match(/^([A-Za-z]\w*)\s+([\s\S]+)$/) ?? [];
+  const rows = rest?.split(',').map((row) => row.trim().split(/\s+/).map((n) => (/^-?\d+(\.\d+)?$/.test(n) ? Number(n) : NaN)) as Row);
+  if (!rows || name in {} || rows.length > 200 || rows.some((row, i) => row.length !== 2 || row.some(Number.isNaN) || (i > 0 && row[0] <= rows[i - 1][0]))) throw new RuleProblem('@table is a name, then each row as where it starts and its value, going up: “single 0 0.10, 12400 0.12”.');
+  return [name, rows];
+}
+export const tableText = (rows: Row[]) => rows.map((r) => r.join(' ')).join(', ');

@@ -1,0 +1,150 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Declare what you’re bringing in",
+  "form": "CBP Form 6059B",
+  "omb": "1651-0009",
+  "sign": "I have read the important information about this form and have made a truthful declaration.",
+  "without": "the form’s table of duty-free amounts",
+  "fields": [
+    {
+      "name": "name",
+      "type": "fact",
+      "fact": "FullName"
+    },
+    {
+      "name": "born",
+      "type": "fact",
+      "fact": "BirthDate"
+    },
+    {
+      "name": "family",
+      "ask": "How many family members are with you?",
+      "type": "number",
+      "sample": "2",
+      "min": 0
+    },
+    {
+      "name": "address",
+      "ask": "Where will you stay in the United States?",
+      "type": "text",
+      "sample": "12 Sample St, Ogden, UT 84401"
+    },
+    {
+      "name": "passportFrom",
+      "ask": "Which country issued your passport?",
+      "type": "text",
+      "sample": "United States"
+    },
+    {
+      "name": "passportNumber",
+      "ask": "What’s its number?",
+      "type": "text",
+      "sample": "A00000000"
+    },
+    {
+      "name": "residence",
+      "ask": "Which country do you live in?",
+      "type": "text",
+      "sample": "United States"
+    },
+    {
+      "name": "visited",
+      "ask": "Another country you visited on this trip?",
+      "type": "list",
+      "each": "Country",
+      "min": 0,
+      "max": 100,
+      "single": true,
+      "fields": [
+        {
+          "name": "value",
+          "ask": "Country",
+          "type": "text",
+          "sample": "Sample answer"
+        }
+      ]
+    },
+    {
+      "name": "arrival",
+      "ask": "Which flight or ship?",
+      "type": "text",
+      "sample": "XX 0000"
+    },
+    {
+      "name": "business",
+      "ask": "Is this trip mostly for business?",
+      "type": "yesno"
+    },
+    {
+      "name": "bringing",
+      "ask": "Are you bringing any of these?",
+      "type": "section",
+      "fields": [
+        {
+          "name": "plants",
+          "ask": "Fruits, vegetables, plants, seeds, food or insects?",
+          "type": "yesno"
+        },
+        {
+          "name": "animals",
+          "ask": "Meats, animals or animal products?",
+          "type": "yesno"
+        },
+        {
+          "name": "agents",
+          "ask": "Disease agents, cell cultures or snails?",
+          "type": "yesno"
+        },
+        {
+          "name": "soil",
+          "ask": "Soil, or have you been on a farm, ranch or pasture?",
+          "type": "yesno"
+        }
+      ]
+    },
+    {
+      "name": "livestock",
+      "ask": "Have you been close to livestock?",
+      "type": "yesno"
+    },
+    {
+      "name": "money",
+      "ask": "Are you carrying more than $10,000 in money, or the same in other currency?",
+      "type": "yesno"
+    },
+    {
+      "name": "merchandise",
+      "ask": "Do you have things to sell, or samples?",
+      "type": "yesno"
+    },
+    {
+      "name": "goods",
+      "ask": "Another thing to declare?",
+      "type": "list",
+      "each": "Good",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "what",
+          "ask": "What is it?",
+          "type": "text",
+          "sample": "Sample answer"
+        },
+        {
+          "name": "value",
+          "ask": "What’s it worth?",
+          "type": "dollars",
+          "sample": "420"
+        }
+      ]
+    },
+    {
+      "name": "total",
+      "ask": "Total value",
+      "compute": "sum(goods.value)",
+      "type": "dollars",
+      "sample": "420"
+    }
+  ]
+}

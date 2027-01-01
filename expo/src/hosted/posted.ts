@@ -8,7 +8,7 @@ import { UNLOCK } from '../unlock';
 import { AGENCIES, sealForm, type AgencyId, type Signer } from './typed';
 import type { Files as Picked } from './state';
 import { readForm } from './schema';
-import { applying, left, localDay, problems, record, WITH_IDENTITY, type Answers, type DocRef, type Known } from './types';
+import { applying, left, localDay, problems, record, WITH_IDENTITY, type Answers, type DocRef, type Known, type Language } from './types';
 
 export function usePosted() {
   const { posted } = useWallet();
@@ -46,12 +46,12 @@ export function formArrived(agency: AgencyId, source: string) {
 }
 
 /** Keeps what has been answered when a form is closed before it is sent. */
-export function keepDraft(source: string, answers: Answers, files: Picked) {
+export function keepDraft(source: string, answers: Answers, files: Picked, language: Language | null) {
   const now = postedNow();
-  if (now && now.source === source && !now.sent) setPosted({ ...now, draft: { answers, files } });
+  if (now && now.source === source && !now.sent) setPosted({ ...now, draft: { answers, files, language } });
 }
 
-export async function sendForm(answers: Answers, files: Picked, also: Signer[] = []) {
+export async function sendForm(answers: Answers, files: Picked, also: Signer[] = [], language: Language | null = null) {
   const now = postedNow();
   if (!now || now.sent) return;
   const form = readForm(now.source);
@@ -59,7 +59,7 @@ export async function sendForm(answers: Answers, files: Picked, also: Signer[] =
   const today = localDay(at);
   if (left(form, answers).length || problems(form, answers, today).length) return;
   const documents = applying(form.fields, answers, today).flatMap((f) => (f.kind === 'document' && answers[f.path] ? [{ path: f.path, ...files[(answers[f.path] as DocRef).sha256] }] : []));
-  const parcel = await sealForm(now.agency, now.source, form, record(form, answers, today), documents, at, also);
+  const parcel = await sealForm(now.agency, now.source, form, record(form, answers, today), documents, at, also, language);
   if (postedNow()?.sent || postedNow()?.source !== now.source) return;
   const { short, full } = AGENCIES[now.agency];
   setPosted({ ...now, draft: null, sent: { id: parcel.id, at: parcel.at, parcel } }, { title: form.name, what: `Your answers, sealed to ${short}`, meta: `${full} · one time · sent with ${UNLOCK} · today` });

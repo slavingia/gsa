@@ -1,0 +1,208 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Give a payer your tax number",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "title": "Name?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "businessName": {
+      "title": "Is there a business name?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "taxed": {
+      "title": "How are you taxed?",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "as": {
+              "title": "How are you taxed?",
+              "enum": [
+                "Individual or sole proprietor"
+              ]
+            },
+            "number": {
+              "title": "Number?",
+              "const": "sent with the verified identity"
+            }
+          },
+          "required": [
+            "as",
+            "number"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "as": {
+              "title": "How are you taxed?",
+              "enum": [
+                "C corporation"
+              ]
+            },
+            "ein": {
+              "title": "EIN?",
+              "type": "string",
+              "pattern": "^\\d\\d-\\d{7}$"
+            }
+          },
+          "required": [
+            "as",
+            "ein"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "as": {
+              "title": "How are you taxed?",
+              "enum": [
+                "S corporation"
+              ]
+            },
+            "ein": {
+              "title": "EIN?",
+              "type": "string",
+              "pattern": "^\\d\\d-\\d{7}$"
+            }
+          },
+          "required": [
+            "as",
+            "ein"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "as": {
+              "title": "How are you taxed?",
+              "enum": [
+                "Partnership"
+              ]
+            },
+            "ein": {
+              "title": "EIN?",
+              "type": "string",
+              "pattern": "^\\d\\d-\\d{7}$"
+            }
+          },
+          "required": [
+            "as",
+            "ein"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "as": {
+              "title": "How are you taxed?",
+              "enum": [
+                "Trust or estate"
+              ]
+            },
+            "ein": {
+              "title": "EIN?",
+              "type": "string",
+              "pattern": "^\\d\\d-\\d{7}$"
+            }
+          },
+          "required": [
+            "as",
+            "ein"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "as": {
+              "title": "How are you taxed?",
+              "enum": [
+                "LLC taxed as a C corporation"
+              ]
+            },
+            "ein": {
+              "title": "EIN?",
+              "type": "string",
+              "pattern": "^\\d\\d-\\d{7}$"
+            }
+          },
+          "required": [
+            "as",
+            "ein"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "as": {
+              "title": "How are you taxed?",
+              "enum": [
+                "LLC taxed as an S corporation"
+              ]
+            },
+            "ein": {
+              "title": "EIN?",
+              "type": "string",
+              "pattern": "^\\d\\d-\\d{7}$"
+            }
+          },
+          "required": [
+            "as",
+            "ein"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "as": {
+              "title": "How are you taxed?",
+              "enum": [
+                "LLC taxed as a partnership"
+              ]
+            },
+            "ein": {
+              "title": "EIN?",
+              "type": "string",
+              "pattern": "^\\d\\d-\\d{7}$"
+            }
+          },
+          "required": [
+            "as",
+            "ein"
+          ]
+        }
+      ]
+    },
+    "address": {
+      "title": "Address?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "backupWithholding": {
+      "title": "Has the IRS told you that you’re subject to backup withholding?",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "name",
+    "taxed",
+    "address",
+    "backupWithholding"
+  ]
+}

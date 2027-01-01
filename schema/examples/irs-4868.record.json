@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Get more time to file your taxes",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "title": "Name?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "address": {
+      "title": "Address?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "socialSecurityNumber": {
+      "title": "Social Security number?",
+      "const": "sent with the verified identity"
+    },
+    "joint": {
+      "title": "Are you filing with your spouse?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "spouse": {
+              "title": "Spouse?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "spouseSSN": {
+              "title": "What’s your spouse’s Social Security number?",
+              "type": "string",
+              "pattern": "^\\d{3}-\\d\\d-\\d{4}$"
+            }
+          },
+          "required": [
+            "spouse",
+            "spouseSSN"
+          ]
+        }
+      ]
+    },
+    "estimate": {
+      "title": "What do you think your total tax for 2026 is?",
+      "type": "number",
+      "minimum": 0
+    },
+    "paid": {
+      "title": "What have you already paid?",
+      "type": "number",
+      "minimum": 0
+    },
+    "balance": {
+      "title": "Balance due",
+      "type": "number"
+    },
+    "paying": {
+      "title": "How much are you paying now?",
+      "type": "number",
+      "minimum": 0
+    },
+    "abroad": {
+      "title": "Will you be out of the country on April 15?",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "name",
+    "address",
+    "socialSecurityNumber",
+    "joint",
+    "estimate",
+    "paid",
+    "paying",
+    "abroad"
+  ]
+}

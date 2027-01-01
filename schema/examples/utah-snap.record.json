@@ -1,0 +1,244 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Apply for SNAP",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "you": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "yourName": {
+          "title": "Your name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "dateOfBirth": {
+          "title": "Date of birth?",
+          "type": "string",
+          "format": "date"
+        },
+        "socialSecurityNumber": {
+          "title": "Social Security number?",
+          "const": "sent with the verified identity"
+        },
+        "mailingAddress": {
+          "title": "Mailing address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "phone": {
+          "title": "What’s your phone number?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        },
+        "citizen": {
+          "title": "Are you a U.S. citizen or an eligible noncitizen?",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "yourName",
+        "dateOfBirth",
+        "socialSecurityNumber",
+        "mailingAddress",
+        "phone",
+        "citizen"
+      ]
+    },
+    "home": {
+      "title": "Who lives with you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "household": {
+          "title": "Does anyone else live with you?",
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "title": "What’s their name?",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "born": {
+                "title": "When were they born?",
+                "type": "string",
+                "format": "date"
+              },
+              "relationship": {
+                "title": "How are they related to you?",
+                "enum": [
+                  "Child",
+                  "Husband or wife",
+                  "Parent",
+                  "Other relative",
+                  "Not related"
+                ]
+              },
+              "sharesFood": {
+                "title": "Do you buy and prepare food with this person?",
+                "type": "boolean"
+              },
+              "applying": {
+                "title": "Are they applying too?",
+                "anyOf": [
+                  {
+                    "const": false
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "number": {
+                        "title": "What’s their Social Security number, if they have one?",
+                        "type": "string",
+                        "pattern": "^\\d{3}-\\d\\d-\\d{4}$"
+                      }
+                    },
+                    "required": []
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "born",
+              "relationship",
+              "sharesFood",
+              "applying"
+            ]
+          }
+        }
+      },
+      "required": [
+        "household"
+      ]
+    },
+    "income": {
+      "title": "Money coming in",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "jobs": {
+          "title": "Does anyone have another job?",
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "who": {
+                "title": "Who has the job?",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "employer": {
+                "title": "Who do they work for?",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "monthlyPay": {
+                "title": "How much is it a month, before taxes?",
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "who",
+              "employer",
+              "monthlyPay"
+            ]
+          }
+        },
+        "otherIncome": {
+          "title": "Any other money each month, like Social Security, child support or unemployment?",
+          "type": "number",
+          "minimum": 0
+        },
+        "total": {
+          "title": "Total each month",
+          "type": "number"
+        },
+        "lostWork": {
+          "title": "Did anyone leave a job or work fewer hours in the last 30 days?",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "jobs",
+        "otherIncome",
+        "lostWork"
+      ]
+    },
+    "costs": {
+      "title": "What you have and what you pay",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "savings": {
+          "title": "How much is in cash and in the bank?",
+          "type": "number",
+          "minimum": 0
+        },
+        "rent": {
+          "title": "How much is rent or the mortgage each month?",
+          "type": "number",
+          "minimum": 0
+        },
+        "utilities": {
+          "title": "Which do you pay yourself?",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "Heating or cooling",
+              "Electricity, water, sewer or garbage",
+              "Telephone",
+              "None, they’re included"
+            ]
+          }
+        },
+        "farmworker": {
+          "title": "Are you a migrant or seasonal farmworker?",
+          "type": "boolean"
+        },
+        "expedited": {
+          "title": "May get SNAP sooner",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "savings",
+        "rent",
+        "utilities",
+        "farmworker"
+      ]
+    },
+    "registerToVote": {
+      "title": "Would you like to register to vote too?",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "you",
+    "home",
+    "income",
+    "costs",
+    "registerToVote"
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Give a payer your tax number",
+  "form": "IRS Form W-9",
+  "sign": "Under penalties of perjury, I certify that the number on this form is my correct taxpayer identification number, that I am a U.S. citizen or other U.S. person, that any FATCA code I entered is correct, and that I am not subject to backup withholding unless I say so here.",
+  "without": "the exemption codes and account numbers",
+  "fields": [
+    {
+      "name": "name",
+      "type": "fact",
+      "fact": "FullName"
+    },
+    {
+      "name": "businessName",
+      "ask": "Is there a business name?",
+      "optional": true,
+      "type": "text",
+      "sample": "Sample answer"
+    },
+    {
+      "name": "taxed",
+      "ask": "How are you taxed?",
+      "type": "section",
+      "branch": true,
+      "fields": [
+        {
+          "name": "as",
+          "ask": "How are you taxed?",
+          "type": "choice",
+          "options": [
+            {
+              "value": "Individual or sole proprietor",
+              "then": [
+                {
+                  "name": "number",
+                  "type": "fact",
+                  "fact": "SocialSecurityNumber"
+                }
+              ]
+            },
+            {
+              "value": "C corporation",
+              "then": [
+                {
+                  "name": "ein",
+                  "type": "ein",
+                  "sample": "00-0000000"
+                }
+              ]
+            },
+            {
+              "value": "S corporation",
+              "then": [
+                {
+                  "name": "ein",
+                  "type": "ein",
+                  "sample": "00-0000000"
+                }
+              ]
+            },
+            {
+              "value": "Partnership",
+              "then": [
+                {
+                  "name": "ein",
+                  "type": "ein",
+                  "sample": "00-0000000"
+                }
+              ]
+            },
+            {
+              "value": "Trust or estate",
+              "then": [
+                {
+                  "name": "ein",
+                  "type": "ein",
+                  "sample": "00-0000000"
+                }
+              ]
+            },
+            {
+              "value": "LLC taxed as a C corporation",
+              "then": [
+                {
+                  "name": "ein",
+                  "type": "ein",
+                  "sample": "00-0000000"
+                }
+              ]
+            },
+            {
+              "value": "LLC taxed as an S corporation",
+              "then": [
+                {
+                  "name": "ein",
+                  "type": "ein",
+                  "sample": "00-0000000"
+                }
+              ]
+            },
+            {
+              "value": "LLC taxed as a partnership",
+              "then": [
+                {
+                  "name": "ein",
+                  "type": "ein",
+                  "sample": "00-0000000"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "address",
+      "type": "fact",
+      "fact": "MailingAddress"
+    },
+    {
+      "name": "backupWithholding",
+      "ask": "Has the IRS told you that you’re subject to backup withholding?",
+      "type": "yesno"
+    }
+  ]
+}

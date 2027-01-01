@@ -1,0 +1,149 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Apply for caregiver support",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "veteran": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "veteranName": {
+          "title": "Veteran name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "dateOfBirth": {
+          "title": "Date of birth?",
+          "type": "string",
+          "format": "date"
+        },
+        "socialSecurityNumber": {
+          "title": "Social Security number?",
+          "const": "sent with the verified identity"
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "county": {
+          "title": "Which county?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "phone": {
+          "title": "Phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        },
+        "email": {
+          "title": "Email?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "format": "email"
+        },
+        "clinic": {
+          "title": "Which VA medical center or clinic do you use?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "veteranName",
+        "dateOfBirth",
+        "socialSecurityNumber",
+        "address",
+        "county",
+        "phone",
+        "clinic"
+      ]
+    },
+    "caregiver": {
+      "title": "For your caregiver",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "What’s your name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "born": {
+          "title": "What’s your date of birth?",
+          "type": "string",
+          "format": "date"
+        },
+        "number": {
+          "title": "What’s your Social Security number?",
+          "type": "string",
+          "pattern": "^\\d{3}-\\d\\d-\\d{4}$"
+        },
+        "address": {
+          "title": "What’s your address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "phone": {
+          "title": "Phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        },
+        "relationship": {
+          "title": "What are you to the veteran?",
+          "enum": [
+            "Spouse",
+            "Parent",
+            "Son",
+            "Daughter",
+            "Grandchild",
+            "Other"
+          ]
+        },
+        "adult": {
+          "title": "I’m at least 18",
+          "const": true
+        },
+        "close": {
+          "title": "I’m family, or I live with the veteran full time, or will",
+          "const": true
+        },
+        "willing": {
+          "title": "I agree to give personal care services to the veteran",
+          "const": true
+        },
+        "notEmployed": {
+          "title": "I understand this doesn’t make me a VA employee",
+          "const": true
+        }
+      },
+      "required": [
+        "name",
+        "born",
+        "address",
+        "phone",
+        "relationship",
+        "adult",
+        "close",
+        "willing",
+        "notEmployed"
+      ]
+    }
+  },
+  "required": [
+    "veteran",
+    "caregiver"
+  ]
+}

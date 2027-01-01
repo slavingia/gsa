@@ -1,0 +1,387 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "File your federal tax return",
+  "form": "IRS Form 1040",
+  "omb": "1545-0074",
+  "sign": "Under penalties of perjury, I declare that I have examined this return and, to the best of my knowledge and belief, it is true, correct, and complete.",
+  "due": "April 15, 2027",
+  "without": "married filing separately, every schedule, the earned income credit, the deductions for tips, overtime and people over 65, capital gains, retirement income, Social Security, blindness, self-employment and the tests a dependent has to meet",
+  "signers": [
+    {
+      "who": "Spouse",
+      "name": "filing.spouse",
+      "when": "filing.status === 'Married filing jointly'"
+    }
+  ],
+  "tables": {
+    "single": [
+      [
+        0,
+        0.1
+      ],
+      [
+        12400,
+        0.12
+      ],
+      [
+        50400,
+        0.22
+      ],
+      [
+        105700,
+        0.24
+      ],
+      [
+        201775,
+        0.32
+      ],
+      [
+        256225,
+        0.35
+      ],
+      [
+        640600,
+        0.37
+      ]
+    ],
+    "joint": [
+      [
+        0,
+        0.1
+      ],
+      [
+        24800,
+        0.12
+      ],
+      [
+        100800,
+        0.22
+      ],
+      [
+        211400,
+        0.24
+      ],
+      [
+        403550,
+        0.32
+      ],
+      [
+        512450,
+        0.35
+      ],
+      [
+        768700,
+        0.37
+      ]
+    ],
+    "head": [
+      [
+        0,
+        0.1
+      ],
+      [
+        17700,
+        0.12
+      ],
+      [
+        67450,
+        0.22
+      ],
+      [
+        105700,
+        0.24
+      ],
+      [
+        201750,
+        0.32
+      ],
+      [
+        256200,
+        0.35
+      ],
+      [
+        640600,
+        0.37
+      ]
+    ]
+  },
+  "fields": [
+    {
+      "name": "you",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "born",
+          "type": "fact",
+          "fact": "BirthDate"
+        },
+        {
+          "name": "socialSecurityNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "address",
+          "type": "fact",
+          "fact": "MailingAddress"
+        }
+      ]
+    },
+    {
+      "name": "filing",
+      "ask": "How are you filing?",
+      "type": "section",
+      "branch": true,
+      "fields": [
+        {
+          "name": "status",
+          "ask": "How are you filing?",
+          "type": "choice",
+          "options": [
+            {
+              "value": "Single",
+              "then": []
+            },
+            {
+              "value": "Head of household",
+              "then": []
+            },
+            {
+              "value": "Married filing jointly",
+              "then": [
+                {
+                  "name": "spouse",
+                  "type": "fact",
+                  "fact": "SpouseName"
+                },
+                {
+                  "name": "spouseSSN",
+                  "type": "ssn",
+                  "sample": "000-00-0000"
+                },
+                {
+                  "name": "spouseBorn",
+                  "ask": "When was your spouse born?",
+                  "type": "date",
+                  "sample": "02/09/1989"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "digitalAssets",
+      "ask": "Did you get, sell or trade digital assets in 2026?",
+      "type": "yesno"
+    },
+    {
+      "name": "dependents",
+      "ask": "Anyone else you support?",
+      "type": "list",
+      "each": "Dependent",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "ChildName"
+        },
+        {
+          "name": "born",
+          "type": "fact",
+          "fact": "ChildBirthDate"
+        },
+        {
+          "name": "number",
+          "type": "ssn",
+          "sample": "000-00-0000"
+        },
+        {
+          "name": "under17",
+          "ask": "One for each child under 17 at the end of 2026",
+          "compute": "born > '2009-12-31' ? 1 : 0",
+          "type": "number",
+          "sample": "2"
+        }
+      ]
+    },
+    {
+      "name": "jobs",
+      "ask": "Another job in 2026?",
+      "type": "list",
+      "each": "Job",
+      "min": 1,
+      "max": 100,
+      "fields": [
+        {
+          "name": "employer",
+          "ask": "Who did you work for?",
+          "type": "text",
+          "sample": "Sample Resort"
+        },
+        {
+          "name": "ein",
+          "type": "ein",
+          "sample": "00-0000000"
+        },
+        {
+          "name": "wages",
+          "ask": "Wages, box 1",
+          "type": "dollars",
+          "sample": "74820"
+        },
+        {
+          "name": "withheld",
+          "ask": "Federal tax withheld, box 2",
+          "type": "dollars",
+          "sample": "6200"
+        }
+      ]
+    },
+    {
+      "name": "interest",
+      "ask": "Taxable interest",
+      "type": "dollars",
+      "sample": "140"
+    },
+    {
+      "name": "sums",
+      "ask": "The sums",
+      "type": "section",
+      "fields": [
+        {
+          "name": "wages",
+          "ask": "Wages",
+          "compute": "round(sum(jobs.wages))",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "income",
+          "ask": "Total income, which here is the adjusted gross income",
+          "compute": "wages + round(interest)",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "deduction",
+          "ask": "Standard deduction",
+          "compute": "filing.status === 'Married filing jointly' ? 32200 + (you.born < '1962-01-02' ? 1650 : 0) + (filing.spouseBorn < '1962-01-02' ? 1650 : 0) : (filing.status === 'Single' ? 16100 : 24150) + (you.born < '1962-01-02' ? 2050 : 0)",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "taxable",
+          "ask": "Taxable income",
+          "compute": "max(0, income - deduction)",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "row",
+          "ask": "What the Tax Table works from: the middle of its row",
+          "compute": "taxable >= 100000 ? taxable : taxable >= 3000 ? floor(taxable / 50) * 50 + 25 : taxable >= 25 ? floor(taxable / 25) * 25 + 12.5 : taxable >= 15 ? 20 : taxable >= 5 ? 10 : 0",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "tax",
+          "ask": "Tax",
+          "compute": "round(filing.status === 'Married filing jointly' ? marginal(joint, row) : filing.status === 'Single' ? marginal(single, row) : marginal(head, row))",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "children",
+          "ask": "Children under 17",
+          "compute": "sum(dependents.under17)",
+          "type": "number",
+          "sample": "2"
+        },
+        {
+          "name": "credit",
+          "ask": "Child tax credit and credit for other dependents, before limits",
+          "compute": "max(0, children * 2200 + (count(dependents) - children) * 500 - 50 * ceil(max(0, income - (filing.status === 'Married filing jointly' ? 400000 : 200000)) / 1000))",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "used",
+          "ask": "Credit used against the tax",
+          "compute": "min(tax, credit)",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "total",
+          "ask": "Tax after credits",
+          "compute": "tax - used",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "withheld",
+          "ask": "Tax withheld",
+          "compute": "round(sum(jobs.withheld))",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "additional",
+          "ask": "Additional child tax credit",
+          "compute": "min(min(credit - used, children * 1700), round(0.15 * max(0, wages - 2500)))",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "refund",
+          "ask": "Refund",
+          "compute": "max(0, withheld + additional - total)",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "owed",
+          "ask": "Amount you owe",
+          "compute": "max(0, total - withheld - additional)",
+          "type": "dollars",
+          "sample": "420"
+        }
+      ]
+    },
+    {
+      "name": "refundTo",
+      "ask": "Where should the IRS send a refund?",
+      "optional": true,
+      "when": "sums.refund > 0",
+      "type": "bank",
+      "sample": "000000000 000123456"
+    },
+    {
+      "name": "designee",
+      "ask": "Someone to call about this return?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "name",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,354 @@
+{
+  "title": "How much of what people fill in this format holds",
+  "counted": "2027-01-01",
+  "people": {
+    "total": 1040391276,
+    "written": 0.6370798249561639,
+    "part": 0.2396325120665468,
+    "likely": 0.11636039900819006,
+    "no": 0.006927263969099256
+  },
+  "businesses": {
+    "total": 69373202,
+    "written": 0.09468192054909041,
+    "part": 0,
+    "likely": 0.668414065707966,
+    "no": 0.23690401374294356
+  },
+  "forms": [
+    {
+      "form": "Vehicle registration renewal",
+      "who": "States",
+      "yearly": 298000000,
+      "note": "Registered vehicles in 2024, as if each were renewed once a year. Some states renew for longer.",
+      "source": "https://www.fhwa.dot.gov/policyinformation/pubs/our_nations_highways_2026/beginnings_to_today.cfm",
+      "status": "written",
+      "example": "ny-mv-82"
+    },
+    {
+      "form": "Individual tax return (1040)",
+      "who": "IRS",
+      "yearly": 161465322,
+      "source": "https://www.irs.gov/pub/irs-pdf/p55b.pdf",
+      "status": "part",
+      "example": "irs-1040"
+    },
+    {
+      "form": "Voter registration",
+      "who": "States",
+      "yearly": 105572138,
+      "note": "Half of the 211,144,275 transactions in two years. More than half came through a motor vehicle office or were automatic.",
+      "source": "https://www.eac.gov/sites/default/files/2026-07/2024_EAVS_Data_Brief_US.pdf",
+      "status": "written",
+      "example": "eac-voter"
+    },
+    {
+      "form": "Weekly unemployment claim",
+      "who": "States",
+      "yearly": 78004056,
+      "note": "One week of 2026 (1,500,078) times 52.",
+      "source": "https://www.dol.gov/index.php/newsroom/releases/eta/eta20261029",
+      "status": "written",
+      "example": "utah-weekly-claim"
+    },
+    {
+      "form": "Medicaid and CHIP renewal",
+      "who": "States",
+      "yearly": 63482304,
+      "note": "Renewals due in August 2026 (5,290,192) times 12. Many finish without a form.",
+      "source": "https://www.medicaid.gov/resources-for-states/downloads/eligib-oper-and-enrol-snap-aug2026.pdf",
+      "status": "likely"
+    },
+    {
+      "form": "Employment eligibility (I-9)",
+      "who": "USCIS",
+      "yearly": 62063950,
+      "source": "https://www.federalregister.gov/documents/2026/05/18/2026-09846/agency-information-collection-activities-extension-without-change-of-a-currently-approved-collection",
+      "status": "written",
+      "example": "uscis-i-9"
+    },
+    {
+      "form": "Withholding certificate (W-4)",
+      "who": "IRS",
+      "yearly": 62063950,
+      "note": "No count was found. This is the I-9’s, because both are filled in when someone is hired.",
+      "source": "https://www.federalregister.gov/documents/2026/05/18/2026-09846/agency-information-collection-activities-extension-without-change-of-a-currently-approved-collection",
+      "status": "written",
+      "example": "irs-w-4"
+    },
+    {
+      "form": "Student aid (FAFSA)",
+      "who": "Education",
+      "yearly": 32946253,
+      "note": "Responses, which count each person who fills in a part.",
+      "source": "https://www.federalregister.gov/documents/2026/05/26/2026-10428/agency-information-collection-activities-submission-to-the-office-of-management-and-budget-for",
+      "status": "part",
+      "example": "ed-fafsa"
+    },
+    {
+      "form": "Medicaid and CHIP application",
+      "who": "States",
+      "yearly": 27600000,
+      "note": "About 2.3 million in August 2026, times 12.",
+      "source": "https://www.medicaid.gov/resources-for-states/downloads/eligib-oper-and-enrol-snap-aug2026.pdf",
+      "status": "part",
+      "example": "cms-short-form"
+    },
+    {
+      "form": "Passport",
+      "who": "State Department",
+      "yearly": 27300000,
+      "note": "Passports issued in fiscal 2025. The renewal is written. A first passport is applied for in person.",
+      "source": "https://usafacts.org/answers/how-many-us-passports-are-issued-each-year/",
+      "status": "part",
+      "example": "state-ds-82"
+    },
+    {
+      "form": "SNAP application",
+      "who": "States",
+      "yearly": 21036951,
+      "source": "https://public-inspection.federalregister.gov/2026-23986.pdf",
+      "status": "written",
+      "example": "utah-snap"
+    },
+    {
+      "form": "More time to file (4868)",
+      "who": "IRS",
+      "yearly": 19870995,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "written",
+      "example": "irs-4868"
+    },
+    {
+      "form": "SNAP recertification",
+      "who": "States",
+      "yearly": 14084585,
+      "source": "https://public-inspection.federalregister.gov/2026-23986.pdf",
+      "status": "likely"
+    },
+    {
+      "form": "SNAP periodic report",
+      "who": "States",
+      "yearly": 13681783,
+      "source": "https://public-inspection.federalregister.gov/2026-23986.pdf",
+      "status": "likely"
+    },
+    {
+      "form": "Estimated tax (1040-ES)",
+      "who": "IRS",
+      "yearly": 13315355,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "likely"
+    },
+    {
+      "form": "New unemployment claim",
+      "who": "States",
+      "yearly": 9300252,
+      "note": "One week of 2026 (178,851) times 52.",
+      "source": "https://www.dol.gov/index.php/newsroom/releases/eta/eta20261029",
+      "status": "written",
+      "example": "nc-ncui-500"
+    },
+    {
+      "form": "SNAP change report",
+      "who": "States",
+      "yearly": 8481696,
+      "source": "https://public-inspection.federalregister.gov/2026-23986.pdf",
+      "status": "likely"
+    },
+    {
+      "form": "Social Security card (SS-5)",
+      "who": "SSA",
+      "yearly": 6900000,
+      "note": "Replacement cards asked for in 2021, the last year found.",
+      "source": "https://www.uschamber.com/assets/documents/Government-Digitization-Transforming-Government-to-Better-Serve-Americans.pdf",
+      "status": "written",
+      "example": "ssa-ss-5"
+    },
+    {
+      "form": "Amended tax return (1040-X)",
+      "who": "IRS",
+      "yearly": 5966136,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "no"
+    },
+    {
+      "form": "SNAP monthly report",
+      "who": "States",
+      "yearly": 3455507,
+      "source": "https://public-inspection.federalregister.gov/2026-23986.pdf",
+      "status": "likely"
+    },
+    {
+      "form": "Function report (SSA-3373)",
+      "who": "SSA",
+      "yearly": 1812929,
+      "source": "https://www.federalregister.gov/documents/2026/09/24/2026-19573/agency-information-collection-activities-comment-request",
+      "status": "likely"
+    },
+    {
+      "form": "Representative payee (SSA-11)",
+      "who": "SSA",
+      "yearly": 1677379,
+      "source": "https://www.govinfo.gov/content/pkg/FR-2026-02-26/pdf/2026-03843.pdf",
+      "status": "likely"
+    },
+    {
+      "form": "Nonresident tax return (1040-NR)",
+      "who": "IRS",
+      "yearly": 929597,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "no"
+    },
+    {
+      "form": "Function report by someone else (SSA-3380)",
+      "who": "SSA",
+      "yearly": 635620,
+      "source": "https://www.federalregister.gov/documents/2026/09/24/2026-19573/agency-information-collection-activities-comment-request",
+      "status": "likely"
+    },
+    {
+      "form": "Student’s statement (SSA-1372)",
+      "who": "SSA",
+      "yearly": 433186,
+      "source": "https://www.govinfo.gov/content/pkg/FR-2026-02-26/pdf/2026-03843.pdf",
+      "status": "likely"
+    },
+    {
+      "form": "Gift tax return (709)",
+      "who": "IRS",
+      "yearly": 311332,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "no"
+    },
+    {
+      "form": "Employer’s quarterly return (941)",
+      "who": "IRS",
+      "yearly": 27247443,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "likely",
+      "business": true
+    },
+    {
+      "form": "More time for a business return (7004)",
+      "who": "IRS",
+      "yearly": 10377843,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "likely",
+      "business": true
+    },
+    {
+      "form": "Unemployment tax return (940)",
+      "who": "IRS",
+      "yearly": 6547992,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "likely",
+      "business": true
+    },
+    {
+      "form": "S corporation return (1120-S)",
+      "who": "IRS",
+      "yearly": 6154614,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "no",
+      "business": true
+    },
+    {
+      "form": "Employer identification number (SS-4)",
+      "who": "IRS",
+      "yearly": 5964552,
+      "note": "Business applications in December 2025 (497,046, seasonally adjusted) times 12. They are only some of the EIN applications.",
+      "source": "https://www.census.gov/econ/bfs/pdf/historic/bfs_2025m12.pdf",
+      "status": "written",
+      "example": "irs-ss-4",
+      "business": true
+    },
+    {
+      "form": "Partnership return (1065)",
+      "who": "IRS",
+      "yearly": 5215815,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "no",
+      "business": true
+    },
+    {
+      "form": "Estate and trust return (1041)",
+      "who": "IRS",
+      "yearly": 3187009,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "no",
+      "business": true
+    },
+    {
+      "form": "Corporation return (1120)",
+      "who": "IRS",
+      "yearly": 1877352,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "no",
+      "business": true
+    },
+    {
+      "form": "More time for a nonprofit (8868)",
+      "who": "IRS",
+      "yearly": 1303047,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "likely",
+      "business": true
+    },
+    {
+      "form": "Heavy vehicle tax (2290)",
+      "who": "IRS",
+      "yearly": 893699,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "likely",
+      "business": true
+    },
+    {
+      "form": "S corporation election (2553)",
+      "who": "IRS",
+      "yearly": 603836,
+      "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
+      "status": "written",
+      "example": "irs-2553",
+      "business": true
+    },
+    {
+      "form": "83(b) election (15620)",
+      "who": "IRS",
+      "yearly": null,
+      "note": "No count was found.",
+      "source": "https://irs.gov/pub/irs-pdf/f15620.pdf",
+      "status": "written",
+      "example": "irs-15620",
+      "business": true
+    },
+    {
+      "form": "Taxpayer number for a payer (W-9)",
+      "who": "IRS",
+      "yearly": null,
+      "note": "It goes to the payer and not the IRS, so nobody counts it.",
+      "source": "https://www.irs.gov/forms-instructions-and-publications?find=w-&page=2",
+      "status": "written",
+      "example": "irs-w-9",
+      "business": true
+    },
+    {
+      "form": "Driver’s license renewal",
+      "who": "States",
+      "yearly": null,
+      "note": "There are 240 million licensed drivers, and how often each renews differs by state.",
+      "source": "https://www.fhwa.dot.gov/policyinformation/pubs/our_nations_highways_2026/beginnings_to_today.cfm",
+      "status": "written",
+      "example": "co-dr-2746"
+    },
+    {
+      "form": "Customs declaration (6059B)",
+      "who": "CBP",
+      "yearly": null,
+      "note": "337.5 million in 2017. Apps and kiosks have replaced much of it, and no newer count was found.",
+      "source": "https://www.uschamber.com/assets/documents/Government-Digitization-Transforming-Government-to-Better-Serve-Americans.pdf",
+      "status": "written",
+      "example": "cbp-6059b"
+    }
+  ]
+}

@@ -6,7 +6,7 @@ import { useShort } from '../frame';
 import { publish, putAway, useOffice } from '../hosted/office';
 import { AGENCIES, type AgencyId } from '../hosted/typed';
 import { readForm, toSchema } from '../hosted/schema';
-import { bare, every, outline, sections, shown, TypeProblem, type Field, type Form } from '../hosted/types';
+import { bare, every, feeOf, LANGUAGES, outline, sections, shown, TypeProblem, type Field, type Form } from '../hosted/types';
 import { type } from '../theme';
 import { Chip } from './controls';
 import { Action, Body, edge, gray, green, ink, Page, Title } from './portal/daylight';
@@ -71,7 +71,8 @@ export function Office({ agency, published, first = 0, full = false, header }: {
           ))}
           <Txt accessibilityRole="header" aria-level={2} style={type(17, 22, 600, ink)}>The record your system gets</Txt>
           <View style={{ ...sheet, padding: 14 }}><Txt style={mono}>{JSON.stringify(got.record, null, 2)}</Txt></View>
-          <Body small>{`Signed with the words “${got.signed.words}”${got.signed.also.map((s) => `. ${s.name} (${s.who.toLowerCase()}) signed too`).join('')}`}</Body>
+          <Body small>{`Signed${got.signed.language ? ` in ${LANGUAGES[got.signed.language]}` : ''} with the words “${got.signed.words}”${got.signed.also.map((s) => `. ${s.name} (${s.who.toLowerCase()}) signed too`).join('')}`}</Body>
+          {got.form.fee && feeOf(got.form, got.answers) !== null ? <Body small>{`Fee to collect: $${feeOf(got.form, got.answers)}`}</Body> : null}
           <Action outline label="Back to the type" onPress={putAway} />
         </> : <>
           <View style={{ gap: 4 }}>
