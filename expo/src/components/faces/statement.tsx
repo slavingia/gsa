@@ -34,7 +34,7 @@ export function useRecord({ design, child, delegate, pocket: propsPocket }: Prin
       };
     case 'medicaid': {
       const names = (renewal?.covered ?? []).map((name) => name.split(' ')[0]);
-      return { subject: person.name, detail: `For ${listNames(names)} · case ${person.review?.caseNumber}`, tag: renewal?.status === 'renewed' ? 'Thru 12/2027' : 'In review' };
+      return { subject: person.name, detail: `For ${listNames(names)} · case ${person.review?.caseNumber}`, tag: renewal?.status === 'renewed' ? `Thru ${person.review?.thru}` : 'In review' };
     }
     case 'itin':
       return { subject: person.name, detail: 'ITIN · Internal Revenue Service', tag: 'Valid' };
