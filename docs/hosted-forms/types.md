@@ -16,18 +16,6 @@ To see it: open [a VA form from its types](../../prototype/?start=types), edit t
 - [an 83(b) election](../../prototype/?start=types-83b), IRS Form 15620, with the math and the 30-day deadline
 - [Utah's SNAP application](../../prototype/?start=types-snap), in English or Spanish
 - [VA's caregiver application](../../prototype/?start=types-caregiver), which two people fill in
-- [an EIN application](../../prototype/?start=types-ein), IRS Form SS-4
-- [an 83(b) election](../../prototype/?start=types-83b), IRS Form 15620, with the math and the 30-day deadline
-- [Utah's SNAP application](../../prototype/?start=types-snap), in English or Spanish
-- [VA's caregiver application](../../prototype/?start=types-caregiver), which two people fill in
-- [an EIN application](../../prototype/?start=types-ein), IRS Form SS-4
-- [an 83(b) election](../../prototype/?start=types-83b), IRS Form 15620, with the math and the 30-day deadline
-- [Utah's SNAP application](../../prototype/?start=types-snap), in English or Spanish
-- [VA's caregiver application](../../prototype/?start=types-caregiver), which two people fill in
-- [an EIN application](../../prototype/?start=types-ein), IRS Form SS-4
-- [an 83(b) election](../../prototype/?start=types-83b), IRS Form 15620, with the math and the 30-day deadline
-- [Utah's SNAP application](../../prototype/?start=types-snap), in English or Spanish
-- [VA's caregiver application](../../prototype/?start=types-caregiver), which two people fill in
 
 ```ts
 type IntentToFile = {
@@ -54,21 +42,6 @@ type IntentToFile = {
 | `{ … }` | A section |
 | `{ … }[]`, `string[]` | A list a person adds to and removes from. Children the wallet knows are already in it |
 | `string`, `LongText`, `PersonName`, `Address`, `Email`, `Phone`, `Date`, `Month`, `Year`, `Dollars`, `number` | Typed, and kept only once it is what the type asks for |
-| `Time`, `EIN` | Typed, the same way |
-| `State` | One choice. Typing narrows the list |
-| `true` | The person has to agree |
-| `PersonSSN`, `BankAccount` | Sealed and masked. Here only a made-up sample can go in, with no box to type in |
-| `Photo` | A picture |
-| `Time`, `EIN` | Typed, the same way |
-| `State` | One choice. Typing narrows the list |
-| `true` | The person has to agree |
-| `PersonSSN`, `BankAccount` | Sealed and masked. Here only a made-up sample can go in, with no box to type in |
-| `Photo` | A picture |
-| `Time`, `EIN` | Typed, the same way |
-| `State` | One choice. Typing narrows the list |
-| `true` | The person has to agree |
-| `PersonSSN`, `BankAccount` | Sealed and masked. Here only a made-up sample can go in, with no box to type in |
-| `Photo` | A picture |
 | `Time`, `EIN` | Typed, the same way |
 | `State` | One choice. Typing narrows the list |
 | `true` | The person has to agree |

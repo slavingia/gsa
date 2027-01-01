@@ -1,4 +1,5 @@
 // The files the schema is published as. scripts/make_schema.ts writes them, and schema.test.ts holds them to this.
+import * as BUSINESS from './business';
 import * as COMMON from './common';
 import { COVERAGE, shares } from './coverage';
 import { IRS_IDENTITY_THEFT, IRS_PAYMENT_PLAN, UTAH_WEEKLY, VA_HEALTH, VA_INTENT } from './published';
@@ -10,6 +11,7 @@ export const EXAMPLES: Record<string, string> = {
   'irs-ss-4': COMMON.IRS_EIN, 'irs-15620': COMMON.IRS_83B, 'irs-2553': COMMON.IRS_S_CORP, 'irs-w-9': COMMON.IRS_W9, 'irs-4868': COMMON.IRS_EXTENSION, 'irs-1040': COMMON.IRS_1040, 'irs-w-4': COMMON.IRS_W4,
   'uscis-i-9': COMMON.USCIS_I9, 'ssa-ss-5': COMMON.SSA_CARD, 'state-ds-82': COMMON.STATE_PASSPORT, 'eac-voter': COMMON.EAC_VOTER, 'ed-fafsa': COMMON.ED_FAFSA, 'utah-snap': COMMON.UTAH_SNAP, 'cms-short-form': COMMON.CMS_HEALTH,
   'va-10-10cg': COMMON.VA_CAREGIVER, 'cbp-6059b': COMMON.CBP_DECLARATION, 'ny-mv-82': COMMON.NY_REGISTRATION, 'co-dr-2746': COMMON.CO_LICENSE, 'nc-ncui-500': COMMON.NC_CLAIM,
+  'irs-941': BUSINESS.IRS_QUARTERLY, 'irs-940': BUSINESS.IRS_UNEMPLOYMENT, 'irs-7004': BUSINESS.IRS_BUSINESS_EXTENSION, 'irs-8868': BUSINESS.IRS_NONPROFIT_EXTENSION, 'irs-2290': BUSINESS.IRS_HEAVY_VEHICLE,
 };
 
 const words = { type: 'string', minLength: 1, maxLength: 4000, pattern: '\\S' };

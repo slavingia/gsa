@@ -5,6 +5,7 @@ import Ajv from 'ajv';
 
 import { ANSWERS_KEY } from '../../irs/desk-keys';
 import { unb64u } from '../notify/envelope';
+import * as BUSINESS from './business';
 import * as COMMON from './common';
 import { COVERAGE, shares } from './coverage';
 import { fromSchema, recordSchema, toSchema } from './schema';
@@ -29,7 +30,7 @@ const whole = (form: Form, given: Answers = {}) => signers(form, fill(form, give
 
 test('every common form is read, filled in, sent and read back, and is the same form as JSON', () => {
   const ajv = new Ajv({ unknownFormats: 'ignore' });
-  for (const [name, source] of Object.entries(COMMON)) {
+  for (const [name, source] of Object.entries({ ...COMMON, ...BUSINESS })) {
     const form = readType(source);
     assert.deepEqual(fromSchema(JSON.stringify(toSchema(form))), form, name);
     const answers = whole(form);

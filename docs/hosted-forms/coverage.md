@@ -13,7 +13,7 @@ Of about 1.04 billion filings a year, in forms a person fills in and for which a
 That is not 99.99% of forms. The list has 41 forms, and the federal government alone has
 [9,881](https://www.uschamber.com/assets/documents/Government-Digitization-Transforming-Government-to-Better-Serve-Americans.pdf).
 Most of the federal total of 107 billion responses a year is data that companies report in bulk, which nobody fills in by
-hand, so it is left out. Forms for a business are counted apart: 9.5% of that volume is written and 24% doesn't fit.
+hand, so it is left out. Forms for a business are counted apart: 76% of that volume is written and 24% doesn't fit.
 
 Two numbers carry a lot of weight. Vehicle registration counts every registered vehicle as one renewal a year. Voter
 registration counts every transaction, and more than half of those came through a motor vehicle office or were automatic.
@@ -48,16 +48,16 @@ The list is [`coverage.ts`](../../expo/src/hosted/coverage.ts), which also write
 | Function report by someone else (SSA-3380) | [635,620](https://www.federalregister.gov/documents/2026/09/24/2026-19573/agency-information-collection-activities-comment-request) | Should fit |
 | Student’s statement (SSA-1372) | [433,186](https://www.govinfo.gov/content/pkg/FR-2026-02-26/pdf/2026-03843.pdf) | Should fit |
 | Gift tax return (709) | [311,332](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | Doesn’t fit |
-| Employer’s quarterly return (941) (business) | [27,247,443](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | Should fit |
-| More time for a business return (7004) (business) | [10,377,843](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | Should fit |
-| Unemployment tax return (940) (business) | [6,547,992](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | Should fit |
+| Employer’s quarterly return (941) (business) | [27,247,443](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | [Written](../../schema/examples/irs-941.ts) |
+| More time for a business return (7004) (business) | [10,377,843](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | [Written](../../schema/examples/irs-7004.ts) |
+| Unemployment tax return (940) (business) | [6,547,992](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | [Written](../../schema/examples/irs-940.ts) |
 | S corporation return (1120-S) (business) | [6,154,614](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | Doesn’t fit |
 | Employer identification number (SS-4) (business) | [5,964,552](https://www.census.gov/econ/bfs/pdf/historic/bfs_2025m12.pdf). Business applications in December 2025 (497,046, seasonally adjusted) times 12. They are only some of the EIN applications. | [Written](../../schema/examples/irs-ss-4.ts) |
 | Partnership return (1065) (business) | [5,215,815](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | Doesn’t fit |
 | Estate and trust return (1041) (business) | [3,187,009](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | Doesn’t fit |
 | Corporation return (1120) (business) | [1,877,352](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | Doesn’t fit |
-| More time for a nonprofit (8868) (business) | [1,303,047](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | Should fit |
-| Heavy vehicle tax (2290) (business) | [893,699](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | Should fit |
+| More time for a nonprofit (8868) (business) | [1,303,047](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | [Written](../../schema/examples/irs-8868.ts) |
+| Heavy vehicle tax (2290) (business) | [893,699](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | [Written](../../schema/examples/irs-2290.ts) |
 | S corporation election (2553) (business) | [603,836](https://www.irs.gov/pub/irs-prior/p6292--092026.pdf) | [Written](../../schema/examples/irs-2553.ts) |
 | 83(b) election (15620) (business) | [not counted](https://irs.gov/pub/irs-pdf/f15620.pdf). No count was found. | [Written](../../schema/examples/irs-15620.ts) |
 | Taxpayer number for a payer (W-9) (business) | [not counted](https://www.irs.gov/forms-instructions-and-publications?find=w-&page=2). It goes to the payer and not the IRS, so nobody counts it. | [Written](../../schema/examples/irs-w-9.ts) |
@@ -78,6 +78,11 @@ people sign. Check each one against the real form before using it for anything.
 | IRS 4868, 2026 | [the draft](https://www.irs.gov/pub/irs-dft/f4868--dft.pdf) |
 | IRS 1040, 2026 | [an IRS test return](https://www.irs.gov/pub/irs-efile/ty26-1040-ats-scenario-12.pdf), and [the 2026 brackets, deductions and child tax credit](https://taxfoundation.org/data/all/federal/2026-tax-brackets/) |
 | IRS W-4, 2027 | [the form](https://www.irs.gov/pub/irs-prior/fw4--2027.pdf) |
+| IRS 941, March 2026 | [the form](https://www.irs.gov/pub/irs-pdf/f941.pdf) and [its instructions](https://www.irs.gov/pub/irs-pdf/i941.pdf). The math is checked against [an IRS test return](https://www.irs.gov/pub/irs-efile/941-test-scenario-3-ty2026.pdf) |
+| IRS 940, 2026 | [the form](https://www.irs.gov/pub/irs-pdf/f940.pdf), [Schedule A](https://www.irs.gov/pub/irs-pdf/f940sa.pdf) and [the instructions](https://www.irs.gov/instructions/i940). Checked against [an IRS test return](https://www.irs.gov/pub/irs-efile/940-test-scenario-2-ty2026.pdf) |
+| IRS 7004, December 2025 | [the form](https://www.irs.gov/pub/irs-pdf/f7004.pdf) and [its instructions](https://www.irs.gov/pub/irs-prior/i7004--2025.pdf) |
+| IRS 8868, December 2026 | [the form](https://www.irs.gov/pub/irs-pdf/f8868.pdf) and [the January 2026 instructions](https://www.irs.gov/pub/irs-prior/i8868--2026.pdf) |
+| IRS 2290, July 2026 | [the form](https://www.irs.gov/pub/irs-pdf/f2290.pdf) and [its instructions](https://www.irs.gov/instructions/i2290), whose tables the tax is checked against |
 | USCIS I-9 | [a university's copy](https://www.odu.edu/sites/default/files/2025/documents/i9-form.pdf) |
 | SSA SS-5 | [English](https://www.ssa.gov/forms/ss-5fs.pdf) and [Spanish](https://ssa.gov/forms/ss-5sp.pdf). Our Spanish covers part of it |
 | State DS-82 | [the form](https://eforms.state.gov/Forms/ds82.pdf), and [the October 2026 fees](https://travel.state.gov/content/dam/tsg_aem/passports/documents/forms-fees/Passport_Fees_OCT_2026.pdf) |
@@ -91,4 +96,4 @@ people sign. Check each one against the real form before using it for anything.
 | Colorado DR 2746, June 2025 | [the form](https://dmv.colorado.gov/sites/dmv/files/documents/DR2746.pdf) |
 | North Carolina NCUI 500, 2013 | [the form](https://des.nc.gov/documents/lep/english/new-initial-intrastate-claim-benefits-english/open) |
 
-America doesn't file tax returns, so the 1040 is a test of the format and no screen offers it.
+America doesn't file tax returns, so the 1040, 941, 940 and 2290 are tests of the format and no screen offers them.

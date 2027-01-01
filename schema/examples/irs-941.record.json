@@ -1,0 +1,357 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Report a quarter’s payroll taxes",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "business": {
+      "title": "About the business",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "What’s its legal name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "tradeName": {
+          "title": "Does it trade under another name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ein": {
+          "title": "EIN?",
+          "type": "string",
+          "pattern": "^\\d\\d-\\d{7}$"
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "name",
+        "ein",
+        "address"
+      ]
+    },
+    "quarter": {
+      "title": "Which quarter?",
+      "enum": [
+        "January to March",
+        "April to June",
+        "July to September",
+        "October to December"
+      ]
+    },
+    "year": {
+      "title": "Of which year?",
+      "type": "integer",
+      "minimum": 2026,
+      "maximum": 2199
+    },
+    "paid": {
+      "title": "What you paid",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "people": {
+          "title": "How many people did you pay?",
+          "type": "number",
+          "minimum": 0
+        },
+        "wages": {
+          "title": "Wages, tips and other pay",
+          "type": "number",
+          "minimum": 0
+        },
+        "withheld": {
+          "title": "Federal income tax you withheld",
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "people",
+        "wages",
+        "withheld"
+      ]
+    },
+    "subject": {
+      "title": "Is any of that pay subject to Social Security or Medicare tax?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "socialSecurityWages": {
+              "title": "Social Security wages",
+              "type": "number",
+              "minimum": 0
+            },
+            "socialSecurityTips": {
+              "title": "Social Security tips",
+              "type": "number",
+              "minimum": 0
+            },
+            "medicareWages": {
+              "title": "Medicare wages and tips",
+              "type": "number",
+              "minimum": 0
+            },
+            "additionalWages": {
+              "title": "Pay over $200,000 to one person",
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "socialSecurityWages",
+            "socialSecurityTips",
+            "medicareWages",
+            "additionalWages"
+          ]
+        }
+      ]
+    },
+    "adjustments": {
+      "title": "Any adjustments?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "unreportedTips": {
+              "title": "Tax on tips nobody reported, from an IRS notice",
+              "type": "number",
+              "minimum": 0
+            },
+            "fractions": {
+              "title": "Fractions of cents",
+              "type": "number",
+              "minimum": -1000
+            },
+            "sickPay": {
+              "title": "Sick pay",
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 0
+            },
+            "tipsAndInsurance": {
+              "title": "Tips and group-term life insurance",
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 0
+            }
+          },
+          "required": [
+            "unreportedTips",
+            "fractions",
+            "sickPay",
+            "tipsAndInsurance"
+          ]
+        }
+      ]
+    },
+    "deposited": {
+      "title": "What did you deposit for this quarter?",
+      "type": "number",
+      "minimum": 0
+    },
+    "sums": {
+      "title": "The sums",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "socialSecurityAndMedicare": {
+          "title": "Social Security and Medicare taxes",
+          "type": "number"
+        },
+        "before": {
+          "title": "Total taxes before adjustments",
+          "type": "number"
+        },
+        "total": {
+          "title": "Total taxes",
+          "type": "number"
+        },
+        "balance": {
+          "title": "Balance due",
+          "type": "number"
+        },
+        "overpayment": {
+          "title": "Overpayment",
+          "type": "number"
+        }
+      },
+      "required": []
+    },
+    "overpaid": {
+      "title": "What should happen to the overpayment?",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "how": {
+              "title": "What should happen to the overpayment?",
+              "enum": [
+                "Apply it to the next return"
+              ]
+            }
+          },
+          "required": [
+            "how"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "how": {
+              "title": "What should happen to the overpayment?",
+              "enum": [
+                "Send a refund"
+              ]
+            },
+            "to": {
+              "title": "Where?",
+              "type": "string",
+              "pattern": "^\\d{9} \\d{4,17}$",
+              "description": "The routing number, a space, and the account number."
+            }
+          },
+          "required": [
+            "how",
+            "to"
+          ]
+        }
+      ]
+    },
+    "deposits": {
+      "title": "Your deposits",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "how": {
+          "title": "How much tax was there?",
+          "enum": [
+            "Less than $2,500 this quarter or last quarter",
+            "More, and I deposit every month"
+          ]
+        }
+      },
+      "required": [
+        "how"
+      ]
+    },
+    "months": {
+      "title": "The tax you owed for each month",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first": {
+          "title": "First month",
+          "type": "number",
+          "minimum": 0
+        },
+        "second": {
+          "title": "Second month",
+          "type": "number",
+          "minimum": 0
+        },
+        "third": {
+          "title": "Third month",
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "first",
+        "second",
+        "third"
+      ]
+    },
+    "closed": {
+      "title": "Has the business closed or stopped paying wages?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "on": {
+              "title": "What was the last day you paid wages?",
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "on"
+          ]
+        }
+      ]
+    },
+    "seasonal": {
+      "title": "Are you a seasonal employer who doesn’t file every quarter?",
+      "type": "boolean"
+    },
+    "signer": {
+      "title": "Who signs?",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "title": {
+          "title": "What’s your title?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "phone": {
+          "title": "Phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "phone"
+      ]
+    }
+  },
+  "required": [
+    "business",
+    "quarter",
+    "year",
+    "paid",
+    "subject",
+    "adjustments",
+    "deposited",
+    "sums",
+    "deposits",
+    "closed",
+    "seasonal",
+    "signer"
+  ]
+}

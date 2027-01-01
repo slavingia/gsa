@@ -1,0 +1,224 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Get more time to file a business return",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "business": {
+      "title": "About the business",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "What’s its legal name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ein": {
+          "title": "EIN?",
+          "type": "string",
+          "pattern": "^\\d\\d-\\d{7}$"
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "name",
+        "ein",
+        "address"
+      ]
+    },
+    "return": {
+      "title": "Which return do you need more time for?",
+      "enum": [
+        "25: Form 1120-S",
+        "09: Form 1065",
+        "12: Form 1120",
+        "05: Form 1041, trust",
+        "04: Form 1041, estate other than a bankruptcy estate",
+        "03: Form 1041, bankruptcy estate",
+        "01: Form 706-GS(D)",
+        "02: Form 706-GS(T)",
+        "06: Form 1041-N",
+        "07: Form 1041-QFT",
+        "08: Form 1042",
+        "11: Form 1066",
+        "15: Form 1120-F",
+        "16: Form 1120-FSC",
+        "17: Form 1120-H",
+        "18: Form 1120-L",
+        "19: Form 1120-ND",
+        "20: Form 1120-ND, section 4951 taxes",
+        "21: Form 1120-PC",
+        "22: Form 1120-POL",
+        "23: Form 1120-REIT",
+        "24: Form 1120-RIC",
+        "26: Form 1120-SF",
+        "27: Form 3520-A",
+        "28: Form 8612",
+        "29: Form 8613",
+        "30: Form 8725",
+        "31: Form 8804",
+        "32: Form 8831",
+        "33: Form 8876",
+        "34: Form 1120-C",
+        "35: Form 8924",
+        "36: Form 8928",
+        "37: Form 708"
+      ]
+    },
+    "foreign": {
+      "title": "Is it a foreign corporation with no office in the United States?",
+      "type": "boolean"
+    },
+    "parent": {
+      "title": "Is it the parent of a group that files one return together?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "members": {
+              "title": "Another member of the group?",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "title": "What’s it called?",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "address": {
+                    "title": "Address?",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "ein": {
+                    "title": "EIN?",
+                    "type": "string",
+                    "pattern": "^\\d\\d-\\d{7}$"
+                  }
+                },
+                "required": [
+                  "name",
+                  "address",
+                  "ein"
+                ]
+              }
+            }
+          },
+          "required": [
+            "members"
+          ]
+        }
+      ]
+    },
+    "abroad": {
+      "title": "Does it already get more time under Regulations section 1.6081-5?",
+      "type": "boolean"
+    },
+    "calendarYear": {
+      "title": "Which tax year?",
+      "type": "integer",
+      "minimum": 2025,
+      "maximum": 2199
+    },
+    "otherwise": {
+      "title": "Is its tax year something other than the calendar year?",
+      "type": "boolean"
+    },
+    "otherYear": {
+      "title": "Its tax year",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "title": "When did it begin?",
+          "type": "string",
+          "format": "date"
+        },
+        "to": {
+          "title": "When does it end?",
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ]
+    },
+    "short": {
+      "title": "Is the tax year shorter than 12 months?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "why": {
+              "title": "Why?",
+              "enum": [
+                "It’s the first return",
+                "It’s the last return",
+                "The accounting period changed",
+                "It’s joining a group’s return",
+                "Something else"
+              ]
+            },
+            "explain": {
+              "title": "What happened?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "why"
+          ]
+        }
+      ]
+    },
+    "estimate": {
+      "title": "What do you think the total tax is?",
+      "type": "number",
+      "minimum": 0
+    },
+    "paid": {
+      "title": "Payments and refundable credits so far",
+      "type": "number",
+      "minimum": 0
+    },
+    "balance": {
+      "title": "Balance due",
+      "type": "number"
+    }
+  },
+  "required": [
+    "business",
+    "return",
+    "foreign",
+    "parent",
+    "abroad",
+    "otherwise",
+    "short",
+    "estimate",
+    "paid"
+  ]
+}

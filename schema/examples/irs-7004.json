@@ -1,0 +1,203 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Get more time to file a business return",
+  "form": "IRS Form 7004",
+  "omb": "1545-0233",
+  "notice": "The IRS says this form needs no signature.",
+  "due": "The day the return itself is due. This gives you more time to file, not to pay.",
+  "rules": [
+    {
+      "check": "!(has(otherYear.from) && has(otherYear.to)) || otherYear.from < otherYear.to",
+      "say": "The tax year has to end after it begins."
+    }
+  ],
+  "fields": [
+    {
+      "name": "business",
+      "ask": "About the business",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "ask": "What’s its legal name?",
+          "type": "text",
+          "sample": "Sample Bakery, Inc."
+        },
+        {
+          "name": "ein",
+          "type": "ein",
+          "sample": "00-0000000"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        }
+      ]
+    },
+    {
+      "name": "return",
+      "ask": "Which return do you need more time for?",
+      "help": "One request covers one return.",
+      "type": "choice",
+      "options": [
+        "25: Form 1120-S",
+        "09: Form 1065",
+        "12: Form 1120",
+        "05: Form 1041, trust",
+        "04: Form 1041, estate other than a bankruptcy estate",
+        "03: Form 1041, bankruptcy estate",
+        "01: Form 706-GS(D)",
+        "02: Form 706-GS(T)",
+        "06: Form 1041-N",
+        "07: Form 1041-QFT",
+        "08: Form 1042",
+        "11: Form 1066",
+        "15: Form 1120-F",
+        "16: Form 1120-FSC",
+        "17: Form 1120-H",
+        "18: Form 1120-L",
+        "19: Form 1120-ND",
+        "20: Form 1120-ND, section 4951 taxes",
+        "21: Form 1120-PC",
+        "22: Form 1120-POL",
+        "23: Form 1120-REIT",
+        "24: Form 1120-RIC",
+        "26: Form 1120-SF",
+        "27: Form 3520-A",
+        "28: Form 8612",
+        "29: Form 8613",
+        "30: Form 8725",
+        "31: Form 8804",
+        "32: Form 8831",
+        "33: Form 8876",
+        "34: Form 1120-C",
+        "35: Form 8924",
+        "36: Form 8928",
+        "37: Form 708"
+      ]
+    },
+    {
+      "name": "foreign",
+      "ask": "Is it a foreign corporation with no office in the United States?",
+      "type": "yesno"
+    },
+    {
+      "name": "parent",
+      "ask": "Is it the parent of a group that files one return together?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "members",
+          "ask": "Another member of the group?",
+          "type": "list",
+          "each": "Member",
+          "min": 1,
+          "max": 100,
+          "fields": [
+            {
+              "name": "name",
+              "ask": "What’s it called?",
+              "type": "text",
+              "sample": "Sample Flour, Inc."
+            },
+            {
+              "name": "address",
+              "type": "text",
+              "sample": "12 Sample St, Ogden, UT 84401"
+            },
+            {
+              "name": "ein",
+              "type": "ein",
+              "sample": "00-0000000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "abroad",
+      "ask": "Does it already get more time under Regulations section 1.6081-5?",
+      "help": "That’s for some businesses that are run from, or keep their books, outside the country.",
+      "type": "yesno"
+    },
+    {
+      "name": "calendarYear",
+      "ask": "Which tax year?",
+      "when": "!otherwise",
+      "type": "year",
+      "sample": "2026",
+      "min": 2025
+    },
+    {
+      "name": "otherwise",
+      "ask": "Is its tax year something other than the calendar year?",
+      "type": "yesno"
+    },
+    {
+      "name": "otherYear",
+      "ask": "Its tax year",
+      "when": "otherwise",
+      "type": "section",
+      "fields": [
+        {
+          "name": "from",
+          "ask": "When did it begin?",
+          "type": "date",
+          "sample": "07/01/2026"
+        },
+        {
+          "name": "to",
+          "ask": "When does it end?",
+          "type": "date",
+          "sample": "06/30/2027"
+        }
+      ]
+    },
+    {
+      "name": "short",
+      "ask": "Is the tax year shorter than 12 months?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "why",
+          "type": "choice",
+          "options": [
+            "It’s the first return",
+            "It’s the last return",
+            "The accounting period changed",
+            "It’s joining a group’s return",
+            "Something else"
+          ]
+        },
+        {
+          "name": "explain",
+          "ask": "What happened?",
+          "when": "why === 'Something else'",
+          "type": "long",
+          "sample": "A longer sample answer."
+        }
+      ]
+    },
+    {
+      "name": "estimate",
+      "ask": "What do you think the total tax is?",
+      "type": "dollars",
+      "sample": "4000"
+    },
+    {
+      "name": "paid",
+      "ask": "Payments and refundable credits so far",
+      "type": "dollars",
+      "sample": "3000"
+    },
+    {
+      "name": "balance",
+      "ask": "Balance due",
+      "help": "It’s due when the return is, even with more time to file.",
+      "compute": "max(0, estimate - paid)",
+      "type": "dollars",
+      "sample": "420"
+    }
+  ]
+}

@@ -25,7 +25,7 @@ What is in [`schema/`](../../schema):
 - `facts.v1.json` lists the facts a form can ask America for, and the kinds of typed answer.
 - `form.d.ts` declares the same names, so an editor checks a form as it is written.
 - `coverage.json` lists the most-filed forms, how often each is filed, and whether it is written here.
-- `examples/` has 24 forms. Each comes as types, as JSON, and as a JSON Schema for the record the agency gets.
+- `examples/` has 29 forms. Each comes as types, as JSON, and as a JSON Schema for the record the agency gets.
 
 `npm run schema` in `expo/` writes them all except the page, and a test fails if they are out of date.
 
@@ -42,18 +42,6 @@ On the form:
 | `@table single 0 0.10, 12400 0.12` | Rows for `lookup` and `marginal`: where each starts, and its value |
 | `@fee card === 'Both' ? 160 : 130: U.S. Department of State` | What the agency charges. It is shown, and America never takes it |
 | `@es Date of birth = Fecha de nacimiento` | The form's words in another language. Also `zh`, `vi`, `ko`, `tl`, `ru`, `fr`, `ht` and `pt` |
-| `@signer Shareholder: shareholders.name` | Everyone on a list signs |
-| `@table single 0 0.10, 12400 0.12` | Rows for `lookup` and `marginal`: where each starts, and its value |
-| `@fee card === 'Both' ? 160 : 130: U.S. Department of State` | What the agency charges. It is shown, and America never takes it |
-| `@es Date of birth = Fecha de nacimiento` | The form's words in another language. Also `zh`, `vi`, `ko`, `tl`, `ru`, `fr`, `ht` and `pt` |
-| `@signer Shareholder: shareholders.name` | Everyone on a list signs |
-| `@table single 0 0.10, 12400 0.12` | Rows for `lookup` and `marginal`: where each starts, and its value |
-| `@fee card === 'Both' ? 160 : 130: U.S. Department of State` | What the agency charges. It is shown, and America never takes it |
-| `@es Date of birth = Fecha de nacimiento` | The form's words in another language. Also `zh`, `vi`, `ko`, `tl`, `ru`, `fr`, `ht` and `pt` |
-| `@signer Shareholder: shareholders.name` | Everyone on a list signs |
-| `@table single 0 0.10, 12400 0.12` | Rows for `lookup` and `marginal`: where each starts, and its value |
-| `@fee card === 'Both' ? 160 : 130: U.S. Department of State` | What the agency charges. It is shown, and America never takes it |
-| `@es Date of birth = Fecha de nacimiento` | The form's words in another language. Also `zh`, `vi`, `ko`, `tl`, `ru`, `fr`, `ht` and `pt` |
 | `@finish sealed`, `ink`, `notary` or `in-person` | How it ends. Only `sealed` is sent from the phone |
 | `@rule` | Has to be true before it can go (see below) |
 
@@ -65,9 +53,6 @@ On a question:
 | `@when pay > 1000` | Asked only when this is true |
 | `@compute onReturn + otherBalances` | Worked out, shown and never asked |
 | `@rule payment <= total: The payment can't be more than you owe.` | Has to be true, and what to say when it isn't |
-| `@by Employer` | Someone else's part. One of the signers fills it in, on their own turn |
-| `@by Employer` | Someone else's part. One of the signers fills it in, on their own turn |
-| `@by Employer` | Someone else's part. One of the signers fills it in, on their own turn |
 | `@by Employer` | Someone else's part. One of the signers fills it in, on their own turn |
 | `@sample`, `@min`, `@max`, `@each`, `@record` | As in [the types](types.md) |
 
@@ -91,18 +76,6 @@ sum(list.x)   count(list)   any(list.x)   every(list.x)
 - **A question that doesn't apply or was left out** counts as nothing in a sum and makes a comparison false, except
   `!==`. Ask with `has(x)` first when that matters.
 - **Dollars round to the cent.** Dividing by zero gives no answer.
-- **`due(date, 30)`** is that many days later, or the next working day when that is a weekend or a legal holiday. It knows
-  federal holidays and the District of Columbia's, which is what a tax deadline uses. It doesn't know a state's own.
-- **`marginal(table, n)`** charges each row's rate on the part of `n` inside it, as tax brackets do. `lookup(table, n)`
-  gives the value of the row `n` falls in.
-- **`due(date, 30)`** is that many days later, or the next working day when that is a weekend or a legal holiday. It knows
-  federal holidays and the District of Columbia's, which is what a tax deadline uses. It doesn't know a state's own.
-- **`marginal(table, n)`** charges each row's rate on the part of `n` inside it, as tax brackets do. `lookup(table, n)`
-  gives the value of the row `n` falls in.
-- **`due(date, 30)`** is that many days later, or the next working day when that is a weekend or a legal holiday. It knows
-  federal holidays and the District of Columbia's, which is what a tax deadline uses. It doesn't know a state's own.
-- **`marginal(table, n)`** charges each row's rate on the part of `n` inside it, as tax brackets do. `lookup(table, n)`
-  gives the value of the row `n` falls in.
 - **`due(date, 30)`** is that many days later, or the next working day when that is a weekend or a legal holiday. It knows
   federal holidays and the District of Columbia's, which is what a tax deadline uses. It doesn't know a state's own.
 - **`marginal(table, n)`** charges each row's rate on the part of `n` inside it, as tax brackets do. `lookup(table, n)`
@@ -155,7 +128,7 @@ its. The rest are ours, and nobody has reviewed them.
 
 It doesn't take every form. These need more than this version has:
 
-- **A full tax return.** The sample Form 1040 takes wages, interest, children and the standard deduction, and its tax
+- **A full tax return.** That goes for a person, a partnership or a corporation. The sample Form 1040 takes wages, interest, children and the standard deduction, and its tax
   matches the Tax Table. It has no schedules, no earned income credit and no figures from last year.
 - **Rules that differ by state** inside one form, as voter registration has.
 - **Right-to-left languages**, such as Arabic.
@@ -176,12 +149,7 @@ It doesn't take every form. These need more than this version has:
   can't be read is refused; a changed sum, a broken rule or a missing signature is refused by the agency's side; each form
   survives the trip to JSON and back; the published schema takes each example and refuses damaged ones; each example is
   valid TypeScript.
-- [`common.test.ts`](../../expo/src/hosted/common.test.ts): the 19 forms written for coverage, the tax figures, the 83(b)
-  deadline, someone else's part, everyone on a list signing, fees, and the same record from Spanish and English.
-- [`common.test.ts`](../../expo/src/hosted/common.test.ts): the 19 forms written for coverage, the tax figures, the 83(b)
-  deadline, someone else's part, everyone on a list signing, fees, and the same record from Spanish and English.
-- [`common.test.ts`](../../expo/src/hosted/common.test.ts): the 19 forms written for coverage, the tax figures, the 83(b)
-  deadline, someone else's part, everyone on a list signing, fees, and the same record from Spanish and English.
+- [`business.test.ts`](../../expo/src/hosted/business.test.ts): the payroll, unemployment and truck taxes, against the IRS's own test returns and tables.
 - [`common.test.ts`](../../expo/src/hosted/common.test.ts): the 19 forms written for coverage, the tax figures, the 83(b)
   deadline, someone else's part, everyone on a list signing, fees, and the same record from Spanish and English.
 - [`types.test.ts`](../../expo/src/hosted/types.test.ts): the forms themselves.
