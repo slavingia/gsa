@@ -46,7 +46,7 @@ export default function Forms() {
         <>
           <Heading mt={8}>Opened from an agency</Heading>
           <Sheet>
-            <Row first minHeight={68} left={<Mark name={typed.agency === 'va' ? 'va' : 'dws'} />} title={typed.form.name} sub={`${typed.who.full}${typed.sent ? ' · sent today' : ''}`} right={typed.sent ? <Status>Sent</Status> : chevron} onPress={() => router.push('/typed')} />
+            <Row first minHeight={68} left={<Mark name={typed.agency === 'utah' ? 'dws' : typed.agency} />} title={typed.form.name} sub={`${typed.who.full}${typed.sent ? ' · sent today' : ''}`} right={typed.sent ? <Status>Sent</Status> : chevron} onPress={() => router.push('/typed')} />
           </Sheet>
         </>
       ) : null}

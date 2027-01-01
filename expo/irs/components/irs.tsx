@@ -22,7 +22,7 @@ export const font = (size: number, height: number, bold = false, color = ink) =>
   ...(Platform.OS === 'web' ? { fontFamily: bold ? 'IRSBold' : 'IRSRegular' } : {}),
 });
 
-export function Header({ session }: { session?: Session }) {
+export function Header({ session, section = 'Individual Online Account' }: { session?: Session; section?: string }) {
   const short = useShort();
   return (
     <View>
@@ -36,7 +36,7 @@ export function Header({ session }: { session?: Session }) {
             <Icon name="lock" color={white} size={17} />
             <Txt style={font(17, 22, false, white)}>Sign out</Txt>
           </Tap>
-        ) : <Txt style={font(17, 22, false, white)}>Individual Online Account</Txt>}
+        ) : <Txt style={font(17, 22, false, white)}>{section}</Txt>}
       </View>
       {session ? (
         <View style={{ backgroundColor: navy, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

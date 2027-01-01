@@ -5,10 +5,10 @@ import { openApp } from '../apps/phone';
 import { useShort } from '../frame';
 import { publish, putAway, useOffice } from '../hosted/office';
 import { AGENCIES, type AgencyId } from '../hosted/typed';
-import { applying, bare, readType, shown, TypeProblem, type Form } from '../hosted/types';
+import { bare, every, outline, readType, sections, shown, TypeProblem, type Form } from '../hosted/types';
 import { type } from '../theme';
 import { Chip } from './controls';
-import { Action, Body, edge, gray, green, ink, Link, Page, Title } from './portal/daylight';
+import { Action, Body, edge, gray, green, ink, Page, Title } from './portal/daylight';
 import { Icon, Txt } from './ui';
 
 const harness = Platform.OS === 'web' ? 'Browser harness' : 'Demo';
@@ -29,10 +29,12 @@ function reading(source: string): Read {
  * a phone's width so one demo shows both sides. What comes back is opened with the agency's key and checked against
  * the type it published.
  */
-export function Office({ agency, published, header }: { agency: AgencyId; published: string; header: ReactNode }) {
+export function Office({ agency, published, first = 0, header }: { agency: AgencyId; published: { label: string; source: string }[]; first?: number; header: ReactNode }) {
   const { got, failed } = useOffice();
   const short = useShort();
-  const plain = bare(published);
+  const [which, setWhich] = useState(first);
+  const worded = published[which].source;
+  const plain = bare(worded);
   const [source, setSource] = useState(plain);
   // The box owns its text, so text from a button starts it afresh.
   const [box, setBox] = useState(0);
@@ -51,14 +53,19 @@ export function Office({ agency, published, header }: { agency: AgencyId; publis
             <Icon name="check" size={20} sw={2.6} color={green} />
             <Txt style={[type(16, 22, 600, green), { flex: 1 }]}>It fits the type you published</Txt>
           </View>
-          <View style={{ ...sheet, paddingHorizontal: 16 }}>
-            {applying(got.form.fields, got.answers).map((f, i) => (
-              <View key={f.path} accessible accessibilityLabel={`${f.short}: ${shown(f, got.answers[f.path])}`} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 44, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderColor: edge }}>
-                <Txt style={[type(15.5, 21, 400, gray), { flex: 1 }]}>{f.short}</Txt>
-                <Txt style={[type(16, 22, 600, ink), { flex: 1.3, textAlign: 'right' }]}>{shown(f, got.answers[f.path])}</Txt>
-              </View>
-            ))}
-          </View>
+          {sections(outline(got.form.fields, got.answers)).map(({ key, title, fields }) => (
+            <View key={key} style={{ gap: 8 }}>
+              {title ? <Txt accessibilityRole="header" aria-level={2} style={type(17, 22, 600, ink)}>{title}</Txt> : null}
+              {fields.length ? <View style={{ ...sheet, paddingHorizontal: 16 }}>
+                {fields.map((f, i) => (
+                  <View key={f.path} accessible accessibilityLabel={`${f.short}: ${shown(f, got.answers[f.path])}`} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 44, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderColor: edge }}>
+                    <Txt style={[type(15.5, 21, 400, gray), { flex: 1 }]}>{f.short}</Txt>
+                    <Txt style={[type(16, 22, 600, ink), { flex: 1.3, textAlign: 'right' }]}>{shown(f, got.answers[f.path])}</Txt>
+                  </View>
+                ))}
+              </View> : null}
+            </View>
+          ))}
           <Txt accessibilityRole="header" aria-level={2} style={type(17, 22, 600, ink)}>The record your system gets</Txt>
           <View style={{ ...sheet, padding: 14 }}><Txt style={mono}>{JSON.stringify(got.record, null, 2)}</Txt></View>
           <Body small>{`Signed with the words “${got.signed.words}”`}</Body>
@@ -69,9 +76,12 @@ export function Office({ agency, published, header }: { agency: AgencyId; publis
             <Body>Give us the type. America makes the form.</Body>
           </View>
           {failed ? <Txt accessibilityRole="alert" style={type(15.5, 21, 600, '#B50909')}>What came in doesn’t fit this type, so it wasn’t taken.</Txt> : null}
+          {published.length > 1 ? <View accessibilityRole="radiogroup" accessibilityLabel="Which form" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {published.map(({ label, source: text }, i) => <Chip key={label} role="radio" label={label} selected={which === i} onPress={() => { setWhich(i); put(source === worded ? text : bare(text)); }} />)}
+          </View> : null}
           <View accessibilityRole="radiogroup" accessibilityLabel="What you give" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Chip role="radio" label="Only types" selected={source === plain} onPress={() => put(plain)} />
-            <Chip role="radio" label="Types and wording" selected={source === published} onPress={() => put(published)} />
+            <Chip role="radio" label="Types and wording" selected={source === worded} onPress={() => put(worded)} />
           </View>
           <TextInput
             key={box}
@@ -98,8 +108,8 @@ export function Office({ agency, published, header }: { agency: AgencyId; publis
 }
 
 function count(form: Form) {
-  const all = applying(form.fields, {});
-  const facts = all.filter((f) => f.kind === 'fact' && !f.optional).length;
+  const all = every(form.fields);
+  const facts = all.filter((f) => f.kind === 'fact').length;
   const ask = all.length - facts;
-  return `${ask} ${ask === 1 ? 'question' : 'questions'} to ask, ${facts} filled in by America`;
+  return `${ask} ${ask === 1 ? 'question' : 'questions'} at most, and ${facts} ${facts === 1 ? 'fact' : 'facts'} America may hold`;
 }

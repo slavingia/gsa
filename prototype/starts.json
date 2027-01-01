@@ -22,6 +22,20 @@
    "title": "A VA form from its types"
   },
   {
+   "id": "types-long",
+   "app": "va",
+   "person": "jordan",
+   "verified": true,
+   "title": "A long VA form from its types"
+  },
+  {
+   "id": "types-irs",
+   "app": "irs",
+   "person": "jordan",
+   "verified": true,
+   "title": "An IRS form from its types"
+  },
+  {
    "id": "types-utah",
    "app": "utah",
    "person": "jordan",

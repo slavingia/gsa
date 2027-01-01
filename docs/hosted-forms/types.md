@@ -2,11 +2,15 @@
 
 An agency gives the type of the record it wants. America turns it into a form, fills in what the wallet knows, asks the
 rest, and sends back a record of exactly that type. It is a concept by Sahil Lavingia, not an official Login.gov or GSA
-product. VA, Utah and GSA have not asked for it, reviewed it or agreed to it. It builds on
+product. VA, the IRS, Utah and GSA have not asked for it, reviewed it or agreed to it. It builds on
 [a state's own form](README.md), which was written by hand.
 
 To see it: open [a VA form from its types](../../prototype/?start=types), edit the type if you like, and press
-**Browser harness: see Jordan's side**. [The Utah one](../../prototype/?start=types-utah) is its weekly claim.
+**Browser harness: see Jordan's side**. There are three more:
+
+- [VA's health care application](../../prototype/?start=types-long), which is the long one
+- [the IRS's identity theft affidavit](../../prototype/?start=types-irs)
+- [Utah's weekly claim](../../prototype/?start=types-utah)
 
 ```ts
 type IntentToFile = {
@@ -23,15 +27,22 @@ type IntentToFile = {
 
 | Type | In America |
 | --- | --- |
-| `FullName`, `BirthDate`, `MailingAddress` | Filled in from the wallet, with its source |
+| `FullName`, `BirthDate`, `MailingAddress`, `SpouseName`, `MarriageDate`, `ServiceBranch`, `DischargeType` | Filled in from the wallet, with its source. Asked if the wallet doesn't have it |
 | `boolean` | Yes or no |
 | `'A' \| 'B'` | One choice |
 | `('A' \| 'B')[]` | One or more choices |
 | `false \| { … }` | Yes or no. A yes asks what is inside |
-| `{ … }` | Its questions, in order |
-| `Dollars`, `number` | An amount. The prototype offers samples, because nothing personal is typed in it |
+| `{ status: 'A'; … } \| { status: 'B'; … }` | One choice, and each answer asks its own questions. They can nest |
+| `{ … }` | A section |
+| `{ … }[]`, `string[]` | A list a person adds to and removes from. Children the wallet knows are already in it |
+| `string`, `LongText`, `PersonName`, `Address`, `Email`, `Phone`, `Date`, `Month`, `Year`, `Dollars`, `number` | Typed, and kept only once it is what the type asks for |
+| `Document` | A file, or a record from the wallet when `@record` names one |
 | `name?:` | Can be left out |
-| `string` and any other name | Refused, with the line and the reason |
+| Another type in the same text | Used where it is named. The first type is the form |
+| A field named for a Social Security number, a password, a PIN or a bank account number | Refused, with the line and the reason |
+| Anything else | Refused, with the line and the reason |
+
+Every typed question offers a sample answer and says not to type real details, because this is a prototype.
 
 The type is read, never run. [`types.ts`](../../expo/src/hosted/types.ts) is the reader.
 
@@ -54,8 +65,18 @@ comment in the same type, so it is still one thing to hand over:
 | The form's number and OMB number | `@form`, `@omb` | Not shown. A federal form [has to show a valid OMB number](https://www.ecfr.gov/current/title-5/chapter-III/subchapter-B/part-1320) |
 | What the form leaves out | `@without` | Not said |
 
-These have no place yet: the Privacy Act and burden notices, deadlines, rules across two answers, documents to attach, a
-second signer, a form that needs ink or a notary, other languages, and who is eligible. The agency still decides.
+| What to call one item in a list, and how many | `@each`, `@min`, `@max` | “Child 1”, and up to the reader's own limit |
+
+These have no place yet, so this is not every form:
+
+- **Rules across answers.** The IRS form needs at least one of its three reasons. A type can't say that, and the prototype
+  lets a person answer no to all three.
+- **Sums** and anything worked out from other answers, as on a tax return.
+- **A second signer, ink or a notary.**
+- **A Social Security number.** Many federal forms need one. America refuses to ask, so an agency would have to match
+  the person itself. The IRS affidavit is not complete without one.
+- **Documents over 1 MB in all.** They are sealed in the same envelope as the answers.
+- The Privacy Act and burden notices, deadlines, other languages, and who is eligible. The agency still decides.
 
 One more thing is needed, once for each agency and not for each form: its public key. America looks the key up by which app
 asked, never from what the app sent.
@@ -70,15 +91,18 @@ asked, never from what the app sent.
 - Only the agency's key opens it, and only for the exact type that was published.
 - What cannot be a question is refused in words, with its line.
 - Utah's type asks what its hand-written weekly claim asks.
-- VA's private key is not in America's code or its built files.
+- A long form works with sections, branches, repeating people, dates, money and a document, with a full wallet and an
+  empty one.
+- The IRS form works for each answer to who it is for.
+- A document has to be the one the signed record names, by its SHA-256.
+- VA's and the IRS's private keys are not in America's code or its built files.
 
 ## What is real and what is not
 
 - **Real:** reading the type, making the form, checking the record, the sealing and the opening, in the browser.
-- **Acted:** both agencies' pages, the face check, and the way a form travels: one app hands it to the other. The private
+- **Acted:** all three agencies' pages, the face check, and the way a form travels: one app hands it to the other. The private
   keys are samples in this public repository.
-- **Not built:** a reply or a decision for these forms, a tie between the record and the verified person, typing an exact
-  amount or date, and publishing a form anywhere. The signed words are sealed with the record under a key made for that
+- **Not built:** a reply or a decision for these forms, a tie between the record and the verified person, and publishing a form anywhere. The signed words are sealed with the record under a key made for that
   one sending. Nobody has said that counts as a legal signature.
 - **Not tried:** a phone, or a screen reader. Nobody outside has reviewed the cryptography.
 
@@ -93,3 +117,10 @@ Read January 1, 2027, through a tool that turns a page into text.
   [takes this form online](https://www.va.gov/forms/21-0966/).
 - [Utah's Claimant Guide](https://jobs.utah.gov/ui/jobseeker/ClaimantGuide.pdf), through the questions already in
   [the weekly claim](README.md). Utah's own certification was not found on a public page, so the sample has no `@sign`.
+- [VA Form 10-10EZ](https://www.va.gov/find-forms/about-form-10-10ez/), February 2025, OMB number 2900-0091, read from
+  [a public copy](https://www.augusta.edu/gawarveterans/documents/vaform1010ezfeb2025.pdf). Some questions are shortened,
+  what you sign is a summary, and what is left out is listed in the type. The paper form asks for a signature in ink. VA
+  also takes the application online.
+- [IRS Form 14039](https://www.irs.gov/pub/irs-pdf/f14039.pdf), February 2026, OMB number 1545-2139. The questions are
+  shortened. The signed words are the form's penalty of perjury statement. The IRS already takes this form online, by fax
+  and by mail, and its online form takes no attachments.

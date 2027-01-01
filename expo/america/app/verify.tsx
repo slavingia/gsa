@@ -11,7 +11,7 @@ import { useSenderWords } from '../../src/components/portal/sender';
 import { Txt } from '../../src/components/ui';
 import { feel, timeline } from '../../src/feel';
 import { useShort } from '../../src/frame';
-import { closeFlow, returnToApp } from '../../src/navigation';
+import { returnToApp } from '../../src/navigation';
 import { checkLicense } from '../../src/online/license';
 import { checkSample } from '../../src/proof/mdl';
 import { sample, testKey } from '../../src/proof/utah.json';

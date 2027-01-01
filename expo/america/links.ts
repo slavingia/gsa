@@ -55,12 +55,12 @@ export function openLink(link: AppLink, from: From) {
     if (!isSignedIn() || !featureNow('betweenJobs')) return;
     top();
     router.push('/weekly');
-  } else if (path === 'form' && (from === 'va' || from === 'utah')) {
+  } else if (path === 'form' && (from === 'va' || from === 'utah' || from === 'irs')) {
     // A form an agency published as a type. Whose key it is sealed to comes from which app asked, never from the link.
     if (!isSignedIn() || !featureNow('typedForms') || !formArrived(from, params.types ?? '')) return;
     top();
     router.push('/typed');
-  } else if (path === 'form-taken' && (from === 'va' || from === 'utah')) {
+  } else if (path === 'form-taken' && (from === 'va' || from === 'utah' || from === 'irs')) {
     formTaken(from, params.id ?? '');
   } else if (path === 'hosted-taken' && from === 'utah') {
     pickedUp((params.ids ?? '').split(','));

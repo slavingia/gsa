@@ -6,7 +6,7 @@ import type { Feature } from './features';
 import type { AgencyId } from './verifier/facts';
 
 export type ScenarioId =
-  | 'california' | 'california-verified' | 'medicaid' | 'claim' | 'claim-first' | 'types' | 'types-utah' | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
+  | 'california' | 'california-verified' | 'medicaid' | 'claim' | 'claim-first' | 'types' | 'types-long' | 'types-irs' | 'types-utah' | 'america' | 'home' | 'serif' | 'sky' | 'forms' | 'casey-home' | 'first' | 'return' | 'return-stolen' | 'verified' | 'renewal' | 'mismatch' | 'tow' | 'income' | 'records' | 'notices' | 'benefits' | 'casey' | 'casey-verified' | 'rosa' | 'ana' | 'ana-verified' | 'api' | 'computer' | 'trump' | 'piv' | 'piv-reader' | 'piv-revoked' | 'cac' | 'ask' | 'answer' | 'answer-no' | 'ready' | 'desk' | 'need' | 'need-jordan' | 'need-casey' | 'rosa-verified' | 'ask-senior' | 'ask-property' | 'ask-phone' | 'sealed-over' | 'sealed-va' | 'sealed-medicare' | 'sealed-utah' | 'sealed-ssa' | 'sealed' | 'checker';
 
 export type Scenario = {
   id: ScenarioId;
@@ -36,6 +36,8 @@ export const SCENARIOS: Scenario[] = [
   { id: 'claim', app: 'utah', person: 'jordan', title: 'Unemployment claim, already verified', about: 'Utah asks who you are. You answer with Face ID.', verified: true, without: 'employee', facts: ['login', 'utah'], features: ['yourProofs', 'betweenJobs'] },
   { id: 'claim-first', app: 'utah', person: 'jordan', title: 'Unemployment claim, new to America', about: 'Not verified yet. Uses a Utah digital identity.', verified: false, without: 'employee', facts: ['login', 'utah'], features: ['yourProofs', 'betweenJobs'] },
   { id: 'types', app: 'va', person: 'jordan', title: 'A VA form from its types', about: 'VA gives a type. America makes the form and fills it in.', verified: true, features: ['typedForms'] },
+  { id: 'types-long', app: 'va', person: 'jordan', title: 'A long VA form from its types', about: 'The health care application: family, work, money and papers.', verified: true, features: ['typedForms'] },
+  { id: 'types-irs', app: 'irs', person: 'jordan', title: 'An IRS form from its types', about: 'The identity theft affidavit, written as one type.', verified: true, features: ['typedForms'] },
   { id: 'types-utah', app: 'utah', person: 'jordan', title: 'A Utah form from its types', about: 'The weekly claim, written as one type.', verified: true, features: ['typedForms'] },
   { id: 'first', app: 'irs', person: 'jordan', title: 'First IRS sign-in', about: 'Not verified yet. Uses a Utah digital identity.', verified: false },
   { id: 'trump', app: 'america', person: 'jordan', title: 'Trump Account claimed', about: 'Not verified yet. Treasury has checked an ID.', verified: false, opens: 'accounts' },
