@@ -93,6 +93,16 @@ export const EN = {
     noPasskeyHere: 'This phone cannot use a passkey here. Continue with your digital ID.',
     closed: 'Sign in with a passkey or your digital ID.',
   },
+  // The website's consent (`nds.idv_welcome.consent_html`, `forms.validation.required_checkbox`), asked before an ID.
+  consent: {
+    title: 'Before you share your ID',
+    line: 'Login.gov uses it to sign you in or make your account.',
+    agree: 'By checking this box, you are letting Login.gov ask for, use, keep and share your personal information. We will use it to verify your identity.',
+    privacy: 'Read about our privacy and security measures',
+    missing: 'Please check this box to continue',
+    submit: 'Continue',
+    back: 'Back',
+  },
   ssn: {
     title: 'Your Social Security number',
     line: 'Login.gov checks it with the Social Security Administration, with the name and date of birth from your ID.',

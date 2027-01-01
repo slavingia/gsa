@@ -669,7 +669,7 @@ test('opened cold, a wallet ID makes an account with no email, a Social Security
   const stranger = { id: url64('nobody'), clientDataJSON: url64(JSON.stringify({ type: 'webauthn.get', challenge: asked.challenge, origin: 'harness' })), authenticatorData: url64('harness'), signature: url64('harness') };
   assert.equal((await app.passkeySignIn(asked, stranger)).signedIn, false);
 
-  const uuid = await app.start();
+  const uuid = await app.start({ consent: true });
   assert.ok(uuid);
   const begun = await app.begin(uuid);
   assert.equal(begun.hint, null, 'a cold session names no account');
@@ -713,7 +713,7 @@ test('opened cold, a wallet ID makes an account with no email, a Social Security
 
   // The same digital ID again finds the same account, already verified: no Social Security number asked.
   const second = handoff(base, nodeTransport());
-  const id = (await second.start())!;
+  const id = (await second.start({ consent: true }))!;
   await second.begin(id);
   const nonce = (await second.wallet(id))!.nonce;
   assert.deepEqual(await second.present(id, nonce, { format: 'harness', response: `google:${nonce}` }), { verified: true, next: null, account: 'existing' });
@@ -722,7 +722,7 @@ test('opened cold, a wallet ID makes an account with no email, a Social Security
 test('opened cold, a passport chip needs a face matched with the chip photo before the Social Security number; a wallet ID never does', async () => {
   const base = await mock({ digitalId: true });
   const app = handoff(base, nodeTransport());
-  const uuid = (await app.start())!;
+  const uuid = (await app.start({ consent: true }))!;
   await app.begin(uuid);
   const asked = (await app.chip(uuid))!;
   assert.equal(asked.portrait, true, 'the server asks for the chip photo so it can compare a face with it');
@@ -743,7 +743,7 @@ test('opened cold, a passport chip needs a face matched with the chip photo befo
   assert.deepEqual(await app.ssn(uuid, '123-45-6789'), { result: 'needs_phone', next: '/verify/phone' });
 
   const wallet = handoff(base, nodeTransport());
-  const id = (await wallet.start())!;
+  const id = (await wallet.start({ consent: true }))!;
   await wallet.begin(id);
   const nonce = (await wallet.wallet(id))!.nonce;
   const shown = await wallet.present(id, nonce, { format: 'harness', response: `apple:${nonce}` });
@@ -754,6 +754,18 @@ test('opened cold, a passport chip needs a face matched with the chip photo befo
 test('a server with no cold door says so, and the app falls back', async () => {
   const base = await mock({ cold: false });
   const app = handoff(base, nodeTransport());
-  assert.equal(await app.start(), null);
+  assert.equal(await app.start({ consent: true }), null);
   assert.equal(await app.passkeyAsk(), null);
+});
+
+test('the server starts no ID check until the person has agreed, and the app always says they did', async () => {
+  const base = await mock({ digitalId: true });
+  const ask = (json: unknown) => fetch(`${base}/api/app/digital_id_sessions`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Login-App': '1' }, body: JSON.stringify(json) });
+  for (const body of [{}, { consent_given: false }, { consent_given: 'true' }]) {
+    const answer = await ask(body);
+    assert.equal(answer.status, 422);
+    assert.deepEqual(await answer.json(), { error: 'consent_required' });
+  }
+  assert.equal((await ask({ consent_given: true })).status, 201);
+  assert.ok(await handoff(base, nodeTransport()).start({ consent: true }));
 });

@@ -710,6 +710,8 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
           // The app opens cold, with no website behind it. Every post must come from the real app on a real phone.
           if (method === 'POST' && attestation.configured && attested.result !== 'verified') return sendJson(403, { error: 'attestation' });
           if (path === '/api/app/digital_id_sessions' && method === 'POST') {
+            // The website asks with a checkbox before it looks at an ID. The app asks the same and says so here.
+            if (body.consent_given !== true) return sendJson(422, { error: 'consent_required' });
             const uuid = randomUUID();
             captures.set(uuid, { bearer: null, cold: true, requested: now(), cancelled: false, result: null });
             return sendJson(201, { document_capture_session_uuid: uuid, expires_in: CAPTURE_VALID_MS / 1000 });
