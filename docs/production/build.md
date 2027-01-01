@@ -13,7 +13,7 @@ What has been built: a Release build for the iPhone simulator, unsigned, on 2026
 | `LOGIN_LINK_DOMAIN` | The domain whose links open the app. Adds `applinks:` and `webcredentials:` associated domains and the Android link filters. The domain has to serve the association files (fork PR #1). | Login.gov engineering |
 | `LOGIN_BUNDLE_ID`, `LOGIN_ANDROID_PACKAGE` | The app’s identifiers. The default, `com.sahillavingia.login.proposal`, is a personal placeholder. **A real release needs GSA’s own.** | GSA’s Apple Account Holder; GSA’s Play account owner |
 | `EXPO_PUBLIC_LOGIN_MERCHANT_ID` | Apple merchant identifier for Verify with Wallet. Without it the wallet button never shows on iPhone. | GSA’s Apple Account Holder, after Apple grants the entitlement |
-| `LOGIN_VERSION`, `LOGIN_BUILD` | Marketing version (default `1.0.0`) and build number (default `1`). | Whoever cuts the release |
+| `LOGIN_VERSION`, `LOGIN_BUILD` | Marketing version, `YYYY.M.PATCH` (default `2027.1.0`) and build number (default `1`). | Whoever cuts the release |
 | `LOGIN_APP_ATTEST_ENVIRONMENT` | `production` for anything distributed. | Fixed |
 | `LOGIN_PINNED_CA_SPKI` | Two or more base64 SHA-256 digests of the public keys of the certificate authorities the server’s certificate may chain to, separated by commas. Written into App Transport Security’s pinned domains for the server’s host. Unset, the system trust store is used. | Login.gov engineering |
 | `LOGIN_TRIAL=1`, `EXPO_PUBLIC_LOGIN_TRIAL=1` | A trial build for one person’s own phone: no server, the phone runs the checks itself and writes a result file with no personal data. Never for a build that is distributed. See [passport-readiness.md](passport-readiness.md). | Nobody: a development aid |
@@ -44,7 +44,7 @@ Two scripts, each of which prints what it will do before it does it. Both set `A
 | Variable | Needed by | What it is |
 | --- | --- | --- |
 | `EXPO_PUBLIC_LOGIN_SERVER`, `LOGIN_LINK_DOMAIN`, `LOGIN_BUNDLE_ID`, `LOGIN_ANDROID_PACKAGE` | both | See the table above. The scripts stop without them |
-| `LOGIN_VERSION`, `LOGIN_BUILD` | both | Default `1.0.0` and `1`. `LOGIN_BUILD` is the iOS build number and the Android version code: a positive whole number, higher for every upload |
+| `LOGIN_VERSION`, `LOGIN_BUILD` | both | Default `2027.1.0` and `1`. The version is the year, the month with no leading zero, then a number that starts at 0 each month. Never go back to a number like `1.0.1`: the App Store and the minimum-version check would treat it as older. `LOGIN_BUILD` is the iOS build number and the Android version code: a positive whole number, higher for every upload |
 | `EXPO_PUBLIC_LOGIN_MERCHANT_ID`, `LOGIN_PINNED_CA_SPKI`, `LOGIN_PUSH`, `EXPO_PUBLIC_LOGIN_PUSH`, `LOGIN_GOOGLE_SERVICES` | both, optional | See the table above |
 | `APPLE_TEAM_ID` | iOS, signed | GSA’s team ID |
 | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH` | iOS, signed | An App Store Connect API key: its key ID, the issuer ID, and the path of its `.p8` file |

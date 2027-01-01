@@ -129,6 +129,9 @@ export default function Flow() {
   const sentForms = hosted ? [{ ...hosted.ENTRY, onPress: () => router.push('/forms') }] : [];
   const more = page.screen === 'account' ? [...sentForms, ...inPerson, ...(on('benefitFinder') ? [{ label: B.entry, sub: B.entrySub, onPress: benefits }] : []), ...alerts] : undefined;
 
+  // The confirmation link may have opened in a browser. Asked for again, this page goes on to wherever the person was headed.
+  const confirmed = page.path.startsWith('/add/email/verify_email') ? [{ label: W.email.confirmed, onPress: () => open('/add/email/verify_email') }] : undefined;
+
   const drawn = { ...page, links: page.links.filter((link) => !closed(link.href)) };
-  return <Rendered more={more} key={turn} page={drawn} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
+  return <Rendered more={more ?? confirmed} key={turn} page={drawn} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;
 }

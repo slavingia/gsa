@@ -71,7 +71,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     icon: './america/assets/icon.png',
     userInterfaceStyle: 'automatic',
     backgroundColor: '#FAF8F3',
-    version: process.env.LOGIN_VERSION ?? '1.0.0',
+    version: process.env.LOGIN_VERSION ?? '2027.1.0',
     ios: {
       ...base.ios,
       bundleIdentifier: process.env.LOGIN_BUNDLE_ID ?? PLACEHOLDER_ID,
@@ -96,7 +96,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       googleServicesFile: process.env.LOGIN_GOOGLE_SERVICES || undefined,
       blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.VIBRATE', 'android.permission.RECEIVE_BOOT_COMPLETED'],
       allowBackup: false,
-      intentFilters: linked ? [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: linked, pathPrefix: '/verify/passport_chip' }, { scheme: 'https', host: linked, pathPrefix: '/verify/digital_id' }, ...(process.env.EXPO_PUBLIC_LOGIN_VERIFIER_AGENT === '1' ? [{ scheme: 'https', host: linked, pathPrefix: '/verify/agent/' }] : []), ...(process.env.EXPO_PUBLIC_LOGIN_HOSTED_FORMS === '1' ? [{ scheme: 'https', host: linked, pathPrefix: '/forms/' }] : [])], category: ['BROWSABLE', 'DEFAULT'] }] : undefined,
+      intentFilters: linked ? [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: linked, pathPrefix: '/verify/passport_chip' }, { scheme: 'https', host: linked, pathPrefix: '/verify/digital_id' }, { scheme: 'https', host: linked, path: '/add/email/confirm' }, ...(process.env.EXPO_PUBLIC_LOGIN_VERIFIER_AGENT === '1' ? [{ scheme: 'https', host: linked, pathPrefix: '/verify/agent/' }] : []), ...(process.env.EXPO_PUBLIC_LOGIN_HOSTED_FORMS === '1' ? [{ scheme: 'https', host: linked, pathPrefix: '/forms/' }] : [])], category: ['BROWSABLE', 'DEFAULT'] }] : undefined,
     },
     plugins: [['expo-router', { root: routes, asyncRoutes: false }], ...plugins, './plugins/with-login-device', './plugins/with-login-only'],
     experiments: { ...base.experiments, baseUrl: process.env.LOGIN_BASE_URL ?? '' },

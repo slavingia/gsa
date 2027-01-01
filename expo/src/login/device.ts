@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
+import { assertionRequest, creationRequest, madeFrom, usedFrom } from './android-passkey';
 import type { Attestor } from './attested';
 import type { Signer } from './credential';
 import { flagsOf, unsupported } from './passkey';
@@ -26,6 +27,8 @@ type Native = {
   passkeySupported?: boolean;
   createPasskey?(relyingParty: string, challenge: string, userID: string, name: string, excluded: string[], verification: string): Promise<PasskeyMade>;
   assertPasskey?(relyingParty: string, challenge: string, allowed: string[], verification: string): Promise<{ id: string; clientDataJSON: string; authenticatorData: string; signature: string }>;
+  createPasskeyJson?(request: string): Promise<string>;
+  getPasskeyJson?(request: string): Promise<string>;
 };
 
 const native = requireOptionalNativeModule<Native>('LoginDevice');
@@ -70,28 +73,47 @@ const GOOGLE: Wallet = { id: 'google', name: 'Google Wallet', label: 'Verify wit
 
 export const switchable = false;
 
-export const passkeys = !!native?.passkeySupported && !!native.createPasskey;
+type Keys = {
+  create(rp: string, challenge: string, user: string, name: string, excluded: string[], verification: string): Promise<PasskeyMade>;
+  assert(rp: string, challenge: string, allowed: string[], verification: string): Promise<PasskeyUsed>;
+};
+
+/** The phone's own passkey sheet: AuthenticationServices on iPhone, Credential Manager on Android. */
+const keys: Keys | null = !native?.passkeySupported
+  ? null
+  : native.createPasskey && native.assertPasskey
+    ? { create: native.createPasskey, assert: native.assertPasskey }
+    : native.createPasskeyJson && native.getPasskeyJson
+      ? {
+          create: async (rp, challenge, user, name, excluded, verification) => madeFrom(await native.createPasskeyJson!(creationRequest({ rp, challenge, user, name, excluded, verification }))),
+          assert: async (rp, challenge, allowed, verification) => usedFrom(await native.getPasskeyJson!(assertionRequest({ rp, challenge, allowed, verification }))),
+        }
+      : null;
+
+const codeOf = (error: unknown) => (error as { code?: string } | null)?.code;
+
+export const passkeys = !!keys;
 
 export async function createPasskey(offer: PasskeyOffer): Promise<PasskeyMade | null> {
-  if (!native?.createPasskey) return null;
+  if (!keys) return null;
   try {
-    return await native.createPasskey(offer.rp, offer.challenge, offer.user, offer.name, [], 'required');
+    return await keys.create(offer.rp, offer.challenge, offer.user, offer.name, [], 'required');
   } catch (error) {
-    if ((error as { code?: string }).code === 'ERR_PASSKEY_CANCELLED') return null;
+    if (codeOf(error) === 'ERR_PASSKEY_CANCELLED') return null;
     throw error;
   }
 }
 
-/** True where the phone can sign in with a passkey it holds, naming no account (iPhone today; Android has no assertion in the module yet). */
-export const passkeySignIn = !!native?.passkeySupported && !!native.assertPasskey;
+/** True where the phone can sign in with a passkey it holds, naming no account. */
+export const passkeySignIn = !!keys;
 
-/** The system's passkey sheet, offering every passkey this phone holds for the server. Null when the person cancels. */
+/** The system's passkey sheet, offering every passkey this phone holds for the server. Null when the person cancels, or has none. */
 export async function signWithPasskey(ask: PasskeyAsk): Promise<PasskeyUsed | null> {
-  if (!native?.assertPasskey) return null;
+  if (!keys) return null;
   try {
-    return await native.assertPasskey(ask.rp, ask.challenge, [], 'required');
+    return await keys.assert(ask.rp, ask.challenge, [], 'required');
   } catch (error) {
-    if ((error as { code?: string }).code === 'ERR_PASSKEY_CANCELLED') return null;
+    if (codeOf(error) === 'ERR_PASSKEY_CANCELLED' || codeOf(error) === 'ERR_PASSKEY_NONE') return null;
     throw error;
   }
 }
@@ -101,19 +123,18 @@ const plain = (url: string) => base64(unbase64(url.replace(/-/g, '+').replace(/_
 const VERIFICATION = ['required', 'preferred', 'discouraged'];
 
 export async function webauthn(ask: Webauthn, _origin: string): Promise<Record<string, string> | null> {
-  if (!native?.passkeySupported) throw new Error('This phone cannot use a passkey here.');
+  if (!keys) throw new Error('This phone cannot use a passkey here.');
   const refused = unsupported(ask);
   if (refused) throw new Error(refused);
   const verification = VERIFICATION.includes(ask.user_verification ?? '') ? (ask.user_verification as string) : 'preferred';
   try {
     if (ask.kind === 'create') {
-      if (!native.createPasskey || !ask.user) throw new Error('This phone cannot make a passkey here.');
-      const made = await native.createPasskey(ask.rp_id, ask.challenge, ask.user.id, ask.user.name, ask.exclude ?? [], verification);
+      if (!ask.user) throw new Error('This phone cannot make a passkey here.');
+      const made = await keys.create(ask.rp_id, ask.challenge, ask.user.id, ask.user.name.trim() || 'Login.gov', ask.exclude ?? [], verification);
       const object = unbase64(plain(made.attestationObject));
       return { credential_id: plain(made.id), attestation_object: base64(object), client_data_json: plain(made.clientDataJSON), authenticator_data_flags: String(flagsOf(object) ?? ''), transports: 'internal,hybrid' };
     }
-    if (!native.assertPasskey) throw new Error('This phone cannot use a passkey here.');
-    const used = await native.assertPasskey(ask.rp_id, ask.challenge, ask.allow ?? [], verification);
+    const used = await keys.assert(ask.rp_id, ask.challenge, ask.allow ?? [], verification);
     return { credential_id: plain(used.id), authenticator_data: plain(used.authenticatorData), client_data_json: plain(used.clientDataJSON), signature: plain(used.signature) };
   } catch (error) {
     if ((error as { code?: string }).code === 'ERR_PASSKEY_CANCELLED') return null;

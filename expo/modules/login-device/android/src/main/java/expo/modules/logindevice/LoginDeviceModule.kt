@@ -9,11 +9,17 @@ import android.security.keystore.StrongBoxUnavailableException
 import android.util.Base64
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.credentials.CreatePublicKeyCredentialRequest
+import androidx.credentials.CreatePublicKeyCredentialResponse
 import androidx.credentials.CredentialManager
 import androidx.credentials.DigitalCredential
 import androidx.credentials.ExperimentalDigitalCredentialApi
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetDigitalCredentialOption
+import androidx.credentials.GetPublicKeyCredentialOption
+import androidx.credentials.PublicKeyCredential
+import androidx.credentials.exceptions.CreateCredentialCancellationException
+import androidx.credentials.exceptions.CreateCredentialException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
@@ -81,7 +87,7 @@ class LoginDeviceModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("LoginDevice")
 
-    Constants("platform" to "android", "attestationSupported" to true)
+    Constants("platform" to "android", "attestationSupported" to true, "passkeySupported" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P))
 
     // What the agency's device management (EMM) put in this app's managed configuration, or null on any other phone.
     AsyncFunction("managedDevice") {
@@ -165,6 +171,53 @@ class LoginDeviceModule : Module() {
           promise.reject("ERR_WALLET_NO_ID", "There is no ID in a wallet to share.", e)
         } catch (e: GetCredentialException) {
           promise.reject(LoginDeviceException("Nothing was shared from your wallet."))
+        }
+      }
+    }
+
+    // A passkey in the phone's own password manager. The request and the answer are WebAuthn JSON, written and read in
+    // src/login/android-passkey.ts.
+    AsyncFunction("createPasskeyJson") { request: String, promise: Promise ->
+      val activity = appContext.currentActivity
+      if (activity == null) {
+        promise.reject(LoginDeviceException("The app is not on screen."))
+        return@AsyncFunction
+      }
+      CoroutineScope(Dispatchers.Main).launch {
+        try {
+          val made = CredentialManager.create(activity).createCredential(activity, CreatePublicKeyCredentialRequest(request))
+          if (made is CreatePublicKeyCredentialResponse) promise.resolve(made.registrationResponseJson)
+          else promise.reject(LoginDeviceException("The passkey could not be made."))
+        } catch (e: CreateCredentialCancellationException) {
+          promise.reject("ERR_PASSKEY_CANCELLED", "No passkey was made.", e)
+        } catch (e: CreateCredentialException) {
+          promise.reject(LoginDeviceException("The passkey could not be made."))
+        } catch (e: IllegalArgumentException) {
+          promise.reject(LoginDeviceException("The request could not be read."))
+        }
+      }
+    }
+
+    AsyncFunction("getPasskeyJson") { request: String, promise: Promise ->
+      val activity = appContext.currentActivity
+      if (activity == null) {
+        promise.reject(LoginDeviceException("The app is not on screen."))
+        return@AsyncFunction
+      }
+      CoroutineScope(Dispatchers.Main).launch {
+        try {
+          val option = GetPublicKeyCredentialOption(request)
+          val used = CredentialManager.create(activity).getCredential(activity, GetCredentialRequest(listOf(option))).credential
+          if (used is PublicKeyCredential) promise.resolve(used.authenticationResponseJson)
+          else promise.reject(LoginDeviceException("The passkey could not be used."))
+        } catch (e: GetCredentialCancellationException) {
+          promise.reject("ERR_PASSKEY_CANCELLED", "No passkey was used.", e)
+        } catch (e: NoCredentialException) {
+          promise.reject("ERR_PASSKEY_NONE", "This phone has no passkey for this account.", e)
+        } catch (e: GetCredentialException) {
+          promise.reject(LoginDeviceException("The passkey could not be used."))
+        } catch (e: IllegalArgumentException) {
+          promise.reject(LoginDeviceException("The request could not be read."))
         }
       }
     }

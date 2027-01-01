@@ -2,7 +2,7 @@
   "expo": {
     "name": "Wallet concept",
     "slug": "login-gov-wallet-concept",
-    "version": "1.0.0",
+    "version": "2027.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",

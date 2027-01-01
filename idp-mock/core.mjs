@@ -177,12 +177,11 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
 
   const heard = new Set();
 
-  function addAccount({ email = null, password = null, totpSecret = null, backupCodes = [], phone = null, verified = false, profile = null, connected = [], identityKey = null }) {
+  function addAccount({ email = null, password = null, totpSecret = null, backupCodes = [], phone = null, verified = false, profile = null, connected = [] }) {
     const id = token(9);
     const account = {
       id,
       key: (email ?? `digital:${id}`).toLowerCase(),
-      identityKey,
       email,
       password: password ? hashPassword(password) : null,
       totp: totpSecret ? { id: token(6), secret: totpSecret, lastStep: -1, name: 'Authentication app' } : null,
@@ -209,10 +208,6 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
     accounts.set(account.key, account);
     return account;
   }
-
-  // A digital ID names a person, not an email. The mock finds an account by name and date of birth, which is not safe
-  // enough for the real server: two people can share both. See the go-live issue on duplicate accounts.
-  const identityOf = (claims) => createHash('sha256').update(`${String(claims.given_name).trim().toUpperCase()}|${String(claims.family_name).trim().toUpperCase()}|${claims.birthdate}`).digest('base64url');
 
   function openSession(account, event) {
     const session = { token: token(32), account: account.id, authenticatedAt: now(), createdAt: now() };
@@ -782,6 +777,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       handle: account.email ?? account.key,
       display: account.email ?? `${account.profile?.given_name ?? ''} ${account.profile?.family_name ?? ''}`.trim(),
       has_password: !!account.password,
+      rules_accepted: !!account.password || !!account.rulesAccepted,
       pending_email: account.pendingEmail?.email ?? null,
       identity_verified: account.verified,
       profile: account.verified ? account.profile : null,
@@ -898,15 +894,12 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
      * The app opened cold and a digital ID was checked: sign in the person it names, or make their account. The account
      * has no email and no password. Its way back in is a passkey, or the same digital ID again.
      */
+    // Always a new account, as in the server drafts: a name and a date of birth do not say whose account it is, and two
+    // people can share both. Someone who has an account already signs in with its passkey.
     digitalIdAccount(claims, evidence) {
-      const identityKey = identityOf(claims);
-      let account = [...accounts.values()].find((a) => a.identityKey === identityKey);
-      const created = !account;
-      if (!account) {
-        account = addAccount({ identityKey, profile: { given_name: String(claims.given_name), family_name: String(claims.family_name), birthdate: String(claims.birthdate), address: claims.address ?? null } });
-        account.history.unshift({ event: evidence === 'digital_id' ? 'Account created with a digital ID' : 'Account created with a passport', at: now() });
-      }
-      return { token: openSession(account, evidence === 'digital_id' ? 'Signed in with a digital ID' : 'Signed in with a passport'), created };
+      const account = addAccount({ profile: { given_name: String(claims.given_name), family_name: String(claims.family_name), birthdate: String(claims.birthdate), address: claims.address ?? null } });
+      account.history.unshift({ event: evidence === 'digital_id' ? 'Account created with a digital ID' : 'Account created with a passport', at: now() });
+      return { token: openSession(account, evidence === 'digital_id' ? 'Signed in with a digital ID' : 'Signed in with a passport') };
     },
 
     /** The passkeys on the signed-in account, for a check that must be this account's own passkey. */
@@ -958,6 +951,39 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       account.pendingEmail = { email: next, code, expires: now() + LIMITS.codeTtlMs, taken: accounts.has(next) };
       send('email', next, accounts.has(next) ? 'This address already has an account.' : `Confirm your new email with this code: ${code}`, accounts.has(next) ? null : code);
       return presentAccount(account);
+    },
+
+    /** An email for an account made with a digital ID, which has none. Nothing changes until its link is opened. */
+    addEmail(bearer, { email }) {
+      const { account } = loadSession(bearer);
+      const next = String(email ?? '').trim().toLowerCase();
+      if (!validEmail(next)) fail(422, 'email_invalid', 'Enter a valid email address', { field: 'email' });
+      if (next === account.email) fail(422, 'email_taken', 'This email address is already registered to your account.', { field: 'email' });
+      limit(`email-add:${account.id}`, 5, LIMITS.codeTtlMs);
+      const taken = accounts.has(next);
+      const link = token(16);
+      account.pendingEmail = { email: next, link, expires: now() + LIMITS.codeTtlMs, taken };
+      send('email', next, taken ? 'This email address is already associated with an account.' : `Confirm your email: ${issuer}/add/email/confirm?confirmation_token=${link}`, taken ? null : link);
+      return next;
+    },
+
+    acceptRules(bearer) {
+      loadSession(bearer).account.rulesAccepted = true;
+    },
+
+    /** Opening the emailed link is enough: it may be in a browser that is signed in to nothing, as on the website. */
+    confirmAddedEmail(link) {
+      const account = [...accounts.values()].find((a) => a.pendingEmail?.link && a.pendingEmail.link === link);
+      const pending = account?.pendingEmail;
+      if (!pending || pending.taken || pending.expires < now() || accounts.has(pending.email)) return null;
+      const before = account.key;
+      accounts.delete(before);
+      account.email = pending.email;
+      account.key = pending.email;
+      account.pendingEmail = null;
+      accounts.set(account.key, account);
+      account.history.unshift({ event: 'Email address added', at: now() });
+      return { before, after: account.key };
     },
 
     confirmEmail(bearer, { code }) {

@@ -10,6 +10,7 @@ import { feel } from '../../feel';
 import { on } from '../../flags';
 import { useFrame } from '../../frame';
 import { account, leaveFor } from '../account';
+import { Consent } from '../consent';
 import { look, type } from '../../theme';
 import { here, passkeySignIn, present, ready, switchable, signWithPasskey, type Acting } from '../device';
 import { closed, doors, EMAIL } from '../doors';
@@ -65,8 +66,9 @@ export default function Start() {
   const still = useReducedMotion();
   const params = useLocalSearchParams();
   const uuid = reference((params[PARAM] as string | string[] | undefined) ?? localSession());
-  const sent = params.confirm;
-  const confirm = typeof sent === 'string' && /^[\w-]{6,200}$/.test(sent) ? sent : null;
+  const token = (sent: unknown) => (typeof sent === 'string' && /^[\w-]{6,200}$/.test(sent) ? sent : null);
+  const confirm = token(params.confirm);
+  const added = token(params.added);
   const [handoff, setHandoff] = useState<Arrival | { uuid: string; title: string; line: string } | null>(null);
   const current = handoff?.uuid === uuid ? handoff : null;
   const session = current && 'chip' in current ? current : null;
@@ -188,6 +190,11 @@ export default function Start() {
     leaveFor(`/sign_up/email/confirm?confirmation_token=${confirm}`);
     router.replace('/page');
   }, [confirm]);
+  useEffect(() => {
+    if (!added || !on('digitalIdSignIn')) return;
+    leaveFor(`/add/email/confirm?confirmation_token=${added}`);
+    router.replace('/page');
+  }, [added]);
 
   const benefits = () => {
     startFinder('/');
@@ -202,13 +209,22 @@ export default function Start() {
   };
   const open = doors();
   const [coldState, setColdState] = useState<Readiness | null>(null);
+  // What to do once the person has agreed: nothing is asked of a wallet or a chip, or of the server, before that.
+  const [asking, setAsking] = useState<'digitalId' | 'passport' | null>(null);
+  const ask = (way: 'digitalId' | 'passport') => {
+    if (!server) return setNote(W.welcome.noServer);
+    setNote(null);
+    setFailed(null);
+    setAsking(way);
+  };
+  const back = useCallback(() => setAsking(null), []);
   const begun = (outcome: Outcome, from: 'wallet' | 'passport', id: string) => {
     if (outcome.verified) feel('success', 'success');
     finish({ outcome, acted: wallet.acted, uuid: id, cold: true, ...(from === 'passport' ? { from } : {}) });
     router.push(outcome.verified && outcome.next === 'ssn' && on('digitalIal2') ? '/ssn' : '/done');
   };
   const cold = async () => {
-    const id = await server!.start();
+    const id = await server!.start({ consent: true });
     if (!id) {
       setNote(W.welcome.digitalIdMissing);
       return null;
@@ -241,9 +257,9 @@ export default function Start() {
       const used = await signWithPasskey(ask);
       if (!used) return setNote(W.welcome.noPasskey);
       const signed = await server!.passkeySignIn(ask, used);
-      if (!signed.signedIn) return setFailed(W.welcome.passkeyRefused);
-      feel('success', 'success');
-      leaveFor(signed.next);
+      if (!signed.signedIn && !signed.next) return setFailed(W.welcome.passkeyRefused);
+      if (signed.signedIn) feel('success', 'success');
+      leaveFor(signed.next ?? null);
       router.push('/page');
     });
   const digitalId = () =>
@@ -302,6 +318,12 @@ export default function Start() {
   const [inPerson] = useState(() => account().inPerson);
   const off = !server || checking || busy;
   const said = !server ? W.welcome.noServer : linkError?.line ?? failed;
+  const agree = () => {
+    setAsking(null);
+    if (asking === 'passport') passportCold();
+    else digitalId();
+  };
+  if (asking) return <Consent onAgree={agree} onBack={back} />;
   const caption = !server || checking || linkError ? null : !session ? null : state === 'old' ? (wallet.id === 'apple' ? W.welcome.newerApple : W.welcome.newerAndroid) : session.hint ? fill(W.welcome.account, session.hint) : null;
   return (
     <View ref={root} testID="welcome" onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: look().page }}>
@@ -331,10 +353,10 @@ export default function Start() {
               {open.includes('digitalId') ? (
                 <Animated.View testID="welcome-digital-id" style={[{ gap: 14 }, second]}>
                   {open.includes('passkey') ? <Or /> : null}
-                  <Button outline={open.includes('passkey')} label={W.welcome.digitalId} description={{ id: 'digital-id-hint', text: wallet.id === 'apple' ? W.welcome.digitalIdApple : W.welcome.digitalIdGoogle }} onPress={digitalId} held={held} />
+                  <Button outline={open.includes('passkey')} label={W.welcome.digitalId} description={{ id: 'digital-id-hint', text: wallet.id === 'apple' ? W.welcome.digitalIdApple : W.welcome.digitalIdGoogle }} onPress={() => ask('digitalId')} held={held} />
                   {on('passportChip') ? (
                     <View testID="welcome-passport">
-                      <Button outline label={W.welcome.orPassport} onPress={passportCold} held={held} />
+                      <Button outline label={W.welcome.orPassport} onPress={() => ask('passport')} held={held} />
                     </View>
                   ) : null}
                   {coldState === 'no_id' ? <Button outline label={fill(W.welcome.addId, wallet.name)} onPress={() => Linking.openURL(wallet.help)} /> : null}
