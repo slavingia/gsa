@@ -71,7 +71,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     icon: './america/assets/icon.png',
     userInterfaceStyle: 'automatic',
     backgroundColor: '#FAF8F3',
-    version: process.env.LOGIN_VERSION ?? '1.0.0',
+    version: process.env.LOGIN_VERSION ?? '2027.1.0',
     ios: {
       ...base.ios,
       bundleIdentifier: process.env.LOGIN_BUNDLE_ID ?? PLACEHOLDER_ID,

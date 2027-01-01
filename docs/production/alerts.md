@@ -67,7 +67,7 @@ Version 1. The server builds this; `parse` in `push/contract.ts` reads it and re
 - Badge: the server sends the unread count; opening account activity sets it to zero on the phone and the server, and clears delivered alerts.
 - In the foreground the alert is shown as a banner with its sound, the same as outside the app.
 
-Apple and Google still learn that this phone has the app and when an alert was sent. That is what a push is.
+Apple and Google still learn that this phone has the app and when an alert was sent. That is what a push is. With the server drafts Amazon learns it too, because it passes each alert on.
 
 ## A tap
 
@@ -77,13 +77,14 @@ A tap is handed to the same function that decides every other way into the app, 
 
 ## What the server would need
 
-In [login-gov-changes.md](login-gov-changes.md#alerts).
+In [login-gov-changes.md](login-gov-changes.md#alerts), with the draft server code.
 
 ## What has run where
 
 - **Node tests:** the token's life (register, change, rotate, declined, revoked in Settings, sign-out, no token, no network) against the mock server over HTTP; the payload read by the app is the payload the mock builds, for both platforms; hostile payloads and paths; the mock's own rules.
 - **A browser (Chromium, 390×844 and 390×664):** every screen, with the phone's question, Settings, the arriving alert and the unlock each acted and marked “Browser harness”. `expo/scripts/alerts.py` checks what the mock recorded after each step.
 - **Never run:** `push/native.ts` and `push/unlock.ts` on any phone, simulator or emulator. No token has been issued by Apple or Google, no alert has been delivered, no tap has opened the app, no badge has been set, and Face ID has not gated the list. The mock records what it would send and sends nothing. The `expo-notifications` calls were written against the SDK 58 reference and its type declarations.
+- **The server drafts** ([#14278](https://github.com/GSA-TTS/identity-idp/pull/14278), [#14293](https://github.com/GSA-TTS/identity-idp/pull/14293), [#14349](https://github.com/GSA-TTS/identity-idp/pull/14349)): only their own tests, with stand-ins for Amazon, Apple and Google. They have never run with this app or sent anything to a phone.
 - A build without `LOGIN_PUSH=1` and `EXPO_PUBLIC_LOGIN_PUSH=1` has no entitlement and shows none of this.
 
 What only Sahil can do is in [alerts-owner-checklist.md](alerts-owner-checklist.md).

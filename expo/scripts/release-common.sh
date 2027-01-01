@@ -27,12 +27,12 @@ release_prepare() {
   export APP_PROFILE=production
   export EXPO_PUBLIC_APP_PROFILE=production
   export LOGIN_APP_ATTEST_ENVIRONMENT=production
-  export LOGIN_VERSION="${LOGIN_VERSION:-1.0.0}"
+  export LOGIN_VERSION="${LOGIN_VERSION:-2027.1.0}"
   export LOGIN_BUILD="${LOGIN_BUILD:-1}"
   export LOGIN_RELEASE=1
   # LOGIN_BUILD is the iOS build number and the Android version code: each upload to a store needs a higher one.
   [[ "$LOGIN_BUILD" =~ ^[1-9][0-9]*$ ]] || release_fail "LOGIN_BUILD must be a positive whole number, not '$LOGIN_BUILD'"
-  [[ "$LOGIN_VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || release_fail "LOGIN_VERSION must look like 1.0.0, not '$LOGIN_VERSION'"
+  [[ "$LOGIN_VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || release_fail "LOGIN_VERSION must look like 2027.1.0, not '$LOGIN_VERSION'"
   release_need EXPO_PUBLIC_LOGIN_SERVER LOGIN_LINK_DOMAIN LOGIN_BUNDLE_ID LOGIN_ANDROID_PACKAGE
   [[ "$EXPO_PUBLIC_LOGIN_SERVER" =~ ^https://[^/[:space:]]+ ]] || release_fail "EXPO_PUBLIC_LOGIN_SERVER must be an https address"
   [ "$LOGIN_BUNDLE_ID" != "$RELEASE_PLACEHOLDER" ] && [ "$LOGIN_ANDROID_PACKAGE" != "$RELEASE_PLACEHOLDER" ] || release_fail "the placeholder identifier $RELEASE_PLACEHOLDER cannot be released"
