@@ -3,6 +3,7 @@ import { sample as wed } from './proof/marriage.json';
 import { sample } from './proof/utah.json';
 import type { Receipt, RecordRequestId } from './records/routes';
 import type { RecordId } from './records/files';
+import { reviewDates } from './review-dates';
 import type { History } from './verifier/questions';
 
 export type CardId = 'passport' | 'license' | 'family' | 'veteran' | 'employee' | 'cac' | 'parks' | 'medicaid' | 'itin' | 'income';
@@ -132,6 +133,7 @@ export type Review = {
   caseNumber: `•••• ${string}`;
   due: string;
   through: string;
+  thru: string;
   spouse: string;
   employer: string;
   pay: string;
@@ -287,16 +289,13 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     },
     review: {
       caseNumber: '•••• 8317',
-      due: 'December 31, 2026',
-      through: 'December 31, 2027',
+      ...reviewDates(),
       spouse: 'Alex',
       employer: 'Internal Revenue Service, Ogden',
       pay: '$1,574 every two weeks',
       monthly: 'About $3,410 a month',
       coverage: 'None on file for your children',
       other: { employer: 'Snowbasin Resort', wages: '$2,180 paid July to September', ask: 'Your last pay stub from Snowbasin Resort, or the date that job ended' },
-      followUp: { due: 'January 15, 2027', covered: 'January 31, 2027' },
-      snap: { due: 'January 31, 2027', through: 'July 31, 2027' },
     },
     log: [
       { id: 'medicare', icon: 'heart', title: 'Medicare.gov', what: 'Caregiver link to a parent', meta: 'SSA · renews Nov 18, 2027', status: 'Active' },

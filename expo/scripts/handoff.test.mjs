@@ -36,7 +36,7 @@ test('Login with America goes straight to the face check, asked for on the phone
   assert.equal(step(), null);
   assert.equal(wallet().sessions.length, 0);
   assert.equal(replies.length, 0);
-  assert.deepEqual(opened.splice(0), ['irs-concept://signed-in?state=local&cancelled=1']);
+  assert.deepEqual(opened.splice(0), ['irs-concept://signed-in?state=local&cancelled=1&from=america']);
 
   chooseScenario('first');
   const first = request();

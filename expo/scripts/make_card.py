@@ -2,6 +2,9 @@
 
     uv run --with playwright --with pillow python expo/scripts/make_card.py
 
+With `states` or `sedi` after it, it draws that page's picture instead: assets/og-states.jpg or assets/og-sedi.jpg,
+the page's title on the same sky with whose it is and who has not reviewed it. Keep both on it.
+
 It is a small page, drawn in a browser at twice the size and reduced: the sky of the site's hero, America's mark
 (the flag, then the name in the serif), one line, the Login with America button as the app draws it, and the app's
 wallet and home from assets/screens. The flag is the site's own drawing, read from index.html, and the fonts are the
@@ -22,7 +25,10 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-OUT = ROOT / "assets" / "og-america.jpg"
+# What to draw (states, sedi, or nothing for the site's own), then where to, if not assets/.
+ARGS = sys.argv[1:]
+CARD = ARGS.pop(0) if ARGS and ARGS[0] in ("states", "sedi") else "america"
+OUT = Path(ARGS[0]) if ARGS else ROOT / "assets" / f"og-{CARD}.jpg"
 SIZE = (1200, 630)
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
@@ -56,7 +62,24 @@ h1 svg{flex:none;width:135px;height:90px;filter:drop-shadow(0 6px 14px rgba(13,2
 </body></html>"""
 
 
+PAPERS = {
+    "states": ("Keep taking claims<br>when your system<br>is down", "A proposal for states", "A personal proposal by Sahil Lavingia", "No state or agency has reviewed or agreed to it"),
+    "sedi": ("State-Endorsed<br>Digital Identity", "A technical whitepaper", "A working draft by Sahil Lavingia", "Not reviewed or adopted by GSA, the IRS or the State of Utah"),
+}
+
+
+def paper(name: str) -> bytes:
+    title, sub, by, chip = PAPERS[name]
+    head = PAGE[:PAGE.index("</style>")]
+    return f"""{head}.paper{{position:absolute;left:84px;top:70px}}.paper h1{{display:block;font:400 88px/1.06 "Newsreader Display",Georgia,serif;letter-spacing:-.016em}}</style></head><body>
+<div class="paper"><h1>{title}</h1><p class="sub">{sub}</p></div>
+<div class="foot"><span class="by">{by}</span><span class="chip">{chip}</span></div>
+</body></html>""".encode()
+
+
 def page() -> bytes:
+    if CARD in PAPERS:
+        return paper(CARD)
     symbol = re.search(r'<symbol id="flag".*?</symbol>', (ROOT / "index.html").read_text(), re.S)
     if not symbol:
         sys.exit("index.html no longer holds the flag as <symbol id=\"flag\">")
@@ -79,7 +102,6 @@ class Site(http.server.SimpleHTTPRequestHandler):
 
 
 def main() -> None:
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Site, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     missing = []
@@ -94,8 +116,8 @@ def main() -> None:
     server.shutdown()
     if missing:
         sys.exit("not found: " + ", ".join(missing))
-    Image.open(io.BytesIO(drawn)).convert("RGB").resize(SIZE, Image.LANCZOS).save(out, quality=90, optimize=True, progressive=True)
-    print(out, out.stat().st_size)
+    Image.open(io.BytesIO(drawn)).convert("RGB").resize(SIZE, Image.LANCZOS).save(OUT, quality=90, optimize=True, progressive=True)
+    print(OUT, OUT.stat().st_size)
 
 
 if __name__ == "__main__":
