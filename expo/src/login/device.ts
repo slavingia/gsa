@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { assertionRequest, creationRequest, madeFrom, usedFrom } from './android-passkey';
 import type { Attestor } from './attested';
 import type { Signer } from './credential';
-import { flagsOf, unsupported } from './passkey';
+import { flagsOf, prf, unsupported } from './passkey';
 import type { Webauthn } from './pages';
 import { WalletError, type Offered, type PasskeyAsk, type PasskeyMade, type PasskeyOffer, type PasskeyUsed, type Presentation, type Readiness } from './handoff';
 import { base64, unbase64, utf8 } from './wire';
@@ -25,8 +25,8 @@ type Native = {
   digitalCredentialsAvailable?(): Promise<boolean>;
   presentDigitalCredential?(request: string): Promise<string>;
   passkeySupported?: boolean;
-  createPasskey?(relyingParty: string, challenge: string, userID: string, name: string, excluded: string[], verification: string): Promise<PasskeyMade>;
-  assertPasskey?(relyingParty: string, challenge: string, allowed: string[], verification: string): Promise<{ id: string; clientDataJSON: string; authenticatorData: string; signature: string }>;
+  createPasskey?(relyingParty: string, challenge: string, userID: string, name: string, excluded: string[], verification: string, salt: string | null): Promise<PasskeyMade>;
+  assertPasskey?(relyingParty: string, challenge: string, allowed: string[], verification: string, salt: string | null): Promise<PasskeyUsed>;
   createPasskeyJson?(request: string): Promise<string>;
   getPasskeyJson?(request: string): Promise<string>;
 };
@@ -74,8 +74,8 @@ const GOOGLE: Wallet = { id: 'google', name: 'Google Wallet', label: 'Verify wit
 export const switchable = false;
 
 type Keys = {
-  create(rp: string, challenge: string, user: string, name: string, excluded: string[], verification: string): Promise<PasskeyMade>;
-  assert(rp: string, challenge: string, allowed: string[], verification: string): Promise<PasskeyUsed>;
+  create(rp: string, challenge: string, user: string, name: string, excluded: string[], verification: string, salt: string | null): Promise<PasskeyMade>;
+  assert(rp: string, challenge: string, allowed: string[], verification: string, salt: string | null): Promise<PasskeyUsed>;
 };
 
 /** The phone's own passkey sheet: AuthenticationServices on iPhone, Credential Manager on Android. */
@@ -85,8 +85,8 @@ const keys: Keys | null = !native?.passkeySupported
     ? { create: native.createPasskey, assert: native.assertPasskey }
     : native.createPasskeyJson && native.getPasskeyJson
       ? {
-          create: async (rp, challenge, user, name, excluded, verification) => madeFrom(await native.createPasskeyJson!(creationRequest({ rp, challenge, user, name, excluded, verification }))),
-          assert: async (rp, challenge, allowed, verification) => usedFrom(await native.getPasskeyJson!(assertionRequest({ rp, challenge, allowed, verification }))),
+          create: async (rp, challenge, user, name, excluded, verification, salt) => madeFrom(await native.createPasskeyJson!(creationRequest({ rp, challenge, user, name, excluded, verification, salt }))),
+          assert: async (rp, challenge, allowed, verification, salt) => usedFrom(await native.getPasskeyJson!(assertionRequest({ rp, challenge, allowed, verification, salt }))),
         }
       : null;
 
@@ -97,7 +97,7 @@ export const passkeys = !!keys;
 export async function createPasskey(offer: PasskeyOffer): Promise<PasskeyMade | null> {
   if (!keys) return null;
   try {
-    return await keys.create(offer.rp, offer.challenge, offer.user, offer.name, [], 'required');
+    return await keys.create(offer.rp, offer.challenge, offer.user, offer.name, [], 'required', null);
   } catch (error) {
     if (codeOf(error) === 'ERR_PASSKEY_CANCELLED') return null;
     throw error;
@@ -111,7 +111,7 @@ export const passkeySignIn = !!keys;
 export async function signWithPasskey(ask: PasskeyAsk): Promise<PasskeyUsed | null> {
   if (!keys) return null;
   try {
-    return await keys.assert(ask.rp, ask.challenge, [], 'required');
+    return await keys.assert(ask.rp, ask.challenge, [], 'required', ask.salt ?? null);
   } catch (error) {
     if (codeOf(error) === 'ERR_PASSKEY_CANCELLED' || codeOf(error) === 'ERR_PASSKEY_NONE') return null;
     throw error;
@@ -127,15 +127,17 @@ export async function webauthn(ask: Webauthn, _origin: string): Promise<Record<s
   const refused = unsupported(ask);
   if (refused) throw new Error(refused);
   const verification = VERIFICATION.includes(ask.user_verification ?? '') ? (ask.user_verification as string) : 'preferred';
+  const salt = prf(ask.prf_salt);
+  const secret = (answer: { prf?: string }): Record<string, string> => (salt && prf(answer.prf) ? { prf_output: plain(answer.prf!) } : {});
   try {
     if (ask.kind === 'create') {
       if (!ask.user) throw new Error('This phone cannot make a passkey here.');
-      const made = await keys.create(ask.rp_id, ask.challenge, ask.user.id, ask.user.name.trim() || 'Login.gov', ask.exclude ?? [], verification);
+      const made = await keys.create(ask.rp_id, ask.challenge, ask.user.id, ask.user.name.trim() || 'Login.gov', ask.exclude ?? [], verification, salt);
       const object = unbase64(plain(made.attestationObject));
-      return { credential_id: plain(made.id), attestation_object: base64(object), client_data_json: plain(made.clientDataJSON), authenticator_data_flags: String(flagsOf(object) ?? ''), transports: 'internal,hybrid' };
+      return { credential_id: plain(made.id), attestation_object: base64(object), client_data_json: plain(made.clientDataJSON), authenticator_data_flags: String(flagsOf(object) ?? ''), transports: 'internal,hybrid', ...secret(made) };
     }
-    const used = await keys.assert(ask.rp_id, ask.challenge, ask.allow ?? [], verification);
-    return { credential_id: plain(used.id), authenticator_data: plain(used.authenticatorData), client_data_json: plain(used.clientDataJSON), signature: plain(used.signature) };
+    const used = await keys.assert(ask.rp_id, ask.challenge, ask.allow ?? [], verification, salt);
+    return { credential_id: plain(used.id), authenticator_data: plain(used.authenticatorData), client_data_json: plain(used.clientDataJSON), signature: plain(used.signature), ...secret(used) };
   } catch (error) {
     if ((error as { code?: string }).code === 'ERR_PASSKEY_CANCELLED') return null;
     throw error;

@@ -17,7 +17,7 @@ export function doors(profile?: Profile): Door[] {
   return open;
 }
 
-const SIGN_IN = [/^\/$/, /^\/sign_in(\/|$)/, /^\/users\/password(\/|$)/, /^\/forgot_password(\/|$)/, /^\/login\/(password|two_factor\/(options|sms|voice|authenticator|backup_code|personal_key))(\/|$)/];
+const SIGN_IN = [/^\/$/, /^\/sign_in(\/|$)/, /^\/users\/password(\/|$)/, /^\/forgot_password(\/|$)/, /^\/login\/two_factor\/(options|sms|voice|authenticator|backup_code|personal_key)(\/|$)/];
 const SIGN_UP = [/^\/sign_up(\/|$)/];
 const SCREENS: Record<string, 'in' | 'up'> = { sign_in: 'in', enter_email: 'up', verify_email: 'up', enter_password: 'up', totp: 'in', sms: 'in', backup_code: 'in', options: 'in' };
 
@@ -34,6 +34,14 @@ export function closed(target: string, profile?: Profile): boolean {
   const path = pathOf(target);
   if (!on('emailSignIn', profile) && SIGN_IN.some((test) => test.test(path))) return true;
   return !on('emailSignUp', profile) && SIGN_UP.some((test) => test.test(path));
+}
+
+/**
+ * `/login/password` comes after sign-in, to open what was verified about the person. With a passkey to ask for, it is a page
+ * like any other. With a password to ask for, it is one of the forms a build with no email sign-in does not offer.
+ */
+export function asksPassword(page: { path: string; forms: { fields: { type: string }[] }[] }, profile?: Profile): boolean {
+  return pathOf(page.path) === '/login/password' && !on('emailSignIn', profile) && page.forms.some((form) => form.fields.some((field) => field.type === 'password'));
 }
 
 /** True for a page the server drew that is an email and password form the build does not offer. */

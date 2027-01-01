@@ -1,7 +1,8 @@
 import type { Attestor } from './attested';
 import { answerWebauthn, type Signer } from './credential';
 import type { Webauthn } from './pages';
-import { unsupported } from './passkey';
+import { prf, unsupported } from './passkey';
+import { base64, concat, unbase64, utf8 } from './wire';
 import { W } from './words';
 import { WalletError, type Offered, type PasskeyAsk, type PasskeyMade, type PasskeyOffer, type PasskeyUsed, type Presentation, type Readiness } from './handoff';
 
@@ -117,7 +118,11 @@ export async function webauthn(ask: Webauthn, origin: string): Promise<Record<st
   if (!signer) throw new Error('This browser cannot act a passkey.');
   const refused = unsupported(ask);
   if (refused) throw new Error(refused);
-  return answerWebauthn(signer, ask, typeof location === 'undefined' ? origin : location.origin, hasKey, () => crypto.getRandomValues(new Uint8Array(32)));
+  const answer = await answerWebauthn(signer, ask, typeof location === 'undefined' ? origin : location.origin, hasKey, () => crypto.getRandomValues(new Uint8Array(32)));
+  const salt = prf(ask.prf_salt);
+  // Acted: a real passkey makes this from a secret that never leaves it.
+  if (salt) answer.prf_output = base64(new Uint8Array(await crypto.subtle.digest('SHA-256', concat(utf8(answer.credential_id), unbase64(salt)) as BufferSource)));
+  return answer;
 }
 
 export const here = (platform: 'ios' | 'android' = 'ios'): Wallet => (platform === 'ios' ? APPLE : GOOGLE);

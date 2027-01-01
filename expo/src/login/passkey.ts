@@ -20,3 +20,12 @@ export function flagsOf(attestationObject: Uint8Array): number | null {
   }
   return null;
 }
+
+/**
+ * A salt for a passkey's PRF, or the secret it gives back: exactly 32 bytes, in base64url with or without its padding.
+ * Null for anything else, so a passkey with no PRF answers as it did before.
+ */
+export function prf(value: unknown): string | null {
+  const text = typeof value === 'string' ? value.replace(/=+$/, '') : '';
+  return /^[A-Za-z0-9_-]{43}$/.test(text) ? text : null;
+}

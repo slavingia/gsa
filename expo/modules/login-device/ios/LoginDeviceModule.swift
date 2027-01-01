@@ -81,17 +81,17 @@ public class LoginDeviceModule: Module {
       await FaceLivenessCheck.run(sessionId: sessionId, region: region, accessKeyId: accessKeyId, secretAccessKey: secretAccessKey, sessionToken: sessionToken, expiresAt: expiresAt)
     }
 
-    AsyncFunction("assertPasskey") { (relyingParty: String, challenge: String, allowed: [String], verification: String) async throws -> [String: String] in
+    AsyncFunction("assertPasskey") { (relyingParty: String, challenge: String, allowed: [String], verification: String, salt: String?) async throws -> [String: String] in
       do {
-        return try await Passkey.assert(relyingParty: relyingParty, challenge: challenge, allowed: allowed, verification: verification)
+        return try await Passkey.assert(relyingParty: relyingParty, challenge: challenge, allowed: allowed, verification: verification, salt: salt)
       } catch DeviceKeyError.cancelled {
         throw Exception(name: "PasskeyCancelled", description: "No passkey was used.", code: "ERR_PASSKEY_CANCELLED")
       }
     }
 
-    AsyncFunction("createPasskey") { (relyingParty: String, challenge: String, userID: String, name: String, excluded: [String], verification: String) async throws -> [String: String] in
+    AsyncFunction("createPasskey") { (relyingParty: String, challenge: String, userID: String, name: String, excluded: [String], verification: String, salt: String?) async throws -> [String: String] in
       do {
-        return try await Passkey.create(relyingParty: relyingParty, challenge: challenge, userID: userID, name: name, excluded: excluded, verification: verification)
+        return try await Passkey.create(relyingParty: relyingParty, challenge: challenge, userID: userID, name: name, excluded: excluded, verification: verification, salt: salt)
       } catch DeviceKeyError.cancelled {
         throw Exception(name: "PasskeyCancelled", description: "No passkey was made.", code: "ERR_PASSKEY_CANCELLED")
       }

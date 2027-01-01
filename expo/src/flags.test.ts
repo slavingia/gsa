@@ -126,17 +126,24 @@ test('the phone build reaches only the modules on its list: no wallet, no sign-i
 });
 
 test('the store build is let in only by a passkey or a digital ID: no email, no password, no email sign-up', async () => {
-  const { closed, closedScreen, doors, EMAIL } = await import('./login/doors');
+  const { asksPassword, closed, closedScreen, doors, EMAIL } = await import('./login/doors');
   assert.deepEqual(doors('production'), ['passkey', 'digitalId']);
   assert.deepEqual(doors('concept'), ['emailSignIn', 'emailSignUp']);
   for (const flag of ['emailSignIn', 'emailSignUp'] as const) assert.equal(on(flag, 'production'), false, flag);
-  for (const path of [EMAIL.signIn, EMAIL.signUp, '/sign_up/email/confirm?confirmation_token=aB3-_x9Qk2LmN', '/sign_up/enter_password', '/users/password/new', '/forgot_password', 'https://idp.example/sign_up/enter_email', '/login/two_factor/options', '/login/password']) {
+  for (const path of [EMAIL.signIn, EMAIL.signUp, '/sign_up/email/confirm?confirmation_token=aB3-_x9Qk2LmN', '/sign_up/enter_password', '/users/password/new', '/forgot_password', 'https://idp.example/sign_up/enter_email', '/login/two_factor/options']) {
     assert.equal(closed(path, 'production'), true, path);
     assert.equal(closed(path, 'concept'), false, path);
   }
   for (const path of ['/account', '/account/two_factor_authentication', '/verify/phone', '/verify/phone_confirmation', '/webauthn_setup?platform=true', '/verify/by_mail/request_letter', '/app/documents/privacy', '/add/email', '/add/email/verify_email']) assert.equal(closed(path, 'production'), false, path);
   for (const screen of ['sign_in', 'enter_email', 'verify_email', 'enter_password', 'totp', 'sms', 'backup_code', 'options']) assert.equal(closedScreen(screen, 'production'), true, screen);
   for (const screen of ['account', 'methods', 'idv_phone', 'webauthn_setup', 'other']) assert.equal(closedScreen(screen, 'production'), false, screen);
+
+  const opens = (type: string, path = '/login/password') => ({ path, forms: [{ fields: [{ type: 'hidden' }, { type }] }] });
+  assert.equal(closed('/login/password', 'production'), false, 'a passkey may open what was verified');
+  assert.equal(asksPassword(opens('password'), 'production'), true, 'a password may not');
+  assert.equal(asksPassword(opens('hidden'), 'production'), false);
+  assert.equal(asksPassword(opens('password'), 'concept'), false);
+  assert.equal(asksPassword(opens('password', '/manage/password'), 'production'), false);
 
   const welcome = readFileSync(join(ROUTES, 'index.tsx'), 'utf8');
   assert.doesNotMatch(welcome, /'\/sign_up|enter\('\/'\)/, 'the welcome names no email page itself: it asks doors.ts');
