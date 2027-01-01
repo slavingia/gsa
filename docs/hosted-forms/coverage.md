@@ -106,3 +106,4 @@ people sign. Check each one against the real form before using it for anything.
 | North Carolina NCUI 500, 2013 | [the form](https://des.nc.gov/documents/lep/english/new-initial-intrastate-claim-benefits-english/open) |
 
 America doesn't file tax returns, so the 1040, 1040-ES, 941, 940 and 2290 are tests of the format and no screen offers them.
+A fuller 1040 that takes its figures from the IRS's own rules is behind a flag that is off, and ends as a PDF: see [the Fact Graph](fact-graph.md). It isn't counted here.

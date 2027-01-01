@@ -101,6 +101,7 @@ With Playwright, Chromium, Pillow and FFmpeg installed, `python3 expo/scripts/wa
 - `examples/backup-claim/` is a small form that keeps taking unemployment claims while a state's main system is down, behind that same gateway, with [its design](docs/continuity/README.md). `node examples/backup-claim/demo.mjs` runs an outage drill on one computer.
 - `states/` is a one-page proposal for states about those two: [what a state would get, and what it wouldn’t](https://slavingia.github.io/gsa/states/). It is speculative, and no state has agreed to it.
 - `schema/` is [a schema for government forms](https://slavingia.github.io/gsa/schema/), as TypeScript and JSON, with 38 real forms written in it and [a list of the most-filed forms](docs/hosted-forms/coverage.md) and which ones fit. It is a personal concept, and no agency has reviewed or adopted it.
+- `docs/hosted-forms/fact-graph.md` is how a form can take its figures from the IRS’s own Fact Graph. It is behind the `factGraph` flag, which is off. The IRS hasn’t reviewed it.
 - `docs/hosted-forms/` is the design for a state’s own form inside America, with answers only the state can open. The weekly unemployment claim in the prototype is the first.
 - `gateway/` puts Login.gov sign-in in front of a website without changing the website, with [its design](docs/gateway/README.md) and [an invented city's site](examples/town-site/) behind it. `node gateway/demo.mjs` runs all of it on one computer.
 

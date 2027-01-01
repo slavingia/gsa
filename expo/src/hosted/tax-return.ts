@@ -8,7 +8,7 @@ export const IRS_RETURN = `/**
  * @form IRS Form 1040
  * @finish ink
  * @facts irs-2026
- * @due April 15, 2027
+ * @due The return is due April 15, 2027.
  * @without the schedules themselves, state tax, depreciation, tests a
  * dependent has to meet beyond age and home, Social Security paid for part of the year, the premium tax credit and clean energy credits
  */

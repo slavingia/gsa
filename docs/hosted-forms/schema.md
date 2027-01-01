@@ -93,8 +93,8 @@ are either given or worked out, and a missing fact leaves what depends on it inc
 
 They do different jobs. The Fact Graph is for working out tax. This describes a whole form: its questions, wording,
 documents, notices, signers and how it is finished. Its math is much smaller, on purpose. A form that needs the tax
-code should ask the agency's engine for the figure and not copy the rules here. The Fact Graph's own specification page
-couldn't be opened when this was written, so this comparison comes from its README and documentation index.
+code should ask the agency's engine for the figure and not copy the rules here. That is built, behind a flag that is off:
+see [the Fact Graph in America](fact-graph.md). It is not part of version 1 of this schema.
 
 ## Social Security numbers
 

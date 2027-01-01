@@ -40,10 +40,11 @@ export function Office({ agency, published, first = 0, full = false, header }: {
   const short = useShort();
   const [which, setWhich] = useState(first);
   const worded = published[which].source;
-  const plain = bare(worded);
   // The same form as data, which can be sent in place of the types.
-  // A form that asks the Fact Graph has no JSON yet, because version 1 of the schema has no word for it.
   const asSchema = useMemo(() => schemaOf(worded), [worded]);
+  // A form that asks the Fact Graph is only itself with its rules: version 1 of the schema has no word for it, and its
+  // types alone would make a tax return that looks as if it can be sent.
+  const plain = asSchema ? bare(worded) : worded;
   const [source, setSource] = useState(full ? worded : plain);
   // The box owns its text, so text from a button starts it afresh.
   const [box, setBox] = useState(0);
@@ -87,13 +88,13 @@ export function Office({ agency, published, first = 0, full = false, header }: {
           </View>
           {failed ? <Txt accessibilityRole="alert" style={type(15.5, 21, 600, '#B50909')}>What came in doesn’t fit this type, so it wasn’t taken.</Txt> : null}
           {published.length > 1 ? <View accessibilityRole="radiogroup" accessibilityLabel="Which form" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {published.map(({ label, source: text }, i) => <Chip key={label} role="radio" label={label} selected={which === i} onPress={() => { setWhich(i); put(source === asSchema ? schemaOf(text) ?? text : source === worded ? text : bare(text)); }} />)}
+            {published.map(({ label, source: text }, i) => <Chip key={label} role="radio" label={label} selected={which === i} onPress={() => { setWhich(i); put(source === asSchema ? schemaOf(text) ?? text : source === worded || !schemaOf(text) ? text : bare(text)); }} />)}
           </View> : null}
-          <View accessibilityRole="radiogroup" accessibilityLabel="What you give" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {asSchema ? <View accessibilityRole="radiogroup" accessibilityLabel="What you give" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Chip role="radio" label="Only types" selected={source === plain} onPress={() => put(plain)} />
             <Chip role="radio" label="With rules" selected={source === worded} onPress={() => put(worded)} />
-            {asSchema ? <Chip role="radio" label="Schema" selected={source === asSchema} onPress={() => put(asSchema)} /> : null}
-          </View>
+            <Chip role="radio" label="Schema" selected={source === asSchema} onPress={() => put(asSchema)} />
+          </View> : null}
           <TextInput
             key={box}
             accessibilityLabel="The form’s type"

@@ -164,7 +164,7 @@ sum(list.pay)     count(list)      any(list.x)     every(list.x)</code></pre>
 </ul>
 <h2 id="fact-graph">How it compares with the IRS Fact Graph</h2>
 <p>The <a href="https://github.com/irs-public/fact-graph">Fact Graph</a> is the IRS’s open-source engine for tax rules. It is written in Scala, with its rules in XML. I borrowed two ideas: a fact is either given or worked out, and a missing fact leaves the result open.</p>
-<p>The jobs are different. The Fact Graph works out tax. This describes a whole form, including its wording, documents and signatures, and its math is much smaller. The simple tax return here shows the math fits. A full one should ask the IRS’s engine.</p>
+<p>The jobs are different. The Fact Graph works out tax. This describes a whole form, including its wording, documents and signatures, and its math is much smaller. The simple tax return here shows the math fits. A full one should ask the IRS’s engine. <a href="https://github.com/slavingia/gsa/blob/main/docs/hosted-forms/fact-graph.md">I’ve tried that in the prototype</a>, behind a flag that is off. It isn’t part of this schema, and the IRS hasn’t reviewed it.</p>
 <h2 id="limits">What it can’t do yet</h2>
 <p>It doesn’t take every form. These are still out of reach:</p>
 <ul>
