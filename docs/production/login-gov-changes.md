@@ -496,6 +496,36 @@ Two phones, two Login.gov accounts. Both sign in with the session cookie, as the
 
 The person's email is the account's; it is never sent. The app reads the consent code from a scanned `https://<idp>/verify/agent/<code>` link (an app link only in a build with the flag, `app.config.ts`) or as typed.
 
+## Forms an agency collects (`hostedForms`, off)
+
+Design: [hosted-forms](../hosted-forms/README.md#in-the-production-app-for-any-agency). Server side: identity-idp `hosted_forms_enabled` (GSA-TTS/identity-idp#14312, whose `docs/hosted-forms.md` is the full contract). Agencies write and publish forms in the Partner Portal, under its own `hosted_forms_enabled`. Mocked in `idp-mock/forms.mjs` and tested in `idp-mock/forms.test.mjs` and `expo/src/login/forms.test.ts`.
+
+The session cookie says who the person is. Every answer to someone signed in carries `X-CSRF-Token`, and every POST, PUT and DELETE sends it back. Errors are `{error, url?}`; `url` is the page that fixes it, and the app follows it only on the server's own origin.
+
+| Route | Answer |
+| --- | --- |
+| `GET /api/forms/:id` | No sign-in. `{id, version, digest, definition, agency, acr_values, prefill, sign_in_again, retention_days, max_bytes}`. `definition` is the form in the [published schema](../hosted-forms/schema.md), as text. `digest` is its SHA-256, which the app works out again. 404 `not_found`, 410 `retired` |
+| `POST /api/forms/:id/submissions` | `{version, consent}`, where `consent` is the whole list of what Login.gov shares. 201 `{id, issuer, subject, form, keys:[{kid, role, seal, sign}], prefill, expires_at}`. 403 `sign_in_again`, `second_factor_needed`, `password_needed`, `identity_verification_needed`, `account_suspended`; 409 `version_changed`; 422 `consent_needed`; 429 `rate_limited` |
+| `PUT /api/form_submissions/:id` | `{device, envelopes:{<kid>: envelope}}` → a receipt: `{id, form, agency, status, submitted_at, expires_at, device, statement}`. The same envelopes again get the same receipt. 409 `keys_changed`, `identity_changed`, `start_expired` (start again), `retired`, `already_sent`; 413 `too_large`; 422 `invalid_device`, `invalid_envelope`, `invalid_signature` |
+| `GET /api/form_submissions` | `{submissions:[receipt + messages_waiting]}` |
+| `GET /api/form_submissions/:id/messages` | `{device, keys, messages:[{id, sent_at, expires_at, signed_by, envelopes}]}` |
+| `PUT /api/form_submissions/:id/messages/:uuid` | `{envelopes}` → `{id, sent_at}`. The phone makes the UUID, so sending it again is safe. 410 `closed`; 413 `too_large`, which for a message is far less than for answers |
+| `DELETE /api/form_submissions/:id/messages/:uuid` | 204. This phone has saved it, and the server lets go of its copy |
+
+What is sealed, in the envelope of [`envelope.ts`](../../expo/src/notify/envelope.ts), one for each of the agency's keys, its current one and its spare:
+
+| | Signed by | Opens with | Bound to |
+| --- | --- | --- | --- |
+| Answers | The phone | Either agency key | `login-notify/reply/1`, client, subject, `form/<form>/<version>/<submission>`, device |
+| A message to the person | The agency | The key inside the answers (`back`) | `login-notify/1`, client, subject, `status`, `form/<submission>/<message>`, device |
+| A reply | The phone | Either agency key | `login-notify/reply/1`, client, subject, `form/<submission>/<message>`, device |
+
+`device` is the RFC 7638 thumbprint of the phone's signing key. `statement` is a JWT (RS256, `typ: form-statement+jwt`) in which Login.gov names the client, the person, the form and the SHA-256 of each envelope. The app checks it against `/api/openid_connect/certs` and says so when it doesn't match.
+
+An agency's link is `https://<idp>/forms/<id>`. No web page is behind it, so someone without the app gets the site's 404. To open the app it has to be added to the association files in GSA-TTS/identity-idp#14139, which list two paths today.
+
+**In the store build** there is no password page, and a form that shares verified details needs them unlocked. A passkey does that only with GSA-TTS/identity-idp#14220. Until then the app says the form needs a password it can't take.
+
 ## The attestation header
 
 Sent with the chip read, and in the later step on every request that changes something, when the server offers a challenge.

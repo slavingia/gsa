@@ -20,6 +20,10 @@ const MARKERS = [
   'two_factor_options_form',
 ];
 
+// Agencies' forms (`hostedForms`) are off in the store build, so nothing of them may be in it: not the API, the envelope or
+// the form engine. A developer's build with the variable set carries them.
+if (process.env.EXPO_PUBLIC_LOGIN_HOSTED_FORMS !== '1') MARKERS.push('/form_submissions', 'login-notify/', 'form.v1.json', 'form-statement');
+
 const prune = process.argv.includes('--prune');
 const root = process.argv.find((arg, index) => index > 1 && !arg.startsWith('--')) ?? 'dist/login';
 if (prune) {

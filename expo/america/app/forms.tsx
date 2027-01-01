@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Mark } from '../../src/components/marks';
 import { Screen } from '../../src/components/screen';
 import { chevron, Heading, IconTile, Row, Sheet, Status } from '../../src/components/ui';
+import { on } from '../../src/flags';
 import { formsFor } from '../../src/forms/forms';
 import { useHosted } from '../../src/hosted/mine';
 import { usePosted } from '../../src/hosted/posted';
@@ -29,7 +30,7 @@ export default function Forms() {
   ];
   const forms = formsFor(files);
   const acting = useDelegates().length;
-  const between = useFeature('betweenJobs');
+  const between = useFeature('betweenJobs') && on('hostedForms');
   const { sent: week, decision } = useHosted();
   const typed = usePosted();
   return (

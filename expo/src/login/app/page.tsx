@@ -18,6 +18,10 @@ import { Button, Screen } from '../ui';
 import { A, B, P, W } from '../words';
 import { agents, useAgent } from '../verifier/here';
 
+/** Agencies' forms are off in the store build, and then nothing of them is in it. */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const hosted = process.env.EXPO_PUBLIC_LOGIN_HOSTED_FORMS === '1' ? (require('../forms/entry') as typeof import('../forms/entry')) : null;
+
 export default function Flow() {
   const { page, turn, busy, error } = useAccount();
   const { agent, lapse } = useAgent(page?.screen === 'account' && !!page?.signedIn, turn);
@@ -64,6 +68,13 @@ export default function Flow() {
     }
     settled.then(() => push?.sync(csrf));
   }, [home, csrf]);
+
+  // Someone a form sent here to sign in, or to finish a step, goes back to it once they are in their account.
+  const landed = page?.screen === 'account' && !!page.signedIn;
+  useEffect(() => {
+    const way = landed ? hosted?.wayBack() : null;
+    if (way) router.push(way);
+  }, [landed, turn]);
 
   const close = () => {
     forget();
@@ -115,7 +126,8 @@ export default function Flow() {
   const alerts = on('accountAlerts') && push ? [{ label: P.entry, sub: push.wanted() ? P.entryOn : P.entryOff, onPress: () => router.push('/alerts') }, { label: P.list.title, sub: P.list.sub, onPress: activity }] : [];
   // In person: an agent on an agency's roster starts a check; anyone not yet verified can be checked by one.
   const inPerson = agents && page.screen === 'account' ? [...(agent ? [{ label: A.entry.agent, sub: `${agent.agency} · ${agent.location_id}`, onPress: () => router.push('/agent') }] : lapse ? [{ label: A.entry.agent, sub: A.lapse[lapse].sub, onPress: () => router.push('/agent') }] : []), ...(!page.verified ? [{ label: A.entry.subject, sub: A.entry.subjectSub, onPress: () => router.push('/in-person') }] : [])] : [];
-  const more = page.screen === 'account' ? [...inPerson, ...(on('benefitFinder') ? [{ label: B.entry, sub: B.entrySub, onPress: benefits }] : []), ...alerts] : undefined;
+  const sentForms = hosted ? [{ ...hosted.ENTRY, onPress: () => router.push('/forms') }] : [];
+  const more = page.screen === 'account' ? [...sentForms, ...inPerson, ...(on('benefitFinder') ? [{ label: B.entry, sub: B.entrySub, onPress: benefits }] : []), ...alerts] : undefined;
 
   const drawn = { ...page, links: page.links.filter((link) => !closed(link.href)) };
   return <Rendered more={more} key={turn} page={drawn} busy={busy} error={error} onSend={submit} onOpen={(link) => follow(link.href)} onLookup={(field, query) => to.lookup(field, query, page.csrf)} onClose={close} />;

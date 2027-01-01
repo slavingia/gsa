@@ -56,6 +56,7 @@ export const ABOUT: Record<Flag, string> = {
   askUsai: 'When Ask finds no answer on the phone, send the question alone to USAi, GSA’s AI platform, through a proxy that holds the key, and show its reply labelled. Needs EXPO_PUBLIC_USAI_PROXY_URL',
   taxReturns: 'A tax return as a form, worked out by the IRS’s own engine for tax rules, the Fact Graph, and saved as a PDF. Off, no tax return is offered or read and none of the engine loads. Needs typedForms',
   verifierAgent: 'In-person verification by an agency’s authorized employees: an agent on the roster reads the person’s passport chip on their own phone, compares its photo with the person in front of them and attests with a passkey, while the person consents and types their Social Security number on their own phone',
+  hostedForms: 'An agency’s own form, filled in here by someone signed in with Login.gov and sealed on the phone to that agency. In the concept it is Utah’s weekly claim. In production it is any form an agency publishes in the Partner Portal, and it waits for the server side',
   typedForms: 'An agency publishes the type of the record it needs, and America turns it into a form: filled in from the wallet, answered in chat or by hand, reviewed, and sealed to the agency',
   betweenJobs: 'An unemployment claim and help between jobs, answered with a Utah ID, a VA rating and an income limit for a county',
 };

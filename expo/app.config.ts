@@ -59,7 +59,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     if (named(plugin) === 'expo-splash-screen') return ['expo-splash-screen', { backgroundColor: '#FAF8F3', image: './assets/marks/america-ink.png', dark: { backgroundColor: '#0A0F26', image: './assets/marks/america-white.png' }, imageWidth: 240, resizeMode: 'contain' }];
     return plugin;
   });
-  plugins.push(['expo-local-authentication', { faceIDPermission: 'Login with America uses Face ID before it shows your account activity.' }]);
+  plugins.push(['expo-local-authentication', { faceIDPermission: process.env.EXPO_PUBLIC_LOGIN_HOSTED_FORMS === '1' ? 'Login with America uses Face ID before it shows your account activity, sends a form or opens what an agency wrote.' : 'Login with America uses Face ID before it shows your account activity.' }]);
   plugins.push(['expo-notifications', { enableRemoteNotifications: pushed, enableBackgroundRemoteNotifications: false, defaultChannel: 'security', color: '#002664' }]);
   return {
     ...base,
@@ -96,7 +96,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       googleServicesFile: process.env.LOGIN_GOOGLE_SERVICES || undefined,
       blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.VIBRATE', 'android.permission.RECEIVE_BOOT_COMPLETED'],
       allowBackup: false,
-      intentFilters: linked ? [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: linked, pathPrefix: '/verify/passport_chip' }, { scheme: 'https', host: linked, pathPrefix: '/verify/digital_id' }, ...(process.env.EXPO_PUBLIC_LOGIN_VERIFIER_AGENT === '1' ? [{ scheme: 'https', host: linked, pathPrefix: '/verify/agent/' }] : [])], category: ['BROWSABLE', 'DEFAULT'] }] : undefined,
+      intentFilters: linked ? [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: linked, pathPrefix: '/verify/passport_chip' }, { scheme: 'https', host: linked, pathPrefix: '/verify/digital_id' }, ...(process.env.EXPO_PUBLIC_LOGIN_VERIFIER_AGENT === '1' ? [{ scheme: 'https', host: linked, pathPrefix: '/verify/agent/' }] : []), ...(process.env.EXPO_PUBLIC_LOGIN_HOSTED_FORMS === '1' ? [{ scheme: 'https', host: linked, pathPrefix: '/forms/' }] : [])], category: ['BROWSABLE', 'DEFAULT'] }] : undefined,
     },
     plugins: [['expo-router', { root: routes, asyncRoutes: false }], ...plugins, './plugins/with-login-device', './plugins/with-login-only'],
     experiments: { ...base.experiments, baseUrl: process.env.LOGIN_BASE_URL ?? '' },

@@ -10,6 +10,7 @@ import { Splash } from '../../src/components/splash';
 import { useGreeting } from '../../src/screens/greeting';
 import { Start } from '../../src/components/start';
 import { PERSONAS } from '../../src/data';
+import { on } from '../../src/flags';
 import { Arrivals } from '../../src/notify/inbox';
 import { RecordTransfer } from '../../src/records/transfer';
 import { useClearShowing } from '../../src/screens/clear';
@@ -216,7 +217,7 @@ function Routes() {
         <Stack.Protected guard={!!(proof && applying)}>
           <Stack.Screen name="medicaid-share" options={{ title: 'Share with Utah Medicaid', animation: sheet }} />
         </Stack.Protected>
-        <Stack.Protected guard={!!(proof && between)}>
+        <Stack.Protected guard={!!(proof && between && on('hostedForms'))}>
           <Stack.Screen name="weekly" options={{ title: 'Utah weekly claim', animation: sheet }} />
         </Stack.Protected>
         <Stack.Protected guard={!!(proof && typed && posted)}>
