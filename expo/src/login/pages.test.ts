@@ -214,7 +214,7 @@ test('a passkey is made and used natively from the description: no page script, 
   page = await say(to, page, { Password: PERSON.password, 'Password again': PERSON.password });
   page = await say(to, page, { 'Face or touch unlock': true });
   assert.deepEqual([page.screen, page.drawable, page.webauthn?.kind, page.webauthn?.user?.name], ['webauthn_setup', true, 'create', PERSON.email]);
-  assert.deepEqual([page.webauthn?.platform, page.webauthn?.encoding, page.webauthn?.user_verification, page.webauthn?.exclude, page.webauthn?.algorithms?.includes(-7)], [true, 'base64', 'discouraged', [], true]);
+  assert.deepEqual([page.webauthn?.platform, page.webauthn?.encoding, page.webauthn?.user_verification, page.webauthn?.exclude, page.webauthn?.algorithms?.includes(-7)], [true, 'base64', 'required', [], true]);
   assert.deepEqual(Object.keys(page.webauthn?.fields ?? {}), ['credential_id', 'attestation_object', 'client_data_json', 'authenticator_data_flags', 'transports']);
   assert.equal(unsupported({ ...page.webauthn!, platform: false }), 'This app adds face or touch unlock only. Add a security key on the website.');
   assert.equal(unsupported({ ...page.webauthn!, encoding: 'hex' }), 'Update the app to use a passkey here.');

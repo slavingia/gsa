@@ -66,8 +66,9 @@ export default function Start() {
   const still = useReducedMotion();
   const params = useLocalSearchParams();
   const uuid = reference((params[PARAM] as string | string[] | undefined) ?? localSession());
-  const sent = params.confirm;
-  const confirm = typeof sent === 'string' && /^[\w-]{6,200}$/.test(sent) ? sent : null;
+  const token = (sent: unknown) => (typeof sent === 'string' && /^[\w-]{6,200}$/.test(sent) ? sent : null);
+  const confirm = token(params.confirm);
+  const added = token(params.added);
   const [handoff, setHandoff] = useState<Arrival | { uuid: string; title: string; line: string } | null>(null);
   const current = handoff?.uuid === uuid ? handoff : null;
   const session = current && 'chip' in current ? current : null;
@@ -189,6 +190,11 @@ export default function Start() {
     leaveFor(`/sign_up/email/confirm?confirmation_token=${confirm}`);
     router.replace('/page');
   }, [confirm]);
+  useEffect(() => {
+    if (!added || !on('digitalIdSignIn')) return;
+    leaveFor(`/add/email/confirm?confirmation_token=${added}`);
+    router.replace('/page');
+  }, [added]);
 
   const benefits = () => {
     startFinder('/');
@@ -251,9 +257,9 @@ export default function Start() {
       const used = await signWithPasskey(ask);
       if (!used) return setNote(W.welcome.noPasskey);
       const signed = await server!.passkeySignIn(ask, used);
-      if (!signed.signedIn) return setFailed(W.welcome.passkeyRefused);
-      feel('success', 'success');
-      leaveFor(signed.next);
+      if (!signed.signedIn && !signed.next) return setFailed(W.welcome.passkeyRefused);
+      if (signed.signedIn) feel('success', 'success');
+      leaveFor(signed.next ?? null);
       router.push('/page');
     });
   const digitalId = () =>

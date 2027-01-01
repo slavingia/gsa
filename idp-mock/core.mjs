@@ -777,6 +777,7 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       handle: account.email ?? account.key,
       display: account.email ?? `${account.profile?.given_name ?? ''} ${account.profile?.family_name ?? ''}`.trim(),
       has_password: !!account.password,
+      rules_accepted: !!account.password || !!account.rulesAccepted,
       pending_email: account.pendingEmail?.email ?? null,
       identity_verified: account.verified,
       profile: account.verified ? account.profile : null,
@@ -964,6 +965,10 @@ export function createIdp({ now = () => Date.now(), issuer = 'http://127.0.0.1:4
       account.pendingEmail = { email: next, link, expires: now() + LIMITS.codeTtlMs, taken };
       send('email', next, taken ? 'This email address is already associated with an account.' : `Confirm your email: ${issuer}/add/email/confirm?confirmation_token=${link}`, taken ? null : link);
       return next;
+    },
+
+    acceptRules(bearer) {
+      loadSession(bearer).account.rulesAccepted = true;
     },
 
     /** Opening the emailed link is enough: it may be in a browser that is signed in to nothing, as on the website. */

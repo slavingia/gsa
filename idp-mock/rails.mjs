@@ -137,7 +137,14 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     return STEP_PATHS[next.kind] ?? '/verify';
   }
 
-  const afterPasskey = (session) => (session.idv.agreed ? '/verify/phone' : '/rules_of_use');
+  const afterPasskey = (session) => (idp.account(session.bearer).rules_accepted ? '/verify/phone' : '/rules_of_use');
+
+  // Once the first email address is confirmed: the Rules of Use if they are still to be accepted, then the agency. Here an agency that has what it needs is the account page.
+  const afterEmail = (session) => {
+    if (!idp.account(session.bearer).rules_accepted) return '/rules_of_use';
+    session.agency = null;
+    return '/account';
+  };
 
   const start = (session, kind) => {
     const flow = idp.createFlow({ kind });
@@ -222,7 +229,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     if (path === '/webauthn_setup' && current?.kind === 'setup_webauthn') {
       const challenge = [...Buffer.from(current.public_key.challenge, 'base64url')];
       const fields = [hidden('user_id', current.public_key.user.id), hidden('user_email', current.public_key.user.name), hidden('user_challenge', JSON.stringify(challenge)), hidden('exclude_credentials'), hidden('webauthn_id'), hidden('attestation_object'), hidden('client_data_json'), hidden('authenticator_data_value'), hidden('transports'), hidden('platform_authenticator', 'true'), remember];
-      return { ...base, screen: 'webauthn_setup', heading: 'Set up face or touch unlock', submit: 'Add it', webauthn: { kind: 'create', rp_id: rpId, challenge: current.public_key.challenge, user: { id: current.public_key.user.id, name: current.public_key.user.name }, exclude: [], platform: true, algorithms: [-7, -35, -36, -37, -38, -39, -257], ...WEBAUTHN, fields: { credential_id: 'webauthn_id', attestation_object: 'attestation_object', client_data_json: 'client_data_json', authenticator_data_flags: 'authenticator_data_value', transports: 'transports' } }, forms: [form(session, '/webauthn_setup', fields, { id: 'webauthn-form', method: 'patch' })], data: { user_challenge: challenge, user_id: current.public_key.user.id, exclude_credentials: [] } };
+      return { ...base, screen: 'webauthn_setup', heading: 'Set up face or touch unlock', submit: 'Add it', webauthn: { kind: 'create', rp_id: rpId, challenge: current.public_key.challenge, user: { id: current.public_key.user.id, name: current.public_key.user.name }, exclude: [], platform: true, algorithms: [-7, -35, -36, -37, -38, -39, -257], ...WEBAUTHN, user_verification: 'required', fields: { credential_id: 'webauthn_id', attestation_object: 'attestation_object', client_data_json: 'client_data_json', authenticator_data_flags: 'authenticator_data_value', transports: 'transports' } }, forms: [form(session, '/webauthn_setup', fields, { id: 'webauthn-form', method: 'patch' })], data: { user_challenge: challenge, user_id: current.public_key.user.id, exclude_credentials: [] } };
     }
     return null;
   }
@@ -440,8 +447,9 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     }
     if (path === '/add/email') {
       const email = { ...input('user[email]', 'email'), label: 'Email', autocomplete: 'email', required: true, ...(alert ? { error: alert } : {}) };
-      const why = session.agency ? [text(`${session.agency} needs an email address for your account.`)] : [];
-      return { ...base, alert: null, errors: alert ? [alert] : [], screen: 'add_email', heading: 'Add a new email address', body: why, forms: [form(session, path, [email])], links: [{ text: 'Cancel', href: '/account' }] };
+      const why = session.agency ? [text(`Before you continue to ${session.agency}, add an email address. We’ll send you a link to confirm it.`)] : [];
+      const back = session.agency ? { text: `Back to ${session.agency}`, href: '/return_to_sp/cancel?step=add_email' } : { text: 'Cancel', href: '/account' };
+      return { ...base, alert: null, errors: alert ? [alert] : [], screen: 'add_email', heading: 'Add a new email address', body: why, forms: [form(session, path, [email])], links: [back] };
     }
     if (path === '/add/email/verify_email') {
       if (!account.pending_email) return null;
@@ -449,7 +457,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     }
     if (path === '/account/delete') {
       const password = { ...input('user[password]', 'password'), label: 'Password', autocomplete: 'current-password', ...(alert ? { error: alert } : {}) };
-      return { ...base, alert: null, errors: alert ? [alert] : [], screen: 'delete_account', heading: 'Delete your account', body: [text('This deletes your Login.gov account and your verified information. It cannot be undone.')], forms: [form(session, path, [password], { submits: [{ label: 'Delete account', primary: true }] })], links: [{ text: 'Keep my account', href: '/account' }] };
+      return { ...base, alert: null, errors: alert ? [alert] : [], screen: 'delete_account', heading: 'Delete your account', body: [text('This deletes your Login.gov account and your verified information. It cannot be undone.')], forms: [form(session, path, account.has_password ? [password] : [], { submits: [{ label: 'Delete account', primary: true }] })], links: [{ text: 'Keep my account', href: '/account' }] };
     }
     const keys = account.authenticators.filter((a) => a.method === 'webauthn');
     session.ids = new Map(keys.map((key, index) => [String(index + 1), key.id]));
@@ -555,7 +563,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
     const path = url.pathname.replace(/(.)\/$/, '$1');
     const known =
       path === '/' ||
-      /^\/(login\/two_factor|sign_up|account|add\/email|rules_of_use|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
+      /^\/(login\/two_factor|sign_up|account|add\/email|return_to_sp\/cancel$|rules_of_use|logout|otp\/send|authentication_methods_setup|authenticator_setup|backup_code_|webauthn_setup|sign_in_security_check_failed|verify(\/|$)|phone_setup|manage\/method|app\/documents)/.test(path) ||
       /^\/api\/(internal|verify\/passport_chip|verify\/digital_id|app\/)/.test(path) ||
       (!!verifier && verifier.owns(path));
     if (!known && !(fixtures && (path === '/mock/session' || path === '/mock/agency' || path === '/mock/push'))) return false;
@@ -1011,8 +1019,7 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
           waiting.set(added.after, waiting.get(added.before));
           waiting.delete(added.before);
         }
-        if (added) session.agency = null;
-        return redirect(session.bearer ? '/account' : '/');
+        return redirect(session.bearer ? (added ? afterEmail(session) : '/account') : '/');
       }
       if (path === '/add/email' || path === '/add/email/verify_email' || path === '/add/email/resend') {
         if (!session.bearer) return redirect('/');
@@ -1026,16 +1033,21 @@ export function createRails({ idp, attestation, cold = true, ial2 = true, recapt
           return redirect('/add/email/verify_email');
         }
         const page = accountPages(session, path);
-        return page ? render(page) : redirect('/add/email');
+        // Confirmed in another browser: asked for again, this page goes on.
+        return page ? render(page) : redirect(idp.account(session.bearer).email ? afterEmail(session) : '/add/email');
+      }
+
+      if (path === '/return_to_sp/cancel' && method === 'GET') {
+        session.agency = null;
+        return redirect(session.bearer ? '/account' : '/');
       }
 
       if (path === '/rules_of_use') {
         if (!session.bearer) return redirect('/');
-        if (!session.idv?.digital) return redirect('/account');
         if (method === 'GET') return render(rulesOfUse(session));
         if (params.getAll('rules_of_use_form[terms_accepted]').pop() !== '1') return render(rulesOfUse(session, 'Please check this box to continue'));
-        session.idv.agreed = true;
-        return redirect('/verify/phone');
+        idp.acceptRules(session.bearer);
+        return redirect(session.idv?.digital ? '/verify/phone' : afterEmail(session));
       }
 
       if (path === '/account' || path === '/account/two_factor_authentication' || path === '/account/delete') {

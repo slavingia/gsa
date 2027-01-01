@@ -795,7 +795,8 @@ test('an account made with a digital ID has no email, and adds one before an age
   let page = await pages.open('/mock/agency');
   assert.equal(page.path, '/add/email');
   assert.ok(page.drawable);
-  assert.match(page.body.map((b) => b.text).join(' '), /Bureau of Lakes and Ferries needs an email/);
+  assert.match(page.body.map((b) => b.text).join(' '), /Before you continue to Bureau of Lakes and Ferries, add an email address/);
+  assert.deepEqual(page.links.map((l) => l.text), ['Back to Bureau of Lakes and Ferries']);
   const [form] = page.forms;
   assert.deepEqual(form.fields.filter((f) => f.type !== 'hidden').map((f) => [f.name, f.type, f.label]), [['user[email]', 'email', 'Email']]);
 
@@ -809,8 +810,53 @@ test('an account made with a digital ID has no email, and adds one before an age
   // The link opens in a browser that is signed in to nothing.
   const link = (await inbox(base)).messages[0].text.match(/https?:\S+/)![0];
   await fetch(`${base}${new URL(link).pathname}${new URL(link).search}`);
+  // “I confirmed my email” asks for the same page again. It goes on, by way of the Rules of Use the first time.
+  page = await pages.open('/add/email/verify_email');
+  assert.equal(page.path, '/rules_of_use');
+  page = await pages.send(page.forms[0], { values: {}, checks: {} });
+  assert.match([page.alert, ...page.errors].join(' '), /check this box/);
+  page = await pages.send(page.forms[0], { values: {}, checks: { 'rules_of_use_form[terms_accepted]=1': true } });
+  assert.equal(page.path, '/account');
   const after = await pages.open('/account');
   assert.equal(after.email, 'ana.lima@example.com');
   assert.ok(!after.links.some((l) => l.href === '/add/email'));
   assert.equal((await pages.open('/mock/agency')).path, '/account', 'the agency’s website takes it now');
+
+  page = await pages.open('/account/delete');
+  assert.deepEqual(page.forms[0].fields.filter((f) => f.type !== 'hidden'), [], 'an account with no password is not asked for one');
+  assert.match(page.body.map((b) => b.text).join(' '), /cannot be undone/);
+});
+
+test('a banned account’s passkey opens the page that says so, and a locked one says to wait', async () => {
+  const answers = [
+    [401, { signed_in: false, error: 'banned', next: '/restricted' }],
+    [401, { signed_in: false, error: 'banned', next: '//elsewhere.example' }],
+    [401, { signed_in: false, error: 'passkey_unknown', next: '/account' }],
+    [200, { signed_in: true, next: '/rules_of_use?from=app' }],
+    [429, { signed_in: false, error: 'rate_limited' }],
+  ] as const;
+  let at = 0;
+  const server = createServer((_request, response) => {
+    const [status, body] = answers[at++];
+    response.writeHead(status, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify(body));
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  try {
+    const app = handoff(`http://127.0.0.1:${(server.address() as { port: number }).port}`, nodeTransport());
+    const sign = () => app.passkeySignIn({ nonce: 'n'.repeat(32), rp: 'idp.example', challenge: 'c'.repeat(32) }, { id: 'aWQ', clientDataJSON: 'e30', authenticatorData: 'YQ', signature: 'cw' });
+    assert.equal((await sign()).next, '/restricted');
+    assert.equal((await sign()).next, undefined, 'never another site');
+    assert.equal((await sign()).next, undefined);
+    assert.deepEqual(await sign(), { signedIn: true, next: '/rules_of_use?from=app' });
+    await assert.rejects(sign(), (error: { code?: string }) => error.code === 'rate_limited');
+  } finally {
+    server.close();
+  }
+});
+
+test('the store build draws the page that makes a password to finish verifying', async () => {
+  const { closed, closedScreen } = await import('./doors');
+  assert.equal(closed('/manage/password', 'production'), false);
+  assert.ok(!closedScreen('other', 'production') && !closedScreen('idv_enter_password', 'production'));
 });
