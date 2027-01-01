@@ -56,4 +56,4 @@ The release scripts read the values below from the environment of whoever builds
 | `EXPO_PUBLIC_LOGIN_MERCHANT_ID` | Only once Apple grants Verify with Wallet | Without it the iPhone wallet button never shows |
 | `LOGIN_PINNED_CA_SPKI` | Recommended | Pins the server’s certificate authorities |
 | `LOGIN_PUSH`, `EXPO_PUBLIC_LOGIN_PUSH`, `LOGIN_GOOGLE_SERVICES` | Only once the alert sender exists | See [alerts-owner-checklist.md](alerts-owner-checklist.md) |
-| `LOGIN_VERSION`, `LOGIN_BUILD` | Default to `1.0.0` and `1` in the scripts | Raise `LOGIN_BUILD` for every upload |
+| `LOGIN_VERSION`, `LOGIN_BUILD` | Default to `2027.1.0` and `1` in the scripts | Raise `LOGIN_BUILD` for every upload |
