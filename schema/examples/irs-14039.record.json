@@ -1,0 +1,444 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Identity theft affidavit",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "situation": {
+      "title": "Who are you filing for?",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "who": {
+              "title": "Who are you filing for?",
+              "enum": [
+                "Myself"
+              ]
+            }
+          },
+          "required": [
+            "who"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "who": {
+              "title": "Who are you filing for?",
+              "enum": [
+                "Myself, about an IRS letter"
+              ]
+            },
+            "notice": {
+              "title": "What’s the notice or letter number?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "who",
+            "notice"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "who": {
+              "title": "Who are you filing for?",
+              "enum": [
+                "My dependent child or relative"
+              ]
+            },
+            "victim": {
+              "title": "What’s their name?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "relationship": {
+              "title": "What are you to them?",
+              "enum": [
+                "Parent or legal guardian",
+                "Fiduciary",
+                "Power of attorney",
+                "Other"
+              ]
+            }
+          },
+          "required": [
+            "who",
+            "victim",
+            "relationship"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "who": {
+              "title": "Who are you filing for?",
+              "enum": [
+                "Someone else, living or deceased"
+              ]
+            },
+            "victim": {
+              "title": "What’s their name?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "standing": {
+              "title": "Why are you filing for them?",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "reason": {
+                      "title": "Why are you filing for them?",
+                      "enum": [
+                        "I’m the surviving spouse"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "reason"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "reason": {
+                      "title": "Why are you filing for them?",
+                      "enum": [
+                        "The court appointed me to represent the estate"
+                      ]
+                    },
+                    "certificate": {
+                      "title": "Attach the court certificate",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "sha256"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "certificate"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "reason": {
+                      "title": "Why are you filing for them?",
+                      "enum": [
+                        "They died and nobody was appointed"
+                      ]
+                    },
+                    "notice": {
+                      "title": "Attach the death certificate or notice",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "sha256"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        }
+                      }
+                    },
+                    "relationship": {
+                      "title": "What are you to them?",
+                      "enum": [
+                        "Child",
+                        "Parent or legal guardian",
+                        "Other"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "notice",
+                    "relationship"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "reason": {
+                      "title": "Why are you filing for them?",
+                      "enum": [
+                        "I’m their conservator or hold a Form 2848"
+                      ]
+                    },
+                    "authority": {
+                      "title": "Attach the paper that says so",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "sha256"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "authority"
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "who",
+            "victim",
+            "standing"
+          ]
+        }
+      ]
+    },
+    "impact": {
+      "title": "What happened",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "returnFiled": {
+          "title": "Did someone use the information to file a federal tax return?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "spouseToo": {
+                  "title": "Is a spouse also a victim?",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "spouseToo"
+              ]
+            }
+          ]
+        },
+        "claimedAsDependent": {
+          "title": "Was someone wrongly claimed as a dependent?",
+          "type": "boolean"
+        },
+        "usedForWork": {
+          "title": "Was the Social Security number or ITIN used to get a job?",
+          "type": "boolean"
+        },
+        "explanation": {
+          "title": "What happened, and how did it affect the tax account?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "aware": {
+          "title": "When did you become aware of it?",
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "returnFiled",
+        "claimedAsDependent",
+        "usedForWork",
+        "explanation",
+        "aware"
+      ]
+    },
+    "contact": {
+      "title": "How to reach you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "yourName": {
+          "title": "Your name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "taxpayerNumber": {
+          "title": "Taxpayer number?",
+          "const": "sent with the verified identity"
+        },
+        "mailingAddress": {
+          "title": "Mailing address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "oldAddress": {
+          "title": "Was the address on the last return different?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "address": {
+                  "title": "What was it?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "address"
+              ]
+            }
+          ]
+        },
+        "phone": {
+          "title": "Phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        },
+        "bestTime": {
+          "title": "When is the best time to call?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "language": {
+          "title": "Which language do you prefer?",
+          "enum": [
+            "English",
+            "Spanish",
+            "Other"
+          ]
+        }
+      },
+      "required": [
+        "yourName",
+        "taxpayerNumber",
+        "mailingAddress",
+        "oldAddress",
+        "phone",
+        "bestTime",
+        "language"
+      ]
+    },
+    "account": {
+      "title": "The tax account",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lastReturn": {
+          "title": "What about the last tax return?",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "filed": {
+                  "title": "What about the last tax return?",
+                  "enum": [
+                    "One was filed"
+                  ]
+                },
+                "name": {
+                  "title": "What name was on it?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "year": {
+                  "title": "What year was it for?",
+                  "type": "integer",
+                  "minimum": 1850,
+                  "maximum": 2199
+                }
+              },
+              "required": [
+                "filed",
+                "name",
+                "year"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "filed": {
+                  "title": "What about the last tax return?",
+                  "enum": [
+                    "None was required, or it showed no income"
+                  ]
+                }
+              },
+              "required": [
+                "filed"
+              ]
+            }
+          ]
+        },
+        "affected": {
+          "title": "Which tax years were affected? Say Unknown if you don’t know.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "lastReturn",
+        "affected"
+      ]
+    }
+  },
+  "required": [
+    "situation",
+    "impact",
+    "contact",
+    "account"
+  ]
+}

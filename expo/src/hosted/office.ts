@@ -4,7 +4,8 @@ import { useSyncExternalStore } from 'react';
 import { tellApp } from '../apps/phone';
 import type { Parcel } from './form';
 import { openForm, type AgencyId, type Sent } from './typed';
-import { readType, type Answers, type Form } from './types';
+import { readForm } from './schema';
+import type { Answers, Form } from './types';
 
 type Got = Sent & { id: string; at: number; form: Form; answers: Answers };
 type State = { source: string | null; got: Got | null; failed: boolean };
@@ -36,7 +37,7 @@ export async function take(agency: AgencyId, text: string, privateKey: Uint8Arra
   // Already here, and America has let go of its copy.
   if (!parcel && got) return;
   try {
-    const form = readType(source);
+    const form = readForm(source);
     const sent = await openForm(agency, source, form, parcel!, privateKey);
     set({ got: { ...sent, id: parcel!.id, at: parcel!.at, form }, failed: false });
     tellApp('america', 'form-taken', { id: parcel!.id });

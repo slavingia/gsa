@@ -6,10 +6,11 @@ product. VA, the IRS, Utah and GSA have not asked for it, reviewed it or agreed 
 [a state's own form](README.md), which was written by hand.
 
 To see it: open [a VA form from its types](../../prototype/?start=types), edit the type if you like, and press
-**Browser harness: see Jordan's side**. There are three more:
+**Browser harness: see Jordan's side**. There are four more:
 
 - [VA's health care application](../../prototype/?start=types-long), which is the long one
 - [the IRS's identity theft affidavit](../../prototype/?start=types-irs)
+- [the IRS's payment plan request](../../prototype/?start=types-plan), which does sums and needs a spouse to sign
 - [Utah's weekly claim](../../prototype/?start=types-utah)
 
 ```ts
@@ -28,6 +29,7 @@ type IntentToFile = {
 | Type | In America |
 | --- | --- |
 | `FullName`, `BirthDate`, `MailingAddress`, `SpouseName`, `MarriageDate`, `ServiceBranch`, `DischargeType` | Filled in from the wallet, with its source. Asked if the wallet doesn't have it |
+| `SocialSecurityNumber` | Goes with the verified identity. Never typed or shown, and nothing sends one in this prototype |
 | `boolean` | Yes or no |
 | `'A' \| 'B'` | One choice |
 | `('A' \| 'B')[]` | One or more choices |
@@ -39,7 +41,7 @@ type IntentToFile = {
 | `Document` | A file, or a record from the wallet when `@record` names one |
 | `name?:` | Can be left out |
 | Another type in the same text | Used where it is named. The first type is the form |
-| A field named for a Social Security number, a password, a PIN or a bank account number | Refused, with the line and the reason |
+| Any other field named for a Social Security number, a password, a PIN or a bank account number | Refused, with the line and the reason |
 | Anything else | Refused, with the line and the reason |
 
 Every typed question offers a sample answer and says not to type real details, because this is a prototype.
@@ -64,19 +66,12 @@ comment in the same type, so it is still one thing to hand over:
 | What the person swears to | `@sign` | “I checked these answers and I'm sending them.” That is not a sworn statement |
 | The form's number and OMB number | `@form`, `@omb` | Not shown. A federal form [has to show a valid OMB number](https://www.ecfr.gov/current/title-5/chapter-III/subchapter-B/part-1320) |
 | What the form leaves out | `@without` | Not said |
-
 | What to call one item in a list, and how many | `@each`, `@min`, `@max` | “Child 1”, and up to the reader's own limit |
+| Sums, rules across answers, and questions that come and go | `@compute`, `@rule`, `@when` | Sums are asked, and nothing is checked against anything else |
+| A second signer, ink, a notary or a visit | `@signer`, `@finish` | One person signs, and it is sent |
+| Notices and deadlines | `@notice`, `@due` | Not shown |
 
-These have no place yet, so this is not every form:
-
-- **Rules across answers.** The IRS form needs at least one of its three reasons. A type can't say that, and the prototype
-  lets a person answer no to all three.
-- **Sums** and anything worked out from other answers, as on a tax return.
-- **A second signer, ink or a notary.**
-- **A Social Security number.** Many federal forms need one. America refuses to ask, so an agency would have to match
-  the person itself. The IRS affidavit is not complete without one.
-- **Documents over 1 MB in all.** They are sealed in the same envelope as the answers.
-- The Privacy Act and burden notices, deadlines, other languages, and who is eligible. The agency still decides.
+[The form schema](schema.md) is all of this as one published format, with what it still can't do.
 
 One more thing is needed, once for each agency and not for each form: its public key. America looks the key up by which app
 asked, never from what the app sent.
@@ -124,3 +119,6 @@ Read January 1, 2027, through a tool that turns a page into text.
 - [IRS Form 14039](https://www.irs.gov/pub/irs-pdf/f14039.pdf), February 2026, OMB number 1545-2139. The questions are
   shortened. The signed words are the form's penalty of perjury statement. The IRS already takes this form online, by fax
   and by mail, and its online form takes no attachments.
+- [IRS Form 9465](https://www.irs.gov/pub/irs-pdf/f9465.pdf), December 2026, OMB number 1545-0074. The questions and the
+  signed words are shortened. The sums are its lines 7 and 9, and a blank monthly payment is what is left over 72 months.
+  Both people sign for a joint return.

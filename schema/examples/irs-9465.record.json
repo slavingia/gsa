@@ -1,0 +1,182 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Ask for a payment plan",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "taxForm": {
+      "title": "Which tax form is this for?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "years": {
+      "title": "Which tax years?",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "title": "Tax year",
+        "type": "integer",
+        "minimum": 1850,
+        "maximum": 2199
+      }
+    },
+    "you": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "yourName": {
+          "title": "Your name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "socialSecurityNumber": {
+          "title": "Social Security number?",
+          "const": "sent with the verified identity"
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "newAddress": {
+          "title": "Is that address new since your last return?",
+          "type": "boolean"
+        },
+        "homePhone": {
+          "title": "Home phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        },
+        "closedBusiness": {
+          "title": "Did you own a business that has closed?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "title": "What was it called?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "yourName",
+        "socialSecurityNumber",
+        "address",
+        "newAddress",
+        "homePhone",
+        "closedBusiness"
+      ]
+    },
+    "joint": {
+      "title": "Is this for a joint return?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "spouse": {
+              "title": "Spouse?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "spouse"
+          ]
+        }
+      ]
+    },
+    "owed": {
+      "title": "What you owe",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "onReturn": {
+          "title": "How much do you owe on your return or notice?",
+          "type": "number",
+          "minimum": 0
+        },
+        "otherBalances": {
+          "title": "Any other balances due?",
+          "type": "number",
+          "minimum": 0
+        },
+        "total": {
+          "title": "Total you owe",
+          "type": "number"
+        },
+        "payment": {
+          "title": "How much are you paying with this request?",
+          "type": "number",
+          "minimum": 0
+        },
+        "balance": {
+          "title": "Left to pay",
+          "type": "number"
+        }
+      },
+      "required": [
+        "onReturn",
+        "otherBalances",
+        "payment"
+      ]
+    },
+    "plan": {
+      "title": "Your plan",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "monthly": {
+          "title": "How much can you pay each month?",
+          "type": "number",
+          "minimum": 0
+        },
+        "planned": {
+          "title": "Monthly payment",
+          "type": "number"
+        },
+        "day": {
+          "title": "Which day of the month?",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 28
+        }
+      },
+      "required": [
+        "day"
+      ]
+    }
+  },
+  "required": [
+    "taxForm",
+    "years",
+    "you",
+    "joint",
+    "owed",
+    "plan"
+  ]
+}

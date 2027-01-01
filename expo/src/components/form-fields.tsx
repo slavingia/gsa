@@ -18,7 +18,10 @@ import { Txt } from './ui';
 
 const HINT = { text: 'Type a sample answer', long: 'Type a sample answer', email: 'name@example.com', phone: '801-555-0142', date: 'MM/DD/YYYY', month: 'MM/YYYY', year: 'YYYY', dollars: 'Amount in dollars', number: 'A number' };
 const WRONG = { text: 'That’s too long, or too short.', long: 'That’s too long, or too short.', email: 'That isn’t an email address yet.', phone: 'That isn’t a phone number yet.', date: 'Use a real date, as MM/DD/YYYY.', month: 'Use a month and year, as MM/YYYY.', year: 'Use a year, as YYYY.', dollars: 'Use an amount in dollars, within what the form takes.', number: 'Use a number the form takes.' };
-const isOf = (field: Field) => (field.kind === 'typed' ? field.is : field.kind === 'fact' ? FACTS[field.fact].is : 'text');
+const isOf = (field: Field): keyof typeof HINT => {
+  const is = field.kind === 'typed' ? field.is : field.kind === 'fact' ? FACTS[field.fact].is : 'text';
+  return is === 'identity' ? 'text' : is;
+};
 const sampleOf = (field: Field) => (field.kind === 'typed' ? field.sample : isOf(field) === 'date' ? '06/01/2020' : 'Morgan Lee');
 
 /**

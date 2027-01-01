@@ -36,6 +36,13 @@
    "title": "An IRS form from its types"
   },
   {
+   "id": "types-plan",
+   "app": "irs",
+   "person": "jordan",
+   "verified": true,
+   "title": "An IRS form with math and two signers"
+  },
+  {
    "id": "types-utah",
    "app": "utah",
    "person": "jordan",

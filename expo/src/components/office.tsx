@@ -5,7 +5,8 @@ import { openApp } from '../apps/phone';
 import { useShort } from '../frame';
 import { publish, putAway, useOffice } from '../hosted/office';
 import { AGENCIES, type AgencyId } from '../hosted/typed';
-import { bare, every, outline, readType, sections, shown, TypeProblem, type Form } from '../hosted/types';
+import { readForm, toSchema } from '../hosted/schema';
+import { bare, every, outline, sections, shown, TypeProblem, type Field, type Form } from '../hosted/types';
 import { type } from '../theme';
 import { Chip } from './controls';
 import { Action, Body, edge, gray, green, ink, Page, Title } from './portal/daylight';
@@ -18,7 +19,7 @@ const mono = { fontFamily: Platform.select({ web: 'ui-monospace, Menlo, Consolas
 type Read = { form: Form } | { problem: string; line: number };
 function reading(source: string): Read {
   try {
-    return { form: readType(source) };
+    return { form: readForm(source) };
   } catch (e) {
     return e instanceof TypeProblem ? { problem: e.message, line: e.line } : { problem: 'This type can’t be read.', line: 1 };
   }
@@ -29,13 +30,15 @@ function reading(source: string): Read {
  * a phone's width so one demo shows both sides. What comes back is opened with the agency's key and checked against
  * the type it published.
  */
-export function Office({ agency, published, first = 0, header }: { agency: AgencyId; published: { label: string; source: string }[]; first?: number; header: ReactNode }) {
+export function Office({ agency, published, first = 0, full = false, header }: { agency: AgencyId; published: { label: string; source: string }[]; first?: number; /** Starts on the types with their rules, for a form that needs them. */ full?: boolean; header: ReactNode }) {
   const { got, failed } = useOffice();
   const short = useShort();
   const [which, setWhich] = useState(first);
   const worded = published[which].source;
   const plain = bare(worded);
-  const [source, setSource] = useState(plain);
+  // The same form as data, which can be sent in place of the types.
+  const asSchema = useMemo(() => JSON.stringify(toSchema(readForm(worded)), null, 2), [worded]);
+  const [source, setSource] = useState(full ? worded : plain);
   // The box owns its text, so text from a button starts it afresh.
   const [box, setBox] = useState(0);
   const put = (text: string) => { setSource(text); setBox((n) => n + 1); };
@@ -58,8 +61,8 @@ export function Office({ agency, published, first = 0, header }: { agency: Agenc
               {title ? <Txt accessibilityRole="header" aria-level={2} style={type(17, 22, 600, ink)}>{title}</Txt> : null}
               {fields.length ? <View style={{ ...sheet, paddingHorizontal: 16 }}>
                 {fields.map((f, i) => (
-                  <View key={f.path} accessible accessibilityLabel={`${f.short}: ${shown(f, got.answers[f.path])}`} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 44, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderColor: edge }}>
-                    <Txt style={[type(15.5, 21, 400, gray), { flex: 1 }]}>{f.short}</Txt>
+                  <View key={f.path} accessible accessibilityLabel={`${named(f)}: ${shown(f, got.answers[f.path])}`} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 44, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderColor: edge }}>
+                    <Txt style={[type(15.5, 21, 400, gray), { flex: 1 }]}>{named(f)}</Txt>
                     <Txt style={[type(16, 22, 600, ink), { flex: 1.3, textAlign: 'right' }]}>{shown(f, got.answers[f.path])}</Txt>
                   </View>
                 ))}
@@ -68,7 +71,7 @@ export function Office({ agency, published, first = 0, header }: { agency: Agenc
           ))}
           <Txt accessibilityRole="header" aria-level={2} style={type(17, 22, 600, ink)}>The record your system gets</Txt>
           <View style={{ ...sheet, padding: 14 }}><Txt style={mono}>{JSON.stringify(got.record, null, 2)}</Txt></View>
-          <Body small>{`Signed with the words “${got.signed.words}”`}</Body>
+          <Body small>{`Signed with the words “${got.signed.words}”${got.signed.also.map((s) => `. ${s.name} (${s.who.toLowerCase()}) signed too`).join('')}`}</Body>
           <Action outline label="Back to the type" onPress={putAway} />
         </> : <>
           <View style={{ gap: 4 }}>
@@ -77,11 +80,12 @@ export function Office({ agency, published, first = 0, header }: { agency: Agenc
           </View>
           {failed ? <Txt accessibilityRole="alert" style={type(15.5, 21, 600, '#B50909')}>What came in doesn’t fit this type, so it wasn’t taken.</Txt> : null}
           {published.length > 1 ? <View accessibilityRole="radiogroup" accessibilityLabel="Which form" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {published.map(({ label, source: text }, i) => <Chip key={label} role="radio" label={label} selected={which === i} onPress={() => { setWhich(i); put(source === worded ? text : bare(text)); }} />)}
+            {published.map(({ label, source: text }, i) => <Chip key={label} role="radio" label={label} selected={which === i} onPress={() => { setWhich(i); put(source === asSchema ? JSON.stringify(toSchema(readForm(text)), null, 2) : source === worded ? text : bare(text)); }} />)}
           </View> : null}
           <View accessibilityRole="radiogroup" accessibilityLabel="What you give" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Chip role="radio" label="Only types" selected={source === plain} onPress={() => put(plain)} />
-            <Chip role="radio" label="Types and wording" selected={source === worded} onPress={() => put(worded)} />
+            <Chip role="radio" label="With rules" selected={source === worded} onPress={() => put(worded)} />
+            <Chip role="radio" label="Schema" selected={source === asSchema} onPress={() => put(asSchema)} />
           </View>
           <TextInput
             key={box}
@@ -107,9 +111,12 @@ export function Office({ agency, published, first = 0, header }: { agency: Agenc
   );
 }
 
+/** A row's name. In a list of plain answers the field is only called “value”, so its question names it. */
+const named = (f: Field) => (f.worded && f.path.endsWith('.value') ? f.ask : f.short);
+
 function count(form: Form) {
   const all = every(form.fields);
   const facts = all.filter((f) => f.kind === 'fact').length;
-  const ask = all.length - facts;
+  const ask = all.filter((f) => f.kind !== 'fact' && !f.compute).length;
   return `${ask} ${ask === 1 ? 'question' : 'questions'} at most, and ${facts} ${facts === 1 ? 'fact' : 'facts'} America may hold`;
 }

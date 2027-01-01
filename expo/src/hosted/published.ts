@@ -1,4 +1,4 @@
-// Four forms as their agencies would publish them: one type each. The questions are the real forms', read on public
+// Five forms as their agencies would publish them: one text each. The questions are the real forms', read on public
 // pages (docs/hosted-forms/types.md lists them). No agency wrote these types or has agreed to any of this.
 
 /** VA Form 21-0966, May 2026, for a veteran filing for themself. The form's other parts are listed under @without. */
@@ -16,13 +16,14 @@ export const VA_INTENT = `/**
  * complete application for each
  * benefit, and that VA must
  * receive it within one year.
- * @without Social Security, VA
- * file and service numbers, phone,
+ * @without VA file and service
+ * numbers, phone,
  * email, and survivors’ benefits
  */
 type IntentToFile = {
   veteranName: FullName;
   dateOfBirth: BirthDate;
+  socialSecurityNumber: SocialSecurityNumber;
   mailingAddress: MailingAddress;
 
   /** Have you ever filed a
@@ -58,8 +59,8 @@ export const VA_HEALTH = `/**
  * right to collect from my health
  * plan for care that isn’t for a
  * service-connected condition.
- * @without Social Security, Medicare
- * and service numbers, sex, race,
+ * @without Medicare and service
+ * numbers, sex, race,
  * religion, birthplace, language,
  * next of kin, a separate home
  * address, and each exposure site
@@ -69,6 +70,7 @@ type HealthApplication = {
   you: {
     veteranName: FullName;
     dateOfBirth: BirthDate;
+    socialSecurityNumber: SocialSecurityNumber;
     mailingAddress: MailingAddress;
     mobilePhone?: Phone;
     email?: Email;
@@ -243,7 +245,7 @@ type Hazard =
 
 /**
  * Form 14039, February 2026. Who it is for decides what else it asks, two levels down for someone acting for another
- * person. The Social Security number or ITIN it needs is not asked for here: the IRS would have to match it itself.
+ * person. At least one of its three reasons has to be a yes, which is a rule and not a type.
  */
 export const IRS_IDENTITY_THEFT = `/**
  * Identity theft affidavit
@@ -255,9 +257,12 @@ export const IRS_IDENTITY_THEFT = `/**
  * information entered on this form
  * is true, correct, complete, and
  * made in good faith.
- * @without the taxpayer
- * identification number, which the
- * IRS form requires, the CAF number
+ * @rule impact.returnFiled || impact.claimedAsDependent || impact.usedForWork:
+ * Say yes to at least one thing that
+ * happened. If none did, this isn’t
+ * the right form.
+ * @without the taxpayer number of
+ * anyone but you, the CAF number
  * and a second phone number
  */
 type IdentityTheftAffidavit = {
@@ -345,6 +350,7 @@ type IdentityTheftAffidavit = {
   /** How to reach you */
   contact: {
     yourName: FullName;
+    taxpayerNumber: SocialSecurityNumber;
     mailingAddress: MailingAddress;
     /** Was the address on the last
      *  return different? */
@@ -381,6 +387,107 @@ type IdentityTheftAffidavit = {
      *  don’t know.
      *  @sample 2025 */
     affected: string;
+  };
+};
+`;
+
+/**
+ * Form 9465, December 2026, which types alone can't hold: lines 7 and 9 are sums, a blank line 10 means line 9 over 72
+ * months, and on a joint return both people sign. The bank account for direct debit is optional and left out.
+ */
+export const IRS_PAYMENT_PLAN = `/**
+ * Ask for a payment plan
+ * @form IRS Form 9465
+ * @omb 1545-0074
+ * @sign I authorize the IRS to contact
+ * third parties and to disclose my tax
+ * information to them to process this
+ * request and run the plan. If the
+ * plan is approved, I agree to its
+ * terms.
+ * @signer Spouse: joint.spouse when joint
+ * @without the bank account for direct
+ * debit, the low-income checkbox, the
+ * closed business’s number, a work
+ * phone and a foreign address
+ */
+type PaymentPlanRequest = {
+  /** Which tax form is this for?
+   *  @sample 1040 */
+  taxForm: string;
+  /** Which tax years?
+   *  @each Tax year
+   *  @min 1
+   *  @max 10 */
+  years: Year[];
+
+  /** About you */
+  you: {
+    yourName: FullName;
+    socialSecurityNumber: SocialSecurityNumber;
+    address: MailingAddress;
+    /** Is that address new since your
+     *  last return? */
+    newAddress: boolean;
+    homePhone: Phone;
+    /** Did you own a business that has
+     *  closed? */
+    closedBusiness: false | {
+      /** What was it called?
+       *  @sample Sample Bakery */
+      name: string;
+    };
+  };
+
+  /** Is this for a joint return? */
+  joint: false | {
+    spouse: SpouseName;
+  };
+
+  /** What you owe
+   *  @rule payment <= total: The payment
+   *  can’t be more than you owe. */
+  owed: {
+    /** How much do you owe on your
+     *  return or notice?
+     *  @sample 8400 */
+    onReturn: Dollars;
+    /** Any other balances due?
+     *  @help Count any in a plan you
+     *  already have.
+     *  @sample 1200 */
+    otherBalances: Dollars;
+    /** Total you owe
+     *  @compute onReturn + otherBalances */
+    total: Dollars;
+    /** How much are you paying with
+     *  this request?
+     *  @sample 600 */
+    payment: Dollars;
+    /** Left to pay
+     *  @compute total - payment */
+    balance: Dollars;
+  };
+
+  /** Your plan
+   *  @rule !has(monthly) || monthly <= owed.balance:
+   *  The monthly payment can’t be more
+   *  than what’s left to pay. */
+  plan: {
+    /** How much can you pay each month?
+     *  @help Leave it out and the IRS
+     *  divides what’s left by 72 months.
+     *  @sample 250 */
+    monthly?: Dollars;
+    /** Monthly payment
+     *  @compute has(monthly) ? monthly : owed.balance / 72 */
+    planned: Dollars;
+    /** Which day of the month?
+     *  @help The 28th at the latest.
+     *  @min 1
+     *  @max 28
+     *  @sample 15 */
+    day: number;
   };
 };
 `;

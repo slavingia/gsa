@@ -1,0 +1,284 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Identity theft affidavit",
+  "form": "IRS Form 14039",
+  "omb": "1545-2139",
+  "sign": "Under penalty of perjury, I declare that, to the best of my knowledge and belief, the information entered on this form is true, correct, complete, and made in good faith.",
+  "without": "the taxpayer number of anyone but you, the CAF number and a second phone number",
+  "rules": [
+    {
+      "check": "impact.returnFiled || impact.claimedAsDependent || impact.usedForWork",
+      "say": "Say yes to at least one thing that happened. If none did, this isn’t the right form."
+    }
+  ],
+  "fields": [
+    {
+      "name": "situation",
+      "ask": "Who are you filing for?",
+      "type": "section",
+      "branch": true,
+      "fields": [
+        {
+          "name": "who",
+          "ask": "Who are you filing for?",
+          "type": "choice",
+          "options": [
+            {
+              "value": "Myself",
+              "then": []
+            },
+            {
+              "value": "Myself, about an IRS letter",
+              "then": [
+                {
+                  "name": "notice",
+                  "ask": "What’s the notice or letter number?",
+                  "type": "text",
+                  "sample": "CP01E"
+                }
+              ]
+            },
+            {
+              "value": "My dependent child or relative",
+              "then": [
+                {
+                  "name": "victim",
+                  "ask": "What’s their name?",
+                  "type": "text",
+                  "sample": "Morgan Lee"
+                },
+                {
+                  "name": "relationship",
+                  "ask": "What are you to them?",
+                  "type": "choice",
+                  "options": [
+                    "Parent or legal guardian",
+                    "Fiduciary",
+                    "Power of attorney",
+                    "Other"
+                  ]
+                }
+              ]
+            },
+            {
+              "value": "Someone else, living or deceased",
+              "then": [
+                {
+                  "name": "victim",
+                  "ask": "What’s their name?",
+                  "type": "text",
+                  "sample": "Morgan Lee"
+                },
+                {
+                  "name": "standing",
+                  "ask": "Why are you filing for them?",
+                  "type": "section",
+                  "branch": true,
+                  "fields": [
+                    {
+                      "name": "reason",
+                      "ask": "Why are you filing for them?",
+                      "type": "choice",
+                      "options": [
+                        {
+                          "value": "I’m the surviving spouse",
+                          "then": []
+                        },
+                        {
+                          "value": "The court appointed me to represent the estate",
+                          "then": [
+                            {
+                              "name": "certificate",
+                              "ask": "Attach the court certificate",
+                              "type": "document"
+                            }
+                          ]
+                        },
+                        {
+                          "value": "They died and nobody was appointed",
+                          "then": [
+                            {
+                              "name": "notice",
+                              "ask": "Attach the death certificate or notice",
+                              "type": "document"
+                            },
+                            {
+                              "name": "relationship",
+                              "ask": "What are you to them?",
+                              "type": "choice",
+                              "options": [
+                                "Child",
+                                "Parent or legal guardian",
+                                "Other"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "value": "I’m their conservator or hold a Form 2848",
+                          "then": [
+                            {
+                              "name": "authority",
+                              "ask": "Attach the paper that says so",
+                              "type": "document"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "impact",
+      "ask": "What happened",
+      "type": "section",
+      "fields": [
+        {
+          "name": "returnFiled",
+          "ask": "Did someone use the information to file a federal tax return?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "spouseToo",
+              "ask": "Is a spouse also a victim?",
+              "type": "yesno"
+            }
+          ]
+        },
+        {
+          "name": "claimedAsDependent",
+          "ask": "Was someone wrongly claimed as a dependent?",
+          "type": "yesno"
+        },
+        {
+          "name": "usedForWork",
+          "ask": "Was the Social Security number or ITIN used to get a job?",
+          "type": "yesno"
+        },
+        {
+          "name": "explanation",
+          "ask": "What happened, and how did it affect the tax account?",
+          "type": "long",
+          "sample": "My e-filed return was rejected because one was already filed."
+        },
+        {
+          "name": "aware",
+          "ask": "When did you become aware of it?",
+          "type": "date",
+          "sample": "02/09/2026"
+        }
+      ]
+    },
+    {
+      "name": "contact",
+      "ask": "How to reach you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "yourName",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "taxpayerNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "mailingAddress",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "oldAddress",
+          "ask": "Was the address on the last return different?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "address",
+              "ask": "What was it?",
+              "type": "text",
+              "sample": "12 Sample St, Ogden, UT 84401"
+            }
+          ]
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "bestTime",
+          "ask": "When is the best time to call?",
+          "type": "text",
+          "sample": "Weekday mornings"
+        },
+        {
+          "name": "language",
+          "ask": "Which language do you prefer?",
+          "type": "choice",
+          "options": [
+            "English",
+            "Spanish",
+            "Other"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "account",
+      "ask": "The tax account",
+      "type": "section",
+      "fields": [
+        {
+          "name": "lastReturn",
+          "ask": "What about the last tax return?",
+          "type": "section",
+          "branch": true,
+          "fields": [
+            {
+              "name": "filed",
+              "ask": "What about the last tax return?",
+              "type": "choice",
+              "options": [
+                {
+                  "value": "One was filed",
+                  "then": [
+                    {
+                      "name": "name",
+                      "ask": "What name was on it?",
+                      "type": "text",
+                      "sample": "Jordan Rivera"
+                    },
+                    {
+                      "name": "year",
+                      "ask": "What year was it for?",
+                      "type": "year",
+                      "sample": "2024"
+                    }
+                  ]
+                },
+                {
+                  "value": "None was required, or it showed no income",
+                  "then": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "affected",
+          "ask": "Which tax years were affected? Say Unknown if you don’t know.",
+          "type": "text",
+          "sample": "2025"
+        }
+      ]
+    }
+  ]
+}

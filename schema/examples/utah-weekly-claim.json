@@ -1,0 +1,44 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Weekly unemployment claim",
+  "without": "the employer, dates of work and exact pay",
+  "fields": [
+    {
+      "name": "name",
+      "type": "fact",
+      "fact": "FullName"
+    },
+    {
+      "name": "worked",
+      "ask": "Did you work or attend paid training?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "pay",
+          "ask": "How much did you earn, before taxes?",
+          "type": "dollars",
+          "sample": "420"
+        }
+      ]
+    },
+    {
+      "name": "ableToWork",
+      "ask": "Were you able and available for full-time work?",
+      "type": "yesno"
+    },
+    {
+      "name": "refusedWork",
+      "ask": "Did you turn down any work?",
+      "type": "yesno"
+    },
+    {
+      "name": "newEmployers",
+      "ask": "How many new employers did you contact?",
+      "type": "choice",
+      "options": [
+        "Four or more",
+        "Fewer than four"
+      ]
+    }
+  ]
+}

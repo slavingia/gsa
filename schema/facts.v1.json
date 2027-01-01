@@ -1,0 +1,112 @@
+{
+  "title": "Facts a form can ask America for, version 1",
+  "facts": [
+    {
+      "name": "FullName",
+      "type": "text",
+      "source": "From your verified ID"
+    },
+    {
+      "name": "BirthDate",
+      "type": "date",
+      "source": "From your verified ID"
+    },
+    {
+      "name": "MailingAddress",
+      "type": "text",
+      "source": "You confirmed it by mail"
+    },
+    {
+      "name": "SpouseName",
+      "type": "text",
+      "source": "From your marriage record"
+    },
+    {
+      "name": "MarriageDate",
+      "type": "date",
+      "source": "From your marriage record"
+    },
+    {
+      "name": "ServiceBranch",
+      "type": "text",
+      "source": "From the Department of Defense"
+    },
+    {
+      "name": "DischargeType",
+      "type": "text",
+      "source": "From the National Archives"
+    },
+    {
+      "name": "SocialSecurityNumber",
+      "type": "identity",
+      "source": "Goes with your verified identity"
+    },
+    {
+      "name": "ChildName",
+      "type": "text",
+      "source": "From Family"
+    },
+    {
+      "name": "ChildBirthDate",
+      "type": "date",
+      "source": "From Family"
+    }
+  ],
+  "typed": [
+    {
+      "name": "string",
+      "type": "text",
+      "sample": "Sample answer"
+    },
+    {
+      "name": "LongText",
+      "type": "long",
+      "sample": "A longer sample answer."
+    },
+    {
+      "name": "PersonName",
+      "type": "text",
+      "sample": "Morgan Lee"
+    },
+    {
+      "name": "Address",
+      "type": "text",
+      "sample": "12 Sample St, Ogden, UT 84401"
+    },
+    {
+      "name": "Email",
+      "type": "email",
+      "sample": "jordan@example.com"
+    },
+    {
+      "name": "Phone",
+      "type": "phone",
+      "sample": "801-555-0142"
+    },
+    {
+      "name": "Date",
+      "type": "date",
+      "sample": "06/01/2026"
+    },
+    {
+      "name": "Month",
+      "type": "month",
+      "sample": "06/2010"
+    },
+    {
+      "name": "Year",
+      "type": "year",
+      "sample": "2025"
+    },
+    {
+      "name": "Dollars",
+      "type": "dollars",
+      "sample": "420"
+    },
+    {
+      "name": "number",
+      "type": "number",
+      "sample": "2"
+    }
+  ]
+}

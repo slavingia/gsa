@@ -9,9 +9,9 @@ import { b64u, unb64u } from '../notify/envelope';
 import { QUESTIONS } from './form';
 import { IRS_IDENTITY_THEFT, UTAH_WEEKLY, VA_HEALTH, VA_INTENT } from './published';
 import { hex, openForm, sealForm, type Attached } from './typed';
-import { addItem, applying, asTyped, bare, dropItem, fillIn, fits, left, outline, plain, readRecord, readType, record, setAll, shown, TYPED, TypeProblem, understood, type Answers, type Field, type Form, type Known } from './types';
+import { addItem, applying, asTyped, bare, dropItem, fillIn, fits, left, outline, plain, readRecord, readType, record, setAll, shown, TYPED, TypeProblem, understood, WITH_IDENTITY, type Answers, type Field, type Form, type Known } from './types';
 
-const known = { FullName: 'Jordan Rivera', BirthDate: '1988-03-14', MailingAddress: '1 Sample St' };
+const known = { FullName: 'Jordan Rivera', BirthDate: '1988-03-14', MailingAddress: '1 Sample St', SocialSecurityNumber: WITH_IDENTITY };
 const va = readType(VA_INTENT);
 const done = (): Answers => ({ ...fillIn(va, known), filedBefore: true, benefits: ['Pension'], electronicMail: false });
 
@@ -22,14 +22,14 @@ test('a type becomes a form: facts are filled in, and only the rest is asked', (
   const answers = fillIn(va, known);
   assert.deepEqual(left(va, answers).map((f) => f.ask), ['Have you ever filed a VA claim?', 'Which benefits do you intend to file for?', 'Do you agree to get electronic mail from VA about your claim?']);
   assert.equal(shown(va.fields[1], answers.dateOfBirth), 'March 14, 1988');
-  assert.deepEqual(record(va, done()), { veteranName: 'Jordan Rivera', dateOfBirth: '1988-03-14', mailingAddress: '1 Sample St', filedBefore: true, benefits: ['Pension'], electronicMail: false });
+  assert.deepEqual(record(va, done()), { veteranName: 'Jordan Rivera', dateOfBirth: '1988-03-14', socialSecurityNumber: WITH_IDENTITY, mailingAddress: '1 Sample St', filedBefore: true, benefits: ['Pension'], electronicMail: false });
 });
 
 test('with every comment taken out it is still a form, with plainer questions and no words to sign', () => {
   const form = readType(bare(VA_INTENT));
   assert.deepEqual(form.fields.map((f) => [f.path, f.kind]), va.fields.map((f) => [f.path, f.kind]));
   assert.deepEqual([form.name, form.sign, form.omb], ['Intent to file', null, null]);
-  assert.equal(form.fields[3].ask, 'Filed before?');
+  assert.equal(form.fields[4].ask, 'Filed before?');
   assert.equal(plain('dateOfBirth'), 'Date of birth');
   assert.ok(readType(bare(UTAH_WEEKLY)).fields.every((f) => !f.worded));
 });
@@ -67,7 +67,9 @@ test('what cannot be a question is refused in words, with its line', () => {
   const says = (source: string, line: number, words: RegExp) => assert.throws(() => readType(source), (e) => e instanceof TypeProblem && e.line === line && words.test(e.message), source);
   says('type A = {\n  ssn: string;\n}', 2, /doesn’t ask people to type “ssn”/);
   for (const name of ['social_security_number', 'password', 'bankAccountNumber', 'cardPin']) says(`type A = { ${name}: string }`, 1, /doesn’t ask/);
-  says('type A = {\n  id: SocialSecurityNumber;\n}', 2, /doesn’t know the type SocialSecurityNumber/);
+  says('type A = {\n  id: DriversLicense;\n}', 2, /doesn’t know the type DriversLicense/);
+  says('type A = {\n  /** @rulez x */\n  id: boolean;\n}', 3, /doesn’t know @rulez/);
+  says('type A = { people: { n: SocialSecurityNumber }[] }', 1, /is the person filling this in/);
   says('type A = {\n  a: boolean;\n  a: boolean;\n}', 3, /twice/);
   says('type A = {\n  a: boolean;', 2, /stops before/);
   says('type A = { __proto__: boolean }', 1, /can’t be a field/);
@@ -85,7 +87,7 @@ test('what cannot be a question is refused in words, with its line', () => {
   says('type A = { a: 1 }', 1, /isn’t part/);
   says(`type A = ${'{ a: '.repeat(12)}boolean${' }'.repeat(12)}`, 1, /too deep/);
   says('', 1, /Expected/);
-  says('x'.repeat(40000), 1, /too long/);
+  says('x'.repeat(70000), 1, /too long/);
 });
 
 /** Answers a whole form the way a person with the samples would, one question at a time. */
@@ -97,7 +99,7 @@ function complete(form: Form, known: Known, pick: (f: Field) => unknown = () => 
     const chosen = pick(next);
     if (next.kind === 'list') answers = chosen ? addItem(next, answers) : setAll(next, answers, true);
     else {
-      const value = chosen ?? (next.kind === 'typed' ? understood(next, next.sample) : next.kind === 'many' ? [next.options[0].value] : next.kind === 'document' ? { name: 'dd214.pdf', sha256: 'a'.repeat(64) } : next.kind === 'fact' ? (next.fact.endsWith('Date') ? '2000-01-02' : 'Someone') : 'options' in next ? next.options[0].value : null);
+      const value = chosen ?? (next.kind === 'typed' ? understood(next, next.sample) : next.kind === 'many' ? [next.options[0].value] : next.kind === 'document' ? { name: 'dd214.pdf', sha256: 'a'.repeat(64) } : next.kind === 'fact' ? (next.fact === 'SocialSecurityNumber' ? WITH_IDENTITY : next.fact.endsWith('Date') ? '2000-01-02' : 'Someone') : 'options' in next ? next.options[0].value : null);
       answers = { ...answers, [next.path]: value as Answers[string] };
       assert.ok(fits(next, answers[next.path]), `${next.path}: ${JSON.stringify(value)}`);
     }

@@ -1,0 +1,387 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Apply for VA health care",
+  "form": "VA Form 10-10EZ",
+  "omb": "2900-0091",
+  "sign": "I agree to pay the VA copays that apply to me, and to VA contacting me at the phone and email I gave. I assign to VA the right to collect from my health plan for care that isn’t for a service-connected condition.",
+  "without": "Medicare and service numbers, sex, race, religion, birthplace, language, next of kin, a separate home address, and each exposure site",
+  "fields": [
+    {
+      "name": "you",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "veteranName",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "dateOfBirth",
+          "type": "fact",
+          "fact": "BirthDate"
+        },
+        {
+          "name": "socialSecurityNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "mailingAddress",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "mobilePhone",
+          "optional": true,
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "email",
+          "optional": true,
+          "type": "email",
+          "sample": "jordan@example.com"
+        },
+        {
+          "name": "emergencyContact",
+          "ask": "Who should we call in an emergency?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "emergencyPhone",
+          "ask": "What’s their phone number?",
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "preferredClinic",
+          "ask": "Which VA medical center or clinic do you prefer?",
+          "type": "text",
+          "sample": "Ogden clinic"
+        },
+        {
+          "name": "callMe",
+          "ask": "Should VA call you to set up your first appointment?",
+          "type": "yesno"
+        }
+      ]
+    },
+    {
+      "name": "service",
+      "ask": "Your service",
+      "type": "section",
+      "fields": [
+        {
+          "name": "lastBranch",
+          "type": "fact",
+          "fact": "ServiceBranch"
+        },
+        {
+          "name": "discharge",
+          "type": "fact",
+          "fact": "DischargeType"
+        },
+        {
+          "name": "lastEntry",
+          "ask": "When did you last enter service?",
+          "type": "date",
+          "sample": "06/12/2010"
+        },
+        {
+          "name": "lastDischarge",
+          "ask": "When were you last discharged?",
+          "type": "date",
+          "sample": "08/31/2014"
+        },
+        {
+          "name": "purpleHeart",
+          "ask": "Were you awarded a Purple Heart?",
+          "type": "yesno"
+        },
+        {
+          "name": "prisonerOfWar",
+          "ask": "Are you a former prisoner of war?",
+          "type": "yesno"
+        },
+        {
+          "name": "combat",
+          "ask": "Did you serve in a combat theater after November 11, 1998?",
+          "type": "yesno"
+        },
+        {
+          "name": "rated",
+          "ask": "Do you have a VA service-connected rating?",
+          "type": "yesno"
+        },
+        {
+          "name": "exposed",
+          "ask": "Were you exposed to any toxins or hazards?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "hazards",
+              "ask": "Which ones?",
+              "type": "choices",
+              "options": [
+                "Air pollutants",
+                "Asbestos",
+                "Chemicals",
+                "Contaminated water at Camp Lejeune",
+                "Mustard gas",
+                "Radiation",
+                "SHAD",
+                "Warfare agents",
+                "Another hazard"
+              ]
+            },
+            {
+              "name": "from",
+              "type": "month",
+              "sample": "06/2010"
+            },
+            {
+              "name": "to",
+              "type": "month",
+              "sample": "06/2010"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "insurance",
+      "ask": "Your insurance",
+      "type": "section",
+      "fields": [
+        {
+          "name": "insured",
+          "ask": "Do you have health insurance, including through a spouse?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "insurer",
+              "ask": "What’s the insurer’s name?",
+              "type": "text",
+              "sample": "Sample Mutual"
+            },
+            {
+              "name": "policyHolder",
+              "ask": "Who holds the policy?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "policyNumber",
+              "ask": "What’s the policy number?",
+              "type": "text",
+              "sample": "SAMPLE-123"
+            }
+          ]
+        },
+        {
+          "name": "medicaid",
+          "ask": "Are you eligible for Medicaid?",
+          "type": "yesno"
+        },
+        {
+          "name": "medicarePartA",
+          "ask": "Are you enrolled in Medicare Part A?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "since",
+              "ask": "When did it start?",
+              "type": "date",
+              "sample": "06/01/2026"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "marital",
+      "ask": "What’s your marital status?",
+      "type": "section",
+      "branch": true,
+      "fields": [
+        {
+          "name": "status",
+          "ask": "What’s your marital status?",
+          "type": "choice",
+          "options": [
+            {
+              "value": "Married",
+              "then": [
+                {
+                  "name": "spouse",
+                  "type": "fact",
+                  "fact": "SpouseName"
+                },
+                {
+                  "name": "marriedOn",
+                  "type": "fact",
+                  "fact": "MarriageDate"
+                },
+                {
+                  "name": "spouseBorn",
+                  "ask": "What’s your spouse’s date of birth?",
+                  "type": "date",
+                  "sample": "02/09/1989"
+                }
+              ]
+            },
+            {
+              "value": "Never married",
+              "then": []
+            },
+            {
+              "value": "Separated",
+              "then": []
+            },
+            {
+              "value": "Widowed",
+              "then": []
+            },
+            {
+              "value": "Divorced",
+              "then": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "children",
+      "ask": "Do you have another child to list?",
+      "type": "list",
+      "each": "Child",
+      "min": 0,
+      "max": 25,
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "ChildName"
+        },
+        {
+          "name": "born",
+          "type": "fact",
+          "fact": "ChildBirthDate"
+        },
+        {
+          "name": "relationship",
+          "ask": "How are they related to you?",
+          "type": "choice",
+          "options": [
+            "Son",
+            "Daughter",
+            "Stepson",
+            "Stepdaughter"
+          ]
+        },
+        {
+          "name": "disabled",
+          "ask": "Were they permanently and totally disabled before 18?",
+          "type": "yesno"
+        }
+      ]
+    },
+    {
+      "name": "work",
+      "ask": "Are you working?",
+      "type": "section",
+      "branch": true,
+      "fields": [
+        {
+          "name": "status",
+          "ask": "Are you working?",
+          "type": "choice",
+          "options": [
+            {
+              "value": "Full time",
+              "then": [
+                {
+                  "name": "company",
+                  "ask": "Who do you work for?",
+                  "type": "text",
+                  "sample": "Sample Resort"
+                }
+              ]
+            },
+            {
+              "value": "Part time",
+              "then": [
+                {
+                  "name": "company",
+                  "ask": "Who do you work for?",
+                  "type": "text",
+                  "sample": "Sample Resort"
+                }
+              ]
+            },
+            {
+              "value": "Retired",
+              "then": [
+                {
+                  "name": "retiredOn",
+                  "ask": "When did you retire?",
+                  "type": "date",
+                  "sample": "06/01/2026"
+                }
+              ]
+            },
+            {
+              "value": "Not employed",
+              "then": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "finances",
+      "ask": "Will you share your household’s finances for last year?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "wages",
+          "ask": "What did you earn from work, before taxes?",
+          "type": "dollars",
+          "sample": "41000"
+        },
+        {
+          "name": "business",
+          "ask": "What did you net from a farm, ranch, property or business?",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "otherIncome",
+          "ask": "What other income did you have?",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "medical",
+          "ask": "What did you pay for medical care that nobody paid back?",
+          "type": "dollars",
+          "sample": "850"
+        },
+        {
+          "name": "education",
+          "ask": "What did you pay for your own college or training?",
+          "type": "dollars",
+          "sample": "0"
+        }
+      ]
+    },
+    {
+      "name": "dischargePapers",
+      "ask": "Attach your DD 214 or other discharge papers",
+      "type": "document",
+      "record": "archives"
+    }
+  ]
+}
