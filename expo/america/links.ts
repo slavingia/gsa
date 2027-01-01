@@ -6,6 +6,7 @@ import { BETWEEN_JOBS } from '../src/ask/answers';
 import { unb64u } from '../src/online/b64';
 import { readDesk } from '../src/verifier/bundle';
 import { pickedUp, wordArrived } from '../src/hosted/mine';
+import { loadGraph } from '../src/hosted/graph-load';
 import { formArrived, formTaken } from '../src/hosted/posted';
 import { ARRIVING, interrupts } from '../src/notify/model';
 import { PERSONAS } from '../src/data';
@@ -57,9 +58,16 @@ export function openLink(link: AppLink, from: From) {
     router.push('/weekly');
   } else if (path === 'form' && (from === 'va' || from === 'utah' || from === 'irs')) {
     // A form an agency published as a type. Whose key it is sealed to comes from which app asked, never from the link.
-    if (!isSignedIn() || !featureNow('typedForms') || !formArrived(from, params.types ?? '')) return;
-    top();
-    router.push('/typed');
+    if (!isSignedIn() || !featureNow('typedForms')) return;
+    const types = params.types ?? '';
+    const open = () => {
+      if (!formArrived(from, types)) return;
+      top();
+      router.push('/typed');
+    };
+    // A form that asks the IRS's Fact Graph waits for the engine. Without it the form can't be read, and is dropped.
+    if (featureNow('factGraph') && types.includes('@facts')) void loadGraph().then(open);
+    else open();
   } else if (path === 'form-taken' && (from === 'va' || from === 'utah' || from === 'irs')) {
     formTaken(from, params.id ?? '');
   } else if (path === 'hosted-taken' && from === 'utah') {

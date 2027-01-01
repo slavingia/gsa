@@ -41,6 +41,12 @@ export async function formPDF(form: Form, answers: Answers) {
       write(shown(f, now[f.path]) || ' ', 12, bold);
     }
   }
+  if (form.facts) {
+    // Figures to copy, and nothing to sign: this is not a return.
+    y -= 12;
+    write('This is not a tax return and has not been filed. Copy the figures onto your own return. They come from rules the IRS wrote for its tax withholding estimator. The IRS has not reviewed this form.', 11);
+    return pdf.save();
+  }
   y -= 12;
   if (form.sign) write(form.sign, 11);
   if (y < 130) { page = pdf.addPage([612, 792]); y = 740; }

@@ -493,7 +493,7 @@ export const IRS_1040 = `/**
  * @table head 0 0.10, 17700 0.12, 67450 0.22, 105700 0.24, 201750 0.32, 256200 0.35, 640600 0.37
  * @without married filing separately, every schedule,
  * the earned income credit, the deductions for tips, overtime and people over 65, capital gains, retirement income,
- * Social Security, blindness, self-employment and the tests a dependent has to meet
+ * Social Security, blindness, self-employment, the extra taxes on pay and investments over $200,000 and the tests a dependent has to meet
  */
 type IndividualTaxReturn = {
   /** About you */

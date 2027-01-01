@@ -23,6 +23,8 @@ const told = (checks?: Check[]): Told[] | undefined => (checks?.length ? checks.
 
 /** A form, written out as the schema has it. */
 export function toSchema(form: Form): FormJson {
+  // Version 1 of the schema has no word for it, and a form that lost it would be another form.
+  if (form.facts) throw new Error('A form that asks the Fact Graph is not in the published schema');
   const one = (f: Field, by?: string): Json => {
     const name = f.path.slice(f.path.lastIndexOf('.') + 1);
     const base = { name, ask: f.worded ? f.ask : undefined, help: f.help, optional: f.optional ? (true as const) : undefined, when: f.when?.text, compute: f.compute?.text, rules: told(f.checks), by: f.by === by ? undefined : f.by };

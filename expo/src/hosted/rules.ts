@@ -153,6 +153,16 @@ export function readRule(text: string, look: Look, tables: Tables = {}): { node:
       need(')');
       return { kind: 'number', node: { is: 'table', of: name, rows: tables[table], a } };
     }
+    if (name === 'fact') {
+      // A figure from the IRS's Fact Graph: fact('/totalTax'). Only a form that says which rules it uses has one.
+      const path = parts[at]?.[1];
+      if (!path || !/^\/[A-Za-z]\w*$/.test(path)) throw new RuleProblem('fact() needs the name of a figure, like fact(\'/agi\').');
+      at++;
+      need(')');
+      const from = look(FACT);
+      if (!from) throw new RuleProblem('fact() needs @facts on the form, to say whose rules.');
+      return { kind: 'number', node: { is: 'name', path: `${from.path}${path}` } };
+    }
     if (!Object.hasOwn(CALLS, name)) throw new RuleProblem(`There is no ${name}().`);
     const { takes, gives } = CALLS[name as Call];
     const args: Read[] = [];
@@ -177,12 +187,14 @@ export function readRule(text: string, look: Look, tables: Tables = {}): { node:
 }
 const SAYS: Record<Kind, string> = { number: 'a number', text: 'words', yesno: 'a yes or no', date: 'a date', many: 'several choices', other: 'this kind of answer' };
 export const TODAY = '#today';
+/** What stands before a figure from the Fact Graph, and for everything such a figure depends on. */
+export const FACT = '#fact';
 
 /** Every name a rule depends on, as paths in the form. */
 export function depends(node: Node): string[] {
   switch (node.is) {
     case 'value': return [];
-    case 'name': return node.path === TODAY ? [] : [node.path];
+    case 'name': return node.path === TODAY ? [] : [node.path.startsWith(FACT) ? FACT : node.path];
     case 'each': return node.path ? [node.list, node.path] : [node.list];
     case 'not': return depends(node.a);
     case 'two': return [...depends(node.a), ...depends(node.b)];

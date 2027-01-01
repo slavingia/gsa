@@ -4,7 +4,8 @@
 // then “Support more complex forms to ensure it can support any form”). The type comes from outside, so it is read,
 // never run: a small part of the language, and a plain reason for the rest.
 
-import { depends, movedRule, readRule, readTable, RuleProblem, TODAY, workOut, type Kind, type Named, type Node, type Tables, type Worth } from './rules';
+import { engineFor, idOf, RULES, type Given } from './graph';
+import { depends, FACT, movedRule, readRule, readTable, RuleProblem, TODAY, workOut, type Kind, type Named, type Node, type Tables, type Worth } from './rules';
 
 /**
  * Facts a wallet may hold about the person filling the form in. A type that names one is filled in when the wallet
@@ -86,6 +87,8 @@ export type Field = {
   checks?: Check[];
   /** Whose part this is, when it isn't the person's own: one of the form's signers. */
   by?: string;
+  /** What the Fact Graph is told when this question applies: its own answer, or what a rule makes of the answers. */
+  tells?: { path: string; rule: Rule | null }[];
 } & (
   | { kind: 'fact'; fact: Fact }
   | { kind: 'typed'; is: Is; sample: string; min: number | null; max: number | null }
@@ -118,6 +121,8 @@ export type Form = {
   /** What the agency charges and who takes it. America never does. */
   fee: { amount: Rule; to: string } | null;
   tables: Tables;
+  /** Whose rules `fact()` asks, by the name America knows them by. Behind the `factGraph` flag. */
+  facts?: string;
   /** The form's English words, each with the same words in another language. What is missing stays in English. */
   languages: Partial<Record<Language, Record<string, string>>>;
   fields: Field[];
@@ -177,8 +182,8 @@ function read(doc: string) {
 }
 type Doc = ReturnType<typeof read>;
 /** What a comment may say beside its words. Any other is refused, so that a slip in one is not silently dropped. */
-const OF_FORM = ['form', 'omb', 'sign', 'without', 'notice', 'due', 'finish', 'rule', 'signer', 'fee', 'table', ...Object.keys(LANGUAGES)];
-const OF_FIELD = ['sample', 'min', 'max', 'each', 'record', 'help', 'when', 'compute', 'rule', 'by'];
+const OF_FORM = ['form', 'omb', 'sign', 'without', 'notice', 'due', 'finish', 'rule', 'signer', 'fee', 'table', 'facts', ...Object.keys(LANGUAGES)];
+const OF_FIELD = ['sample', 'min', 'max', 'each', 'record', 'help', 'when', 'compute', 'rule', 'by', 'fact'];
 function known(said: Doc, tags: string[], line: number) {
   for (const t of said.tags.keys()) if (!tags.includes(t)) throw new TypeProblem(`America doesn’t know @${t} here.`, line);
 }
@@ -289,6 +294,13 @@ export function readType(source: string): Form {
     const checks = said.all('rule').map((text) => checked(text, shape.line));
     if (checks.length) made.checks = checks;
     if (said.tags.has('by')) made.by = said.tags.get('by');
+    const tells = said.all('fact').map((text) => {
+      // `/filingStatus`, or `/filingStatus: status === 'Single' ? 'single' : 'headOfHousehold'`
+      const [, to, rule] = text.match(/^((?:\/[A-Za-z]\w*)(?:\/#\/[A-Za-z]\w*)?)(?::\s*(.+))?$/) ?? [];
+      if (!to) throw new TypeProblem('@fact is where the Fact Graph keeps it, and a rule if it isn’t the answer itself: “/agi: wages + interest”.', shape.line);
+      return { path: to, rule: rule ? { text: rule, node: UNREAD } : null };
+    });
+    if (tells.length) made.tells = tells;
     return made;
   }
 
@@ -441,7 +453,12 @@ export function readType(source: string): Form {
   const tag = (key: string) => main.said.tags.get(key) || null;
   const finish = tag('finish') ?? 'sealed';
   if (!(FINISHES as readonly string[]).includes(finish)) throw new TypeProblem(`@finish is one of ${FINISHES.join(', ')}.`, main.line);
+  const rules = tag('facts');
+  if (rules && !Object.hasOwn(RULES, rules)) throw new TypeProblem(`America doesn’t have the rules “${rules}”.`, main.line);
+  // The engine is only loaded with the `factGraph` flag on.
+  if (rules && !engineFor(rules)) throw new TypeProblem('This form asks the IRS’s Fact Graph, which is turned off here.', main.line);
   return settle({
+    ...(rules ? { facts: rules } : {}),
     name: main.said.words || plain(main.name), number: tag('form'), omb: tag('omb'), sign: tag('sign'), without: tag('without'), notice: tag('notice'), due: tag('due'), finish: finish as Finish,
     checks: main.said.all('rule').map((text) => checked(text, main.line)),
     tables: Object.fromEntries(main.said.all('table').map((text) => tabled(text, main.line))),
@@ -525,6 +542,7 @@ export function settle(form: Form, line: number): Form {
 
   /** A name means the nearest one: beside the rule first, then in what holds it, out to the whole form. */
   const names = (under: string, mine: string[]) => (word: string): Named | null => {
+    if (word === FACT) return form.facts ? { path: `${FACT}:${form.facts}:`, kind: 'number', list: null, options: null } : null;
     for (let at = under; ; at = at.slice(0, Math.max(0, at.lastIndexOf('.')))) {
       const path = at ? `${at}.${word}` : word;
       const here = found.get(path);
@@ -581,6 +599,26 @@ export function settle(form: Form, line: number): Form {
       next.compute = { ...f.compute, node: understand(f.compute, kindFor(f), scope, lists, where) };
       waits(f.path, depends(next.compute.node));
     }
+    if (f.tells) {
+      if (!form.facts) throw new TypeProblem(`${where}: @fact needs @facts on the form, to say whose rules.`, line);
+      if (lists.length > 1 || (f.kind === 'list' && lists.length)) throw new TypeProblem(`${where}: the Fact Graph can’t be told about a list inside a list.`, line);
+      next.tells = f.tells.map((t) => {
+        if (t.path.includes('#') !== (lists.length > 0)) throw new TypeProblem(`${where}: ${lists.length ? 'inside a list, @fact is about one item: “/jobs/#/income”' : 'only something in a list can be told about one item'}.`, line);
+        if (!t.rule) {
+          if (!['typed', 'yesno', 'list', 'fact'].includes(f.kind)) throw new TypeProblem(`${where}: say what to tell the Fact Graph: “${t.path}: …”.`, line);
+          waits(FACT, [f.path]);
+          return t;
+        }
+        let node: Node;
+        try {
+          node = readRule(t.rule.text, names(scope, lists), form.tables).node;
+        } catch (e) {
+          return problem(e, where);
+        }
+        waits(FACT, [f.path, ...depends(node)]);
+        return { ...t, rule: { ...t.rule, node } };
+      });
+    }
     if (f.checks) next.checks = f.checks.map((c) => ({ ...c, node: understand(c, 'yesno', f.kind === 'group' ? f.path : scope, lists, where) }));
     if ('then' in next) next.then = walk(next.then, f.path, lists, f.path, whose);
     else if ('of' in next) next.of = walk(next.of, f.path, [...lists, f.path], null, whose);
@@ -592,7 +630,7 @@ export function settle(form: Form, line: number): Form {
   const fields = walk(form.fields, '', [], null);
   const done = new Set<string>();
   const circle = (path: string, on: string[]) => {
-    if (on.includes(path)) throw new TypeProblem(`“${path}” depends on itself.`, line);
+    if (on.includes(path)) throw new TypeProblem(path === FACT ? 'What the Fact Graph is told depends on a figure from it.' : `“${path}” depends on itself.`, line);
     if (done.has(path)) return;
     needs.get(path)?.forEach((n) => circle(n, [...on, path]));
     done.add(path);
@@ -686,8 +724,42 @@ function facing(fields: Field[], answers: Answers, today: string) {
     if (!fits(f, given)) return undefined;
     return given && typeof given === 'object' && !Array.isArray(given) ? given.name : given;
   }
+  /** Everything the Fact Graph is told, or null while an answer it needs is missing. */
+  function told(): { given: Given; by: Map<string, string> } | null {
+    const given: Given = { lists: {}, facts: {} };
+    const by = new Map<string, string>();
+    for (const spot of [...spots.values()].flat()) {
+      const { field } = spot;
+      if (!field.tells) continue;
+      const here = there(spot);
+      if (here === undefined) return null;
+      if (!here) continue;
+      for (const { path, rule } of field.tells) {
+        const value = rule ? workOut(rule.node, of) : worth(field);
+        if (value === undefined) return null;
+        if (field.kind === 'list' && !rule) given.lists[path] = Array.from({ length: value as number }, (_, i) => idOf(i));
+        else if (value !== null) given.facts[path] = `${value}`;
+        by.set(path, field.path);
+      }
+    }
+    return { given, by };
+  }
+  let all: ReturnType<typeof told> | undefined;
+  /** What the rules make of the answers, or the question whose answer they don't take. */
+  function asked(name: string): { read: (path: string) => Worth } | { refused: string | null } | null {
+    all ??= told();
+    const engine = engineFor(name);
+    if (!all || !engine) return null;
+    const out = engine.work(all.given);
+    return 'read' in out ? out : { refused: all.by.get(out.refused) ?? null };
+  }
   function of(path: string): Worth {
     if (path === TODAY) return today;
+    if (path.startsWith(`${FACT}:`)) {
+      const [, name, figure] = path.split(':');
+      const out = asked(name);
+      return out && 'read' in out ? out.read(figure) : undefined;
+    }
     if (worths.has(path)) return worths.get(path);
     let out: Worth = null;
     for (const spot of spots.get(path) ?? []) {
@@ -698,7 +770,7 @@ function facing(fields: Field[], answers: Answers, today: string) {
     worths.set(path, out);
     return out;
   }
-  return { shows: (f: Field) => !f.when || workOut(f.when.node, of) === true, of, worth };
+  return { shows: (f: Field) => !f.when || workOut(f.when.node, of) === true, of, worth, asked };
 }
 /** To the cent, half a cent up and away from zero. */
 const cents = (n: number) => Math.sign(n) * Math.floor(Math.abs(n) * 100 + 0.5 + 1e-7) / 100 + 0;
@@ -721,7 +793,18 @@ export function problems(form: Form, answers: Answers, today = localDay()): { pa
   const now = facing(form.fields, answers, today);
   const fail = (path: string | null, checks: Check[] = []) => checks.flatMap((c) => (workOut(c.node, now.of) === false ? [{ path, say: c.say }] : []));
   const walk = (fields: Field[]): ReturnType<typeof problems> => fields.filter(now.shows).flatMap((f) => [...fail(f.path, f.checks), ...inner(f, answers).flatMap(walk)]);
-  return [...walk(form.fields), ...fail(null, form.checks)];
+  return [...walk(form.fields), ...fail(null, form.checks), ...(form.facts ? unanswered(form, answers, now, form.facts) : [])];
+}
+/** What the Fact Graph won't take, or has no figure for. A form never goes on with a blank where a figure belongs. */
+function unanswered(form: Form, answers: Answers, now: ReturnType<typeof facing>, name: string): { path: string | null; say: string }[] {
+  const rules = now.asked(name);
+  if (!rules) return [];
+  if ('refused' in rules) {
+    const plainly = rules.refused?.replace(/\.\d+(?=\.)/g, '');
+    return [{ path: rules.refused, say: `The IRS’s rules don’t take this answer: ${every(form.fields).find((f) => f.path === plainly)?.short ?? 'one of them'}.` }];
+  }
+  const blank = applying(form.fields, answers).find((f) => f.compute && now.of(f.path) === undefined && depends(f.compute.node).every((on) => on === FACT));
+  return blank ? [{ path: blank.path, say: 'The IRS’s rules have no figure for these answers.' }] : [];
 }
 /** What a question opens, with the answer it has: nothing, one set, or one for each item. */
 function inner(f: Field, answers: Answers): Field[][] {
@@ -763,6 +846,8 @@ const moved = (field: Field, from: string, to: string): Field => {
   if (next.when) next.when = rule(next.when);
   if (next.compute) next.compute = rule(next.compute);
   if (next.checks) next.checks = next.checks.map(rule);
+  // Told about this item, by the id it has in the list.
+  if (next.tells) next.tells = next.tells.map((t) => ({ path: t.path.replace('/#/', `/#${idOf(Number(to.slice(to.lastIndexOf('.') + 1)))}/`), rule: t.rule && rule(t.rule) }));
   if ('then' in next) return { ...next, then: go(next.then) };
   if ('of' in next) return { ...next, of: go(next.of) };
   return next.kind === 'one' && next.cases ? { ...next, cases: next.cases.map(go) } : next;

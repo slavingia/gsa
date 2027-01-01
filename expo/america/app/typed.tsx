@@ -36,6 +36,8 @@ type Posted = NonNullable<ReturnType<typeof usePosted>>;
 /** `by` is whose part this is, when it isn't the person's own. */
 type Filling = Posted & { by?: string; answers: Answers; files: Files; known: Known; change: (next: (a: Answers) => Answers) => void; attach: (field: Field, ref: DocRef, file: Files[string]) => void };
 
+/** Said wherever the Fact Graph's figures are. */
+const GRAPH = 'The IRS wrote these rules for its tax withholding estimator. America runs them on this phone. The IRS hasn’t reviewed this form.';
 const LEAVE_OUT = 'Leave it out';
 const SAID: Record<Fact, string> = {
   FullName: 'name', BirthDate: 'date of birth', MailingAddress: 'mailing address', SpouseName: 'spouse’s name', MarriageDate: 'marriage date',
@@ -270,7 +272,7 @@ function One(posted: Posted) {
             <View style={{ gap: 4 }}>
               {by && !sent ? <Body small center>{`${harness}: this is ${called.replace(/^The /, 'the ')}’s own phone`}</Body> : null}
               <Title center>{waiting && !sent && !by ? (theirs ? `${called} is next` : `${called} signs too`) : sent ? say('Sent to {who}', { who: who.short }) : review ? say('Look it over') : form.name}</Title>
-              <Body center>{sent ? say('{who} decides what happens next.', { who: starts(who.short) }) : review ? say('Nothing has gone to {who} yet.', { who: who.short }) : form.number ?? `${who.full} wrote the type. America made the form.`}</Body>
+              <Body center>{sent ? say('{who} decides what happens next.', { who: starts(who.short) }) : review ? canSend(form) ? say('Nothing has gone to {who} yet.', { who: who.short }) : 'Nothing is sent from here.' : form.number ?? `${who.full} wrote the type. America made the form.`}</Body>
               {form.omb && !sent && !review ? <Body small center>{`OMB number ${form.omb}`}</Body> : null}
             </View>
           </View>
@@ -315,8 +317,9 @@ function One(posted: Posted) {
             {others.length && !by ? <Body small>{`${starts(list(others.map((o) => o.name || `the ${o.who.toLowerCase()}`)))} ${others.length === 1 ? 'has' : 'have'} to sign too, on ${others.length === 1 ? 'a phone of their own' : 'their own phones'}.`}</Body> : null}
             {form.without ? <Body small>{say('This covers part of the form. It leaves out: {without}.', { without: form.without })}</Body> : null}
             {face.note ? <Body small center>{face.note}</Body> : null}
+            {form.facts ? <Body small>{GRAPH}</Body> : null}
             {canSend(form) ? null : <>
-              <Body>{form.finish === 'in-person' ? `This form is signed in person. Save it, print it and take it to ${who.short}.` : `This form needs ${form.finish === 'notary' ? 'a notary' : 'your signature in ink'}, so America can’t send it. Save it, print it, sign it${form.finish === 'notary' ? ' in front of the notary' : ''} and send it the way ${who.short} says.`}</Body>
+              <Body>{form.facts ? 'America doesn’t file returns. Save these figures and copy them onto your own return.' : form.finish === 'in-person' ? `This form is signed in person. Save it, print it and take it to ${who.short}.` : `This form needs ${form.finish === 'notary' ? 'a notary' : 'your signature in ink'}, so America can’t send it. Save it, print it, sign it${form.finish === 'notary' ? ' in front of the notary' : ''} and send it the way ${who.short} says.`}</Body>
               {saved ? <Body small>{saved}</Body> : null}
               <Action label="Save your answers" onPress={() => void formPDF(form, answers).then((content) => prepare({ name: `${form.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`, type: 'application/pdf', content }).run()).then(() => setSaved('Saved as a PDF.'), () => setSaved('That didn’t save. Try again.'))} />
             </>}
@@ -333,7 +336,7 @@ function One(posted: Posted) {
             {types ? <Body small center>{say('Sample answers only. Don’t type real details here.')}</Body> : null}
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="lock" size={19} color={gray} />
-              <Txt style={[type(15, 21, 400, gray), { flexShrink: 1 }]}>{say('Only {who} can open your answers.', { who: who.short })}</Txt>
+              <Txt style={[type(15, 21, 400, gray), { flexShrink: 1 }]}>{canSend(form) ? say('Only {who} can open your answers.', { who: who.short }) : 'Nothing here is sent.'}</Txt>
             </View>
             <Link center label={say('Not now')} onPress={() => closeFlow()} />
           </>}

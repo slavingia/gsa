@@ -54,6 +54,7 @@ export const ABOUT: Record<Flag, string> = {
   medicaidPassport: 'Prove who you are to a Medicaid application with a foreign passport’s chip. The state checks status and decides',
   accountClaim: 'Claim a child’s Trump Account from a request in the wallet, by answering Treasury’s question about who the parent is',
   askUsai: 'When Ask finds no answer on the phone, send the question alone to USAi, GSA’s AI platform, through a proxy that holds the key, and show its reply labelled. Needs EXPO_PUBLIC_USAI_PROXY_URL',
+  factGraph: 'A form can take its figures from the IRS’s own engine for tax rules, the Fact Graph, run in the app. Shown on a tax return that ends as a PDF. Needs typedForms, and nothing loads with it off',
   verifierAgent: 'In-person verification by an agency’s authorized employees: an agent on the roster reads the person’s passport chip on their own phone, compares its photo with the person in front of them and attests with a passkey, while the person consents and types their Social Security number on their own phone',
   typedForms: 'An agency publishes the type of the record it needs, and America turns it into a form: filled in from the wallet, answered in chat or by hand, reviewed, and sealed to the agency',
   betweenJobs: 'An unemployment claim and help between jobs, answered with a Utah ID, a VA rating and an income limit for a county',
