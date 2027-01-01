@@ -7,6 +7,9 @@ plan. Utah, the Labor Department and GSA have not asked for it, reviewed it or a
 To see it: open [the unemployment claim](../../prototype/?start=claim), press **Verify with America**, then
 **File your weekly claim**. **Browser harness: see Utah's side** opens the staff's queue.
 
+This form was written by hand. [A form from nothing but its types](types.md) is the next step: an agency gives a type, and
+America makes the form.
+
 ## Why
 
 A person claiming unemployment [files again every week](https://www.law.cornell.edu/regulations/utah/Utah-Admin-Code-R994-403-105a).
@@ -74,8 +77,7 @@ The sealing is the envelope [the notification design](../notifications/README.md
   you filed. The other two in the queue are samples. No server carries anything: one app hands it to the other.
 - **Not built:** a tie between the sealed claim and the verified person. The name inside a claim is the phone's word. A real
   one needs Login's signed statement in the envelope, for the state to check.
-- **Not built:** keys held in a state's own hardware, a spare key, staff sign-in, a record of who opened what, a tool for a
-  state to write its own form, other languages, and a way for people without a phone. The phone line and the offices would
+- **Not built:** keys held in a state's own hardware, a spare key, staff sign-in, a record of who opened what, other languages, and a way for people without a phone. The phone line and the offices would
   have to stay.
 - **Not covered:** a new claim, which needs a Social Security number, wages and an employer's side. The backup form in the
   [outage design](../continuity/README.md) is sealed by its own server, not on the phone, and does not come to this queue.

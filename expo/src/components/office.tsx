@@ -1,0 +1,105 @@
+import { useMemo, useState, type ReactNode } from 'react';
+import { Platform, TextInput, View } from 'react-native';
+
+import { openApp } from '../apps/phone';
+import { useShort } from '../frame';
+import { publish, putAway, useOffice } from '../hosted/office';
+import { AGENCIES, type AgencyId } from '../hosted/typed';
+import { applying, bare, readType, shown, TypeProblem, type Form } from '../hosted/types';
+import { type } from '../theme';
+import { Chip } from './controls';
+import { Action, Body, edge, gray, green, ink, Link, Page, Title } from './portal/daylight';
+import { Icon, Txt } from './ui';
+
+const harness = Platform.OS === 'web' ? 'Browser harness' : 'Demo';
+const sheet = { borderWidth: 1, borderColor: edge, borderRadius: 10, backgroundColor: '#FFFFFF' };
+const mono = { fontFamily: Platform.select({ web: 'ui-monospace, Menlo, Consolas, monospace', ios: 'Menlo', default: 'monospace' }), fontSize: 13, lineHeight: 19, color: ink };
+
+type Read = { form: Form } | { problem: string; line: number };
+function reading(source: string): Read {
+  try {
+    return { form: readType(source) };
+  } catch (e) {
+    return e instanceof TypeProblem ? { problem: e.message, line: e.line } : { problem: 'This type can’t be read.', line: 1 };
+  }
+}
+
+/**
+ * The agency's side of a form that is only a type: staff paste the type, and there is nothing else to build. Drawn at
+ * a phone's width so one demo shows both sides. What comes back is opened with the agency's key and checked against
+ * the type it published.
+ */
+export function Office({ agency, published, header }: { agency: AgencyId; published: string; header: ReactNode }) {
+  const { got, failed } = useOffice();
+  const short = useShort();
+  const plain = bare(published);
+  const [source, setSource] = useState(plain);
+  // The box owns its text, so text from a button starts it afresh.
+  const [box, setBox] = useState(0);
+  const put = (text: string) => { setSource(text); setBox((n) => n + 1); };
+  const read = useMemo(() => reading(source), [source]);
+  const form = 'form' in read ? read.form : null;
+  return (
+    <Page key={got?.id ?? 'types'} title={got ? 'A form came in' : 'Publish a form'} header={header} enter={false} background="#F4F6FA">
+      <View style={{ padding: 18, gap: short ? 12 : 16 }}>
+        {got ? <>
+          <View style={{ gap: 4 }}>
+            <Title>{got.form.name}</Title>
+            <Body>{`Sent ${new Date(got.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}. Opened with ${AGENCIES[agency].short}’s key.`}</Body>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 9, alignItems: 'center' }}>
+            <Icon name="check" size={20} sw={2.6} color={green} />
+            <Txt style={[type(16, 22, 600, green), { flex: 1 }]}>It fits the type you published</Txt>
+          </View>
+          <View style={{ ...sheet, paddingHorizontal: 16 }}>
+            {applying(got.form.fields, got.answers).map((f, i) => (
+              <View key={f.path} accessible accessibilityLabel={`${f.short}: ${shown(f, got.answers[f.path])}`} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 44, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderColor: edge }}>
+                <Txt style={[type(15.5, 21, 400, gray), { flex: 1 }]}>{f.short}</Txt>
+                <Txt style={[type(16, 22, 600, ink), { flex: 1.3, textAlign: 'right' }]}>{shown(f, got.answers[f.path])}</Txt>
+              </View>
+            ))}
+          </View>
+          <Txt accessibilityRole="header" aria-level={2} style={type(17, 22, 600, ink)}>The record your system gets</Txt>
+          <View style={{ ...sheet, padding: 14 }}><Txt style={mono}>{JSON.stringify(got.record, null, 2)}</Txt></View>
+          <Body small>{`Signed with the words “${got.signed.words}”`}</Body>
+          <Action outline label="Back to the type" onPress={putAway} />
+        </> : <>
+          <View style={{ gap: 4 }}>
+            <Title>Publish a form</Title>
+            <Body>Give us the type. America makes the form.</Body>
+          </View>
+          {failed ? <Txt accessibilityRole="alert" style={type(15.5, 21, 600, '#B50909')}>What came in doesn’t fit this type, so it wasn’t taken.</Txt> : null}
+          <View accessibilityRole="radiogroup" accessibilityLabel="What you give" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip role="radio" label="Only types" selected={source === plain} onPress={() => put(plain)} />
+            <Chip role="radio" label="Types and wording" selected={source === published} onPress={() => put(published)} />
+          </View>
+          <TextInput
+            key={box}
+            accessibilityLabel="The form’s type"
+            multiline
+            defaultValue={source}
+            onChangeText={setSource}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            style={[sheet, mono, { padding: 14, height: short ? 250 : 380, textAlignVertical: 'top' }]}
+          />
+          <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
+            {'problem' in read ? <Txt style={type(15.5, 21, 600, '#B50909')}>{`Line ${read.line}: ${read.problem}`}</Txt> : <>
+              <Txt style={type(15.5, 21, 600, green)}>{count(read.form)}</Txt>
+              {read.form.sign ? null : <Body small>No words to sign, so this can’t be a sworn statement.</Body>}
+            </>}
+          </View>
+          <Action label={`${harness}: see Jordan’s side`} disabled={!form} onPress={() => { publish(source); openApp('america', 'form', { types: source }); }} />
+        </>}
+      </View>
+    </Page>
+  );
+}
+
+function count(form: Form) {
+  const all = applying(form.fields, {});
+  const facts = all.filter((f) => f.kind === 'fact' && !f.optional).length;
+  const ask = all.length - facts;
+  return `${ask} ${ask === 1 ? 'question' : 'questions'} to ask, ${facts} filled in by America`;
+}

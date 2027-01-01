@@ -6,6 +6,7 @@ import { BETWEEN_JOBS } from '../src/ask/answers';
 import { unb64u } from '../src/online/b64';
 import { readDesk } from '../src/verifier/bundle';
 import { pickedUp, wordArrived } from '../src/hosted/mine';
+import { formArrived, formTaken } from '../src/hosted/posted';
 import { ARRIVING, interrupts } from '../src/notify/model';
 import { PERSONAS } from '../src/data';
 import {
@@ -54,6 +55,13 @@ export function openLink(link: AppLink, from: From) {
     if (!isSignedIn() || !featureNow('betweenJobs')) return;
     top();
     router.push('/weekly');
+  } else if (path === 'form' && (from === 'va' || from === 'utah')) {
+    // A form an agency published as a type. Whose key it is sealed to comes from which app asked, never from the link.
+    if (!isSignedIn() || !featureNow('typedForms') || !formArrived(from, params.types ?? '')) return;
+    top();
+    router.push('/typed');
+  } else if (path === 'form-taken' && (from === 'va' || from === 'utah')) {
+    formTaken(from, params.id ?? '');
   } else if (path === 'hosted-taken' && from === 'utah') {
     pickedUp((params.ids ?? '').split(','));
   } else if (path === 'hosted-word' && from === 'utah') {

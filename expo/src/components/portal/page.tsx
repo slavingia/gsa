@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useShort } from '../../frame';
@@ -113,11 +113,21 @@ type PageProps = {
   enter?: boolean | 'notification';
   scrollLabel?: string;
   systemPrompt?: boolean;
+  /** A conversation: how many turns it has. When that changes, its end comes into view. */
+  follow?: number;
 };
 
 /** The parts of one of these pages, printed in one set of colours. */
 function kit(p: Palette) {
-  function Page({ title, header, background = p.page, bar, children, enter = true, scrollLabel, systemPrompt }: PageProps) {
+  function Page({ title, header, background = p.page, bar, children, enter = true, scrollLabel, systemPrompt, follow }: PageProps) {
+    const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+    const still = useReducedMotion();
+    useEffect(() => {
+      if (!follow) return;
+      // After the new turn has been laid out, or the end is still the old one.
+      const soon = setTimeout(() => scroller.current?.scrollToEnd({ animated: !still }), 80);
+      return () => clearTimeout(soon);
+    }, [follow, still]);
     const safe = useSafeAreaInsets();
     const statusColor = bar ?? (paper ? background : Platform.OS === 'web' ? '#F0F0F0' : systemPrompt ? '#56789E' : '#16273D');
     const arrival = useArrival('rise', 0);
@@ -137,6 +147,7 @@ function kit(p: Palette) {
           <Animated.View style={[{ flex: 1, backgroundColor: background, overflow: 'hidden' }, enter && style]}>
             {header}
             <ScrollView
+              ref={scroller}
               {...(Platform.OS === 'web' ? { role: 'group' as const, tabIndex: 0 as const, accessibilityLabel: scrollLabel ?? title } : {})}
               contentContainerStyle={{ flexGrow: 1, paddingBottom: safe.bottom }}
               showsVerticalScrollIndicator={false}>

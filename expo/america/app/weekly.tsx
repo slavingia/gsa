@@ -3,11 +3,10 @@ import { Platform, View } from 'react-native';
 
 import { openApp } from '../../src/apps/phone';
 import { Connection } from '../../src/components/connect';
-import { Radio } from '../../src/components/controls';
 import { FaceCheck } from '../../src/components/face-check';
 import { useFaceGate } from '../../src/components/face-gate';
-import { Tap } from '../../src/components/motion';
-import { Action, Body, box, Close, edge, gray, green, ink, Link, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Choices, Line } from '../../src/components/form-parts';
+import { Action, Body, box, Close, gray, ink, Link, Masthead, Page, Title } from '../../src/components/portal/page';
 import { Icon, Txt } from '../../src/components/ui';
 import { useShort } from '../../src/frame';
 import { asked, lastWeek, QUESTIONS, whole, type Answers } from '../../src/hosted/form';
@@ -16,35 +15,6 @@ import { look } from '../../src/look';
 import { closeFlow } from '../../src/navigation';
 import { type } from '../../src/theme';
 import { UNLOCK } from '../../src/unlock';
-
-function Choices({ ask, choices, value, onChange }: { ask: string; choices: string[]; value?: string; onChange: (choice: string) => void }) {
-  return (
-    <View style={{ ...box, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 4 }}>
-      <Txt accessibilityRole="header" aria-level={2} style={type(17, 23, 600, ink)}>{ask}</Txt>
-      <View accessibilityRole="radiogroup" accessibilityLabel={ask}>
-        {choices.map((choice, i) => (
-          <Tap key={choice} accessibilityRole="radio" accessibilityLabel={choice} accessibilityState={{ checked: choice === value }} tabIndex={(value ? choice === value : i === 0) ? 0 : -1} sound={choice === value ? null : 'select'} hap={choice === value ? null : 'select'} onPress={() => onChange(choice)} scale={0.99}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, borderTopWidth: i ? 1 : 0, borderColor: edge }}>
-            <Radio on={choice === value} />
-            <Txt style={[type(16.5, 22, choice === value ? 600 : 400, ink), { flex: 1 }]}>{choice}</Txt>
-          </Tap>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function Line({ done, title, sub, first }: { done: boolean; title: string; sub: string; first?: boolean }) {
-  return (
-    <View accessible accessibilityLabel={`${title}. ${sub}`} style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderColor: edge }}>
-      <Icon name={done ? 'check' : 'clock'} size={22} sw={2.4} color={done ? green : gray} />
-      <View style={{ flex: 1 }}>
-        <Txt style={type(16.5, 22, 600, ink)}>{title}</Txt>
-        <Txt style={type(15, 21, 400, gray)}>{sub}</Txt>
-      </View>
-    </View>
-  );
-}
 
 /**
  * Utah's weekly claim, hosted here: the state writes the questions and decides, and has no website to run for it

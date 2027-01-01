@@ -1,6 +1,7 @@
 // Kept apart from mine.ts so the store can start with it.
 import type { Envelope } from '../notify/envelope';
 import type { Me, Parcel, Word } from './form';
+import type { AgencyId } from './typed';
 
 export type Hosted = {
   me: Me | null;
@@ -14,3 +15,12 @@ export type Hosted = {
   decision: Extract<Word, { kind: 'decision' }> | null;
 };
 export const NOTHING: Hosted = { me: null, sent: null, carrying: [], arrived: null, question: null, replied: null, decision: null };
+
+/** A form an agency published as a type and this person opened, and what became of it. */
+export type Posted = {
+  agency: AgencyId;
+  /** The type, as the agency wrote it. */
+  source: string;
+  /** Once sent: the sealed record until the agency has it, and then nothing but that it went. */
+  sent: { id: string; at: number; parcel: Parcel | null } | null;
+};

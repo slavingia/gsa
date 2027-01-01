@@ -101,7 +101,7 @@ function Opening() {
 }
 
 function Routes() {
-  const { proof, personaId } = useWallet();
+  const { proof, personaId, posted } = useWallet();
   const still = useReducedMotion();
   const sheet = still ? 'none' : 'slide_from_bottom';
   const result = still ? 'none' : 'fade';
@@ -114,6 +114,7 @@ function Routes() {
   const applying = useFeature('medicaidPassport');
   const claiming = useFeature('accountClaim');
   const between = useFeature('betweenJobs');
+  const typed = useFeature('typedForms');
   useClearShowing();
   return (
     <Stack screenOptions={{ headerShown: false, animation: still ? 'none' : 'default', contentStyle: { backgroundColor: look().page } }}>
@@ -217,6 +218,9 @@ function Routes() {
         </Stack.Protected>
         <Stack.Protected guard={!!(proof && between)}>
           <Stack.Screen name="weekly" options={{ title: 'Utah weekly claim', animation: sheet }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!!(proof && typed && posted)}>
+          <Stack.Screen name="typed" options={{ title: 'An agency’s form', animation: sheet }} />
         </Stack.Protected>
         <Stack.Protected guard={!!(proof && asking)}>
           <Stack.Screen name="verify-someone" options={{ title: 'Verify someone', animation: sheet }} />

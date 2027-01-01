@@ -48,6 +48,7 @@ export const FLAGS = {
   shootingStars: { concept: false, production: false },
   betweenJobs: { concept: false, production: false },
   medicaidPassport: { concept: false, production: false },
+  typedForms: { concept: false, production: false },
   accountClaim: { concept: false, production: false },
   askUsai: { concept: false, production: false },
   // Off in both. A developer's production build turns it on with EXPO_PUBLIC_LOGIN_VERIFIER_AGENT=1 (the browser
