@@ -7,7 +7,7 @@ import { useShort } from '../../frame';
 import { daylight, look, NAVY, title as titled } from '../../look';
 import { useFeature } from '../../store';
 import { type } from '../../theme';
-import { AmericaMark, beforeAmerica, ThenAmerica } from '../america/mark';
+import { beforeAmerica, ThenAmerica } from '../america/mark';
 import { FocusRegion } from '../focus';
 import { Waiting } from '../controls';
 import { Tap, useArrival } from '../motion';
@@ -159,24 +159,6 @@ function kit(p: Palette) {
     );
   }
 
-  /**
-   * The top of one of America’s own pages: the flag and the name, and a way out beside them. Whoever sent the person
-   * here is not drawn in it. A page where another app is asking shows the two apps’ icons with dots between them, big
-   * and in the middle (`Connection` in `../connect`), in place of a logo up here (Sahil, 2026-12-29).
-   */
-  function Masthead({ right }: { right?: ReactNode }) {
-    const short = useShort();
-    return (
-      <View style={{ minHeight: short ? 56 : 68, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1, borderColor: p.edge }}>
-        <View accessible accessibilityRole="image" accessibilityLabel="America">
-          <AmericaMark size={21} ink={paper ? p.ink : undefined} />
-        </View>
-        <View style={{ flex: 1 }} />
-        {right}
-      </View>
-    );
-  }
-
   function Close({ onPress }: { onPress: () => void }) {
     return (
       <Tap accessibilityRole="button" accessibilityLabel="Close" sound="back" onPress={onPress} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 }}>
@@ -226,10 +208,10 @@ function kit(p: Palette) {
     );
   }
 
-  return { blue: p.blue, ink: p.ink, gray: p.gray, green: p.green, edge: p.edge, box: p.box, Page, Masthead, Close, Title, Body, Action, Link };
+  return { blue: p.blue, ink: p.ink, gray: p.gray, green: p.green, edge: p.edge, box: p.box, Page, Close, Title, Body, Action, Link };
 }
 
 const day = kit(byDay());
 /** The same parts in daylight, whatever the hour: for a page that stands in for someone else’s. See `./daylight`. */
 export const daylit = day;
-export const { blue, ink, gray, green, edge, box, Page, Masthead, Close, Title, Body, Action, Link } = look().night ? kit(byNight()) : day;
+export const { blue, ink, gray, green, edge, box, Page, Close, Title, Body, Action, Link } = look().night ? kit(byNight()) : day;

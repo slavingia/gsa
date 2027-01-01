@@ -11,7 +11,7 @@ import { Waiting } from '../../src/components/controls';
 import { FaceCheck } from '../../src/components/face-check';
 import { useFaceGate } from '../../src/components/face-gate';
 import { Tap } from '../../src/components/motion';
-import { Action, blue, Body, box, Close, edge, gray, ink, Link, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, blue, Body, box, edge, gray, ink, Link, Page, Title } from '../../src/components/portal/page';
 import { Icon, Row, Sheet, Txt } from '../../src/components/ui';
 import { feel } from '../../src/feel';
 import { useShort } from '../../src/frame';
@@ -107,6 +107,7 @@ export default function InPerson() {
   const employee = EMPLOYEE.includes(step);
   const go = (next: Step) => { setSaid(null); setStep(next); };
   const wrong = <Link center label="Something’s wrong" onPress={() => { setFrom(step); setReason(null); go('report'); }} />;
+  const leave = <Link center label="Not now" onPress={cancelSignIn} />;
   const alert = said ? <Txt accessibilityRole="alert" style={[type(15, 20, 600, ink), { textAlign: 'center' }]}>{said}</Txt> : null;
   const switchTo = (label: string, onPress: () => void) => <Link center label={`${Platform.OS === 'web' ? 'Browser harness: ' : 'Demo: '}${label}`} onPress={onPress} />;
   const waiting = (words: string) => (
@@ -133,6 +134,7 @@ export default function InPerson() {
         <View style={{ alignSelf: 'center', padding: 26, borderRadius: 26, backgroundColor: '#10131C' }}><Code text={CODE} size={short ? 180 : 220} label="The code on the employee’s phone" /></View>
         {waiting('Looking for the code')}
         <Body small center>{Platform.OS === 'web' ? 'Browser harness: the camera is acted.' : 'The camera is acted.'}</Body>
+        {leave}
       </>,
     },
     agree: {
@@ -145,7 +147,7 @@ export default function InPerson() {
     },
     hand: {
       title: 'Hand them your passport', body: 'Keep your phone. You’ll finish on it.',
-      rest: <>{waiting('Waiting for the employee')}{switchTo('see the employee’s phone', () => go('read'))}</>,
+      rest: <>{waiting('Waiting for the employee')}{switchTo('see the employee’s phone', () => go('read'))}{leave}</>,
     },
     read: {
       title: `Read ${first}’s passport`, body: 'Hold your phone to the back cover.',
@@ -203,12 +205,9 @@ export default function InPerson() {
   return (
     <>
       <Page key={employee ? 'employee' : 'person'} title={title} header={
-        <>
-          <View style={{ backgroundColor: employee ? '#8A4B08' : '#33415C', paddingHorizontal: 20, paddingVertical: 7 }}>
-            <Txt accessibilityLiveRegion="polite" style={[type(13, 18, 600, '#FFFFFF'), { textAlign: 'center' }]}>{employee ? 'The employee’s phone' : `${first}’s phone`}</Txt>
-          </View>
-          <Masthead right={employee ? <Txt style={type(14, 19, 500, gray)}>Workforce Services</Txt> : <Close onPress={cancelSignIn} />} />
-        </>
+        <View style={{ backgroundColor: employee ? '#8A4B08' : '#33415C', paddingHorizontal: 20, paddingVertical: 7 }}>
+          <Txt accessibilityLiveRegion="polite" style={[type(13, 18, 600, '#FFFFFF'), { textAlign: 'center' }]}>{employee ? 'The employee’s phone, Workforce Services' : `${first}’s phone`}</Txt>
+        </View>
       }>
         <View style={{ paddingHorizontal: 22, paddingTop: short ? 14 : 28, paddingBottom: 16, gap: short ? 12 : 18 }}>
           {step === 'agree' ? <Connection from="utah" to="america" size={short ? 48 : 72} dark={look().night} label="Utah Workforce Services is asking America who you are" /> : null}

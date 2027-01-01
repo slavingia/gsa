@@ -6,7 +6,7 @@ import { Connection } from '../../src/components/connect';
 import { Toggle } from '../../src/components/controls';
 import { FaceCheck } from '../../src/components/face-check';
 import { useFaceGate } from '../../src/components/face-gate';
-import { Action, Body, box, Close, edge, gray, ink, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, box, edge, gray, ink, Page, Title } from '../../src/components/portal/page';
 import { Txt } from '../../src/components/ui';
 import { useShort } from '../../src/frame';
 import { look } from '../../src/look';
@@ -36,7 +36,7 @@ export default function MedicaidShare() {
   const row = (first: boolean) => ({ minHeight: short ? 46 : 50, paddingHorizontal: 16, paddingVertical: short ? 6 : 11, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 12, borderTopWidth: first ? 0 : 1, borderColor: edge });
   return (
     <>
-      <Page title="Share with Utah Medicaid" header={<Masthead right={<Close onPress={cancelSignIn} />} />}>
+      <Page title="Share with Utah Medicaid">
         <View style={{ paddingHorizontal: 22, paddingTop: short ? 12 : 28, paddingBottom: 16, gap: short ? 12 : 18 }}>
           <View style={{ alignItems: 'center', gap: short ? 10 : 18 }}>
             <Connection from="medicaid" to="america" size={short ? 48 : 72} dark={look().night} label="Your Utah Medicaid application is asking America who you are" />

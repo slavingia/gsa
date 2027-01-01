@@ -6,7 +6,7 @@ import { Connection } from '../../src/components/connect';
 import { FaceCheck } from '../../src/components/face-check';
 import { useFaceGate } from '../../src/components/face-gate';
 import { Choices, Line } from '../../src/components/form-parts';
-import { Action, Body, box, Close, gray, ink, Link, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, box, gray, ink, Link, Page, Title } from '../../src/components/portal/page';
 import { Icon, Txt } from '../../src/components/ui';
 import { useShort } from '../../src/frame';
 import { asked, lastWeek, QUESTIONS, whole, type Answers } from '../../src/hosted/form';
@@ -44,7 +44,7 @@ export default function Weekly() {
 
   return (
     <>
-      <Page title="Utah weekly claim" header={<Masthead right={<Close onPress={() => closeFlow()} />} />}>
+      <Page title="Utah weekly claim">
         <View style={{ paddingHorizontal: 22, paddingTop: short ? 12 : 22, paddingBottom: 16, gap: short ? 12 : 16 }}>
           <View style={{ alignItems: 'center', gap: short ? 8 : 14 }}>
             <Connection from="utah" to="america" size={short ? 44 : 60} dark={look().night} label="Utah Workforce Services’ form, in America" />
@@ -88,6 +88,7 @@ export default function Weekly() {
             <Action outline label="Done" onPress={() => closeFlow()} />
             <Link center label={`${Platform.OS === 'web' ? 'Browser harness' : 'Demo'}: see Utah’s side`} onPress={() => openApp('utah', 'desk', { parcels: JSON.stringify(carrying) })} />
           </>}
+          {!sent || arrived || open ? <Link center label="Not now" onPress={() => closeFlow()} /> : null}
         </View>
       </Page>
       {face.asking ? <FaceCheck caption={sent ? 'Your weekly claim' : 'Send your weekly claim'} onPassed={passed} onCancel={face.cancel} /> : null}

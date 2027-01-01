@@ -9,7 +9,7 @@ import { FaceCheck } from '../../src/components/face-check';
 import { useFaceGate } from '../../src/components/face-gate';
 import { Choices, Line } from '../../src/components/form-parts';
 import { Rise, Tap } from '../../src/components/motion';
-import { Action, Body, box, Close, edge, gray, ink, Link, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, box, edge, gray, ink, Link, Page, Title } from '../../src/components/portal/page';
 import { Icon, Txt } from '../../src/components/ui';
 import { useShort } from '../../src/frame';
 import { factsNow, sendForm, usePosted } from '../../src/hosted/posted';
@@ -145,7 +145,7 @@ function One(posted: Posted) {
   const fill = { ...posted, answers, known, set, clear };
   return (
     <>
-      <Page key={sent ? 'sent' : review ? 'review' : 'fill'} title={form.name} follow={sent || review || whole ? 0 : answered} enter={!sent && !review} header={<Masthead right={<Close onPress={() => closeFlow()} />} />}>
+      <Page key={sent ? 'sent' : review ? 'review' : 'fill'} title={form.name} follow={sent || review || whole ? 0 : answered} enter={!sent && !review}>
         <View style={{ paddingHorizontal: 22, paddingTop: short ? 12 : 22, paddingBottom: 16, gap: short ? 12 : 16 }}>
           <View style={{ alignItems: 'center', gap: short ? 8 : 14 }}>
             {review && !sent ? null : <Connection from={agency} to="america" size={short ? 44 : 60} dark={look().night} label={`${who.full}’ form, in America`} />}
@@ -185,6 +185,7 @@ function One(posted: Posted) {
               <Icon name="lock" size={19} color={gray} />
               <Txt style={[type(15, 21, 400, gray), { flexShrink: 1 }]}>{`Only ${who.short} can open your answers.`}</Txt>
             </View>
+            <Link center label="Not now" onPress={() => closeFlow()} />
           </>}
         </View>
       </Page>

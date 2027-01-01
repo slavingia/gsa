@@ -8,9 +8,8 @@ import { sample } from '../../src/proof/vouch.json';
 import { cancelSignIn } from '../../src/store';
 import { type } from '../../src/theme';
 import { Connection } from '../../src/components/connect';
-import { Tap } from '../../src/components/motion';
-import { Icon, Txt } from '../../src/components/ui';
-import { Action, Body, box, edge, gray, ink, Link, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Txt } from '../../src/components/ui';
+import { Action, Body, box, edge, gray, ink, Link, Page, Title } from '../../src/components/portal/page';
 
 /**
  * America's side of the hand-off from the Trump Accounts app. Treasury has already checked this person's ID, so
@@ -27,14 +26,8 @@ export function Vouch() {
     ['ID check', `${fields.evidence} · today`],
     ['Account', `${fields.child_given_name} ${fields.child_family_name}’s Trump Account, which you manage`],
   ];
-  const account = (
-    <Tap accessibilityRole="button" accessibilityLabel="Account and settings" onPress={() => router.push('/account')}
-      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8F1FA' }}>
-      <Icon name="gear" size={22} color="#153E75" />
-    </Tap>
-  );
   return (
-    <Page title="Use Treasury’s ID check" header={<Masthead right={account} />}>
+    <Page title="Use Treasury’s ID check">
       <View style={{ paddingHorizontal: 22, paddingTop: short ? 16 : 26, paddingBottom: 15, gap: short ? 12 : 16 }}>
         <View style={{ alignItems: 'center', gap: short ? 10 : 14 }}>
           <Connection from="accounts" to="america" size={short ? 56 : 72} dark={look().night} label="Trump Accounts is offering America its ID check" />

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Tap } from '../../src/components/motion';
-import { blue, Body, box, Close, edge, gray, ink, Link, Masthead, Page, Title } from '../../src/components/portal/page';
+import { blue, Body, box, edge, gray, ink, Link, Page, Title } from '../../src/components/portal/page';
 import { Icon, Txt } from '../../src/components/ui';
 import { useShort } from '../../src/frame';
 import { closeFlow } from '../../src/navigation';
@@ -14,7 +14,7 @@ export default function Ways() {
   const short = useShort();
   const { itin } = usePersona();
   return (
-    <Page title="Other ways to verify" header={<Masthead right={<Close onPress={closeFlow} />} />} enter={false}>
+    <Page title="Other ways to verify" enter={false}>
       <View style={{ padding: 20, gap: short ? 10 : 18 }}>
         <Title>Other ways to verify</Title>
         <Body>Choose another way to verify your identity.</Body>
@@ -36,6 +36,7 @@ export default function Ways() {
         </View>
         <Link label="Where mobile IDs are available" onPress={() => router.push('/coverage')} />
         <Body small>Missing documents? Contact the agency you’re trying to reach to ask about other options.</Body>
+        <Link center label="Back" onPress={closeFlow} />
       </View>
     </Page>
   );

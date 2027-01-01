@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { openApp } from '../../src/apps/phone';
 import { Connection } from '../../src/components/connect';
-import { Action, Body, box, Close, gray, ink, Masthead, Page, Title } from '../../src/components/portal/page';
+import { Action, Body, box, gray, ink, Link, Page, Title } from '../../src/components/portal/page';
 import { Icon, Txt } from '../../src/components/ui';
 import { useShort } from '../../src/frame';
 import { look } from '../../src/look';
@@ -19,7 +19,7 @@ export function Review({ session }: { session: Session }) {
   const { app } = session;
   const { the, title } = APPS[app];
   return (
-    <Page title="Review sign-in" enter="notification" header={<Masthead right={<Close onPress={goToWallet} />} />}>
+    <Page title="Review sign-in" enter="notification">
       <View style={{ paddingHorizontal: 23, paddingTop: short ? 23 : 45, paddingBottom: 25, gap: short ? 16 : 24 }}>
         <View style={{ alignItems: 'center', gap: short ? 13 : 20 }}>
           <Connection from={app} to="america" size={short ? 60 : 72} dark={look().night} label={`Login with America signed you in to ${the}`} />
@@ -38,6 +38,7 @@ export function Review({ session }: { session: Session }) {
           <Action label="Yes, it was me" onPress={() => { confirmSession(session.id); openApp(app); }} />
           <Action label="No, sign them out" outline danger onPress={() => { endSession(session.id, 'reported'); openApp(app); }} />
         </View>
+        <Link center label="Not now" onPress={goToWallet} />
       </View>
     </Page>
   );
