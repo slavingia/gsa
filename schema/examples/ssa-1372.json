@@ -1,0 +1,184 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Tell Social Security you’re in school",
+  "form": "SSA-1372-BK",
+  "omb": "0960-0105",
+  "sign": "I declare under penalty of perjury that the information here is true and correct. I know that Social Security will use the earnings my employers report, and I let my school tell Social Security whether I am a student.",
+  "without": "the page the school’s official fills in and signs",
+  "finish": "ink",
+  "fields": [
+    {
+      "name": "name",
+      "type": "fact",
+      "fact": "FullName"
+    },
+    {
+      "name": "address",
+      "type": "fact",
+      "fact": "MailingAddress"
+    },
+    {
+      "name": "socialSecurityNumber",
+      "type": "fact",
+      "fact": "SocialSecurityNumber"
+    },
+    {
+      "name": "phone",
+      "type": "phone",
+      "sample": "801-555-0142"
+    },
+    {
+      "name": "attending",
+      "ask": "Are you in school full time now?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "school",
+          "ask": "What’s the school called?",
+          "type": "text",
+          "sample": "Sample High School"
+        },
+        {
+          "name": "address",
+          "ask": "What’s its address?",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        },
+        {
+          "name": "began",
+          "ask": "When did the school year begin?",
+          "type": "month",
+          "sample": "08/2026"
+        },
+        {
+          "name": "ends",
+          "ask": "When will it end?",
+          "type": "month",
+          "sample": "06/2027"
+        },
+        {
+          "name": "program",
+          "type": "choice",
+          "options": [
+            "High school",
+            "Home school",
+            "GED",
+            "Technical or vocational",
+            "Other"
+          ]
+        },
+        {
+          "name": "hours",
+          "ask": "How many hours a week?",
+          "type": "number",
+          "sample": "30",
+          "min": 0,
+          "max": 168
+        },
+        {
+          "name": "graduate",
+          "ask": "When do you expect to graduate?",
+          "type": "month",
+          "sample": "06/2027"
+        },
+        {
+          "name": "away",
+          "ask": "Which months before then won’t you be full time?",
+          "type": "text",
+          "sample": "None"
+        }
+      ]
+    },
+    {
+      "name": "last",
+      "ask": "Last school year",
+      "type": "section",
+      "fields": [
+        {
+          "name": "same",
+          "ask": "Were you at the same school?",
+          "type": "yesno"
+        },
+        {
+          "name": "school",
+          "ask": "Which school, and where?",
+          "when": "!same",
+          "type": "text",
+          "sample": "Sample Middle School, Ogden, UT"
+        },
+        {
+          "name": "program",
+          "type": "choice",
+          "options": [
+            "High school",
+            "Home school",
+            "GED",
+            "Technical or vocational",
+            "Other"
+          ]
+        },
+        {
+          "name": "hours",
+          "ask": "How many hours a week?",
+          "type": "number",
+          "sample": "30",
+          "min": 0,
+          "max": 168
+        }
+      ]
+    },
+    {
+      "name": "disabled",
+      "ask": "Are you disabled?",
+      "type": "yesno"
+    },
+    {
+      "name": "married",
+      "ask": "Are you married?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "since",
+          "ask": "Since when?",
+          "type": "date",
+          "sample": "06/01/2026"
+        }
+      ]
+    },
+    {
+      "name": "earning",
+      "ask": "Will you earn more than the limit this year?",
+      "help": "Social Security prints this year’s limit on the form it sends you.",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "total",
+          "ask": "How much in all?",
+          "type": "dollars",
+          "sample": "26000"
+        },
+        {
+          "name": "first",
+          "ask": "Which month will you first go over?",
+          "type": "month",
+          "sample": "10/2027"
+        }
+      ]
+    },
+    {
+      "name": "paid",
+      "ask": "Does an employer pay you to go to school?",
+      "type": "yesno"
+    },
+    {
+      "name": "bank",
+      "ask": "Do you have a bank account?",
+      "type": "yesno"
+    },
+    {
+      "name": "warrant",
+      "ask": "Is there a warrant for your arrest for fleeing prosecution, confinement or custody?",
+      "type": "yesno"
+    }
+  ]
+}

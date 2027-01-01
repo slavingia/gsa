@@ -1,0 +1,363 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Work out your estimated tax",
+  "form": "IRS Form 1040-ES",
+  "omb": "1545-0074",
+  "notice": "This form has no signature. Most people don’t send the worksheet to the IRS, only the payment.",
+  "due": "April 15, June 15 and September 15, 2026, and January 15, 2027",
+  "without": "capital gains and qualified dividends, the alternative minimum tax, farming and fishing, the extra deduction for age or blindness, someone who can be claimed as a dependent, and both spouses being self-employed",
+  "tables": {
+    "single": [
+      [
+        0,
+        0.1
+      ],
+      [
+        12400,
+        0.12
+      ],
+      [
+        50400,
+        0.22
+      ],
+      [
+        105700,
+        0.24
+      ],
+      [
+        201775,
+        0.32
+      ],
+      [
+        256225,
+        0.35
+      ],
+      [
+        640600,
+        0.37
+      ]
+    ],
+    "joint": [
+      [
+        0,
+        0.1
+      ],
+      [
+        24800,
+        0.12
+      ],
+      [
+        100800,
+        0.22
+      ],
+      [
+        211400,
+        0.24
+      ],
+      [
+        403550,
+        0.32
+      ],
+      [
+        512450,
+        0.35
+      ],
+      [
+        768700,
+        0.37
+      ]
+    ],
+    "head": [
+      [
+        0,
+        0.1
+      ],
+      [
+        17700,
+        0.12
+      ],
+      [
+        67450,
+        0.22
+      ],
+      [
+        105700,
+        0.24
+      ],
+      [
+        201750,
+        0.32
+      ],
+      [
+        256200,
+        0.35
+      ],
+      [
+        640600,
+        0.37
+      ]
+    ],
+    "separate": [
+      [
+        0,
+        0.1
+      ],
+      [
+        12400,
+        0.12
+      ],
+      [
+        50400,
+        0.22
+      ],
+      [
+        105700,
+        0.24
+      ],
+      [
+        201775,
+        0.32
+      ],
+      [
+        256225,
+        0.35
+      ],
+      [
+        384350,
+        0.37
+      ]
+    ]
+  },
+  "fields": [
+    {
+      "name": "name",
+      "type": "fact",
+      "fact": "FullName"
+    },
+    {
+      "name": "address",
+      "type": "fact",
+      "fact": "MailingAddress"
+    },
+    {
+      "name": "socialSecurityNumber",
+      "type": "fact",
+      "fact": "SocialSecurityNumber"
+    },
+    {
+      "name": "filing",
+      "ask": "How will you file for 2026?",
+      "type": "choice",
+      "options": [
+        "Single",
+        "Married filing jointly",
+        "Head of household",
+        "Married filing separately"
+      ]
+    },
+    {
+      "name": "joint",
+      "ask": "About your spouse",
+      "when": "filing === 'Married filing jointly'",
+      "type": "section",
+      "fields": [
+        {
+          "name": "spouse",
+          "type": "fact",
+          "fact": "SpouseName"
+        },
+        {
+          "name": "spouseSSN",
+          "type": "ssn",
+          "sample": "000-00-0000"
+        }
+      ]
+    },
+    {
+      "name": "expect",
+      "ask": "What do you expect in 2026?",
+      "type": "section",
+      "fields": [
+        {
+          "name": "income",
+          "ask": "Income, leaving out self-employment",
+          "type": "dollars",
+          "sample": "30000"
+        },
+        {
+          "name": "own",
+          "ask": "Profit from self-employment",
+          "type": "dollars",
+          "sample": "40000"
+        },
+        {
+          "name": "wages",
+          "ask": "Pay that has Social Security tax taken out",
+          "type": "dollars",
+          "sample": "30000"
+        },
+        {
+          "name": "adjustments",
+          "ask": "Adjustments to income",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "itemized",
+          "ask": "Itemized deductions, if they’re more than the standard one",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "gifts",
+          "ask": "Cash gifts to charity, if you don’t itemize",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "otherDeductions",
+          "ask": "The deduction for business income, and any on Schedule 1-A",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "credits",
+          "ask": "Credits",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "otherTaxes",
+          "ask": "Other taxes",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "refundable",
+          "ask": "Refundable credits",
+          "type": "dollars",
+          "sample": "0"
+        },
+        {
+          "name": "withheld",
+          "ask": "Tax your employer will withhold",
+          "type": "dollars",
+          "sample": "2000"
+        }
+      ]
+    },
+    {
+      "name": "last",
+      "ask": "Last year",
+      "type": "section",
+      "fields": [
+        {
+          "name": "tax",
+          "ask": "Your total tax for 2025",
+          "type": "dollars",
+          "sample": "9000"
+        },
+        {
+          "name": "income",
+          "ask": "Your adjusted gross income for 2025",
+          "type": "dollars",
+          "sample": "66000"
+        },
+        {
+          "name": "applied",
+          "ask": "An overpayment you’re applying to this payment",
+          "type": "dollars",
+          "sample": "0"
+        }
+      ]
+    },
+    {
+      "name": "sums",
+      "ask": "The sums",
+      "type": "section",
+      "fields": [
+        {
+          "name": "net",
+          "ask": "Self-employment income that’s taxed",
+          "compute": "max(0, expect.own * 0.9235)",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "selfEmployment",
+          "ask": "Self-employment tax",
+          "compute": "net * 0.029 + min(net, max(0, 184500 - expect.wages)) * 0.124",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "income",
+          "ask": "Adjusted gross income",
+          "compute": "expect.income + expect.own - expect.adjustments - selfEmployment / 2",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "deductions",
+          "ask": "Deductions",
+          "compute": "(expect.itemized > 0 ? expect.itemized : (filing === 'Married filing jointly' ? 32200 : filing === 'Head of household' ? 24150 : 16100) + min(expect.gifts, filing === 'Married filing jointly' ? 2000 : 1000)) + expect.otherDeductions",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "taxable",
+          "ask": "Taxable income",
+          "compute": "max(0, income - deductions)",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "tax",
+          "ask": "Income tax",
+          "compute": "filing === 'Married filing jointly' ? marginal(joint, taxable) : filing === 'Head of household' ? marginal(head, taxable) : filing === 'Single' ? marginal(single, taxable) : marginal(separate, taxable)",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "total",
+          "ask": "Total for 2026",
+          "compute": "max(0, max(0, tax - expect.credits) + selfEmployment + expect.otherTaxes - expect.refundable)",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "required",
+          "ask": "What you have to pay during the year",
+          "help": "The smaller of 90% of this year’s tax and all of last year’s, or 110% if you earned more.",
+          "compute": "min(total * 0.9, last.tax * (last.income > (filing === 'Married filing separately' ? 75000 : 150000) ? 1.1 : 1))",
+          "type": "dollars",
+          "sample": "420"
+        },
+        {
+          "name": "needed",
+          "ask": "Do you have to make payments?",
+          "compute": "required > expect.withheld && total - expect.withheld >= 1000",
+          "type": "yesno"
+        },
+        {
+          "name": "each",
+          "ask": "Each of four payments",
+          "compute": "needed ? max(0, (required - expect.withheld) / 4 - last.applied) : 0",
+          "type": "dollars",
+          "sample": "420"
+        }
+      ]
+    },
+    {
+      "name": "payment",
+      "ask": "Which payment is this for?",
+      "type": "choice",
+      "options": [
+        "April 15, 2026",
+        "June 15, 2026",
+        "September 15, 2026",
+        "January 15, 2027"
+      ]
+    }
+  ]
+}

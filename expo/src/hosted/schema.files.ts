@@ -3,6 +3,7 @@ import * as BUSINESS from './business';
 import * as COMMON from './common';
 import { COVERAGE, shares } from './coverage';
 import { IRS_IDENTITY_THEFT, IRS_PAYMENT_PLAN, UTAH_WEEKLY, VA_HEALTH, VA_INTENT } from './published';
+import * as REPORTS from './reports';
 import { recordSchema, SCHEMA, toSchema } from './schema';
 import { FACTS, FINISHES, LANGUAGES, LIMITS, readType, TYPED, WITH_IDENTITY } from './types';
 
@@ -12,6 +13,8 @@ export const EXAMPLES: Record<string, string> = {
   'uscis-i-9': COMMON.USCIS_I9, 'ssa-ss-5': COMMON.SSA_CARD, 'state-ds-82': COMMON.STATE_PASSPORT, 'eac-voter': COMMON.EAC_VOTER, 'ed-fafsa': COMMON.ED_FAFSA, 'utah-snap': COMMON.UTAH_SNAP, 'cms-short-form': COMMON.CMS_HEALTH,
   'va-10-10cg': COMMON.VA_CAREGIVER, 'cbp-6059b': COMMON.CBP_DECLARATION, 'ny-mv-82': COMMON.NY_REGISTRATION, 'co-dr-2746': COMMON.CO_LICENSE, 'nc-ncui-500': COMMON.NC_CLAIM,
   'irs-941': BUSINESS.IRS_QUARTERLY, 'irs-940': BUSINESS.IRS_UNEMPLOYMENT, 'irs-7004': BUSINESS.IRS_BUSINESS_EXTENSION, 'irs-8868': BUSINESS.IRS_NONPROFIT_EXTENSION, 'irs-2290': BUSINESS.IRS_HEAVY_VEHICLE,
+  'cms-renewal': REPORTS.CMS_RENEWAL, 'ri-snap-2': REPORTS.RI_RECERTIFICATION, 'ca-sar-7': REPORTS.CA_PERIODIC, 'utah-475': REPORTS.UTAH_CHANGE, 'irs-1040-es': REPORTS.IRS_ESTIMATED,
+  'ssa-3373': REPORTS.SSA_FUNCTION, 'ssa-3380': REPORTS.SSA_FUNCTION_OTHER, 'ssa-1372': REPORTS.SSA_STUDENT, 'ssa-11': REPORTS.SSA_PAYEE,
 };
 
 const words = { type: 'string', minLength: 1, maxLength: 4000, pattern: '\\S' };

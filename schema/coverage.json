@@ -3,9 +3,9 @@
   "counted": "2027-01-01",
   "people": {
     "total": 1040391276,
-    "written": 0.6370798249561639,
-    "part": 0.2396325120665468,
-    "likely": 0.11636039900819006,
+    "written": 0.7485066128140044,
+    "part": 0.24124476991481425,
+    "likely": 0.003321353302082091,
     "no": 0.006927263969099256
   },
   "businesses": {
@@ -57,7 +57,8 @@
       "yearly": 63482304,
       "note": "Renewals due in August 2026 (5,290,192) times 12. Many finish without a form.",
       "source": "https://www.medicaid.gov/resources-for-states/downloads/eligib-oper-and-enrol-snap-aug2026.pdf",
-      "status": "likely"
+      "status": "written",
+      "example": "cms-renewal"
     },
     {
       "form": "Employment eligibility (I-9)",
@@ -124,21 +125,24 @@
       "who": "States",
       "yearly": 14084585,
       "source": "https://public-inspection.federalregister.gov/2026-23986.pdf",
-      "status": "likely"
+      "status": "written",
+      "example": "ri-snap-2"
     },
     {
       "form": "SNAP periodic report",
       "who": "States",
       "yearly": 13681783,
       "source": "https://public-inspection.federalregister.gov/2026-23986.pdf",
-      "status": "likely"
+      "status": "written",
+      "example": "ca-sar-7"
     },
     {
       "form": "Estimated tax (1040-ES)",
       "who": "IRS",
       "yearly": 13315355,
       "source": "https://www.irs.gov/pub/irs-prior/p6292--092026.pdf",
-      "status": "likely"
+      "status": "written",
+      "example": "irs-1040-es"
     },
     {
       "form": "New unemployment claim",
@@ -154,7 +158,8 @@
       "who": "States",
       "yearly": 8481696,
       "source": "https://public-inspection.federalregister.gov/2026-23986.pdf",
-      "status": "likely"
+      "status": "written",
+      "example": "utah-475"
     },
     {
       "form": "Social Security card (SS-5)",
@@ -176,6 +181,7 @@
       "form": "SNAP monthly report",
       "who": "States",
       "yearly": 3455507,
+      "note": "No state’s form for it was found to write from.",
       "source": "https://public-inspection.federalregister.gov/2026-23986.pdf",
       "status": "likely"
     },
@@ -184,14 +190,17 @@
       "who": "SSA",
       "yearly": 1812929,
       "source": "https://www.federalregister.gov/documents/2026/09/24/2026-19573/agency-information-collection-activities-comment-request",
-      "status": "likely"
+      "status": "written",
+      "example": "ssa-3373"
     },
     {
       "form": "Representative payee (SSA-11)",
       "who": "SSA",
       "yearly": 1677379,
+      "note": "Written from SSA’s manual, because the form itself could not be read.",
       "source": "https://www.govinfo.gov/content/pkg/FR-2026-02-26/pdf/2026-03843.pdf",
-      "status": "likely"
+      "status": "part",
+      "example": "ssa-11"
     },
     {
       "form": "Nonresident tax return (1040-NR)",
@@ -205,14 +214,16 @@
       "who": "SSA",
       "yearly": 635620,
       "source": "https://www.federalregister.gov/documents/2026/09/24/2026-19573/agency-information-collection-activities-comment-request",
-      "status": "likely"
+      "status": "written",
+      "example": "ssa-3380"
     },
     {
       "form": "Student’s statement (SSA-1372)",
       "who": "SSA",
       "yearly": 433186,
       "source": "https://www.govinfo.gov/content/pkg/FR-2026-02-26/pdf/2026-03843.pdf",
-      "status": "likely"
+      "status": "written",
+      "example": "ssa-1372"
     },
     {
       "form": "Gift tax return (709)",

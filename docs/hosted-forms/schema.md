@@ -25,7 +25,7 @@ What is in [`schema/`](../../schema):
 - `facts.v1.json` lists the facts a form can ask America for, and the kinds of typed answer.
 - `form.d.ts` declares the same names, so an editor checks a form as it is written.
 - `coverage.json` lists the most-filed forms, how often each is filed, and whether it is written here.
-- `examples/` has 29 forms. Each comes as types, as JSON, and as a JSON Schema for the record the agency gets.
+- `examples/` has 38 forms. Each comes as types, as JSON, and as a JSON Schema for the record the agency gets.
 
 `npm run schema` in `expo/` writes them all except the page, and a test fails if they are out of date.
 
@@ -150,6 +150,7 @@ It doesn't take every form. These need more than this version has:
   survives the trip to JSON and back; the published schema takes each example and refuses damaged ones; each example is
   valid TypeScript.
 - [`business.test.ts`](../../expo/src/hosted/business.test.ts): the payroll, unemployment and truck taxes, against the IRS's own test returns and tables.
+- [`reports.test.ts`](../../expo/src/hosted/reports.test.ts): renewals, reports and estimated tax, answered with the first and then the last of every choice.
 - [`common.test.ts`](../../expo/src/hosted/common.test.ts): the 19 forms written for coverage, the tax figures, the 83(b)
   deadline, someone else's part, everyone on a list signing, fees, and the same record from Spanish and English.
 - [`types.test.ts`](../../expo/src/hosted/types.test.ts): the forms themselves.

@@ -1,0 +1,1181 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Describe someone’s day, for their disability claim",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "person": {
+      "title": "Who is this about?",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "What’s their name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "relationship": {
+          "title": "What are they to you?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "known": {
+          "title": "How long have you known them?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "together": {
+          "title": "How much time do you spend together, and what do you do?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "name",
+        "relationship",
+        "known",
+        "together"
+      ]
+    },
+    "you": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "phone": {
+          "title": "Phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        },
+        "email": {
+          "title": "Email?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "format": "email"
+        }
+      },
+      "required": [
+        "name",
+        "address",
+        "phone"
+      ]
+    },
+    "home": {
+      "title": "Home",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "place": {
+          "title": "Where do they live?",
+          "enum": [
+            "House",
+            "Apartment",
+            "Boarding house",
+            "Nursing home",
+            "Shelter",
+            "Group home",
+            "Other",
+            "Don’t know"
+          ]
+        },
+        "company": {
+          "title": "Who with?",
+          "enum": [
+            "Alone",
+            "With family",
+            "With friends",
+            "Other",
+            "Don’t know"
+          ]
+        }
+      },
+      "required": [
+        "place",
+        "company"
+      ]
+    },
+    "limits": {
+      "title": "How do their conditions limit their work?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "day": {
+      "title": "Each day",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "typical": {
+          "title": "What’s a day like, from waking up to going to bed?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "people": {
+          "title": "Do they take care of anyone else?",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do they take care of anyone else?",
+                  "enum": [
+                    "No"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do they take care of anyone else?",
+                  "enum": [
+                    "Don’t know"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do they take care of anyone else?",
+                  "enum": [
+                    "Yes"
+                  ]
+                },
+                "more": {
+                  "title": "Tell us more",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "answer",
+                "more"
+              ]
+            }
+          ]
+        },
+        "animals": {
+          "title": "Do they take care of pets or other animals?",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do they take care of pets or other animals?",
+                  "enum": [
+                    "No"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do they take care of pets or other animals?",
+                  "enum": [
+                    "Don’t know"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do they take care of pets or other animals?",
+                  "enum": [
+                    "Yes"
+                  ]
+                },
+                "more": {
+                  "title": "Tell us more",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "answer",
+                "more"
+              ]
+            }
+          ]
+        },
+        "helped": {
+          "title": "Does anyone help with that?",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Does anyone help with that?",
+                  "enum": [
+                    "No"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Does anyone help with that?",
+                  "enum": [
+                    "Don’t know"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Does anyone help with that?",
+                  "enum": [
+                    "Yes"
+                  ]
+                },
+                "more": {
+                  "title": "Tell us more",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "answer",
+                "more"
+              ]
+            }
+          ]
+        },
+        "before": {
+          "title": "What could they do before that they can’t do now?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "sleep": {
+          "title": "Do the conditions affect sleep?",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do the conditions affect sleep?",
+                  "enum": [
+                    "No"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do the conditions affect sleep?",
+                  "enum": [
+                    "Don’t know"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do the conditions affect sleep?",
+                  "enum": [
+                    "Yes"
+                  ]
+                },
+                "more": {
+                  "title": "Tell us more",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "answer",
+                "more"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "typical",
+        "people",
+        "animals",
+        "helped",
+        "before",
+        "sleep"
+      ]
+    },
+    "care": {
+      "title": "Personal care",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hard": {
+          "title": "Is any of this a problem?",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "Dressing",
+              "Bathing",
+              "Hair care",
+              "Shaving",
+              "Eating",
+              "Using the toilet",
+              "Other"
+            ]
+          }
+        },
+        "how": {
+          "title": "How so?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "reminders": {
+          "title": "Do they need reminders to take care of themselves?",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do they need reminders to take care of themselves?",
+                  "enum": [
+                    "No"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do they need reminders to take care of themselves?",
+                  "enum": [
+                    "Don’t know"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do they need reminders to take care of themselves?",
+                  "enum": [
+                    "Yes"
+                  ]
+                },
+                "more": {
+                  "title": "Tell us more",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "answer",
+                "more"
+              ]
+            }
+          ]
+        },
+        "medicine": {
+          "title": "And help or reminders with medicine?",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "And help or reminders with medicine?",
+                  "enum": [
+                    "No"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "And help or reminders with medicine?",
+                  "enum": [
+                    "Don’t know"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "And help or reminders with medicine?",
+                  "enum": [
+                    "Yes"
+                  ]
+                },
+                "more": {
+                  "title": "Tell us more",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "answer",
+                "more"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "reminders",
+        "medicine"
+      ]
+    },
+    "meals": {
+      "title": "Meals",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cooks": {
+          "title": "Do they make their own meals?",
+          "enum": [
+            "Yes",
+            "No",
+            "Don’t know"
+          ]
+        },
+        "which": {
+          "title": "What kind, how often and how long does it take?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "why": {
+          "title": "Why not?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "cooks"
+      ]
+    },
+    "chores": {
+      "title": "House and yard work",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "which": {
+          "title": "Which chores do they do, how often and for how long?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "help": {
+          "title": "Do they need help or encouragement?",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do they need help or encouragement?",
+                  "enum": [
+                    "No"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do they need help or encouragement?",
+                  "enum": [
+                    "Don’t know"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Do they need help or encouragement?",
+                  "enum": [
+                    "Yes"
+                  ]
+                },
+                "more": {
+                  "title": "Tell us more",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "answer",
+                "more"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "which",
+        "help"
+      ]
+    },
+    "around": {
+      "title": "Getting around",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "outside": {
+          "title": "How often do they go outside?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "travel": {
+          "title": "How?",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "Walk",
+              "Drive",
+              "Ride in a car",
+              "Bicycle",
+              "Public transportation",
+              "Other"
+            ]
+          }
+        },
+        "alone": {
+          "title": "Can they go out alone?",
+          "enum": [
+            "Yes",
+            "No",
+            "Don’t know"
+          ]
+        },
+        "drives": {
+          "title": "Do they drive?",
+          "enum": [
+            "Yes",
+            "No",
+            "Don’t know"
+          ]
+        },
+        "why": {
+          "title": "Why not?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "outside",
+        "alone",
+        "drives"
+      ]
+    },
+    "shopping": {
+      "title": "Shopping",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ways": {
+          "title": "How do they shop?",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "In stores",
+              "By phone",
+              "By mail",
+              "By computer"
+            ]
+          }
+        },
+        "what": {
+          "title": "What for, how often and for how long?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": []
+    },
+    "money": {
+      "title": "Money",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "can": {
+          "title": "Which of these can they do?",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "Pay bills",
+              "Count change",
+              "Handle a savings account",
+              "Use a checkbook or money orders"
+            ]
+          }
+        },
+        "changed": {
+          "title": "Has that changed since the conditions began?",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Has that changed since the conditions began?",
+                  "enum": [
+                    "No"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Has that changed since the conditions began?",
+                  "enum": [
+                    "Don’t know"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Has that changed since the conditions began?",
+                  "enum": [
+                    "Yes"
+                  ]
+                },
+                "more": {
+                  "title": "Tell us more",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "answer",
+                "more"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "changed"
+      ]
+    },
+    "free": {
+      "title": "Free time",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hobbies": {
+          "title": "What are their hobbies, and how often do they do them?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "changes": {
+          "title": "What has changed?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "others": {
+          "title": "How do they spend time with others?",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "In person",
+              "Phone",
+              "Email",
+              "Texting",
+              "Mail",
+              "Video chat",
+              "Other"
+            ]
+          }
+        },
+        "places": {
+          "title": "Where do they go regularly?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "accompanied": {
+          "title": "Do they need someone to go with them?",
+          "enum": [
+            "Yes",
+            "No",
+            "Don’t know"
+          ]
+        },
+        "problems": {
+          "title": "Any problems getting along with others?",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Any problems getting along with others?",
+                  "enum": [
+                    "No"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Any problems getting along with others?",
+                  "enum": [
+                    "Don’t know"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Any problems getting along with others?",
+                  "enum": [
+                    "Yes"
+                  ]
+                },
+                "more": {
+                  "title": "Tell us more",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "answer",
+                "more"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "hobbies",
+        "changes",
+        "places",
+        "accompanied",
+        "problems"
+      ]
+    },
+    "abilities": {
+      "title": "Abilities",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "affected": {
+          "title": "What do the conditions affect?",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "Lifting",
+              "Squatting",
+              "Bending",
+              "Standing",
+              "Reaching",
+              "Walking",
+              "Sitting",
+              "Kneeling",
+              "Talking",
+              "Hearing",
+              "Stair climbing",
+              "Seeing",
+              "Memory",
+              "Completing tasks",
+              "Concentration",
+              "Understanding",
+              "Following instructions",
+              "Using hands",
+              "Getting along with others",
+              "Don’t know"
+            ]
+          }
+        },
+        "how": {
+          "title": "How so?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "hand": {
+          "title": "Which hand?",
+          "enum": [
+            "Right",
+            "Left",
+            "Don’t know"
+          ]
+        },
+        "walk": {
+          "title": "How far can they walk before they rest, and for how long?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "attention": {
+          "title": "How long can they pay attention?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "finishes": {
+          "title": "Do they finish what they start?",
+          "enum": [
+            "Yes",
+            "No",
+            "Don’t know"
+          ]
+        },
+        "written": {
+          "title": "How well do written instructions go?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "spoken": {
+          "title": "And spoken ones?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "authority": {
+          "title": "How well with bosses, police or other authority?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "fired": {
+          "title": "Have they lost a job over getting along with others?",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Have they lost a job over getting along with others?",
+                  "enum": [
+                    "No"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Have they lost a job over getting along with others?",
+                  "enum": [
+                    "Don’t know"
+                  ]
+                }
+              },
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "answer": {
+                  "title": "Have they lost a job over getting along with others?",
+                  "enum": [
+                    "Yes"
+                  ]
+                },
+                "more": {
+                  "title": "Tell us more",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "answer",
+                "more"
+              ]
+            }
+          ]
+        },
+        "stress": {
+          "title": "How well with stress?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "routine": {
+          "title": "And changes in routine?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "fears": {
+          "title": "Any unusual behavior or fears?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "more": {
+                  "title": "Tell us more",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "more"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "affected",
+        "how",
+        "hand",
+        "walk",
+        "attention",
+        "finishes",
+        "written",
+        "spoken",
+        "authority",
+        "fired",
+        "stress",
+        "routine",
+        "fears"
+      ]
+    },
+    "aids": {
+      "title": "Do they use any of these?",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "Crutches",
+          "Cane",
+          "Hearing aid",
+          "Walker",
+          "Brace or splint",
+          "Glasses or contact lenses",
+          "Wheelchair",
+          "Artificial limb",
+          "Artificial voice box",
+          "Other"
+        ]
+      }
+    },
+    "aidsWhen": {
+      "title": "Who prescribed them, when, and when are they needed?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "medicines": {
+      "title": "Does any medicine have side effects?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Which medicine?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "effect": {
+            "title": "What does it do?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "name",
+          "effect"
+        ]
+      }
+    },
+    "remarks": {
+      "title": "Anything else?",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    }
+  },
+  "required": [
+    "person",
+    "you",
+    "home",
+    "limits",
+    "day",
+    "care",
+    "meals",
+    "chores",
+    "around",
+    "shopping",
+    "money",
+    "free",
+    "abilities",
+    "medicines"
+  ]
+}

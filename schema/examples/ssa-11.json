@@ -1,0 +1,206 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Ask to manage someone’s benefits",
+  "form": "SSA-11-BK",
+  "notice": "Social Security decides who can be a payee. It asks these questions in an interview, in person where it can.",
+  "without": "an organization’s own questions, someone asking to be paid directly again, and the exact words to sign, because only the manual for this form could be read",
+  "finish": "in-person",
+  "fields": [
+    {
+      "name": "you",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "born",
+          "type": "fact",
+          "fact": "BirthDate"
+        },
+        {
+          "name": "address",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "socialSecurityNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "there",
+          "ask": "How long have you lived there?",
+          "type": "text",
+          "sample": "6 years"
+        }
+      ]
+    },
+    {
+      "name": "person",
+      "ask": "Who gets the benefits?",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "number",
+          "type": "ssn",
+          "sample": "000-00-0000"
+        },
+        {
+          "name": "relationship",
+          "ask": "What are they to you?",
+          "type": "text",
+          "sample": "My mother"
+        },
+        {
+          "name": "known",
+          "ask": "How long have you known them?",
+          "type": "text",
+          "sample": "All my life"
+        },
+        {
+          "name": "why",
+          "ask": "Why can’t they manage the money themselves?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        }
+      ]
+    },
+    {
+      "name": "care",
+      "ask": "Looking after them",
+      "type": "section",
+      "fields": [
+        {
+          "name": "you",
+          "ask": "Why should it be you?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "contact",
+          "ask": "How will you know what they need?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "guardian",
+          "ask": "Do they have a legal guardian or conservator?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "name",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "phone",
+              "type": "phone",
+              "sample": "801-555-0142"
+            }
+          ]
+        },
+        {
+          "name": "lives",
+          "ask": "Who do they live with?",
+          "type": "text",
+          "sample": "With me"
+        },
+        {
+          "name": "parent",
+          "ask": "Are they a child whose parent lives somewhere else?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "who",
+              "ask": "Which parent, and where?",
+              "type": "text",
+              "sample": "Sample answer"
+            }
+          ]
+        },
+        {
+          "name": "others",
+          "ask": "Is there someone else who could do this?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "name",
+              "ask": "Who?",
+              "type": "text",
+              "sample": "Morgan Lee"
+            },
+            {
+              "name": "phone",
+              "type": "phone",
+              "sample": "801-555-0142"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "record",
+      "ask": "About your own money and record",
+      "type": "section",
+      "fields": [
+        {
+          "name": "creditor",
+          "ask": "Do they owe you money, or will they?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "what",
+              "ask": "How much, and for what?",
+              "type": "text",
+              "sample": "Sample answer"
+            }
+          ]
+        },
+        {
+          "name": "income",
+          "ask": "Where does your income come from?",
+          "type": "text",
+          "sample": "My job at Sample Resort"
+        },
+        {
+          "name": "check",
+          "ask": "Can Social Security check your criminal record?",
+          "type": "yesno"
+        },
+        {
+          "name": "convicted",
+          "ask": "Were you ever convicted of a felony?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "what",
+              "ask": "What, and when?",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        },
+        {
+          "name": "warrant",
+          "ask": "Is there a felony warrant for your arrest?",
+          "type": "yesno"
+        }
+      ]
+    }
+  ]
+}

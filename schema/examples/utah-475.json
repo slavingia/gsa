@@ -1,0 +1,123 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Report a change",
+  "form": "DWS-ESD 475",
+  "due": "For SNAP, the 10th of the month after the change. For medical, child care and financial help, within 10 days of it.",
+  "rules": [
+    {
+      "check": "!(has(help.yours) && has(help.theirs)) || help.yours + help.theirs > 0",
+      "say": "Say what each of you pays."
+    }
+  ],
+  "fields": [
+    {
+      "name": "name",
+      "type": "fact",
+      "fact": "FullName"
+    },
+    {
+      "name": "socialSecurityNumber",
+      "type": "fact",
+      "fact": "SocialSecurityNumber"
+    },
+    {
+      "name": "caseNumber",
+      "ask": "What’s your case number?",
+      "type": "text",
+      "sample": "SAMPLE-0001"
+    },
+    {
+      "name": "change",
+      "ask": "What changed?",
+      "type": "long",
+      "sample": "I started a job at Sample Resort on December 7."
+    },
+    {
+      "name": "lasting",
+      "ask": "Will it last past this month?",
+      "type": "yesno"
+    },
+    {
+      "name": "moved",
+      "ask": "Did you move?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "to",
+          "ask": "What’s the new address?",
+          "type": "text",
+          "sample": "12 Sample St, Ogden, UT 84401"
+        },
+        {
+          "name": "rent",
+          "ask": "What do you pay for rent or a mortgage each month?",
+          "type": "dollars",
+          "sample": "1100"
+        },
+        {
+          "name": "utilities",
+          "ask": "Which utilities do you pay for?",
+          "optional": true,
+          "type": "choices",
+          "options": [
+            "Heating",
+            "Cooling",
+            "Phone",
+            "Electric",
+            "Water, sewer or garbage"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "help",
+      "ask": "Does someone help you pay these?",
+      "when": "moved",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "who",
+          "ask": "Who?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "yours",
+          "ask": "What do you pay?",
+          "type": "dollars",
+          "sample": "700"
+        },
+        {
+          "name": "theirs",
+          "ask": "What do they pay?",
+          "type": "dollars",
+          "sample": "400"
+        }
+      ]
+    },
+    {
+      "name": "stop",
+      "ask": "Do you want to stop any help?",
+      "type": "yesno",
+      "then": [
+        {
+          "name": "which",
+          "ask": "Which?",
+          "type": "choices",
+          "options": [
+            "Financial",
+            "Medicaid",
+            "SNAP",
+            "Child care"
+          ]
+        },
+        {
+          "name": "why",
+          "ask": "Why?",
+          "type": "text",
+          "sample": "I earn enough now."
+        }
+      ]
+    }
+  ]
+}

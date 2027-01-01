@@ -1,0 +1,542 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Keep getting SNAP",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "you": {
+      "title": "About you",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "address": {
+          "title": "Address?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "caseNumber": {
+          "title": "What’s your case number?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "phone": {
+          "title": "Phone?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25,
+          "pattern": "^[+\\d][\\d ().-]{5,24}$"
+        },
+        "language": {
+          "title": "Which language do you speak most?",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "interpreter": {
+          "title": "Do you need an interpreter?",
+          "type": "boolean"
+        },
+        "english": {
+          "title": "Can you read and write English?",
+          "type": "boolean"
+        },
+        "someone": {
+          "title": "Does any adult at home speak it?",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "address",
+        "caseNumber",
+        "phone",
+        "language",
+        "interpreter",
+        "english"
+      ]
+    },
+    "people": {
+      "title": "Who else lives with you?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "born": {
+            "title": "Born?",
+            "type": "string",
+            "format": "date"
+          },
+          "relationship": {
+            "title": "What are they to you?",
+            "enum": [
+              "Child",
+              "Spouse",
+              "Parent",
+              "Other relative",
+              "Not related"
+            ]
+          },
+          "wants": {
+            "title": "Do they want SNAP?",
+            "type": "boolean"
+          },
+          "sharesFood": {
+            "title": "Do you buy and prepare food together?",
+            "type": "boolean"
+          },
+          "isNew": {
+            "title": "Did they move in since your last form?",
+            "anyOf": [
+              {
+                "const": false
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "title": "What’s their Social Security number?",
+                    "type": "string",
+                    "pattern": "^\\d{3}-\\d\\d-\\d{4}$"
+                  },
+                  "citizen": {
+                    "title": "Are they a U.S. citizen?",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "number",
+                  "citizen"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "born",
+          "relationship",
+          "wants",
+          "sharesFood",
+          "isNew"
+        ]
+      }
+    },
+    "left": {
+      "title": "Has anyone moved out?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Who?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "on": {
+            "title": "When?",
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "name",
+          "on"
+        ]
+      }
+    },
+    "home": {
+      "title": "More about the household",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "facility": {
+          "title": "Does anyone live in a shelter, a group home or another facility?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "where": {
+                  "title": "Who, and where?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "where"
+              ]
+            }
+          ]
+        },
+        "school": {
+          "title": "Is anyone 16 or older in school or job training?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "title": "Who?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "time": {
+                  "title": "How much?",
+                  "enum": [
+                    "Full time",
+                    "Half time",
+                    "Less than half time"
+                  ]
+                },
+                "until": {
+                  "title": "When do they finish?",
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d\\d$"
+                }
+              },
+              "required": [
+                "who",
+                "time",
+                "until"
+              ]
+            }
+          ]
+        },
+        "ill": {
+          "title": "Is anyone ill, disabled or blind?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "title": "Who?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "what": {
+                  "title": "What’s the condition?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "who",
+                "what"
+              ]
+            }
+          ]
+        },
+        "unemployed": {
+          "title": "Is anyone out of work or working part time?",
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "title": "Who?",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "refused": {
+                  "title": "Did they turn down a job or training in the last 30 days?",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "who",
+                "refused"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "facility",
+        "school",
+        "ill",
+        "unemployed"
+      ]
+    },
+    "jobs": {
+      "title": "Another job in the household?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "who": {
+            "title": "Who works there?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "employer": {
+            "title": "Where?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "gross": {
+            "title": "What were the last four paychecks, in all, before taxes?",
+            "type": "number",
+            "minimum": 0
+          },
+          "hours": {
+            "title": "How many hours was that?",
+            "type": "number"
+          },
+          "stubs": {
+            "title": "Attach the pay stubs",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "sha256"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        },
+        "required": [
+          "who",
+          "employer",
+          "gross",
+          "hours",
+          "stubs"
+        ]
+      }
+    },
+    "other": {
+      "title": "Any other income?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "who": {
+            "title": "Who gets it?",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kind": {
+            "title": "Kind?",
+            "enum": [
+              "Self-employment",
+              "Child care for others",
+              "Rent",
+              "Child support",
+              "SSI or Social Security",
+              "Workers’ compensation",
+              "Unemployment",
+              "Pension",
+              "Alimony",
+              "Veterans’ benefits",
+              "Other"
+            ]
+          },
+          "amount": {
+            "title": "How much?",
+            "type": "number",
+            "minimum": 0
+          },
+          "every": {
+            "title": "How often?",
+            "enum": [
+              "Hourly",
+              "Weekly",
+              "Every 2 weeks",
+              "Twice a month",
+              "Monthly",
+              "Yearly"
+            ]
+          }
+        },
+        "required": [
+          "who",
+          "kind",
+          "amount",
+          "every"
+        ]
+      }
+    },
+    "waiting": {
+      "title": "Is anyone waiting to hear about a benefit?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "who": {
+              "title": "Who?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "which": {
+              "title": "Which one?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "who",
+            "which"
+          ]
+        }
+      ]
+    },
+    "costs": {
+      "title": "What do you pay for?",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "title": "Kind?",
+            "enum": [
+              "Rent or mortgage",
+              "Property tax or home insurance",
+              "Heating or cooling",
+              "Electricity",
+              "Phone",
+              "Water, sewer or trash",
+              "Child or adult care",
+              "Court-ordered child support",
+              "Medical costs for someone 60 or older, or disabled"
+            ]
+          },
+          "amount": {
+            "title": "How much?",
+            "type": "number",
+            "minimum": 0
+          },
+          "every": {
+            "title": "How often?",
+            "enum": [
+              "Hourly",
+              "Weekly",
+              "Every 2 weeks",
+              "Twice a month",
+              "Monthly",
+              "Yearly"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "every"
+        ]
+      }
+    },
+    "heating": {
+      "title": "Did you get a heating assistance grant at this address in the last 12 months?",
+      "type": "boolean"
+    },
+    "helper": {
+      "title": "Did someone help you with this form?",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "title": "Name?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "phone": {
+              "title": "Phone?",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 25,
+              "pattern": "^[+\\d][\\d ().-]{5,24}$"
+            }
+          },
+          "required": [
+            "name",
+            "phone"
+          ]
+        }
+      ]
+    }
+  },
+  "required": [
+    "you",
+    "people",
+    "left",
+    "home",
+    "jobs",
+    "other",
+    "waiting",
+    "costs",
+    "heating",
+    "helper"
+  ]
+}

@@ -1,0 +1,859 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Describe someone’s day, for their disability claim",
+  "form": "SSA-3380-BK",
+  "omb": "0960-0635",
+  "notice": "Social Security warns that a false statement made to get benefits can be a federal crime. The form has no signature.",
+  "fields": [
+    {
+      "name": "person",
+      "ask": "Who is this about?",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "ask": "What’s their name?",
+          "type": "text",
+          "sample": "Morgan Lee"
+        },
+        {
+          "name": "relationship",
+          "ask": "What are they to you?",
+          "type": "text",
+          "sample": "My brother"
+        },
+        {
+          "name": "known",
+          "ask": "How long have you known them?",
+          "type": "text",
+          "sample": "20 years"
+        },
+        {
+          "name": "together",
+          "ask": "How much time do you spend together, and what do you do?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        }
+      ]
+    },
+    {
+      "name": "you",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "address",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "email",
+          "optional": true,
+          "type": "email",
+          "sample": "jordan@example.com"
+        }
+      ]
+    },
+    {
+      "name": "home",
+      "ask": "Home",
+      "type": "section",
+      "fields": [
+        {
+          "name": "place",
+          "ask": "Where do they live?",
+          "type": "choice",
+          "options": [
+            "House",
+            "Apartment",
+            "Boarding house",
+            "Nursing home",
+            "Shelter",
+            "Group home",
+            "Other",
+            "Don’t know"
+          ]
+        },
+        {
+          "name": "company",
+          "ask": "Who with?",
+          "type": "choice",
+          "options": [
+            "Alone",
+            "With family",
+            "With friends",
+            "Other",
+            "Don’t know"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "limits",
+      "ask": "How do their conditions limit their work?",
+      "type": "long",
+      "sample": "A longer sample answer."
+    },
+    {
+      "name": "day",
+      "ask": "Each day",
+      "type": "section",
+      "fields": [
+        {
+          "name": "typical",
+          "ask": "What’s a day like, from waking up to going to bed?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "people",
+          "ask": "Do they take care of anyone else?",
+          "type": "section",
+          "branch": true,
+          "fields": [
+            {
+              "name": "answer",
+              "ask": "Do they take care of anyone else?",
+              "type": "choice",
+              "options": [
+                {
+                  "value": "No",
+                  "then": []
+                },
+                {
+                  "value": "Don’t know",
+                  "then": []
+                },
+                {
+                  "value": "Yes",
+                  "then": [
+                    {
+                      "name": "more",
+                      "ask": "Tell us more",
+                      "type": "long",
+                      "sample": "A longer sample answer."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "animals",
+          "ask": "Do they take care of pets or other animals?",
+          "type": "section",
+          "branch": true,
+          "fields": [
+            {
+              "name": "answer",
+              "ask": "Do they take care of pets or other animals?",
+              "type": "choice",
+              "options": [
+                {
+                  "value": "No",
+                  "then": []
+                },
+                {
+                  "value": "Don’t know",
+                  "then": []
+                },
+                {
+                  "value": "Yes",
+                  "then": [
+                    {
+                      "name": "more",
+                      "ask": "Tell us more",
+                      "type": "long",
+                      "sample": "A longer sample answer."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "helped",
+          "ask": "Does anyone help with that?",
+          "type": "section",
+          "branch": true,
+          "fields": [
+            {
+              "name": "answer",
+              "ask": "Does anyone help with that?",
+              "type": "choice",
+              "options": [
+                {
+                  "value": "No",
+                  "then": []
+                },
+                {
+                  "value": "Don’t know",
+                  "then": []
+                },
+                {
+                  "value": "Yes",
+                  "then": [
+                    {
+                      "name": "more",
+                      "ask": "Tell us more",
+                      "type": "long",
+                      "sample": "A longer sample answer."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "before",
+          "ask": "What could they do before that they can’t do now?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "sleep",
+          "ask": "Do the conditions affect sleep?",
+          "type": "section",
+          "branch": true,
+          "fields": [
+            {
+              "name": "answer",
+              "ask": "Do the conditions affect sleep?",
+              "type": "choice",
+              "options": [
+                {
+                  "value": "No",
+                  "then": []
+                },
+                {
+                  "value": "Don’t know",
+                  "then": []
+                },
+                {
+                  "value": "Yes",
+                  "then": [
+                    {
+                      "name": "more",
+                      "ask": "Tell us more",
+                      "type": "long",
+                      "sample": "A longer sample answer."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "care",
+      "ask": "Personal care",
+      "type": "section",
+      "fields": [
+        {
+          "name": "hard",
+          "ask": "Is any of this a problem?",
+          "optional": true,
+          "type": "choices",
+          "options": [
+            "Dressing",
+            "Bathing",
+            "Hair care",
+            "Shaving",
+            "Eating",
+            "Using the toilet",
+            "Other"
+          ]
+        },
+        {
+          "name": "how",
+          "ask": "How so?",
+          "when": "has(hard)",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "reminders",
+          "ask": "Do they need reminders to take care of themselves?",
+          "type": "section",
+          "branch": true,
+          "fields": [
+            {
+              "name": "answer",
+              "ask": "Do they need reminders to take care of themselves?",
+              "type": "choice",
+              "options": [
+                {
+                  "value": "No",
+                  "then": []
+                },
+                {
+                  "value": "Don’t know",
+                  "then": []
+                },
+                {
+                  "value": "Yes",
+                  "then": [
+                    {
+                      "name": "more",
+                      "ask": "Tell us more",
+                      "type": "long",
+                      "sample": "A longer sample answer."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "medicine",
+          "ask": "And help or reminders with medicine?",
+          "type": "section",
+          "branch": true,
+          "fields": [
+            {
+              "name": "answer",
+              "ask": "And help or reminders with medicine?",
+              "type": "choice",
+              "options": [
+                {
+                  "value": "No",
+                  "then": []
+                },
+                {
+                  "value": "Don’t know",
+                  "then": []
+                },
+                {
+                  "value": "Yes",
+                  "then": [
+                    {
+                      "name": "more",
+                      "ask": "Tell us more",
+                      "type": "long",
+                      "sample": "A longer sample answer."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "meals",
+      "ask": "Meals",
+      "type": "section",
+      "fields": [
+        {
+          "name": "cooks",
+          "ask": "Do they make their own meals?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No",
+            "Don’t know"
+          ]
+        },
+        {
+          "name": "which",
+          "ask": "What kind, how often and how long does it take?",
+          "when": "cooks === 'Yes'",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "why",
+          "ask": "Why not?",
+          "when": "cooks === 'No'",
+          "type": "long",
+          "sample": "A longer sample answer."
+        }
+      ]
+    },
+    {
+      "name": "chores",
+      "ask": "House and yard work",
+      "type": "section",
+      "fields": [
+        {
+          "name": "which",
+          "ask": "Which chores do they do, how often and for how long?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "help",
+          "ask": "Do they need help or encouragement?",
+          "type": "section",
+          "branch": true,
+          "fields": [
+            {
+              "name": "answer",
+              "ask": "Do they need help or encouragement?",
+              "type": "choice",
+              "options": [
+                {
+                  "value": "No",
+                  "then": []
+                },
+                {
+                  "value": "Don’t know",
+                  "then": []
+                },
+                {
+                  "value": "Yes",
+                  "then": [
+                    {
+                      "name": "more",
+                      "ask": "Tell us more",
+                      "type": "long",
+                      "sample": "A longer sample answer."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "around",
+      "ask": "Getting around",
+      "type": "section",
+      "fields": [
+        {
+          "name": "outside",
+          "ask": "How often do they go outside?",
+          "type": "text",
+          "sample": "Twice a week"
+        },
+        {
+          "name": "travel",
+          "ask": "How?",
+          "optional": true,
+          "type": "choices",
+          "options": [
+            "Walk",
+            "Drive",
+            "Ride in a car",
+            "Bicycle",
+            "Public transportation",
+            "Other"
+          ]
+        },
+        {
+          "name": "alone",
+          "ask": "Can they go out alone?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No",
+            "Don’t know"
+          ]
+        },
+        {
+          "name": "drives",
+          "ask": "Do they drive?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No",
+            "Don’t know"
+          ]
+        },
+        {
+          "name": "why",
+          "ask": "Why not?",
+          "when": "alone === 'No' || drives === 'No'",
+          "type": "long",
+          "sample": "A longer sample answer."
+        }
+      ]
+    },
+    {
+      "name": "shopping",
+      "ask": "Shopping",
+      "type": "section",
+      "fields": [
+        {
+          "name": "ways",
+          "ask": "How do they shop?",
+          "optional": true,
+          "type": "choices",
+          "options": [
+            "In stores",
+            "By phone",
+            "By mail",
+            "By computer"
+          ]
+        },
+        {
+          "name": "what",
+          "ask": "What for, how often and for how long?",
+          "when": "has(ways)",
+          "type": "long",
+          "sample": "A longer sample answer."
+        }
+      ]
+    },
+    {
+      "name": "money",
+      "ask": "Money",
+      "type": "section",
+      "fields": [
+        {
+          "name": "can",
+          "ask": "Which of these can they do?",
+          "optional": true,
+          "type": "choices",
+          "options": [
+            "Pay bills",
+            "Count change",
+            "Handle a savings account",
+            "Use a checkbook or money orders"
+          ]
+        },
+        {
+          "name": "changed",
+          "ask": "Has that changed since the conditions began?",
+          "type": "section",
+          "branch": true,
+          "fields": [
+            {
+              "name": "answer",
+              "ask": "Has that changed since the conditions began?",
+              "type": "choice",
+              "options": [
+                {
+                  "value": "No",
+                  "then": []
+                },
+                {
+                  "value": "Don’t know",
+                  "then": []
+                },
+                {
+                  "value": "Yes",
+                  "then": [
+                    {
+                      "name": "more",
+                      "ask": "Tell us more",
+                      "type": "long",
+                      "sample": "A longer sample answer."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "free",
+      "ask": "Free time",
+      "type": "section",
+      "fields": [
+        {
+          "name": "hobbies",
+          "ask": "What are their hobbies, and how often do they do them?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "changes",
+          "ask": "What has changed?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "others",
+          "ask": "How do they spend time with others?",
+          "optional": true,
+          "type": "choices",
+          "options": [
+            "In person",
+            "Phone",
+            "Email",
+            "Texting",
+            "Mail",
+            "Video chat",
+            "Other"
+          ]
+        },
+        {
+          "name": "places",
+          "ask": "Where do they go regularly?",
+          "type": "text",
+          "sample": "The library"
+        },
+        {
+          "name": "accompanied",
+          "ask": "Do they need someone to go with them?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No",
+            "Don’t know"
+          ]
+        },
+        {
+          "name": "problems",
+          "ask": "Any problems getting along with others?",
+          "type": "section",
+          "branch": true,
+          "fields": [
+            {
+              "name": "answer",
+              "ask": "Any problems getting along with others?",
+              "type": "choice",
+              "options": [
+                {
+                  "value": "No",
+                  "then": []
+                },
+                {
+                  "value": "Don’t know",
+                  "then": []
+                },
+                {
+                  "value": "Yes",
+                  "then": [
+                    {
+                      "name": "more",
+                      "ask": "Tell us more",
+                      "type": "long",
+                      "sample": "A longer sample answer."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "abilities",
+      "ask": "Abilities",
+      "type": "section",
+      "fields": [
+        {
+          "name": "affected",
+          "ask": "What do the conditions affect?",
+          "type": "choices",
+          "options": [
+            "Lifting",
+            "Squatting",
+            "Bending",
+            "Standing",
+            "Reaching",
+            "Walking",
+            "Sitting",
+            "Kneeling",
+            "Talking",
+            "Hearing",
+            "Stair climbing",
+            "Seeing",
+            "Memory",
+            "Completing tasks",
+            "Concentration",
+            "Understanding",
+            "Following instructions",
+            "Using hands",
+            "Getting along with others",
+            "Don’t know"
+          ]
+        },
+        {
+          "name": "how",
+          "ask": "How so?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "hand",
+          "ask": "Which hand?",
+          "type": "choice",
+          "options": [
+            "Right",
+            "Left",
+            "Don’t know"
+          ]
+        },
+        {
+          "name": "walk",
+          "ask": "How far can they walk before they rest, and for how long?",
+          "type": "text",
+          "sample": "Two blocks, then ten minutes"
+        },
+        {
+          "name": "attention",
+          "ask": "How long can they pay attention?",
+          "type": "text",
+          "sample": "Half an hour"
+        },
+        {
+          "name": "finishes",
+          "ask": "Do they finish what they start?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No",
+            "Don’t know"
+          ]
+        },
+        {
+          "name": "written",
+          "ask": "How well do written instructions go?",
+          "type": "text",
+          "sample": "Well, if they can read them twice"
+        },
+        {
+          "name": "spoken",
+          "ask": "And spoken ones?",
+          "type": "text",
+          "sample": "Not well if there are many steps"
+        },
+        {
+          "name": "authority",
+          "ask": "How well with bosses, police or other authority?",
+          "type": "text",
+          "sample": "Fine"
+        },
+        {
+          "name": "fired",
+          "ask": "Have they lost a job over getting along with others?",
+          "type": "section",
+          "branch": true,
+          "fields": [
+            {
+              "name": "answer",
+              "ask": "Have they lost a job over getting along with others?",
+              "type": "choice",
+              "options": [
+                {
+                  "value": "No",
+                  "then": []
+                },
+                {
+                  "value": "Don’t know",
+                  "then": []
+                },
+                {
+                  "value": "Yes",
+                  "then": [
+                    {
+                      "name": "more",
+                      "ask": "Tell us more",
+                      "type": "long",
+                      "sample": "A longer sample answer."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "stress",
+          "ask": "How well with stress?",
+          "type": "text",
+          "sample": "Not well"
+        },
+        {
+          "name": "routine",
+          "ask": "And changes in routine?",
+          "type": "text",
+          "sample": "It takes a few days"
+        },
+        {
+          "name": "fears",
+          "ask": "Any unusual behavior or fears?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "more",
+              "ask": "Tell us more",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "aids",
+      "ask": "Do they use any of these?",
+      "optional": true,
+      "type": "choices",
+      "options": [
+        "Crutches",
+        "Cane",
+        "Hearing aid",
+        "Walker",
+        "Brace or splint",
+        "Glasses or contact lenses",
+        "Wheelchair",
+        "Artificial limb",
+        "Artificial voice box",
+        "Other"
+      ]
+    },
+    {
+      "name": "aidsWhen",
+      "ask": "Who prescribed them, when, and when are they needed?",
+      "when": "has(aids)",
+      "type": "long",
+      "sample": "A longer sample answer."
+    },
+    {
+      "name": "medicines",
+      "ask": "Does any medicine have side effects?",
+      "help": "Only for medicine taken now.",
+      "type": "list",
+      "each": "Medicine",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "name",
+          "ask": "Which medicine?",
+          "type": "text",
+          "sample": "Sample medicine"
+        },
+        {
+          "name": "effect",
+          "ask": "What does it do?",
+          "type": "text",
+          "sample": "Makes them sleepy"
+        }
+      ]
+    },
+    {
+      "name": "remarks",
+      "ask": "Anything else?",
+      "optional": true,
+      "type": "long",
+      "sample": "A longer sample answer."
+    }
+  ]
+}

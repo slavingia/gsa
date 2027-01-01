@@ -1,0 +1,594 @@
+{
+  "$schema": "https://slavingia.github.io/gsa/schema/form.v1.json",
+  "name": "Describe your day, for a disability claim",
+  "form": "SSA-3373-BK",
+  "omb": "0960-0681",
+  "notice": "Social Security warns that a false statement made to get benefits can be a federal crime. The form has no signature.",
+  "fields": [
+    {
+      "name": "you",
+      "ask": "About you",
+      "type": "section",
+      "fields": [
+        {
+          "name": "name",
+          "type": "fact",
+          "fact": "FullName"
+        },
+        {
+          "name": "socialSecurityNumber",
+          "type": "fact",
+          "fact": "SocialSecurityNumber"
+        },
+        {
+          "name": "address",
+          "type": "fact",
+          "fact": "MailingAddress"
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "sample": "801-555-0142"
+        },
+        {
+          "name": "email",
+          "optional": true,
+          "type": "email",
+          "sample": "jordan@example.com"
+        }
+      ]
+    },
+    {
+      "name": "home",
+      "ask": "Home",
+      "type": "section",
+      "fields": [
+        {
+          "name": "place",
+          "ask": "Where do you live?",
+          "type": "choice",
+          "options": [
+            "House",
+            "Apartment",
+            "Boarding house",
+            "Nursing home",
+            "Shelter",
+            "Group home",
+            "Other"
+          ]
+        },
+        {
+          "name": "company",
+          "ask": "Who with?",
+          "type": "choice",
+          "options": [
+            "Alone",
+            "With family",
+            "With friends",
+            "Other"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "limits",
+      "ask": "How do your conditions limit your work?",
+      "type": "long",
+      "sample": "A longer sample answer."
+    },
+    {
+      "name": "day",
+      "ask": "Each day",
+      "type": "section",
+      "fields": [
+        {
+          "name": "typical",
+          "ask": "What’s a day like, from waking up to going to bed?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "people",
+          "ask": "Do you take care of anyone else?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "more",
+              "ask": "Tell us more",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        },
+        {
+          "name": "animals",
+          "ask": "Do you take care of pets or other animals?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "more",
+              "ask": "Tell us more",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        },
+        {
+          "name": "helped",
+          "ask": "Does anyone help with that?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "more",
+              "ask": "Tell us more",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        },
+        {
+          "name": "before",
+          "ask": "What could you do before that you can’t do now?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "sleep",
+          "ask": "Do the conditions affect sleep?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "more",
+              "ask": "Tell us more",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "care",
+      "ask": "Personal care",
+      "type": "section",
+      "fields": [
+        {
+          "name": "hard",
+          "ask": "Is any of this a problem?",
+          "optional": true,
+          "type": "choices",
+          "options": [
+            "Dressing",
+            "Bathing",
+            "Hair care",
+            "Shaving",
+            "Eating",
+            "Using the toilet",
+            "Other"
+          ]
+        },
+        {
+          "name": "how",
+          "ask": "How so?",
+          "when": "has(hard)",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "reminders",
+          "ask": "Do you need reminders to take care of yourself?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "more",
+              "ask": "Tell us more",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        },
+        {
+          "name": "medicine",
+          "ask": "And help or reminders with medicine?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "more",
+              "ask": "Tell us more",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "meals",
+      "ask": "Meals",
+      "type": "section",
+      "fields": [
+        {
+          "name": "cooks",
+          "ask": "Do you make your own meals?",
+          "type": "yesno"
+        },
+        {
+          "name": "which",
+          "ask": "What kind, how often and how long does it take?",
+          "when": "cooks",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "why",
+          "ask": "Why not?",
+          "when": "!cooks",
+          "type": "long",
+          "sample": "A longer sample answer."
+        }
+      ]
+    },
+    {
+      "name": "chores",
+      "ask": "House and yard work",
+      "type": "section",
+      "fields": [
+        {
+          "name": "which",
+          "ask": "Which chores can you do, how often and for how long?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "help",
+          "ask": "Do you need help or encouragement?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "more",
+              "ask": "Tell us more",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "around",
+      "ask": "Getting around",
+      "type": "section",
+      "fields": [
+        {
+          "name": "outside",
+          "ask": "How often do you go outside?",
+          "type": "text",
+          "sample": "Twice a week"
+        },
+        {
+          "name": "travel",
+          "ask": "How?",
+          "optional": true,
+          "type": "choices",
+          "options": [
+            "Walk",
+            "Drive",
+            "Ride in a car",
+            "Bicycle",
+            "Public transportation",
+            "Other"
+          ]
+        },
+        {
+          "name": "alone",
+          "ask": "Can you go out alone?",
+          "type": "yesno"
+        },
+        {
+          "name": "drives",
+          "ask": "Do you drive?",
+          "type": "yesno"
+        },
+        {
+          "name": "why",
+          "ask": "Why not?",
+          "when": "!alone || !drives",
+          "type": "long",
+          "sample": "A longer sample answer."
+        }
+      ]
+    },
+    {
+      "name": "shopping",
+      "ask": "Shopping",
+      "type": "section",
+      "fields": [
+        {
+          "name": "ways",
+          "ask": "How do you shop?",
+          "optional": true,
+          "type": "choices",
+          "options": [
+            "In stores",
+            "By phone",
+            "By mail",
+            "By computer"
+          ]
+        },
+        {
+          "name": "what",
+          "ask": "What for, how often and for how long?",
+          "when": "has(ways)",
+          "type": "long",
+          "sample": "A longer sample answer."
+        }
+      ]
+    },
+    {
+      "name": "money",
+      "ask": "Money",
+      "type": "section",
+      "fields": [
+        {
+          "name": "can",
+          "ask": "Which of these can you do?",
+          "optional": true,
+          "type": "choices",
+          "options": [
+            "Pay bills",
+            "Count change",
+            "Handle a savings account",
+            "Use a checkbook or money orders"
+          ]
+        },
+        {
+          "name": "changed",
+          "ask": "Has that changed since the conditions began?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "more",
+              "ask": "Tell us more",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "free",
+      "ask": "Free time",
+      "type": "section",
+      "fields": [
+        {
+          "name": "hobbies",
+          "ask": "What are your hobbies, and how often do you do them?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "changes",
+          "ask": "What has changed?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "others",
+          "ask": "How do you spend time with others?",
+          "optional": true,
+          "type": "choices",
+          "options": [
+            "In person",
+            "Phone",
+            "Email",
+            "Texting",
+            "Mail",
+            "Video chat",
+            "Other"
+          ]
+        },
+        {
+          "name": "places",
+          "ask": "Where do you go regularly?",
+          "type": "text",
+          "sample": "The library"
+        },
+        {
+          "name": "accompanied",
+          "ask": "Do you need someone to go with you?",
+          "type": "yesno"
+        },
+        {
+          "name": "problems",
+          "ask": "Any problems getting along with others?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "more",
+              "ask": "Tell us more",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "abilities",
+      "ask": "Abilities",
+      "type": "section",
+      "fields": [
+        {
+          "name": "affected",
+          "ask": "What do the conditions affect?",
+          "type": "choices",
+          "options": [
+            "Lifting",
+            "Squatting",
+            "Bending",
+            "Standing",
+            "Reaching",
+            "Walking",
+            "Sitting",
+            "Kneeling",
+            "Talking",
+            "Hearing",
+            "Stair climbing",
+            "Seeing",
+            "Memory",
+            "Completing tasks",
+            "Concentration",
+            "Understanding",
+            "Following instructions",
+            "Using hands",
+            "Getting along with others"
+          ]
+        },
+        {
+          "name": "how",
+          "ask": "How so?",
+          "type": "long",
+          "sample": "A longer sample answer."
+        },
+        {
+          "name": "hand",
+          "ask": "Which hand?",
+          "type": "choice",
+          "options": [
+            "Right",
+            "Left"
+          ]
+        },
+        {
+          "name": "walk",
+          "ask": "How far can you walk before you rest, and for how long?",
+          "type": "text",
+          "sample": "Two blocks, then ten minutes"
+        },
+        {
+          "name": "attention",
+          "ask": "How long can you pay attention?",
+          "type": "text",
+          "sample": "Half an hour"
+        },
+        {
+          "name": "finishes",
+          "ask": "Do you finish what you start?",
+          "type": "yesno"
+        },
+        {
+          "name": "written",
+          "ask": "How well do written instructions go?",
+          "type": "text",
+          "sample": "Well, if I can read them twice"
+        },
+        {
+          "name": "spoken",
+          "ask": "And spoken ones?",
+          "type": "text",
+          "sample": "Not well if there are many steps"
+        },
+        {
+          "name": "authority",
+          "ask": "How well with bosses, police or other authority?",
+          "type": "text",
+          "sample": "Fine"
+        },
+        {
+          "name": "fired",
+          "ask": "Have you lost a job over getting along with others?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "more",
+              "ask": "Tell us more",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        },
+        {
+          "name": "stress",
+          "ask": "How well with stress?",
+          "type": "text",
+          "sample": "Not well"
+        },
+        {
+          "name": "routine",
+          "ask": "And changes in routine?",
+          "type": "text",
+          "sample": "It takes a few days"
+        },
+        {
+          "name": "fears",
+          "ask": "Any unusual behavior or fears?",
+          "type": "yesno",
+          "then": [
+            {
+              "name": "more",
+              "ask": "Tell us more",
+              "type": "long",
+              "sample": "A longer sample answer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "aids",
+      "ask": "Do you use any of these?",
+      "optional": true,
+      "type": "choices",
+      "options": [
+        "Crutches",
+        "Cane",
+        "Hearing aid",
+        "Walker",
+        "Brace or splint",
+        "Glasses or contact lenses",
+        "Wheelchair",
+        "Artificial limb",
+        "Artificial voice box",
+        "Other"
+      ]
+    },
+    {
+      "name": "aidsWhen",
+      "ask": "Who prescribed them, when, and when are they needed?",
+      "when": "has(aids)",
+      "type": "long",
+      "sample": "A longer sample answer."
+    },
+    {
+      "name": "medicines",
+      "ask": "Does any medicine have side effects?",
+      "help": "Only for medicine taken now.",
+      "type": "list",
+      "each": "Medicine",
+      "min": 0,
+      "max": 100,
+      "fields": [
+        {
+          "name": "name",
+          "ask": "Which medicine?",
+          "type": "text",
+          "sample": "Sample medicine"
+        },
+        {
+          "name": "effect",
+          "ask": "What does it do?",
+          "type": "text",
+          "sample": "Makes me sleepy"
+        }
+      ]
+    },
+    {
+      "name": "remarks",
+      "ask": "Anything else?",
+      "optional": true,
+      "type": "long",
+      "sample": "A longer sample answer."
+    }
+  ]
+}
